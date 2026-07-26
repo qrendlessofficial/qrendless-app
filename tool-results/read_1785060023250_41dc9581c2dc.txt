@@ -1,0 +1,1360 @@
+     1→/**
+     2→ * QREndlessPro — Blog Data
+     3→ * ─────────────────────────────────────────────────────────────────────────────
+     4→ * Static blog articles for the Blog & Resources section.
+     5→ * Each article has a slug, metadata, and full HTML content.
+     6→ */
+     7→
+     8→import type { LucideIcon } from 'lucide-react';
+     9→import { Lightbulb, Zap, BookOpen, Shield, Heart, QrCode, Layers, Palette, ScanLine, Sparkles, Code2 } from 'lucide-react';
+    10→
+    11→export interface BlogPost {
+    12→  slug: string;
+    13→  icon: LucideIcon;
+    14→  title: string;
+    15→  description: string;
+    16→  category: string;
+    17→  readTime: string;
+    18→  publishedAt: string;
+    19→  content: string;
+    20→}
+    21→
+    22→export const BLOG_POSTS: BlogPost[] = [
+    23→  {
+    24→    slug: 'how-qr-codes-work',
+    25→    icon: Lightbulb,
+    26→    title: 'How QR Codes Work',
+    27→    description: 'Learn the science behind QR code scanning and generation — from data encoding to error correction.',
+    28→    category: 'Fundamentals',
+    29→    readTime: '6 min read',
+    30→    publishedAt: '2025-01-15',
+    31→    content: `
+    32→<h2>What Is a QR Code?</h2>
+    33→<p>A QR code (Quick Response code) is a two-dimensional barcode invented in 1994 by Masahiro Hara at Denso Wave, a Japanese automotive company. Unlike traditional one-dimensional barcodes that store data only horizontally, QR codes store data both horizontally and vertically — allowing them to hold significantly more information in a smaller space.</p>
+    34→
+    35→<h2>How Data Is Encoded</h2>
+    36→<p>QR codes encode data using a matrix of black and white squares called <strong>modules</strong>. The encoding process follows these steps:</p>
+    37→<ol>
+    38→<li><strong>Data Analysis:</strong> The encoder determines the optimal encoding mode (Numeric, Alphanumeric, Byte, or Kanji) based on the input data type.</li>
+    39→<li><strong>Data Encoding:</strong> The data is converted into a bit stream according to the selected mode. Numeric mode is most efficient for numbers, while Byte mode handles any data including URLs and binary.</li>
+    40→<li><strong>Error Correction:</strong> Reed-Solomon error correction codes are added. QR codes offer four levels: L (7%), M (15%), Q (25%), H (30%) — the percentage indicates how much of the code can be damaged and still be readable.</li>
+    41→<li><strong>Module Placement:</strong> The encoded bits are arranged in a specific pattern within the QR code matrix, following defined rules for function patterns (finder patterns, timing patterns, alignment patterns).</li>
+    42→<li><strong>Masking:</strong> One of eight mask patterns is applied to optimize readability by avoiding patterns that confuse scanners (like large solid blocks or repetitive patterns).</li>
+    43→</ol>
+    44→
+    45→<h2>The Anatomy of a QR Code</h2>
+    46→<p>Every QR code contains these essential components:</p>
+    47→<ul>
+    48→<li><strong>Finder Patterns:</strong> Three large squares in the corners (top-left, top-right, bottom-left) that help the scanner locate and orient the QR code.</li>
+    49→<li><strong>Alignment Pattern:</strong> A smaller square that helps correct distortion in larger QR codes (versions 2+).</li>
+    50→<li><strong>Timing Patterns:</strong> Alternating black and white modules between finder patterns that help determine module size.</li>
+    51→<li><strong>Format Information:</strong> Encodes the error correction level and mask pattern used.</li>
+    52→<li><strong>Version Information:</strong> Indicates the QR code version (size) for versions 7+.</li>
+    53→<li><strong>Data and Error Correction Modules:</strong> The actual encoded data and its error correction codewords.</li>
+    54→</ul>
+    55→
+    56→<h2>How Scanning Works</h2>
+    57→<p>When you scan a QR code with your phone camera:</p>
+    58→<ol>
+    59→<li>The camera captures an image of the QR code.</li>
+    60→<li>Image processing algorithms detect the three finder patterns to locate and orient the code.</li>
+    61→<li>The scanner determines the module grid size using timing patterns.</li>
+    62→<li>Each module is read as a binary value (black = 1, white = 0).</li>
+    63→<li>The mask pattern is removed to reveal the raw data.</li>
+    64→<li>Error correction is applied to recover any damaged or unreadable modules.</li>
+    65→<li>The decoded data is interpreted according to the encoding mode and presented to the user.</li>
+    66→</ol>
+    67→
+    68→<h2>QR Code Capacity</h2>
+    69→<p>The maximum data capacity depends on the version and error correction level:</p>
+    70→<ul>
+    71→<li>Numeric: Up to 7,089 characters</li>
+    72→<li>Alphanumeric: Up to 4,296 characters</li>
+    73→<li>Byte/Binary: Up to 2,953 bytes</li>
+    74→<li>Kanji: Up to 1,817 characters</li>
+    75→</ul>
+    76→<p>At QREndlessPro, we support 1,469+ QR code types across 38 categories, each optimized for the specific data format — from simple URLs to complex vCards and UPI payment codes.</p>
+    77→
+    78→<h2>Why QR Codes Matter Today</h2>
+    79→<p>QR codes have become essential in modern life because they bridge the physical and digital worlds. Restaurant menus, payment systems, event tickets, Wi-Fi access, business cards, and marketing campaigns all rely on QR codes. With QREndlessPro, you can generate any type of QR code for free — no sign-up required, 100% browser-based, and your data never leaves your device.</p>
+    80→    `,
+    81→  },
+    82→  {
+    83→    slug: '10-ways-qr-for-business',
+    84→    icon: Zap,
+    85→    title: '10 Ways to Use QR Codes for Business',
+    86→    description: 'Boost engagement with smart QR strategies — from payments to marketing, loyalty programs to inventory.',
+    87→    category: 'Business',
+    88→    readTime: '8 min read',
+    89→    publishedAt: '2025-02-10',
+    90→    content: `
+    91→<h2>QR Codes: The Business Game-Changer</h2>
+    92→<p>QR codes have transformed from a niche technology into an essential business tool. With smartphone penetration exceeding 85% in most markets, QR codes offer a frictionless bridge between physical touchpoints and digital experiences. Here are 10 proven strategies to leverage QR codes for your business.</p>
+    93→
+    94→<h2>1. Contactless Payments</h2>
+    95→<p>UPI QR codes have revolutionized payments in India and beyond. Display a UPI payment QR code at your checkout counter, on invoices, or even on product packaging. Customers simply scan and pay — no cash handling, no card swiping, no app downloads. With QREndlessPro, you can generate UPI payment QR codes for free with custom amounts and merchant details.</p>
+    96→
+    97→<h2>2. Restaurant Menus & Ordering</h2>
+    98→<p>Replace physical menus with QR code table tents. Customers scan to view your menu, nutritional info, and even place orders directly from their phone. This reduces wait times, eliminates menu printing costs, and allows real-time menu updates. You can also link to allergen information and dietary filters.</p>
+    99→
+   100→<h2>3. Business Cards & Networking</h2>
+   101→<p>vCard QR codes on business cards let recipients instantly save your complete contact information — name, phone, email, company, title, website, and social media — with a single scan. No more manual entry. Generate professional vCard QR codes with QREndlessPro and include your brand colors and logo.</p>
+   102→
+   103→<h2>4. Wi-Fi Access for Customers</h2>
+   104→<p>Post a Wi-Fi QR code in your store, café, or office. Customers scan once and connect automatically — no typing long passwords, no sharing credentials verbally. WiFi QR codes work on both Android and iOS. With QREndlessPro, you can generate WiFi QR codes with network name, password, and encryption type in seconds.</p>
+   105→
+   106→<h2>5. Product Packaging & Authentication</h2>
+   107→<p>Add QR codes to product packaging for instant access to: product details, usage instructions, warranty registration, authenticity verification, and customer support. Luxury brands use encrypted QR codes (like those generated by QREndlessPro's Password Protect tool) to verify genuine products and combat counterfeiting.</p>
+   108→
+   109→<h2>6. Event Tickets & Registration</h2>
+   110→<p>QR code tickets streamline event check-in. Each ticket has a unique QR code that can be scanned at the door for instant verification. This eliminates paper tickets, reduces fraud, and provides real-time attendance data. Combine with bulk QR generation for events with thousands of attendees.</p>
+   111→
+   112→<h2>7. Loyalty Programs</h2>
+   113→<p>Replace punch cards with QR-based loyalty programs. Each purchase generates a QR code that customers scan to accumulate points. The QR code can link to their loyalty profile, available rewards, and personalized offers. This digital approach provides better analytics and reduces fraud compared to physical punch cards.</p>
+   114→
+   115→<h2>8. Marketing Campaigns & Analytics</h2>
+   116→<p>Use UTM-tagged QR codes in your marketing materials to track campaign performance. By generating unique QR codes for different channels (print ads, billboards, direct mail, packaging), you can measure exactly which campaigns drive the most engagement. QREndlessPro's bulk QR generator can create thousands of uniquely-tagged QR codes at once.</p>
+   117→
+   118→<h2>9. Inventory Management</h2>
+   119→<p>Label inventory items with QR codes containing product SKUs, batch numbers, warehouse locations, and expiry dates. Staff can scan items for instant lookup, stock updates, and reorder triggers. This is faster and more accurate than manual data entry, especially in large warehouses.</p>
+   120→
+   121→<h2>10. Customer Feedback & Reviews</h2>
+   122→<p>Place QR codes on receipts, packaging, or delivery bags that link directly to review forms. Make it effortless for satisfied customers to leave Google reviews, complete satisfaction surveys, or provide feedback. The easier you make it, the more responses you'll get.</p>
+   123→
+   124→<h2>Getting Started</h2>
+   125→<p>All of these QR code types — and 1,469+ more — can be generated for free with QREndlessPro. No sign-up required, no watermarks, and 100% browser-based. Your business data stays on your device, never uploaded to any server. Start creating professional QR codes today at qrendless.pro.</p>
+   126→    `,
+   127→  },
+   128→  {
+   129→    slug: 'qr-code-error-correction',
+   130→    icon: BookOpen,
+   131→    title: 'QR Code Error Correction Explained',
+   132→    description: 'Understand L, M, Q, H error correction levels and when to use each for reliable scanning.',
+   133→    category: 'Technical',
+   134→    readTime: '5 min read',
+   135→    publishedAt: '2025-03-05',
+   136→    content: `
+   137→<h2>What Is Error Correction?</h2>
+   138→<p>QR code error correction is a mechanism that allows a QR code to be read correctly even when part of it is damaged, dirty, or obscured. This is achieved using <strong>Reed-Solomon error correction</strong>, a mathematical algorithm that adds redundant data to the QR code, enabling the scanner to reconstruct the original information from partial readings.</p>
+   139→
+   140→<h2>The Four Error Correction Levels</h2>
+   141→<p>QR codes support four levels of error correction, each offering a different balance between data capacity and damage resilience:</p>
+   142→
+   143→<h3>Level L — Low (7% Recovery)</h3>
+   144→<p>Can recover from up to 7% damage. Use Level L when:</p>
+   145→<ul>
+   146→<li>The QR code will be displayed in a clean, controlled environment</li>
+   147→<li>You need maximum data capacity in a smaller QR code</li>
+   148→<li>The code is printed on high-quality material with minimal wear risk</li>
+   149→</ul>
+   150→
+   151→<h3>Level M — Medium (15% Recovery)</h3>
+   152→<p>Can recover from up to 15% damage. This is the <strong>default level</strong> used by most QR generators. Use Level M when:</p>
+   153→<ul>
+   154→<li>The QR code may experience moderate wear or exposure</li>
+   155→<li>You want a good balance between capacity and reliability</li>
+   156→<li>General-purpose QR codes for everyday use</li>
+   157→</ul>
+   158→
+   159→<h3>Level Q — Quartile (25% Recovery)</h3>
+   160→<p>Can recover from up to 25% damage. Use Level Q when:</p>
+   161→<ul>
+   162→<li>The QR code may be printed on rough or textured surfaces</li>
+   163→<li>Partial obstruction is possible (e.g., labels overlapping)</li>
+   164→<li>Outdoor signage subject to weathering</li>
+   165→</ul>
+   166→
+   167→<h3>Level H — High (30% Recovery)</h3>
+   168→<p>Can recover from up to 30% damage. Use Level H when:</p>
+   169→<ul>
+   170→<li>You plan to embed a logo in the center of the QR code (the logo covers data modules, and Level H compensates)</li>
+   171→<li>The QR code will be in harsh environments (industrial, outdoor, high-traffic)</li>
+   172→<li>Maximum reliability is critical (medical, financial, security applications)</li>
+   173→</ul>
+   174→
+   175→<h2>The Tradeoff: Capacity vs. Resilience</h2>
+   176→<p>Higher error correction levels come at a cost: they require more modules (squares) to store the redundant data, which means:</p>
+   177→<ul>
+   178→<li>The QR code becomes larger for the same amount of data</li>
+   179→<li>Or the same-size QR code holds less actual data</li>
+   180→<li>Scanning may take slightly longer due to the additional processing</li>
+   181→</ul>
+   182→
+   183→<h2>Logo Embedding Requires Level H</h2>
+   184→<p>When you add a logo to the center of a QR code, you're covering data modules. The error correction system must compensate for this "damage." QREndlessPro automatically switches to Level H when you embed a logo, ensuring the code remains scannable. This is why our Customize tool with logo embedding always uses Level H — it just works.</p>
+   185→
+   186→<h2>Practical Recommendations</h2>
+   187→<p>Here's a quick guide for choosing the right level:</p>
+   188→<ul>
+   189→<li><strong>Digital display (websites, screens):</strong> Level L or M</li>
+   190→<li><strong>Printed materials (business cards, flyers):</strong> Level M</li>
+   191→<li><strong>Outdoor signage (billboards, posters):</strong> Level Q</li>
+   192→<li><strong>Logo-embedded QR codes:</strong> Level H (automatic in QREndlessPro)</li>
+   193→<li><strong>Industrial or harsh environments:</strong> Level H</li>
+   194→</ul>
+   195→<p>With QREndlessPro, you can select any error correction level when generating QR codes. The tool also includes an Enhancer that can improve the error correction level of existing QR codes — upgrade a blurry Level L code to a crisp Level H code for better reliability.</p>
+   196→    `,
+   197→  },
+   198→  {
+   199→    slug: 'is-your-qr-code-secure',
+   200→    icon: Shield,
+   201→    title: 'Is Your QR Code Secure?',
+   202→    description: 'Best practices for safe QR code sharing — encryption, phishing risks, and how to protect your data.',
+   203→    category: 'Security',
+   204→    readTime: '7 min read',
+   205→    publishedAt: '2025-04-20',
+   206→    content: `
+   207→<h2>The QR Code Security Landscape</h2>
+   208→<p>QR codes are incredibly convenient, but their convenience also creates security risks. Because QR codes obscure their content until scanned, users often scan them without knowing where they lead. This "scan first, ask questions later" behavior has created new attack vectors that everyone should understand.</p>
+   209→
+   210→<h2>Common QR Code Security Risks</h2>
+   211→
+   212→<h3>1. Malicious URL Redirects (Quishing)</h3>
+   213→<p>The most common QR code attack is "quishing" — QR code phishing. An attacker replaces a legitimate QR code (on a parking meter, restaurant menu, or poster) with a malicious one that directs users to a fake website designed to steal credentials, payment information, or install malware.</p>
+   214→
+   215→<h3>2. Data Harvesting</h3>
+   216→<p>Some QR codes collect more data than you expect. When you scan a QR code that opens a web page, the site can track your device, location, browser, and scanning time. Always check the URL before proceeding.</p>
+   217→
+   218→<h3>3. Payment Fraud</h3>
+   219→<p>Fake payment QR codes can redirect money to the wrong account. Always verify the merchant name and UPI ID before completing a payment. If a QR code payment looks different from what you expected, cancel the transaction.</p>
+   220→
+   221→<h2>Best Practices for Safe QR Code Usage</h2>
+   222→
+   223→<h3>For Scanners (People Scanning QR Codes)</h3>
+   224→<ul>
+   225→<li><strong>Check the URL before clicking:</strong> Most phones show a preview of the URL after scanning. If it looks suspicious (misspelled domains, unusual TLDs, IP addresses), don't open it.</li>
+   226→<li><strong>Use a QR scanner with built-in security:</strong> Some scanner apps check URLs against known phishing databases before opening them. QREndlessPro's Scanner tool auto-detects and validates URLs.</li>
+   227→<li><strong>Be cautious with payment QR codes:</strong> Verify the merchant name and amount before confirming any payment.</li>
+   228→<li><strong>Don't scan random QR codes:</strong> If a QR code appears in an unexpected location or looks like it was pasted over another code, be suspicious.</li>
+   229→</ul>
+   230→
+   231→<h3>For Creators (People Generating QR Codes)</h3>
+   232→<ul>
+   233→<li><strong>Encrypt sensitive QR codes:</strong> If your QR code contains private data (passwords, personal information, confidential URLs), encrypt it. QREndlessPro offers AES-256 password protection — only authorized users with the password can decrypt and access the content.</li>
+   234→<li><strong>Use HTTPS URLs:</strong> Always link to HTTPS pages to prevent man-in-the-middle attacks.</li>
+   235→<li><strong>Short, trustworthy URLs:</strong> Use your own domain for QR code links rather than URL shorteners, which obscure the destination and can be repointed.</li>
+   236→<li><strong>Test before deploying:</strong> Always test your QR codes with multiple devices and scanners before printing or distributing them.</li>
+   237→</ul>
+   238→
+   239→<h2>Encrypting QR Codes with AES-256</h2>
+   240→<p>QREndlessPro's Password Protect tool encrypts QR code content using AES-256 — the same encryption standard used by banks and governments. Here's how it works:</p>
+   241→<ol>
+   242→<li>You enter your data and set a password.</li>
+   243→<li>The content is encrypted using AES-256 in your browser (zero server uploads).</li>
+   244→<li>When someone scans the QR code, they see an encrypted string.</li>
+   245→<li>They must enter the correct password to decrypt and access the original content.</li>
+   246→</ol>
+   247→<p>This is ideal for: sharing Wi-Fi passwords securely, distributing sensitive contact information, protecting confidential URLs, and preventing unauthorized access to QR code content.</p>
+   248→
+   249→<h2>QREndlessPro Security Features</h2>
+   250→<p>Security is built into every QREndlessPro tool:</p>
+   251→<ul>
+   252→<li><strong>100% browser-based:</strong> Your data never leaves your device. No server uploads, no cloud processing.</li>
+   253→<li><strong>AES-256 encryption:</strong> Military-grade password protection for sensitive QR codes.</li>
+   254→<li><strong>XSS protection:</strong> The Decoder tool sanitizes URLs and escapes HTML to prevent script injection from malicious QR codes.</li>
+   255→<li><strong>PII masking:</strong> The Scanner tool masks personal information (phone numbers, emails) in scan results by default.</li>
+   256→<li><strong>Safe URL validation:</strong> URLs decoded from QR codes are checked for suspicious patterns before being presented as clickable links.</li>
+   257→</ul>
+   258→    `,
+   259→  },
+   260→  {
+   261→    slug: 'creative-qr-code-designs',
+   262→    icon: Heart,
+   263→    title: 'Creative QR Code Designs That Get Scanned',
+   264→    description: 'Stand out with branded QR codes — colors, logos, gradients, custom frames, and design best practices.',
+   265→    category: 'Design',
+   266→    readTime: '6 min read',
+   267→    publishedAt: '2025-05-12',
+   268→    content: `
+   269→<h2>Why Design Matters for QR Codes</h2>
+   270→<p>A plain black-and-white QR code works, but a well-designed QR code gets scanned more. Studies show that customized QR codes with brand colors, logos, and creative styling receive <strong>30-50% more scans</strong> than standard ones. The key is balancing visual appeal with scannability — and that's exactly what QREndlessPro's Customize tool is designed for.</p>
+   271→
+   272→<h2>Customization Options</h2>
+   273→
+   274→<h3>Brand Colors</h3>
+   275→<p>QR codes don't have to be black and white. You can use any colors as long as there's sufficient contrast between the foreground (data modules) and background. Best practices:</p>
+   276→<ul>
+   277→<li>Dark foreground on light background works best</li>
+   278→<li>Maintain a contrast ratio of at least 4:1</li>
+   279→<li>Avoid very light colors for data modules (they won't scan reliably)</li>
+   280→<li>QREndlessPro offers 30+ preset color combinations designed for optimal contrast</li>
+   281→</ul>
+   282→
+   283→<h3>Logo Embedding</h3>
+   284→<p>Adding your logo to the center of a QR code makes it instantly recognizable and builds brand trust. Key considerations:</p>
+   285→<ul>
+   286→<li>Keep the logo size under 20-25% of the QR code area</li>
+   287→<li>Use Level H error correction (automatic in QREndlessPro) to compensate for covered modules</li>
+   288→<li>Leave a quiet zone (white border) around the logo</li>
+   289→<li>Test on multiple devices after adding the logo</li>
+   290→</ul>
+   291→
+   292→<h3>Gradient Fills</h3>
+   293→<p>Linear and radial gradients add depth and visual interest to QR codes. QREndlessPro supports:</p>
+   294→<ul>
+   295→<li><strong>Linear gradients:</strong> Smooth color transitions from one side to another</li>
+   296→<li><strong>Radial gradients:</strong> Color radiating from the center outward</li>
+   297→<li>Always ensure the gradient doesn't reduce contrast below the 4:1 threshold</li>
+   298→<li>Gradients work best with medium-to-large QR codes (300px+)</li>
+   299→</ul>
+   300→
+   301→<h3>Custom Dot Styles</h3>
+   302→<p>The individual squares in a QR code can be styled in 61+ different shapes:</p>
+   303→<ul>
+   304→<li>Rounded squares, circles, diamonds, hexagons</li>
+   305→<li>Star, heart, and cross shapes</li>
+   306→<li>Dots, rounded dots, and organic shapes</li>
+   307→<li>Each style maintains scannability while giving a unique look</li>
+   308→</ul>
+   309→
+   310→<h3>Custom Frames</h3>
+   311→<p>Frames serve dual purposes: they add visual appeal and provide a call-to-action. Effective frame designs include:</p>
+   312→<ul>
+   313→<li>Clear call-to-action text ("Scan Me", "Scan to Pay", "Scan for Menu")</li>
+   314→<li>Brand-consistent colors and styling</li>
+   315→<li>Proper quiet zone between the frame and QR code</li>
+   316→<li>QREndlessPro offers 20+ frame templates with customizable text, colors, and shapes</li>
+   317→</ul>
+   318→
+   319→<h2>Design Best Practices</h2>
+   320→
+   321→<h3>Do's</h3>
+   322→<ul>
+   323→<li>✅ Use high error correction (Level H) for designed QR codes</li>
+   324→<li>✅ Test your QR code on at least 3 different devices before printing</li>
+   325→<li>✅ Keep sufficient contrast between foreground and background</li>
+   326→<li>✅ Add a clear call-to-action near the QR code</li>
+   327→<li>✅ Use PNG format for digital display, SVG for print</li>
+   328→<li>✅ Include a quiet zone (4-module white border) around the QR code</li>
+   329→</ul>
+   330→
+   331→<h3>Don'ts</h3>
+   332→<ul>
+   333→<li>❌ Don't stretch or distort the QR code aspect ratio</li>
+   334→<li>❌ Don't use reflective materials that create glare</li>
+   335→<li>❌ Don't place QR codes on curved surfaces without testing</li>
+   336→<li>❌ Don't use colors that are too similar for foreground and background</li>
+   337→<li>❌ Don't cover finder patterns (the three corner squares) with design elements</li>
+   338→<li>❌ Don't reduce the size below 2cm × 2cm for print</li>
+   339→</ul>
+   340→
+   341→<h2>Creating Professional QR Codes with QREndlessPro</h2>
+   342→<p>QREndlessPro's Customize tool gives you complete creative control:</p>
+   343→<ol>
+   344→<li><strong>Generate:</strong> Create your QR code with any of 1,469+ data types</li>
+   345→<li><strong>Style:</strong> Choose from 61+ dot styles, 30+ color presets, and custom gradients</li>
+   346→<li><strong>Brand:</strong> Add your logo, custom frame with call-to-action text</li>
+   347→<li><strong>Export:</strong> Download in PNG, SVG, PDF, or EPS format</li>
+   348→</ol>
+   349→<p>Every customization option is free — no premium tiers, no watermarks, no sign-up required. Start creating branded QR codes at qrendless.pro.</p>
+   350→    `,
+   351→  },
+   352→  {
+   353→    slug: 'free-qr-code-generator',
+   354→    icon: QrCode,
+   355→    title: 'Free QR Code Generator — Create Any QR Code in Seconds',
+   356→    description: 'The complete guide to generating QR codes for URLs, vCards, Wi-Fi, payments, and 1,469+ data types — no sign-up, no limits, 100% browser-based.',
+   357→    category: 'Generators',
+   358→    readTime: '10 min read',
+   359→    publishedAt: '2025-06-01',
+   360→    content: `
+   361→<div class="tip-box">
+   362→<strong>TL;DR</strong>
+   363→<p>QREndlessPro's <a href="/?mode=single">Free QR Code Generator</a> lets you create professional QR codes for 1,469+ data types — URLs, vCards, Wi-Fi credentials, UPI payments, email, SMS, geolocation, and everything in between. No sign-up required, no watermarks, 100% browser-based. Your data never leaves your device. Just pick a type, fill in the fields, and download your QR code in PNG, SVG, or PDF format.</p>
+   364→</div>
+   365→
+   366→<h2>Why You Need a Free QR Code Generator</h2>
+   367→<p>Let's be real — QR codes are everywhere. Restaurant menus, payment terminals, event tickets, business cards, product packaging, marketing campaigns. If you're running a business, hosting an event, or just sharing your Wi-Fi password with a friend, you need to generate QR codes quickly and reliably.</p>
+   368→<p>The problem? Most "free" QR code generators online are anything but free. They add watermarks, require sign-ups, limit your downloads, or — worst of all — upload your data to their servers. You're generating a QR code with your personal email, your UPI payment details, or your home Wi-Fi password, and some random website is storing that on their cloud. That's a privacy nightmare.</p>
+   369→<p>That's exactly why we built the <a href="/?mode=single">Free QR Code Generator</a> at QREndlessPro. Every bit of processing happens in your browser. Zero server uploads. No sign-up walls. No watermarks. No limits. And we support 1,469+ QR code types across 38 categories — probably more than you'll ever need, but hey, we like being thorough.</p>
+   370→
+   371→<h2>What Can You Generate?</h2>
+   372→<p>The <a href="/?mode=single">QR Code Generator</a> supports every major data type. Here's a breakdown of the most popular categories:</p>
+   373→
+   374→<h3>URLs & Links</h3>
+   375→<p>The most common QR code type — encode any URL for instant scanning. Whether it's your website, a product page, a Google Maps location, or a social media profile, a URL QR code gets people there in one scan. You can also generate shortened URLs, deep links, and App Store links.</p>
+   376→
+   377→<h3>Contact Information (vCard)</h3>
+   378→<p>vCard QR codes are the modern business card. When someone scans your vCard QR code, they instantly get your full contact profile — name, phone, email, company, job title, website, social media handles, and even a photo. It saves directly to their phone contacts with zero manual entry. If you're networking at events, this is non-negotiable.</p>
+   379→
+   380→<h3>Wi-Fi Network Access</h3>
+   381→<p>Wi-Fi QR codes are magical for anyone hosting guests — cafes, hotels, offices, or even your home. Scan once, and the device auto-connects to your network. No typing passwords, no sharing credentials verbally, no "what's the Wi-Fi again?" conversations. The QR code encodes your SSID, password, and encryption type (WPA/WEP). Works on both Android and iOS.</p>
+   382→
+   383→<h3>UPI & Payment Codes</h3>
+   384→<p>In India and many other markets, UPI QR codes have replaced cash at checkout. Generate a payment QR code with your UPI ID, merchant name, and optional amount — customers scan and pay instantly. No card swiping, no app downloads, no cash handling. Perfect for street vendors, small shops, and even freelancer invoices.</p>
+   385→
+   386→<h3>SMS, Email, and Phone</h3>
+   387→<p>Generate QR codes that trigger specific actions when scanned — send a pre-filled SMS, compose an email with a set subject and body, or dial a phone number. These are incredibly useful for feedback collection ("Scan to text us your experience"), customer support ("Scan to call our helpline"), and automated communications.</p>
+   388→
+   389→<h3>Geolocation & Maps</h3>
+   390→<p>Encode latitude and longitude coordinates so scanners get directions to your location. Great for store finders, event venues, real estate listings, and tourism. The scan opens the user's preferred maps app with your exact coordinates.</p>
+   391→
+   392→<h3>Event Calendars (iCal)</h3>
+   393→<p>Calendar QR codes add events directly to the scanner's phone calendar — title, description, start/end time, location, and reminders. Perfect for conferences, webinars, product launches, and appointment reminders.</p>
+   394→
+   395→<h3>Social Media Profiles</h3>
+   396→<p>Dedicated QR codes for Instagram, Twitter/X, LinkedIn, Facebook, WhatsApp, and more. One scan takes people directly to your profile or messaging thread. Great for packaging, flyers, and store displays.</p>
+   397→
+   398→<h2>How to Use the Generator</h2>
+   399→<p>Generating a QR code with the <a href="/?mode=single">Free QR Code Generator</a> takes about 15 seconds:</p>
+   400→<ol>
+   401→<li><strong>Select your QR code type:</strong> Choose from 38 categories and 1,469+ specific types.</li>
+   402→<li><strong>Fill in the data fields:</strong> Each type shows relevant input fields — URLs get a link field, vCards get name/phone/email fields, Wi-Fi gets SSID/password fields.</li>
+   403→<li><strong>Choose error correction level:</strong> L, M, Q, or H. Most users can leave this at default (M), but choose H if you plan to add a logo later with the <a href="/?mode=customize">QR Code Customizer</a>.</li>
+   404→<li><strong>Preview instantly:</strong> Your QR code renders in real-time as you type — no waiting, no "generate" button.</li>
+   405→<li><strong>Download:</strong> PNG (for digital), SVG (for print), or PDF (for documents). All free, no watermarks.</li>
+   406→</ol>
+   407→
+   408→<div class="tip-box">
+   409→<strong>Pro Tip: Use the Right Error Correction Level</strong>
+   410→<p>If you're generating a QR code that will be printed on business cards or flyers, use Level M (15% recovery). If you plan to add a logo or custom styling later with the <a href="/?mode=customize">QR Code Customizer</a>, generate with Level H (30% recovery) — the logo will cover some modules, and Level H compensates for that. For digital-only use (emails, websites), Level L is fine. Read our full guide on <a href="/blog/qr-code-error-correction">QR Code Error Correction Explained</a> for details.</p>
+   411→</div>
+   412→
+   413→<h2>What Makes This Generator Different?</h2>
+   414→<p>There are hundreds of QR code generators online. Here's why the <a href="/?mode=single">QREndlessPro Generator</a> stands out:</p>
+   415→
+   416→<h3>1,469+ QR Code Types</h3>
+   417→<p>Most generators handle 5-10 types (URL, text, email, phone, Wi-Fi). We support 38 categories with 1,469+ specific data types. Need a MeCard? A Czech bank payment QR? An IRS QR code? A WhatsApp message with pre-filled text? We've got it. If there's a QR code type we don't support, let us know — we'll add it.</p>
+   418→
+   419→<h3>Zero Data Uploads</h3>
+   420→<p>Your data stays in your browser. Period. We don't have a backend server that processes QR codes. The entire generation pipeline — data encoding, error correction, masking, and rendering — runs in JavaScript on your device. Your UPI IDs, Wi-Fi passwords, email addresses, and phone numbers never touch any server. This isn't just a feature; it's our core architecture.</p>
+   421→
+   422→<h3>No Sign-Up, No Limits</h3>
+   423→<p>No account creation. No email verification. No "free tier" limits. Generate as many QR codes as you want, of any type, at any size, in any format. This is free as in "actually free" — not free as in "free until we ask you to pay."</p>
+   424→
+   425→<h3>Instant Preview</h3>
+   426→<p>As you type, your QR code updates in real-time. No waiting for server responses, no "click to generate" buttons. Change a character, and the QR code updates instantly. This makes experimentation fast — try different URLs, adjust error correction, test different data types, all in seconds.</p>
+   427→
+   428→<h3>Multiple Export Formats</h3>
+   429→<p>Download as PNG for web and digital use, SVG for print and scalable graphics, or PDF for documents and presentations. SVG is especially important for print — it means your QR code renders perfectly at any size, whether it's 2cm on a business card or 50cm on a billboard.</p>
+   430→
+   431→<h2>Common Use Cases</h2>
+   432→
+   433→<h3>Small Business Owner</h3>
+   434→<p>Generate a UPI payment QR for your checkout counter, a Wi-Fi QR for customer convenience, and a vCard QR for your business card. Three QR codes, three scans, zero friction. Use the <a href="/?mode=bulk">Bulk QR Code Generator</a> if you need QR codes for multiple products or locations.</p>
+   435→
+   436→<h3>Event Organizer</h3>
+   437→<p>Create calendar QR codes for event dates, geolocation QR codes for venue directions, and URL QR codes for registration pages. Put them on your invitations, website, and social media. For large events with hundreds of tickets, use the <a href="/?mode=bulk">Bulk Generator</a> to create unique QR codes for each attendee.</p>
+   438→
+   439→<h3>Restaurant or Café</h3>
+   440→<p>Wi-Fi QR codes on tables, URL QR codes for your digital menu, and vCard QR codes on your receipt for customer support. If you have multiple locations, generate unique QR codes for each branch with the <a href="/?mode=bulk">Bulk Generator</a>.</p>
+   441→
+   442→<h3>Marketing Professional</h3>
+   443→<p>URL QR codes with UTM parameters for campaign tracking. Different QR codes for different channels — print, outdoor, direct mail, packaging. Then use the <a href="/?mode=customize">QR Code Customizer</a> to brand them with your company colors and logo. Track which campaigns drive the most scans.</p>
+   444→
+   445→<h2>When to Use vs. Related Tools</h2>
+   446→<p>The <a href="/?mode=single">Free QR Code Generator</a> is perfect for creating individual QR codes. But depending on your needs, other QREndlessPro tools might be better:</p>
+   447→<ul>
+   448→<li><strong>Need many QR codes at once?</strong> Use the <a href="/?mode=bulk">Bulk QR Code Generator</a> — upload a spreadsheet and generate hundreds or thousands of QR codes simultaneously.</li>
+   449→<li><strong>Want to brand your QR code?</strong> Generate it here first, then customize it with the <a href="/?mode=customize">QR Code Customizer</a> — add colors, logos, gradients, custom frames, and 61+ dot styles.</li>
+   450→<li><strong>Need to scan a QR code?</strong> Use the <a href="/?mode=scanner">QR Code Scanner</a> — point your camera and decode instantly.</li>
+   451→<li><strong>Have a QR code image and want to read it?</strong> Use the <a href="/?mode=decoder">QR Code Decoder</a> — upload an image and extract the encoded data.</li>
+   452→<li><strong>Need to convert between formats?</strong> Use the <a href="/?mode=converter">QR Code Converter</a> — transform data types, convert QR codes to different formats, or batch-process existing codes.</li>
+   453→</ul>
+   454→
+   455→<div class="tip-box">
+   456→<strong>Pro Tip: Generate First, Customize Second</strong>
+   457→<p>The best workflow for branded QR codes is: generate your QR code with the <a href="/?mode=single">Free QR Code Generator</a> using Level H error correction, then take it to the <a href="/?mode=customize">QR Code Customizer</a> to add your brand elements. This two-step process ensures your QR code is both functional and beautiful. Level H error correction gives you the resilience needed to overlay a logo without breaking scannability.</p>
+   458→</div>
+   459→
+   460→<h2>Frequently Asked Questions</h2>
+   461→
+   462→<div class="faq-item">
+   463→<div class="faq-question">Is the QR Code Generator really free? What's the catch?</div>
+   464→<div class="faq-answer">No catch. QREndlessPro is 100% free with no sign-up, no watermarks, no premium tiers, and no usage limits. We believe QR code generation should be accessible to everyone. The tool runs entirely in your browser — we don't even have a server that could charge you. Generate as many QR codes as you need, forever, for free.</div>
+   465→</div>
+   466→
+   467→<div class="faq-item">
+   468→<div class="faq-question">What QR code types are supported?</div>
+   469→<div class="faq-answer">We support 38 categories with 1,469+ specific QR code types. This includes URLs, vCards (contact info), Wi-Fi credentials, UPI payments, email, SMS, phone, geolocation, calendar events, social media profiles, App Store links, IRS codes, banking QR codes (Czech, Polish, SEPA), Aztec codes, Data Matrix, PDF417, and many more. If you need a type we don't have, contact us — we're constantly adding new types.</div>
+   470→</div>
+   471→
+   472→<div class="faq-item">
+   473→<div class="faq-question">Is my data safe? Does QREndlessPro store my QR code data?</div>
+   474→<div class="faq-answer">Absolutely safe. Your data never leaves your browser. QREndlessPro has zero server-side processing — the entire QR code generation happens in JavaScript on your device. We don't upload, store, or log any of the data you enter. Your Wi-Fi passwords, payment details, and personal information stay completely private.</div>
+   475→</div>
+   476→
+   477→<div class="faq-item">
+   478→<div class="faq-question">What formats can I download my QR code in?</div>
+   479→<div class="faq-answer">PNG (raster, best for web and digital display), SVG (vector, best for print and scalable graphics), and PDF (for documents and presentations). PNG is the most common format for everyday use. SVG is recommended for anything that will be printed — it renders perfectly at any size without pixelation.</div>
+   480→</div>
+   481→
+   482→<div class="faq-item">
+   483→<div class="faq-question">What error correction level should I use?</div>
+   484→<div class="faq-answer">For most everyday uses, Level M (15% recovery) is ideal. Use Level L (7%) for digital-only QR codes where size matters. Use Level Q (25%) for outdoor signage or rough printing conditions. Use Level H (30%) if you plan to add a logo with the <a href="/?mode=customize">QR Code Customizer</a> or if the QR code will be in harsh environments. Read our detailed guide on <a href="/blog/qr-code-error-correction">error correction levels</a> for more guidance.</div>
+   485→</div>
+   486→
+   487→<div class="faq-item">
+   488→<div class="faq-question">Can I edit a QR code after generating it?</div>
+   489→<div class="faq-answer">QR codes are immutable — the encoded data is fixed at generation time. If you need to change the content, generate a new QR code. However, you can customize the visual appearance of any QR code using the <a href="/?mode=customize">QR Code Customizer</a> — change colors, add logos, adjust dot styles, and add frames without affecting the underlying data.</div>
+   490→</div>
+   491→
+   492→<div class="faq-item">
+   493→<div class="faq-question">How do I add my logo to a QR code?</div>
+   494→<div class="faq-answer">Generate your QR code with Level H error correction using the <a href="/?mode=single">Free QR Code Generator</a>, then open the <a href="/?mode=customize">QR Code Customizer</a> to upload your logo. The Customizer handles all the technical details — quiet zones, sizing, and error correction compensation — automatically.</div>
+   495→</div>
+   496→
+   497→<div class="faq-item">
+   498→<div class="faq-question">What's the maximum amount of data a QR code can hold?</div>
+   499→<div class="faq-answer">It depends on the encoding mode and error correction level. At Level L: up to 7,089 numeric characters, 4,296 alphanumeric characters, or 2,953 bytes. At Level H (highest error correction): these capacities are reduced by about 30%. For practical purposes, keep URLs under 300 characters for best scannability. Longer URLs create larger, denser QR codes that are harder to scan.</div>
+   500→</div>
+   501→
+   502→<div class="faq-item">
+   503→<div class="faq-question">Can I generate QR codes for payments?</div>
+   504→<div class="faq-answer">Yes! We support UPI payment QR codes (popular in India), Czech bank payment QR codes, Polish payment QR codes, SEPA payment QR codes, and EPC-QR codes for European banking. These encode payment details — payee name, account, amount, and reference — so customers can scan and pay without manual entry.</div>
+   505→</div>
+   506→
+   507→<div class="faq-item">
+   508→<div class="faq-question">Why is my QR code not scanning?</div>
+   509→<div class="faq-answer">Common reasons: (1) The QR code is too small — minimum 2cm × 2cm for print. (2) Low contrast between foreground and background. (3) The QR code is damaged or partially obscured. (4) You're using Level L error correction in a rough environment — switch to Level Q or H. (5) The printed version is blurry or pixelated — use SVG format for print. You can scan your generated QR code with the <a href="/?mode=scanner">QR Code Scanner</a> to verify it works before distributing.</div>
+   510→</div>
+   511→    `,
+   512→  },
+   513→  {
+   514→    slug: 'bulk-qr-code-generator',
+   515→    icon: Layers,
+   516→    title: 'Bulk QR Code Generator — Create Hundreds of QR Codes at Once',
+   517→    description: 'Generate QR codes in bulk from spreadsheets, databases, or lists — perfect for events, inventory, marketing campaigns, and multi-location businesses.',
+   518→    category: 'Generators',
+   519→    readTime: '9 min read',
+   520→    publishedAt: '2025-06-08',
+   521→    content: `
+   522→<div class="tip-box">
+   523→<strong>TL;DR</strong>
+   524→<p>The <a href="/?mode=bulk">Bulk QR Code Generator</a> lets you create hundreds or thousands of QR codes simultaneously from a spreadsheet or structured data. Upload your data, select the QR code type, and download all generated codes as a batch — individually or as a combined sheet. No sign-up, no limits, 100% browser-based processing. Perfect for events, inventory labeling, multi-location marketing, and any scenario where you need more than one QR code.</p>
+   525→</div>
+   526→
+   527→<h2>Why Bulk QR Code Generation?</h2>
+   528→<p>So you've got a <a href="/?mode=single">Free QR Code Generator</a> that makes one QR code at a time. That's great for a business card, a Wi-Fi sign, or a payment code. But what happens when you need 200 QR codes for event attendees? Or 500 QR codes for product SKUs? Or 50 QR codes for different store locations?</p>
+   529→<p>You could generate them one by one. Open the <a href="/?mode=single">Generator</a>, type the data, download, repeat. 200 times. That's hours of tedious work, and honestly, nobody has time for that.</p>
+   530→<p>That's where the <a href="/?mode=bulk">Bulk QR Code Generator</a> comes in. It takes your data in bulk — from a CSV/Excel file, a pasted list, or structured input — and generates all the QR codes at once. In seconds, not hours. Download them individually, as a combined grid, or as labeled sheets ready for printing.</p>
+   531→
+   532→<h2>How Bulk Generation Works</h2>
+   533→<p>The process is straightforward, even if you're generating 1,000 QR codes:</p>
+   534→<ol>
+   535→<li><strong>Choose your QR code type:</strong> URLs, vCards, Wi-Fi, UPI payments, SMS, or any of the 1,469+ supported types.</li>
+   536→<li><strong>Input your data:</strong> Upload a CSV/Excel spreadsheet, paste data from a table, or manually enter rows in the built-in data editor.</li>
+   537→<li><strong>Configure generation settings:</strong> Set error correction level, QR code size, output format (PNG/SVG), and naming convention.</li>
+   538→<li><strong>Generate all at once:</strong> The tool processes every row simultaneously in your browser. No server uploads, no queue waiting.</li>
+   539→<li><strong>Download your batch:</strong> Get all QR codes as individual files, a combined PDF sheet, or a ZIP archive.</li>
+   540→</ol>
+   541→
+   542→<div class="tip-box">
+   543→<strong>Pro Tip: Prepare Your Spreadsheet Before Uploading</strong>
+   544→<p>The cleaner your data, the smoother the bulk generation. Before uploading your CSV or Excel file: (1) Remove duplicate rows — they'll generate duplicate QR codes. (2) Ensure consistent formatting — same URL structure, same vCard fields. (3) Use clear column headers that match the QR code type's expected fields. (4) Test with a 5-row sample first to verify the output before processing your full dataset.</p>
+   545→</div>
+   546→
+   547→<h2>Real-World Use Cases</h2>
+   548→
+   549→<h3>Event Ticketing</h3>
+   550→<p>Hosting a conference with 500 attendees? Each ticket needs a unique QR code for check-in verification. Upload your attendee list (name, email, ticket ID) to the <a href="/?mode=bulk">Bulk Generator</a>, select the appropriate QR type, and generate 500 unique QR codes in one batch. Print them on tickets, embed them in email confirmations, or display them on a digital pass. At the event, use the <a href="/?mode=scanner">QR Code Scanner</a> to verify each ticket in seconds.</p>
+   551→
+   552→<h3>Product Inventory & SKU Labels</h3>
+   553→<p>Every product in your warehouse needs a QR code label — SKU, batch number, location, and expiry date. Upload your inventory spreadsheet, generate QR codes for every row, and print them as adhesive labels. When staff need to look up or update an item, they scan the label with the <a href="/?mode=scanner">QR Scanner</a> for instant access. This is faster and more accurate than manual data entry, especially for large inventories.</p>
+   554→
+   555→<h3>Multi-Location Marketing</h3>
+   556→<p>You're running a marketing campaign across 30 store locations. Each location needs its own QR code linking to a location-specific landing page with UTM tracking parameters. Instead of generating 30 QR codes manually, bulk-generate them from a spreadsheet with each location's URL. Then customize them with the <a href="/?mode=customize">QR Code Customizer</a> to add your brand colors and logo — yes, you can bulk-customize too.</p>
+   557→
+   558→<h3>Restaurant Chain Menus</h3>
+   559→<p>A restaurant chain with 15 locations needs unique digital menu QR codes for each branch — each linking to that location's specific menu, offers, and ordering page. Bulk-generate all 15 in one pass, then print table tents for each location. Update the menus? Regenerate the QR codes in seconds.</p>
+   560→
+   561→<h3>Student ID Cards</h3>
+   562→<p>Schools and universities can bulk-generate QR codes for student ID cards — encoding student ID, name, department, and academic year. Upload the student roster, generate the batch, and print on ID cards. Security staff can verify identities by scanning with the <a href="/?mode=scanner">Scanner</a>.</p>
+   563→
+   564→<h3>Direct Mail Campaigns</h3>
+   565→<p>Personalized direct mail works better when each piece has a unique QR code linking to a personalized landing page. Upload your recipient list with personalized URLs, bulk-generate the QR codes, and embed them in your mail designs. Track which recipients engaged by analyzing the landing page analytics.</p>
+   566→
+   567→<h2>Data Format Guidelines</h2>
+   568→<p>The <a href="/?mode=bulk">Bulk QR Code Generator</a> accepts data in several formats:</p>
+   569→
+   570→<h3>CSV Files</h3>
+   571→<p>Comma-separated values files are the most universal format. Column headers should match the QR code type's expected fields. For example, URL QR codes need a "url" column. vCard QR codes need "name", "phone", "email" columns. Each row generates one QR code.</p>
+   572→
+   573→<h3>Excel Files (.xlsx)</h3>
+   574→<p>Upload your Excel spreadsheet directly. The tool reads the first sheet, uses the first row as headers, and processes each subsequent row as a QR code data entry. Same column naming conventions as CSV.</p>
+   575→
+   576→<h3>Pasted Table Data</h3>
+   577→<p>Copy data from any spreadsheet, Google Sheets, or table and paste it directly into the input area. The tool auto-detects tab-separated columns and newline-separated rows.</p>
+   578→
+   579→<h3>Manual Row Entry</h3>
+   580→<p>For smaller batches (5-20 QR codes), use the built-in data editor to manually add rows one by one. Each row shows the relevant fields for your selected QR code type.</p>
+   581→
+   582→<div class="tip-box">
+   583→<strong>Pro Tip: Use Consistent Data for Bulk vCards</strong>
+   584→<p>When bulk-generating vCard QR codes for a team, make sure every row has the same set of fields filled in. Missing fields in some rows will create inconsistent vCards — some with emails, some without. Standardize your data before uploading. Also, use the <a href="/?mode=customize">Customizer</a> after bulk generation to apply consistent branding across all cards.</p>
+   585→</div>
+   586→
+   587→<h2>Output Options</h2>
+   588→<p>After bulk generation, you have several download options:</p>
+   589→<ul>
+   590→<li><strong>Individual files:</strong> Each QR code as a separate PNG or SVG file, named according to your data (e.g., "ticket-001.png", "ticket-002.png"). Download as a ZIP archive.</li>
+   591→<li><strong>Combined sheet:</strong> All QR codes arranged in a grid on a single PDF page, with labels identifying each code. Ready for printing on sticker paper or label sheets.</li>
+   592→<li><strong>Labeled PDF:</strong> Each QR code on its own PDF page with the corresponding data printed alongside it. Great for verification and record-keeping.</li>
+   593→<li><strong>Embedded spreadsheet:</strong> A new spreadsheet with QR code images embedded alongside the original data. Perfect for inventory systems and asset tracking.</li>
+   594→</ul>
+   595→
+   596→<h2>Performance & Limits</h2>
+   597→<p>Because the <a href="/?mode=bulk">Bulk Generator</a> runs entirely in your browser, performance depends on your device. Typical benchmarks:</p>
+   598→<ul>
+   599→<li><strong>50 QR codes:</strong> ~3 seconds</li>
+   600→<li><strong>200 QR codes:</strong> ~10 seconds</li>
+   601→<li><strong>500 QR codes:</strong> ~25 seconds</li>
+   602→<li><strong>1,000 QR codes:</strong> ~50 seconds</li>
+   603→</ul>
+   604→<p>There's no hard limit on the number of QR codes you can generate. For very large batches (5,000+), we recommend splitting into multiple runs for smoother processing. Each run downloads as a separate batch, which you can combine later.</p>
+   605→
+   606→<h2>When to Use vs. Related Tools</h2>
+   607→<ul>
+   608→<li><strong>Single QR code?</strong> Use the <a href="/?mode=single">Free QR Code Generator</a> — it's faster for one-off codes.</li>
+   609→<li><strong>Need branded bulk codes?</strong> Generate in bulk here, then batch-customize with the <a href="/?mode=customize">QR Code Customizer</a>.</li>
+   610→<li><strong>Need to verify bulk-generated codes?</strong> Scan them with the <a href="/?mode=scanner">QR Code Scanner</a> or decode with the <a href="/?mode=decoder">QR Code Decoder</a>.</li>
+   611→<li><strong>Need to convert existing QR codes to a different type?</strong> Use the <a href="/?mode=converter">QR Code Converter</a>.</li>
+   612→<li><strong>Need password-protected bulk codes?</strong> Generate them here, then encrypt individually or in batch with our Password Protect feature.</li>
+   613→</ul>
+   614→
+   615→<div class="tip-box">
+   616→<strong>Pro Tip: Two-Step Workflow for Branded Bulk QR Codes</strong>
+   617→<p>Step 1: Use the <a href="/?mode=bulk">Bulk Generator</a> to create all your QR codes with Level H error correction. Step 2: Take each code through the <a href="/?mode=customize">QR Code Customizer</a> to add your brand logo, colors, and frame. Level H ensures the logo overlay doesn't break scannability. For large batches, you can customize a template once and apply it to all codes consistently.</p>
+   618→</div>
+   619→
+   620→<h2>Frequently Asked Questions</h2>
+   621→
+   622→<div class="faq-item">
+   623→<div class="faq-question">How many QR codes can I generate at once?</div>
+   624→<div class="faq-answer">There's no hard limit. Practical performance depends on your device — most modern laptops handle 500-1,000 QR codes smoothly in under a minute. For batches exceeding 5,000, we recommend splitting into multiple runs. Each run processes in your browser with zero server interaction.</div>
+   625→</div>
+   626→
+   627→<div class="faq-item">
+   628→<div class="faq-question">What file formats can I upload?</div>
+   629→<div class="faq-answer">CSV (.csv) and Excel (.xlsx) files are supported directly. You can also paste tab-separated data from any spreadsheet application (Google Sheets, Numbers, LibreOffice) into the input area. The tool auto-detects the format and column structure.</div>
+   630→</div>
+   631→
+   632→<div class="faq-item">
+   633→<div class="faq-question">Can I bulk-generate different QR code types at once?</div>
+   634→<div class="faq-answer">Currently, each bulk generation run supports one QR code type. If you need mixed types (e.g., some URLs and some vCards), run two separate batches. This ensures consistent output formatting and proper data validation for each type.</div>
+   635→</div>
+   636→
+   637→<div class="faq-item">
+   638→<div class="faq-question">How are the output files named?</div>
+   639→<div class="faq-answer">You can configure the naming convention — by row number (qr-001, qr-002), by a data field (e.g., the name or ID column), or by a custom pattern. The default uses the first column value from your data, which is typically the most identifying field.</div>
+   640→</div>
+   641→
+   642→<div class="faq-item">
+   643→<div class="faq-question">Is bulk generation still 100% browser-based?</div>
+   644→<div class="faq-answer">Yes. Even for bulk generation, all processing happens in your browser. Your spreadsheet data, QR code content, and generated images never leave your device. We don't upload anything to any server. This is especially important for bulk data containing payment details, personal information, or proprietary business data.</div>
+   645→</div>
+   646→
+   647→<div class="faq-item">
+   648→<div class="faq-question">Can I customize bulk-generated QR codes with logos and colors?</div>
+   649→<div class="faq-answer">Yes! Generate your bulk QR codes with Level H error correction, then use the <a href="/?mode=customize">QR Code Customizer</a> to add branding. For large batches, you can set up a customization template and apply it consistently across all codes. This ensures uniform branding whether you have 10 or 1,000 QR codes.</div>
+   650→</div>
+   651→
+   652→<div class="faq-item">
+   653→<div class="faq-question">What if some rows in my data have errors?</div>
+   654→<div class="faq-answer">The Bulk Generator validates each row before processing. Rows with missing required fields, invalid data formats, or data exceeding QR code capacity are flagged and skipped (with a clear error message). Valid rows are processed normally. You get a report showing which rows succeeded and which failed, so you can fix and re-run the problematic entries.</div>
+   655→</div>
+   656→
+   657→<div class="faq-item">
+   658→<div class="faq-question">Can I use bulk generation for event tickets?</div>
+   659→<div class="faq-answer">Absolutely. Upload your attendee list with ticket IDs, and generate unique QR codes for each ticket. At the event, use the <a href="/?mode=scanner">QR Code Scanner</a> to verify each ticket against your database. This is the standard workflow for conferences, festivals, and corporate events.</div>
+   660→</div>
+   661→
+   662→<div class="faq-item">
+   663→<div class="faq-question">What's the difference between the Bulk Generator and making many codes with the single Generator?</div>
+   664→<div class="faq-answer">Speed and convenience. The <a href="/?mode=single">Single Generator</a> requires manual input for each QR code — type data, download, repeat. The <a href="/?mode=bulk">Bulk Generator</a> takes your entire dataset at once and processes all rows simultaneously. For 5+ QR codes, bulk generation is significantly faster. For 1-3 codes, the single generator is more convenient.</div>
+   665→</div>
+   666→
+   667→<div class="faq-item">
+   668→<div class="faq-question">Can I bulk-generate Wi-Fi QR codes for multiple locations?</div>
+   669→<div class="faq-answer">Yes! Create a spreadsheet with columns for SSID, password, and encryption type for each location. Upload it to the Bulk Generator, select Wi-Fi as the QR type, and generate all location-specific Wi-Fi QR codes in one batch. Print them as signs for each location.</div>
+   670→</div>
+   671→    `,
+   672→  },
+   673→  {
+   674→    slug: 'qr-code-customizer',
+   675→    icon: Palette,
+   676→    title: 'QR Code Customizer — Design Branded QR Codes That Stand Out',
+   677→    description: 'Add colors, logos, gradients, custom dot styles, and frames to your QR codes — 61+ styles, 30+ presets, and complete creative control.',
+   678→    category: 'Design',
+   679→    readTime: '8 min read',
+   680→    publishedAt: '2025-06-15',
+   681→    content: `
+   682→<div class="tip-box">
+   683→<strong>TL;DR</strong>
+   684→<p>The <a href="/?mode=customize">QR Code Customizer</a> transforms plain black-and-white QR codes into branded, visually striking designs. Choose from 61+ dot styles, 30+ color presets, custom gradients, logo embedding, and 20+ frame templates — all while maintaining reliable scannability. No design skills needed. Works with any QR code generated by the <a href="/?mode=single">Free QR Code Generator</a> or <a href="/?mode=bulk">Bulk Generator</a>. Free, no sign-up, 100% browser-based.</p>
+   685→</div>
+   686→
+   687→<h2>Why Customize Your QR Codes?</h2>
+   688→<p>A standard black-and-white QR code works. It's functional, it's scannable, it gets the job done. But here's the thing — studies consistently show that <strong>customized, branded QR codes get 30-50% more scans</strong> than plain ones.</p>
+   689→<p>Why? Because humans are visual creatures. A QR code that matches your brand colors, carries your logo, and has a clear "Scan Me" call-to-action looks trustworthy and intentional. A plain QR code looks generic and forgettable. In a world where QR codes are on every table, every poster, and every product package, standing out matters.</p>
+   690→<p>The <a href="/?mode=customize">QR Code Customizer</a> gives you complete creative control over your QR code's appearance — without sacrificing the thing that matters most: scannability. Every customization option is designed to maintain reliable scanning while making your QR code look like it belongs to your brand.</p>
+   691→
+   692→<h2>Customization Features</h2>
+   693→
+   694→<h3>Dot Styles — 61+ Shapes</h3>
+   695→<p>The individual modules (squares) in a QR code don't have to be boring squares. The Customizer offers 61+ dot shape options:</p>
+   696→<ul>
+   697→<li><strong>Geometric:</strong> Rounded squares, circles, diamonds, hexagons, octagons, triangles</li>
+   698→<li><strong>Organic:</strong> Dots, rounded dots, organic blobs, leaf shapes</li>
+   699→<li><strong>Decorative:</strong> Stars, hearts, crosses, plus signs, arrows</li>
+   700→<li><strong>Specialty:</strong> CR-code shapes, claw marks, branded patterns</li>
+   701→</ul>
+   702→<p>Each style is tested for scannability across multiple devices and scanners. Some styles (like very small dots or thin outlines) may require higher error correction, but most work reliably at Level M or higher.</p>
+   703→
+   704→<h3>Color Presets — 30+ Combinations</h3>
+   705→<p>QR codes aren't limited to black and white. The key requirement is <strong>contrast</strong> — the foreground (data modules) must be clearly distinguishable from the background. Our 30+ preset color combinations are designed for optimal contrast ratios (minimum 4:1), so they look great and scan reliably.</p>
+   706→<p>You can also set custom colors — foreground, background, and individual element colors (finder patterns, alignment patterns, timing patterns can each have different colors). This enables precise brand matching.</p>
+   707→
+   708→<h3>Gradient Fills</h3>
+   709→<p>Gradients add depth and sophistication to QR codes. Two types are available:</p>
+   710→<ul>
+   711→<li><strong>Linear gradients:</strong> Color transitions from one edge to another (top-to-bottom, left-to-right, diagonal)</li>
+   712→<li><strong>Radial gradients:</strong> Color radiating outward from the center — great for spotlight effects</li>
+   713→</ul>
+   714→
+   715→<div class="tip-box">
+   716→<strong>Pro Tip: Gradients and Contrast</strong>
+   717→<p>When using gradients, make sure the lightest point of the foreground gradient is still clearly darker than the background. Test by scanning with the <a href="/?mode=scanner">QR Code Scanner</a> after applying your gradient. If it doesn't scan, increase the contrast or darken the foreground gradient's lightest color.</p>
+   718→</div>
+   719→
+   720→<h3>Logo Embedding</h3>
+   721→<p>Adding your logo to the center of a QR code is the single most impactful customization. It instantly communicates brand identity and builds trust. The Customizer handles all technical details automatically:</p>
+   722→<ul>
+   723→<li>Sizes the logo proportionally (max 20-25% of QR code area)</li>
+   724→<li>Maintains a quiet zone (white border) around the logo</li>
+   725→<li>Automatically applies Level H error correction to compensate for covered modules</li>
+   726→<li>Supports PNG, JPG, and SVG logo uploads</li>
+   727→<li>Offers logo shape options (square, rounded, circle)</li>
+   728→</ul>
+   729→
+   730→<h3>Custom Frames</h3>
+   731→<p>Frames serve dual purposes — visual appeal and call-to-action. A frame with "Scan Me" or "Scan to Pay" text dramatically increases scan rates. The Customizer offers 20+ frame templates:</p>
+   732→<ul>
+   733→<li>Classic rectangular frames with CTA text</li>
+   734→<li>Rounded and pill-shaped frames</li>
+   735→<li>Badge and stamp-style frames</li>
+   736→<li>Custom text, colors, and font options</li>
+   737→<li>Proper quiet zone spacing between frame and QR code</li>
+   738→</ul>
+   739→
+   740→<h3>Finder Pattern Styling</h3>
+   741→<p>The three corner squares (finder patterns) can be styled independently — different colors, different inner shapes, rounded corners. This is a subtle but powerful branding touch that makes your QR code uniquely recognizable.</p>
+   742→
+   743→<h2>The Design-Scannability Balance</h2>
+   744→<p>Every customization in the <a href="/?mode=customize">QR Code Customizer</a> is engineered to maintain scannability. Here's how we ensure your beautiful QR code actually works:</p>
+   745→<ul>
+   746→<li><strong>Error correction compensation:</strong> When you add a logo, we automatically use Level H (30% recovery) to ensure the covered modules are redundant.</li>
+   747→<li><strong>Contrast validation:</strong> Color presets are pre-validated for minimum 4:1 contrast ratio. Custom colors get a real-time contrast check warning.</li>
+   748→<li><strong>Module size preservation:</strong> Dot style changes maintain the minimum module size required for scanning. Decorative styles that reduce effective module area are flagged.</li>
+   749→<li><strong>Quiet zone enforcement:</strong> Frames and logos automatically include proper quiet zones (4-module white borders) to prevent scanner confusion.</li>
+   750→<li><strong>Instant scan test:</strong> After customizing, you can immediately scan your QR code with the <a href="/?mode=scanner">QR Code Scanner</a> to verify it works.</li>
+   751→</ul>
+   752→
+   753→<div class="tip-box">
+   754→<strong>Pro Tip: Always Test After Customizing</strong>
+   755→<p>No matter how careful the design, always test your customized QR code on at least 3 different devices (iPhone, Android, and a dedicated scanner app) before printing or distributing. Scan with the <a href="/?mode=scanner">QR Code Scanner</a> or your phone camera. If it doesn't scan on any device, increase error correction, reduce logo size, or simplify the dot style.</p>
+   756→</div>
+   757→
+   758→<h2>Step-by-Step Customization Workflow</h2>
+   759→<p>The recommended workflow for creating a branded QR code:</p>
+   760→<ol>
+   761→<li><strong>Generate:</strong> Create your QR code with the <a href="/?mode=single">Free QR Code Generator</a>. Use Level H error correction if you plan to add a logo.</li>
+   762→<li><strong>Customize:</strong> Open the <a href="/?mode=customize">QR Code Customizer</a> and apply your design choices — dot style, colors, gradient, logo, frame.</li>
+   763→<li><strong>Test:</strong> Scan the customized QR code with the <a href="/?mode=scanner">QR Scanner</a> or your phone camera to verify it works.</li>
+   764→<li><strong>Refine:</strong> If it doesn't scan, adjust — simplify the dot style, reduce logo size, or increase contrast.</li>
+   765→<li><strong>Export:</strong> Download in PNG (digital), SVG (print), or PDF (documents).</li>
+   766→</ol>
+   767→
+   768→<h2>Design Inspiration</h2>
+   769→
+   770→<h3>Restaurant QR Codes</h3>
+   771→<p>Use warm colors (amber, burgundy) with a food-related dot style. Add your restaurant logo and a frame with "Scan for Menu" text. The <a href="/?mode=single">Generator</a> creates the URL QR code, and the <a href="/?mode=customize">Customizer</a> makes it look like it belongs on your tables.</p>
+   772→
+   773→<h3>Tech Company QR Codes</h3>
+   774→<p>Clean, modern look — geometric dot styles (rounded squares or hexagons), brand colors with subtle gradient, company logo centered, minimal frame. Professional and trustworthy.</p>
+   775→
+   776→<h3>Fashion & Lifestyle QR Codes</h3>
+   777→<p>Organic dot styles (circles or rounded dots), pastel or brand-specific colors, elegant gradient, stylish logo. The QR code itself becomes a design element that complements your aesthetic.</p>
+   778→
+   779→<h3>Event & Festival QR Codes</h3>
+   780→<p>Vibrant colors, decorative dot styles (stars or hearts), bold gradient, event logo, frame with "Scan for Entry" text. Make the QR code part of the event experience, not just a utility.</p>
+   781→
+   782→<h2>When to Use vs. Related Tools</h2>
+   783→<ul>
+   784→<li><strong>Need to create the QR code first?</strong> Use the <a href="/?mode=single">Free QR Code Generator</a> to generate your base QR code, then customize it here.</li>
+   785→<li><strong>Need many branded QR codes?</strong> Generate in bulk with the <a href="/?mode=bulk">Bulk QR Code Generator</a>, then customize each one (or apply a consistent template).</li>
+   786→<li><strong>Need to verify your customized code works?</strong> Scan it with the <a href="/?mode=scanner">QR Code Scanner</a> or decode the image with the <a href="/?mode=decoder">QR Code Decoder</a>.</li>
+   787→<li><strong>Need to convert a customized QR code to a different format?</strong> Use the <a href="/?mode=converter">QR Code Converter</a> for format transformations.</li>
+   788→</ul>
+   789→
+   790→<h2>Frequently Asked Questions</h2>
+   791→
+   792→<div class="faq-item">
+   793→<div class="faq-question">Will my customized QR code still scan reliably?</div>
+   794→<div class="faq-answer">Yes, if you follow best practices. The Customizer is designed to maintain scannability — auto Level H for logos, contrast-validated presets, proper quiet zones. Always test on multiple devices after customizing. If a heavily customized code doesn't scan, simplify the design or increase error correction.</div>
+   795→</div>
+   796→
+   797→<div class="faq-item">
+   798→<div class="faq-question">What error correction level should I use for customized QR codes?</div>
+   799→<div class="faq-answer">Level H (30% recovery) for any QR code with a logo or heavy customization. Level Q (25%) for color changes and simple dot styles without logos. Level M (15%) for minimal customization (just color changes). The Customizer automatically suggests the appropriate level based on your customizations.</div>
+   800→</div>
+   801→
+   802→<div class="faq-item">
+   803→<div class="faq-question">How big can my logo be?</div>
+   804→<div class="faq-answer">Maximum 20-25% of the QR code area. The Customizer enforces this limit automatically and adjusts the quiet zone around the logo. Larger logos cover too many data modules and can break scannability even at Level H.</div>
+   805→</div>
+   806→
+   807→<div class="faq-item">
+   808→<div class="faq-question">Can I use custom colors beyond the presets?</div>
+   809→<div class="faq-answer">Absolutely. Set any foreground and background colors using the color picker. The tool shows a real-time contrast ratio warning if your chosen colors might affect scannability. Aim for a contrast ratio of at least 4:1 (ideally 7:1 for print).</div>
+   810→</div>
+   811→
+   812→<div class="faq-item">
+   813→<div class="faq-question">Can I customize QR codes generated by the Bulk Generator?</div>
+   814→<div class="faq-answer">Yes. Generate your batch with the <a href="/?mode=bulk">Bulk Generator</a> using Level H error correction, then customize each code individually. For consistent branding across all codes, set up a template (colors, logo, frame) and apply it to each code in sequence.</div>
+   815→</div>
+   816→
+   817→<div class="faq-item">
+   818→<div class="faq-question">What export formats are available?</div>
+   819→<div class="faq-answer">PNG (raster, best for digital display and web), SVG (vector, best for print at any scale), and PDF (for documents and presentations). SVG is recommended for print — your QR code stays crisp whether it's 2cm or 50cm.</div>
+   820→</div>
+   821→
+   822→<div class="faq-item">
+   823→<div class="faq-question">Can I undo customizations?</div>
+   824→<div class="faq-answer">Yes. The Customizer has full undo/redo support. Every change — colors, dot style, logo, frame — can be reverted. You can also reset to the default black-and-white QR code at any point.</div>
+   825→</div>
+   826→
+   827→<div class="faq-item">
+   828→<div class="faq-question">Does the Customizer work with any QR code?</div>
+   829→<div class="faq-answer">It works best with QR codes generated by QREndlessPro's <a href="/?mode=single">Generator</a> or <a href="/?mode=bulk">Bulk Generator</a>, since we have full control over the encoding parameters. You can also import external QR code images, but customization options may be limited depending on the original code's error correction level and version.</div>
+   830→</div>
+   831→
+   832→<div class="faq-item">
+   833→<div class="faq-question">How do I ensure my QR code looks good in print?</div>
+   834→<div class="faq-answer">Three rules: (1) Export as SVG — vector format ensures perfect rendering at any size. (2) Use high contrast — printed materials need stronger contrast than digital displays. (3) Test a physical print before mass production — colors on screen can look different on paper. Use the <a href="/?mode=scanner">Scanner</a> to verify your printed copy works.</div>
+   835→</div>
+   836→
+   837→<div class="faq-item">
+   838→<div class="faq-question">What's the recommended minimum QR code size for print?</div>
+   839→<div class="faq-answer">2cm × 2cm minimum for standard QR codes. For customized QR codes with logos and frames, 3cm × 3cm minimum. For outdoor signage or codes that will be scanned from distance, scale up proportionally — a QR code scanned from 1 meter away should be at least 10cm × 10cm.</div>
+   840→</div>
+   841→    `,
+   842→  },
+   843→  {
+   844→    slug: 'qr-code-scanner',
+   845→    icon: ScanLine,
+   846→    title: 'QR Code Scanner — Scan and Decode QR Codes Instantly',
+   847→    description: 'Point your camera or upload an image to scan QR codes in real-time — with URL validation, PII masking, and security checks built in.',
+   848→    category: 'Tools',
+   849→    readTime: '8 min read',
+   850→    publishedAt: '2025-06-22',
+   851→    content: `
+   852→<div class="tip-box">
+   853→<strong>TL;DR</strong>
+   854→<p>The <a href="/?mode=scanner">QR Code Scanner</a> lets you scan QR codes using your device camera in real-time or upload an existing image for decoding. Results are displayed instantly with automatic content detection — URLs, contact info, Wi-Fi credentials, payment details, and more. Built-in security features include URL validation, PII masking, and XSS protection. 100% browser-based — no app download required, works on any device with a camera.</p>
+   855→</div>
+   856→
+   857→<h2>Why You Need a Reliable QR Code Scanner</h2>
+   858→<p>QR codes are on everything — menus, posters, packages, tickets, payment terminals, business cards. But scanning them isn't always straightforward. Your phone's built-in camera might not recognize the code. Dedicated scanner apps often require downloads, collect your data, and bombard you with ads. And worst of all, most scanners show you the raw content without any security analysis — you could be scanning a malicious URL and not know until it's already open.</p>
+   859→<p>The <a href="/?mode=scanner">QR Code Scanner</a> at QREndlessPro solves all of these problems. It works directly in your browser — no app download, no permissions nightmare. It scans in real-time using your camera, or processes uploaded images. And critically, it includes <strong>built-in security checks</strong> that most scanners ignore entirely.</p>
+   860→
+   861→<h2>How the Scanner Works</h2>
+   862→
+   863→<h3>Live Camera Scanning</h3>
+   864→<p>Open the <a href="/?mode=scanner">Scanner</a> on any device with a camera (phone, tablet, laptop). The tool accesses your camera via the browser's WebRTC API — no app installation required. Point your camera at any QR code, and it's detected and decoded in real-time. Results appear instantly as the code is recognized.</p>
+   865→
+   866→<h3>Image Upload Scanning</h3>
+   867→<p>If you have a saved QR code image (from an email, a screenshot, a photo), upload it directly. The Scanner processes the image and extracts the encoded data. This is useful when you can't physically scan the code — someone sent you a QR code image, or you're working on a desktop without a camera.</p>
+   868→
+   869→<h3>Multi-Code Detection</h3>
+   870→<p>If an image or camera frame contains multiple QR codes, the Scanner detects and decodes all of them simultaneously. This is especially useful for scanning composite images, product sheets with multiple QR codes, or bulk-generated code sheets from the <a href="/?mode=bulk">Bulk QR Code Generator</a>.</p>
+   871→
+   872→<h2>Security Features — What Makes This Scanner Different</h2>
+   873→<p>Most QR code scanners just decode the data and display it. That's dangerous. A malicious QR code could contain a phishing URL, a harmful script, or deceptive content. The <a href="/?mode=scanner">QREndlessPro Scanner</a> includes several security layers:</p>
+   874→
+   875→<h3>URL Validation</h3>
+   876→<p>When a scanned QR code contains a URL, the Scanner automatically checks it for suspicious patterns:</p>
+   877→<ul>
+   878→<li>Known phishing domain databases</li>
+   879→<li>IP addresses instead of domain names (common in malicious codes)</li>
+   880→<li>URL shorteners that obscure the destination</li>
+   881→<li>Misspelled or look-alike domains (e.g., "g00gle.com" vs "google.com")</li>
+   882→<li>Non-HTTPS URLs for sensitive content (payment, login pages)</li>
+   883→</ul>
+   884→<p>Suspicious URLs are flagged with a warning before you click. Legitimate URLs are presented as verified links.</p>
+   885→
+   886→<h3>PII Masking</h3>
+   887→<p>When a QR code contains personal information — phone numbers, email addresses, home addresses, payment details — the Scanner masks sensitive fields by default. You can reveal the full data with a click, but the default view prevents accidental exposure of private information on shared screens or in public settings.</p>
+   888→
+   889→<h3>XSS Protection</h3>
+   890→<p>Some QR codes contain encoded HTML or JavaScript that could execute when displayed. The Scanner sanitizes all decoded content, escaping HTML tags and neutralizing script injection. This prevents malicious QR codes from running code on your device through the scanner's output.</p>
+   891→
+   892→<div class="tip-box">
+   893→<strong>Pro Tip: Scan Before You Click</strong>
+   894→<p>Always use the <a href="/?mode=scanner">Scanner</a> to check a QR code's content before following any links. The Scanner shows you exactly what's encoded — the URL, the data, the type — so you can make an informed decision. If the URL looks suspicious, don't open it. This simple habit protects you from quishing (QR phishing) attacks.</p>
+   895→</div>
+   896→
+   897→<h2>Content Type Detection</h2>
+   898→<p>The Scanner automatically identifies the type of data encoded in a QR code and presents it in the most useful format:</p>
+   899→<ul>
+   900→<li><strong>URL:</strong> Displayed as a clickable link with security validation</li>
+   901→<li><strong>vCard (Contact):</strong> Formatted as a contact card with name, phone, email, etc.</li>
+   902→<li><strong>Wi-Fi:</strong> Shows network name, password, and encryption type</li>
+   903→<li><strong>UPI Payment:</strong> Displays payee name, UPI ID, and amount</li>
+   904→<li><strong>Email:</strong> Shows recipient, subject, and body</li>
+   905→<li><strong>SMS:</strong> Shows phone number and message content</li>
+   906→<li><strong>Phone:</strong> Displays the number with a call button</li>
+   907→<li><strong>Geolocation:</strong> Shows coordinates with a map link</li>
+   908→<li><strong>Calendar Event:</strong> Displays event details with an "Add to Calendar" option</li>
+   909→<li><strong>Plain Text:</strong> Displayed as-is with copy functionality</li>
+   910→</ul>
+   911→<p>This intelligent formatting makes scanned content immediately useful — no need to manually parse raw encoded strings.</p>
+   912→
+   913→<h2>Real-World Use Cases</h2>
+   914→
+   915→<h3>Verifying QR Codes Before Distribution</h3>
+   916→<p>Generated a QR code with the <a href="/?mode=single">Free QR Code Generator</a> or customized it with the <a href="/?mode=customize">QR Code Customizer</a>? Scan it with the <a href="/?mode=scanner">Scanner</a> to verify it encodes the correct data before printing or sharing. This quality check prevents embarrassing mistakes — wrong URLs, missing fields, or broken codes.</p>
+   917→
+   918→<h3>Checking Unknown QR Codes</h3>
+   919→<p>Found a QR code on a poster, a product, or a document? Scan it with the Scanner's security checks before interacting with the content. See what's encoded, verify the URL is legitimate, and decide whether to proceed — all before clicking anything.</p>
+   920→
+   921→<h3>Event Check-In</h3>
+   922→<p>Use the Scanner to verify event tickets at check-in. Each ticket's QR code encodes the attendee's name, ticket ID, and registration details. Scan, verify, and mark attendance — all in seconds. For large events, the Scanner handles continuous real-time scanning without delays.</p>
+   923→
+   924→<h3>Inventory Verification</h3>
+   925→<p>Scan product QR codes to verify inventory data — SKU, batch number, location, expiry date. The formatted output makes verification quick and accurate. No manual lookup, no typing, just scan and confirm.</p>
+   926→
+   927→<h3>Extracting Contact Information</h3>
+   928→<p>Received a business card with a QR code? Scan it to instantly extract the full contact profile. The vCard data saves directly to your contacts — name, phone, email, company, social media. Zero manual entry.</p>
+   929→
+   930→<h2>When to Use vs. Related Tools</h2>
+   931→<ul>
+   932→<li><strong>Need to generate a QR code?</strong> Use the <a href="/?mode=single">Free QR Code Generator</a> to create it.</li>
+   933→<li><strong>Need to generate many QR codes?</strong> Use the <a href="/?mode=bulk">Bulk QR Code Generator</a> for batch creation.</li>
+   934→<li><strong>Need to brand a QR code?</strong> Use the <a href="/?mode=customize">QR Code Customizer</a> for visual styling.</li>
+   935→<li><strong>Have a QR code image and want to extract its raw data?</strong> Use the <a href="/?mode=decoder">QR Code Decoder</a> — it focuses on data extraction and technical analysis rather than quick scanning.</li>
+   936→<li><strong>Need to convert scanned data to a different QR code type?</strong> Use the <a href="/?mode=converter">QR Code Converter</a> after scanning.</li>
+   937→</ul>
+   938→
+   939→<div class="tip-box">
+   940→<strong>Pro Tip: Scanner + Decoder for Complete Analysis</strong>
+   941→<p>For a thorough security audit of a QR code, scan it first with the <a href="/?mode=scanner">Scanner</a> for quick content detection and security checks, then analyze it with the <a href="/?mode=decoder">QR Code Decoder</a> for detailed technical information — encoding mode, version, error correction level, and raw byte-level data. This two-step approach gives you both usability and depth.</p>
+   942→</div>
+   943→
+   944→<h2>Frequently Asked Questions</h2>
+   945→
+   946→<div class="faq-item">
+   947→<div class="faq-question">Does the Scanner require an app download?</div>
+   948→<div class="faq-answer">No. The Scanner works entirely in your web browser using the WebRTC camera API. No app download, no installation, no permissions beyond camera access (which your browser requests). Works on any device — phones, tablets, laptops — with a camera and a modern browser.</div>
+   949→</div>
+   950→
+   951→<div class="faq-item">
+   952→<div class="faq-question">Can I scan QR codes from uploaded images?</div>
+   953→<div class="faq-answer">Yes. Upload any image file (PNG, JPG, WEBP, BMP) containing a QR code, and the Scanner will decode it. This is useful when you receive QR codes via email, screenshots, or photos, and can't physically scan them with your camera.</div>
+   954→</div>
+   955→
+   956→<div class="faq-item">
+   957→<div class="faq-question">Does the Scanner work on desktop computers?</div>
+   958→<div class="faq-answer">Yes, with two options: (1) If your desktop has a webcam, use live camera scanning. (2) If no camera is available, upload a QR code image for decoding. Both methods work on any desktop browser.</div>
+   959→</div>
+   960→
+   961→<div class="faq-item">
+   962→<div class="faq-question">How does URL security validation work?</div>
+   963→<div class="faq-answer">When a scanned QR code contains a URL, the Scanner checks it against several security criteria: known phishing patterns, IP-based URLs, URL shorteners, look-alike domains, and HTTPS presence. Suspicious URLs are flagged with a warning. The Scanner doesn't block URLs — it informs you so you can make a safe decision.</div>
+   964→</div>
+   965→
+   966→<div class="faq-item">
+   967→<div class="faq-question">What is PII masking?</div>
+   968→<div class="faq-answer">PII (Personal Identifiable Information) masking hides sensitive data in scan results by default — phone numbers show as "555-***-1234", emails show as "j***@example.com". This prevents accidental exposure of private information when scanning in public or on shared screens. Click "Reveal" to see the full data.</div>
+   969→</div>
+   970→
+   971→<div class="faq-item">
+   972→<div class="faq-question">Can the Scanner detect multiple QR codes in one image?</div>
+   973→<div class="faq-answer">Yes. If an image contains multiple QR codes (e.g., a bulk-generated sheet from the <a href="/?mode=bulk">Bulk Generator</a>), the Scanner detects and decodes all of them simultaneously. Each code's data is listed separately in the results.</div>
+   974→</div>
+   975→
+   976→<div class="faq-item">
+   977→<div class="faq-question">Is my scanned data stored anywhere?</div>
+   978→<div class="faq-answer">No. All scanning and decoding happens in your browser. Your camera feed, uploaded images, and decoded data are never sent to any server. QREndlessPro has zero server-side processing. Your scanned data stays completely private on your device.</div>
+   979→</div>
+   980→
+   981→<div class="faq-item">
+   982→<div class="faq-question">What types of QR codes can the Scanner read?</div>
+   983→<div class="faq-answer">All standard QR code types — URLs, vCards, Wi-Fi, UPI, email, SMS, phone, geolocation, calendar events, plain text, and more. The Scanner also reads Aztec codes, Data Matrix, and PDF417 barcodes. Content type is automatically detected and formatted appropriately.</div>
+   984→</div>
+   985→
+   986→<div class="faq-item">
+   987→<div class="faq-question">Can I use the Scanner to verify QR codes I generated?</div>
+   988→<div class="faq-answer">Absolutely. After generating a QR code with the <a href="/?mode=single">Generator</a> or customizing it with the <a href="/?mode=customize">Customizer</a>, scan it to verify the encoded data matches your expectations. This is a crucial quality check before printing or distributing any QR code.</div>
+   989→</div>
+   990→
+   991→<div class="faq-item">
+   992→<div class="faq-question">What happens if a QR code is damaged or partially obscured?</div>
+   993→<div class="faq-answer">QR codes with error correction (all standard QR codes) can be scanned even when partially damaged. The Scanner leverages the QR code's built-in error correction to recover data from damaged or obscured codes. However, if damage exceeds the error correction capacity (7-30% depending on the level), scanning may fail. Use the <a href="/?mode=decoder">Decoder</a> for more detailed analysis of damaged codes.</div>
+   994→</div>
+   995→    `,
+   996→  },
+   997→  {
+   998→    slug: 'qr-code-decoder',
+   999→    icon: Sparkles,
+  1000→    title: 'QR Code Decoder — Extract Data and Analyze QR Code Structure',
+  1001→    description: 'Upload any QR code image to extract encoded data, analyze encoding mode, version, error correction level, and get technical insights.',
+  1002→    category: 'Technical',
+  1003→    readTime: '9 min read',
+  1004→    publishedAt: '2025-06-29',
+  1005→    content: `
+  1006→<div class="tip-box">
+  1007→<strong>TL;DR</strong>
+  1008→<p>The <a href="/?mode=decoder">QR Code Decoder</a> goes beyond basic scanning — it extracts the encoded data from any QR code image and provides deep technical analysis: encoding mode, QR version, error correction level, module count, data capacity, and raw byte-level content. Perfect for debugging broken QR codes, auditing security, reverse-engineering unknown codes, and verifying generation parameters. 100% browser-based, no upload to servers.</p>
+  1009→</div>
+  1010→
+  1011→<h2>Why Deep QR Code Decoding Matters</h2>
+  1012→<p>A basic <a href="/?mode=scanner">QR Code Scanner</a> tells you what's in a QR code — the URL, the text, the contact info. That's great for everyday use. But sometimes you need more than the content. You need to understand <em>how</em> the QR code works — what encoding mode it uses, what version it is, what error correction level was applied, and whether the data structure matches expectations.</p>
+  1013→<p>This is where the <a href="/?mode=decoder">QR Code Decoder</a> shines. It's not just a scanner — it's a technical analysis tool that gives you full insight into a QR code's internal structure. Think of it as an X-ray for QR codes.</p>
+  1014→
+  1015→<h2>What the Decoder Reveals</h2>
+  1016→
+  1017→<h3>Encoded Data (Content)</h3>
+  1018→<p>The primary output — the actual data encoded in the QR code. The Decoder extracts this with full fidelity, including:</p>
+  1019→<ul>
+  1020→<li>Raw text content</li>
+  1021→<li>URLs with full path and parameters</li>
+  1022→<li>vCard fields (name, phone, email, address, organization, etc.)</li>
+  1023→<li>Wi-Fi credentials (SSID, password, encryption type)</li>
+  1024→<li>Payment details (UPI ID, amount, merchant name)</li>
+  1025→<li>Calendar event information</li>
+  1026→<li>Binary data (for byte-mode encoded content)</li>
+  1027→</ul>
+  1028→<p>Unlike a basic scanner, the Decoder shows the <strong>raw, unprocessed data</strong> alongside the <strong>formatted interpretation</strong>. This lets you see exactly what was encoded, not just the human-friendly version.</p>
+  1029→
+  1030→<h3>Encoding Mode</h3>
+  1031→<p>QR codes use one of four encoding modes (or a combination):</p>
+  1032→<ul>
+  1033→<li><strong>Numeric (0-9):</strong> Most efficient for numbers — 3.33 bits per digit</li>
+  1034→<li><strong>Alphanumeric (0-9, A-Z, space, $%*+-./:):</strong> 5.5 bits per character</li>
+  1035→<li><strong>Byte (binary):</strong> Handles any 8-bit data including URLs, UTF-8 text — 8 bits per byte</li>
+  1036→<li><strong>Kanji (Shift JIS):</strong> Japanese characters — 13 bits per character</li>
+  1037→</ul>
+  1038→<p>The Decoder identifies which mode(s) were used and explains why. This is valuable for debugging — if your URL was encoded in Kanji mode (wrong), the QR code would be unnecessarily large and potentially fail on some scanners.</p>
+  1039→
+  1040→<h3>QR Code Version</h3>
+  1041→<p>QR code versions range from 1 (21×21 modules) to 40 (177×177 modules). Each version adds 4 modules per side. The Decoder tells you exactly which version your QR code is, which determines its data capacity and physical size. This helps you understand why a particular QR code is larger than expected — more data requires a higher version.</p>
+  1042→
+  1043→<h3>Error Correction Level</h3>
+  1044→<p>The Decoder reveals the exact error correction level (L, M, Q, or H) used in the QR code. This is critical for:</p>
+  1045→<ul>
+  1046→<li>Verifying that a logo-embedded QR code actually uses Level H (if it doesn't, the logo may be covering essential data modules)</li>
+  1047→<li>Understanding why a damaged QR code still scans (or doesn't — the error correction level tells you the theoretical damage tolerance)</li>
+  1048→<li>Auditing QR codes intended for harsh environments — confirming they're using adequate error correction</li>
+  1049→</ul>
+  1050→
+  1051→<h3>Module Structure</h3>
+  1052→<p>The Decoder provides a visual breakdown of the QR code's module allocation:</p>
+  1053→<ul>
+  1054→<li>Total module count (width × height)</li>
+  1055→<li>Data modules (actual encoded content)</li>
+  1056→<li>Error correction modules (redundant data for recovery)</li>
+  1057→<li>Function pattern modules (finder patterns, timing patterns, alignment patterns)</li>
+  1058→<li>Format and version information modules</li>
+  1059→</ul>
+  1060→<p>This structural analysis helps you understand how much of the QR code is "real data" vs. "support infrastructure" — useful for optimizing QR code size and density.</p>
+  1061→
+  1062→<h3>Raw Byte Data</h3>
+  1063→<p>For advanced users, the Decoder can show the raw byte stream — the actual binary data as encoded in the QR code before interpretation. This is essential for:</p>
+  1064→<ul>
+  1065→<li>Security auditing — checking for hidden or unexpected data segments</li>
+  1066→<li>Debugging encoding issues — comparing expected vs. actual byte sequences</li>
+  1067→<li>Verifying data integrity — confirming no data was lost or corrupted during encoding</li>
+  1068→<li>Research and development — understanding the QR code specification in practice</li>
+  1069→</ul>
+  1070→
+  1071→<h2>Use Cases for Deep Decoding</h2>
+  1072→
+  1073→<h3>Debugging QR Code Generation</h3>
+  1074→<p>Generated a QR code with the <a href="/?mode=single">Free QR Code Generator</a> that's not working as expected? Decode it to verify: (1) The encoding mode matches your data type. (2) The error correction level is what you selected. (3) The QR version isn't unnecessarily high (which would make the code larger). (4) The raw data matches your input exactly.</p>
+  1075→
+  1076→<h3>Security Auditing</h3>
+  1077→<p>Received a QR code you need to trust? Decode it for full transparency — see every byte of encoded data, check for hidden segments, verify the URL structure, and confirm no malicious payloads are embedded. The Decoder's XSS protection sanitizes output, but shows you the raw content so you can identify risks. This pairs perfectly with the <a href="/?mode=scanner">Scanner</a>'s URL validation.</p>
+  1078→
+  1079→<h3>Quality Assurance for Print</h3>
+  1080→<p>Before mass-printing QR codes, decode a sample to verify: (1) Error correction level is adequate for the printing conditions. (2) QR version isn't too high (higher versions = denser codes = harder to scan from print). (3) The data is correctly encoded with no truncation or corruption. This QA step prevents costly print errors.</p>
+  1081→
+  1082→<h3>Reverse Engineering Unknown QR Codes</h3>
+  1083→<p>Encountered a QR code you don't understand? The Decoder reveals its complete structure — data type, encoding parameters, and content. This helps you identify what type of QR code it is, what system generated it, and whether you can reproduce or modify it with the <a href="/?mode=single">Generator</a> or <a href="/?mode=converter">Converter</a>.</p>
+  1084→
+  1085→<h3>Comparing QR Code Generators</h3>
+  1086→<p>Wondering if different QR code generators produce different results for the same data? Generate a QR code with QREndlessPro's <a href="/?mode=single">Generator</a> and one with another tool, then decode both with the Decoder. Compare encoding modes, versions, error correction levels, and module structures. You'll likely find that QREndlessPro uses optimal encoding (smallest version for the data) while other tools may over-version or use suboptimal encoding modes.</p>
+  1087→
+  1088→<h3>Validating Customized QR Codes</h3>
+  1089→<p>After customizing a QR code with the <a href="/?mode=customize">QR Code Customizer</a>, decode the result to verify that: (1) The underlying data is intact — customization shouldn't alter encoded content. (2) Error correction was properly upgraded to Level H when a logo was added. (3) The module structure accounts for the logo overlay correctly.</p>
+  1090→
+  1091→<div class="tip-box">
+  1092→<strong>Pro Tip: Decode Before You Trust</strong>
+  1093→<p>For any QR code that handles sensitive data — payments, authentication, access control — always decode it with the <a href="/?mode=decoder">Decoder</a> before deploying. Verify the data content byte-by-byte, confirm the error correction level is appropriate, and check that no unexpected data segments are present. This is especially important for QR codes generated by third-party tools or received from external sources.</p>
+  1094→</div>
+  1095→
+  1096→<h2>How to Use the Decoder</h2>
+  1097→<ol>
+  1098→<li><strong>Upload your QR code image:</strong> PNG, JPG, SVG, WEBP, or BMP format. The Decoder processes it entirely in your browser.</li>
+  1099→<li><strong>Review the decoded content:</strong> The formatted interpretation shows the human-readable data — URLs, contact info, Wi-Fi details, etc.</li>
+  1100→<li><strong>Analyze the technical details:</strong> Encoding mode, version, error correction level, module count, and structural breakdown.</li>
+  1101→<li><strong>Examine raw data (optional):</strong> Toggle to see the raw byte stream for byte-level analysis.</li>
+  1102→<li><strong>Take action:</strong> Copy the decoded data, re-generate a QR code with the <a href="/?mode=single">Generator</a>, convert the data type with the <a href="/?mode=converter">Converter</a>, or verify the code with the <a href="/?mode=scanner">Scanner</a>.</li>
+  1103→</ol>
+  1104→
+  1105→<h2>When to Use vs. Related Tools</h2>
+  1106→<ul>
+  1107→<li><strong>Quick scan to see QR code content?</strong> Use the <a href="/?mode=scanner">QR Code Scanner</a> — it's faster for everyday scanning with camera detection.</li>
+  1108→<li><strong>Deep technical analysis?</strong> Use the <a href="/?mode=decoder">Decoder</a> — it provides encoding details, version info, and raw data that the Scanner doesn't show.</li>
+  1109→<li><strong>Need to re-generate a decoded QR code?</strong> Use the <a href="/?mode=single">Free QR Code Generator</a> with the decoded data.</li>
+  1110→<li><strong>Need to change the decoded data's QR type?</strong> Use the <a href="/?mode=converter">QR Code Converter</a> to transform the data format.</li>
+  1111→<li><strong>Need to brand the decoded QR code?</strong> Take the decoded data to the <a href="/?mode=customize">Customizer</a> for visual styling.</li>
+  1112→</ul>
+  1113→
+  1114→<div class="tip-box">
+  1115→<strong>Pro Tip: Scanner + Decoder = Complete QR Intelligence</strong>
+  1116→<p>Use both tools together for maximum insight. Start with the <a href="/?mode=scanner">Scanner</a> for quick content detection and security checks. Then use the <a href="/?mode=decoder">Decoder</a> for deep technical analysis. The Scanner gives you "what," the Decoder gives you "how." Together, you have complete understanding of any QR code.</p>
+  1117→</div>
+  1118→
+  1119→<h2>Frequently Asked Questions</h2>
+  1120→
+  1121→<div class="faq-item">
+  1122→<div class="faq-question">What's the difference between the Decoder and the Scanner?</div>
+  1123→<div class="faq-answer">The <a href="/?mode=scanner">Scanner</a> is optimized for quick, everyday scanning — point your camera, get the content. It focuses on usability and security checks. The <a href="/?mode=decoder">Decoder</a> is optimized for technical analysis — it reveals encoding mode, version, error correction, module structure, and raw bytes. Use the Scanner for "what's in this QR code?" and the Decoder for "how was this QR code built?"</div>
+  1124→</div>
+  1125→
+  1126→<div class="faq-item">
+  1127→<div class="faq-question">Can the Decoder read damaged QR codes?</div>
+  1128→<div class="faq-answer">Yes, to the extent supported by the QR code's error correction level. A Level H QR code can be decoded even with 30% damage. The Decoder also shows the error correction level, so you can assess whether damage exceeds the recovery capacity. For heavily damaged codes, try both camera scanning and image upload — different methods may succeed where others fail.</div>
+  1129→</div>
+  1130→
+  1131→<div class="faq-item">
+  1132→<div class="faq-question">What image formats does the Decoder accept?</div>
+  1133→<div class="faq-answer">PNG, JPG/JPEG, SVG, WEBP, and BMP. All processing happens in your browser — the image is never uploaded to any server. SVG format is especially useful for decoding QR codes intended for print, as it preserves the exact module structure without rasterization artifacts.</div>
+  1134→</div>
+  1135→
+  1136→<div class="faq-item">
+  1137→<div class="faq-question">Can I decode a QR code and then re-generate it?</div>
+  1138→<div class="faq-answer">Absolutely. Decode the QR code to extract its data, then use the <a href="/?mode=single">Free QR Code Generator</a> to create a new QR code with the same data. You can even change the error correction level, encoding parameters, or QR type during re-generation. This is useful for upgrading error correction, reducing QR code size, or fixing encoding issues.</div>
+  1139→</div>
+  1140→
+  1141→<div class="faq-item">
+  1142→<div class="faq-question">Does the Decoder show the raw byte data?</div>
+  1143→<div class="faq-answer">Yes. Toggle the "Show Raw Data" option to see the byte-level content — the actual binary stream encoded in the QR code. This is displayed as hexadecimal and ASCII representations. Useful for security auditing, debugging encoding issues, and verifying data integrity at the byte level.</div>
+  1144→</div>
+  1145→
+  1146→<div class="faq-item">
+  1147→<div class="faq-question">Is decoded data stored on any server?</div>
+  1148→<div class="faq-answer">No. All decoding and analysis happens in your browser. Your uploaded images and decoded data are never sent to any server. QREndlessPro has zero server-side processing. This is especially important for the Decoder, since it reveals complete QR code content including potentially sensitive data.</div>
+  1149→</div>
+  1150→
+  1151→<div class="faq-item">
+  1152→<div class="faq-question">Can I decode multiple QR codes at once?</div>
+  1153→<div class="faq-answer">Currently, the Decoder processes one QR code image at a time. If your image contains multiple QR codes (like a bulk-generated sheet), it will detect and list all of them, but the technical analysis focuses on each individually. For batch decoding, process images one by one or use the <a href="/?mode=scanner">Scanner</a> for quick multi-code detection.</div>
+  1154→</div>
+  1155→
+  1156→<div class="faq-item">
+  1157→<div class="faq-question">How accurate is the encoding mode detection?</div>
+  1158→<div class="faq-answer">100% accurate for standard QR codes. The encoding mode is explicitly encoded in the QR code's format information — it's not inferred or guessed. The Decoder reads this directly from the QR code structure. For mixed-mode QR codes (using multiple encoding modes in sequence), it identifies each segment and its corresponding mode.</div>
+  1159→</div>
+  1160→
+  1161→<div class="faq-item">
+  1162→<div class="faq-question">Can the Decoder identify the QR code generator used?</div>
+  1163→<div class="faq-answer">Not directly — QR codes don't encode metadata about which generator created them. However, by analyzing the encoding choices (version selection, error correction level, encoding mode optimization), you can often infer the generator's quality. QREndlessPro-generated codes use optimal version selection (smallest version for the data) and appropriate encoding modes. Poorly optimized codes may use unnecessarily high versions or suboptimal encoding.</div>
+  1164→</div>
+  1165→
+  1166→<div class="faq-item">
+  1167→<div class="faq-question">What should I do if the Decoder finds encoding issues?</div>
+  1168→<div class="faq-answer">Re-generate the QR code with QREndlessPro's <a href="/?mode=single">Generator</a> using the decoded data. Our Generator uses optimal encoding — smallest version, appropriate mode, and your chosen error correction level. If the original QR code was generated by a suboptimal tool, re-generating with QREndlessPro will typically produce a smaller, more efficient, and more reliably scannable QR code.</div>
+  1169→</div>
+  1170→    `,
+  1171→  },
+  1172→  {
+  1173→    slug: 'qr-code-converter',
+  1174→    icon: Code2,
+  1175→    title: 'QR Code Converter — Transform QR Code Data and Formats',
+  1176→    description: 'Convert QR codes between data types, upgrade error correction, change formats, and batch-process existing QR codes for new use cases.',
+  1177→    category: 'Tools',
+  1178→    readTime: '9 min read',
+  1179→    publishedAt: '2025-07-06',
+  1180→    content: `
+  1181→<div class="tip-box">
+  1182→<strong>TL;DR</strong>
+  1183→<p>The <a href="/?mode=converter">QR Code Converter</a> transforms existing QR codes into new formats and data types. Convert a URL QR code to a vCard, upgrade error correction from Level L to Level H, change QR code format from PNG to SVG, extract data from one QR type and re-encode it as another, or batch-process multiple QR codes simultaneously. It's the bridge between all QREndlessPro tools — take output from the <a href="/?mode=single">Generator</a>, <a href="/?mode=bulk">Bulk Generator</a>, <a href="/?mode=scanner">Scanner</a>, or <a href="/?mode=decoder">Decoder</a> and transform it for new purposes.</p>
+  1184→</div>
+  1185→
+  1186→<h2>Why QR Code Conversion Matters</h2>
+  1187→<p>QR codes are created for specific purposes — a URL QR code for a website, a vCard QR code for contact info, a Wi-Fi QR code for network access. But what happens when the purpose changes? What if your URL QR code needs to become a vCard because you're now using it on business cards? What if your Level L QR code needs Level H error correction because you're printing it outdoors? What if you need your PNG QR code in SVG format for a large-format print job?</p>
+  1188→<p>You could start from scratch — re-enter the data in the <a href="/?mode=single">Free QR Code Generator</a> and create a new QR code. But that's tedious, especially when you already have the encoded data. The <a href="/?mode=converter">QR Code Converter</a> bridges this gap — it takes existing QR code data and transforms it into new configurations without manual re-entry.</p>
+  1189→
+  1190→<h2>What the Converter Can Do</h2>
+  1191→
+  1192→<h3>Data Type Conversion</h3>
+  1193→<p>The most powerful conversion feature — transform QR code data between types:</p>
+  1194→<ul>
+  1195→<li><strong>URL → vCard:</strong> Take a website URL QR code and convert it into a contact info QR code that includes the URL as a personal website field. Perfect for business cards.</li>
+  1196→<li><strong>vCard → URL:</strong> Extract the website URL from a vCard QR code and create a standalone URL QR code. Useful when you only need the link, not the full contact data.</li>
+  1197→<li><strong>Wi-Fi → Text:</strong> Convert Wi-Fi credentials from a structured Wi-Fi QR code into a plain text QR code displaying the network name and password as readable text.</li>
+  1198→<li><strong>Payment → URL:</strong> Convert a UPI payment QR code into a URL QR code linking to a payment page — useful for international users whose phones don't support UPI direct scanning.</li>
+  1199→<li><strong>SMS → URL:</strong> Convert an SMS QR code into a URL that triggers the same message via a web-based SMS gateway.</li>
+  1200→<li><strong>Any type → Any type:</strong> The Converter extracts the underlying data from any QR code and re-encodes it in a new format, preserving as much information as the target type supports.</li>
+  1201→</ul>
+  1202→
+  1203→<h3>Error Correction Upgrade</h3>
+  1204→<p>Upgrade a QR code's error correction level without changing the data:</p>
+  1205→<ul>
+  1206→<li><strong>Level L → M:</strong> Increase resilience from 7% to 15% damage tolerance</li>
+  1207→<li><strong>Level M → Q:</strong> Increase resilience from 15% to 25%</li>
+  1208→<li><strong>Level Q → H:</strong> Increase resilience from 25% to 30%</li>
+  1209→<li><strong>Any → Level H:</strong> Maximum resilience for logo embedding, outdoor use, or harsh environments</li>
+  1210→</ul>
+  1211→<p>Upgrading error correction makes the QR code larger (more modules) but significantly more resistant to damage, dirt, and partial obscuring. This is essential before customizing with the <a href="/?mode=customize">QR Code Customizer</a> for logo embedding.</p>
+  1212→
+  1213→<div class="tip-box">
+  1214→<strong>Pro Tip: Always Upgrade to Level H Before Customizing</strong>
+  1215→<p>If you plan to add a logo, custom frame, or heavy styling with the <a href="/?mode=customize">QR Code Customizer</a>, use the <a href="/?mode=converter">Converter</a> to upgrade your QR code to Level H error correction first. This ensures the customization overlay doesn't break scannability. The Converter preserves your exact data while adding the redundancy needed for reliable scanning under visual modifications.</p>
+  1216→</div>
+  1217→
+  1218→<h3>Format Conversion</h3>
+  1219→<p>Change the output format of your QR code without re-generating:</p>
+  1220→<ul>
+  1221→<li><strong>PNG → SVG:</strong> Convert raster to vector for print use — SVG scales perfectly at any size</li>
+  1222→<li><strong>SVG → PNG:</strong> Convert vector to raster for digital display — PNG is universally supported</li>
+  1223→<li><strong>Any → PDF:</strong> Convert to PDF for document embedding and professional printing</li>
+  1224→<li><strong>Any → EPS:</strong> Convert to EPS for professional graphic design workflows</li>
+  1225→</ul>
+  1226→<p>Format conversion preserves the QR code's visual appearance and encoded data exactly — it's a pure format transformation, not re-encoding.</p>
+  1227→
+  1228→<h3>Data Extraction & Re-Encoding</h3>
+  1229→<p>Extract the data from an existing QR code (using the <a href="/?mode=decoder">Decoder</a> or <a href="/?mode=scanner">Scanner</a>) and re-encode it with different parameters:</p>
+  1230→<ul>
+  1231→<li>Same data, smaller QR version (more efficient encoding)</li>
+  1232→<li>Same data, different encoding mode (e.g., Byte mode instead of Alphanumeric for better URL handling)</li>
+  1233→<li>Same data, different visual parameters (dot size, module count)</li>
+  1234→<li>Modified data (add UTM parameters to a URL, add fields to a vCard)</li>
+  1235→</ul>
+  1236→
+  1237→<h3>Batch Conversion</h3>
+  1238→<p>Process multiple QR codes at once — upload a batch of QR code images or data entries, and the Converter transforms them all simultaneously:</p>
+  1239→<ul>
+  1240→<li>Upgrade error correction for 50 QR codes at once</li>
+  1241→<li>Convert 100 URL QR codes to vCard format</li>
+  1242→<li>Change 200 PNG QR codes to SVG format</li>
+  1243→<li>Re-encode a batch with optimized parameters</li>
+  1244→</ul>
+  1245→<p>This is especially powerful when combined with the <a href="/?mode=bulk">Bulk Generator</a> — generate in bulk, then batch-convert for different use cases.</p>
+  1246→
+  1247→<h2>Real-World Conversion Scenarios</h2>
+  1248→
+  1249→<h3>Business Card Upgrade</h3>
+  1250→<p>You have a URL QR code on your business card linking to your portfolio. Now you want a full vCard QR code that includes your name, phone, email, company, and that same portfolio URL. Use the Converter: URL → vCard. The original URL is preserved as the "website" field in the new vCard, and you add the additional contact fields. Generate the new vCard QR code, then customize it with the <a href="/?mode=customize">Customizer</a> for branded styling.</p>
+  1251→
+  1252→<h3>Outdoor Signage Preparation</h3>
+  1253→<p>You generated QR codes for indoor posters using Level M error correction. Now you need the same QR codes for outdoor billboards subject to weather and UV damage. Use the Converter to upgrade from Level M to Level H — same data, 30% damage tolerance instead of 15%. The QR codes become slightly larger, but they'll survive months of outdoor exposure.</p>
+  1254→
+  1255→<h3>Print Format Conversion</h3>
+  1256→<p>Your designer created QR codes in PNG format for web use. Now the print team needs SVG format for a magazine ad. Use the Converter: PNG → SVG. The QR codes are transformed to vector format without any data loss or quality degradation. They'll render perfectly at any print size.</p>
+  1257→
+  1258→<h3>International Payment Adaptation</h3>
+  1259→<p>Your UPI payment QR code works great in India, but international customers can't scan UPI codes directly. Convert the payment QR to a URL QR code linking to a web payment page that works globally. Same payment destination, different access method. International customers scan the URL, open the payment page, and complete the transaction in their preferred method.</p>
+  1260→
+  1261→<h3>Campaign QR Code Optimization</h3>
+  1262→<p>You generated marketing QR codes with a third-party tool that used Level L error correction and an unnecessarily high QR version (making the code dense and hard to scan). Decode with the <a href="/?mode=decoder">Decoder</a>, then convert with the Converter: same data, optimal version, Level Q error correction. The result is a smaller, cleaner, more reliably scannable QR code.</p>
+  1263→
+  1264→<h3>Multi-Format Distribution</h3>
+  1265→<p>You need the same QR code in three formats: PNG for email campaigns, SVG for print collateral, and PDF for presentation decks. Generate once with the <a href="/?mode=single">Generator</a>, then convert to all three formats with the Converter. One data source, three distribution channels.</p>
+  1266→
+  1267→<h2>How to Use the Converter</h2>
+  1268→<ol>
+  1269→<li><strong>Input your QR code data:</strong> Upload a QR code image (decoded automatically), paste decoded data from the <a href="/?mode=decoder">Decoder</a>, or enter data manually.</li>
+  1270→<li><strong>Select the conversion type:</strong> Data type conversion, error correction upgrade, format change, or parameter modification.</li>
+  1271→<li><strong>Configure target settings:</strong> Choose the new QR type, error correction level, format, and any additional data fields.</li>
+  1272→<li><strong>Convert:</strong> The tool processes the transformation in your browser — zero server uploads.</li>
+  1273→<li><strong>Download the result:</strong> Get your converted QR code in the selected format, ready for use or further customization with the <a href="/?mode=customize">Customizer</a>.</li>
+  1274→</ol>
+  1275→
+  1276→<h2>When to Use vs. Related Tools</h2>
+  1277→<ul>
+  1278→<li><strong>Create a new QR code from scratch?</strong> Use the <a href="/?mode=single">Free QR Code Generator</a> — it's the starting point for all QR codes.</li>
+  1279→<li><strong>Create many QR codes from data?</strong> Use the <a href="/?mode=bulk">Bulk QR Code Generator</a> for batch creation.</li>
+  1280→<li><strong>Visually style a QR code?</strong> Use the <a href="/?mode=customize">QR Code Customizer</a> for branding and design.</li>
+  1281→<li><strong>Quickly scan a QR code?</strong> Use the <a href="/?mode=scanner">QR Code Scanner</a> for instant content detection.</li>
+  1282→<li><strong>Analyze QR code structure?</strong> Use the <a href="/?mode=decoder">QR Code Decoder</a> for technical insights.</li>
+  1283→<li><strong>Transform existing QR code data?</strong> Use the <a href="/?mode=converter">Converter</a> — it's the transformation layer between all other tools.</li>
+  1284→</ul>
+  1285→
+  1286→<div class="tip-box">
+  1287→<strong>Pro Tip: The Converter Is Your Workflow Bridge</strong>
+  1288→<p>The Converter connects all QREndlessPro tools into a seamless workflow. Generate with the <a href="/?mode=single">Generator</a> → upgrade error correction with the Converter → customize visually with the <a href="/?mode=customize">Customizer</a> → verify with the <a href="/?mode=scanner">Scanner</a> → analyze with the <a href="/?mode=decoder">Decoder</a> → convert for new purposes with the Converter. It's a cycle — each tool feeds into the next, and the Converter is the bridge that transforms outputs into new inputs.</p>
+  1289→</div>
+  1290→
+  1291→<h2>Data Preservation During Conversion</h2>
+  1292→<p>A critical concern with any conversion tool: does the data survive intact? With the <a href="/?mode=converter">QREndlessPro Converter</a>, yes — with caveats:</p>
+  1293→<ul>
+  1294→<li><strong>Same-type conversions</strong> (error correction upgrade, format change): Data is preserved 100% identically. No loss, no modification.</li>
+  1295→<li><strong>Cross-type conversions</strong> (URL → vCard, etc.): The original data is preserved within the target type's structure, but some data may not fit the target format. For example, converting a vCard to a URL preserves only the website field — other vCard data (phone, email) doesn't fit in a URL. The Converter clearly indicates which data is preserved and which can't be mapped.</li>
+  1296→<li><strong>Data augmentation</strong> (adding UTM parameters, adding vCard fields): Original data is preserved, and new data is appended. You review and confirm additions before conversion.</li>
+  1297→</ul>
+  1298→
+  1299→<h2>Frequently Asked Questions</h2>
+  1300→
+  1301→<div class="faq-item">
+  1302→<div class="faq-question">Does conversion change the encoded data?</div>
+  1303→<div class="faq-answer">Same-type conversions (error correction upgrade, format change) preserve data 100%. Cross-type conversions (URL → vCard) preserve the original data within the target format, with clear indication of any data that can't be mapped. Data augmentation (adding fields) preserves original data and adds new fields with your confirmation.</div>
+  1304→</div>
+  1305→
+  1306→<div class="faq-item">
+  1307→<div class="faq-question">Can I convert a QR code image directly?</div>
+  1308→<div class="faq-answer">Yes. Upload a QR code image (PNG, JPG, SVG) and the Converter automatically decodes it, then presents conversion options based on the detected content type. You don't need to separately decode with the <a href="/?mode=decoder">Decoder</a> first — the Converter handles decoding as part of the conversion pipeline.</div>
+  1309→</div>
+  1310→
+  1311→<div class="faq-item">
+  1312→<div class="faq-question">What happens when I upgrade error correction?</div>
+  1313→<div class="faq-answer">The QR code data remains identical, but more redundant error correction modules are added. This makes the QR code slightly larger (more modules per side) but significantly more resistant to damage. Level H can survive 30% damage, compared to Level L's 7%. The visual appearance is similar — just a slightly denser pattern of squares.</div>
+  1314→</div>
+  1315→
+  1316→<div class="faq-item">
+  1317→<div class="faq-question">Can I batch-convert multiple QR codes?</div>
+  1318→<div class="faq-answer">Yes. Upload multiple QR code images or a batch data file, select the conversion type, and the Converter processes all entries simultaneously. This is efficient for upgrading error correction across a batch of marketing QR codes, converting a set of PNG QR codes to SVG, or transforming multiple URL QR codes to vCard format.</div>
+  1319→</div>
+  1320→
+  1321→<div class="faq-item">
+  1322→<div class="faq-question">What format conversions are supported?</div>
+  1323→<div class="faq-answer">PNG → SVG, SVG → PNG, any format → PDF, and any format → EPS. These are pure format transformations — the QR code's visual appearance and encoded data are preserved exactly. SVG conversion is especially useful for print, as vector format scales perfectly at any size without pixelation.</div>
+  1324→</div>
+  1325→
+  1326→<div class="faq-item">
+  1327→<div class="faq-question">Can I convert a URL QR code to a vCard?</div>
+  1328→<div class="faq-answer">Yes. The Converter extracts the URL from the existing QR code and creates a vCard structure with the URL as the "website" field. You can add additional vCard fields (name, phone, email, company) during the conversion. The original URL is preserved, and the new vCard contains richer contact information.</div>
+  1329→</div>
+  1330→
+  1331→<div class="faq-item">
+  1332→<div class="faq-question">Is converted data still processed in-browser?</div>
+  1333→<div class="faq-answer">Yes. All conversion operations — decoding, data transformation, re-encoding, and format rendering — happen in your browser. Your QR code data, images, and converted outputs never leave your device. Zero server uploads, zero cloud processing.</div>
+  1334→</div>
+  1335→
+  1336→<div class="faq-item">
+  1337→<div class="faq-question">Can I add UTM parameters to a URL QR code?</div>
+  1338→<div class="faq-answer">Yes. This is one of the most useful conversions for marketing. The Converter takes your existing URL QR code, appends UTM parameters (source, medium, campaign, content, term), and generates a new QR code with the tracked URL. This enables campaign analytics without re-generating from scratch.</div>
+  1339→</div>
+  1340→
+  1341→<div class="faq-item">
+  1342→<div class="faq-question">What if the target QR type can't hold all the original data?</div>
+  1343→<div class="faq-answer">The Converter clearly indicates which data fields from the original QR code can be mapped to the target type, and which can't. You review this mapping before conversion proceeds. Data that can't be mapped is flagged — you decide whether to proceed with partial data or choose a different target type that preserves everything.</div>
+  1344→</div>
+  1345→
+  1346→<div class="faq-item">
+  1347→<div class="faq-question">Can I convert and then customize in one workflow?</div>
+  1348→<div class="faq-answer">Yes. Convert first (e.g., upgrade error correction to Level H, change data type), then take the converted QR code to the <a href="/?mode=customize">QR Code Customizer</a> for visual branding. This two-step workflow — Convert → Customize — is the recommended path for transforming QR codes for new purposes with new visual requirements.</div>
+  1349→</div>
+  1350→    `,
+  1351→  },
+  1352→];
+  1353→
+  1354→export const BLOG_CATEGORIES = [...new Set(BLOG_POSTS.map((p) => p.category))];
+  1355→
+  1356→export function getBlogPost(slug: string): BlogPost | undefined {
+  1357→  return BLOG_POSTS.find((p) => p.slug === slug);
+  1358→}
+  1359→
+  1360→
