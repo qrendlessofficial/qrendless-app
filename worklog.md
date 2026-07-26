@@ -1189,3 +1189,27 @@ Stage Summary:
 - No absolute "100% browser-based" or "zero server" claims remain
 - Open bug for Restyle/Template/Protect documented throughout
 - Frame template sanity-check flag added for marketing wording
+---
+Task ID: /api/scan-deletion-v2.2
+Agent: Main agent + subagent
+Task: Delete /api/scan server fallback and replace with 100% client-side decode retry pipeline
+
+Work Log:
+- Created src/lib/client-side-decode.ts with 6-step client-side retry pipeline (upscale 2x, grayscale+contrast, grayscale+threshold, original+contrast, original+threshold, upscale 3x+contrast)
+- Deleted src/app/api/scan/ folder entirely (route.ts removed)
+- Modified src/lib/qr-processing-engine.ts: added import for clientSideDecodeRetry, replaced both fetch calls (single-item decode line 662 and batch decode line 767) with clientSideDecodeRetry(img, MAX_IMAGE_DIMENSION)
+- Modified src/components/qr/RenamerApp.tsx: added import for clientSideDecodeRetry, replaced fetch call with clientSideDecodeRetry(img, MAX_IMAGE_DIMENSION), updated file docstring from "server fallback" to "client-side retry"
+- Modified src/middleware.ts: removed /api/scan rate limit entry
+- Modified src/app/api/route.ts: removed /api/scan from API endpoint listing
+- Verified zero active /api/scan references remain in src/ (only comments explaining deletion)
+- Lint check passed (no new errors)
+- Dev server running cleanly (no runtime errors)
+- Updated PRD v2.1 → v2.2 with comprehensive changes across 16 locations removing all /api/scan references and replacing with 100% browser-based claims
+
+Stage Summary:
+- /api/scan server-side fallback DELETED entirely
+- Client-side decode retry pipeline created (6 preprocessing steps, all Canvas API)
+- ALL QR processing now genuinely 100% browser-based — no QR/image data ever reaches server
+- Server now only handles 2 functions: contact form (D1) and share links (D1)
+- PRD v2.2 updated: architecture claim is now honestly "100% browser-based for QR processing"
+- This claim will survive an audit — no hidden server fallback for scanning

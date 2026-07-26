@@ -29,6 +29,7 @@ import {
 } from '@/lib/scanner-store';
 import { generateQR } from '@/lib/qr-generator';
 import { forceBWContrast, injectQuietZone } from '@/lib/enhance-utils';
+import { clientSideDecodeRetry } from '@/lib/client-side-decode';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
 
@@ -658,39 +659,15 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
         }
       }
 
-      // Server-side fallback ONLY if jsQR failed
+      // Client-side decode retry (replaces server-side /api/scan fallback)
+      // When initial jsQR fails, try aggressive preprocessing: upscale,
+      // grayscale, contrast, threshold binarization — all in-browser.
       if (!decodedContent) {
         try {
-          const scanCanvas = document.createElement('canvas');
-          const scanSize = Math.min(img.naturalWidth, img.naturalHeight, 2000);
-          scanCanvas.width = scanSize;
-          scanCanvas.height = scanSize;
-          const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
-          if (scanCtx) {
-            scanCtx.drawImage(img, 0, 0, scanSize, scanSize);
-            const base64 = scanCanvas.toDataURL('image/png').split(',')[1];
-            scanCanvas.width = 0;
-            scanCanvas.height = 0;
-
-            const controller = new AbortController();
-            const fetchTimeout = setTimeout(() => controller.abort(), 10000);
-
-            const response = await fetch('/api/scan', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ image: base64 }),
-              signal: controller.signal,
-            });
-            clearTimeout(fetchTimeout);
-
-            const result = await response.json();
-            if (result.success && typeof result.data?.content === 'string') {
-              decodedContent = result.data.content;
-            }
-          }
+          decodedContent = clientSideDecodeRetry(img, MAX_IMAGE_DIMENSION);
         } catch (err) {
-          // Server fallback failed — will be caught as "no QR found"
-          logger.warn('qr-processing', 'Server decode fallback failed', err);
+          // Retry pipeline error — will be caught as "no QR found"
+          logger.warn('qr-processing', 'Client-side decode retry failed', err);
         }
       }
 
@@ -787,39 +764,13 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
           }
         }
 
-        // Server-side fallback if jsQR fails
+        // Client-side decode retry (replaces server-side /api/scan fallback)
         if (!decodedContent) {
           try {
-            const scanCanvas = document.createElement('canvas');
-            const scanSize = Math.min(img.naturalWidth, img.naturalHeight, 2000);
-            scanCanvas.width = scanSize;
-            scanCanvas.height = scanSize;
-            const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
-            if (scanCtx) {
-              scanCtx.drawImage(img, 0, 0, scanSize, scanSize);
-              const base64 = scanCanvas.toDataURL('image/png').split(',')[1];
-              scanCanvas.width = 0;
-              scanCanvas.height = 0;
-
-              const controller = new AbortController();
-              const fetchTimeout = setTimeout(() => controller.abort(), 10000);
-
-              const response = await fetch('/api/scan', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ image: base64 }),
-                signal: controller.signal,
-              });
-              clearTimeout(fetchTimeout);
-
-              const result = await response.json();
-              if (result.success && typeof result.data?.content === 'string') {
-                decodedContent = result.data.content;
-              }
-            }
+            decodedContent = clientSideDecodeRetry(img, MAX_IMAGE_DIMENSION);
           } catch (err) {
-            // Server fallback failed
-            logger.warn('qr-processing', 'Server decode fallback failed (batch)', err);
+            // Retry pipeline error
+            logger.warn('qr-processing', 'Client-side decode retry failed (batch)', err);
           }
         }
 

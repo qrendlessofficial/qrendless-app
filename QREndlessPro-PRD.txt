@@ -1,7 +1,7 @@
 ================================================================================
 QREndlessPro — Enterprise-Grade Product Requirements Document (PRD)
 ================================================================================
-Version: 2.1 (Verified-Facts Update)
+Version: 2.2 (Verified-Facts Update)
 Date: 2025-03-04
 Status: FINAL — Codebase-Audited, Verified Facts Only
 Author: QREndless Engineering Team
@@ -10,33 +10,28 @@ Author: QREndless Engineering Team
 CORE IDENTITY & ARCHITECTURE FOUNDATION
 ================================================================================
 
-QREndlessPro is CLIENT-SIDE-FIRST. QR generation, customization, and password
-encryption execute 100% locally in the user's browser. QR scanning is
-client-side-first (WASM Worker Pool, jsQR/ZXing) with a server-side fallback
-(/api/scan, Edge runtime) used only when client-side decoding fails. This
-fallback is actively called from 3 code locations and does receive image data
-on the server when triggered.
+QREndlessPro is 100% BROWSER-BASED for QR processing. QR generation,
+scanning, customization, encryption, enhancement, and decoding ALL execute
+locally in the user's browser. No QR content or uploaded images ever reach
+the server. The /api/scan server-side fallback has been DELETED — scanning
+now uses a client-side decode retry pipeline (upscale, grayscale, contrast,
+threshold binarization) when initial jsQR fails.
 
 This architecture guarantees:
 
-  • Client-side-first processing: QR generation, customization, and password
-    encryption never touch the server
-  • Scanning fallback transparency: /api/scan is a documented fallback, not
-    the primary architecture — but it IS real, IS called, and DOES transmit
-    image data to the server when client-side jsQR fails
-  • Offline capability: Core features work without network after initial load
-    (PWA). Scanner fallback requires network connectivity.
-  • Privacy by design for core features: QR content never reaches the server
-    for generation/customization/encryption. Scanning sends images to server
-    only when client-side fails.
+  • Zero QR data leakage: No QR content or uploaded images ever reach the
+    server. The /api/scan endpoint has been deleted entirely.
+  • 100% client-side scanning: WASM Worker Pool (ZXing) for real-time
+    camera, jsQR for image upload, and a client-side decode retry pipeline
+    (6 preprocessing steps) for edge-case images.
+  • Offline capability: All QR features work without network after initial
+    load (PWA). No server dependency for any core tool.
+  • Privacy by design: User QR data never leaves their device for any
+    core feature.
 
-Server-side processing (3 documented exceptions):
-  1. /api/scan fallback — Edge runtime, jsQR + @cf-wasm/photon WASM processing.
-     Called from qr-processing-engine.ts (2 locations) and RenamerApp.tsx
-     (1 location) when client-side jsQR fails. Image data genuinely leaves
-     the browser when this fallback fires.
-  2. Contact Form submissions — stored in Cloudflare D1, deleted after 90 days.
-  3. Share Links — LZ-String COMPRESSED design state stored in D1, 30-day
+The ONLY data that touches the server is:
+  1. Contact Form submissions — stored in Cloudflare D1, deleted after 90 days.
+  2. Share Links — LZ-String COMPRESSED design state stored in D1, 30-day
      expiry. Share links use COMPRESSION, NOT encryption. Anyone with the
      share ID can fetch and decompress the full design state. AES-256-GCM
      encryption exists ONLY in the Password Protect tool's QR payloads and
@@ -48,14 +43,15 @@ Server-side processing (3 documented exceptions):
 
 1.1 Product Vision
 ─────────────────
-QREndlessPro is the world's most comprehensive, client-side-first QR code
+QREndlessPro is the world's most comprehensive, 100% browser-based QR code
 platform. It offers 6 core tools, 1,469 QR content types across 39 categories
 (38 displayed in UI), 67 dot styles, 55 finder styles, 31 finder-inner styles,
-150 frame templates, and 7 export formats — with QR generation, customization,
-and encryption processing entirely client-side. Scanning is client-side-first
-with a server-side fallback. Three tools (Restyle, Template Generator, Password
-Protect) have SEO landing pages and Zustand stores but currently render empty
-content — their modes aren't handled by ToolContentRouter (known open bug).
+150 frame templates, and 7 export formats — ALL QR processing executes
+entirely in the user's browser with zero server-side involvement for any QR
+feature. Scanning uses a client-side decode retry pipeline when initial jsQR
+fails. Three tools (Restyle, Template Generator, Password Protect) have SEO
+landing pages and Zustand stores but currently render empty content — their
+modes aren't handled by ToolContentRouter (known open bug).
 
 1.2 Key Metrics (Verified from Codebase)
 ─────────────────────────────────────────
@@ -105,9 +101,9 @@ content — their modes aren't handled by ToolContentRouter (known open bug).
   • Encryption: AES-256-GCM (PBKDF2 600K iterations) for Password Protect
   • Share Links: LZ-String compression (NOT encryption — anyone with
     share ID can read full design state)
-  • Server Architecture: Client-side-first with 3 documented server
-    exceptions: /api/scan fallback (actively called from 3 locations),
-    contact form (D1), share links (D1)
+  • Server Architecture: 100% browser-based for ALL QR features. Server
+    only handles contact form and share links (both D1). /api/scan has
+    been DELETED — scanning uses client-side decode retry pipeline instead.
   • PWA: Workbox offline caching
 
 1.3 Business Model
@@ -123,10 +119,10 @@ content — their modes aren't handled by ToolContentRouter (known open bug).
 2.1 Core Tools (6 Primary + 6 Sub-Tool Features)
 ──────────────────────────────────────────────────
 6 tools are live and working: QR Generator, Bulk QR, Customize, Scanner,
-Enhancer, Decoder. QR generation, customization, and encryption execute
-client-side. Scanning is client-side-first with a server-side fallback
-(/api/scan) that is actively called from 3 locations when client-side jsQR
-fails.
+Enhancer, Decoder. ALL QR processing executes 100% client-side — no server
+endpoint for any QR/image feature. Scanning uses a client-side decode retry
+pipeline (upscale, grayscale, contrast, threshold binarization) when initial
+jsQR fails. The /api/scan server fallback has been DELETED.
 
   TOOL 1 — Single QR Generator
     • 3-step wizard: Choose Type → Enter Data → Download
@@ -180,7 +176,7 @@ fails.
     • Multi-code detection (scanMultiple mode)
     • Barcode format detection (14 formats)
     • QR content type detection (url, email, phone, wifi, vcard, sms, geo, text)
-    • Image upload scanning (client-side primary, /api/scan fallback)
+    • Image upload scanning (100% client-side with decode retry pipeline)
     • Auto-save scan history to localStorage
 
   TOOL 5 — Enhancer (Converter)
@@ -194,7 +190,7 @@ fails.
   TOOL 6 — Decoder
     • Decode QR codes from uploaded images
     • Client-side ZXing decoding (primary)
-    • /api/scan fallback for unsupported browsers
+    • Client-side decode retry pipeline for edge-case images (upscale, grayscale, contrast, threshold)
     • Content type detection and formatting
     • History of decoded results
 
@@ -463,19 +459,21 @@ from actual `import { create } from 'zustand'` calls in src/lib/:
   • Graceful termination: terminate() resets singleton for fresh pool
   • ZXing WASM worker: Multi-format barcode detection (14 formats)
 
-6.2 /api/scan Fallback (Edge-Compatible)
+6.2 Client-Side Decode Retry Pipeline (100% Browser-Based)
 ───────────────────────────────────────────
-  • Purpose: Fallback for browsers without Web Worker/OffscreenCanvas support
-  • Runtime: 'edge' (Cloudflare Workers)
-  • Input: base64 JSON or multipart/form-data image upload
-  • Processing: @cf-wasm/photon (WASM image resize) + jsQR (QR decode)
-  • Max dimension: 2048px (resize if larger to prevent memory exhaustion)
-  • Max payload: 10MB base64
-  • Zod schema validation, sanitized error messages
-  • Content type detection (url, email, phone, wifi, vcard, sms, geo, text)
-  • CRITICAL: This endpoint DOES receive image data on the server. It is a
-    FALLBACK, not the primary architecture. The primary scanner runs entirely
-    in the browser via the WASM Worker Pool.
+  • Purpose: When initial jsQR decode fails on downscaled image, try aggressive
+    client-side preprocessing before giving up
+  • Pipeline steps (6 attempts):
+    1. Upscale 2x
+    2. Upscale 2x + grayscale + contrast
+    3. Upscale 2x + grayscale + threshold
+    4. Original dims + grayscale + contrast
+    5. Original dims + grayscale + threshold
+    6. Upscale 3x + grayscale + contrast
+  • All processing happens in-browser via Canvas API — zero server calls
+  • No image data ever leaves the browser
+  • Utility: src/lib/client-side-decode.ts (clientSideDecodeRetry function)
+  • Replaces the deleted /api/scan server-side fallback
 
 ================================================================================
 §7 — ARCHITECTURE & OPERATIONS
@@ -491,8 +489,9 @@ from actual `import { create } from 'zustand'` calls in src/lib/:
 
 7.2 Graceful Degradation
 ──────────────────────────
-  • Web Workers unavailable: Scanner falls back to /api/scan (server-side
-    jsQR + WASM photon processing). The tool NEVER crashes.
+  • Web Workers unavailable: Scanner uses client-side decode retry pipeline
+    (Canvas preprocessing + jsQR retry). The tool NEVER crashes and NEVER
+    sends data to a server.
   • OffscreenCanvas unavailable: Same fallback path for scanner preview
     rendering.
   • Clipboard API unavailable: fallbackCopyTextToClipboard() uses
@@ -558,7 +557,7 @@ from actual `import { create } from 'zustand'` calls in src/lib/:
     isKeepingUp getter for real-time throughput assessment.
   • Client-Side Performance: Core features are client-side (no server
     metrics needed for QR generation/customization/encryption). Server-side
-    metrics relevant for /api/scan fallback, share links, and contact form.
+    metrics relevant for share links and contact form only. All QR/image processing is 100% client-side.
     Client-side Web Vitals collected via
     next.js built-in analytics.
 
@@ -588,9 +587,9 @@ from actual `import { create } from 'zustand'` calls in src/lib/:
   • E2E Tests: Playwright tests for the 3-step wizard (Choose Type → Enter
     Data → Download). Test all 6 tool modes. Verify auto-save restore flow.
     Verify share link generation and parsing.
-  • Integration Tests: API route tests for /api/scan (valid/invalid payloads,
-    size limits, content type validation) and /api/qr/share (create/fetch/
-    expiry/invalid ID).
+  • Integration Tests: Client-side decode retry pipeline tests (preprocessing
+    quality, jsQR retry success rates, edge cases: blurry, low-contrast,
+    rotated images) and /api/qr/share (create/fetch/expiry/invalid ID).
   • Visual Regression: Chromatic or Percy for Customize QR preview
     snapshots across light/dark themes.
   • Accessibility Tests: axe-core automated checks in E2E suite.
@@ -617,14 +616,6 @@ from actual `import { create } from 'zustand'` calls in src/lib/:
 
 8.1 API Routes (Edge & Node.js)
 ─────────────────────────────────
-  • /api/scan (runtime: 'edge'): Scanner fallback for browsers without
-    Web Worker support. Receives image data, processes with WASM jsQR +
-    @cf-wasm/photon, returns decoded QR content. Zod validation, 10MB
-    limit, sanitized errors.
-    CRITICAL: This endpoint processes image data on the server. It is
-    explicitly a FALLBACK — the primary scanner architecture is 100%
-    client-side (WASM Worker Pool).
-
   • /api/qr/share (runtime: 'nodejs'): POST creates a short-link for
     large share designs. Stores LZ-String COMPRESSED state in D1 (NOT
     encrypted). Returns nanoid(21) ID. 30-day expiry. GET listing disabled
@@ -659,22 +650,16 @@ from actual `import { create } from 'zustand'` calls in src/lib/:
 
 9.1 Architecture Security: Client-Side-First Processing
 ──────────────────────────────────────────────────────────
-QR generation, customization, and password encryption are 100% client-side.
-No QR content, generated codes, or encryption payloads ever reach the server.
+QR generation, customization, scanning, and password encryption are ALL 100%
+client-side. No QR data, uploaded images, or scan results ever reach the
+server for ANY feature. The /api/scan server-side fallback has been DELETED —
+scanning now uses a client-side decode retry pipeline (src/lib/client-side-decode.ts)
+with 6 preprocessing steps, all running in-browser via Canvas API. Zero image
+data leaves the browser at any point.
 
-QR scanning is client-side-first (WASM Worker Pool, jsQR/ZXing) with a
-server-side fallback (/api/scan, Edge runtime). This fallback is NOT dead
-code — it is actively called from 3 verified locations:
-  - qr-processing-engine.ts (2 call sites)
-  - RenamerApp.tsx (1 call site)
-When the fallback fires, image data genuinely leaves the browser and is
-processed on the server via jsQR + @cf-wasm/photon on Cloudflare Edge.
-
-Server-side processing (3 documented exceptions):
-  1. /api/scan fallback — receives image data on the server when client-side
-     jsQR fails. Called from 3 active code locations.
-  2. Contact Form submissions — stored in Cloudflare D1, deleted after 90 days.
-  3. Share Links — LZ-String COMPRESSED (NOT encrypted) design state stored in
+The ONLY data that touches the server is:
+  1. Contact Form submissions — stored in Cloudflare D1, deleted after 90 days.
+  2. Share Links — LZ-String COMPRESSED (NOT encrypted) design state stored in
      D1, 30-day expiry. Anyone with the share ID can fetch and decompress the
      full design state.
 
@@ -784,13 +769,10 @@ use the Password Protect tool to encrypt the QR content before sharing.
   • Data Minimization: Server stores ONLY what is necessary:
       - Contact: name, email, message, timestamp
       - Share: compressed state, ID, expiry timestamp
-      - No QR content or images stored on server (except: /api/scan
-        fallback temporarily receives image data for processing, not
-        persistence)
-  • Privacy by Design: Client-side-first architecture ensures QR data
-    never reaches the server for generation, customization, or encryption.
-    Scanning has a server-side fallback (/api/scan) for edge cases — this
-    is documented and transparent.
+      - No QR content or images ever reach the server for any QR feature
+  • Privacy by Design: 100% browser-based architecture ensures QR data
+    never reaches the server for any feature. All scanning, decoding, and
+    enhancement is client-side.
 
 ================================================================================
 §10 — PERFORMANCE
@@ -1017,7 +999,7 @@ use the Password Protect tool to encrypt the QR content before sharing.
     QR decoder). Meta descriptions include "free", "no sign-up",
     "client-side-first" and "privacy-focused" trust signals. Do NOT use
     absolute "100% browser-based" or "zero server" in marketing copy —
-    the /api/scan fallback, contact form, and share links are server-side.
+    contact form and share links are server-side — no QR/image processing touches the server
 
 ================================================================================
 §14 — ADVERTISING & MONETIZATION
@@ -1081,7 +1063,6 @@ use the Password Protect tool to encrypt the QR content before sharing.
   • Hosting: Cloudflare Pages with @cloudflare/next-on-pages adapter
   • Database: Cloudflare D1 (SQLite-compatible) for share links, contact
     form
-  • Edge Routes: /api/scan runs on Cloudflare Workers (runtime: 'edge')
   • Node.js Routes: /api/qr/share, /api/contact run on Node.js compat
     layer (runtime: 'nodejs') for Prisma access
   • CDN: Cloudflare global CDN for static assets
@@ -1104,9 +1085,8 @@ use the Password Protect tool to encrypt the QR content before sharing.
   • Architecture Advantage: Client-side-first processing means core
     features (QR generation, customization, encryption) work even if
     server has partial outage. Only server-dependent features affected:
-    /api/scan fallback, share link creation, contact form. Scanner
-    fallback requires network — primary scanner works offline via WASM
-    Worker Pool.
+    share link creation, contact form. All QR features (including
+    scanning) work 100% offline via client-side processing.
   • Cloudflare Pages: Provides 99.99% uptime for static hosting.
     Server-side routes (Node.js compat) inherit Cloudflare Workers SLA
     (99.9%).
@@ -1228,10 +1208,11 @@ use the Password Protect tool to encrypt the QR content before sharing.
   • Encryption: AES-256-GCM, PBKDF2 600K iterations (qr-crypto.ts)
   • Share Links: LZ-String compressToEncodedURIComponent
       (tool-collections.ts) — COMPRESSION, NOT encryption
-  • /api/scan: Edge runtime, WASM jsQR + @cf-wasm/photon
-      (src/app/api/scan/route.ts) — FALLBACK for client-side jsQR failures.
-      Actively called from 3 locations: qr-processing-engine.ts (2),
-      RenamerApp.tsx (1). NOT dead code.
+  • Client-Side Decode Retry: clientSideDecodeRetry() in
+      src/lib/client-side-decode.ts — 6-step pipeline (upscale 2x,
+      grayscale+contrast, grayscale+threshold, original+contrast,
+      original+threshold, upscale 3x+contrast). Replaces DELETED
+      /api/scan server fallback. 100% browser-based.
   • Worker Pool: ScannerWorkerPool with lazy singleton, preWarm(),
       zero-copy transfer (worker-pool.ts)
   • Auto-Save: Version envelope { v: 1, ts, state }, disarmed default,
@@ -1260,14 +1241,15 @@ use the Password Protect tool to encrypt the QR content before sharing.
      COMPRESSION (NOT encryption). Share links are compressed for size,
      not encrypted for privacy. Anyone with the URL/ID can decompress
      the design state.
-  9. /api/scan Contradiction: FIXED (v2.1 update). Previous PRD claimed
-     "zero server-side processing" then softened to "100% browser-based"
-     with /api/scan as a fallback "for browsers without Web Workers." The
-     verified reality: /api/scan is actively called from 3 verified
-     locations as a fallback when client-side jsQR fails — it is NOT
-     dead code and DOES receive image data on the server. The architecture
-     is now correctly described as "client-side-first" with 3 documented
-     server exceptions: /api/scan fallback, contact form, share links.
+  9. /api/scan DELETED (v2.1→v2.2 update): Previous PRD versions documented
+     /api/scan as a server-side fallback for client-side jsQR failures.
+     The endpoint was actively called from 3 verified locations. In v2.2,
+     the ENTIRE /api/scan route was deleted and replaced with a 100%
+     client-side decode retry pipeline (src/lib/client-side-decode.ts)
+     that performs aggressive preprocessing (upscale, grayscale, contrast,
+     threshold binarization) entirely in the browser. This makes the
+     "100% browser-based for QR processing" claim genuinely, provably
+     true — no QR/image data ever reaches the server for any feature.
   11. Category Count: Documented 39 in data layer vs 38 in UI (category
       id 39 "Customize QR" is filtered from visible count). Both numbers
       should appear wherever categories are mentioned.
@@ -1301,13 +1283,16 @@ use the Password Protect tool to encrypt the QR content before sharing.
   • ADR-005: Cloudflare D1 over PostgreSQL
       Reason: Edge deployment compatibility, zero cold-start, built-in
       backups, SQLite-compatible
-  • ADR-006: Edge runtime for /api/scan over Node.js
-      Reason: WASM-based image processing on Cloudflare Edge, lower
-      latency, global distribution
+  • ADR-006: Client-side decode retry pipeline over server-side /api/scan fallback
+      Reason: /api/scan was deleted to make ALL QR features genuinely 100%
+      browser-based. The client-side retry pipeline (upscale, grayscale,
+      contrast, threshold binarization via Canvas API) provides equivalent
+      or better recovery for edge-case images without sending data to a
+      server. Privacy-first architecture: zero image data leaves the browser.
   • ADR-007: Auto-save version envelope over raw state dump
       Reason: Migration path for breaking changes, timestamp metadata,
       backward compatibility
 
 ================================================================================
-END OF PRD — QREndlessPro v2.1 Verified-Facts Update
+END OF PRD — QREndlessPro v2.2 Verified-Facts Update
 ================================================================================

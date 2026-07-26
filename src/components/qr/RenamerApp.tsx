@@ -5,7 +5,7 @@
  * Upload or paste any QR code → edit its content → generate new QR
  *
  * Features:
- * - Upload QR image (auto-decode with jsQR + server fallback)
+ * - Upload QR image (auto-decode with jsQR + client-side retry)
  * - Paste QR content directly
  * - Auto-detect QR type (URL, WiFi, Email, Phone, vCard, SMS, Location, Text)
  * - Type-specific form editors for easy editing
@@ -37,6 +37,7 @@ import {
   MAX_IMAGE_DIMENSION,
 } from '@/lib/scanner-store';
 import jsQR from 'jsqr';
+import { clientSideDecodeRetry } from '@/lib/client-side-decode';
 import {
   Upload,
   ClipboardPaste,
@@ -199,22 +200,17 @@ function ImportStep() {
         return;
       }
 
-      // Server fallback
+      // Client-side decode retry (replaces server-side /api/scan fallback)
+      // Try aggressive preprocessing: upscale, grayscale, contrast, threshold
       try {
-        const base64 = canvas.toDataURL('image/png').split(',')[1];
-        const response = await fetch('/api/scan', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: base64 }),
-        });
-        const result = await response.json();
-        if (result.success && typeof result.data?.content === 'string') {
-          setImportedContent(result.data.content);
+        const retryResult = clientSideDecodeRetry(img, MAX_IMAGE_DIMENSION);
+        if (retryResult) {
+          setImportedContent(retryResult);
           setImportMethod('upload');
           setStep('edit');
           return;
         }
-      } catch { /* fallback failed */ }
+      } catch { /* retry pipeline error */ }
 
       setError('No QR code found in this image. Try a clearer image.');
     } catch (err: unknown) {
