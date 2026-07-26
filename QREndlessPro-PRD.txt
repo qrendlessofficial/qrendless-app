@@ -1,0 +1,1221 @@
+================================================================================
+QREndlessPro — Enterprise-Grade Product Requirements Document (PRD)
+================================================================================
+Version: 2.0 (Enterprise Upgrade)
+Date: 2025-03-04
+Status: FINAL — Codebase-Grounded, Factual Verification Complete
+Author: QREndless Engineering Team
+
+================================================================================
+CORE IDENTITY & ARCHITECTURE FOUNDATION
+================================================================================
+
+QREndlessPro is 100% BROWSER-BASED. Every single feature — QR generation,
+scanning, customization, encryption, enhancement, and decoding — executes
+locally in the user's browser. This architecture guarantees:
+
+  • Zero data leakage: No QR content or uploaded images ever reach the server
+  • Zero server CPU costs: All computation runs client-side
+  • Zero-latency processing: No round-trips for core operations
+  • Offline capability: Works without network after initial load (PWA)
+  • Privacy by design: User data never leaves their device unless they
+    explicitly choose to share it
+
+The ONLY data that touches the server is:
+  1. Contact Form submissions (stored in Cloudflare D1, deleted after 90 days)
+  2. Share Links (LZ-String COMPRESSED design state stored in D1, 30-day expiry)
+     — Note: Share links use COMPRESSION, NOT encryption. Anyone with the
+       share ID can fetch and decompress the design state. This is explicitly
+       NOT encrypted data.
+
+The `/api/scan` endpoint is strictly a FALLBACK for browsers that cannot run
+Web Workers/OffscreenCanvas. The primary scanner architecture relies on the
+client-side WASM Worker Pool (ZXing). When the fallback is used, the image
+data is sent to the server, processed via jsQR + @cf-wasm/photon (WASM on
+Cloudflare Edge), and returned. This is the only scenario where QR/image
+data touches the server.
+
+================================================================================
+§1 — EXECUTIVE SUMMARY
+================================================================================
+
+1.1 Product Vision
+─────────────────
+QREndlessPro is the world's most comprehensive, 100% browser-based QR code
+platform. It offers 6 core tools, 1,469 QR content types across 39 categories,
+61 dot styles, 55 finder styles, 31 finder-inner styles, 150 frame templates,
+and 7 export formats — all processing entirely in the user's browser with zero
+server-side computation for core features.
+
+1.2 Key Metrics (Verified from Codebase)
+─────────────────────────────────────────
+  • Core Tools: 6 (Single QR Generator, Bulk QR, Customize, Scanner,
+    Enhancer/Converter, Decoder)
+  • AppMode Union: 'home' | 'single' | 'bulk' | 'customize' | 'scanner' |
+    'decoder' | 'converter'
+  • Sub-Tool Stores: 6 additional feature stores (Renamer, Restyle, Template,
+    Password Protect, Decrypt Tool, Password Generator) that operate within
+    existing modes or as standalone panels
+  • Zustand Stores: 14 total (mode, qr, bulk, customize, converter, scanner,
+    decoder, renamer, restyle, template, qr-protect, decrypt-tool, passgen-tool,
+    i18n)
+  • QR Content Types: 1,469 types across 39 categories
+  • Dot Styles: 61 (37 originals + 24 premium additions)
+  • Finder Styles: 55 (including premium, screenshot-derived, and Task 8 styles)
+  • Finder Inner Styles: 31
+  • Frame Styles: 150 total (142 SVG template frames in QR_FRAME_TEMPLATES +
+    8 canvas-drawn border shapes)
+  • Background Patterns: 10 (including 'none')
+  • Gradient Types: 5 (linear, radial, conic, diamond, spiral)
+  • Dot Arrangement Patterns: 7 (horizontal, vertical, interlock, radial,
+    tl-br, tr-bl, cross)
+  • Effect Types: 10 (shadow, glow, blur, reflection, emboss, noise, vintage,
+    pixelate, wave-distort, glitch)
+  • Logo Background Shapes: 6 (square, circle, rounded, hexagon, diamond,
+    shield)
+  • Style Template Presets: 2 (follow-grad, linkus-blue)
+  • Export Formats: 7 (PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS)
+  • Barcode Scan Formats: 14 (QR_CODE, DATA_MATRIX, AZTEC, PDF_417, CODE_128,
+    CODE_39, CODE_93, EAN_13, EAN_8, UPC_A, UPC_E, ITF, CODABAR, UNKNOWN)
+  • Languages: 8 (en, es, fr, de, hi, zh, ja, pt)
+  • Encryption: AES-256-GCM (PBKDF2 600K iterations) for Password Protect
+  • Share Links: LZ-String compression (NOT encryption)
+  • PWA: Workbox offline caching
+
+1.3 Business Model
+──────────────────
+  • Freemium: Free tier with full browser-based functionality
+  • Monetization: Google AdSense (post-consent loading via CookieConsentBanner)
+  • Future: Phase 2 user accounts, premium templates, RBAC
+
+================================================================================
+§2 — PRODUCT SPECIFICATION
+================================================================================
+
+2.1 Core Tools (6 Primary + 6 Sub-Tool Features)
+──────────────────────────────────────────────────
+All tools execute 100% in the browser. No server processing for core features.
+
+  TOOL 1 — Single QR Generator
+    • 3-step wizard: Choose Type → Enter Data → Download
+    • 1,469 QR content types across 39 categories
+    • Real-time preview with instant QR regeneration
+    • Auto-save drafts to localStorage (Zustand + createAutoSave)
+    • Export: PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS
+    • Copy operations: Clipboard PNG, Raw Data, SVG Code, Base64, Embed Code
+    • Share via Web Share API, Print function
+
+  TOOL 2 — Bulk QR Generator
+    • Multi-row input grid with batch encoding
+    • Download all as individual files or ZIP archive
+    • Same 1,469 type support as Single QR
+    • Per-row status tracking (pending/encoding/done/error)
+    • Auto-save with localStorage persistence
+
+  TOOL 3 — Customize QR
+    • 61 dot styles, 55 finder styles, 31 finder-inner styles
+    • 150 frame templates (142 SVG + 8 canvas borders)
+    • Foreground/background gradients (5 gradient types)
+    • 10 background patterns, 6 logo background shapes
+    • 10 effect types (shadow, glow, emboss, noise, etc.)
+    • Advanced logo system (upload, position, background shape, border, shadow)
+    • Undo/Redo history system
+    • Scannability Score (real-time jsQR verification)
+    • Environment Simulator (Normal/Sunlight/Dark Room)
+    • Animated GIF export (frame-by-frame Canvas rendering)
+    • Print Specifications (Bleed/Trim, CMYK, Safe Zone, Crop Marks)
+    • DPI control, transparent background, anti-aliasing
+    • Keyboard shortcuts
+    • 9 customization tabs (dots, finder, colors, logo, frame, shadow-fx,
+      glow-fx, scan-assure, shortcuts)
+    • Download page with bulk-style batch export
+    • 2 style template presets (follow-grad, linkus-blue)
+    • 38 logo presets across 6 categories
+    • Share Design Link via LZ-String compression (URL-based) or server
+      short-link fallback (D1 database, 30-day expiry)
+    • Sub-tools accessible within Customize: Restyle, Template, Renamer
+
+  TOOL 4 — Scanner
+    • Real-time camera scanning via WASM Worker Pool (ZXing)
+    • Worker Pool: spawns workers = navigator.hardwareConcurrency (min 2)
+    • preWarm() on page mount eliminates 100-300ms cold-start
+    • Zero-copy ArrayBuffer transfer for efficient processing
+    • Queue overflow protection (MAX_QUEUE_SIZE = 200)
+    • AbortController support for cancellation
+    • Multi-code detection (scanMultiple mode)
+    • Barcode format detection (14 formats)
+    • QR content type detection (url, email, phone, wifi, vcard, sms, geo, text)
+    • Image upload scanning (client-side primary, /api/scan fallback)
+    • Auto-save scan history to localStorage
+
+  TOOL 5 — Enhancer (Converter)
+    • Quality enhancement levels: Normal, High, Ultra
+    • Enhancement types: Sharpen, Denoise, Upscale
+    • Client-side WASM processing (@cf-wasm/photon for server fallback)
+    • BlobCache for processed images (avoids redundant re-processing)
+    • Preview invalidation on enhancement setting changes
+    • Format badge display (always visible in both light/dark modes)
+
+  TOOL 6 — Decoder
+    • Decode QR codes from uploaded images
+    • Client-side ZXing decoding (primary)
+    • /api/scan fallback for unsupported browsers
+    • Content type detection and formatting
+    • History of decoded results
+
+  SUB-TOOL FEATURES (operate within existing modes):
+    • Password Protect: AES-256-GCM encryption (PBKDF2 600K iterations,
+      client-side via Web Crypto API). Single and bulk encryption. Decrypt
+      tool for uploaded encrypted QRs.
+    • Restyle: Quick visual preset application (6 simplified dot styles,
+      streamlined options for rapid QR redesign)
+    • Template: Template-based QR creation with preset configurations
+    • Renamer: Batch filename customization for downloads
+    • Password Generator: Secure random password generation for QR Protect
+    • Decrypt Tool: Standalone decryption panel for encrypted QR payloads
+
+2.2 QR Content Type System (1,469 Types / 39 Categories)
+─────────────────────────────────────────────────────────
+Lazy-loaded 14,000+ line array wrapped in getter function to avoid initial
+bundle parse cost. Categories include:
+
+  Communication (24), Social Media (22), Payment (25), Business & Marketing
+  (28), Networking & Identity (25), Events & Venues (17), Education (25),
+  Healthcare & Wellness (25), Food & Restaurant (162), Smart Packaging &
+  Product (107), Government & Public Services (24), Real Estate (96),
+  Automotive (102), Legal & Compliance (22), Environment & Sustainability
+  (24), Personal & Lifestyle (17), Creative & Design (69), Security &
+  Verification (22), Gaming & Esports (77), Travel & Tourism (22), E-Commerce
+  (41), Calendar & Scheduling (18), Office & Productivity (25), Brand & Logo
+  (25), Music & Audio (17), PDF & Documents (25), Resume & Career (17),
+  AI & Automation (31), Marketing & Analytics (86), Website & Landing Pages
+  (21), Creator & Content Economy (22), Finance & Investment (18), URL &
+  Website (20), Cloud Kitchen & Delivery (30), Google Ecosystem (21),
+  Microsoft Ecosystem (22), Apple Ecosystem (20), Productivity App (25),
+  Customize QR (50)
+
+Each type has: id, name, description, icon, categoryId, formFields (with
+validation), encodeData function, filenamePrefix, and optional
+popular/subcategory flags.
+
+2.3 User Flows
+──────────────
+  • New User → Home page → Choose tool → 3-step wizard → Download
+  • Returning User → Auto-save restore banner → Continue draft
+  • Customize User → Enter data → Customize tabs → Download page → Export
+  • Scanner User → Camera permission → Real-time scan → Copy/Share result
+  • Share Link Receiver → ?d=compressed or ?s=short-id → Auto-restore state
+
+2.4 Accessibility (WCAG 2.1 AA Implementation)
+─────────────────────────────────────────────────
+  • Keyboard Navigation: All interactive elements reachable via keyboard.
+    Tab order follows logical tool flow. Arrow keys navigate within grid
+    selectors (dot styles, finder styles, frames).
+  • ARIA Roles: Dynamic forms use aria-label, aria-describedby for validation.
+    Tool mode switches use aria-expanded. Dropdown menus use proper
+    aria-haspopup and aria-selected.
+  • Focus Trapping: Modal dialogs (cookie consent, confirmation dialogs)
+    implement focus trapping with Tab/Shift+Tab cycling. Escape key closes.
+  • Screen Reader Support: sr-only class for status messages (auto-save
+    timestamps, scan results). aria-live regions for dynamic content updates
+    (scannability score, preview status).
+  • Color Contrast: UI elements (buttons, labels, badges, form fields) meet
+    WCAG 2.1 AA contrast ratio (4.5:1 for normal text, 3:1 for large text).
+    Note: User-generated QR codes themselves are excluded from contrast
+    enforcement — the user controls QR foreground/background colors.
+  • Touch Targets: Minimum 44px for all interactive elements (h-11 w-11 on
+    mobile, h-8 w-8 on desktop for compact controls).
+  • Semantic HTML: main, header, nav, section, article used throughout.
+    No div-only button patterns.
+  • Theme Support: Light/dark/system modes via next-themes, ensuring
+    sufficient contrast in both themes.
+
+================================================================================
+§3 — UI/UX DESIGN
+================================================================================
+
+3.1 Design System
+─────────────────
+  • Framework: Next.js 16 App Router with single-route SPA architecture
+  • Styling: Tailwind CSS 4 with shadcn/ui (New York style)
+  • Icons: Lucide React
+  • Theme: next-themes (light/dark/system)
+  • Color: Tailwind CSS built-in variables (bg-primary, text-primary-foreground,
+    bg-background). NO indigo/blue colors unless explicitly specified.
+  • Animations: Subtle Framer Motion transitions (hover, focus, page
+    transitions). No jarring animations.
+
+3.2 Layout Architecture
+─────────────────────────
+  • Single Route SPA: All tools rendered on `/` via mode-based switching
+  • Header: Always visible. Quick tools (Single, Customize, Bulk) shown
+    directly. All 6 tools in "Tools" dropdown. Theme toggle (light/dark/system).
+  • Animated Hamburger: CSS/transform animation for mobile nav (3-line → X).
+    GPU-composited, zero layout thrashing.
+  • Footer: Sticky to bottom of viewport (min-h-screen flex flex-col,
+    mt-auto on footer). Natural push on content overflow.
+  • Responsive: Mobile-first design. sm/md/lg/xl breakpoints.
+    Touch-manipulation meta for mobile responsiveness.
+
+3.3 Tool Component Architecture
+─────────────────────────────────
+  • Dynamic Imports: All 7 tool components (Home + 6 tools) loaded via
+    next/dynamic() — dramatically reduces initial JS bundle.
+  • Per-Tool Isolation: Each tool has its own Zustand store. No cross-tool
+    state pollution.
+  • Lazy Font Loading: loadCustomizeFonts() loads font assets only when
+    Customize mode is activated.
+  • Persistence UI: ToolPersistenceUI per tool, GlobalPersistenceUI for
+    cross-tool draft management.
+
+3.4 Mobile Responsiveness
+──────────────────────────
+  • Mobile nav: Hamburger menu with slide-out drawer
+  • Touch targets: Minimum 44px (h-11 w-11 mobile, h-8 w-8 compact)
+  • Active scale: touch-manipulation + active:scale-[0.93] for tactile feedback
+  • Custom scrollbar: Styled overflow-y-auto with max-h limits
+  • Grid max-heights: Logo grid max-h-64, Font grid max-h-48,
+    Frame grid max-h-96, Tab content sm:max-h-[70vh]
+
+================================================================================
+§4 — DATA MODEL & STATE MANAGEMENT
+================================================================================
+
+4.1 Zustand Store Architecture (14 Stores)
+─────────────────────────────────────────────
+Each store is independent with its own auto-save key. Store count verified
+from actual `import { create } from 'zustand'` calls in src/lib/:
+
+  1.  mode-store.ts      — AppMode switching (home/single/bulk/customize/
+                            scanner/decoder/converter)
+  2.  qr-store.ts        — Single QR Generator state
+  3.  bulk-store.ts      — Bulk QR Generator state
+  4.  customize-store.ts — Customize QR state (61 dot styles, 55 finder
+                            styles, 150 frames, undo/redo, scannability)
+  5.  converter-store.ts — Enhancer/Converter state
+  6.  scanner-store.ts   — Scanner state (camera, results, format detection)
+  7.  decoder-store.ts   — Decoder state
+  8.  renamer-store.ts   — Renamer sub-tool state
+  9.  restyle-store.ts   — Restyle sub-tool state (6 simplified dot styles)
+  10. template-store.ts  — Template sub-tool state
+  11. qr-protect-store.ts — Password Protect state (encrypt/bulk/decrypt)
+  12. decrypt-tool-store.ts — Decrypt Tool standalone state
+  13. passgen-tool-store.ts — Password Generator state
+  14. i18n.ts            — Internationalization state (8 languages)
+
+4.2 Auto-Save System
+─────────────────────
+  • createAutoSave(): Subscribes to store, debounces 500ms, serializes state,
+    wraps in metadata envelope { v: 1, ts: Date.now(), state: {...} }, writes
+    to localStorage.
+  • Disarmed by default: Prevents initial empty state from overwriting saved
+    drafts. Armed only after restoreAutoSave or armAutoSave is called.
+  • Silent failure: QuotaExceededError, oversize, stringify failures are
+    swallowed — tool keeps working, just won't persist.
+  • Offline: 100% browser-based. Works offline. Zero network calls.
+  • Restore: useAutoSaveRestore hook provides draftAge, restoreDraft(),
+    clearDraft() with toast notifications.
+
+4.3 Tool Collections (My Designs, History, Share Links)
+──────────────────────────────────────────────────────────
+  • My Designs: localStorage array (max 30 items). addDesign/getDesigns/
+    deleteDesign. ToolKey-aware badge system (7 tool badges with distinct
+    colors).
+  • History: localStorage array (max 50 items). addHistory/getHistory/
+    clearHistory. Auto-pruning on overflow.
+  • Share Links (URL-based): LZ-String compressToEncodedURIComponent.
+    Max 8000 chars (safe URL length). generateShareLink/parseShareLink.
+    CRITICAL: LZ-String is COMPRESSION, NOT encryption. The design state
+    is compressed for size efficiency and can be decompressed by anyone
+    who receives the URL. This is NOT secure encryption.
+  • Share Links (Server fallback): When compressed state exceeds 8000 chars,
+    POST to /api/qr/share → stores compressed state in D1 → returns short
+    nanoid(21) ID. 30-day auto-expiry. CRITICAL: The stored state is
+    LZ-String COMPRESSED, NOT encrypted. Anyone with the share ID can fetch
+    and decompress the design state via GET /api/qr/share/[id].
+  • Secure IDs: timestampedSecureId() for designs/history, nanoid(21) for
+    server share links (cryptographically secure, not predictable CUIDs).
+
+4.4 Database (Cloudflare D1)
+─────────────────────────────
+  • Prisma ORM with SQLite client (development), D1 (production)
+  • Tables: qrShareLink (id, state, expiresAt), contact form submissions
+  • Lazy DB connection: getDb() initializes only on first API call
+  • DB file in /db folder, Prisma schema in /prisma folder
+
+================================================================================
+§5 — QR CODE GENERATION ENGINE
+================================================================================
+
+5.1 Custom Renderer (~10,000 lines)
+─────────────────────────────────────
+  • Canvas-based rendering with premium visual customizations
+  • Dot rendering: 61 dot styles with per-module rendering
+  • Finder rendering: 55 finder (eye) styles + 31 inner eye styles
+  • Frame rendering: 142 SVG template frames (injection-based) + 8 canvas-
+    drawn border shapes
+  • Gradient system: 5 gradient types (linear, radial, conic, diamond, spiral)
+    with mid-color support and angle control
+  • Background patterns: 10 patterns with color, opacity, and scale controls
+  • Logo system: Upload, position, background shape (6 options), border,
+    opacity, shadow
+  • Effects: Shadow, Glow, Emboss, Noise with fine-grained controls
+  • Dot Arrangement: 7 pattern-based arrangements using 2 user-selected dot
+    styles per module position
+  • Single Dot Pattern: Size modulation patterns (full vs reduced) using
+    the main selected dotStyle
+  • Preview mode: 2x resolution (vs 4x for full export), skips noise
+  • Print-ready: DPI control, bleed/trim, CMYK, crop marks, safe zone
+  • Anti-aliasing, transparent background, color profile (RGB/CMYK)
+
+5.2 QR Generation Library
+───────────────────────────
+  • Primary: `qrcode` npm library for matrix generation
+  • Export: PNG (Canvas toDataURL), JPG (Canvas toDataURL with quality),
+    WebP (Canvas toDataURL with quality + fallback to PNG), SVG (qrcode
+    toString), PDF (jspdf lazy-loaded), EPS (custom PostScript generator),
+    Transparent PNG (Canvas with alpha manipulation)
+  • Animated GIF: Frame-by-frame Canvas rendering (customize-store)
+  • Vector formats: SVG with proper xmlns, EPS with precise float formatting
+  • Clipboard: ClipboardItem API with PNG blob, fallback execCommand('copy')
+  • Share: Web Share API with File object
+  • Print: window.print() with SVG injection for vector quality
+
+5.3 Password Protect Encryption Engine
+─────────────────────────────────────────
+  • Algorithm: AES-256-GCM via Web Crypto API (client-side ONLY)
+  • Key Derivation: PBKDF2 with 600,000 iterations (OWASP 2023 recommendation)
+  • Salt: 16 bytes random, IV: 12 bytes (GCM standard)
+  • Payload format: "QRP:v1:base64(salt):base64(iv):base64(ciphertext)"
+  • Single and bulk encryption modes
+  • Decryption: Parse payload → derive key → decrypt → return plaintext
+  • Zero data leaves browser: encryption/decryption 100% client-side
+
+================================================================================
+§6 — SCANNER & DECODER ENGINE
+================================================================================
+
+6.1 WASM Worker Pool (Primary Architecture)
+─────────────────────────────────────────────
+  • ScannerWorkerPool class with lazy singleton (SSR-safe)
+  • Worker count: navigator.hardwareConcurrency (min 2)
+  • preWarm(): Eagerly initialize on scanner page mount (eliminates 100-300ms
+    cold-start)
+  • Zero-copy ArrayBuffer transfer (no cloning)
+  • Queue depth monitoring (VECTOR 4): isKeepingUp getter, queue overflow
+    protection (MAX_QUEUE_SIZE = 200)
+  • Buffer validation (VECTOR 2): Neutered buffer detection before transfer
+  • AbortController: Per-scan cancellation with cleanup
+  • Graceful termination: terminate() resets singleton for fresh pool
+  • ZXing WASM worker: Multi-format barcode detection (14 formats)
+
+6.2 /api/scan Fallback (Edge-Compatible)
+───────────────────────────────────────────
+  • Purpose: Fallback for browsers without Web Worker/OffscreenCanvas support
+  • Runtime: 'edge' (Cloudflare Workers)
+  • Input: base64 JSON or multipart/form-data image upload
+  • Processing: @cf-wasm/photon (WASM image resize) + jsQR (QR decode)
+  • Max dimension: 2048px (resize if larger to prevent memory exhaustion)
+  • Max payload: 10MB base64
+  • Zod schema validation, sanitized error messages
+  • Content type detection (url, email, phone, wifi, vcard, sms, geo, text)
+  • CRITICAL: This endpoint DOES receive image data on the server. It is a
+    FALLBACK, not the primary architecture. The primary scanner runs entirely
+    in the browser via the WASM Worker Pool.
+
+================================================================================
+§7 — ARCHITECTURE & OPERATIONS
+================================================================================
+
+7.1 Single-Route SPA Architecture
+───────────────────────────────────
+  • Next.js 16 App Router with sole user-visible route: /
+  • Mode-based component switching via useModeStore
+  • Dynamic imports (next/dynamic) for all tool components
+  • No page transitions — instant mode switching
+  • URL state via ?d= (share links) and ?s= (server short-links)
+
+7.2 Graceful Degradation
+──────────────────────────
+  • Web Workers unavailable: Scanner falls back to /api/scan (server-side
+    jsQR + WASM photon processing). The tool NEVER crashes.
+  • OffscreenCanvas unavailable: Same fallback path for scanner preview
+    rendering.
+  • Clipboard API unavailable: fallbackCopyTextToClipboard() uses
+    execCommand('copy') for copy operations.
+  • WebP unsupported: downloadWebP() detects support via test canvas,
+    falls back to PNG download with user notification.
+  • localStorage unavailable (private mode/quota exceeded): Auto-save
+    silently fails — tool continues working without persistence.
+  • Camera permission denied: Scanner shows permission prompt with retry,
+    fallback to image upload scanning.
+  • WASM unavailable: @cf-wasm/photon graceful error handling, main-thread
+    jsQR fallback for decoding.
+
+7.3 State Persistence Versioning
+──────────────────────────────────
+  • Version Envelope: Every auto-save writes { v: 1, ts: Date.now(),
+    state: {...} } to localStorage. The `v` field enables future migration.
+  • Migration Strategy: When a breaking change to a store's schema is
+    introduced (e.g., renaming a field, adding required defaults), a
+    migrate() function reads the envelope version and applies transforms:
+      - v:1 → v:2: Add missing default fields, rename deprecated keys,
+        convert old format data to new format.
+      - Each store defines its own migration chain.
+      - Unknown versions: Discard and start fresh (safer than guessing).
+  • Backward Compatibility: restoreAutoSave() handles legacy raw-state
+    format (pre-envelope) by detecting missing `v` field and applying
+    v:0→v:1 migration.
+  • Disarmed Default: Auto-save starts disarmed to prevent empty state
+    from overwriting valid drafts before migration completes.
+
+7.4 Worker Pool Architecture
+──────────────────────────────
+  • Singleton pattern with SSR-safe lazy initialization
+  • Worker lifecycle: spawn → dispatch → handleResult → processQueue →
+    terminate
+  • Memory safety: WASM memory freed in finally block (Cloudflare Workers
+    128MB cap)
+  • Concurrent throughput: All available CPU cores utilized
+
+7.5 PWA & Offline Support
+───────────────────────────
+  • Workbox service worker for offline caching of static assets
+  • manifest.json with app metadata
+  • Offline-first: All core features work without network after initial load
+  • Background sync for future features (share link creation)
+
+7.6 Internationalization (8 Languages)
+──────────────────────────────────────────
+  • Zustand i18n store with language switching
+  • Supported: en, es, fr, de, hi, zh, ja, pt
+  • use-t hook for localized string access
+  • All UI labels, form fields, error messages translated
+
+7.7 Monitoring & Observability
+────────────────────────────────
+  • Sentry: Error tracking for production runtime errors. Captures unhandled
+    exceptions, Promise rejections, and WASM worker crashes. Source maps
+    uploaded during CI build for accurate stack traces.
+  • Production-Silent Logger: Custom logger module (src/lib/logger.ts) that
+    logs to console in development only. In production, all logger.log() and
+    logger.warn() calls are no-ops. Only logger.error() feeds Sentry.
+  • Worker Pool Monitoring: VECTOR 4 queue depth warnings in dev mode.
+    isKeepingUp getter for real-time throughput assessment.
+  • Client-Side Performance: No server-side metrics needed (zero server
+    processing for core features). Client-side Web Vitals collected via
+    next.js built-in analytics.
+
+7.8 CI/CD Pipeline
+───────────────────
+  • Platform: GitHub Actions → Cloudflare Pages
+  • Build Stage:
+      - bun install
+      - bun run lint (ESLint + Next.js rules)
+      - Type checking (TypeScript strict mode)
+      - Source map generation for Sentry
+  • Deploy Stage:
+      - @cloudflare/next-on-pages build
+      - Cloudflare Pages deploy (production branch: main)
+      - Preview deploy on PR branches
+  • 1-Click Rollback: Cloudflare Pages maintains deployment history.
+    Rollback via Cloudflare Dashboard → Deployments → Rollback to previous
+    deployment. Instant revert with zero redeployment time.
+  • Branch Strategy: main = production, feature branches = preview deploys.
+    Merge to main triggers production deploy.
+
+7.9 Testing Strategy
+─────────────────────
+  • Unit Tests: Coverage targets for utils (qr-validation, sanitizeFilename,
+    detectQRType, clamp) and stores (mode-store, qr-store, customize-store).
+    Target: 80% coverage for pure-logic functions.
+  • E2E Tests: Playwright tests for the 3-step wizard (Choose Type → Enter
+    Data → Download). Test all 6 tool modes. Verify auto-save restore flow.
+    Verify share link generation and parsing.
+  • Integration Tests: API route tests for /api/scan (valid/invalid payloads,
+    size limits, content type validation) and /api/qr/share (create/fetch/
+    expiry/invalid ID).
+  • Visual Regression: Chromatic or Percy for Customize QR preview
+    snapshots across light/dark themes.
+  • Accessibility Tests: axe-core automated checks in E2E suite.
+    Manual keyboard navigation audit per release.
+
+7.10 Versioning
+─────────────────
+  • Semver Policy: MAJOR.MINOR.PATCH
+      - MAJOR: Breaking changes to store schemas, API contract changes,
+        removal of a tool or QR type category
+      - MINOR: New dot styles, finder styles, frame templates, QR type
+        categories, sub-tool features
+      - PATCH: Bug fixes, UI tweaks, performance optimizations
+  • Breaking-Change Policy for the 1,469-Type System:
+      - QR type IDs are permanent. A type's ID is never reused or changed.
+      - Types can be deprecated (active: false in CATEGORIES) but never
+        deleted from QR_TYPES — backward compatibility for saved designs.
+      - New types always get new IDs (incrementing from current max).
+      - Store schema changes trigger auto-save migration (see §7.3).
+
+================================================================================
+§8 — SERVER-SIDE COMPONENTS (Minimal — Browser-Based Architecture)
+================================================================================
+
+8.1 API Routes (Edge & Node.js)
+─────────────────────────────────
+  • /api/scan (runtime: 'edge'): Scanner fallback for browsers without
+    Web Worker support. Receives image data, processes with WASM jsQR +
+    @cf-wasm/photon, returns decoded QR content. Zod validation, 10MB
+    limit, sanitized errors.
+    CRITICAL: This endpoint processes image data on the server. It is
+    explicitly a FALLBACK — the primary scanner architecture is 100%
+    client-side (WASM Worker Pool).
+
+  • /api/qr/share (runtime: 'nodejs'): POST creates a short-link for
+    large share designs. Stores LZ-String COMPRESSED state in D1 (NOT
+    encrypted). Returns nanoid(21) ID. 30-day expiry. GET listing disabled
+    (privacy).
+
+  • /api/qr/share/[id] (runtime: 'nodejs'): GET fetches compressed state
+    for a share link. Validates nanoid format. Honours 30-day expiry with
+    lazy cleanup. CRITICAL: Returns COMPRESSED data, NOT encrypted data.
+
+  • /api/contact (runtime: 'nodejs'): Contact form submissions stored in
+    D1. Deleted after 90 days per data retention policy.
+
+8.2 Data Retention & Backup Policy
+─────────────────────────────────────
+  • Contact Form Data: Stored in Cloudflare D1. Automatically deleted
+    after 90 days. No manual purge required — expiry-based cleanup runs
+    on every read request (lazy cleanup).
+  • Share Links: Stored in Cloudflare D1 with expiresAt timestamp.
+    Automatically deleted after 30 days. Lazy cleanup on GET requests.
+    Max payload: 256KB per share record.
+  • Cloudflare D1 Backups: Automated daily backups via Cloudflare D1
+    built-in snapshot feature. Retained for 7 days. Manual restore via
+    Cloudflare Dashboard.
+  • Client-Side Data (localStorage): No server retention. User controls
+    deletion via "Clear Draft" and "Clear History" actions. No automatic
+    client-side expiry (persists until user clears or storage quota
+    exceeded).
+
+================================================================================
+§9 — SECURITY
+================================================================================
+
+9.1 Architecture Security: 100% Browser-Based Processing
+──────────────────────────────────────────────────────────
+QREndless is 100% browser-based. All QR generation, scanning, customization,
+encryption, and enhancement happens entirely in the browser. No QR data or
+uploaded images ever reach the server for core features.
+
+The `/api/scan` endpoint is strictly a FALLBACK for browsers that cannot run
+Web Workers/OffscreenCanvas. When this fallback is used, image data IS sent
+to the server for processing (jsQR + @cf-wasm/photon on Cloudflare Edge).
+The primary architecture relies on the client-side WASM Worker Pool (ZXing).
+
+The only data that ever touches the server:
+  1. Contact Form submissions (stored in D1, 90-day retention)
+  2. Share Link compressed states (LZ-String COMPRESSED, NOT encrypted,
+     stored in D1, 30-day expiry)
+
+Password Protect encryption (AES-256-GCM) is 100% client-side via Web Crypto
+API. Passwords, plaintext, and encrypted payloads NEVER leave the browser.
+
+Share Links use LZ-String COMPRESSION for URL-based sharing. This is NOT
+encryption. The compressed state can be decompressed by anyone who receives
+the URL or share ID. If privacy is required for shared designs, users should
+use the Password Protect tool to encrypt the QR content before sharing.
+
+9.2 Input Validation
+─────────────────────
+  • Zod schema validation on ALL API endpoints (scan, share, contact)
+  • Client-side form validation per QR type (required fields, maxLength,
+    pattern, min/max)
+  • QR content validation (qr-validation.ts): URL format, email format,
+    phone format, WiFi format, vCard format
+  • Filename sanitization (sanitizeFilename): alphanumeric, hyphens,
+    underscores, dots only
+  • Color sanitization: stripAlphaFromColor ensures 6-char hex (#RRGGBB)
+
+9.3 Rate Limiting & CORS
+──────────────────────────
+  • Rate limiting via middleware.ts on all API routes
+  • CORS/CSRF protection via middleware.ts
+  • Content-length header check for early rejection of oversized payloads
+
+9.4 Encryption (Client-Side Only)
+───────────────────────────────────
+  • AES-256-GCM via Web Crypto API
+  • PBKDF2 key derivation: 600,000 iterations (OWASP 2023)
+  • 16-byte random salt, 12-byte IV (GCM standard)
+  • Payload format: "QRP:v1:base64(salt):base64(iv):base64(ciphertext)"
+  • Zero server involvement: encrypt/decrypt 100% browser-based
+
+9.5 Supply-Chain Security
+───────────────────────────
+  • npm audit: Runs in CI pipeline on every push. Blocks deploy if high or
+    critical vulnerabilities detected.
+  • Lockfile integrity: bun lockfile committed to repository. CI verifies
+    lockfile hash matches expected value.
+  • Dependency review: New dependencies require manual review before merge.
+    Only well-maintained, widely-used packages accepted.
+  • Bundle analysis: next.js built-in bundle analyzer runs in CI to detect
+    unexpected large additions.
+  • Key dependencies verified:
+      - qrcode: 1M+ weekly downloads, maintained
+      - jsQR: 100K+ weekly downloads, maintained
+      - LZ-String: 500K+ weekly downloads, maintained
+      - jspdf: 2M+ weekly downloads, maintained
+      - @cf-wasm/photon: Cloudflare official, WASM-based
+
+9.6 Secrets Management
+─────────────────────────
+  • Cloudflare Pages Environment Variables: All secrets (Sentry DSN, D1
+    connection string, analytics keys) stored as Cloudflare Pages encrypted
+    environment variables. Never committed to repository.
+  • Rotation Policy: Secrets rotated quarterly. Sentry DSN rotation via
+    Sentry project settings. D1 credentials rotation via Cloudflare Dashboard.
+  • No .env files in production: Development .env.local for local secrets,
+    never deployed. .env.example provides template without actual values.
+  • Client-side secrets: NONE. All client-side code is public. No API keys,
+    tokens, or secrets embedded in client bundle.
+
+9.7 Incident Response Plan
+─────────────────────────────
+  • Detection: Sentry alerts for runtime errors, unhandled exceptions,
+    worker crashes. Cloudflare Analytics for abnormal traffic patterns.
+  • Assessment: Engineer reviews Sentry error details, determines severity:
+      - P0: Data breach, service complete outage
+      - P1: Core feature broken for >10% users
+      - P2: Non-core feature broken, degraded experience
+      - P3: Minor UI issue, edge case bug
+  • Containment: 1-click rollback via Cloudflare Pages (instant revert to
+    previous deployment).
+  • Disclosure: 72-hour timeline for P0/P1 incidents. Public disclosure via
+    status page after containment. GDPR-relevant breaches notified to
+    affected users within 72 hours per regulation.
+  • Post-Incident: Root cause analysis document within 5 business days.
+    Preventive measures implemented and tested before closing.
+
+9.8 GDPR/CCPA Compliance
+─────────────────────────
+  • Legal Basis for Processing:
+      - Contact Form: Consent (user explicitly submits). Data stored in D1,
+        deleted after 90 days.
+      - Share Links: Contractual necessity (user explicitly creates share).
+        Data stored in D1, deleted after 30 days.
+      - Analytics: Consent via CookieConsentBanner (opt-in). Google
+        Analytics processed per user consent.
+      - AdSense: Consent via CookieConsentBanner (opt-in). Google AdSense
+        scripts loaded only after explicit consent.
+  • Data Subject Rights:
+      - Right of Access: Users can request all data stored about them.
+        Contact form data and share links queryable by email/ID.
+      - Right of Erasure: Users can request deletion of all their data.
+        Contact form data and share links deleted within 30 days of
+        request. Client-side localStorage data: user clears themselves
+        via UI controls.
+      - Right to Rectification: Contact form data can be corrected on
+        request.
+      - Right to Data Portability: Contact form data exportable as JSON
+        on request.
+  • Data Minimization: Server stores ONLY what is necessary:
+      - Contact: name, email, message, timestamp
+      - Share: compressed state, ID, expiry timestamp
+      - No QR content, no images, no user accounts stored on server
+  • Privacy by Design: 100% browser-based architecture ensures user QR
+    data never reaches server for core features.
+
+================================================================================
+§10 — PERFORMANCE
+================================================================================
+
+10.1 Client-Side Performance (Zero Server Latency)
+─────────────────────────────────────────────────────
+  • QR Generation: <100ms for standard QR, <500ms for complex customized QR
+  • Scanner: Real-time camera scanning at video frame rate (30fps target)
+    via WASM Worker Pool
+  • Enhancer: Client-side WASM processing, BlobCache prevents redundant work
+  • Customize Preview: 2x resolution preview mode for responsive feedback
+  • Lazy Loading: All tool components loaded on-demand (next/dynamic)
+  • Font Loading: loadCustomizeFonts() only on Customize mode activation
+  • QR Types: 14,000+ line array lazy-loaded via getter function
+
+10.2 Bundle Optimization
+──────────────────────────
+  • Dynamic imports for all 7 tool components
+  • jspdf lazy-loaded only on PDF export
+  • ZXing WASM worker loaded only on Scanner activation
+  • @cf-wasm/photon loaded only on Enhancer or scan fallback
+  • QR_TYPES array lazy-loaded via getter (not parsed on initial load)
+  • Tree-shaking enabled for unused QR type encodeData functions
+
+10.3 Worker Pool Performance
+─────────────────────────────
+  • preWarm() eliminates 100-300ms cold-start on first scan
+  • Zero-copy ArrayBuffer transfer (no cloning overhead)
+  • Concurrent throughput: All CPU cores utilized
+  • Queue overflow protection prevents memory exhaustion
+  • WASM memory freed immediately after processing (Cloudflare 128MB cap)
+
+================================================================================
+§11 — MOBILE & PWA
+================================================================================
+
+11.1 Mobile-First Design
+──────────────────────────
+  • Touch targets: Minimum 44px (h-11 w-11 mobile, h-8 w-8 desktop)
+  • Touch-manipulation: CSS touch-action:manipulation, WebkitTapHighlightColor
+  • Hamburger nav: Animated 3-line → X, GPU-composited
+  • Responsive breakpoints: sm/md/lg/xl for progressive enhancement
+  • Scrollable grids: max-h limits with overflow-y-auto for all selectors
+
+11.2 PWA Configuration
+─────────────────────────
+  • Workbox service worker for offline caching
+  • manifest.json with app metadata
+  • Offline-first: All core features work without network
+  • Share API: navigator.share() for native mobile sharing
+
+11.3 Camera & Permissions
+───────────────────────────
+  • getUserMedia() for real-time camera access
+  • Permission prompt with clear explanation
+  • Fallback to image upload if camera denied
+  • iOS Safari: camera access requires user gesture trigger
+
+11.4 Mobile Performance Budget
+────────────────────────────────
+  • LCP target: <2.0s on mid-range mobile (4-core, 2GB RAM)
+  • TTI target: <3.5s on mid-range mobile
+  • Bundle size: <300KB initial JS (dynamic imports for tools)
+  • Scanner: 30fps target on modern mobile, 15fps on low-end
+
+11.5 Mobile Permission UX & PWA Installability
+──────────────────────────────────────────────────
+  • Camera Denied UX: Scanner shows friendly permission explanation with
+    "Try Again" button. Fallback to image upload scanning (no crash, no
+    blank screen). Persistent denial: Show "Enable Camera in Settings"
+    instruction with platform-specific steps.
+  • iOS Safari Quirks: Camera access requires user gesture (tap) to
+    trigger getUserMedia(). Scanner component handles this with explicit
+    "Start Scanning" button. iOS Safari getUserMedia() may fail silently
+    in private mode — fallback to image upload.
+  • PWA Installability Checklist:
+      - manifest.json: name, short_name, start_url, display: standalone,
+        background_color, theme_color
+      - Icons: 192px, 512px, and maskable icon (purpose: "maskable")
+      - Splash screens: theme_color + background_color auto-generated
+      - Service worker: Workbox registered on load
+      - HTTPS: Cloudflare Pages provides HTTPS by default
+      - No browser push notifications: Not supported on iOS Safari
+        (acknowledged limitation, not in scope)
+  • iOS Safari Storage Limitations:
+      - localStorage: 5MB limit. Auto-save silently fails on quota
+        exceeded (tool continues working).
+      - Service Worker cache: May be evicted under storage pressure
+        after 7 days of no use. User warned via "Save your draft before
+        closing" toast.
+      - No push notification support on iOS Safari (acknowledged).
+      - Web Share API: Supported on iOS Safari — native share sheet
+        available for QR sharing.
+  • Mobile Performance Budget (Separate Targets):
+      - LCP: <2.0s (mid-range: 4-core ARM, 2GB RAM, 3G network)
+      - FID/INP: <150ms (touch response on mid-range mobile)
+      - CLS: <0.15 (mobile layout shifts from dynamic content loading)
+      - Bundle: <300KB initial JS (Home page only). Tool components
+        loaded on-demand (<200KB each).
+      - Scanner: 30fps on modern mobile (8-core), 15fps on low-end
+        (4-core). Worker count capped at 2 on detected low-end devices.
+
+================================================================================
+§12 — INTERNATIONALIZATION
+================================================================================
+
+12.1 Language Support
+──────────────────────
+  • 8 languages: en (English), es (Spanish), fr (French), de (German),
+    hi (Hindi), zh (Chinese), ja (Japanese), pt (Portuguese)
+  • Zustand i18n store for language switching
+  • use-t hook for localized string access
+  • All UI labels, form fields, error messages, QR type descriptions
+    translated
+
+12.2 Translation Architecture
+──────────────────────────────
+  • Key-based translation system (not inline strings)
+  • Nested namespace structure per tool
+  • Fallback chain: selected language → English → key name
+  • Client-side only: No server-side translation rendering
+
+================================================================================
+§13 — SEO
+================================================================================
+
+13.1 Technical SEO
+───────────────────
+  • sitemap.xml: Auto-generated via next-sitemap or manual XML. Lists all
+    tool pages with lastmod dates. Submitted to Google Search Console.
+    Structure:
+      - / (home page — priority 1.0)
+      - Tool-specific URLs handled via SPA mode switching (no separate
+        routes, but canonical URL stays at /)
+  • robots.txt: Allow all crawlers. Disallow /api/ routes (no indexable
+    content). Include sitemap.xml reference.
+      ```
+      User-agent: *
+      Allow: /
+      Disallow: /api/
+      Sitemap: https://qrendless.com/sitemap.xml
+      ```
+  • Canonical URL: Single canonical at / (SPA architecture). No duplicate
+    content risk from mode switching.
+  • Meta tags: Dynamic title/description per tool mode via next.js metadata
+    API. OpenGraph and Twitter Card metadata for social sharing.
+
+13.2 Core Web Vitals Targets (Achievable Due to Browser-Based Architecture)
+──────────────────────────────────────────────────────────────────────────────
+  • LCP (Largest Contentful Paint): <1.5s target
+      - Achievable: Home page loads instantly (dynamic imports, no heavy
+        components). QR preview renders client-side in <100ms.
+      - Strategy: Hero section renders first, tool components lazy-loaded.
+  • CLS (Cumulative Layout Shift): <0.1 target
+      - Achievable: Single-route SPA with stable header/footer. No ad
+        slot shifts (AdSense loaded post-consent with reserved space).
+      - Strategy: Skeleton placeholders for dynamic content, fixed header.
+  • INP (Interaction to Next Paint): <100ms target
+      - Achievable: Zero server round-trips for core features. QR
+        generation/scanning/customization all client-side with <50ms
+        response time.
+      - Strategy: Worker Pool preWarm(), debounced auto-save, optimistic
+        UI updates.
+
+13.3 International SEO
+──────────────────────────
+  • hreflang Tags: Implemented for 8 supported languages:
+      ```
+      <link rel="alternate" hreflang="en" href="https://qrendless.com/" />
+      <link rel="alternate" hreflang="es" href="https://qrendless.com/?lang=es" />
+      <link rel="alternate" hreflang="fr" href="https://qrendless.com/?lang=fr" />
+      <link rel="alternate" hreflang="de" href="https://qrendless.com/?lang=de" />
+      <link rel="alternate" hreflang="hi" href="https://qrendless.com/?lang=hi" />
+      <link rel="alternate" hreflang="zh" href="https://qrendless.com/?lang=zh" />
+      <link rel="alternate" hreflang="ja" href="https://qrendless.com/?lang=ja" />
+      <link rel="alternate" hreflang="pt" href="https://qrendless.com/?lang=pt" />
+      <link rel="alternate" hreflang="x-default" href="https://qrendless.com/" />
+      ```
+  • Language Detection: Browser language preference via navigator.language.
+    Auto-switch i18n store on first visit if supported language detected.
+  • URL Structure: ?lang= parameter for language switching. Single route /
+    with language query param (SPA architecture).
+
+13.4 Structured Data
+──────────────────────
+  • SoftwareApplication Schema:
+      ```json
+      {
+        "@type": "SoftwareApplication",
+        "name": "QREndlessPro",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+      ```
+  • FAQPage Schema: FAQ section on home page with common questions (how to
+    scan, how to customize, privacy guarantee).
+  • BreadcrumbList Schema:
+      ```json
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home" },
+          { "@type": "ListItem", "position": 2, "name": "QR Generator" },
+          { "@type": "ListItem", "position": 3, "name": "Customize QR" }
+        ]
+      }
+      ```
+
+13.5 Content Strategy
+──────────────────────
+  • Blog Content Freshness: Weekly blog posts covering QR use cases (restaurant
+    menus, event tickets, product packaging, WiFi sharing, vCards). Each post
+    includes relevant QR type links and tool tutorials.
+  • Internal Linking Architecture:
+      - Home page → Tool pages (6 core tools)
+      - Blog posts → Relevant tool pages and QR type categories
+      - Tool pages → Related tools (e.g., Generator → Customize,
+        Scanner → Decoder)
+      - Category pages → Individual QR type forms
+  • Content Optimization: Each tool page optimized for its primary keyword
+    (QR generator, bulk QR, QR customizer, QR scanner, QR enhancer,
+    QR decoder). Meta descriptions include "free", "no sign-up", "100%
+    browser-based" trust signals.
+
+================================================================================
+§14 — ADVERTISING & MONETIZATION
+================================================================================
+
+14.1 Google AdSense Integration
+─────────────────────────────────
+  • AdSense scripts loaded ONLY after explicit user consent via
+    CookieConsentBanner
+  • Cookie categories:
+      - Essential: Required for app functionality (theme preference,
+        language, auto-save). Always active, no consent needed.
+      - Analytics: Google Analytics. Active only after consent.
+      - Advertising: Google AdSense. Active only after consent.
+  • Ad placement: Non-intrusive positions that don't interfere with tool UX
+  • Post-consent loading: AdSense <script> tags injected dynamically after
+    consent granted. No pre-load, no implicit tracking.
+
+14.2 Cookie Policy
+───────────────────
+  • CookieConsentBanner: Full GDPR-compliant consent UI with granular
+    category toggles (Essential/Analytics/Advertising).
+  • Essential cookies (always active):
+      - theme: Light/dark/system preference (next-themes)
+      - language: Selected language (i18n store)
+      - qrendless-autosave-*: Auto-save drafts (localStorage, not cookies)
+  • Analytics cookies (consent-required):
+      - _ga, _gid: Google Analytics tracking
+      - Google Analytics data sharing: Aggregated, anonymized traffic data
+        shared with Google per GA terms. No personal QR data shared.
+  • Advertising cookies (consent-required):
+      - Google AdSense cookies for ad targeting and measurement
+      - Google AdSense data sharing: Ad interaction data shared with
+        Google per AdSense terms. No QR content or uploaded image data
+        shared.
+  • Consent storage: localStorage key with timestamp and category flags.
+    Re-ask after 6 months or on policy update.
+
+14.3 Third-Party Data Sharing Disclosure
+───────────────────────────────────────────
+  • Google Analytics: Aggregated, anonymized traffic data (page views,
+    session duration, device type). NO QR content, NO uploaded images,
+    NO user data shared with Google Analytics.
+  • Google AdSense: Ad interaction data (clicks, impressions) and
+    anonymized targeting signals. NO QR content, NO uploaded images,
+    NO user data shared with Google AdSense.
+  • Sentry: Error stack traces and runtime metadata. NO QR content,
+    NO uploaded images, NO user data sent to Sentry. Error messages
+    sanitized (no information leakage).
+  • Cloudflare: DDoS protection and CDN analytics. Standard Cloudflare
+    analytics data (traffic patterns, bot detection). NO QR content
+    shared with Cloudflare beyond what user explicitly sends to API
+    routes (scan fallback, share links, contact form).
+
+================================================================================
+§15 — DEPLOYMENT
+================================================================================
+
+15.1 Cloudflare Pages + D1
+─────────────────────────────
+  • Hosting: Cloudflare Pages with @cloudflare/next-on-pages adapter
+  • Database: Cloudflare D1 (SQLite-compatible) for share links, contact
+    form
+  • Edge Routes: /api/scan runs on Cloudflare Workers (runtime: 'edge')
+  • Node.js Routes: /api/qr/share, /api/contact run on Node.js compat
+    layer (runtime: 'nodejs') for Prisma access
+  • CDN: Cloudflare global CDN for static assets
+  • SSL: Cloudflare provides HTTPS automatically
+
+15.2 PWA Deployment
+─────────────────────
+  • Service worker: Workbox generates SW in build output
+  • manifest.json: Served from public folder
+  • Offline caching: Static assets cached by Workbox
+  • No server-side rendering for tool content (SPA mode switching)
+
+================================================================================
+§16 — ENTERPRISE READINESS
+================================================================================
+
+16.1 SLA / Uptime Commitment
+──────────────────────────────
+  • Target: 99.9% uptime (8.76 hours allowed downtime per year)
+  • Architecture Advantage: 100% browser-based processing means core
+    features work even if server has partial outage. Only server-dependent
+    features affected: /api/scan fallback, share link creation, contact
+    form.
+  • Cloudflare Pages: Provides 99.99% uptime for static hosting.
+    Server-side routes (Node.js compat) inherit Cloudflare Workers SLA
+    (99.9%).
+  • Monitoring: Sentry for error detection, Cloudflare Analytics for
+    uptime tracking. Automated alerts for >0.1% error rate spikes.
+
+16.2 Authentication / RBAC (Phase 2 Roadmap)
+───────────────────────────────────────────────
+  • Phase 2 Feature: User accounts with NextAuth.js v4
+  • Authentication Providers: Google, GitHub, email/password
+  • RBAC Roles:
+      - Free: Full browser-based tool access, no persistence sync
+      - Premium: Cloud-synced designs, priority support, ad-free
+      - Admin: Dashboard access, analytics, user management
+  • Multi-Tenancy: Organization accounts with shared design libraries
+    and team permissions (Phase 2+)
+  • NOT in current scope: Phase 1 is fully anonymous, no accounts needed
+
+16.3 Audit Logging (Future — Phase 2)
+───────────────────────────────────────
+  • Admin Actions: All admin dashboard actions logged (user management,
+    content updates, configuration changes)
+  • Audit Log Storage: Cloudflare D1 dedicated audit table
+  • Log Format: { action, actor, target, timestamp, metadata }
+  • Retention: 1 year for admin audit logs
+  • Access: Admin-only via dashboard. Exportable as JSON for compliance.
+  • NOT in current scope: Phase 1 has no admin actions to audit
+
+================================================================================
+§17 — ROADMAP
+================================================================================
+
+17.1 Phase 1 (Current — Live)
+───────────────────────────────
+  • 6 core tools (Generator, Bulk, Customize, Scanner, Enhancer, Decoder)
+  • 1,469 QR types, 61 dot styles, 55 finder styles, 150 frames
+  • AES-256-GCM Password Protect (client-side)
+  • LZ-String share links (compression, not encryption)
+  • PWA with offline support
+  • 8-language i18n
+  • Cookie consent + AdSense
+  • Cloudflare Pages + D1 deployment
+
+17.2 Phase 2 (Planned)
+─────────────────────────
+  • User accounts (NextAuth.js)
+  • Premium tier (cloud-synced designs, ad-free)
+  • Dynamic QR codes (server-side redirect with analytics)
+  • Admin dashboard with RBAC
+  • Audit logging
+  • Push notifications (Android only)
+  • Additional style template presets
+
+17.3 Phase 3 (Future)
+─────────────────────────
+  • Multi-tenancy (organization accounts)
+  • QR analytics dashboard (scan count, location, device)
+  • Batch QR API for enterprise customers
+  • White-label QR platform
+  • AI-powered QR design suggestions
+  • Barcode generation (CODE_128, EAN_13, etc.)
+
+================================================================================
+§18 — APPENDICES
+================================================================================
+
+18.1 Verified Codebase Statistics
+───────────────────────────────────
+  Source: Direct reading of src/lib/ and src/app/ files, March 2025
+
+  • AppMode Union (mode-store.ts):
+      'home' | 'single' | 'bulk' | 'customize' | 'scanner' | 'decoder'
+      | 'converter'
+  • TOOL_NAV_ITEMS (page.tsx): ['single', 'bulk', 'customize', 'scanner',
+      'converter', 'decoder'] — 6 tools
+  • Zustand Stores (14 files importing create from 'zustand'):
+      mode-store, qr-store, bulk-store, customize-store, converter-store,
+      scanner-store, decoder-store, renamer-store, restyle-store,
+      template-store, qr-protect-store, decrypt-tool-store,
+      passgen-tool-store, i18n
+  • DotStyle (customize-store.ts): 61 union members
+      (4 classics + 3 outlines + 7 soft + 9 geometric + 14 marketing +
+      10 priority-1 + 6 priority-2 + 5 priority-3 + 3 priority-4 +
+      6 latest patterns + 1 checkerboard = 61)
+  • FinderStyle (customize-store.ts): 55 union members
+      (9 original + 3 frame-only + 3 corner-cut + 2 octagon/pentagon +
+      20 new + 6 premium + 4 screenshot + 1 clover + 7 task-8 = 55)
+      Note: Comment "46 options" is outdated; actual count is 55.
+  • FinderInnerStyle (customize-store.ts): 31 union members
+      (11 original + 9 new + 4 screenshot + 4 premium + 2 derived + 1
+      clover = 31)
+      Note: Comment "24 options" is outdated; actual count is 31.
+  • FrameStyle (customize-store.ts): 150 total union members
+      (142 SVG template frames in QR_FRAME_TEMPLATES + 8 canvas-drawn
+      border shapes)
+      Breakdown: 7 modern + 8 themed + 6 professional + 6 luxury + 6
+      minimal + 6 tech + 6 creative + 6 specialty + 12 scan-me + 16
+      script + 18 showcase + 21 showcase-v2 + 4 showcase-v3 + 7 wifi +
+      10 social + 3 payment + 8 border shapes = 150
+  • QR_FRAME_TEMPLATES (qr-frame-templates.ts): 142 entries
+  • BackgroundPattern: 10 (none, dots, lines, grid, diagonal, crosshatch,
+      noise, geometric, wave, radial-burst)
+  • GradientType: 5 (linear, radial, conic, diamond, spiral)
+  • DotArrangement: 7 (horizontal, vertical, interlock, radial, tl-br,
+      tr-bl, cross)
+  • EffectType: 10 (shadow, glow, blur, reflection, emboss, noise,
+      vintage, pixelate, wave-distort, glitch)
+  • LogoBgShape: 6 (square, circle, rounded, hexagon, diamond, shield)
+  • StyleTemplate: 2 (follow-grad, linkus-blue)
+      Note: Comment "30+ Style Templates" is aspirational/future;
+      current code has 2.
+  • DownloadFormat (shared-types.ts): 7 (png, jpg, webp, png-transparent,
+      svg, pdf, eps)
+  • BarcodeFormat (barcode-types.ts): 14 (QR_CODE, DATA_MATRIX, AZTEC,
+      PDF_417, CODE_128, CODE_39, CODE_93, EAN_13, EAN_8, UPC_A, UPC_E,
+      ITF, CODABAR, UNKNOWN)
+  • QR Content Types: 1,469 across 39 categories (qr-categories.ts)
+  • Encryption: AES-256-GCM, PBKDF2 600K iterations (qr-crypto.ts)
+  • Share Links: LZ-String compressToEncodedURIComponent
+      (tool-collections.ts) — COMPRESSION, NOT encryption
+  • /api/scan: Edge runtime, WASM jsQR + @cf-wasm/photon
+      (src/app/api/scan/route.ts) — FALLBACK for browsers without
+      Web Workers
+  • Worker Pool: ScannerWorkerPool with lazy singleton, preWarm(),
+      zero-copy transfer (worker-pool.ts)
+  • Auto-Save: Version envelope { v: 1, ts, state }, disarmed default,
+      500ms debounce (auto-save.ts)
+
+18.2 Factual Corrections Applied (vs Previous PRD Version)
+────────────────────────────────────────────────────────────
+  1. Tool Count: Changed from vague "8+ core tools" to precise 6 core
+     tools + 6 sub-tool features. AppMode has 7 values (including home),
+     TOOL_NAV_ITEMS has 6 tools.
+  2. Zustand Store Count: Changed from "13" to verified 14 stores.
+  3. Dot Styles: Changed from vague "60+" to precise 61.
+  4. Finder Styles: Changed from "40" (qr-custom-renderer header) /
+     "46" (comment) to verified 55.
+  5. Finder Inner Styles: Changed from "20" (qr-custom-renderer header)
+     / "24" (comment) to verified 31.
+  6. Frame Styles: Changed from "25" (qr-custom-renderer header) /
+     "51" (comment) to verified 150 total (142 SVG + 8 canvas).
+  7. Style Templates: Changed from "30+" to verified 2 (follow-grad,
+     linkus-blue). Comment was aspirational, not current reality.
+  8. Share Link Privacy: CRITICAL FIX. Changed from implying
+     "encrypted/decrypted locally" to correctly stating LZ-String
+     COMPRESSION (NOT encryption). Share links are compressed for size,
+     not encrypted for privacy. Anyone with the URL/ID can decompress
+     the design state.
+  9. /api/scan Contradiction: FIXED. Previous PRD claimed "zero
+     server-side processing" which contradicted the /api/scan endpoint
+     that receives and processes image data on the server. Now correctly
+     states: primary architecture is 100% client-side (WASM Worker Pool),
+     /api/scan is strictly a FALLBACK for unsupported browsers.
+  10. Export Formats: Changed from vague reference to precise 7
+      (PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS).
+
+18.3 Architecture Decision Records (ADRs)
+───────────────────────────────────────────
+  • ADR-001: Single-route SPA over multi-page routing
+      Reason: Instant mode switching, no page transitions, simpler state
+  • ADR-002: Zustand over Redux/Context
+      Reason: Lightweight, per-tool isolation, auto-save integration,
+      no boilerplate
+  • ADR-003: WASM Worker Pool over main-thread scanning
+      Reason: Real-time camera scanning requires dedicated threads,
+      zero-copy transfer efficiency
+  • ADR-004: LZ-String compression for share links over encryption
+      Reason: Share links are for convenience, not security. Compression
+      reduces URL size. Password Protect provides actual encryption for
+      sensitive content.
+  • ADR-005: Cloudflare D1 over PostgreSQL
+      Reason: Edge deployment compatibility, zero cold-start, built-in
+      backups, SQLite-compatible
+  • ADR-006: Edge runtime for /api/scan over Node.js
+      Reason: WASM-based image processing on Cloudflare Edge, lower
+      latency, global distribution
+  • ADR-007: Auto-save version envelope over raw state dump
+      Reason: Migration path for breaking changes, timestamp metadata,
+      backward compatibility
+
+================================================================================
+END OF PRD — QREndlessPro v2.0 Enterprise-Grade
+================================================================================
