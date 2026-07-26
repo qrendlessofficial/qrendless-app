@@ -1171,3 +1171,21 @@ Stage Summary:
 - All enterprise-grade additions included:
   §7.2 Graceful Degradation, §7.3 State Persistence Versioning, §7.7 Monitoring & Observability, §7.8 CI/CD Pipeline, §7.9 Testing Strategy, §7.10 Versioning, §8.2 Data Retention & Backup, §9.5 Supply-Chain Security, §9.6 Secrets Management, §9.7 Incident Response Plan, §9.8 GDPR/CCPA, §11.5 Mobile/PWA/iOS, §2.4 WCAG AA, §13 SEO (sitemap/robots/Core Vitals/hreflang/Structured Data), §16 Enterprise Readiness (SLA/RBAC/Audit), §14 Cookie Policy & Third-Party Data Sharing
 - 100% browser-based architecture emphasized throughout every section
+---
+Task ID: PRD-v2.1-update
+Agent: Main agent
+Task: Update PRD v2.0 to v2.1 with verified facts
+
+Work Log:
+- Read full PRD, identified all locations with old numbers
+- Updated CORE IDENTITY: 100% BROWSER-BASED → CLIENT-SIDE-FIRST with 3 server exceptions
+- Updated all sections: dot styles 61→67, categories 39/38 split, Restyle/Template/Protect bug notes
+- Updated security section §9.1 with accurate architecture description
+- Swept all remaining absolute claims, section titles, marketing copy warnings
+- Updated §18.1/§18.2 verified stats and factual corrections
+
+Stage Summary:
+- PRD v2.1 completed with all verified facts from user audit
+- No absolute "100% browser-based" or "zero server" claims remain
+- Open bug for Restyle/Template/Protect documented throughout
+- Frame template sanity-check flag added for marketing wording
