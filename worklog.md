@@ -1240,3 +1240,62 @@ Stage Summary:
 - All 9 AppMode values have matching ToolContentRouter handlers
 - All Record<AppMode, ...> objects (TOOL_META, MODE_CANONICAL, TOOL_SEO) are complete for all 10 modes (home + 9 tools)
 - No underlying tool bugs detected during wiring — all 3 components loaded and rendered successfully
+
+---
+Task ID: 3-a
+Agent: main
+Task: Stage 3 Batch 1 — Delete 11 orphaned root PNGs
+
+Work Log:
+- Deleted 11 root-level PNG files (dev/audit artifacts from previous sessions)
+- ~1.05 MB removed, zero references in codebase
+- Commit: b5fcc18
+- Verified: lint same (3 errors), all 9 tools + blog + home render correctly
+
+Stage Summary:
+- 11 orphaned PNGs removed: blog-article-bottom, blog-article-styling, blog-faq-deep, blog-faq-section, blog-faq-updated, blog-faq-verified, blog-original-post, blog-tip-box-updated, customize-page-check, enhancer-page-screenshot, site-check
+
+---
+Task ID: 3-b
+Agent: main
+Task: Stage 3 Batch 2 — Delete 15 direct-unused code files
+
+Work Log:
+- Pre-check confirmed decode-worker.ts has no build-time reference in next.config.ts
+- Deleted 15 files: BulkEncryptPanel, DecryptPanel, DecryptToolApp, PassGenToolApp, PasswordGenerator, QRCustomizationPanel, QRPreviewPanel, AdSenseFooter, BulkQRForgeApp, CreationHub, DecoderEnhanced, QRHistoryPanel, RenamerApp, ScannerEnhanced, decode-worker
+- ~253 KB removed, 5770 lines deleted
+- Commit: d689233
+- Lint improved: 215 → 205 problems (same 3 errors, 10 fewer warnings)
+- Verified: all 9 tools + blog + home render correctly
+
+Stage Summary:
+- 15 direct-unused files removed
+- Notable context: RenamerApp was edited in Stage 1 (good hygiene) but was already orphaned; AdSenseFooter confirms ads are off; QRHistoryPanel was documented but unwired
+
+---
+Task ID: 3-c
+Agent: main
+Task: Stage 3 Batch 3 — Delete 6 dead-chain files
+
+Work Log:
+- Deleted 6 dead-chain files: EncryptPanel, QRForgeApp, ScannerAdSection, renamer-store, decrypt-tool-store, passgen-tool-store
+- ~107 KB removed, 2440 lines deleted
+- Commit: 4294623
+- Lint improved: 205 → 203 problems (same 3 errors, 2 fewer warnings)
+- Verified: all 9 tools + blog + home render correctly
+
+Stage Summary:
+- 6 dead-chain files removed — each referenced only by already-deleted dead code
+
+---
+Task ID: 3-d
+Agent: main
+Task: Fix missing logo.png 404 in layout.tsx
+
+Work Log:
+- Changed Organization schema logo from "https://qrendless.pro/logo.png" (missing 404) to "https://qrendless.pro/icon-512.png" (existing 512×512 icon)
+- Commit: e3710f2
+- Verified: home page loads correctly
+
+Stage Summary:
+- logo.png 404 fixed — crawlers/social previews now resolve correctly
