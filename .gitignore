@@ -38,6 +38,7 @@ yarn-error.log*
 
 # cloudflare opennext build output
 .open-next
+.wrangler
 
 
 # typescript
