@@ -57,7 +57,12 @@ import { logger } from '@/lib/logger';
 // ─── Types ──────────────────────────────────────────────────────────────────
 export interface AutoSaveStoreApi<T = unknown> {
   getState: () => T;
-  setState: (partial: unknown, replace?: boolean | undefined) => void;
+  // Zustand stores have overloaded setState signatures that are not assignable
+  // to a single `(partial, replace?)` signature due to contravariance on both
+  // `partial` and `replace` parameters. Using `any` allows any Zustand store
+  // to satisfy this interface while preserving type safety on getState and
+  // subscribe. At the call site (restoreAutoSave) we explicitly cast arguments.
+  setState: (...args: any[]) => void;
   subscribe: (listener: (state: T, prevState: T) => void) => () => void;
 }
 

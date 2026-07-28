@@ -497,7 +497,7 @@ function JsonLdSchemas() {
     '@type': 'Organization',
     name: 'QREndlessPro',
     logo: 'https://qrendless.pro/favicon.svg',
-    description: 'QREndlessPro — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator, and password protector. No sign-up required.',
+    description: 'QREndlessPro — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator. No sign-up required.',
     sameAs: [],
     contactPoint: {
       '@type': 'ContactPoint',

@@ -73,8 +73,8 @@ function getRelativeTime(ts: number): string {
   return `${mo} month${mo === 1 ? '' : 's'} ago`;
 }
 
-export function useAutoSaveRestore<T extends Record<string, unknown>>(
-  store: AutoSaveStoreApi<T>,
+export function useAutoSaveRestore(
+  store: AutoSaveStoreApi<unknown>,
   key: string,
   options?: AutoSaveOptions
 ): PersistenceApi {

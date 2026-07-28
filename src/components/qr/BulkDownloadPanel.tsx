@@ -8,15 +8,27 @@ const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve,
 // ─── Lazy-loaded heavy libraries (deferred from initial bundle) ─────────────────
 // JSZip (~920KB) and qrcode (~260KB) are only needed during download/export.
 // Using lazy singletons so they load once on first use, not on page mount.
-let _jszip: typeof import('jszip').default | null = null;
-async function getJSZip() {
-  if (!_jszip) _jszip = (await import('jszip')).default;
-  return _jszip;
+
+// Simplified interface for the QRCode module (promise-style overloads only).
+// The full @types/qrcode has callback+promise overloads that produce an
+// intersection type (void & Promise) unusable for promise-based calls.
+interface QRCodeModule {
+  toCanvas(text: string | Array<unknown>, options?: Record<string, unknown>): Promise<HTMLCanvasElement>;
+  toDataURL(text: string | Array<unknown>, options?: Record<string, unknown>): Promise<string>;
+  toString(text: string | Array<unknown>, options?: Record<string, unknown>): Promise<string>;
+  create(text: string | Array<unknown>, options?: Record<string, unknown>): { modules: { size: number; data: Uint8Array; get: (row: number, col: number) => number } };
 }
-let _qrcode: typeof import('qrcode').default | null = null;
+
+let _jszip: unknown = null;
+async function getJSZip() {
+  if (!_jszip) _jszip = await import('jszip');
+  // jszip uses export = JSZip, so the module namespace IS the constructor.
+  return _jszip as typeof import('jszip');
+}
+let _qrcode: unknown = null;
 async function getQRCode() {
-  if (!_qrcode) _qrcode = (await import('qrcode')).default;
-  return _qrcode;
+  if (!_qrcode) _qrcode = await import('qrcode');
+  return _qrcode as QRCodeModule;
 }
 import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
@@ -885,8 +897,7 @@ export default function BulkDownloadPanel() {
 
   // Handle download ZIP — with parallel file generation for speed
   const handleDownload = useCallback(async () => {
-    const _QRCode = await getQRCode();
-    const _JSZip = await getJSZip();
+    // Lazy-loaded libraries are fetched inside generateAndDownloadZip
 
     // 🔴 FIX C3: EPS hard cap at 1000 rows — PostScript string construction runs on the
     // main thread and kills iOS Safari / low-end Android silently at 300+ rows × 4096px.
@@ -1036,7 +1047,9 @@ export default function BulkDownloadPanel() {
       BATCH_SIZE = tier.chunkSize;
     }
 
-    const zip = new JSZip();
+    const QRCode = await getQRCode();
+    const JSZipConstructor = await getJSZip();
+    const zip = new JSZipConstructor();
 
       // ─── Enterprise: Verification Certificate CSV ──────────────────────────
       // Businesses downloading 5,000 codes cannot verify if QR codes actually map
@@ -1291,7 +1304,7 @@ export default function BulkDownloadPanel() {
       try {
         blob = await zip.generateAsync(
           { type: 'blob', streamFiles: true },
-          (metadata) => {
+          (metadata: { percent: number }) => {
             // 🔴 FIX: ZIP compression progress — maps 90-100% range
             const zipProgress = 90 + Math.round(metadata.percent * 0.1);
             setDownloadProgress(Math.min(zipProgress, 99));
@@ -1599,7 +1612,6 @@ export default function BulkDownloadPanel() {
   // Handle Download All Formats ZIP — generates all 7 formats for each QR in one ZIP
   const handleDownloadAllFormats = useCallback(async () => {
     const QRCode = await getQRCode();
-    const JSZip = await getJSZip();
     if (validRows.length === 0) return;
 
     // 🔴 FIX C2: All-Formats hard cap at 500 rows.
@@ -1618,7 +1630,8 @@ export default function BulkDownloadPanel() {
     const qrOpts = { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } };
 
     try {
-      const zip = new JSZip();
+      const JSZipConstructor = await getJSZip();
+      const zip = new JSZipConstructor();
 
       // ─── Enterprise: Verification Certificate CSV ──────────────────────
       const verificationData = ['Filename,Encoded Content,Status,Generated At'];
@@ -1671,7 +1684,7 @@ export default function BulkDownloadPanel() {
           try {
             let jpgCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin, color: { ...qrOpts.color, light: '#ffffff' } });
             const jpgBlob = await new Promise<Blob>((resolve, reject) => {
-              jpgCanvas!.toBlob((b) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
+              jpgCanvas!.toBlob((b: Blob | null) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
             });
             folder.file(`${folderName}.jpg`, jpgBlob);
             // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after ZIP add ──
@@ -1680,7 +1693,7 @@ export default function BulkDownloadPanel() {
           try {
             let webpCanvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: downloadSize, margin: qrMargin });
             const webpBlob = await new Promise<Blob>((resolve, reject) => {
-              webpCanvas!.toBlob((b) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
+              webpCanvas!.toBlob((b: Blob | null) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
             });
             folder.file(`${folderName}.webp`, webpBlob);
             // ─── Step 6: Aggressive RAM Cleanup — free canvas + blob after ZIP add ──

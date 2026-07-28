@@ -1,0 +1,420 @@
+     1→src/app/page.tsx(690,42): error TS2345: Argument of type 'AutoSaveStoreApi<unknown>' is not assignable to parameter of type 'AutoSaveStoreApi<Record<string, unknown>>'.
+     2→  Type 'unknown' is not assignable to type 'Record<string, unknown>'.
+     3→src/app/page.tsx(693,7): error TS2322: Type 'AutoSaveStoreApi<unknown>' is not assignable to type 'AutoSaveStoreApi<Record<string, unknown>>'.
+     4→  Type 'unknown' is not assignable to type 'Record<string, unknown>'.
+     5→src/app/page.tsx(719,9): error TS2322: Type 'UseBoundStore<StoreApi<ScannerState>>' is not assignable to type 'AutoSaveStoreApi<unknown>'.
+     6→  Types of property 'setState' are incompatible.
+     7→    Type '{ (partial: ScannerState | Partial<ScannerState> | ((state: ScannerState) => ScannerState | Partial<ScannerState>), replace?: false | undefined): void; (state: ScannerState | ((state: ScannerState) => ScannerState), replace: true): void; }' is not assignable to type '(partial: unknown, replace?: boolean | undefined) => void'.
+     8→      Types of parameters 'partial' and 'partial' are incompatible.
+     9→        Type 'unknown' is not assignable to type 'ScannerState | Partial<ScannerState> | ((state: ScannerState) => ScannerState | Partial<ScannerState>)'.
+    10→src/app/page.tsx(733,9): error TS2322: Type 'UseBoundStore<StoreApi<QRState>>' is not assignable to type 'AutoSaveStoreApi<unknown>'.
+    11→  Types of property 'setState' are incompatible.
+    12→    Type '{ (partial: QRState | Partial<QRState> | ((state: QRState) => QRState | Partial<QRState>), replace?: false | undefined): void; (state: QRState | ((state: QRState) => QRState), replace: true): void; }' is not assignable to type '(partial: unknown, replace?: boolean | undefined) => void'.
+    13→      Types of parameters 'partial' and 'partial' are incompatible.
+    14→        Type 'unknown' is not assignable to type 'QRState | Partial<QRState> | ((state: QRState) => QRState | Partial<QRState>)'.
+    15→src/app/page.tsx(747,9): error TS2322: Type 'UseBoundStore<StoreApi<BulkQRState>>' is not assignable to type 'AutoSaveStoreApi<unknown>'.
+    16→  Types of property 'setState' are incompatible.
+    17→    Type '{ (partial: BulkQRState | Partial<BulkQRState> | ((state: BulkQRState) => BulkQRState | Partial<BulkQRState>), replace?: false | undefined): void; (state: BulkQRState | ((state: BulkQRState) => BulkQRState), replace: true): void; }' is not assignable to type '(partial: unknown, replace?: boolean | undefined) => void'.
+    18→      Types of parameters 'partial' and 'partial' are incompatible.
+    19→        Type 'unknown' is not assignable to type 'BulkQRState | Partial<BulkQRState> | ((state: BulkQRState) => BulkQRState | Partial<BulkQRState>)'.
+    20→src/app/page.tsx(761,9): error TS2322: Type 'UseBoundStore<StoreApi<CustomizeState>>' is not assignable to type 'AutoSaveStoreApi<unknown>'.
+    21→  Types of property 'setState' are incompatible.
+    22→    Type '{ (partial: CustomizeState | Partial<CustomizeState> | ((state: CustomizeState) => CustomizeState | Partial<...>), replace?: false | undefined): void; (state: CustomizeState | ((state: CustomizeState) => CustomizeState), replace: true): void; }' is not assignable to type '(partial: unknown, replace?: boolean | undefined) => void'.
+    23→      Types of parameters 'partial' and 'partial' are incompatible.
+    24→        Type 'unknown' is not assignable to type 'CustomizeState | Partial<CustomizeState> | ((state: CustomizeState) => CustomizeState | Partial<CustomizeState>)'.
+    25→src/app/page.tsx(776,11): error TS2322: Type 'UseBoundStore<StoreApi<ConverterState>>' is not assignable to type 'AutoSaveStoreApi<unknown>'.
+    26→  Types of property 'setState' are incompatible.
+    27→    Type '{ (partial: ConverterState | Partial<ConverterState> | ((state: ConverterState) => ConverterState | Partial<...>), replace?: false | undefined): void; (state: ConverterState | ((state: ConverterState) => ConverterState), replace: true): void; }' is not assignable to type '(partial: unknown, replace?: boolean | undefined) => void'.
+    28→      Types of parameters 'partial' and 'partial' are incompatible.
+    29→        Type 'unknown' is not assignable to type 'ConverterState | Partial<ConverterState> | ((state: ConverterState) => ConverterState | Partial<ConverterState>)'.
+    30→src/app/page.tsx(786,11): error TS2322: Type 'UseBoundStore<StoreApi<DecoderState>>' is not assignable to type 'AutoSaveStoreApi<unknown>'.
+    31→  Types of property 'setState' are incompatible.
+    32→    Type '{ (partial: DecoderState | Partial<DecoderState> | ((state: DecoderState) => DecoderState | Partial<DecoderState>), replace?: false | undefined): void; (state: DecoderState | ((state: DecoderState) => DecoderState), replace: true): void; }' is not assignable to type '(partial: unknown, replace?: boolean | undefined) => void'.
+    33→      Types of parameters 'partial' and 'partial' are incompatible.
+    34→        Type 'unknown' is not assignable to type 'DecoderState | Partial<DecoderState> | ((state: DecoderState) => DecoderState | Partial<DecoderState>)'.
+    35→src/components/qr/BulkDataEntry.tsx(521,3): error TS6133: '_mixedMode' is declared but its value is never read.
+    36→src/components/qr/BulkDataEntry.tsx(522,3): error TS6133: '_selectedTypeId' is declared but its value is never read.
+    37→src/components/qr/BulkDataEntry.tsx(523,3): error TS6133: '_selectedType' is declared but its value is never read.
+    38→src/components/qr/BulkDataEntry.tsx(524,3): error TS6133: '_setRowType' is declared but its value is never read.
+    39→src/components/qr/BulkDataEntry.tsx(525,3): error TS6133: '_rows' is declared but its value is never read.
+    40→src/components/qr/BulkDataEntry.tsx(529,16): error TS2304: Cannot find name 'BulkRow'.
+    41→src/components/qr/BulkDataEntry.tsx(534,32): error TS2304: Cannot find name 'BulkRow'.
+    42→src/components/qr/BulkDataEntry.tsx(549,10): error TS2304: Cannot find name 'BulkRow'.
+    43→src/components/qr/BulkDataEntry.tsx(747,16): error TS2339: Property '_removeRows' does not exist on type 'BulkQRState'.
+    44→src/components/qr/BulkDataEntry.tsx(747,16): error TS6133: '_removeRows' is declared but its value is never read.
+    45→src/components/qr/BulkDataEntry.tsx(750,42): error TS2339: Property '_rowTypes' does not exist on type 'BulkQRState'.
+    46→src/components/qr/BulkDataEntry.tsx(750,42): error TS6133: '_rowTypes' is declared but its value is never read.
+    47→src/components/qr/BulkDownloadPanel.tsx(11,36): error TS2694: Namespace 'JSZip' has no exported member 'default'.
+    48→src/components/qr/BulkDownloadPanel.tsx(16,38): error TS2694: Namespace '"/home/z/my-project/node_modules/@types/qrcode/index"' has no exported member 'default'.
+    49→src/components/qr/BulkDownloadPanel.tsx(888,11): error TS6133: '_QRCode' is declared but its value is never read.
+    50→src/components/qr/BulkDownloadPanel.tsx(889,11): error TS6133: '_JSZip' is declared but its value is never read.
+    51→src/components/qr/BulkDownloadPanel.tsx(1039,21): error TS2552: Cannot find name 'JSZip'. Did you mean 'zip'?
+    52→src/components/qr/BulkDownloadPanel.tsx(1076,32): error TS2552: Cannot find name 'QRCode'. Did you mean 'QrCode'?
+    53→src/components/qr/BulkDownloadPanel.tsx(1091,32): error TS2552: Cannot find name 'QRCode'. Did you mean 'QrCode'?
+    54→src/components/qr/BulkDownloadPanel.tsx(1103,32): error TS2552: Cannot find name 'QRCode'. Did you mean 'QrCode'?
+    55→src/components/qr/BulkDownloadPanel.tsx(1134,34): error TS2552: Cannot find name 'QRCode'. Did you mean 'QrCode'?
+    56→src/components/qr/BulkDownloadPanel.tsx(1179,35): error TS2552: Cannot find name 'QRCode'. Did you mean 'QrCode'?
+    57→src/components/qr/BulkDownloadPanel.tsx(1294,12): error TS7006: Parameter 'metadata' implicitly has an 'any' type.
+    58→src/components/qr/BulkDownloadPanel.tsx(1674,34): error TS7006: Parameter 'b' implicitly has an 'any' type.
+    59→src/components/qr/BulkDownloadPanel.tsx(1683,35): error TS7006: Parameter 'b' implicitly has an 'any' type.
+    60→src/components/qr/BulkQREndlessApp.tsx(510,37): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'number | null'.
+    61→src/components/qr/BulkQREndlessApp.tsx(511,33): error TS2345: Argument of type '{}' is not assignable to parameter of type 'number'.
+    62→src/components/qr/BulkQREndlessApp.tsx(512,25): error TS2345: Argument of type '{}' is not assignable to parameter of type 'BulkStep'.
+    63→src/components/qr/BulkQREndlessApp.tsx(513,35): error TS2345: Argument of type '{}' is not assignable to parameter of type '"png" | "webp" | "pdf" | "svg" | "jpg" | "png-transparent" | "eps"'.
+    64→src/components/qr/BulkQREndlessApp.tsx(514,33): error TS2345: Argument of type '{}' is not assignable to parameter of type 'number'.
+    65→src/components/qr/BulkQREndlessApp.tsx(515,41): error TS2345: Argument of type '{}' is not assignable to parameter of type '"L" | "M" | "Q" | "H"'.
+    66→src/components/qr/BulkQREndlessApp.tsx(516,29): error TS2345: Argument of type '{}' is not assignable to parameter of type 'string'.
+    67→src/components/qr/BulkQREndlessApp.tsx(517,32): error TS2345: Argument of type '{}' is not assignable to parameter of type 'boolean'.
+    68→src/components/qr/BulkQREndlessApp.tsx(518,36): error TS2345: Argument of type '{}' is not assignable to parameter of type 'string'.
+    69→src/components/qr/BulkQREndlessApp.tsx(519,36): error TS2345: Argument of type '{}' is not assignable to parameter of type 'string'.
+    70→src/components/qr/BulkQREndlessApp.tsx(520,30): error TS2345: Argument of type '{}' is not assignable to parameter of type '"single" | "grid"'.
+    71→src/components/qr/BulkQREndlessApp.tsx(521,32): error TS2345: Argument of type '{}' is not assignable to parameter of type '2 | 3 | 4 | 6'.
+    72→src/components/qr/BulkQREndlessApp.tsx(522,29): error TS2345: Argument of type '{}' is not assignable to parameter of type 'number'.
+    73→src/components/qr/BulkQREndlessApp.tsx(524,50): error TS2345: Argument of type '{}' is not assignable to parameter of type 'boolean'.
+    74→src/components/qr/BulkQREndlessApp.tsx(526,64): error TS2345: Argument of type '{}' is not assignable to parameter of type 'string'.
+    75→src/components/qr/BulkQREndlessApp.tsx(569,40): error TS2339: Property 'length' does not exist on type '{}'.
+    76→src/components/qr/BulkQRPreview.tsx(5,38): error TS2694: Namespace '"/home/z/my-project/node_modules/@types/qrcode/index"' has no exported member 'default'.
+    77→src/components/qr/BulkScanner.tsx(450,37): error TS6133: 'onMethodChange' is declared but its value is never read.
+    78→src/components/qr/BulkScanner.tsx(465,9): error TS6133: 'updateBulkJob' is declared but its value is never read.
+    79→src/components/qr/BulkScanner.tsx(468,9): error TS6133: 'setIsBulkProcessing' is declared but its value is never read.
+    80→src/components/qr/BulkScanner.tsx(469,9): error TS6133: 'setBulkAbortController' is declared but its value is never read.
+    81→src/components/qr/CustomizeDownloadPage.tsx(574,78): error TS2352: Conversion of type 'CustomizeState' to type 'Record<string, unknown>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+    82→  Index signature for type 'string' is missing in type 'CustomizeState'.
+    83→src/components/qr/CustomizeDownloadPanel.tsx(246,7): error TS6133: 'FRAME_STYLES' is declared but its value is never read.
+    84→src/components/qr/CustomizeDownloadPanel.tsx(504,3): error TS6133: 'mobileColumns' is declared but its value is never read.
+    85→src/components/qr/CustomizeDownloadPanel.tsx(559,45): error TS6133: 'formData' is declared but its value is never read.
+    86→src/components/qr/CustomizeDownloadPanel.tsx(562,18): error TS6133: 'qrMargin' is declared but its value is never read.
+    87→src/components/qr/CustomizeDownloadPanel.tsx(563,5): error TS6133: 'qrModuleCount' is declared but its value is never read.
+    88→src/components/qr/CustomizeDownloadPanel.tsx(563,20): error TS6133: 'qrDataLength' is declared but its value is never read.
+    89→src/components/qr/CustomizeDownloadPanel.tsx(563,34): error TS6133: 'qrVersion' is declared but its value is never read.
+    90→src/components/qr/CustomizeDownloadPanel.tsx(563,45): error TS6133: 'qrGenerationTime' is declared but its value is never read.
+    91→src/components/qr/CustomizeDownloadPanel.tsx(565,5): error TS6133: 'resetAll' is declared but its value is never read.
+    92→src/components/qr/CustomizeDownloadPanel.tsx(586,5): error TS6133: 'bgPattern' is declared but its value is never read.
+    93→src/components/qr/CustomizeDownloadPanel.tsx(586,16): error TS6133: 'setBgPattern' is declared but its value is never read.
+    94→src/components/qr/CustomizeDownloadPanel.tsx(586,30): error TS6133: 'bgPatternColor' is declared but its value is never read.
+    95→src/components/qr/CustomizeDownloadPanel.tsx(586,46): error TS6133: 'setBgPatternColor' is declared but its value is never read.
+    96→src/components/qr/CustomizeDownloadPanel.tsx(587,5): error TS6133: 'bgPatternOpacity' is declared but its value is never read.
+    97→src/components/qr/CustomizeDownloadPanel.tsx(587,23): error TS6133: 'setBgPatternOpacity' is declared but its value is never read.
+    98→src/components/qr/CustomizeDownloadPanel.tsx(587,44): error TS6133: 'bgPatternScale' is declared but its value is never read.
+    99→src/components/qr/CustomizeDownloadPanel.tsx(587,60): error TS6133: 'setBgPatternScale' is declared but its value is never read.
+   100→src/components/qr/CustomizeDownloadPanel.tsx(590,34): error TS6133: 'logoRounded' is declared but its value is never read.
+   101→src/components/qr/CustomizeDownloadPanel.tsx(590,47): error TS6133: 'setLogoRounded' is declared but its value is never read.
+   102→src/components/qr/CustomizeDownloadPanel.tsx(635,5): error TS6133: 'previewZoom' is declared but its value is never read.
+   103→src/components/qr/CustomizeDownloadPanel.tsx(635,18): error TS6133: 'setPreviewZoom' is declared but its value is never read.
+   104→src/components/qr/CustomizeDownloadPanel.tsx(636,41): error TS6133: 'setExtractedColors' is declared but its value is never read.
+   105→src/components/qr/CustomizeDownloadPanel.tsx(647,9): error TS6133: 'selectedType' is declared but its value is never read.
+   106→src/components/qr/CustomizeDownloadPopup.tsx(131,10): error TS6133: 'downloadPhase' is declared but its value is never read.
+   107→src/components/qr/CustomizeDownloadPopup.tsx(183,5): error TS2561: Object literal may only specify known properties, but 'margin' does not exist in type 'CustomQROptions'. Did you mean to write 'qrMargin'?
+   108→src/components/qr/CustomizeDownloadPopup.tsx(377,11): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+   109→  Type 'undefined' is not assignable to type 'string'.
+   110→src/components/qr/CustomizeDownloadPopup.tsx(460,41): error TS2322: Type '{ onOpenDownloadPopup: () => void; }' is not assignable to type 'IntrinsicAttributes'.
+   111→  Property 'onOpenDownloadPopup' does not exist on type 'IntrinsicAttributes'.
+   112→src/components/qr/CustomizeDownloadPopup.tsx(467,21): error TS2322: Type 'QRType | null | undefined' is not assignable to type 'QRType | undefined'.
+   113→  Type 'null' is not assignable to type 'QRType | undefined'.
+   114→src/components/qr/CustomizeDownloadPopup.tsx(564,45): error TS2322: Type '{ onOpenDownloadPopup: () => void; }' is not assignable to type 'IntrinsicAttributes'.
+   115→  Property 'onOpenDownloadPopup' does not exist on type 'IntrinsicAttributes'.
+   116→src/components/qr/CustomizeDownloadPopup.tsx(570,23): error TS2322: Type 'QRType | null | undefined' is not assignable to type 'QRType | undefined'.
+   117→  Type 'null' is not assignable to type 'QRType | undefined'.
+   118→src/components/qr/CustomizeDownloadPopup.tsx(844,42): error TS2304: Cannot find name 'setDownloading'.
+   119→src/components/qr/CustomizeDownloadPopup.tsx(844,65): error TS2304: Cannot find name 'setDownloadPhase'.
+   120→src/components/qr/CustomizeDownloadPopup.tsx(844,91): error TS2552: Cannot find name 'setDownloadProgress'. Did you mean 'downloadProgress'?
+   121→src/components/qr/CustomizeQRApp.tsx(830,9): error TS2322: Type '(style: DotStyle) => void' is not assignable to type '(v: unknown) => void'.
+   122→  Types of parameters 'style' and 'v' are incompatible.
+   123→    Type 'unknown' is not assignable to type 'DotStyle'.
+   124→src/components/qr/CustomizeQRApp.tsx(831,9): error TS2322: Type '(ratio: number) => void' is not assignable to type '(v: unknown) => void'.
+   125→  Types of parameters 'ratio' and 'v' are incompatible.
+   126→    Type 'unknown' is not assignable to type 'number'.
+   127→src/components/qr/CustomizeQRApp.tsx(832,9): error TS2322: Type '(gap: number) => void' is not assignable to type '(v: unknown) => void'.
+   128→  Types of parameters 'gap' and 'v' are incompatible.
+   129→    Type 'unknown' is not assignable to type 'number'.
+   130→src/components/qr/CustomizeQRApp.tsx(833,9): error TS2322: Type '(radius: number) => void' is not assignable to type '(v: unknown) => void'.
+   131→  Types of parameters 'radius' and 'v' are incompatible.
+   132→    Type 'unknown' is not assignable to type 'number'.
+   133→src/components/qr/CustomizeQRApp.tsx(834,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   134→  Types of parameters 'enabled' and 'v' are incompatible.
+   135→    Type 'unknown' is not assignable to type 'boolean'.
+   136→src/components/qr/CustomizeQRApp.tsx(835,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   137→  Types of parameters 'color' and 'v' are incompatible.
+   138→    Type 'unknown' is not assignable to type 'string'.
+   139→src/components/qr/CustomizeQRApp.tsx(836,9): error TS2322: Type '(style: FinderStyle) => void' is not assignable to type '(v: unknown) => void'.
+   140→  Types of parameters 'style' and 'v' are incompatible.
+   141→    Type 'unknown' is not assignable to type 'FinderStyle'.
+   142→src/components/qr/CustomizeQRApp.tsx(837,9): error TS2322: Type '(style: FinderInnerStyle) => void' is not assignable to type '(v: unknown) => void'.
+   143→  Types of parameters 'style' and 'v' are incompatible.
+   144→    Type 'unknown' is not assignable to type 'FinderInnerStyle'.
+   145→src/components/qr/CustomizeQRApp.tsx(838,9): error TS2322: Type '(scale: number) => void' is not assignable to type '(v: unknown) => void'.
+   146→  Types of parameters 'scale' and 'v' are incompatible.
+   147→    Type 'unknown' is not assignable to type 'number'.
+   148→src/components/qr/CustomizeQRApp.tsx(839,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   149→  Types of parameters 'enabled' and 'v' are incompatible.
+   150→    Type 'unknown' is not assignable to type 'boolean'.
+   151→src/components/qr/CustomizeQRApp.tsx(840,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   152→  Types of parameters 'color' and 'v' are incompatible.
+   153→    Type 'unknown' is not assignable to type 'string'.
+   154→src/components/qr/CustomizeQRApp.tsx(841,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   155→  Types of parameters 'enabled' and 'v' are incompatible.
+   156→    Type 'unknown' is not assignable to type 'boolean'.
+   157→src/components/qr/CustomizeQRApp.tsx(842,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   158→  Types of parameters 'color' and 'v' are incompatible.
+   159→    Type 'unknown' is not assignable to type 'string'.
+   160→src/components/qr/CustomizeQRApp.tsx(843,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   161→  Types of parameters 'color' and 'v' are incompatible.
+   162→    Type 'unknown' is not assignable to type 'string'.
+   163→src/components/qr/CustomizeQRApp.tsx(844,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   164→  Types of parameters 'color' and 'v' are incompatible.
+   165→    Type 'unknown' is not assignable to type 'string'.
+   166→src/components/qr/CustomizeQRApp.tsx(845,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   167→  Types of parameters 'enabled' and 'v' are incompatible.
+   168→    Type 'unknown' is not assignable to type 'boolean'.
+   169→src/components/qr/CustomizeQRApp.tsx(846,9): error TS2322: Type '(type: GradientType) => void' is not assignable to type '(v: unknown) => void'.
+   170→  Types of parameters 'type' and 'v' are incompatible.
+   171→    Type 'unknown' is not assignable to type 'GradientType'.
+   172→src/components/qr/CustomizeQRApp.tsx(847,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   173→  Types of parameters 'color' and 'v' are incompatible.
+   174→    Type 'unknown' is not assignable to type 'string'.
+   175→src/components/qr/CustomizeQRApp.tsx(848,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   176→  Types of parameters 'color' and 'v' are incompatible.
+   177→    Type 'unknown' is not assignable to type 'string'.
+   178→src/components/qr/CustomizeQRApp.tsx(849,9): error TS2322: Type '(angle: number) => void' is not assignable to type '(v: unknown) => void'.
+   179→  Types of parameters 'angle' and 'v' are incompatible.
+   180→    Type 'unknown' is not assignable to type 'number'.
+   181→src/components/qr/CustomizeQRApp.tsx(850,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   182→  Types of parameters 'enabled' and 'v' are incompatible.
+   183→    Type 'unknown' is not assignable to type 'boolean'.
+   184→src/components/qr/CustomizeQRApp.tsx(851,9): error TS2322: Type '(type: GradientType) => void' is not assignable to type '(v: unknown) => void'.
+   185→  Types of parameters 'type' and 'v' are incompatible.
+   186→    Type 'unknown' is not assignable to type 'GradientType'.
+   187→src/components/qr/CustomizeQRApp.tsx(852,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   188→  Types of parameters 'color' and 'v' are incompatible.
+   189→    Type 'unknown' is not assignable to type 'string'.
+   190→src/components/qr/CustomizeQRApp.tsx(853,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   191→  Types of parameters 'color' and 'v' are incompatible.
+   192→    Type 'unknown' is not assignable to type 'string'.
+   193→src/components/qr/CustomizeQRApp.tsx(854,9): error TS2322: Type '(pattern: BackgroundPattern) => void' is not assignable to type '(v: unknown) => void'.
+   194→  Types of parameters 'pattern' and 'v' are incompatible.
+   195→    Type 'unknown' is not assignable to type 'BackgroundPattern'.
+   196→src/components/qr/CustomizeQRApp.tsx(855,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   197→  Types of parameters 'color' and 'v' are incompatible.
+   198→    Type 'unknown' is not assignable to type 'string'.
+   199→src/components/qr/CustomizeQRApp.tsx(856,9): error TS2322: Type '(opacity: number) => void' is not assignable to type '(v: unknown) => void'.
+   200→  Types of parameters 'opacity' and 'v' are incompatible.
+   201→    Type 'unknown' is not assignable to type 'number'.
+   202→src/components/qr/CustomizeQRApp.tsx(857,9): error TS2322: Type '(scale: number) => void' is not assignable to type '(v: unknown) => void'.
+   203→  Types of parameters 'scale' and 'v' are incompatible.
+   204→    Type 'unknown' is not assignable to type 'number'.
+   205→src/components/qr/CustomizeQRApp.tsx(858,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   206→  Types of parameters 'enabled' and 'v' are incompatible.
+   207→    Type 'unknown' is not assignable to type 'boolean'.
+   208→src/components/qr/CustomizeQRApp.tsx(859,9): error TS2322: Type '(size: number) => void' is not assignable to type '(v: unknown) => void'.
+   209→  Types of parameters 'size' and 'v' are incompatible.
+   210→    Type 'unknown' is not assignable to type 'number'.
+   211→src/components/qr/CustomizeQRApp.tsx(860,9): error TS2322: Type '(padding: number) => void' is not assignable to type '(v: unknown) => void'.
+   212→  Types of parameters 'padding' and 'v' are incompatible.
+   213→    Type 'unknown' is not assignable to type 'number'.
+   214→src/components/qr/CustomizeQRApp.tsx(861,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   215→  Types of parameters 'color' and 'v' are incompatible.
+   216→    Type 'unknown' is not assignable to type 'string'.
+   217→src/components/qr/CustomizeQRApp.tsx(862,9): error TS2322: Type '(rounded: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   218→  Types of parameters 'rounded' and 'v' are incompatible.
+   219→    Type 'unknown' is not assignable to type 'boolean'.
+   220→src/components/qr/CustomizeQRApp.tsx(863,9): error TS2322: Type '(shape: LogoBgShape) => void' is not assignable to type '(v: unknown) => void'.
+   221→  Types of parameters 'shape' and 'v' are incompatible.
+   222→    Type 'unknown' is not assignable to type 'LogoBgShape'.
+   223→src/components/qr/CustomizeQRApp.tsx(864,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   224→  Types of parameters 'enabled' and 'v' are incompatible.
+   225→    Type 'unknown' is not assignable to type 'boolean'.
+   226→src/components/qr/CustomizeQRApp.tsx(865,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   227→  Types of parameters 'color' and 'v' are incompatible.
+   228→    Type 'unknown' is not assignable to type 'string'.
+   229→src/components/qr/CustomizeQRApp.tsx(866,9): error TS2322: Type '(width: number) => void' is not assignable to type '(v: unknown) => void'.
+   230→  Types of parameters 'width' and 'v' are incompatible.
+   231→    Type 'unknown' is not assignable to type 'number'.
+   232→src/components/qr/CustomizeQRApp.tsx(867,9): error TS2322: Type '(opacity: number) => void' is not assignable to type '(v: unknown) => void'.
+   233→  Types of parameters 'opacity' and 'v' are incompatible.
+   234→    Type 'unknown' is not assignable to type 'number'.
+   235→src/components/qr/CustomizeQRApp.tsx(868,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   236→  Types of parameters 'enabled' and 'v' are incompatible.
+   237→    Type 'unknown' is not assignable to type 'boolean'.
+   238→src/components/qr/CustomizeQRApp.tsx(869,9): error TS2322: Type '(mode: "text" | "image") => void' is not assignable to type '(v: unknown) => void'.
+   239→  Types of parameters 'mode' and 'v' are incompatible.
+   240→    Type 'unknown' is not assignable to type '"text" | "image"'.
+   241→src/components/qr/CustomizeQRApp.tsx(870,9): error TS2322: Type '(text: string) => void' is not assignable to type '(v: unknown) => void'.
+   242→  Types of parameters 'text' and 'v' are incompatible.
+   243→    Type 'unknown' is not assignable to type 'string'.
+   244→src/components/qr/CustomizeQRApp.tsx(871,9): error TS2322: Type '(font: string) => void' is not assignable to type '(v: unknown) => void'.
+   245→  Types of parameters 'font' and 'v' are incompatible.
+   246→    Type 'unknown' is not assignable to type 'string'.
+   247→src/components/qr/CustomizeQRApp.tsx(872,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   248→  Types of parameters 'color' and 'v' are incompatible.
+   249→    Type 'unknown' is not assignable to type 'string'.
+   250→src/components/qr/CustomizeQRApp.tsx(873,9): error TS2322: Type '(bold: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   251→  Types of parameters 'bold' and 'v' are incompatible.
+   252→    Type 'unknown' is not assignable to type 'boolean'.
+   253→src/components/qr/CustomizeQRApp.tsx(874,9): error TS2322: Type '(italic: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   254→  Types of parameters 'italic' and 'v' are incompatible.
+   255→    Type 'unknown' is not assignable to type 'boolean'.
+   256→src/components/qr/CustomizeQRApp.tsx(875,9): error TS2322: Type '(size: number) => void' is not assignable to type '(v: unknown) => void'.
+   257→  Types of parameters 'size' and 'v' are incompatible.
+   258→    Type 'unknown' is not assignable to type 'number'.
+   259→src/components/qr/CustomizeQRApp.tsx(876,9): error TS2322: Type '(family: string | null) => void' is not assignable to type '(v: unknown) => void'.
+   260→  Types of parameters 'family' and 'v' are incompatible.
+   261→    Type 'unknown' is not assignable to type 'string | null'.
+   262→src/components/qr/CustomizeQRApp.tsx(877,9): error TS2322: Type '(src: string | null) => void' is not assignable to type '(v: unknown) => void'.
+   263→  Types of parameters 'src' and 'v' are incompatible.
+   264→    Type 'unknown' is not assignable to type 'string | null'.
+   265→src/components/qr/CustomizeQRApp.tsx(878,9): error TS2322: Type '(label: string | null) => void' is not assignable to type '(v: unknown) => void'.
+   266→  Types of parameters 'label' and 'v' are incompatible.
+   267→    Type 'unknown' is not assignable to type 'string | null'.
+   268→src/components/qr/CustomizeQRApp.tsx(879,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   269→  Types of parameters 'enabled' and 'v' are incompatible.
+   270→    Type 'unknown' is not assignable to type 'boolean'.
+   271→src/components/qr/CustomizeQRApp.tsx(880,9): error TS2322: Type '(type: TextGradientType) => void' is not assignable to type '(v: unknown) => void'.
+   272→  Types of parameters 'type' and 'v' are incompatible.
+   273→    Type 'unknown' is not assignable to type 'TextGradientType'.
+   274→src/components/qr/CustomizeQRApp.tsx(881,9): error TS2322: Type '(stops: TextGradientStop[]) => void' is not assignable to type '(v: unknown) => void'.
+   275→  Types of parameters 'stops' and 'v' are incompatible.
+   276→    Type 'unknown' is not assignable to type 'TextGradientStop[]'.
+   277→src/components/qr/CustomizeQRApp.tsx(882,9): error TS2322: Type '(angle: number) => void' is not assignable to type '(v: unknown) => void'.
+   278→  Types of parameters 'angle' and 'v' are incompatible.
+   279→    Type 'unknown' is not assignable to type 'number'.
+   280→src/components/qr/CustomizeQRApp.tsx(883,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   281→  Types of parameters 'enabled' and 'v' are incompatible.
+   282→    Type 'unknown' is not assignable to type 'boolean'.
+   283→src/components/qr/CustomizeQRApp.tsx(884,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   284→  Types of parameters 'color' and 'v' are incompatible.
+   285→    Type 'unknown' is not assignable to type 'string'.
+   286→src/components/qr/CustomizeQRApp.tsx(885,9): error TS2322: Type '(width: number) => void' is not assignable to type '(v: unknown) => void'.
+   287→  Types of parameters 'width' and 'v' are incompatible.
+   288→    Type 'unknown' is not assignable to type 'number'.
+   289→src/components/qr/CustomizeQRApp.tsx(886,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   290→  Types of parameters 'enabled' and 'v' are incompatible.
+   291→    Type 'unknown' is not assignable to type 'boolean'.
+   292→src/components/qr/CustomizeQRApp.tsx(887,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   293→  Types of parameters 'color' and 'v' are incompatible.
+   294→    Type 'unknown' is not assignable to type 'string'.
+   295→src/components/qr/CustomizeQRApp.tsx(888,9): error TS2322: Type '(blur: number) => void' is not assignable to type '(v: unknown) => void'.
+   296→  Types of parameters 'blur' and 'v' are incompatible.
+   297→    Type 'unknown' is not assignable to type 'number'.
+   298→src/components/qr/CustomizeQRApp.tsx(889,9): error TS2322: Type '(offset: number) => void' is not assignable to type '(v: unknown) => void'.
+   299→  Types of parameters 'offset' and 'v' are incompatible.
+   300→    Type 'unknown' is not assignable to type 'number'.
+   301→src/components/qr/CustomizeQRApp.tsx(890,9): error TS2322: Type '(offset: number) => void' is not assignable to type '(v: unknown) => void'.
+   302→  Types of parameters 'offset' and 'v' are incompatible.
+   303→    Type 'unknown' is not assignable to type 'number'.
+   304→src/components/qr/CustomizeQRApp.tsx(891,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   305→  Types of parameters 'enabled' and 'v' are incompatible.
+   306→    Type 'unknown' is not assignable to type 'boolean'.
+   307→src/components/qr/CustomizeQRApp.tsx(892,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   308→  Types of parameters 'color' and 'v' are incompatible.
+   309→    Type 'unknown' is not assignable to type 'string'.
+   310→src/components/qr/CustomizeQRApp.tsx(893,9): error TS2322: Type '(size: number) => void' is not assignable to type '(v: unknown) => void'.
+   311→  Types of parameters 'size' and 'v' are incompatible.
+   312→    Type 'unknown' is not assignable to type 'number'.
+   313→src/components/qr/CustomizeQRApp.tsx(894,9): error TS2322: Type '(spacing: number) => void' is not assignable to type '(v: unknown) => void'.
+   314→  Types of parameters 'spacing' and 'v' are incompatible.
+   315→    Type 'unknown' is not assignable to type 'number'.
+   316→src/components/qr/CustomizeQRApp.tsx(895,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   317→  Types of parameters 'enabled' and 'v' are incompatible.
+   318→    Type 'unknown' is not assignable to type 'boolean'.
+   319→src/components/qr/CustomizeQRApp.tsx(896,9): error TS2322: Type '(style: FrameStyle) => void' is not assignable to type '(v: unknown) => void'.
+   320→  Types of parameters 'style' and 'v' are incompatible.
+   321→    Type 'unknown' is not assignable to type 'FrameStyle'.
+   322→src/components/qr/CustomizeQRApp.tsx(897,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   323→  Types of parameters 'color' and 'v' are incompatible.
+   324→    Type 'unknown' is not assignable to type 'string'.
+   325→src/components/qr/CustomizeQRApp.tsx(898,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   326→  Types of parameters 'color' and 'v' are incompatible.
+   327→    Type 'unknown' is not assignable to type 'string'.
+   328→src/components/qr/CustomizeQRApp.tsx(899,9): error TS2322: Type '(text: string) => void' is not assignable to type '(v: unknown) => void'.
+   329→  Types of parameters 'text' and 'v' are incompatible.
+   330→    Type 'unknown' is not assignable to type 'string'.
+   331→src/components/qr/CustomizeQRApp.tsx(900,9): error TS2322: Type '(padding: number) => void' is not assignable to type '(v: unknown) => void'.
+   332→  Types of parameters 'padding' and 'v' are incompatible.
+   333→    Type 'unknown' is not assignable to type 'number'.
+   334→src/components/qr/CustomizeQRApp.tsx(901,9): error TS2322: Type '(width: number) => void' is not assignable to type '(v: unknown) => void'.
+   335→  Types of parameters 'width' and 'v' are incompatible.
+   336→    Type 'unknown' is not assignable to type 'number'.
+   337→src/components/qr/CustomizeQRApp.tsx(902,9): error TS2322: Type '(radius: number) => void' is not assignable to type '(v: unknown) => void'.
+   338→  Types of parameters 'radius' and 'v' are incompatible.
+   339→    Type 'unknown' is not assignable to type 'number'.
+   340→src/components/qr/CustomizeQRApp.tsx(903,9): error TS2322: Type '(font: string) => void' is not assignable to type '(v: unknown) => void'.
+   341→  Types of parameters 'font' and 'v' are incompatible.
+   342→    Type 'unknown' is not assignable to type 'string'.
+   343→src/components/qr/CustomizeQRApp.tsx(904,9): error TS2322: Type '(size: number) => void' is not assignable to type '(v: unknown) => void'.
+   344→  Types of parameters 'size' and 'v' are incompatible.
+   345→    Type 'unknown' is not assignable to type 'number'.
+   346→src/components/qr/CustomizeQRApp.tsx(905,9): error TS2322: Type '(bold: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   347→  Types of parameters 'bold' and 'v' are incompatible.
+   348→    Type 'unknown' is not assignable to type 'boolean'.
+   349→src/components/qr/CustomizeQRApp.tsx(906,9): error TS2322: Type '(italic: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   350→  Types of parameters 'italic' and 'v' are incompatible.
+   351→    Type 'unknown' is not assignable to type 'boolean'.
+   352→src/components/qr/CustomizeQRApp.tsx(907,9): error TS2322: Type '(upper: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   353→  Types of parameters 'upper' and 'v' are incompatible.
+   354→    Type 'unknown' is not assignable to type 'boolean'.
+   355→src/components/qr/CustomizeQRApp.tsx(908,9): error TS2322: Type '(curve: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   356→  Types of parameters 'curve' and 'v' are incompatible.
+   357→    Type 'unknown' is not assignable to type 'boolean'.
+   358→src/components/qr/CustomizeQRApp.tsx(909,9): error TS2322: Type '(arc: number) => void' is not assignable to type '(v: unknown) => void'.
+   359→  Types of parameters 'arc' and 'v' are incompatible.
+   360→    Type 'unknown' is not assignable to type 'number'.
+   361→src/components/qr/CustomizeQRApp.tsx(910,9): error TS2322: Type '(pos: FrameTextPosition) => void' is not assignable to type '(v: unknown) => void'.
+   362→  Types of parameters 'pos' and 'v' are incompatible.
+   363→    Type 'unknown' is not assignable to type 'FrameTextPosition'.
+   364→src/components/qr/CustomizeQRApp.tsx(911,9): error TS2322: Type '(spacing: number) => void' is not assignable to type '(v: unknown) => void'.
+   365→  Types of parameters 'spacing' and 'v' are incompatible.
+   366→    Type 'unknown' is not assignable to type 'number'.
+   367→src/components/qr/CustomizeQRApp.tsx(912,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   368→  Types of parameters 'enabled' and 'v' are incompatible.
+   369→    Type 'unknown' is not assignable to type 'boolean'.
+   370→src/components/qr/CustomizeQRApp.tsx(913,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   371→  Types of parameters 'color' and 'v' are incompatible.
+   372→    Type 'unknown' is not assignable to type 'string'.
+   373→src/components/qr/CustomizeQRApp.tsx(914,9): error TS2322: Type '(blur: number) => void' is not assignable to type '(v: unknown) => void'.
+   374→  Types of parameters 'blur' and 'v' are incompatible.
+   375→    Type 'unknown' is not assignable to type 'number'.
+   376→src/components/qr/CustomizeQRApp.tsx(915,9): error TS2322: Type '(offset: number) => void' is not assignable to type '(v: unknown) => void'.
+   377→  Types of parameters 'offset' and 'v' are incompatible.
+   378→    Type 'unknown' is not assignable to type 'number'.
+   379→src/components/qr/CustomizeQRApp.tsx(916,9): error TS2322: Type '(offset: number) => void' is not assignable to type '(v: unknown) => void'.
+   380→  Types of parameters 'offset' and 'v' are incompatible.
+   381→    Type 'unknown' is not assignable to type 'number'.
+   382→src/components/qr/CustomizeQRApp.tsx(917,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   383→  Types of parameters 'enabled' and 'v' are incompatible.
+   384→    Type 'unknown' is not assignable to type 'boolean'.
+   385→src/components/qr/CustomizeQRApp.tsx(918,9): error TS2322: Type '(color: string) => void' is not assignable to type '(v: unknown) => void'.
+   386→  Types of parameters 'color' and 'v' are incompatible.
+   387→    Type 'unknown' is not assignable to type 'string'.
+   388→src/components/qr/CustomizeQRApp.tsx(919,9): error TS2322: Type '(intensity: number) => void' is not assignable to type '(v: unknown) => void'.
+   389→  Types of parameters 'intensity' and 'v' are incompatible.
+   390→    Type 'unknown' is not assignable to type 'number'.
+   391→src/components/qr/CustomizeQRApp.tsx(920,9): error TS2322: Type '(spread: number) => void' is not assignable to type '(v: unknown) => void'.
+   392→  Types of parameters 'spread' and 'v' are incompatible.
+   393→    Type 'unknown' is not assignable to type 'number'.
+   394→src/components/qr/CustomizeQRApp.tsx(921,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   395→  Types of parameters 'enabled' and 'v' are incompatible.
+   396→    Type 'unknown' is not assignable to type 'boolean'.
+   397→src/components/qr/CustomizeQRApp.tsx(922,9): error TS2322: Type '(depth: number) => void' is not assignable to type '(v: unknown) => void'.
+   398→  Types of parameters 'depth' and 'v' are incompatible.
+   399→    Type 'unknown' is not assignable to type 'number'.
+   400→src/components/qr/CustomizeQRApp.tsx(923,9): error TS2322: Type '(enabled: boolean) => void' is not assignable to type '(v: unknown) => void'.
+   401→  Types of parameters 'enabled' and 'v' are incompatible.
+   402→    Type 'unknown' is not assignable to type 'boolean'.
+   403→src/components/qr/CustomizeQRApp.tsx(924,9): error TS2322: Type '(intensity: number) => void' is not assignable to type '(v: unknown) => void'.
+   404→  Types of parameters 'intensity' and 'v' are incompatible.
+   405→    Type 'unknown' is not assignable to type 'number'.
+   406→src/components/qr/DecoderApp.tsx(130,10): error TS6133: 'getFormatIcon' is declared but its value is never read.
+   407→src/components/qr/DecoderApp.tsx(327,10): error TS6133: 'FormatSelector' is declared but its value is never read.
+   408→src/components/qr/DecoderApp.tsx(431,9): error TS2322: Type 'string | null' is not assignable to type 'string'.
+   409→  Type 'null' is not assignable to type 'string'.
+   410→src/components/qr/DecoderApp.tsx(1041,10): error TS6133: 'JSONPreviewBox' is declared but its value is never read.
+   411→src/components/qr/DecoderApp.tsx(1046,9): error TS6133: 'qrDataUrl' is declared but its value is never read.
+   412→src/components/qr/DecoderApp.tsx(1169,10): error TS6133: 'FormatAccordionSection' is declared but its value is never read.
+   413→src/components/qr/DecoderApp.tsx(1334,9): error TS6133: 'isMobile' is declared but its value is never read.
+   414→src/components/qr/DecoderApp.tsx(1338,30): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'string'.
+   415→  Type 'null' is not assignable to type 'string'.
+   416→src/components/qr/DecoderApp.tsx(1513,9): error TS6133: 'detectedType' is declared but its value is never read.
+   417→src/components/qr/DecoderApp.tsx(1514,9): error TS6133: 'barcodeFormat' is declared but its value is never read.
+   418→src/components/qr/DecoderLandingPage.tsx(1655,10): error TS6133: '_FinalCTASection' is declared but its value is never read.
+   419→src/middleware.ts(195,20): error TS2339: Property 'ip' does not exist on type 'NextRequest'.
+   420→

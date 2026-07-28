@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://qrendless.pro"),
   title: "Free QR Code Generator, Scanner & Toolkit | QREndlessPro",
   description:
-    "Free QR code generator with 1,469+ types. Create, customize, scan, enhance, decode, and encrypt QR codes. 100% browser-based, no sign-up, no watermarks.",
+    "Free QR code generator with 1,469+ types. Create, customize, scan, enhance, and decode QR codes. 100% browser-based, no sign-up, no watermarks.",
   keywords: [
     "bulk qr code generator",
     "free bulk qr generator",
@@ -49,8 +49,6 @@ export const metadata: Metadata = {
     "free QR code",
     "QR code scanner",
     "QR code enhancer",
-    "QR code password protect",
-    "encrypted QR code",
     "QR code customization",
     "QR code decoder",
     "barcode to code converter",
@@ -62,8 +60,6 @@ export const metadata: Metadata = {
     "QR code to Base64",
     "QR code to CSS",
     "QR code to Markdown",
-    "AES-256 QR code",
-    "secure QR code",
     "QREndlessPro",
     "decode QR code from image",
     "free online QR decoder",
@@ -124,7 +120,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Free QR Code Generator, Scanner & Toolkit | QREndlessPro",
     description:
-      "Create QR codes for free — 1,469+ types, 8 tools, 7 export formats. Generate, customize, scan, enhance, decode, and encrypt. 100% browser-based.",
+      "Create QR codes for free — 1,469+ types, 6 tools, 7 export formats. Generate, customize, scan, enhance, decode, and bulk generate. 100% browser-based.",
     url: "https://qrendless.pro",
     siteName: "QREndlessPro",
     type: "website",
@@ -339,7 +335,7 @@ export default function RootLayout({
               url: "https://qrendless.pro",
               logo: "https://qrendless.pro/icon-512.png",
               description:
-                "Free QR code generator, scanner, and toolkit. 1,469+ QR types, 8 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
+                "Free QR code generator, scanner, and toolkit. 1,469+ QR types, 6 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
               sameAs: [],
               contactPoint: {
                 "@type": "ContactPoint",
@@ -370,7 +366,7 @@ export default function RootLayout({
                   name: "Is QREndlessPro free?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Yes, QREndlessPro is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 8 tools (Generator, Scanner, Enhancer, Decoder, Customizer, Bulk Generator, Encrypt, and more) work entirely in your browser — your data never leaves your device.",
+                    text: "Yes, QREndlessPro is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 6 tools (Generator, Bulk Generator, Customizer, Scanner, Enhancer, and Decoder) work entirely in your browser — your data never leaves your device.",
                   },
                 },
                 {

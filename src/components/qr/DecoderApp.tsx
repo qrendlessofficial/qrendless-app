@@ -428,7 +428,7 @@ function UploadZone() {
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
         img.onerror = () => reject(new Error('Failed to load image.'));
-        img.src = objectUrl;
+        img.src = objectUrl as string;
       });
 
       // ── Smart Image Validation (canvas memory limit, no false positives) ──
