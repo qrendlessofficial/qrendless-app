@@ -44,7 +44,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
-  Access-Control-Allow-Origin: https://qrendless.pro
+  Access-Control-Allow-Origin: *
   Access-Control-Allow-Methods: POST, OPTIONS
   # Stricter rate limit for scan endpoint (heavy processing)
   X-RateLimit-Policy: 20;w=60;comment="20 scan requests per minute per IP"
