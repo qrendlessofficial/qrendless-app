@@ -30,7 +30,7 @@
   # Don't send referrer from API calls
   Referrer-Policy: no-referrer
   # CORS: Only allow same-origin (our frontend calls our API)
-  Access-Control-Allow-Origin: https://qrendless.pro
+  Access-Control-Allow-Origin: *
   Access-Control-Allow-Methods: GET, POST, OPTIONS
   Access-Control-Allow-Headers: Content-Type, Authorization, X-CSRF-Token
   Access-Control-Max-Age: 86400
