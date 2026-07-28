@@ -128,7 +128,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
 
   const [downloading, setDownloading] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(0);
-  const [downloadPhase, setDownloadPhase] = useState<'idle' | 'generating' | 'done'>('idle');
+  const [, setDownloadPhase] = useState<'idle' | 'generating' | 'done'>('idle');
   const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
   const [showSizeEditor, setShowSizeEditor] = useState(false);
   const [pageMode, setPageMode] = useState<'customize' | 'download'>('customize');
@@ -180,7 +180,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
     logoBorderWidth,
     logoOpacity,
     logoShadowEnabled,
-    margin: qrMargin,
+    qrMargin: qrMargin,
     finderColor,
     finderInnerColor,
     finderCornerRadius,
@@ -374,7 +374,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
             resolve(canvas.toDataURL('image/png', 0.7));
           };
           img.onerror = () => resolve(result.dataUrl!);
-          img.src = result.dataUrl;
+          img.src = result.dataUrl!;
         } catch (error) { console.warn('[CustomizeDownloadPopup] canvas toBlob failed:', error); resolve(result.dataUrl!); }  // Canvas toBlob failed — use dataUrl directly
       });
       const historyItem = {
@@ -457,14 +457,14 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
           <AnimatePresence mode="wait">
             {pageMode === 'customize' && (
               <motion.div key="customize" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} transition={{ duration: 0.15 }} className="px-6 py-4">
-                <CustomizeDownloadPanel onOpenDownloadPopup={() => setPageMode('download')} />
+                <CustomizeDownloadPanel />
               </motion.div>
             )}
             {pageMode === 'download' && (
               <motion.div key="download" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.15 }} className="flex flex-col justify-center px-8 xl:px-12 py-6">
                 <div className="max-w-2xl mx-auto w-full flex flex-col gap-3 sm:gap-4">
                   <DownloadPageContent
-                    selectedType={selectedType}
+                    selectedType={selectedType ?? undefined}
                     downloadFormat={downloadFormat}
                     setDownloadFormat={setDownloadFormat}
                     downloadSize={downloadSize}
@@ -500,6 +500,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
                     finderStyle={finderStyle}
                     foregroundColor={foregroundColor}
                     backgroundColor={backgroundColor}
+                    onCancelDownload={() => { setDownloading(false); setDownloadPhase('idle'); setDownloadProgress(0); }}
                   />
                 </div>
               </motion.div>
@@ -561,13 +562,13 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
               <AnimatePresence mode="wait">
                 {pageMode === 'customize' && (
                   <motion.div key="customize" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} transition={{ duration: 0.15 }}>
-                    <CustomizeDownloadPanel onOpenDownloadPopup={() => setPageMode('download')} />
+                    <CustomizeDownloadPanel />
                   </motion.div>
                 )}
                 {pageMode === 'download' && (
                   <motion.div key="download" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.15 }}>
                     <DownloadPageContent
-                      selectedType={selectedType}
+                      selectedType={selectedType ?? undefined}
                       downloadFormat={downloadFormat}
                       setDownloadFormat={setDownloadFormat}
                       downloadSize={downloadSize}
@@ -603,6 +604,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
                       finderStyle={finderStyle}
                       foregroundColor={foregroundColor}
                       backgroundColor={backgroundColor}
+                      onCancelDownload={() => { setDownloading(false); setDownloadPhase('idle'); setDownloadProgress(0); }}
                     />
                   </motion.div>
                 )}
@@ -634,6 +636,7 @@ function DownloadPageContent({
   qrVersion, qrModuleCount, qrDataLength, qrGenerationTime,
   dotStyle, finderStyle,
   foregroundColor, backgroundColor,
+  onCancelDownload,
 }: {
   selectedType: ReturnType<typeof getTypeById>;
   downloadFormat: 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent'; setDownloadFormat: (f: 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent') => void;
@@ -657,6 +660,7 @@ function DownloadPageContent({
   qrDataLength: number | null; qrGenerationTime: number | null;
   dotStyle: string; finderStyle: string;
   foregroundColor: string; backgroundColor: string;
+  onCancelDownload: () => void;
 }) {
   return (
     <>
@@ -841,7 +845,7 @@ function DownloadPageContent({
                 <div className="flex items-center gap-2">
                   <span className="text-white text-[12px] sm:text-[13px] font-bold tabular-nums">{Math.round(downloadProgress)}%</span>
                 </div>
-                <button onClick={() => { setDownloading(false); setDownloadPhase('idle'); setDownloadProgress(0); }}
+                <button onClick={onCancelDownload}
                   className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/20 hover:bg-white/30 text-white text-[11px] font-medium transition-colors">
                   <X className="h-3.5 w-3.5" /> Cancel
                 </button>

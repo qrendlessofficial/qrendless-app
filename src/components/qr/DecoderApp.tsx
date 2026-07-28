@@ -20,8 +20,6 @@ import {
   getCodeFormatExtension,
   getBarcodeFormatLabel,
   is1DBarcode,
-  parseVCard,
-  parseWiFi,
   generateCodeOutput,
   type CodeFormat,
   type QRContentType,
@@ -61,20 +59,13 @@ import {
   FileCode,
   FileType,
   Terminal,
-  ChevronDown,
   ArrowRight,
   Barcode,
   Scan,
   Info,
-  Image as ImageIcon,
   ShieldCheck,
   Loader2,
   AlertTriangle,
-  EyeOff,
-  Globe,
-  Hash,
-  Building2,
-  Lock,
   type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -124,21 +115,6 @@ function getTypeColor(type: QRContentType) {
     case 'geo': return 'bg-primary/10 text-primary dark:bg-primary/20';
     case 'other': return 'bg-primary/10 text-primary dark:bg-primary/20';
     default: return 'bg-primary/10 text-primary dark:bg-primary/20';
-  }
-}
-
-function getFormatIcon(format: CodeFormat, size = 13) {
-  const s = size;
-  switch (format) {
-    case 'raw': return <FileText style={{ width: s, height: s }} />;
-    case 'json': return <Braces style={{ width: s, height: s }} />;
-    case 'svg': return <Code2 style={{ width: s, height: s }} />;
-    case 'html': return <FileCode style={{ width: s, height: s }} />;
-    case 'base64': return <FileType style={{ width: s, height: s }} />;
-    case 'css': return <Code2 style={{ width: s, height: s }} />;
-    case 'markdown': return <FileText style={{ width: s, height: s }} />;
-    case 'python': return <Terminal style={{ width: s, height: s }} />;
-    case 'javascript': return <Terminal style={{ width: s, height: s }} />;
   }
 }
 
@@ -320,77 +296,7 @@ const FORMAT_CARDS: FormatInfo[] = [
   { key: 'javascript', label: 'JS', icon: Terminal, desc: 'Script', color: 'text-yellow-500' },
 ];
 
-// ─── Format Selector (kept for empty state / compat, but not used in loaded state) ──
-
 const FORMATS: CodeFormat[] = ['raw', 'json', 'svg', 'html', 'base64', 'css', 'markdown', 'python', 'javascript'];
-
-function FormatSelector() {
-  const format = useDecoderStore((s) => s.format);
-  const setFormat = useDecoderStore((s) => s.setFormat);
-  const content = useDecoderStore((s) => s.content);
-  const isMobile = useIsMobile();
-
-  if (isMobile) {
-    return (
-      <div className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-none">
-        {FORMAT_CARDS.map((f) => {
-          const Icon = f.icon;
-          const isActive = format === f.key && !!content;
-          return (
-            <button
-              key={f.key}
-              onClick={() => setFormat(f.key)}
-              disabled={!content}
-              className={`flex items-center gap-1 px-2.5 py-2 rounded-lg text-[10px] font-semibold transition-all whitespace-nowrap shrink-0 ${
-                isActive
-                  ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
-                  : content
-                    ? 'bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted/60'
-                    : 'bg-muted/20 text-muted-foreground/40 cursor-not-allowed'
-              }`}
-            >
-              <Icon className="h-3 w-3" />
-              {f.label}
-            </button>
-          );
-        })}
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid grid-cols-3 gap-1.5">
-      {FORMAT_CARDS.map((f) => {
-        const Icon = f.icon;
-        const isActive = format === f.key && !!content;
-        return (
-          <button
-            key={f.key}
-            onClick={() => setFormat(f.key)}
-            disabled={!content}
-            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border-2 transition-all duration-100 min-h-[44px] text-left ${
-              isActive
-                ? 'border-primary bg-primary/10 dark:bg-primary/20'
-                : content
-                  ? 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-[0.98] disabled:opacity-50'
-                  : 'border-border/50 opacity-50 cursor-not-allowed'
-            }`}
-          >
-            <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : f.color}`} />
-            <div className="flex flex-col min-w-0">
-              <span className={`text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>
-                {f.label}
-              </span>
-              <span className={`text-[8px] leading-tight ${isActive ? 'text-primary/70 dark:text-foreground/70' : 'text-muted-foreground'}`}>
-                {f.desc}
-              </span>
-            </div>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 // ─── Upload Zone ────────────────────────────────────────────────────────────
 
@@ -952,374 +858,6 @@ function QRPreviewShowcase() {
   );
 }
 
-// ─── Parsed Fields for JSON Preview ────────────────────────────────────────
-
-interface ParsedField {
-  label: string;
-  value: string;
-  icon: LucideIcon;
-}
-
-function parseDecodedData(content: string, type: QRContentType): ParsedField[] {
-  switch (type) {
-    case 'url': {
-      try {
-        const url = new URL(content);
-        const fields: ParsedField[] = [
-          { label: 'Protocol', value: url.protocol.replace(':', ''), icon: Globe },
-          { label: 'Hostname', value: url.hostname, icon: Link2 },
-        ];
-        if (url.pathname && url.pathname !== '/') fields.push({ label: 'Path', value: url.pathname, icon: Hash });
-        if (url.search) fields.push({ label: 'Query', value: url.search, icon: Code2 });
-        if (url.hash) fields.push({ label: 'Fragment', value: url.hash, icon: Hash });
-        return fields;
-      } catch (error) {
-        console.warn('[DecoderApp] URL parse failed:', error);
-        return [{ label: 'URL', value: content, icon: Link2 }];
-      }
-    }
-    case 'wifi': {
-      const wifi = parseWiFi(content);
-      const fields: ParsedField[] = [
-        { label: 'SSID', value: wifi.ssid, icon: Wifi },
-        { label: 'Encryption', value: wifi.encryption, icon: Lock },
-      ];
-      if (wifi.password) fields.push({ label: 'Password', value: '•'.repeat(Math.min(wifi.password.length, 16)), icon: Shield });
-      if (wifi.hidden) fields.push({ label: 'Hidden', value: 'Yes', icon: EyeOff });
-      return fields;
-    }
-    case 'vcard': {
-      const vcard = parseVCard(content);
-      const fields: ParsedField[] = [];
-      if (vcard.fn) fields.push({ label: 'Name', value: vcard.fn, icon: User });
-      if (vcard.org) fields.push({ label: 'Organization', value: vcard.org, icon: Building2 });
-      if (vcard.title) fields.push({ label: 'Title', value: vcard.title, icon: FileText });
-      vcard.phone.forEach((p, i) => fields.push({ label: `Phone${vcard.phone.length > 1 ? ` ${i + 1}` : ''}`, value: p, icon: Phone }));
-      vcard.email.forEach((e, i) => fields.push({ label: `Email${vcard.email.length > 1 ? ` ${i + 1}` : ''}`, value: e, icon: Mail }));
-      vcard.url.forEach((u, i) => fields.push({ label: `URL${vcard.url.length > 1 ? ` ${i + 1}` : ''}`, value: u, icon: Link2 }));
-      vcard.adr.forEach((a, i) => fields.push({ label: `Address${vcard.adr.length > 1 ? ` ${i + 1}` : ''}`, value: a, icon: MapPin }));
-      if (vcard.note) fields.push({ label: 'Note', value: vcard.note.slice(0, 80), icon: FileText });
-      return fields.length > 0 ? fields : [{ label: 'Content', value: content.slice(0, 100), icon: FileText }];
-    }
-    case 'email': {
-      const emailContent = content.replace(/^mailto:/i, '');
-      const parts = emailContent.split('?');
-      const fields: ParsedField[] = [{ label: 'To', value: parts[0], icon: Mail }];
-      const subjectMatch = emailContent.match(/[?&]subject=([^&]*)/i);
-      if (subjectMatch) fields.push({ label: 'Subject', value: decodeURIComponent(subjectMatch[1]), icon: FileText });
-      const bodyMatch = emailContent.match(/[?&]body=([^&]*)/i);
-      if (bodyMatch) fields.push({ label: 'Body', value: decodeURIComponent(bodyMatch[1]).slice(0, 80), icon: FileText });
-      return fields;
-    }
-    case 'phone': {
-      return [{ label: 'Number', value: content.replace(/^tel:/i, ''), icon: Phone }];
-    }
-    case 'sms': {
-      const smsContent = content.replace(/^smsto:/i, '');
-      const parts = smsContent.split(':');
-      const fields: ParsedField[] = [{ label: 'Number', value: parts[0] || '', icon: Phone }];
-      if (parts[1]) fields.push({ label: 'Message', value: parts[1].slice(0, 80), icon: MessageSquare });
-      return fields;
-    }
-    case 'geo': {
-      const geoMatch = content.match(/^geo:([^,]+),([^,?]+)/i);
-      if (geoMatch) {
-        return [
-          { label: 'Latitude', value: geoMatch[1], icon: MapPin },
-          { label: 'Longitude', value: geoMatch[2], icon: MapPin },
-        ];
-      }
-      return [{ label: 'Location', value: content, icon: MapPin }];
-    }
-    default:
-      return [{ label: 'Content', value: content.slice(0, 200), icon: FileText }];
-  }
-}
-
-// ─── JSON Preview Box (Enhanced DecodedDataBox) ────────────────────────────
-
-function JSONPreviewBox() {
-  const content = useDecoderStore((s) => s.content);
-  const detectedType = useDecoderStore((s) => s.detectedType);
-  const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
-  const originalImage = useDecoderStore((s) => s.originalImage);
-  const qrDataUrl = useDecoderStore((s) => s.qrDataUrl);
-
-  if (!content) return null;
-
-  const fields = parseDecodedData(content, detectedType);
-  const typeLabel = getTypeLabel(detectedType);
-  const formatLabel = getBarcodeFormatLabel(barcodeFormat);
-  const byteSize = new TextEncoder().encode(content).length;
-
-  // Check for image/logo data
-  const hasImageData = content.startsWith('data:image/') || content.startsWith('<svg');
-  const isBase64Image = content.startsWith('data:image/');
-  const isSvgImage = content.startsWith('<svg');
-
-  // Don't show for plain text with no structured fields
-  const hasStructuredData = detectedType !== 'text' && fields.length > 0;
-
-  return (
-    <div className="rounded-xl border border-border/40 bg-card overflow-hidden shadow-sm">
-      {/* Header — content type icon + label */}
-      <div className="flex items-center gap-2 px-3 py-2.5 border-b border-border/30 bg-gradient-to-r from-muted/40 to-muted/20">
-        <div className={`h-6 w-6 rounded-md flex items-center justify-center ${getTypeColor(detectedType)}`}>
-          {getTypeIcon(detectedType, 12)}
-        </div>
-        <span className="text-[11px] font-bold text-foreground uppercase tracking-wider">
-          {hasStructuredData ? `${typeLabel} Data` : 'Decoded Content'}
-        </span>
-        <Badge variant="secondary" className="text-[8px] h-4 ml-auto">{formatLabel}</Badge>
-      </div>
-
-      {/* Structured fields — key-value rows */}
-      {hasStructuredData && (
-        <div className="p-2.5 space-y-0.5 max-h-48 overflow-y-auto custom-scrollbar">
-          {fields.map((field, i) => {
-            const Icon = field.icon;
-            return (
-              <div key={i} className="flex items-start gap-2 py-1.5 px-2 rounded-lg hover:bg-muted/40 transition-colors">
-                <div className="h-5 w-5 rounded flex items-center justify-center bg-muted/50 shrink-0 mt-0.5">
-                  <Icon className="h-2.5 w-2.5 text-muted-foreground" />
-                </div>
-                <div className="flex flex-col min-w-0 flex-1">
-                  <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider leading-tight">{field.label}</span>
-                  <span className="text-[11px] text-foreground font-medium break-all leading-snug">{field.value}</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* QR Data — image preview and metadata */}
-      {(hasImageData || originalImage) && (
-        <div className={`border-t border-border/30 ${hasStructuredData ? '' : ''}`}>
-          <div className="p-2.5 space-y-2">
-            {/* Image preview */}
-            <div className="flex items-start gap-2.5">
-              {originalImage && (
-                <div className="shrink-0 w-12 h-12 rounded-lg border border-border/30 overflow-hidden bg-muted/30">
-                  <img
-                    src={originalImage}
-                    alt="Original uploaded barcode/QR"
-                    width={48}
-                    height={48}
-                    className="w-full h-full object-contain p-0.5"
-                    draggable={false}
-                  />
-                </div>
-              )}
-              {isBase64Image && (
-                <div className="shrink-0 w-12 h-12 rounded-lg border border-border/30 overflow-hidden bg-muted/30">
-                  <img
-                    src={content.slice(0, 200)}
-                    alt="Decoded base64 image"
-                    width={48}
-                    height={48}
-                    className="w-full h-full object-contain p-0.5"
-                    draggable={false}
-                  />
-                </div>
-              )}
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">QR Data</span>
-                <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
-                  <span className="flex items-center gap-0.5"><FileText className="h-2.5 w-2.5" />{content.length} chars</span>
-                  <span className="text-muted-foreground/30">·</span>
-                  <span className="flex items-center gap-0.5"><Code2 className="h-2.5 w-2.5" />{byteSize} bytes</span>
-                  <span className="text-muted-foreground/30">·</span>
-                  <span className="flex items-center gap-0.5">
-                    {isSvgImage ? <Code2 className="h-2.5 w-2.5" /> : isBase64Image ? <ImageIcon className="h-2.5 w-2.5" /> : <FileText className="h-2.5 w-2.5" />}
-                    {isSvgImage ? 'SVG' : isBase64Image ? 'Base64' : 'Text'}
-                  </span>
-                </div>
-              </div>
-            </div>
-            {/* Scrollable raw content preview */}
-            {!hasStructuredData && (
-              <div className="max-h-32 overflow-y-auto custom-scrollbar rounded-md bg-muted/20 p-2">
-                <pre className="text-[10px] font-mono text-muted-foreground whitespace-pre-wrap break-all leading-relaxed">{content.slice(0, 500)}{content.length > 500 ? '...' : ''}</pre>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Metadata strip for non-image content without structured data */}
-      {!hasImageData && !originalImage && !hasStructuredData && (
-        <div className="border-t border-border/30 p-2.5">
-          <div className="max-h-32 overflow-y-auto custom-scrollbar rounded-md bg-muted/20 p-2">
-            <pre className="text-[10px] font-mono text-muted-foreground whitespace-pre-wrap break-all leading-relaxed">{content.slice(0, 500)}{content.length > 500 ? '...' : ''}</pre>
-          </div>
-          <div className="flex items-center gap-2 mt-1.5 text-[9px] text-muted-foreground">
-            <span>{content.length} chars</span>
-            <span className="text-muted-foreground/30">·</span>
-            <span>{byteSize} bytes</span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Single Format Accordion Section ───────────────────────────────────────
-
-function FormatAccordionSection({
-  formatKey,
-  content,
-  detectedType,
-  barcodeFormat,
-  qrSvgString,
-  qrDataUrl,
-  isExpanded,
-  onToggle,
-}: {
-  formatKey: CodeFormat;
-  content: string;
-  detectedType: QRContentType;
-  barcodeFormat: BarcodeFormat;
-  qrSvgString: string | null;
-  qrDataUrl: string | null;
-  isExpanded: boolean;
-  onToggle: () => void;
-}) {
-  const [copied, setCopied] = useState(false);
-
-  const codeOutput = useMemo(
-    () => generateCodeOutput(content, detectedType, formatKey, qrSvgString, qrDataUrl, barcodeFormat),
-    [content, detectedType, formatKey, qrSvgString, qrDataUrl, barcodeFormat]
-  );
-
-  const handleCopy = useCallback(async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!codeOutput) return;
-    const ok = await safeCopyToClipboard(codeOutput);
-    if (ok) {
-      setCopied(true);
-      toast.success(`${getCodeFormatLabel(formatKey)} copied!`);
-      setTimeout(() => setCopied(false), 2000);
-    } else {
-      toast.error('Copy failed.');
-    }
-  }, [codeOutput, formatKey]);
-
-  const handleDownload = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!codeOutput) return;
-    const ext = getCodeFormatExtension(formatKey);
-    const typePart = getTypeLabel(detectedType).toLowerCase();
-    const formatPart = barcodeFormat !== 'UNKNOWN' && barcodeFormat !== 'QR_CODE'
-      ? `-${barcodeFormat.toLowerCase().replace(/_/g, '-')}`
-      : '';
-    const filename = sanitizeFilename(`qr-${typePart}${formatPart}-${Date.now()}`) + ext;
-    const blob = new Blob([codeOutput], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        URL.revokeObjectURL(url);
-        try { document.body.removeChild(link); } catch (error) { console.warn('[DecoderApp] removeChild cleanup failed:', error); }
-      }, 100);
-    });
-    toast.success(`Downloaded as ${filename}`);
-  }, [codeOutput, formatKey, detectedType, barcodeFormat]);
-
-  const formatInfo = FORMAT_CARDS.find(f => f.key === formatKey);
-  if (!formatInfo) return null;
-
-  const Icon = formatInfo.icon;
-  const lineCount = codeOutput.split('\n').length;
-  const previewLines = codeOutput.split('\n').slice(0, 2).join('\n');
-  const isTruncated = lineCount > 2;
-
-  return (
-    <div className={`rounded-lg border transition-all duration-200 ${isExpanded ? 'border-border/60 shadow-sm' : 'border-border/30 hover:border-border/50'}`}>
-      {/* Collapsed header — always visible */}
-      <button
-        onClick={onToggle}
-        className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left transition-colors rounded-lg"
-      >
-        <div className={`h-6 w-6 rounded-md flex items-center justify-center shrink-0 ${isExpanded ? 'bg-primary/10' : 'bg-muted/40'}`}>
-          <Icon className={`h-3 w-3 ${isExpanded ? 'text-primary' : formatInfo.color}`} />
-        </div>
-        <div className="flex flex-col min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span className={`text-[11px] font-bold ${isExpanded ? 'text-primary' : 'text-foreground'}`}>
-              {formatInfo.label}
-            </span>
-            <span className="text-[9px] text-muted-foreground">{formatInfo.desc}</span>
-          </div>
-          {!isExpanded && (
-            <pre className="text-[9px] text-muted-foreground/60 font-mono truncate mt-0.5 leading-tight">{previewLines}{isTruncated ? '...' : ''}</pre>
-          )}
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          {/* Copy button */}
-          <button
-            onClick={handleCopy}
-            className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-            aria-label={`Copy ${formatInfo.label}`}
-          >
-            {copied ? <Check className="h-3 w-3 text-primary" /> : <Copy className="h-3 w-3" />}
-          </button>
-          {/* Download button */}
-          <button
-            onClick={handleDownload}
-            className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-            aria-label={`Download ${formatInfo.label}`}
-          >
-            <Download className="h-3 w-3" />
-          </button>
-          {/* Chevron */}
-          <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
-        </div>
-      </button>
-
-      {/* Expanded code section */}
-      <AnimatePresence>
-        {isExpanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
-            className="overflow-hidden"
-          >
-            <div className="mx-2 mb-2 rounded-lg border border-border/20 bg-[#0d1117] dark:bg-[#161b22] overflow-hidden">
-              {/* macOS-style title bar */}
-              <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/5">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1">
-                    <div className="h-2 w-2 rounded-full bg-[#ff5f57]" />
-                    <div className="h-2 w-2 rounded-full bg-[#febc2e]" />
-                    <div className="h-2 w-2 rounded-full bg-[#28c840]" />
-                  </div>
-                  <span className="text-[9px] text-white/40 font-mono">
-                    {formatInfo.label.toLowerCase()}{getCodeFormatExtension(formatKey)}
-                  </span>
-                </div>
-                <span className="text-[8px] text-white/30 font-mono">{lineCount} lines</span>
-              </div>
-              {/* Code content */}
-              <div className="max-h-64 overflow-auto p-3 custom-scrollbar">
-                <pre className="text-[10px] sm:text-[11px] leading-relaxed font-mono whitespace-pre-wrap break-all text-gray-200">
-                  <code dangerouslySetInnerHTML={{ __html: highlightCode(codeOutput, formatKey) }} />
-                </pre>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
 // ─── Code Output Panel — Single Viewbox with Format Selector ─────────────
 
 function CodeOutputPanel() {
@@ -1331,11 +869,10 @@ function CodeOutputPanel() {
   const resetAll = useDecoderStore((s) => s.resetAll);
   const [copied, setCopied] = useState(false);
   const [activeFormat, setActiveFormat] = useState<CodeFormat>('json');
-  const isMobile = useIsMobile();
 
   // Generate code output for the currently active format
   const codeOutput = useMemo(
-    () => generateCodeOutput(content, detectedType, activeFormat, qrSvgString, qrDataUrl, barcodeFormat),
+    () => generateCodeOutput(content!, detectedType, activeFormat, qrSvgString, qrDataUrl, barcodeFormat),
     [content, detectedType, activeFormat, qrSvgString, qrDataUrl, barcodeFormat]
   );
 
@@ -1510,8 +1047,6 @@ function CodeOutputPanel() {
 
 export function DecoderApp() {
   const content = useDecoderStore((s) => s.content);
-  const detectedType = useDecoderStore((s) => s.detectedType);
-  const barcodeFormat = useDecoderStore((s) => s.barcodeFormat);
 
   return (
     <div className={`${content ? 'h-full' : ''} flex flex-col min-h-0 relative`}>

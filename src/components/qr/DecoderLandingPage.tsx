@@ -29,7 +29,6 @@ import {
   Braces,
   FileText,
   FileImage,
-  Sparkles,
   XCircle,
   Wifi,
   Mail,
@@ -1647,51 +1646,6 @@ function FAQSection() {
         </Accordion>
       </motion.div>
     </SectionWrapper>
-  );
-}
-
-// ─── Section 11: Final CTA (SEO: aria-labelledby, role=list for badges) ──────
-
-function _FinalCTASection() {
-  const badges = [
-    { icon: Lock, text: 'Zero Data Uploads' },
-    { icon: Code2, text: '9 Code Formats' },
-    { icon: Zap, text: 'No Sign-Up Needed' },
-    { icon: QrCode, text: '14 Barcode Formats' },
-    { icon: Shield, text: '100% Browser-Based' },
-    { icon: Sparkles, text: 'Smart Reading' },
-  ];
-
-  return (
-    <section id="cta" className="pt-16 pb-8 sm:pt-20 sm:pb-10 lg:pt-24 lg:pb-12 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white" aria-labelledby="cta-heading">
-      <div className="mx-auto max-w-4xl text-center space-y-8">
-        <div className="space-y-4">
-          <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
-            Start Now
-          </Badge>
-          <h2 id="cta-heading" className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
-            Ready to Decode Any QR Code or Barcode — Free & Unlimited?
-          </h2>
-          <p className="text-white/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            Upload any barcode image and get the data in 9 formats. Reads all types of QR codes and barcodes — contacts, WiFi passwords, and web links automatically. Built-in safety. Free forever, unlimited. No sign up.
-          </p>
-        </div>
-        <div className="flex flex-wrap justify-center gap-3" role="list" aria-label="Key benefits">
-          {badges.map((badge) => {
-            const Icon = badge.icon;
-            return (
-              <div key={badge.text} role="listitem" className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm">
-                <Icon className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-                <span className="text-xs sm:text-sm font-medium text-white">{badge.text}</span>
-              </div>
-            );
-          })}
-        </div>
-        <p className="text-white/60 text-xs">
-          QREndlessPro · 100% Free · No Sign Up · Your Data Stays on Your Device
-        </p>
-      </div>
-    </section>
   );
 }
 

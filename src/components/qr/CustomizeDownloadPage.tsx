@@ -571,7 +571,7 @@ export default function CustomizeDownloadPage() {
           'glowEnabled', 'glowColor', 'glowIntensity', 'glowSpread',
           'embossEnabled', 'embossDepth', 'noiseEnabled', 'noiseIntensity',
         ];
-        for (const key of keys) { (state as Record<string, unknown>)[key] = (store as Record<string, unknown>)[key]; }
+        for (const key of keys) { (state as unknown as Record<string, unknown>)[key] = (store as unknown as Record<string, unknown>)[key]; }
         const compressed = compressStateToURL(state);
 
         // Size threshold: 6KB. The full URL = origin + pathname + '#design=' + compressed.

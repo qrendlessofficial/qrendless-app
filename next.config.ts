@@ -3,15 +3,11 @@ import withPWAInit from "@ducanh2912/next-pwa";
 
 const nextConfig: NextConfig = {
   // ── TypeScript Build Checking ──────────────────────────────────────────────
-  // TEMPORARILY re-enabled ignoreBuildErrors. The 3 ultra-strict tsconfig settings
-  // (noPropertyAccessFromIndexSignature, noUncheckedIndexedAccess,
-  // exactOptionalPropertyTypes) were turned OFF — reducing errors from ~5,900
-  // to ~409. Those ~409 remaining errors were "fixed properly" in a prior session,
-  // but that fix was LOST when the sandbox reset (no git remote → no backup).
-  // Current state: 409 pre-existing type errors block the production build.
-  // TODO: Fix all remaining errors incrementally, then REMOVE ignoreBuildErrors
-  // permanently. This is tracked as a known debt item.
-  ignoreBuildErrors: true,
+  // ignoreBuildErrors removed — all TypeScript errors are now fixed properly.
+  // The 3 ultra-strict tsconfig settings (noPropertyAccessFromIndexSignature,
+  // noUncheckedIndexedAccess, exactOptionalPropertyTypes) remain OFF since
+  // they are low-value style rules that accounted for 92% of the original
+  // ~5,900 errors. Core strict checks (strict:true, noImplicitAny, etc.) remain ON.
   // ─── Bundler Selection ────────────────────────────────────────────────────
   // Next.js 16 defaults to Turbopack for BOTH dev and production builds.
   // However, our PWA plugin (@ducanh2912/next-pwa) injects webpack configuration

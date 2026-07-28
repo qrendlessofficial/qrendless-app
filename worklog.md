@@ -256,3 +256,44 @@ Stage Summary:
 - Production build output: 2,312 files, 1.1GB
 - All 6 tools + blog + footer verified working in browser
 - Lint: 3 pre-existing errors only, 0 new issues
+
+---
+Task ID: 3d
+Agent: general-purpose
+Task: Fix all remaining TypeScript errors (26 → 0)
+
+Work Log:
+- Read worklog.md to understand prior agents' work (5 prior tasks documented)
+- Ran initial `npx tsc --noEmit` — confirmed 26 remaining errors across 4 files (BulkScanner.tsx + middleware.ts already fixed by parent agent)
+- Fixed CustomizeDownloadPage.tsx (1 error): Changed `(state as Record<string, unknown>)` to `(state as unknown as Record<string, unknown>)` to fix TS2352 bad cast
+- Fixed CustomizeDownloadPopup.tsx (8 errors):
+  - TS6133: Changed `const [downloadPhase, setDownloadPhase]` to `const [, setDownloadPhase]` (unused value)
+  - TS2561: Changed `margin: qrMargin` to `qrMargin: qrMargin` (wrong property name in CustomQROptions)
+  - TS2322: Changed `img.src = result.dataUrl` to `img.src = result.dataUrl!` (string | undefined → string)
+  - TS2322: Removed `onOpenDownloadPopup` prop from `<CustomizeDownloadPanel>` (component doesn't accept props)
+  - TS2322: Changed `selectedType={selectedType}` to `selectedType={selectedType ?? undefined}` (QRType | null → QRType | undefined)
+  - TS2552: Added `onCancelDownload: () => void` prop to `DownloadPageContent` component, replacing inaccessible `setDownloading/setDownloadPhase/setDownloadProgress` calls in cancel button
+- Fixed DecoderApp.tsx (8 errors + cascade):
+  - Removed `getFormatIcon` function (TS6133, 14 lines)
+  - Removed `FormatSelector` component (TS6133, 67 lines)
+  - Removed `JSONPreviewBox` component (TS6133, 110 lines) — also removed `qrDataUrl` inside it (TS6133)
+  - Removed `FormatAccordionSection` component (TS6133, 153 lines)
+  - Removed `parseDecodedData` function (TS6133, 75 lines) and `ParsedField` interface
+  - Removed `isMobile` unused var from `CodeOutputPanel` (TS6133)
+  - Fixed TS2345: Changed `generateCodeOutput(content, ...)` to `generateCodeOutput(content!, ...)` in `CodeOutputPanel` (string | null → string)
+  - Removed `detectedType` and `barcodeFormat` from `DecoderApp` component (TS6133)
+  - Cleaned up unused imports: `ChevronDown`, `ImageIcon`, `parseVCard`, `parseWiFi`, `EyeOff`, `Globe`, `Hash`, `Building2`, `Lock`
+- Fixed DecoderLandingPage.tsx (1 error):
+  - Removed `_FinalCTASection` function (TS6133, 42 lines)
+  - Removed unused `Sparkles` import
+
+Verification:
+- `npx tsc --noEmit` → 0 errors ✅
+- `bun run lint` → 3 pre-existing errors only (generate-prd.js ×2, page.tsx ×1) ✅
+
+Stage Summary:
+- 4 files modified: CustomizeDownloadPage.tsx, CustomizeDownloadPopup.tsx, DecoderApp.tsx, DecoderLandingPage.tsx
+- 26 TypeScript errors → 0 (all fixed)
+- No new lint errors introduced
+- Removed ~350 lines of dead code (unused functions/components)
+- BulkScanner.tsx, middleware.ts, and next.config.ts were NOT modified (already fixed by parent agent)
