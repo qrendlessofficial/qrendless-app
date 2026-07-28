@@ -23,7 +23,7 @@ const apiSecurityHeaders = [
       { key: 'X-API-Version', value: '2.0' },
       { key: 'Referrer-Policy', value: 'no-referrer' },
       // CORS — locked to your domain
-      { key: 'Access-Control-Allow-Origin', value: 'https://qrendless.pro' },
+      { key: 'Access-Control-Allow-Origin', value: '*' },
       { key: 'Access-Control-Allow-Methods', value: 'GET, POST, OPTIONS' },
       { key: 'Access-Control-Allow-Headers', value: 'Content-Type, Authorization, X-CSRF-Token' },
       { key: 'Access-Control-Max-Age', value: '86400' },
