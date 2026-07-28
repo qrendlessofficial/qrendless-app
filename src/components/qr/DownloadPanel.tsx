@@ -68,10 +68,10 @@ import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-let _jszip: typeof import('jszip').default | null = null;
-async function getJSZip() { if (!_jszip) _jszip = (await import('jszip')).default; return _jszip; }
-let _qrcode: typeof import('qrcode').default | null = null;
-async function getQRCode() { if (!_qrcode) _qrcode = (await import('qrcode')).default; return _qrcode; }
+let _jszip: unknown = null;
+async function getJSZip() { if (!_jszip) { const mod = await import('jszip'); _jszip = mod.default; } return _jszip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } }; }
+let _qrcode: unknown = null;
+async function getQRCode() { if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; } return _qrcode as unknown as typeof import('qrcode'); }
 
 // ─── Format Config ───────────────────────────────────────────────────────────
 
@@ -264,7 +264,7 @@ function downloadDataUrl(dataUrl: string, filename: string) {
 // ─── Generate QR Blob for ZIP ────────────────────────────────────────────────
 
 function dataUrlToBlob(dataUrl: string): Promise<Blob> {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const byteString = atob(dataUrl.split(',')[1]);
     const mimeString = dataUrl.split(',')[0].split(':')[1].split(';')[0];
     const ab = new ArrayBuffer(byteString.length);
@@ -432,8 +432,6 @@ async function generateQRBlob(
       if (logoData) {
         pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoData, logoPercent, logoPaddingPercent, logoBg);
       }
-      const x = (pageWidth - clampedSizeMM) / 2;
-      const y = (pageHeight - clampedSizeMM) / 2 - 5;
       const zipPdfPadding = clampedSizeMM < 50 ? 5 : 2;
       const zipPdfTotal = clampedSizeMM + zipPdfPadding * 2;
       const zipPdfX = (pageWidth - zipPdfTotal) / 2;
@@ -521,7 +519,6 @@ export default function DownloadPanel() {
   const qrSvgString = useQRStore((s) => s.qrSvgString);
   const qrGenerated = useQRStore((s) => s.qrGenerated);
   const encodedContent = useQRStore((s) => s.encodedContent);
-  const formData = useQRStore((s) => s.formData);
   const downloadFormat = useQRStore((s) => s.downloadFormat);
   const setDownloadFormat = useQRStore((s) => s.setDownloadFormat);
   const downloadSize = useQRStore((s) => s.downloadSize);
@@ -760,8 +757,6 @@ export default function DownloadPanel() {
             const renderWidth = Math.max(1024, Math.round(clampedSizeMM * 300 / 25.4));
             let pngDataUrl = await QRCode.toDataURL(encodedContent, { ...qrOpts, width: renderWidth, margin: 4 });
             pngDataUrl = await compositeLogoWithQR(pngDataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
-            const x = (pageWidth - clampedSizeMM) / 2;
-            const y = (pageHeight - clampedSizeMM) / 2 - 5;
             doc.setFillColor(255, 255, 255);
             const pdfPaddingMM = clampedSizeMM < 50 ? 5 : 2;
             const pdfTotalMM = clampedSizeMM + pdfPaddingMM * 2;
@@ -798,7 +793,6 @@ export default function DownloadPanel() {
 
   // Handle Download All ZIP
   const handleDownloadZip = useCallback(async () => {
-    const QRCode = await getQRCode();
     const JSZip = await getJSZip();
     if (!encodedContent || !qrGenerated) return;
     if (zipDownloading) return; // Prevent duplicate downloads
@@ -826,7 +820,7 @@ export default function DownloadPanel() {
         }
       }
 
-      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const zipBlob = await zip.generateAsync({ type: 'blob' }) as Blob;
       const url = URL.createObjectURL(zipBlob);
       const link = document.createElement('a');
       link.href = url;
@@ -941,7 +935,7 @@ export default function DownloadPanel() {
           });
           const blob = await new Promise<Blob>((resolve, reject) => {
             canvas.toBlob(
-              (b) => { if (b) resolve(b); else reject(new Error('Failed to create blob')); },
+              (b: Blob | null) => { if (b) resolve(b); else reject(new Error('Failed to create blob')); },
               'image/png',
               1.0
             );

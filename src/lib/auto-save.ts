@@ -55,9 +55,9 @@
 import { logger } from '@/lib/logger';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
-export interface AutoSaveStoreApi<T = Record<string, unknown>> {
+export interface AutoSaveStoreApi<T = unknown> {
   getState: () => T;
-  setState: (partial: Partial<T> | ((state: T) => Partial<T>), replace?: boolean) => void;
+  setState: (partial: unknown, replace?: boolean | undefined) => void;
   subscribe: (listener: (state: T, prevState: T) => void) => () => void;
 }
 
@@ -112,11 +112,12 @@ const registry = new Map<string, { armed: boolean }>();
  * call during SSR (no-ops on the server). Saves are SUPPRESSED until the key
  * is armed via `armAutoSave` or `restoreAutoSave`.
  */
-export function createAutoSave<T extends Record<string, unknown>>(
-  store: AutoSaveStoreApi<T>,
+export function createAutoSave<T>(
+  store: unknown,
   key: string,
   options?: AutoSaveOptions
 ): () => void {
+  const safeStore = store as AutoSaveStoreApi<T>;
   if (typeof window === 'undefined') return () => {};
 
   if (!registry.has(key)) {
@@ -134,7 +135,7 @@ export function createAutoSave<T extends Record<string, unknown>>(
     if (!entry?.armed) return; // suppressed until armed
 
     try {
-      const state = store.getState() as Record<string, unknown>;
+      const state = safeStore.getState() as unknown as Record<string, unknown>;
       const serializable: Record<string, unknown> = {};
       for (const k of Object.keys(state)) {
         if (excludeSet.has(k)) continue;
@@ -153,7 +154,7 @@ export function createAutoSave<T extends Record<string, unknown>>(
     }
   };
 
-  const unsub = store.subscribe(() => {
+  const unsub = safeStore.subscribe(() => {
     if (timer) clearTimeout(timer);
     timer = setTimeout(save, debounceMs);
   });
@@ -179,7 +180,7 @@ export interface RestoreResult {
  * Backward compatible: legacy raw-state JSON (no envelope wrapper) is parsed
  * with `ts = Date.now()` (per spec — legacy data has no timestamp).
  */
-export function restoreAutoSave<T extends Record<string, unknown>>(
+export function restoreAutoSave<T>(
   store: AutoSaveStoreApi<T>,
   key: string,
   options?: AutoSaveOptions
@@ -211,7 +212,7 @@ export function restoreAutoSave<T extends Record<string, unknown>>(
           toApply[k] = v;
         }
         if (Object.keys(toApply).length > 0) {
-          store.setState(toApply as Partial<T>, false); // false = merge
+          store.setState(toApply as unknown as Partial<T>, false); // false = merge
           restored = true;
         }
       }

@@ -2525,7 +2525,7 @@ export function getQRTypes(): QRType[] {
       { name: 'tracking_number', label: 'Tracking #', type: 'text', required: true },
       { name: 'carrier', label: 'Carrier', type: 'select', required: true, options: [{ label: 'FedEx', value: 'fedex' }, { label: 'UPS', value: 'ups' }, { label: 'DHL', value: 'dhl' }, { label: 'USPS', value: 'usps' }, { label: 'Other', value: 'other' }] },
     ],
-    encodeData: (d) => { const u = { fedex: 'https://fedex.com/tracking/', ups: 'https://ups.com/track?trackNums=', dhl: 'https://dhl.com/tracking/', usps: 'https://tools.usps.com/go/TrackConfirmAction?tLabels=' }; return (u[d.carrier]||'') + d.tracking_number; },
+    encodeData: (d) => { const u: Record<string, string> = { fedex: 'https://fedex.com/tracking/', ups: 'https://ups.com/track?trackNums=', dhl: 'https://dhl.com/tracking/', usps: 'https://tools.usps.com/go/TrackConfirmAction?tLabels=' }; return (u[d.carrier]||'') + d.tracking_number; },
   },
 {
     id: 161, name: 'Warehouse Location', description: 'Warehouse bin location', icon: '🏭',

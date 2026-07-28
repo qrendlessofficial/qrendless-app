@@ -13,7 +13,7 @@ export const fadeUp = {
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.06, duration: 0.5, ease: [0.25, 0.4, 0.25, 1] },
+    transition: { delay: i * 0.06, duration: 0.5, ease: [0.25, 0.4, 0.25, 1] as [number, number, number, number] },
   }),
 };
 
@@ -28,7 +28,7 @@ export const staggerContainer = {
 
 export const staggerChild = {
   hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' as const } },
 };
 
 // ─── List Variants (TypeList / CategoryGrid families) ───────────────────────

@@ -11,6 +11,13 @@
 
 import { logger } from '@/lib/logger';
 
+// ─── Type Extension for File System Access API ──────────────────────────────────
+declare global {
+  interface Window {
+    showSaveFilePicker?: (...args: unknown[]) => Promise<unknown>;
+  }
+}
+
 // ─── Safari Detection ──────────────────────────────────────────────────────────
 
 function isSafari(): boolean {

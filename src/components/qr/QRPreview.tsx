@@ -161,7 +161,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   }, [compositeKey, qrDataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor]);
 
   // The effective image source: composited if logo present, otherwise raw QR
-  const displayUrl = (logoDataUrl && compositedUrl) ? compositedUrl : qrDataUrl;
+  const displayUrl = (logoDataUrl && compositedUrl) ? compositedUrl : qrDataUrl ?? undefined;
 
   const pulseRef = useRef<HTMLDivElement>(null);
 

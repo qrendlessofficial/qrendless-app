@@ -4457,10 +4457,6 @@ export const QR_FRAME_TEMPLATES: QRFrameTemplate[] = [
   },
 ];
 
-function getFrameTemplateById(id: string): QRFrameTemplate | undefined {
-  return QR_FRAME_TEMPLATES.find(t => t.id === id);
-}
-
 /**
  * Generate a properly-scaled SVG preview HTML string for a frame template.
  *
@@ -4485,7 +4481,7 @@ export function framePreviewHtml(template: QRFrameTemplate): string {
   svg = svg.replace(/<!--\s*QR_PLACEHOLDER\s*-->/g, '').replace(/<!--\s*TEXT_PLACEHOLDER\s*-->/g, '');
   // 3. Inject sizing + preserveAspectRatio into the opening <svg ...> tag.
   //    If width/height already exist, replace them; otherwise add them.
-  svg = svg.replace(/<svg\b([^>]*)>/, (match, attrs: string) => {
+  svg = svg.replace(/<svg\b([^>]*)>/, (_match, attrs: string) => {
     let a = attrs;
     // Remove existing width / height / preserveAspectRatio attributes
     a = a.replace(/\s+width=(?:"[^"]*"|'[^']*')/gi, '');

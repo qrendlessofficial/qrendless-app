@@ -81,7 +81,6 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
     imageBitmap.close();
 
     // Stage 2: B&W Contrast Forcing
-    let quietZoneAdded = false;
     if (enableBW) {
       ctx.postMessage({ type: 'progress', id, percent: 30, stage: 'Forcing B&W...' } satisfies EnhanceWorkerProgress);
 

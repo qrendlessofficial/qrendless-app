@@ -3,10 +3,22 @@
 # ═══════════════════════════════════════════════════════════════════════════
 # This file is read by Cloudflare Pages on every deploy.
 # It applies HTTP headers to matching URL patterns BEFORE your app runs.
+#
+# CSP Architecture (single source of truth per route type):
+# ─────────────────────────────────────────────────────────────────────────
+#   • Page routes (/, /tool-pages, /blog):  middleware.ts ONLY (nonce-based)
+#   • API routes (/api/*):                  middleware.ts ONLY (security headers)
+#   • Static assets (/_next/static/*):      THIS FILE ONLY (default-src 'none')
+#   • Other static (images, fonts, etc.):   THIS FILE (no CSP needed)
+#
+# middleware.ts does NOT run on static asset paths (excluded from its matcher),
+# so this file provides the CDN-level fallback CSP for those routes only.
+# There is NO duplicate CSP on any route — exactly one source per path type.
 # ═══════════════════════════════════════════════════════════════════════════
 
 # ─── API Routes — Strict Security ─────────────────────────────────────────
 # These headers protect ALL /api/* endpoints from abuse
+# NOTE: NO CSP here — middleware.ts handles CSP/security for API routes
 /api/*
   # Never cache API responses — always fresh
   Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
@@ -26,6 +38,7 @@
   X-RateLimit-Policy: 60;w=60;comment="60 requests per minute per IP"
 
 # ─── Scan API — Extra Strict (processes uploaded images) ──────────────────
+# NOTE: NO CSP here — middleware.ts handles CSP/security for API routes
 /api/scan
   Cache-Control: no-store, no-cache, must-revalidate
   X-Content-Type-Options: nosniff
@@ -41,12 +54,22 @@
 # ─── Next.js Static Assets ────────────────────────────────────────────────
 # NEVER block or challenge requests to /_next/static/* — this ensures JS
 # bundles always load. Cloudflare Bot Management / WAF must not interfere.
+#
+# CSP: default-src 'none' is the strictest possible policy for static assets.
+# These are JS/CSS/font chunks that get fetched by a page, not rendered as
+# standalone documents. The browser never "executes" them in a document context,
+# so locking them down is safe and correct. middleware.ts does NOT run on these
+# paths (excluded from its matcher), so this is the ONLY CSP protecting them
+# at the CDN edge.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
   Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
+  Content-Security-Policy: default-src 'none'
 
 # ─── Next.js Chunks (webpack/turbopack) ───────────────────────────────────
+# Subset of /_next/static/* — Cloudflare merges headers from all matching
+# patterns, so the parent block's CSP applies here too. No separate CSP needed.
 /_next/static/chunks/*
   Cache-Control: public, max-age=31536000, immutable
   Access-Control-Allow-Origin: *
@@ -105,7 +128,7 @@
 # ─── Manifest & PWA Files ────────────────────────────────────────────────
 /manifest.json
   Content-Type: application/manifest+json
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, age=3600
 
 /robots.txt
   Content-Type: text/plain
@@ -124,6 +147,17 @@
 # ─── Global Security Headers ─────────────────────────────────────────────
 # Applied to ALL routes (including Next.js pages and API routes).
 # Cloudflare merges these with any Page Rules.
+#
+# NOTE: Content-Security-Policy is NOT set here.
+# CSP is now set by a SINGLE source per route type:
+#   • Page routes: middleware.ts (nonce-based, per-request) — covers /, tool pages, blog
+#   • API routes:  middleware.ts (rate limit + CORS + security headers)
+#   • Static routes on Cloudflare Pages: /_next/static/* block above (default-src 'none')
+# Keeping CSP in this /* catch-all would cause duplicate headers on page routes
+# (both middleware.ts AND _headers would set CSP → browsers enforce intersection
+# of ALL CSP headers present, potentially blocking domains middleware allows).
+# Removal eliminates that risk; middleware.ts is the single source of truth
+# for all dynamic routes, _headers only for CDN-served static assets.
 /*
   # Prevent clickjacking — our app is standalone, not an iframe widget
   X-Frame-Options: SAMEORIGIN
@@ -139,16 +173,3 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   Cross-Origin-Embedder-Policy: credentialless
-  # Content Security Policy
-  # - default-src: only same-origin by default
-  # - script-src: allow Next.js inline + eval + Google tracking (GTM, GA4, Ads)
-  # - style-src: allow inline styles (Tailwind CSS generates inline styles)
-  # - img-src: allow data: URIs (QR code data URLs), blob: URIs (canvas exports), Google tracking pixels
-  # - font-src: allow same-origin fonts and data: URIs
-  # - connect-src: same-origin + Google Analytics/Ads endpoints
-  # - worker-src: allow service worker + Web Workers from same-origin
-  # - frame-src: allow Google iframes (GTM, Ads conversion tracking)
-  # - frame-ancestors: self + www.google.com (Google Ads conversion tracking)
-  # - form-action: same-origin only
-  # - base-uri: same-origin only (prevent base tag hijacking)
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googleadservices.com https://googleads.g.doubleclick.net; worker-src 'self' blob:; frame-src 'self' https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'
