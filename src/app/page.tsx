@@ -716,7 +716,7 @@ function ToolContentRouter() {
   if (mode === 'scanner') {
     return (
       <PersistentTool
-        store={useScannerStore}
+        store={useScannerStore as unknown as AutoSaveStoreApi<unknown>}
         autoSaveKey="qrendless-autosave-scanner"
         toolKey="scanner"
         scrollable
@@ -730,7 +730,7 @@ function ToolContentRouter() {
   if (mode === 'single') {
     return (
       <PersistentTool
-        store={useQRStore}
+        store={useQRStore as unknown as AutoSaveStoreApi<unknown>}
         autoSaveKey="qrendless-autosave-qr"
         toolKey="single"
         scrollable
@@ -744,7 +744,7 @@ function ToolContentRouter() {
   if (mode === 'bulk') {
     return (
       <PersistentTool
-        store={useBulkStore}
+        store={useBulkStore as unknown as AutoSaveStoreApi<unknown>}
         autoSaveKey="qrendless-autosave-bulk"
         toolKey="bulk"
         scrollable
@@ -758,7 +758,7 @@ function ToolContentRouter() {
   if (mode === 'customize') {
     return (
       <PersistentTool
-        store={useCustomizeStore}
+        store={useCustomizeStore as unknown as AutoSaveStoreApi<unknown>}
         autoSaveKey="qrendless-autosave-customize"
         toolKey="customize"
         scrollable
@@ -773,7 +773,7 @@ function ToolContentRouter() {
     <>
       {mode === 'converter' && (
         <PersistentTool
-          store={useConverterStore}
+          store={useConverterStore as unknown as AutoSaveStoreApi<unknown>}
           autoSaveKey="qrendless-autosave-enhance"
           toolKey="converter"
           scrollable
@@ -783,7 +783,7 @@ function ToolContentRouter() {
       )}
       {mode === 'decoder' && (
         <PersistentTool
-          store={useDecoderStore}
+          store={useDecoderStore as unknown as AutoSaveStoreApi<unknown>}
           autoSaveKey="qrendless-autosave-decoder"
           toolKey="decoder"
           scrollable
