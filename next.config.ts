@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
 
 const nextConfig: NextConfig = {
+  // ── Cloudflare Pages Compatibility ────────────────────────────────────────
+  // Enables nodejs_compat flag for Cloudflare Pages deployment.
+  // Required for API routes that use Node.js APIs (Prisma, etc.)
+  // This is the code-level equivalent of the nodejs_compat compatibility
+  // flag in the Cloudflare dashboard (which can be glitchy to set manually).
+  experimental: { nodejsCompat: true },
   // ── Output Mode ────────────────────────────────────────────────────────────
   // No output setting — @cloudflare/next-on-pages (Pages adapter) handles
   // output format internally. The "standalone" mode was required by the old
