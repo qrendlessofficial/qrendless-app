@@ -1,0 +1,247 @@
+/home/z/my-project/src/app/qr-decoder/page.tsx:43:    canonical: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/src/app/qr-decoder/page.tsx:49:    url: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/src/app/qr-encrypt/page.tsx:26:    canonical: 'https://qrendless.pro/qr-encrypt',
+/home/z/my-project/src/app/qr-encrypt/page.tsx:32:    url: 'https://qrendless.pro/qr-encrypt',
+/home/z/my-project/src/app/qr-customize/page.tsx:27:    canonical: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/src/app/qr-customize/page.tsx:33:    url: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/src/app/bulk-qr/page.tsx:27:    canonical: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/src/app/bulk-qr/page.tsx:33:    url: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/src/app/qr-scanner/page.tsx:26:    canonical: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/src/app/qr-scanner/page.tsx:32:    url: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/src/app/layout.tsx:22:  metadataBase: new URL("https://qrendless.pro"),
+/home/z/my-project/src/app/layout.tsx:111:    canonical: "https://qrendless.pro",
+/home/z/my-project/src/app/layout.tsx:128:    url: "https://qrendless.pro",
+/home/z/my-project/src/app/layout.tsx:198:              url: "https://qrendless.pro",
+/home/z/my-project/src/app/layout.tsx:242:              url: "https://qrendless.pro",
+/home/z/my-project/src/app/layout.tsx:274:              url: "https://qrendless.pro",
+/home/z/my-project/src/app/layout.tsx:300:              url: "https://qrendless.pro",
+/home/z/my-project/src/app/layout.tsx:339:              url: "https://qrendless.pro",
+/home/z/my-project/src/app/layout.tsx:340:              logo: "https://qrendless.pro/icon-512.png",
+/home/z/my-project/src/app/layout.tsx:347:                url: "https://qrendless.pro",
+/home/z/my-project/src/app/layout.tsx:397:              url: "https://qrendless.pro/demo-images/home-demo.png",
+/home/z/my-project/src/app/layout.tsx:398:              contentUrl: "https://qrendless.pro/demo-images/home-demo.png",
+/home/z/my-project/src/app/layout.tsx:405:              acquireLicensePage: "https://qrendless.pro",
+/home/z/my-project/src/app/layout.tsx:421:                  item: "https://qrendless.pro",
+/home/z/my-project/src/app/layout.tsx:427:                  item: "https://qrendless.pro",
+/home/z/my-project/src/app/sitemap.ts:15:const BASE_URL = 'https://qrendless.pro';
+/home/z/my-project/src/app/qr-enhancer/page.tsx:26:    canonical: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/src/app/qr-enhancer/page.tsx:32:    url: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/src/app/qr-generator/page.tsx:27:    canonical: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/src/app/qr-generator/page.tsx:33:    url: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/src/app/page.tsx:851:  home: 'https://qrendless.pro',
+/home/z/my-project/src/app/page.tsx:852:  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/src/app/page.tsx:853:  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/src/app/page.tsx:854:  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/src/app/page.tsx:855:  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/src/app/page.tsx:856:  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/src/app/page.tsx:857:  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/src/app/page.tsx:858:  restyle: 'https://qrendless.pro/qr-restyle',
+/home/z/my-project/src/app/page.tsx:859:  template: 'https://qrendless.pro/qr-template-generator',
+/home/z/my-project/src/app/page.tsx:860:  protect: 'https://qrendless.pro/qr-encrypt',
+/home/z/my-project/src/app/page.tsx:948:      'og:url': 'https://qrendless.pro',
+/home/z/my-project/src/app/blog/page.tsx:25:    canonical: 'https://qrendless.pro/blog',
+/home/z/my-project/src/app/blog/page.tsx:31:    url: 'https://qrendless.pro/blog',
+/home/z/my-project/prd-qrendlesspro.html:311:    <span>Domain: https://qrendless.pro</span>
+/home/z/my-project/prd-qrendlesspro.html:785:    <tr><td>CORS</td><td>Strict hostname matching</td><td>Allowed: qrendless.pro, space-z.ai — no substring matching</td></tr>
+/home/z/my-project/src/app/blog/[slug]/page.tsx:42:      canonical: `https://qrendless.pro/blog/${post.slug}`,
+/home/z/my-project/src/app/blog/[slug]/page.tsx:47:      url: `https://qrendless.pro/blog/${post.slug}`,
+/home/z/my-project/src/app/qr-restyle/page.tsx:26:    canonical: 'https://qrendless.pro/qr-restyle',
+/home/z/my-project/src/app/qr-restyle/page.tsx:32:    url: 'https://qrendless.pro/qr-restyle',
+/home/z/my-project/src/app/api/contact/route.ts:84:      { error: 'Failed to send message. Please try again or email us at support@qrendless.pro' },
+/home/z/my-project/tool-results/read_1785058572690_bdf5174c6937.txt:809:   809→   809→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785058572690_bdf5174c6937.txt:810:   810→   810→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785058572690_bdf5174c6937.txt:811:   811→   811→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785058572690_bdf5174c6937.txt:812:   812→   812→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785058572690_bdf5174c6937.txt:813:   813→   813→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785058572690_bdf5174c6937.txt:814:   814→   814→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785058572690_bdf5174c6937.txt:815:   815→   815→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785058572690_bdf5174c6937.txt:888:   888→   888→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/tool-results/bash_1784906932101_cbe79b91ce9d.txt:745:- Changed contact email from "contact@qrendless.pro" to "hello@qrendless.pro" for consistency
+/home/z/my-project/tool-results/bash_1784906932101_cbe79b91ce9d.txt:756:- Contact email unified to hello@qrendless.pro across footer
+/home/z/my-project/tool-results/read_1785058391660_a24fd7060787.txt:809:   809→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785058391660_a24fd7060787.txt:810:   810→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785058391660_a24fd7060787.txt:811:   811→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785058391660_a24fd7060787.txt:812:   812→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785058391660_a24fd7060787.txt:813:   813→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785058391660_a24fd7060787.txt:814:   814→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785058391660_a24fd7060787.txt:815:   815→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785058391660_a24fd7060787.txt:888:   888→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/src/lib/blog-data.ts:125:<p>All of these QR code types — and 1,469+ more — can be generated for free with QREndlessPro. No sign-up required, no watermarks, and 100% browser-based. Your business data stays on your device, never uploaded to any server. Start creating professional QR codes today at qrendless.pro.</p>
+/home/z/my-project/src/lib/blog-data.ts:348:<p>Every customization option is free — no premium tiers, no watermarks, no sign-up required. Start creating branded QR codes at qrendless.pro.</p>
+/home/z/my-project/tool-results/read_1784796627200_f63bcaf6c843.txt:745:   745→- Changed contact email from "contact@qrendless.pro" to "hello@qrendless.pro" for consistency
+/home/z/my-project/tool-results/read_1784796627200_f63bcaf6c843.txt:756:   756→- Contact email unified to hello@qrendless.pro across footer
+/home/z/my-project/tool-results/read_1785062376694_c6f14cd2dfdc.txt:851:   851→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785062376694_c6f14cd2dfdc.txt:852:   852→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785062376694_c6f14cd2dfdc.txt:853:   853→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785062376694_c6f14cd2dfdc.txt:854:   854→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785062376694_c6f14cd2dfdc.txt:855:   855→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785062376694_c6f14cd2dfdc.txt:856:   856→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785062376694_c6f14cd2dfdc.txt:857:   857→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785062376694_c6f14cd2dfdc.txt:858:   858→  restyle: 'https://qrendless.pro/qr-restyle',
+/home/z/my-project/tool-results/read_1785062376694_c6f14cd2dfdc.txt:859:   859→  template: 'https://qrendless.pro/qr-template-generator',
+/home/z/my-project/tool-results/read_1785062376694_c6f14cd2dfdc.txt:860:   860→  protect: 'https://qrendless.pro/qr-encrypt',
+/home/z/my-project/tool-results/read_1785062376694_c6f14cd2dfdc.txt:948:   948→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785060023250_41dc9581c2dc.txt:125:   125→<p>All of these QR code types — and 1,469+ more — can be generated for free with QREndlessPro. No sign-up required, no watermarks, and 100% browser-based. Your business data stays on your device, never uploaded to any server. Start creating professional QR codes today at qrendless.pro.</p>
+/home/z/my-project/tool-results/read_1785060023250_41dc9581c2dc.txt:349:   349→<p>Every customization option is free — no premium tiers, no watermarks, no sign-up required. Start creating branded QR codes at qrendless.pro.</p>
+/home/z/my-project/tool-results/read_1785062305928_f27d36b3b681.txt:851:   851→   851→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785062305928_f27d36b3b681.txt:852:   852→   852→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785062305928_f27d36b3b681.txt:853:   853→   853→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785062305928_f27d36b3b681.txt:854:   854→   854→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785062305928_f27d36b3b681.txt:855:   855→   855→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785062305928_f27d36b3b681.txt:856:   856→   856→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785062305928_f27d36b3b681.txt:857:   857→   857→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785062305928_f27d36b3b681.txt:858:   858→   858→  restyle: 'https://qrendless.pro/qr-restyle',
+/home/z/my-project/tool-results/read_1785062305928_f27d36b3b681.txt:859:   859→   859→  template: 'https://qrendless.pro/qr-template-generator',
+/home/z/my-project/tool-results/read_1785062305928_f27d36b3b681.txt:860:   860→   860→  protect: 'https://qrendless.pro/qr-encrypt',
+/home/z/my-project/tool-results/read_1785062305928_f27d36b3b681.txt:948:   948→   948→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785058569879_a24fd7060787.txt:809:   809→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785058569879_a24fd7060787.txt:810:   810→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785058569879_a24fd7060787.txt:811:   811→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785058569879_a24fd7060787.txt:812:   812→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785058569879_a24fd7060787.txt:813:   813→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785058569879_a24fd7060787.txt:814:   814→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785058569879_a24fd7060787.txt:815:   815→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785058569879_a24fd7060787.txt:888:   888→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/src/middleware.ts:106:// `evilqrendless.pro` will NOT match `qrendless.pro`.
+/home/z/my-project/src/middleware.ts:109:  'qrendless.pro',
+/home/z/my-project/tool-results/read_1785052478200_a24fd7060787.txt:809:   809→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785052478200_a24fd7060787.txt:810:   810→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785052478200_a24fd7060787.txt:811:   811→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785052478200_a24fd7060787.txt:812:   812→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785052478200_a24fd7060787.txt:813:   813→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785052478200_a24fd7060787.txt:814:   814→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785052478200_a24fd7060787.txt:815:   815→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785052478200_a24fd7060787.txt:888:   888→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/src/components/shared/LegalContent.tsx:150:        <p>If you have questions about this Privacy Policy or your data rights, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
+/home/z/my-project/src/components/shared/LegalContent.tsx:241:        <p>For questions about these Terms, please contact us at <strong className="text-foreground">legal@qrendless.pro</strong></p>
+/home/z/my-project/src/components/shared/LegalContent.tsx:304:        <p>Have questions, suggestions, or feedback? We&apos;d love to hear from you at <strong className="text-foreground">hello@qrendless.pro</strong></p>
+/home/z/my-project/src/components/shared/LegalContent.tsx:379:        <p>Questions about this Disclaimer? Contact us at <strong className="text-foreground">legal@qrendless.pro</strong></p>
+/home/z/my-project/src/components/shared/LegalContent.tsx:412:          <p className="text-sm mt-1">Email: dmca@qrendless.pro</p>
+/home/z/my-project/src/components/shared/LegalContent.tsx:414:          <p className="text-sm">Web: qrendless.pro</p>
+/home/z/my-project/src/components/shared/LegalContent.tsx:476:          <p><strong className="text-foreground">Email:</strong> support@qrendless.pro</p>
+/home/z/my-project/src/components/shared/LegalContent.tsx:590:        <p>For questions about this Cookie Policy or how Google services use cookies, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
+/home/z/my-project/src/components/shared/QRDemoImageHero.tsx:234:        <meta itemProp="url" content={`https://qrendless.pro${config.imageSrc}`} />
+/home/z/my-project/src/components/shared/ContactForm.tsx:44:      setErrorMsg('Network error. Please check your connection and try again, or email us at support@qrendless.pro');
+/home/z/my-project/src/components/shared/ContactForm.tsx:126:            We typically respond within 48 hours. For urgent matters, email us directly at support@qrendless.pro
+/home/z/my-project/src/components/shared/PremiumFooter.tsx:283:                    href="mailto:hello@qrendless.pro"
+/home/z/my-project/src/components/shared/PremiumFooter.tsx:350:                href="mailto:hello@qrendless.pro"
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:63:    const canonical = 'https://qrendless.pro/qr-decoder';
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:112:    setMeta('property', 'og:image', 'https://qrendless.pro/og-decoder.png');
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:122:    setMeta('name', 'twitter:image', 'https://qrendless.pro/og-decoder.png');
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:353:    url: 'https://qrendless.pro',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:389:    url: 'https://qrendless.pro',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:426:        item: 'https://qrendless.pro',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:432:        item: 'https://qrendless.pro',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:498:    logo: 'https://qrendless.pro/favicon.svg',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:504:      url: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1784793421009_a24fd7060787.txt:809:   809→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1784793421009_a24fd7060787.txt:810:   810→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1784793421009_a24fd7060787.txt:811:   811→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1784793421009_a24fd7060787.txt:812:   812→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1784793421009_a24fd7060787.txt:813:   813→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1784793421009_a24fd7060787.txt:814:   814→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1784793421009_a24fd7060787.txt:815:   815→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1784793421009_a24fd7060787.txt:888:   888→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1784797343617_a65ee586cbfe.txt:745:   745→- Changed contact email from "contact@qrendless.pro" to "hello@qrendless.pro" for consistency
+/home/z/my-project/tool-results/read_1784797343617_a65ee586cbfe.txt:756:   756→- Contact email unified to hello@qrendless.pro across footer
+/home/z/my-project/tool-results/bash_1785055019462_be6e37086bd0.txt:747:- Changed contact email from "contact@qrendless.pro" to "hello@qrendless.pro" for consistency
+/home/z/my-project/tool-results/bash_1785055019462_be6e37086bd0.txt:758:- Contact email unified to hello@qrendless.pro across footer
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:394:        item: 'https://qrendless.pro',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:400:        item: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785058404732_bdf5174c6937.txt:809:   809→   809→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785058404732_bdf5174c6937.txt:810:   810→   810→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785058404732_bdf5174c6937.txt:811:   811→   811→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785058404732_bdf5174c6937.txt:812:   812→   812→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785058404732_bdf5174c6937.txt:813:   813→   813→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785058404732_bdf5174c6937.txt:814:   814→   814→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785058404732_bdf5174c6937.txt:815:   815→   815→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785058404732_bdf5174c6937.txt:888:   888→   888→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785050513317_a24fd7060787.txt:809:   809→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785050513317_a24fd7060787.txt:810:   810→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785050513317_a24fd7060787.txt:811:   811→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785050513317_a24fd7060787.txt:812:   812→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785050513317_a24fd7060787.txt:813:   813→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785050513317_a24fd7060787.txt:814:   814→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785050513317_a24fd7060787.txt:815:   815→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785050513317_a24fd7060787.txt:888:   888→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785060125588_c6f14cd2dfdc.txt:851:   851→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785060125588_c6f14cd2dfdc.txt:852:   852→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785060125588_c6f14cd2dfdc.txt:853:   853→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785060125588_c6f14cd2dfdc.txt:854:   854→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785060125588_c6f14cd2dfdc.txt:855:   855→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785060125588_c6f14cd2dfdc.txt:856:   856→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785060125588_c6f14cd2dfdc.txt:857:   857→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785060125588_c6f14cd2dfdc.txt:858:   858→  restyle: 'https://qrendless.pro/qr-restyle',
+/home/z/my-project/tool-results/read_1785060125588_c6f14cd2dfdc.txt:859:   859→  template: 'https://qrendless.pro/qr-template-generator',
+/home/z/my-project/tool-results/read_1785060125588_c6f14cd2dfdc.txt:860:   860→  protect: 'https://qrendless.pro/qr-encrypt',
+/home/z/my-project/tool-results/read_1785060125588_c6f14cd2dfdc.txt:948:   948→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785048905281_41dc9581c2dc.txt:125:   125→<p>All of these QR code types — and 1,469+ more — can be generated for free with QREndlessPro. No sign-up required, no watermarks, and 100% browser-based. Your business data stays on your device, never uploaded to any server. Start creating professional QR codes today at qrendless.pro.</p>
+/home/z/my-project/tool-results/read_1785048905281_41dc9581c2dc.txt:349:   349→<p>Every customization option is free — no premium tiers, no watermarks, no sign-up required. Start creating branded QR codes at qrendless.pro.</p>
+/home/z/my-project/tool-results/read_1785062297766_c6f14cd2dfdc.txt:851:   851→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785062297766_c6f14cd2dfdc.txt:852:   852→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785062297766_c6f14cd2dfdc.txt:853:   853→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785062297766_c6f14cd2dfdc.txt:854:   854→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785062297766_c6f14cd2dfdc.txt:855:   855→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785062297766_c6f14cd2dfdc.txt:856:   856→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785062297766_c6f14cd2dfdc.txt:857:   857→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785062297766_c6f14cd2dfdc.txt:858:   858→  restyle: 'https://qrendless.pro/qr-restyle',
+/home/z/my-project/tool-results/read_1785062297766_c6f14cd2dfdc.txt:859:   859→  template: 'https://qrendless.pro/qr-template-generator',
+/home/z/my-project/tool-results/read_1785062297766_c6f14cd2dfdc.txt:860:   860→  protect: 'https://qrendless.pro/qr-encrypt',
+/home/z/my-project/tool-results/read_1785062297766_c6f14cd2dfdc.txt:948:   948→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/worklog.md:141:- Production verification checklist item added: curl -I https://qrendless.pro/ | grep -i content-security-policy → must show exactly ONE line
+/home/z/my-project/tool-results/read_1784907830516_324b0e865d13.txt:745:   745→- Changed contact email from "contact@qrendless.pro" to "hello@qrendless.pro" for consistency
+/home/z/my-project/tool-results/read_1784907830516_324b0e865d13.txt:756:   756→- Contact email unified to hello@qrendless.pro across footer
+/home/z/my-project/tool-results/read_1785048915518_a24fd7060787.txt:809:   809→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785048915518_a24fd7060787.txt:810:   810→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785048915518_a24fd7060787.txt:811:   811→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785048915518_a24fd7060787.txt:812:   812→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785048915518_a24fd7060787.txt:813:   813→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785048915518_a24fd7060787.txt:814:   814→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785048915518_a24fd7060787.txt:815:   815→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785048915518_a24fd7060787.txt:888:   888→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1784795621194_cc78c51bae49.txt:745:   745→- Changed contact email from "contact@qrendless.pro" to "hello@qrendless.pro" for consistency
+/home/z/my-project/tool-results/read_1784795621194_cc78c51bae49.txt:756:   756→- Contact email unified to hello@qrendless.pro across footer
+/home/z/my-project/tool-results/read_1785052481022_bdf5174c6937.txt:809:   809→   809→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785052481022_bdf5174c6937.txt:810:   810→   810→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785052481022_bdf5174c6937.txt:811:   811→   811→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785052481022_bdf5174c6937.txt:812:   812→   812→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785052481022_bdf5174c6937.txt:813:   813→   813→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785052481022_bdf5174c6937.txt:814:   814→   814→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785052481022_bdf5174c6937.txt:815:   815→   815→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785052481022_bdf5174c6937.txt:888:   888→   888→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785053237994_a24fd7060787.txt:809:   809→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1785053237994_a24fd7060787.txt:810:   810→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1785053237994_a24fd7060787.txt:811:   811→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1785053237994_a24fd7060787.txt:812:   812→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1785053237994_a24fd7060787.txt:813:   813→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1785053237994_a24fd7060787.txt:814:   814→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1785053237994_a24fd7060787.txt:815:   815→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1785053237994_a24fd7060787.txt:888:   888→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/public/_headers:33:  Access-Control-Allow-Origin: https://qrendless.pro
+/home/z/my-project/public/_headers:47:  Access-Control-Allow-Origin: https://qrendless.pro
+/home/z/my-project/tool-results/read_1785050553637_41dc9581c2dc.txt:125:   125→<p>All of these QR code types — and 1,469+ more — can be generated for free with QREndlessPro. No sign-up required, no watermarks, and 100% browser-based. Your business data stays on your device, never uploaded to any server. Start creating professional QR codes today at qrendless.pro.</p>
+/home/z/my-project/tool-results/read_1785050553637_41dc9581c2dc.txt:349:   349→<p>Every customization option is free — no premium tiers, no watermarks, no sign-up required. Start creating branded QR codes at qrendless.pro.</p>
+/home/z/my-project/public/robots.txt:17:Sitemap: https://qrendless.pro/sitemap.xml
+/home/z/my-project/tool-results/read_1784793460671_a24fd7060787.txt:809:   809→  home: 'https://qrendless.pro',
+/home/z/my-project/tool-results/read_1784793460671_a24fd7060787.txt:810:   810→  single: 'https://qrendless.pro/qr-generator',
+/home/z/my-project/tool-results/read_1784793460671_a24fd7060787.txt:811:   811→  bulk: 'https://qrendless.pro/bulk-qr',
+/home/z/my-project/tool-results/read_1784793460671_a24fd7060787.txt:812:   812→  customize: 'https://qrendless.pro/qr-customize',
+/home/z/my-project/tool-results/read_1784793460671_a24fd7060787.txt:813:   813→  scanner: 'https://qrendless.pro/qr-scanner',
+/home/z/my-project/tool-results/read_1784793460671_a24fd7060787.txt:814:   814→  converter: 'https://qrendless.pro/qr-enhancer',
+/home/z/my-project/tool-results/read_1784793460671_a24fd7060787.txt:815:   815→  decoder: 'https://qrendless.pro/qr-decoder',
+/home/z/my-project/tool-results/read_1784793460671_a24fd7060787.txt:888:   888→      'og:url': 'https://qrendless.pro',
+/home/z/my-project/cloudflare/nextjs-api-headers.js:26:      { key: 'Access-Control-Allow-Origin', value: 'https://qrendless.pro' },
+/home/z/my-project/cloudflare/_redirects:13:http://qrendless.pro/*    https://qrendless.pro/:splat    301
+/home/z/my-project/cloudflare/_redirects:16:https://www.qrendless.pro/*    https://qrendless.pro/:splat    301
+/home/z/my-project/cloudflare/dashboard-config.js:19://   URL:          qrendless.pro/api/*
+/home/z/my-project/cloudflare/dashboard-config.js:28://   URL:          qrendless.pro/_next/static/*
+/home/z/my-project/cloudflare/dashboard-config.js:37://   URL:          qrendless.pro/sw.js
+/home/z/my-project/cloudflare/dashboard-config.js:43://   URL:          qrendless.pro/*
+/home/z/my-project/cloudflare/dashboard-config.js:121://   URL:           qrendless.pro/api/*
+/home/z/my-project/cloudflare/dashboard-config.js:131://   URL:           qrendless.pro/api/scan
+/home/z/my-project/cloudflare/dashboard-config.js:141://   URL:           qrendless.pro/*
+/home/z/my-project/cloudflare/dashboard-config.js:254:      { target: 'url', constraint: { operator: 'matches', value: `*qrendless.pro/api/*` } }
+/home/z/my-project/cloudflare/dashboard-config.js:267:      { target: 'url', constraint: { operator: 'matches', value: `*qrendless.pro/_next/static/*` } }
+/home/z/my-project/cloudflare/wrangler.toml:8:# 3. Domain is set to qrendless.pro
+/home/z/my-project/cloudflare/wrangler.toml:19:  { pattern = "qrendless.pro/api/*", zone_name = "qrendless.pro" },
+/home/z/my-project/cloudflare/wrangler.toml:41:  { pattern = "staging.qrendless.pro/api/*", zone_name = "qrendless.pro" },
