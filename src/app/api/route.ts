@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-export const runtime = 'edge';
+// OpenNext Cloudflare requires Node.js runtime — edge runtime is not supported.
+// The nodejs_compat flag in wrangler.toml provides Node.js APIs in Workers.
 
 export async function GET() {
   return NextResponse.json({

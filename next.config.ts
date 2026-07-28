@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
 
 const nextConfig: NextConfig = {
+  // ── Output Mode ────────────────────────────────────────────────────────────
+  // "standalone" output is required by @opennextjs/cloudflare to generate the
+  // worker bundle for Cloudflare Workers deployment. It produces a self-contained
+  // build in .next/standalone that OpenNext transforms into a worker.js + assets.
+  output: "standalone",
   // ── TypeScript Build Checking ──────────────────────────────────────────────
   // ignoreBuildErrors removed — all TypeScript errors are now fixed properly.
   // The 3 ultra-strict tsconfig settings (noPropertyAccessFromIndexSignature,
