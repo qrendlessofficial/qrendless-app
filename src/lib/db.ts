@@ -10,31 +10,57 @@
  * 2. Cloudflare Edge (Workers/Pages): PrismaClient from @prisma/client/edge
  *    with the PrismaD1 adapter connecting to Cloudflare D1 database.
  *
+ * IMPORTANT: The Node.js PrismaClient is lazily instantiated using
+ * `import()` with `webpackIgnore: true` to prevent webpack from bundling
+ * `@prisma/client` (which references `document`) into the edge runtime chunk.
+ * This prevents the "ReferenceError: document is not defined" error.
+ *
  * For production Cloudflare D1, the D1Database binding must be available as the
  * `DB` environment variable (set in wrangler.toml / Cloudflare dashboard).
  */
 
-import { PrismaClient } from '@prisma/client'
+// ─── Type-only import (erased at compile time — no runtime reference) ────────
+import type { PrismaClient } from '@prisma/client'
 
-// ─── Node.js Singleton ──────────────────────────────────────────────────────
+// ─── Lazy Node.js Singleton ─────────────────────────────────────────────────
 // Standard PrismaClient with libquery engine + SQLite.
 // Used in local dev (including edge-routed dev mode) and non-D1 environments.
+//
+// IMPORTANT: Instantiated lazily using import() with webpackIgnore: true
+// to prevent `@prisma/client` (which references `document`) from being
+// bundled into the edge runtime webpack chunk. Without webpackIgnore, webpack
+// resolves and bundles all dynamic imports at build time, causing
+// "ReferenceError: document is not defined" in edge runtime.
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
 }
 
-// Disable query logging in production to prevent performance impact
-// and potential information leakage in log output.
-const logLevel = process.env.NODE_ENV === 'development' ? ['query'] : []
+let _nodeClient: PrismaClient | null = null
 
-const nodeClient =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: logLevel as Array<'query'>,
-  })
+async function getNodeClient(): Promise<PrismaClient> {
+  if (_nodeClient) return _nodeClient
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = nodeClient
+  // webpackIgnore: true tells webpack to NOT bundle this import into the
+  // edge runtime chunk. This prevents the "document is not defined" crash.
+  // The import is resolved at runtime only in Node.js environments.
+  const { PrismaClient: NodePrismaClient } = await import(
+    /* webpackIgnore: true */
+    '@prisma/client'
+  )
+
+  const logLevel = process.env.NODE_ENV === 'development' ? ['query'] : []
+
+  _nodeClient =
+    globalForPrisma.prisma ??
+    new NodePrismaClient({
+      log: logLevel as Array<'query'>,
+    })
+
+  if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = _nodeClient
+
+  return _nodeClient
+}
 
 // ─── Edge (Cloudflare D1) Client ────────────────────────────────────────────
 // Lazy-initialised only when running on Cloudflare Edge with a D1 binding.
@@ -66,7 +92,7 @@ async function createEdgeD1Client(): Promise<PrismaClient> {
 // ─── Database Access ────────────────────────────────────────────────────────
 // Returns the appropriate PrismaClient based on the current runtime.
 //
-// - Non-edge runtime (nodejs): returns the synchronous Node.js singleton
+// - Non-edge runtime (nodejs): returns the lazy Node.js singleton
 // - Edge runtime + D1 available: returns the D1-backed edge client
 // - Edge runtime + no D1 (local dev): falls back to Node.js singleton
 //
@@ -78,9 +104,9 @@ async function createEdgeD1Client(): Promise<PrismaClient> {
 export async function getDb(): Promise<PrismaClient> {
   const runtime = process.env.NEXT_RUNTIME || 'nodejs'
 
-  // Non-edge → synchronous Node.js singleton
+  // Non-edge → lazy Node.js singleton
   if (runtime !== 'edge') {
-    return nodeClient
+    return getNodeClient()
   }
 
   // Edge + D1 already initialised → return cached client
@@ -96,6 +122,6 @@ export async function getDb(): Promise<PrismaClient> {
     console.warn('[DB] D1 client init failed, falling back to Node.js client:', error);
     // No D1 binding (local dev with edge runtime) → fall back to Node.js client
     // This works because Next.js dev server runs edge routes in Node.js workers
-    return nodeClient
+    return getNodeClient()
   }
 }
