@@ -18,9 +18,9 @@
  * CSP Nonce System:
  * ────────────────
  * Every request gets a unique cryptographic nonce via crypto.randomUUID().
- * The nonce is injected into the Content-Security-Policy header AND passed
- * to the page via a custom response header (X-Nonce). Next.js can then
- * apply this nonce to its inline <script> tags at render time.
+ * The nonce is injected into the Content-Security-Policy header on BOTH the
+ * request (so Next.js's server rendering can read it and apply it to its own
+ * generated <script> tags) and the response (so the browser enforces it).
  *
  * This allows us to safely REMOVE 'unsafe-inline' from script-src while
  * keeping Next.js functional. Only inline scripts with the correct nonce
@@ -257,13 +257,17 @@ export function middleware(req: NextRequest) {
     return withSecurityHeaders(response, true);
   }
 
- // ─── Page / Static Routes ───────────────────────────────────────────────
-  // Apply nonce-based CSP to all page routes so Next.js inline scripts work.
-  // The nonce must be passed via REQUEST headers (not just response headers)
-  // so Next.js's server-side rendering can read it and apply it to the
-  // <script> tags it generates for its own bundles.
+  // ─── Page / Static Routes ───────────────────────────────────────────────
+  // Apply nonce-based CSP to all page routes so Next.js's own generated
+  // <script> tags get the nonce. Next.js's App Router reads the nonce from
+  // the REQUEST's Content-Security-Policy header during server-side
+  // rendering — so it must be set on both the request AND the response,
+  // not just the response.
+  const cspHeader = buildCSP(nonce);
+
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', cspHeader);
 
   const response = NextResponse.next({
     request: {
@@ -271,8 +275,7 @@ export function middleware(req: NextRequest) {
     },
   });
 
-  // Set the nonce-based CSP header
-  response.headers.set('Content-Security-Policy', buildCSP(nonce));
+  response.headers.set('Content-Security-Policy', cspHeader);
 
   return response;
 }
