@@ -476,6 +476,11 @@ function AppHeader() {
   // Desktop: immediate mode switch (no Sheet to close)
   const handleDesktopNavClick = useCallback((toolMode: AppMode) => {
     setMode(toolMode);
+    // Update browser URL to reflect the current tool (without page reload)
+    const targetPath = MODE_PATH[toolMode];
+    if (targetPath && window.location.pathname !== targetPath) {
+      window.history.pushState({ mode: toolMode }, '', targetPath);
+    }
     if (toolMode === 'customize') {
       loadCustomizeFonts();
     }
@@ -497,6 +502,11 @@ function AppHeader() {
   const handleMobileNavClick = useCallback((toolMode: AppMode) => {
     setMobileMenuOpen(false);
     setMode(toolMode);
+    // Update browser URL to reflect the current tool (without page reload)
+    const targetPath = MODE_PATH[toolMode];
+    if (targetPath && window.location.pathname !== targetPath) {
+      window.history.pushState({ mode: toolMode }, '', targetPath);
+    }
     if (toolMode === 'customize') loadCustomizeFonts();
     if (toolMode === 'single') {
       const qrState = useQRStore.getState();
@@ -860,6 +870,29 @@ const MODE_CANONICAL: Record<AppMode, string> = {
   protect: 'https://qrendless.pro/qr-encrypt',
 };
 
+// Map each mode to its URL path — used for browser URL bar updates on tool switch
+// This ensures the URL reflects the current tool, enabling:
+//   • Users can bookmark/share specific tool URLs
+//   • Browser back button works for tool navigation
+//   • SEO: each tool has a unique crawlable URL
+const MODE_PATH: Record<AppMode, string> = {
+  home: '/',
+  single: '/qr-generator',
+  bulk: '/bulk-qr',
+  customize: '/qr-customize',
+  scanner: '/qr-scanner',
+  converter: '/qr-enhancer',
+  decoder: '/qr-decoder',
+  restyle: '/qr-restyle',
+  template: '/qr-template-generator',
+  protect: '/qr-encrypt',
+};
+
+// Reverse mapping: URL path → mode (for popstate/back-button sync)
+const PATH_TO_MODE: Record<string, AppMode> = Object.fromEntries(
+  Object.entries(MODE_PATH).filter(([k]) => k !== 'home').map(([mode, path]) => [path, mode as AppMode])
+) as Record<string, AppMode>;
+
 const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: string }> = {
   home: {
     title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QREndlessPro',
@@ -987,6 +1020,21 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
       useModeStore.setState({ mode: initialMode });
     }
   }
+
+  // Sync mode store with browser URL when user presses back/forward.
+  // Without this, the URL would change but the displayed tool wouldn't.
+  useEffect(() => {
+    function onPopState() {
+      const pathname = window.location.pathname;
+      const modeFromUrl = PATH_TO_MODE[pathname] || 'home';
+      const currentMode = useModeStore.getState().mode;
+      if (currentMode !== modeFromUrl) {
+        useModeStore.setState({ mode: modeFromUrl });
+      }
+    }
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>

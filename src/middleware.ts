@@ -7,12 +7,17 @@
  * This middleware runs on EVERY request and provides defense-in-depth
  * even when the Cloudflare Worker shield is not deployed.
  *
+ * IMPORTANT: With @opennextjs/cloudflare, the Next.js headers() config
+ * from next.config.ts may not be applied. This middleware is the SINGLE
+ * SOURCE OF TRUTH for all security headers on dynamic routes.
+ * The public/_headers file serves as a fallback for static assets only.
+ *
  * Features:
  * 1. Per-IP rate limiting (sliding window, in-memory)
  * 2. Strict CORS origin enforcement (hostname match, NOT substring)
  * 3. CSRF protection (POST/PUT/DELETE require same-origin or no Origin)
  * 4. Cryptographic nonce-based CSP (eliminates 'unsafe-inline' from script-src)
- * 5. Security response headers on all routes
+ * 5. ALL security response headers on ALL routes (HSTS, X-Frame-Options, etc.)
  * 6. Periodic cleanup of stale rate-limit records
  *
  * CSP Nonce System:
@@ -163,15 +168,63 @@ function buildCSP(nonce: string): string {
 }
 
 // ─── Security Headers ───────────────────────────────────────────────────────
+// Two variants: one for page routes, one for API routes.
 
-function withSecurityHeaders(response: NextResponse, _isApi: boolean): NextResponse {
+/**
+ * Page route security headers.
+ * - HSTS: 1-year max-age with subdomains and preload
+ * - X-Frame-Options: SAMEORIGIN (allows Google Ads iframes for conversion tracking)
+ * - Permissions-Policy: camera=(self) — QR scanner needs getUserMedia
+ * - NO Cross-Origin-Embedder-Policy — it blocks Google Analytics/Ads
+ * - NO X-Robots-Tag — page routes should be indexable
+ * - NO Cache-Control: no-store — page routes should be cacheable at the CDN edge
+ */
+function withPageSecurityHeaders(response: NextResponse, nonce: string): NextResponse {
+  // ── Core security headers ──
+  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-  response.headers.set('Cross-Origin-Embedder-Policy', 'credentialless');
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)');
+  response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  // COEP removed — 'credentialless' blocks Google Analytics/Ads which don't set CORP headers
+  // COEP is mainly for SharedArrayBuffer which this app doesn't use
+
+  // ── Permissions Policy ──
+  // camera=(self): QR scanner needs getUserMedia
+  // microphone=(): not needed
+  // geolocation=(): not needed
+  // interest-cohort=(): opt out of Google FLoC
+  // clipboard-write=(self): QR copy functionality
+  // web-share=(self): Web Share API
+  response.headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)');
+
+  // ── CSP with nonce ──
+  response.headers.set('Content-Security-Policy', buildCSP(nonce));
+
+  // Pass the nonce to Next.js via a custom header so the app can apply it
+  // to its inline <script> tags. The layout/page components can read this
+  // from the response and inject it into their script elements.
+  response.headers.set('x-nonce', nonce);
+
+  return response;
+}
+
+/**
+ * API route security headers.
+ * - Stricter than page headers: X-Frame-Options: DENY, no camera access
+ * - No CSP (API routes return JSON, not HTML)
+ * - Cache-Control: no-store (API responses must never be cached)
+ * - X-Robots-Tag: noindex (API responses should not appear in search results)
+ */
+function withApiSecurityHeaders(response: NextResponse): NextResponse {
+  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('Referrer-Policy', 'no-referrer');
+  response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(), web-share=()');
   response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   return response;
@@ -201,7 +254,7 @@ export function middleware(req: NextRequest) {
         { status: 429 }
       );
       response.headers.set('Retry-After', String(rateCheck.retryAfter || 60));
-      return withSecurityHeaders(response, true);
+      return withApiSecurityHeaders(response);
     }
 
     // 2. CORS & CSRF for state-mutating methods
@@ -211,9 +264,8 @@ export function middleware(req: NextRequest) {
 
       if (origin) {
         if (!isOriginAllowed(origin)) {
-          return withSecurityHeaders(
-            NextResponse.json({ error: 'Unauthorized origin.' }, { status: 403 }),
-            true
+          return withApiSecurityHeaders(
+            NextResponse.json({ error: 'Unauthorized origin.' }, { status: 403 })
           );
         }
 
@@ -224,9 +276,8 @@ export function middleware(req: NextRequest) {
           contentType.includes('application/x-www-form-urlencoded');
 
         if (!isJsonOrForm && contentType.length > 0) {
-          return withSecurityHeaders(
-            NextResponse.json({ error: 'Unsupported content type.' }, { status: 415 }),
-            true
+          return withApiSecurityHeaders(
+            NextResponse.json({ error: 'Unsupported content type.' }, { status: 415 })
           );
         }
       }
@@ -241,9 +292,9 @@ export function middleware(req: NextRequest) {
         response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
         response.headers.set('Access-Control-Allow-Headers', CORS_ALLOW_HEADERS);
         response.headers.set('Access-Control-Max-Age', '86400');
-        return withSecurityHeaders(response, true);
+        return withApiSecurityHeaders(response);
       }
-      return withSecurityHeaders(new NextResponse(null, { status: 403 }), true);
+      return withApiSecurityHeaders(new NextResponse(null, { status: 403 }));
     }
 
     // 4. Add CORS header to allowed responses
@@ -254,28 +305,21 @@ export function middleware(req: NextRequest) {
       response.headers.set('Vary', 'Origin');
     }
 
-    return withSecurityHeaders(response, true);
+    return withApiSecurityHeaders(response);
   }
 
   // ─── Page / Static Routes ───────────────────────────────────────────────
-  // Apply nonce-based CSP to all page routes so Next.js inline scripts work
+  // Apply ALL security headers (HSTS, X-Frame-Options, CSP with nonce, etc.)
+  // This middleware is the SINGLE SOURCE OF TRUTH for security headers on
+  // dynamic routes. The _headers file only covers static assets.
   const response = NextResponse.next();
-
-  // Set the nonce-based CSP header
-  response.headers.set('Content-Security-Policy', buildCSP(nonce));
-
-  // Pass the nonce to Next.js via a custom header so the app can apply it
-  // to its inline <script> tags. The layout/page components can read this
-  // from the response and inject it into their script elements.
-  response.headers.set('x-nonce', nonce);
-
-  return response;
+  return withPageSecurityHeaders(response, nonce);
 }
 
 export const config = {
   matcher: [
     '/api/:path*',
-    // Apply CSP nonce to all page routes (not static assets)
+    // Apply security headers + CSP nonce to all page routes (not static assets)
     '/((?!_next/static|_next/image|favicon|icon|sw\\.js|manifest|robots|sitemap|offline).*)',
   ],
 };

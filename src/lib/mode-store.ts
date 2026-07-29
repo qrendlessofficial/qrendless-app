@@ -1,6 +1,6 @@
 /**
  * QREndless - Mode Store
- * Switch between Home, Single QR, Bulk QR, Customize, Scanner, Decoder, Converter, Restyle, Template, Protect modes
+ * Switch between Home, Single QR, Bulk QR, Customize, Scanner, Decoder, Converter modes
  */
 
 import { create } from 'zustand';

@@ -1,7 +1,7 @@
 /**
  * QR Template Generator Route — /qr-template-generator
  * ─────────────────────────────────────────────────────────────────────────────
- * Server Component that exports unique SEO metadata for the QR Template Generator.
+ * Server Component that exports unique SEO metadata for the QR Template tool.
  * Renders the shared AppPage shell with initialMode="template" so the correct
  * tool activates immediately on direct URL access.
  */
@@ -10,37 +10,36 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Template Generator — Beautiful & Unique Designs | QREndless',
+  title: 'Free QR Code Template Generator — Professional Designs | QREndlessPro',
   description:
-    'Generate unlimited unique QR code designs instantly. 61 dot styles, 46+ finder styles, gradient support. Never see the same design twice. Input your data, click generate, download your favorite. 100% browser-based, free.',
+    'Create QR codes from professional templates for business cards, events, restaurants, WiFi, and more. Customizable designs with instant preview. Free, no sign-up.',
   keywords: [
-    'QR template generator',
-    'unique QR code designs',
-    'QR code styles',
-    'beautiful QR codes',
-    'QR code design generator',
-    'custom QR code styles',
-    'unlimited QR designs',
+    'QR code template',
+    'QR code generator template',
+    'business card QR code',
+    'event QR code',
+    'restaurant QR code',
+    'QR code design template',
   ],
   alternates: {
     canonical: 'https://qrendless.pro/qr-template-generator',
   },
   openGraph: {
-    title: 'Free QR Template Generator — Beautiful & Unique Designs | QREndless',
+    title: 'Free QR Code Template Generator — Professional Designs | QREndlessPro',
     description:
-      'Generate unlimited unique QR code designs. 61 dot styles, 46+ finder styles. Never see the same design twice. Free, no sign-up.',
+      'Create QR codes from professional templates for business cards, events, restaurants, and more. Free, no sign-up.',
     url: 'https://qrendless.pro/qr-template-generator',
-    siteName: 'QREndless',
+    siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Template Generator | QREndless',
+    title: 'Free QR Code Template Generator | QREndlessPro',
     description:
-      'Generate unlimited unique QR code designs instantly. Never the same design twice. Free, no sign-up.',
+      'Create QR codes from professional templates for business cards, events, restaurants, and more. Free.',
   },
 };
 
-export default function QRTemplateGeneratorPage() {
+export default function QRTemplatePage() {
   return <AppPage initialMode="template" />;
 }

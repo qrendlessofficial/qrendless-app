@@ -10,34 +10,33 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Restyle Tool — Extract Style, Change Data | QREndless',
+  title: 'Free QR Code Restyle — Transform QR Designs Instantly | QREndlessPro',
   description:
-    'Upload any styled QR code, auto-extract colors and data, generate new QR with your content keeping the original style. Quick modes for URLs, vCard, WiFi. Custom schema for any format. 100% browser-based, free.',
+    'Restyle your QR codes with new colors, patterns, and visual effects. Transform existing QR designs while keeping them scannable. Free, no sign-up.',
   keywords: [
-    'QR restyle',
+    'QR code restyle',
+    'QR code redesign',
+    'transform QR code',
+    'QR code visual effects',
+    'QR code patterns',
     'restyle QR code',
-    'QR code color extractor',
-    'change QR data',
-    'QR code style transfer',
-    'branded QR code',
-    'QR code rebrand',
   ],
   alternates: {
     canonical: 'https://qrendless.pro/qr-restyle',
   },
   openGraph: {
-    title: 'Free QR Restyle Tool — Extract Style, Change Data | QREndless',
+    title: 'Free QR Code Restyle — Transform QR Designs Instantly | QREndlessPro',
     description:
-      'Upload any styled QR code, auto-extract colors and data, generate new QR with your content keeping the original style. Free, no sign-up.',
+      'Restyle your QR codes with new colors, patterns, and visual effects. Transform existing QR designs while keeping them scannable.',
     url: 'https://qrendless.pro/qr-restyle',
-    siteName: 'QREndless',
+    siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Restyle Tool | QREndless',
+    title: 'Free QR Code Restyle — Transform Designs | QREndlessPro',
     description:
-      'Extract style from any QR code, change the data, keep the look. Free, no sign-up.',
+      'Restyle your QR codes with new colors, patterns, and visual effects. Free, no sign-up.',
   },
 };
 
