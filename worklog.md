@@ -297,3 +297,38 @@ Stage Summary:
 - No new lint errors introduced
 - Removed ~350 lines of dead code (unused functions/components)
 - BulkScanner.tsx, middleware.ts, and next.config.ts were NOT modified (already fixed by parent agent)
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix CSP blocking all scripts on Cloudflare Pages deployment
+
+Work Log:
+- Diagnosed CSP issue: nonce-based CSP with `strict-dynamic` doesn't work on Cloudflare Pages because @cloudflare/next-on-pages doesn't propagate nonces to Next.js's generated <script> tags
+- Updated middleware.ts: replaced `strict-dynamic` + nonce with `unsafe-inline` in script-src
+- Removed `Cross-Origin-Embedder-Policy: credentialless` from middleware.ts, _headers, next.config.ts, and cloudflare/nextjs-api-headers.js (blocks Google Analytics/Ads cross-origin resources)
+- Added `pages_build_output_dir: ".open-next"` to wrangler.jsonc
+- Pushed to GitHub and verified deployment on Cloudflare Pages
+- Site fully renders and works: QR code generator, tools, navigation all functional
+
+Stage Summary:
+- CSP fix: `script-src 'self' 'unsafe-inline' 'unsafe-eval'` replaces `strict-dynamic` + nonce
+- COEP credentialless removed from all 4 locations
+- Site verified working via agent-browser: QR generation, tools, navigation all functional
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Fix header scrolling away on Cloudflare Pages
+
+Work Log:
+- Diagnosed: Google AdSense injects <INS> elements as direct children of <body>, outside the app's outer div. These elements cause document.documentElement.scrollHeight to be 1584px vs 577px viewport, enabling page-level scrolling that scrolls the header away
+- Added `overflow: hidden; height: 100%` to <html> element in globals.css (OUTSIDE @layer base for higher cascade priority)
+- Changed body class from `min-h-screen flex flex-col` to `h-dvh overflow-hidden flex flex-col` in layout.tsx
+- Added `relative` to HomeScrollContainer's scroll div for Framer Motion scroll offset calculation
+- Verified on local dev server: header stays at top (getBoundingClientRect().top = 0) even after scrolling 3000px deep
+- Verified on Cloudflare Pages: document scrollHeight = 577px (same as viewport), header stays at top after deep scroll
+
+Stage Summary:
+- Header stays fixed at top on Cloudflare Pages after scrolling
+- Document-level scrolling completely prevented by overflow:hidden on html/body
+- Inner scroll container works correctly (overflow-y:auto scrolls content independently)
