@@ -1,5 +1,3 @@
-export const runtime = 'edge';
-
 /**
  * POST /api/qr/share
  * ─────────────────────────────────────────────────────────────────────────────
@@ -28,8 +26,6 @@ import { nanoid } from 'nanoid';
 import { getDb } from '@/lib/db';
 import { logger } from '@/lib/logger';
 
-// Cloudflare Edge compatibility: Prisma Client requires the Node.js runtime
-// because it uses the libquery native engine. On Cloudflare Pages,
 // ─── Constants ──────────────────────────────────────────────────────────────
 const MAX_STATE_BYTES = 256 * 1024; // 256KB — plenty for any QR design state
 const SHARE_EXPIRY_DAYS = 30; // Auto-expire after 30 days
