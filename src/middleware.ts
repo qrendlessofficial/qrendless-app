@@ -104,7 +104,6 @@ function cleanupStaleRecords() {
 
 const ALLOWED_DOMAINS = [
   'qrendless.pro',
-  'space-z.ai', // Sandbox preview panel
   'pages.dev', // Cloudflare Pages deployment (qrendless-app.pages.dev)
 ];
 
@@ -176,7 +175,7 @@ function withSecurityHeaders(response: NextResponse, _isApi: boolean): NextRespo
   // These services don't set Cross-Origin-Resource-Policy headers, so the
   // browser blocks them. Safe to remove — COEP is mainly for SharedArrayBuffer
   // and advanced APIs that this app doesn't use.
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)');
+  response.headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)');
   response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   return response;

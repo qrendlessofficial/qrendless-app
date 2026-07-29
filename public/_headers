@@ -31,7 +31,7 @@
   Referrer-Policy: no-referrer
   # CORS: middleware.ts handles CORS dynamically (strict origin check)
   # Access-Control-Allow-Origin is NOT set here — middleware sets it per-request
-  # based on ALLOWED_DOMAINS (qrendless.pro, space-z.ai, pages.dev).
+  # based on ALLOWED_DOMAINS (qrendless.pro, pages.dev).
   # This prevents duplicate headers and ensures only authorized origins can
   # call the API. Static * was removed for security.
   # Rate limit hint (actual enforcement in Worker)
@@ -85,10 +85,13 @@
   Content-Type: application/javascript
   Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
+  Cache-Control: public, max-age=31536000, immutable
 
 /*.css
   Content-Type: text/css
+  Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
+  Cache-Control: public, max-age=31536000, immutable
 
 /*.woff2
   Content-Type: font/woff2
@@ -127,7 +130,7 @@
 # ─── Manifest & PWA Files ────────────────────────────────────────────────
 /manifest.json
   Content-Type: application/manifest+json
-  Cache-Control: public, age=3600
+  Cache-Control: public, max-age=3600
 
 /robots.txt
   Content-Type: text/plain
@@ -166,9 +169,11 @@
   Referrer-Policy: strict-origin-when-cross-origin
   # Permissions — clipboard-write for copy, web-share for Web Share API
   # Aligned with middleware.ts Permissions-Policy (includes geolocation + interest-cohort)
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)
   # Cross-Origin isolation headers
   Cross-Origin-Opener-Policy: same-origin
+  # Force HTTPS — 1-year max-age with subdomains and preload
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   # Cross-Origin-Resource-Policy: set by middleware.ts only (single source of truth)
   # Removed from _headers to avoid duplicate header conflict with middleware
   # Cross-Origin-Embedder-Policy REMOVED — 'credentialless' blocks loading

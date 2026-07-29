@@ -62,9 +62,9 @@ const nextConfig: NextConfig = {
           // Google Ads) on Cloudflare Pages. These services don't set CORP headers.
           // COEP is mainly for SharedArrayBuffer which this app doesn't use.
           // 8. Permissions-Policy — unified with _headers file
-          // camera/microphone: not needed; geolocation: not needed;
+          // camera=(self): QR scanner needs getUserMedia; microphone: not needed; geolocation: not needed;
           // interest-cohort: opt out of Google FLoC; clipboard-write/share: needed for QR copy & Web Share
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)' },
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)' },
           // 9. Content-Security-Policy — REMOVED from next.config.ts
           // CSP is now set by a SINGLE source per route type:
           //   • Page routes: middleware.ts (unsafe-inline, per-request) — covers /, tool pages, blog
