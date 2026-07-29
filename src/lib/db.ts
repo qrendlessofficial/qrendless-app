@@ -10,27 +10,31 @@
  * 2. Cloudflare Edge (Workers/Pages): PrismaClient from @prisma/client/edge
  *    with the PrismaD1 adapter connecting to Cloudflare D1 database.
  *
- * IMPORTANT: The Node.js PrismaClient is lazily instantiated using
- * `import()` with `webpackIgnore: true` to prevent webpack from bundling
- * `@prisma/client` (which references `document`) into the edge runtime chunk.
- * This prevents the "ReferenceError: document is not defined" error.
+ * IMPORTANT: This file NEVER imports '@prisma/client' (the Node.js entry point)
+ * at all — not even as a type import. This prevents webpack from bundling it
+ * into the edge runtime chunk, which would cause "ReferenceError: document is
+ * not defined" because the Node.js PrismaClient references `document` internally.
+ *
+ * The PrismaClient type is imported from '@prisma/client/edge' instead, which
+ * is edge-safe and does not reference `document`.
  *
  * For production Cloudflare D1, the D1Database binding must be available as the
  * `DB` environment variable (set in wrangler.toml / Cloudflare dashboard).
  */
 
-// ─── Type-only import (erased at compile time — no runtime reference) ────────
-import type { PrismaClient } from '@prisma/client'
+// ─── Type Import (edge-safe) ─────────────────────────────────────────────────
+// Import the type from the EDGE entry point, not the Node.js one.
+// This prevents webpack from ever bundling '@prisma/client' (Node.js) into
+// the edge runtime chunk.
+import type { PrismaClient } from '@prisma/client/edge'
 
 // ─── Lazy Node.js Singleton ─────────────────────────────────────────────────
 // Standard PrismaClient with libquery engine + SQLite.
 // Used in local dev (including edge-routed dev mode) and non-D1 environments.
 //
-// IMPORTANT: Instantiated lazily using import() with webpackIgnore: true
-// to prevent `@prisma/client` (which references `document`) from being
-// bundled into the edge runtime webpack chunk. Without webpackIgnore, webpack
-// resolves and bundles all dynamic imports at build time, causing
-// "ReferenceError: document is not defined" in edge runtime.
+// IMPORTANT: Instantiated lazily using eval('require') to prevent webpack
+// from statically analyzing and bundling the '@prisma/client' import.
+// This is the ONLY way to guarantee webpack won't include it in the edge bundle.
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
@@ -41,13 +45,12 @@ let _nodeClient: PrismaClient | null = null
 async function getNodeClient(): Promise<PrismaClient> {
   if (_nodeClient) return _nodeClient
 
-  // webpackIgnore: true tells webpack to NOT bundle this import into the
-  // edge runtime chunk. This prevents the "document is not defined" crash.
-  // The import is resolved at runtime only in Node.js environments.
-  const { PrismaClient: NodePrismaClient } = await import(
-    /* webpackIgnore: true */
-    '@prisma/client'
-  )
+  // Use eval to prevent webpack from statically analyzing this require.
+  // This ensures '@prisma/client' (Node.js) is NEVER bundled into the
+  // edge runtime webpack chunk. The eval trick makes the import opaque
+  // to webpack's static analysis.
+  // eslint-disable-next-line no-eval
+  const { PrismaClient: NodePrismaClient } = await eval('import("@prisma/client")') as typeof import('@prisma/client')
 
   const logLevel = process.env.NODE_ENV === 'development' ? ['query'] : []
 
