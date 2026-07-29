@@ -257,17 +257,22 @@ export function middleware(req: NextRequest) {
     return withSecurityHeaders(response, true);
   }
 
-  // ─── Page / Static Routes ───────────────────────────────────────────────
-  // Apply nonce-based CSP to all page routes so Next.js inline scripts work
-  const response = NextResponse.next();
+ // ─── Page / Static Routes ───────────────────────────────────────────────
+  // Apply nonce-based CSP to all page routes so Next.js inline scripts work.
+  // The nonce must be passed via REQUEST headers (not just response headers)
+  // so Next.js's server-side rendering can read it and apply it to the
+  // <script> tags it generates for its own bundles.
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-nonce', nonce);
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
 
   // Set the nonce-based CSP header
   response.headers.set('Content-Security-Policy', buildCSP(nonce));
-
-  // Pass the nonce to Next.js via a custom header so the app can apply it
-  // to its inline <script> tags. The layout/page components can read this
-  // from the response and inject it into their script elements.
-  response.headers.set('x-nonce', nonce);
 
   return response;
 }
