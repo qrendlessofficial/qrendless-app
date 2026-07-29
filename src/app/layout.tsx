@@ -17,6 +17,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
   display: "swap",
 });
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://qrendless.pro"),
