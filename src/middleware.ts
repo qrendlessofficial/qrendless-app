@@ -11,47 +11,48 @@
  * 1. Per-IP rate limiting (sliding window, in-memory)
  * 2. Strict CORS origin enforcement (hostname match, NOT substring)
  * 3. CSRF protection (POST/PUT/DELETE require same-origin or no Origin)
- * 4. Content-Security-Policy with 'unsafe-inline' for script-src
+ * 4. Content-Security-Policy with nonce-based CSP (NO unsafe-inline/unsafe-eval)
  * 5. Security response headers on all routes
  * 6. Periodic cleanup of stale rate-limit records
  *
  * CSP Architecture:
  * ─────────────────
- * Uses 'unsafe-inline' + 'unsafe-eval' in script-src because:
- *   • @cloudflare/next-on-pages does NOT propagate nonces to Next.js's
- *     generated <script> tags — nonce-based CSP breaks the app entirely
- *   • 'strict-dynamic' disables host-based allowlisting, so even Google
- *     Analytics domains are blocked without a matching nonce
- *   • 'unsafe-inline' is the standard approach for Next.js on non-Vercel
- *     platforms (Cloudflare Pages, AWS, self-hosted, etc.)
- *   • 'unsafe-eval' is required by Next.js 16's runtime
+ * Uses nonce-based CSP with 'strict-dynamic' — NO 'unsafe-inline' or 'unsafe-eval'.
  *
- * Defense-in-depth mitigations for unsafe-inline/unsafe-eval:
+ *   • A cryptographically random nonce is generated per request
+ *   • The nonce is passed to the layout via the x-nonce request header
+ *   • The layout applies the nonce to the <html> tag, which Next.js 16
+ *     propagates to ALL internal <script> tags (RSC hydration, theme detection, etc.)
+ *   • 'strict-dynamic' allows scripts loaded by trusted (nonce-bearing) scripts
+ *     to execute without being individually whitelisted
+ *   • External script domains (Google Analytics/Ads) are listed for older browsers
+ *     that don't support strict-dynamic (they're ignored by modern browsers)
+ *
+ * Why this is safe:
  *   • default-src 'none' — strictest possible default (every resource must be explicitly allowed)
  *   • object-src 'none' — no plugins (Flash, Java, etc.)
  *   • base-uri 'self' — prevents base URI hijacking
  *   • form-action 'self' — prevents form data exfiltration
  *   • frame-ancestors 'self' — prevents clickjacking
- *   • img-src without https: wildcard — prevents data exfiltration via image requests
- *   • media-src 'self' blob: — explicit camera stream policy for QR scanner
  *   • upgrade-insecure-requests — forces HTTPS for all resource loads
  *   • CORS strict origin check — blocks unauthorized API calls
  *   • CSRF protection — POST/PUT/DELETE require same-origin or no Origin
  *   • Rate limiting — prevents abuse
  *   • SVG sanitization — strips scripts from SVGs
- *
- * On Vercel, nonce-based CSP works because Vercel's adapter properly
- * propagates nonces. On Cloudflare Pages, this is not yet supported.
  */
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 // ─── CSP Nonce Generation ───────────────────────────────────────────────────
-// NOTE: Nonce-based CSP is DISABLED for Cloudflare Pages deployments.
-// @cloudflare/next-on-pages does not propagate nonces to Next.js's
-// generated <script> tags, so nonce + strict-dynamic breaks the app.
-// Using 'unsafe-inline' instead (see buildCSP below).
+// Generates a cryptographically random nonce for each request.
+// The nonce is unique per page load, preventing nonce reuse attacks.
+
+function generateNonce(): string {
+  const bytes = new Uint8Array(18); // 18 bytes = 24 base64 chars
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes));
+}
 
 // ─── Rate Limiting ──────────────────────────────────────────────────────────
 interface RateRecord {
@@ -150,18 +151,21 @@ function isOriginAllowed(origin: string): boolean {
 }
 
 // ─── CSP Builder ────────────────────────────────────────────────────────────
-// Builds a Content-Security-Policy compatible with Cloudflare Pages.
+// Builds a nonce-based Content-Security-Policy with strict-dynamic.
 //
-// IMPORTANT: Uses 'unsafe-inline' instead of nonce + strict-dynamic.
-// @cloudflare/next-on-pages does NOT propagate nonces to Next.js's
-// generated <script> tags. With strict-dynamic, the browser ignores
-// host-based allowlisting — so ALL scripts are blocked without a nonce.
-// 'unsafe-inline' is the standard workaround for Next.js on Cloudflare Pages.
+// IMPORTANT: Does NOT use 'unsafe-inline' or 'unsafe-eval'.
+//   • 'unsafe-inline' is completely removed — nonce + strict-dynamic replaces it
+//   • 'unsafe-eval' is removed — Next.js 16 does not require eval() in production
+//   • External script domains are listed for older browsers that don't support
+//     strict-dynamic (they are ignored by modern browsers that do support it)
+//   • The nonce is passed to the layout via the x-nonce request header,
+//     which applies it to the <html> tag so Next.js propagates it to all
+//     internal <script> tags (RSC hydration, theme detection, etc.)
 
-function buildCSP(): string {
+function buildCSP(nonce: string): string {
   return [
     `default-src 'none'`,
-    `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
+    `script-src 'nonce-${nonce}' 'strict-dynamic' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
     `img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
     `font-src 'self' data: https://fonts.gstatic.com`,
@@ -275,12 +279,15 @@ export function middleware(req: NextRequest) {
   }
 
   // ─── Page / Static Routes ───────────────────────────────────────────────
-  // Apply CSP with 'unsafe-inline' for script-src (Cloudflare Pages compatible).
-  // Nonce-based CSP is NOT used because @cloudflare/next-on-pages does not
-  // propagate nonces to Next.js's generated <script> tags.
-  const cspHeader = buildCSP();
+  // Apply nonce-based CSP with 'strict-dynamic' — NO 'unsafe-inline' or 'unsafe-eval'.
+  // The nonce is passed to the layout via the x-nonce request header,
+  // which applies it to the <html> tag so Next.js propagates it to all
+  // internal <script> tags (RSC hydration, theme detection, etc.).
+  const nonce = generateNonce();
+  const cspHeader = buildCSP(nonce);
 
   const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', cspHeader);
 
   const response = NextResponse.next({

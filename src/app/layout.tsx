@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { headers } from "next/headers";
+import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineBanner";
@@ -153,13 +155,19 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Read the CSP nonce from the middleware-injected request header.
+  // Next.js 16 propagates the nonce from the <html> tag to ALL internal
+  // <script> tags (RSC hydration, theme detection, etc.), allowing us to
+  // use nonce-based CSP without 'unsafe-inline' in script-src.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning nonce={nonce}>
       <head>
         {/* Explicit favicon + PWA icon link tags for maximum browser compatibility */}
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -172,6 +180,11 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="QREndlessPro" />
         <meta name="mobile-web-app-capable" content="yes" />
+        {/* CSP nonce — exposed via meta tag so client components (ThemeProvider)
+            can read it and pass it to their inline <script> tags. The nonce is
+            unique per request and validated by the CSP header, so exposing it
+            in a meta tag is safe — it's already in the HTML source. */}
+        {nonce && <meta name="csp-nonce" content={nonce} />}
         {/* Google Fonts for the Customize QR "Text Logo" feature are now
             lazy-loaded on demand via loadCustomizeFonts() in lazy-fonts.ts.
             This saves ~50 HTTP requests on initial page load. The preconnect
@@ -431,11 +444,13 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground h-dvh overflow-hidden flex flex-col`}
       >
-        <OfflineBanner />
-        <BrowserCompatBanner />
-        {children}
-        <Toaster richColors position="bottom-right" />
-        <PWAInstallBanner />
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
+          <OfflineBanner />
+          <BrowserCompatBanner />
+          {children}
+          <Toaster richColors position="bottom-right" />
+          <PWAInstallBanner />
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { ThemeProvider, useTheme } from 'next-themes';
+import { useTheme } from 'next-themes';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { Button } from '@/components/ui/button';
 import {
@@ -925,8 +925,7 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
   }
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-      <CookieConsentProvider>
+    <CookieConsentProvider>
         <TooltipProvider delayDuration={300}>
           <div className="h-[100dvh] overflow-hidden flex flex-col bg-background text-foreground">
             <a
@@ -948,6 +947,5 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
           </div>
         </TooltipProvider>
       </CookieConsentProvider>
-    </ThemeProvider>
   );
 }
