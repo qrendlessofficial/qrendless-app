@@ -297,3 +297,31 @@ Stage Summary:
 - No new lint errors introduced
 - Removed ~350 lines of dead code (unused functions/components)
 - BulkScanner.tsx, middleware.ts, and next.config.ts were NOT modified (already fixed by parent agent)
+
+---
+Task ID: cleanup-rtp
+Agent: Main Agent
+Task: Remove Restyle/Template/Protect stubs that were silently re-added in commit e72ea1d
+
+Work Log:
+- Investigated commit e72ea1d which re-added Restyle/Template/Protect as stubs
+- Found the root cause: page.tsx had leftover imports/references to the 3 deleted tools
+- The previous agent (in a different session) recreated stub files instead of removing the imports
+- Removed 'restyle' | 'template' | 'protect' from AppMode type in mode-store.ts
+- Removed all R/T/P imports, dynamic imports, TOOL_META entries, render handlers, TOOL_NAV_ITEMS from page.tsx
+- Removed R/T/P from MODE_CANONICAL, MODE_PATH, TOOL_SEO maps
+- Deleted 6 stub files: RestyleLandingPage.tsx, QRTemplateApp.tsx, QRProtectApp.tsx, restyle-store.ts, template-store.ts, qr-protect-store.ts
+- Deleted 3 route page directories: qr-encrypt, qr-restyle, qr-template-generator
+- Removed R/T/P from sitemap.ts
+- Removed empty qr-protect directory
+- Kept the good parts from e72ea1d: security headers in middleware.ts, URL routing (MODE_PATH/pushState/popstate) for the 6 remaining tools
+- Kept AdSenseFooter (used by PremiumFooter, renders null, harmless)
+- Verified dev server runs with no crashes
+- Verified lint passes (no new errors from changes)
+- Browser verified: homepage loads, 6 tools work, Tools dropdown shows only 6 tools, URL routing works
+
+Stage Summary:
+- App now has exactly 6 tools: QR Generator, Bulk QR, Customize, Scanner, Enhancer, Decoder
+- Restyle/Template/Protect are fully removed again — no stubs, no imports, no references
+- Security headers work from middleware.ts preserved
+- URL routing (MODE_PATH/pushState/popstate) for the 6 tools preserved

@@ -6,7 +6,7 @@
 import { create } from 'zustand';
 import { createAutoSave } from '@/lib/auto-save';
 
-export type AppMode = 'home' | 'single' | 'bulk' | 'customize' | 'scanner' | 'decoder' | 'converter' | 'restyle' | 'template' | 'protect';
+export type AppMode = 'home' | 'single' | 'bulk' | 'customize' | 'scanner' | 'decoder' | 'converter';
 
 interface ModeState {
   mode: AppMode;

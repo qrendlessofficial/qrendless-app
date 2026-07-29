@@ -1,0 +1,1066 @@
+     1→'use client';
+     2→
+     3→import { ThemeProvider, useTheme } from 'next-themes';
+     4→import { useModeStore, type AppMode } from '@/lib/mode-store';
+     5→import { Button } from '@/components/ui/button';
+     6→import {
+     7→  QrCode,
+     8→  Palette,
+     9→  Layers,
+    10→  ScanLine,
+    11→  Sparkles,
+    12→  Code2,
+    13→  Sun,
+    14→  Moon,
+    15→  Monitor,
+    16→  Check,
+    17→  Home as HomeIcon,
+    18→  Bookmark,
+    19→  History as HistoryIcon,
+    20→  ChevronDown,
+    21→  LayoutGrid,
+    22→  Info,
+    23→  BookOpen,
+    24→  PenTool,
+    25→  Wand2,
+    26→  Shield,
+    27→} from 'lucide-react';
+    28→import {
+    29→  DropdownMenu,
+    30→  DropdownMenuContent,
+    31→  DropdownMenuItem,
+    32→  DropdownMenuTrigger,
+    33→} from '@/components/ui/dropdown-menu';
+    34→import {
+    35→  Tooltip,
+    36→  TooltipContent,
+    37→  TooltipProvider,
+    38→  TooltipTrigger,
+    39→} from '@/components/ui/tooltip';
+    40→
+    41→import { useState, useCallback, useEffect, memo, useRef, Fragment } from 'react';
+    42→import dynamic from 'next/dynamic';
+    43→import { ScrollRootProvider } from '@/lib/scroll-root-context';
+    44→
+    45→// ─── Lazy-loaded tool components ────────────────────────────────────────────
+    46→// Each tool is loaded on-demand when its mode is activated. This dramatically
+    47→// reduces the initial JS bundle size and avoids rendering 10+ heavy components
+    48→// that the user hasn't navigated to yet. Home page loads instantly.
+    49→
+    50→const PremiumHomePage = dynamic(() => import('@/components/qr/PremiumHomePage'));
+    51→const QRGeneratorLandingPage = dynamic(() => import('@/components/qr/QRGeneratorLandingPage'));
+    52→const BulkQRLandingPage = dynamic(() => import('@/components/qr/BulkQRLandingPage'));
+    53→const CustomizeLandingPage = dynamic(() => import('@/components/qr/CustomizeLandingPage'));
+    54→const ScannerLandingPage = dynamic(() => import('@/components/qr/ScannerLandingPage'));
+    55→const EnhancerLandingPage = dynamic(() => import('@/components/qr/EnhancerLandingPage'));
+    56→const DecoderLandingPage = dynamic(() => import('@/components/qr/DecoderLandingPage'));
+    57→const RestyleLandingPage = dynamic(() => import('@/components/qr/RestyleLandingPage'));
+    58→const QRTemplateApp = dynamic(() => import('@/components/qr/QRTemplateApp'));
+    59→const QRProtectApp = dynamic(() => import('@/components/qr-protect/QRProtectApp'));
+    60→
+    61→
+    62→import { useQRStore } from '@/lib/qr-store';
+    63→import { useBulkStore } from '@/lib/bulk-store';
+    64→import { useCustomizeStore } from '@/lib/customize-store';
+    65→import { useConverterStore } from '@/lib/converter-store';
+    66→import { useScannerStore } from '@/lib/scanner-store';
+    67→import { useDecoderStore } from '@/lib/decoder-store';
+    68→import { useRestyleStore } from '@/lib/restyle-store';
+    69→import { useTemplateStore } from '@/lib/template-store';
+    70→import { useProtectStore } from '@/lib/qr-protect-store';
+    71→
+    72→
+    73→import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
+    74→import { loadCustomizeFonts } from '@/lib/lazy-fonts';
+    75→import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
+    76→import { GlobalPersistenceUI } from '@/components/shared/GlobalPersistenceUI';
+    77→import { CookieConsentProvider } from '@/components/shared/CookieConsentProvider';
+    78→import CookieConsentBanner from '@/components/shared/CookieConsentBanner';
+    79→import type { AutoSaveStoreApi } from '@/lib/auto-save';
+    80→
+    81→// ─── Tool Meta ────────────────────────────────────────────────────────────────
+    82→
+    83→const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color: string; gradient: string }> = {
+    84→  home: { label: 'Home', icon: HomeIcon, color: 'text-foreground', gradient: '' },
+    85→  single: { label: 'QR Generator', icon: QrCode, color: 'text-primary', gradient: '' },
+    86→  bulk: { label: 'Bulk QR', icon: Layers, color: 'text-primary', gradient: '' },
+    87→  customize: { label: 'Customize', icon: Palette, color: 'text-primary', gradient: '' },
+    88→  scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: '' },
+    89→  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: '' },
+    90→  decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: '' },
+    91→  restyle: { label: 'Restyle', icon: PenTool, color: 'text-primary', gradient: '' },
+    92→  template: { label: 'Template', icon: Wand2, color: 'text-primary', gradient: '' },
+    93→  protect: { label: 'Password Protect', icon: Shield, color: 'text-primary', gradient: '' },
+    94→};
+    95→
+    96→// ─── Theme Toggle ─────────────────────────────────────────────────────────────
+    97→
+    98→function ThemeToggle() {
+    99→  const { theme, setTheme } = useTheme();
+   100→  const [mounted, setMounted] = useState(false);
+   101→
+   102→  useEffect(() => {
+   103→    requestAnimationFrame(() => setMounted(true));
+   104→  }, []);
+   105→
+   106→  if (!mounted) {
+   107→    return (
+   108→      <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg">
+   109→        <Sun className="h-4 w-4" />
+   110→      </Button>
+   111→    );
+   112→  }
+   113→
+   114→  return (
+   115→    <DropdownMenu>
+   116→      <DropdownMenuTrigger asChild>
+   117→        <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent">
+   118→          <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+   119→          <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+   120→          <span className="sr-only">Toggle theme</span>
+   121→        </Button>
+   122→      </DropdownMenuTrigger>
+   123→      <DropdownMenuContent align="end" className="w-36">
+   124→        <DropdownMenuItem onClick={() => setTheme('light')} className="gap-2">
+   125→          <Sun className="h-4 w-4" /> Light {theme === 'light' && <Check className="ml-auto h-3 w-3" />}
+   126→        </DropdownMenuItem>
+   127→        <DropdownMenuItem onClick={() => setTheme('dark')} className="gap-2">
+   128→          <Moon className="h-4 w-4" /> Dark {theme === 'dark' && <Check className="ml-auto h-3 w-3" />}
+   129→        </DropdownMenuItem>
+   130→        <DropdownMenuItem onClick={() => setTheme('system')} className="gap-2">
+   131→          <Monitor className="h-4 w-4" /> System {theme === 'system' && <Check className="ml-auto h-3 w-3" />}
+   132→        </DropdownMenuItem>
+   133→      </DropdownMenuContent>
+   134→    </DropdownMenu>
+   135→  );
+   136→}
+   137→
+   138→// ─── Tool nav items (the 7 actual tools) ──────────────────────────────────────
+   139→
+   140→const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'restyle', 'template', 'protect'];
+   141→
+   142→// 3 most-used tools shown directly in the header for quick access.
+   143→// All 7 tools live in the "Tools" dropdown next to them.
+   144→const QUICK_TOOLS: AppMode[] = ['single', 'customize', 'bulk'];
+   145→const MORE_TOOLS: AppMode[] = TOOL_NAV_ITEMS.filter((t) => !QUICK_TOOLS.includes(t));
+   146→
+   147→// ─── App Header (always visible) ──────────────────────────────────────────────
+   148→
+   149→// ─── Animated Hamburger (3-line → X) ────────────────────────────────────
+   150→// Pure CSS/transform animation. GPU-composited, zero layout thrashing.
+   151→// No debounce — instant response for buttery feel.
+   152→
+   153→function AnimatedHamburger({ isOpen, onClick }: { isOpen: boolean; onClick: () => void }) {
+   154→  return (
+   155→    <button
+   156→      type="button"
+   157→      onClick={onClick}
+   158→      className="lg:hidden h-11 w-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center active:scale-[0.93] transition-transform duration-75 touch-manipulation"
+   159→      style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+   160→      aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+   161→      aria-expanded={isOpen}
+   162→    >
+   163→      <span className="relative h-[18px] w-5" style={{ willChange: 'transform' }}>
+   164→        <span
+   165→          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
+   166→          style={{
+   167→            top: '1px',
+   168→            transform: isOpen ? 'translateY(8px) rotate(45deg)' : 'translateY(0) rotate(0deg)',
+   169→            transition: 'transform 180ms cubic-bezier(0.4, 0, 0.2, 1)',
+   170→            willChange: 'transform',
+   171→            backfaceVisibility: 'hidden',
+   172→          }}
+   173→        />
+   174→        <span
+   175→          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
+   176→          style={{
+   177→            top: '8px',
+   178→            transform: isOpen ? 'scaleX(0)' : 'scaleX(1)',
+   179→            opacity: isOpen ? 0 : 1,
+   180→            transition: 'transform 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 120ms cubic-bezier(0.4, 0, 0.2, 1)',
+   181→            willChange: 'transform, opacity',
+   182→            backfaceVisibility: 'hidden',
+   183→          }}
+   184→        />
+   185→        <span
+   186→          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
+   187→          style={{
+   188→            top: '15px',
+   189→            transform: isOpen ? 'translateY(-8px) rotate(-45deg)' : 'translateY(0) rotate(0deg)',
+   190→            transition: 'transform 180ms cubic-bezier(0.4, 0, 0.2, 1)',
+   191→            willChange: 'transform',
+   192→            backfaceVisibility: 'hidden',
+   193→          }}
+   194→        />
+   195→      </span>
+   196→    </button>
+   197→  );
+   198→}
+   199→
+   200→// ─── GPU-Accelerated Mobile Navigation Drawer ────────────────────────────
+   201→// Custom replacement for Radix Sheet. Uses pure transform + opacity (GPU-composited)
+   202→// for buttery 60fps animation on mobile. No focus trap, no scroll lock, no Portal —
+   203→// those are what make Radix Dialog feel laggy/stuttery.
+   204→
+   205→function MobileNavDrawer({
+   206→  isOpen,
+   207→  onClose,
+   208→  mode,
+   209→  onNavClick,
+   210→}: {
+   211→  isOpen: boolean;
+   212→  onClose: () => void;
+   213→  mode: AppMode;
+   214→  onNavClick: (toolMode: AppMode) => void;
+   215→}) {
+   216→  const isHome = mode === 'home';
+   217→  // Track animation state to prevent premature DOM removal
+   218→  const [isVisible, setIsVisible] = useState(false);
+   219→  const [isAnimating, setIsAnimating] = useState(false);
+   220→  const prevOpenRef = useRef(false);
+   221→
+   222→  useEffect(() => {
+   223→    const wasOpen = prevOpenRef.current;
+   224→    prevOpenRef.current = isOpen;
+   225→
+   226→    if (isOpen && !wasOpen) {
+   227→      // Opening: mount immediately, then animate in on next frame
+   228→      setIsVisible(true);
+   229→      requestAnimationFrame(() => {
+   230→        requestAnimationFrame(() => setIsAnimating(true));
+   231→      });
+   232→    } else if (!isOpen && wasOpen) {
+   233→      // Closing: animate out, then unmount after animation completes
+   234→      setIsAnimating(false);
+   235→    }
+   236→  }, [isOpen]);
+   237→
+   238→  // Unmount after close animation finishes
+   239→  const handleTransitionEnd = useCallback(() => {
+   240→    if (!isAnimating && !isOpen) {
+   241→      setIsVisible(false);
+   242→    }
+   243→  }, [isAnimating, isOpen]);
+   244→
+   245→  const handleNavClick = useCallback((toolMode: AppMode) => {
+   246→    // Apply mode switch INSTANTLY — no waiting for drawer animation
+   247→    onNavClick(toolMode);
+   248→    // Just close — the useEffect will handle isAnimating=false
+   249→    onClose();
+   250→  }, [onNavClick, onClose]);
+   251→
+   252→  if (!isVisible) return null;
+   253→
+   254→  return (
+   255→    <>
+   256→      {/* Overlay — pure opacity transition (GPU-composited) */}
+   257→      <div
+   258→        onClick={handleNavClick.bind(null, mode)}
+   259→        style={{
+   260→          position: 'fixed',
+   261→          inset: 0,
+   262→          zIndex: 40,
+   263→          backgroundColor: 'rgba(0,0,0,0.4)',
+   264→          opacity: isAnimating ? 1 : 0,
+   265→          transition: 'opacity 160ms cubic-bezier(0.4, 0, 0.2, 1)',
+   266→          willChange: 'opacity',
+   267→          backfaceVisibility: 'hidden',
+   268→        }}
+   269→        aria-hidden="true"
+   270→      />
+   271→      {/* Drawer panel — pure translateX (GPU-composited) */}
+   272→      <nav
+   273→        onTransitionEnd={handleTransitionEnd}
+   274→        style={{
+   275→          position: 'fixed',
+   276→          top: 0,
+   277→          left: 0,
+   278→          bottom: 0,
+   279→          width: '288px',
+   280→          maxWidth: '85vw',
+   281→          zIndex: 50,
+   282→          backgroundColor: 'var(--background)',
+   283→          borderRight: '1px solid var(--border)',
+   284→          boxShadow: isAnimating ? '4px 0 24px rgba(0,0,0,0.15)' : 'none',
+   285→          transform: isAnimating ? 'translateX(0)' : 'translateX(-100%)',
+   286→          transition: 'transform 200ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 200ms ease',
+   287→          willChange: 'transform',
+   288→          backfaceVisibility: 'hidden',
+   289→          overflowY: 'auto',
+   290→          WebkitOverflowScrolling: 'touch',
+   291→          display: 'flex',
+   292→          flexDirection: 'column',
+   293→        }}
+   294→        aria-label="Mobile navigation"
+   295→      >
+   296→        {/* Header */}
+   297→        <div style={{ padding: '16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+   298→          <div style={{ display: 'flex', height: '32px', width: '32px', alignItems: 'center', justifyContent: 'center', borderRadius: '8px', backgroundColor: 'var(--primary)', flexShrink: 0 }}>
+   299→            <QrCode style={{ height: '16px', width: '16px', color: 'var(--primary-foreground)' }} />
+   300→          </div>
+   301→          <div style={{ display: 'flex', flexDirection: 'column' }}>
+   302→            <span style={{ fontSize: '14px', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--foreground)', lineHeight: 1 }}>
+   303→              QREndlessPro
+   304→            </span>
+   305→            <span style={{ fontSize: '10px', color: 'var(--muted-foreground)', fontWeight: 500, lineHeight: '1.2' }}>Free QR Code Toolkit</span>
+   306→          </div>
+   307→        </div>
+   308→
+   309→        {/* Home link */}
+   310→        <div style={{ padding: '12px' }}>
+   311→          <button
+   312→            onClick={() => handleNavClick('home')}
+   313→            style={{
+   314→              display: 'flex',
+   315→              alignItems: 'center',
+   316→              gap: '12px',
+   317→              width: '100%',
+   318→              borderRadius: '12px',
+   319→              padding: '12px',
+   320→              fontSize: '14px',
+   321→              fontWeight: 500,
+   322→              backgroundColor: isHome ? 'var(--primary)' : 'transparent',
+   323→              color: isHome ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+   324→              border: 'none',
+   325→              cursor: 'pointer',
+   326→              touchAction: 'manipulation',
+   327→              WebkitTapHighlightColor: 'transparent',
+   328→              transition: 'background-color 100ms ease',
+   329→            }}
+   330→          >
+   331→            <HomeIcon style={{ height: '20px', width: '20px' }} />
+   332→            <span>Home</span>
+   333→          </button>
+   334→        </div>
+   335→
+   336→        {/* Tools section */}
+   337→        <div style={{ padding: '0 12px 4px' }}>
+   338→          <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: 0 }}>Tools</p>
+   339→        </div>
+   340→        <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: '2px', flex: 1, overflowY: 'auto' }}>
+   341→          {TOOL_NAV_ITEMS.map((toolMode) => {
+   342→            const toolMeta = TOOL_META[toolMode];
+   343→            const ToolIcon = toolMeta.icon;
+   344→            const isActive = mode === toolMode;
+   345→            return (
+   346→              <button
+   347→                key={toolMode}
+   348→                onClick={() => handleNavClick(toolMode)}
+   349→                style={{
+   350→                  display: 'flex',
+   351→                  alignItems: 'center',
+   352→                  gap: '12px',
+   353→                  width: '100%',
+   354→                  borderRadius: '12px',
+   355→                  padding: '12px',
+   356→                  fontSize: '14px',
+   357→                  fontWeight: 500,
+   358→                  backgroundColor: isActive ? 'var(--primary)' : 'transparent',
+   359→                  color: isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+   360→                  border: 'none',
+   361→                  cursor: 'pointer',
+   362→                  touchAction: 'manipulation',
+   363→                  WebkitTapHighlightColor: 'transparent',
+   364→                  transition: 'background-color 100ms ease',
+   365→                }}
+   366→              >
+   367→                <div style={{
+   368→                  display: 'flex',
+   369→                  height: '32px',
+   370→                  width: '32px',
+   371→                  alignItems: 'center',
+   372→                  justifyContent: 'center',
+   373→                  borderRadius: '8px',
+   374→                  flexShrink: 0,
+   375→                  backgroundColor: isActive ? 'rgba(255,255,255,0.2)' : 'var(--accent)',
+   376→                }}>
+   377→                  <ToolIcon style={{ height: '16px', width: '16px' }} />
+   378→                </div>
+   379→                <span>{toolMeta.label}</span>
+   380→              </button>
+   381→            );
+   382→          })}
+   383→        </div>
+   384→
+   385→        {/* Divider */}
+   386→        <div style={{ margin: '0 24px', borderTop: '1px solid var(--border)', flexShrink: 0 }} />
+   387→
+   388→        {/* Blog & About links */}
+   389→        <div style={{ padding: '4px 12px 12px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+   390→          <a
+   391→            href="/blog"
+   392→            style={{
+   393→              display: 'flex',
+   394→              alignItems: 'center',
+   395→              gap: '12px',
+   396→              width: '100%',
+   397→              borderRadius: '12px',
+   398→              padding: '12px',
+   399→              fontSize: '14px',
+   400→              fontWeight: 500,
+   401→              color: 'var(--muted-foreground)',
+   402→              textDecoration: 'none',
+   403→              touchAction: 'manipulation',
+   404→              WebkitTapHighlightColor: 'transparent',
+   405→              transition: 'background-color 100ms ease',
+   406→            }}
+   407→          >
+   408→            <div style={{
+   409→              display: 'flex',
+   410→              height: '32px',
+   411→              width: '32px',
+   412→              alignItems: 'center',
+   413→              justifyContent: 'center',
+   414→              borderRadius: '8px',
+   415→              flexShrink: 0,
+   416→              backgroundColor: 'var(--accent)',
+   417→            }}>
+   418→              <BookOpen style={{ height: '16px', width: '16px' }} />
+   419→            </div>
+   420→            <span>Blog</span>
+   421→          </a>
+   422→          <a
+   423→            href="/about"
+   424→            style={{
+   425→              display: 'flex',
+   426→              alignItems: 'center',
+   427→              gap: '12px',
+   428→              width: '100%',
+   429→              borderRadius: '12px',
+   430→              padding: '12px',
+   431→              fontSize: '14px',
+   432→              fontWeight: 500,
+   433→              color: 'var(--muted-foreground)',
+   434→              textDecoration: 'none',
+   435→              touchAction: 'manipulation',
+   436→              WebkitTapHighlightColor: 'transparent',
+   437→              transition: 'background-color 100ms ease',
+   438→            }}
+   439→          >
+   440→            <div style={{
+   441→              display: 'flex',
+   442→              height: '32px',
+   443→              width: '32px',
+   444→              alignItems: 'center',
+   445→              justifyContent: 'center',
+   446→              borderRadius: '8px',
+   447→              flexShrink: 0,
+   448→              backgroundColor: 'var(--accent)',
+   449→            }}>
+   450→              <Info style={{ height: '16px', width: '16px' }} />
+   451→            </div>
+   452→            <span>About</span>
+   453→          </a>
+   454→        </div>
+   455→      </nav>
+   456→    </>
+   457→  );
+   458→}
+   459→
+   460→function AppHeader() {
+   461→  const mode = useModeStore((s) => s.mode);
+   462→  const setMode = useModeStore((s) => s.setMode);
+   463→  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+   464→
+   465→  // ── Global persistence buttons (My Designs / History) ──
+   466→  // These dispatch window CustomEvents that <GlobalPersistenceUI> (mounted
+   467→  // once at the page root) listens for. This is the ONLY place these labels
+   468→  // appear — all tool download pages have been cleaned of them.
+   469→  const handleOpenMyDesigns = useCallback(() => {
+   470→    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
+   471→  }, []);
+   472→  const handleOpenHistory = useCallback(() => {
+   473→    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
+   474→  }, []);
+   475→
+   476→  // Desktop: immediate mode switch (no Sheet to close)
+   477→  const handleDesktopNavClick = useCallback((toolMode: AppMode) => {
+   478→    setMode(toolMode);
+   479→    // Update browser URL to reflect the current tool (without page reload)
+   480→    const targetPath = MODE_PATH[toolMode];
+   481→    if (targetPath && window.location.pathname !== targetPath) {
+   482→      window.history.pushState({ mode: toolMode }, '', targetPath);
+   483→    }
+   484→    if (toolMode === 'customize') {
+   485→      loadCustomizeFonts();
+   486→    }
+   487→    if (toolMode === 'single') {
+   488→      const qrState = useQRStore.getState();
+   489→      if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
+   490→        useQRStore.getState().setShowCategoryGrid(true);
+   491→      }
+   492→    }
+   493→    requestAnimationFrame(() => {
+   494→      const scrollable = document.querySelector('.overflow-y-auto');
+   495→      if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+   496→    });
+   497→  }, [setMode]);
+   498→
+   499→  // Mobile: INSTANT mode switch + close drawer simultaneously.
+   500→  // No animation blocking — mode applies on click, drawer slides away in parallel.
+   501→  // By the time the 200ms drawer exit finishes, the new tool is already rendered.
+   502→  const handleMobileNavClick = useCallback((toolMode: AppMode) => {
+   503→    setMobileMenuOpen(false);
+   504→    setMode(toolMode);
+   505→    // Update browser URL to reflect the current tool (without page reload)
+   506→    const targetPath = MODE_PATH[toolMode];
+   507→    if (targetPath && window.location.pathname !== targetPath) {
+   508→      window.history.pushState({ mode: toolMode }, '', targetPath);
+   509→    }
+   510→    if (toolMode === 'customize') loadCustomizeFonts();
+   511→    if (toolMode === 'single') {
+   512→      const qrState = useQRStore.getState();
+   513→      if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
+   514→        useQRStore.getState().setShowCategoryGrid(true);
+   515→      }
+   516→    }
+   517→    requestAnimationFrame(() => {
+   518→      const scrollable = document.querySelector('.overflow-y-auto');
+   519→      if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+   520→    });
+   521→  }, [setMode]);
+   522→
+   523→  return (
+   524→    <Fragment>
+   525→    <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50" style={{ contain: 'layout style paint' }}>
+   526→      <div className="mx-auto flex h-14 sm:h-14 max-w-7xl items-center px-2 sm:px-4 gap-1 sm:gap-3">
+   527→        {/* Brand / Home link — always visible */}
+   528→        <button
+   529→          onClick={() => handleDesktopNavClick('home')}
+   530→          className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px]"
+   531→        >
+   532→          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
+   533→            <QrCode className="h-4 w-4 text-primary-foreground" />
+   534→          </div>
+   535→          <div className="flex flex-col">
+   536→            <span className="text-xs sm:text-sm font-extrabold tracking-tight text-foreground leading-none">
+   537→              QREndlessPro
+   538→            </span>
+   539→            <span className="hidden sm:block text-[10px] text-muted-foreground font-medium leading-tight">
+   540→              Free QR Code Toolkit
+   541→            </span>
+   542→          </div>
+   543→        </button>
+   544→
+   545→        {/* ── Desktop navigation: 3 quick tools + Tools dropdown ── */}
+   546→        <nav className="hidden lg:flex items-center gap-1 ml-4" role="navigation" aria-label="Tool navigation">
+   547→          {/* Quick-access tools (top 3) */}
+   548→          {QUICK_TOOLS.map((toolMode) => {
+   549→            const toolMeta = TOOL_META[toolMode];
+   550→            const ToolIcon = toolMeta.icon;
+   551→            const isActive = mode === toolMode;
+   552→
+   553→            return (
+   554→              <button
+   555→                key={toolMode}
+   556→                onClick={() => handleDesktopNavClick(toolMode)}
+   557→                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
+   558→                  isActive
+   559→                    ? `bg-primary text-primary-foreground shadow-sm`
+   560→                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+   561→                }`}
+   562→              >
+   563→                <ToolIcon className="h-3.5 w-3.5" />
+   564→                <span className="whitespace-nowrap">{toolMeta.label}</span>
+   565→              </button>
+   566→            );
+   567→          })}
+   568→
+   569→          {/* Tools dropdown — contains ALL 7 tools for easy access */}
+   570→          <DropdownMenu>
+   571→            <DropdownMenuTrigger asChild>
+   572→              <button
+   573→                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
+   574→                  MORE_TOOLS.includes(mode)
+   575→                    ? 'bg-primary text-primary-foreground shadow-sm'
+   576→                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+   577→                }`}
+   578→              >
+   579→                <LayoutGrid className="h-3.5 w-3.5" />
+   580→                <span className="whitespace-nowrap">Tools</span>
+   581→                <ChevronDown className="h-3 w-3" />
+   582→              </button>
+   583→            </DropdownMenuTrigger>
+   584→            <DropdownMenuContent align="start" className="w-52">
+   585→              {TOOL_NAV_ITEMS.map((toolMode) => {
+   586→                const toolMeta = TOOL_META[toolMode];
+   587→                const ToolIcon = toolMeta.icon;
+   588→                const isActive = mode === toolMode;
+   589→                return (
+   590→                  <DropdownMenuItem
+   591→                    key={toolMode}
+   592→                    onClick={() => handleDesktopNavClick(toolMode)}
+   593→                    className="gap-2 cursor-pointer"
+   594→                  >
+   595→                    <ToolIcon className="h-4 w-4 shrink-0" />
+   596→                    <span className="flex-1">{toolMeta.label}</span>
+   597→                    {isActive && <Check className="h-3.5 w-3.5 text-primary" />}
+   598→                  </DropdownMenuItem>
+   599→                );
+   600→              })}
+   601→            </DropdownMenuContent>
+   602→          </DropdownMenu>
+   603→
+   604→          {/* Blog & About — simple text links for AdSense reviewers */}
+   605→          <a
+   606→            href="/blog"
+   607→            className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
+   608→          >
+   609→            <BookOpen className="h-3.5 w-3.5" />
+   610→            <span className="whitespace-nowrap">Blog</span>
+   611→          </a>
+   612→          <a
+   613→            href="/about"
+   614→            className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
+   615→          >
+   616→            <Info className="h-3.5 w-3.5" />
+   617→            <span className="whitespace-nowrap">About</span>
+   618→          </a>
+   619→        </nav>
+   620→
+   621→        <div className="flex-1" />
+   622→
+   623→        {/* Right side: Persistence buttons + Theme toggle + Mobile hamburger */}
+   624→        <div className="flex items-center gap-1 sm:gap-1 shrink-0">
+   625→          {/* My Designs / History / Share — globally accessible from header */}
+   626→          <Tooltip>
+   627→            <TooltipTrigger asChild>
+   628→              <Button
+   629→                variant="ghost"
+   630→                size="icon"
+   631→                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-[0.97] transition-transform duration-100"
+   632→                onClick={handleOpenMyDesigns}
+   633→                aria-label="My Designs"
+   634→              >
+   635→                <Bookmark className="h-4 w-4" />
+   636→              </Button>
+   637→            </TooltipTrigger>
+   638→            <TooltipContent><p className="text-xs">My Designs</p></TooltipContent>
+   639→          </Tooltip>
+   640→          <Tooltip>
+   641→            <TooltipTrigger asChild>
+   642→              <Button
+   643→                variant="ghost"
+   644→                size="icon"
+   645→                className="h-11 w-11 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-[0.97] transition-transform duration-100"
+   646→                onClick={handleOpenHistory}
+   647→                aria-label="History"
+   648→              >
+   649→                <HistoryIcon className="h-4 w-4" />
+   650→              </Button>
+   651→            </TooltipTrigger>
+   652→            <TooltipContent><p className="text-xs">History</p></TooltipContent>
+   653→          </Tooltip>
+   654→
+   655→          <div className="w-px h-5 bg-border/50 mx-0.5 hidden sm:block" />
+   656→
+   657→          <ThemeToggle />
+   658→          <AnimatedHamburger
+   659→            isOpen={mobileMenuOpen}
+   660→            onClick={() => setMobileMenuOpen((prev) => !prev)}
+   661→          />
+   662→        </div>
+   663→      </div>
+   664→    </header>
+   665→    {/* ── GPU-Accelerated Mobile Navigation Drawer ── */}
+   666→    {/* Rendered OUTSIDE <header> because header has `contain: layout style paint` 
+   667→        which clips position:fixed children to the header's bounds. */}
+   668→    <MobileNavDrawer
+   669→      isOpen={mobileMenuOpen}
+   670→      onClose={() => setMobileMenuOpen(false)}
+   671→      mode={mode}
+   672→      onNavClick={handleMobileNavClick}
+   673→    />
+   674→    </Fragment>
+   675→  );
+   676→}
+   677→
+   678→// Memoize AppHeader — mode and mobileMenuOpen are the only reactive deps,
+   679→// and both are already read via Zustand/useState so re-renders are minimal.
+   680→const AppHeaderMemo = memo(AppHeader);
+   681→
+   682→// ─── Persistent Tool Wrapper ─────────────────────────────────────────────────
+   683→// Connects a tool's store to the 5 persistence UI features (draft age banner,
+   684→// reset confirm, My Designs, History, Share Link) via one hook + wrapper.
+   685→// Each tool mode renders this with its store + autoSaveKey. Auto-save itself
+   686→// is wired in each store file via `createAutoSave` (unchanged) — this wrapper
+   687→// ─── Home page scroll container with ScrollRoot context ───────────────────────
+   688→// The home page needs the same ScrollRootProvider context so that
+   689→// Framer Motion `whileInView` animations work correctly.
+   690→function HomeScrollContainer() {
+   691→  const scrollRef = useRef<HTMLDivElement | null>(null);
+   692→  return (
+   693→    <ScrollRootProvider scrollRef={scrollRef}>
+   694→      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+   695→        <PremiumHomePage />
+   696→      </div>
+   697→    </ScrollRootProvider>
+   698→  );
+   699→}
+   700→
+   701→// only adds the UI layer on top.
+   702→function PersistentTool({
+   703→  store,
+   704→  autoSaveKey,
+   705→  toolKey,
+   706→  scrollable = false,
+   707→  children,
+   708→}: {
+   709→  store: AutoSaveStoreApi<Record<string, unknown>>;
+   710→  autoSaveKey: string;
+   711→  toolKey: string;
+   712→  scrollable?: boolean;
+   713→  children: React.ReactNode;
+   714→}) {
+   715→  const persistence = useAutoSaveRestore(store, autoSaveKey, { toolKey });
+   716→  return (
+   717→    <ToolPersistenceUI
+   718→      store={store}
+   719→      persistence={persistence}
+   720→      toolKey={toolKey}
+   721→      scrollable={scrollable}
+   722→    >
+   723→      {children}
+   724→    </ToolPersistenceUI>
+   725→  );
+   726→}
+   727→
+   728→// ─── Tool Content Router ──────────────────────────────────────────────────────
+   729→
+   730→function ToolContentRouter() {
+   731→  const mode = useModeStore((s) => s.mode);
+   732→
+   733→  // Home page is scrollable, no persistence UI
+   734→  if (mode === 'home') {
+   735→    return (
+   736→      <HomeScrollContainer />
+   737→    );
+   738→  }
+   739→
+   740→  // Scanner: scrollable landing page with embedded scanner + SEO content
+   741→  if (mode === 'scanner') {
+   742→    return (
+   743→      <PersistentTool
+   744→        store={useScannerStore}
+   745→        autoSaveKey="qrendless-autosave-scanner"
+   746→        toolKey="scanner"
+   747→        scrollable
+   748→      >
+   749→        <ScannerLandingPage />
+   750→      </PersistentTool>
+   751→    );
+   752→  }
+   753→
+   754→  // QR Generator: scrollable landing page with embedded generator + SEO content
+   755→  if (mode === 'single') {
+   756→    return (
+   757→      <PersistentTool
+   758→        store={useQRStore}
+   759→        autoSaveKey="qrendless-autosave-qr"
+   760→        toolKey="single"
+   761→        scrollable
+   762→      >
+   763→        <QRGeneratorLandingPage />
+   764→      </PersistentTool>
+   765→    );
+   766→  }
+   767→
+   768→  // Bulk QR: scrollable landing page with embedded generator + SEO content
+   769→  if (mode === 'bulk') {
+   770→    return (
+   771→      <PersistentTool
+   772→        store={useBulkStore}
+   773→        autoSaveKey="qrendless-autosave-bulk"
+   774→        toolKey="bulk"
+   775→        scrollable
+   776→      >
+   777→        <BulkQRLandingPage />
+   778→      </PersistentTool>
+   779→    );
+   780→  }
+   781→
+   782→  // Customize QR: scrollable landing page with embedded customizer + SEO content
+   783→  if (mode === 'customize') {
+   784→    return (
+   785→      <PersistentTool
+   786→        store={useCustomizeStore}
+   787→        autoSaveKey="qrendless-autosave-customize"
+   788→        toolKey="customize"
+   789→        scrollable
+   790→      >
+   791→        <CustomizeLandingPage />
+   792→      </PersistentTool>
+   793→    );
+   794→  }
+   795→
+   796→  // Other tool views: fixed height, tool handles its own layout
+   797→  return (
+   798→    <>
+   799→      {mode === 'converter' && (
+   800→        <PersistentTool
+   801→          store={useConverterStore}
+   802→          autoSaveKey="qrendless-autosave-enhance"
+   803→          toolKey="converter"
+   804→          scrollable
+   805→        >
+   806→          <EnhancerLandingPage />
+   807→        </PersistentTool>
+   808→      )}
+   809→      {mode === 'decoder' && (
+   810→        <PersistentTool
+   811→          store={useDecoderStore}
+   812→          autoSaveKey="qrendless-autosave-decoder"
+   813→          toolKey="decoder"
+   814→          scrollable
+   815→        >
+   816→          <DecoderLandingPage />
+   817→        </PersistentTool>
+   818→      )}
+   819→      {mode === 'restyle' && (
+   820→        <PersistentTool
+   821→          store={useRestyleStore}
+   822→          autoSaveKey="qrendless-autosave-restyle"
+   823→          toolKey="restyle"
+   824→          scrollable
+   825→        >
+   826→          <RestyleLandingPage />
+   827→        </PersistentTool>
+   828→      )}
+   829→      {mode === 'template' && (
+   830→        <PersistentTool
+   831→          store={useTemplateStore}
+   832→          autoSaveKey="qrendless-autosave-template"
+   833→          toolKey="template"
+   834→          scrollable
+   835→        >
+   836→          <QRTemplateApp />
+   837→        </PersistentTool>
+   838→      )}
+   839→      {mode === 'protect' && (
+   840→        <PersistentTool
+   841→          store={useProtectStore}
+   842→          autoSaveKey="qrendless-autosave-protect"
+   843→          toolKey="protect"
+   844→          scrollable
+   845→        >
+   846→          <QRProtectApp />
+   847→        </PersistentTool>
+   848→      )}
+   849→
+   850→    </>
+   851→  );
+   852→}
+   853→
+   854→// ─── Dynamic SEO Head ─────────────────────────────────────────────────────────
+   855→// Updates <title>, <meta description>, OG tags, and canonical URL based on the
+   856→// current tool mode. This is necessary because the app is a 'use client' SPA
+   857→// with state-based routing — Next.js Metadata API only works in Server Components.
+   858→
+   859→// Map each mode to its canonical URL path — used by DynamicSEO and route pages
+   860→const MODE_CANONICAL: Record<AppMode, string> = {
+   861→  home: 'https://qrendless.pro',
+   862→  single: 'https://qrendless.pro/qr-generator',
+   863→  bulk: 'https://qrendless.pro/bulk-qr',
+   864→  customize: 'https://qrendless.pro/qr-customize',
+   865→  scanner: 'https://qrendless.pro/qr-scanner',
+   866→  converter: 'https://qrendless.pro/qr-enhancer',
+   867→  decoder: 'https://qrendless.pro/qr-decoder',
+   868→  restyle: 'https://qrendless.pro/qr-restyle',
+   869→  template: 'https://qrendless.pro/qr-template-generator',
+   870→  protect: 'https://qrendless.pro/qr-encrypt',
+   871→};
+   872→
+   873→// Map each mode to its URL path — used for browser URL bar updates on tool switch
+   874→// This ensures the URL reflects the current tool, enabling:
+   875→//   • Users can bookmark/share specific tool URLs
+   876→//   • Browser back button works for tool navigation
+   877→//   • SEO: each tool has a unique crawlable URL
+   878→const MODE_PATH: Record<AppMode, string> = {
+   879→  home: '/',
+   880→  single: '/qr-generator',
+   881→  bulk: '/bulk-qr',
+   882→  customize: '/qr-customize',
+   883→  scanner: '/qr-scanner',
+   884→  converter: '/qr-enhancer',
+   885→  decoder: '/qr-decoder',
+   886→  restyle: '/qr-restyle',
+   887→  template: '/qr-template-generator',
+   888→  protect: '/qr-encrypt',
+   889→};
+   890→
+   891→// Reverse mapping: URL path → mode (for popstate/back-button sync)
+   892→const PATH_TO_MODE: Record<string, AppMode> = Object.fromEntries(
+   893→  Object.entries(MODE_PATH).filter(([k]) => k !== 'home').map(([mode, path]) => [path, mode as AppMode])
+   894→) as Record<string, AppMode>;
+   895→
+   896→const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: string }> = {
+   897→  home: {
+   898→    title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QREndlessPro',
+   899→    description: 'Free QR code toolkit: Generate 1,469+ QR types, scan barcodes, decode QR to 9 code formats, enhance quality, password protect. 100% browser-based, no sign-up.',
+   900→    keywords: 'free QR code generator, QR code scanner, QR code decoder, barcode scanner, QR code maker, QREndlessPro',
+   901→  },
+   902→  single: {
+   903→    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndlessPro',
+   904→    description: 'Generate QR codes for URLs, WiFi, vCard, UPI, email, phone, SMS, geo, and 1,469+ types. PNG, SVG, PDF export. 100% free, no watermarks, no sign-up.',
+   905→    keywords: 'QR code generator, free QR code maker, URL QR code, WiFi QR code, vCard QR code, UPI QR code',
+   906→  },
+   907→  bulk: {
+   908→    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro',
+   909→    description: 'Generate 5,000+ QR codes instantly. Print Grid PDFs, custom labels, UTM sequencer, CSV import. 100% free, no watermarks, browser-based.',
+   910→    keywords: 'bulk QR code generator, batch QR maker, QR code grid PDF, print QR codes, QR code labels',
+   911→  },
+   912→  customize: {
+   913→    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndlessPro',
+   914→    description: 'Customize QR codes with brand colors, logo embedding, gradient fills, custom frames, and 35+ fonts. PNG, SVG, PDF export. Free, no sign-up.',
+   915→    keywords: 'QR code customizer, custom QR code design, QR code with logo, colored QR code, branded QR code',
+   916→  },
+   917→  scanner: {
+   918→    title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QREndlessPro',
+   919→    description: 'Scan QR codes and barcodes from images or camera. 13+ formats, bulk scanning, CSV export, PII masking. 100% browser-based, free, no sign-up.',
+   920→    keywords: 'QR code scanner, barcode scanner, scan QR code from image, camera QR scanner, bulk barcode scanner',
+   921→  },
+   922→  converter: {
+   923→    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
+   924→    description: 'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
+   925→    keywords: 'QR code enhancer, fix blurry QR code, upscale QR code, QR code quality, improve QR code',
+   926→  },
+   927→  decoder: {
+   928→    title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro',
+   929→    description: 'Decode any QR code or barcode for free, unlimited. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads all types of QR codes and barcodes: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and 8 more. 100% free, no sign up, unlimited use, works offline.',
+   930→    keywords: 'free QR code decoder, barcode reader online free, decode QR code free unlimited, all types of QR barcode decoder, QR code to JSON free, online barcode decoder no sign up, QR to Python, QR to JavaScript, vCard QR decoder, WiFi QR decoder, read all barcode types free, decode any QR code free, free unlimited QR code reader',
+   931→  },
+   932→  restyle: {
+   933→    title: 'Free QR Restyle Tool — Extract Style, Change Data | QREndlessPro',
+   934→    description: 'Upload any styled QR code, auto-extract colors and data, generate new QR with your content keeping the original style. Quick modes for URLs, vCard, WiFi. 100% browser-based, free.',
+   935→    keywords: 'QR restyle, restyle QR code, QR code color extractor, change QR data, QR code style transfer, branded QR code, QR code rebrand',
+   936→  },
+   937→  template: {
+   938→    title: 'Free QR Template Generator — Beautiful & Unique Designs | QREndlessPro',
+   939→    description: 'Generate unlimited unique QR code designs instantly. 67 dot styles, 55 finder styles, gradient support. Never see the same design twice. 100% browser-based, free.',
+   940→    keywords: 'QR template generator, unique QR code designs, QR code styles, beautiful QR codes, QR code design generator, custom QR code styles, unlimited QR designs',
+   941→  },
+   942→  protect: {
+   943→    title: 'Free QR Code Password Protect — AES-256 Encryption | QREndlessPro',
+   944→    description: 'Encrypt QR codes with AES-256 password protection. Only authorized viewers can scan. 100% browser-based, free, no sign-up.',
+   945→    keywords: 'QR code password protect, encrypted QR code, secure QR code, AES-256 QR code, QR code lock, password protect QR code, QR code encryption',
+   946→  },
+   947→};
+   948→
+   949→function DynamicSEO() {
+   950→  const mode = useModeStore((s) => s.mode);
+   951→  const seo = TOOL_SEO[mode];
+   952→
+   953→  useEffect(() => {
+   954→    // Update <title>
+   955→    if (document.title !== seo.title) {
+   956→      document.title = seo.title;
+   957→    }
+   958→
+   959→    // Update or create <meta name="description">
+   960→    let metaDesc = document.querySelector('meta[name="description"]');
+   961→    if (!metaDesc) {
+   962→      metaDesc = document.createElement('meta');
+   963→      metaDesc.setAttribute('name', 'description');
+   964→      document.head.appendChild(metaDesc);
+   965→    }
+   966→    metaDesc.setAttribute('content', seo.description);
+   967→
+   968→    // Update or create <meta name="keywords">
+   969→    let metaKeywords = document.querySelector('meta[name="keywords"]');
+   970→    if (!metaKeywords) {
+   971→      metaKeywords = document.createElement('meta');
+   972→      metaKeywords.setAttribute('name', 'keywords');
+   973→      document.head.appendChild(metaKeywords);
+   974→    }
+   975→    metaKeywords.setAttribute('content', seo.keywords);
+   976→
+   977→    // Update OG tags
+   978→    const ogTags: Record<string, string> = {
+   979→      'og:title': seo.title,
+   980→      'og:description': seo.description,
+   981→      'og:url': 'https://qrendless.pro',
+   982→      'twitter:title': seo.title,
+   983→      'twitter:description': seo.description,
+   984→    };
+   985→    for (const [prop, content] of Object.entries(ogTags)) {
+   986→      let el = document.querySelector(`meta[property="${prop}"]`) || document.querySelector(`meta[name="${prop}"]`);
+   987→      if (!el) {
+   988→        el = document.createElement('meta');
+   989→        el.setAttribute(prop.startsWith('twitter:') ? 'name' : 'property', prop);
+   990→        document.head.appendChild(el);
+   991→      }
+   992→      el.setAttribute('content', content);
+   993→    }
+   994→
+   995→    // Update canonical link — unique per tool mode for SEO
+   996→    const canonicalUrl = MODE_CANONICAL[mode];
+   997→    let canonical = document.querySelector('link[rel="canonical"]');
+   998→    if (!canonical) {
+   999→      canonical = document.createElement('link');
+  1000→      canonical.setAttribute('rel', 'canonical');
+  1001→      document.head.appendChild(canonical);
+  1002→    }
+  1003→    canonical.setAttribute('href', canonicalUrl);
+  1004→  }, [mode, seo.title, seo.description, seo.keywords]);
+  1005→
+  1006→  return null; // No visual output
+  1007→}
+  1008→
+  1009→// ─── Main Page ────────────────────────────────────────────────────────────────
+  1010→
+  1011→export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
+  1012→  // Initialize mode from prop SYNCHRONOUSLY before first render.
+  1013→  // This avoids the flash-of-wrong-content that useEffect causes,
+  1014→  // because useEffect runs after the browser paint. Zustand's setState
+  1015→  // is synchronous, so the correct mode is set before ToolContentRouter
+  1016→  // reads it on the very first render.
+  1017→  if (initialMode) {
+  1018→    const currentMode = useModeStore.getState().mode;
+  1019→    if (currentMode !== initialMode) {
+  1020→      useModeStore.setState({ mode: initialMode });
+  1021→    }
+  1022→  }
+  1023→
+  1024→  // Sync mode store with browser URL when user presses back/forward.
+  1025→  // Without this, the URL would change but the displayed tool wouldn't.
+  1026→  useEffect(() => {
+  1027→    function onPopState() {
+  1028→      const pathname = window.location.pathname;
+  1029→      const modeFromUrl = PATH_TO_MODE[pathname] || 'home';
+  1030→      const currentMode = useModeStore.getState().mode;
+  1031→      if (currentMode !== modeFromUrl) {
+  1032→        useModeStore.setState({ mode: modeFromUrl });
+  1033→      }
+  1034→    }
+  1035→    window.addEventListener('popstate', onPopState);
+  1036→    return () => window.removeEventListener('popstate', onPopState);
+  1037→  }, []);
+  1038→
+  1039→  return (
+  1040→    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+  1041→      <CookieConsentProvider>
+  1042→        <TooltipProvider delayDuration={300}>
+  1043→          <div className="h-[100dvh] overflow-hidden flex flex-col bg-background text-foreground">
+  1044→            <a
+  1045→              href="#main-content"
+  1046→              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-semibold focus:shadow-lg"
+  1047→            >
+  1048→              Skip to main content
+  1049→            </a>
+  1050→            <DynamicSEO />
+  1051→            <AppHeaderMemo />
+  1052→            <div id="main-content" className="flex-1 min-h-0 flex flex-col">
+  1053→              <ToolContentRouter />
+  1054→            </div>
+  1055→            {/* Global persistence drawers (My Designs / History) — always mounted
+  1056→                so any page can open them via window CustomEvents. */}
+  1057→            <GlobalPersistenceUI />
+  1058→            {/* GDPR cookie consent banner — shows on first visit only */}
+  1059→            <CookieConsentBanner />
+  1060→          </div>
+  1061→        </TooltipProvider>
+  1062→      </CookieConsentProvider>
+  1063→    </ThemeProvider>
+  1064→  );
+  1065→}
+  1066→
