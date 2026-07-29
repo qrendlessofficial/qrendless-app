@@ -1,20 +1,21 @@
-export const runtime = 'edge';
-export const dynamic = 'force-dynamic';
-
 /**
  * Blog Article Route — /blog/[slug]
  * ─────────────────────────────────────────────────────────────────────────────
  * Server Component that exports dynamic SEO metadata for each blog article.
  * Renders the BlogArticlePage client component with full article content.
- *
- * Note: Uses 'force-dynamic' instead of generateStaticParams because
- * Edge Runtime does not support static generation (generateStaticParams).
  */
 
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getBlogPost } from '@/lib/blog-data';
+import { BLOG_POSTS, getBlogPost } from '@/lib/blog-data';
 import BlogArticlePage from '@/components/blog/BlogArticlePage';
+
+// Generate static params for all blog posts (SSG)
+export function generateStaticParams() {
+  return BLOG_POSTS.map((post) => ({
+    slug: post.slug,
+  }));
+}
 
 // Dynamic metadata per article
 export async function generateMetadata({

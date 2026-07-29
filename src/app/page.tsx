@@ -1,5 +1,4 @@
 'use client';
-export const runtime = 'edge';
 
 import { useTheme } from 'next-themes';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
