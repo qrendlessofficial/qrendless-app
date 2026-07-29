@@ -6,8 +6,8 @@
 #
 # CSP Architecture (single source of truth per route type):
 # ─────────────────────────────────────────────────────────────────────────
-#   • Page routes (/, /tool-pages, /blog):  middleware.ts ONLY (nonce-based)
-#   • API routes (/api/*):                  middleware.ts ONLY (security headers)
+#   • Page routes (/, /tool-pages, /blog):  middleware.ts ONLY (unsafe-inline)
+#   • API routes (/api/*):                  middleware.ts ONLY (security + CORS)
 #   • Static assets (/_next/static/*):      THIS FILE ONLY (default-src 'none')
 #   • Other static (images, fonts, etc.):   THIS FILE (no CSP needed)
 #
@@ -29,11 +29,11 @@
   X-Frame-Options: DENY
   # Don't send referrer from API calls
   Referrer-Policy: no-referrer
-  # CORS: Only allow same-origin (our frontend calls our API)
-  Access-Control-Allow-Origin: *
-  Access-Control-Allow-Methods: GET, POST, OPTIONS
-  Access-Control-Allow-Headers: Content-Type, Authorization, X-CSRF-Token
-  Access-Control-Max-Age: 86400
+  # CORS: middleware.ts handles CORS dynamically (strict origin check)
+  # Access-Control-Allow-Origin is NOT set here — middleware sets it per-request
+  # based on ALLOWED_DOMAINS (qrendless.pro, space-z.ai, pages.dev).
+  # This prevents duplicate headers and ensures only authorized origins can
+  # call the API. Static * was removed for security.
   # Rate limit hint (actual enforcement in Worker)
   X-RateLimit-Policy: 60;w=60;comment="60 requests per minute per IP"
 
@@ -44,8 +44,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
-  Access-Control-Allow-Origin: *
-  Access-Control-Allow-Methods: POST, OPTIONS
+  # CORS: middleware.ts handles CORS dynamically — no * here
   # Stricter rate limit for scan endpoint (heavy processing)
   X-RateLimit-Policy: 20;w=60;comment="20 scan requests per minute per IP"
   # Max upload size hint
@@ -150,7 +149,7 @@
 #
 # NOTE: Content-Security-Policy is NOT set here.
 # CSP is now set by a SINGLE source per route type:
-#   • Page routes: middleware.ts (nonce-based, per-request) — covers /, tool pages, blog
+#   • Page routes: middleware.ts (unsafe-inline, per-request) — covers /, tool pages, blog
 #   • API routes:  middleware.ts (rate limit + CORS + security headers)
 #   • Static routes on Cloudflare Pages: /_next/static/* block above (default-src 'none')
 # Keeping CSP in this /* catch-all would cause duplicate headers on page routes
@@ -165,13 +164,13 @@
   X-Content-Type-Options: nosniff
   # Only send referrer to same-origin and on downgrades
   Referrer-Policy: strict-origin-when-cross-origin
-  # XSS filter for legacy browsers
-  X-XSS-Protection: 1; mode=block
   # Permissions — clipboard-write for copy, web-share for Web Share API
-  Permissions-Policy: camera=(), microphone=(), clipboard-write=(self), web-share=(self)
+  # Aligned with middleware.ts Permissions-Policy (includes geolocation + interest-cohort)
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)
   # Cross-Origin isolation headers
   Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Resource-Policy: same-origin
+  # Cross-Origin-Resource-Policy: set by middleware.ts only (single source of truth)
+  # Removed from _headers to avoid duplicate header conflict with middleware
   # Cross-Origin-Embedder-Policy REMOVED — 'credentialless' blocks loading
   # cross-origin resources (Google Analytics, Google Ads) on Cloudflare Pages.
   # These services don't set Cross-Origin-Resource-Policy headers, so the

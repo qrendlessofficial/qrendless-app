@@ -1,18 +1,30 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * QREndless — Next.js API Security Headers
+ * QREndless — Next.js API Security Headers (Reference File)
  * ═══════════════════════════════════════════════════════════════════════════
  *
- * Add this to your next.config.ts headers() function.
- * These headers are applied at the Next.js level, so they work
- * EVEN WITHOUT Cloudflare (e.g., during local dev, or on Vercel).
+ * REFERENCE ONLY — NOT actively imported by next.config.ts.
+ * This file documents the recommended security headers for the QREndless app.
  *
- * This is the LAST LINE OF DEFENSE — Cloudflare provides the first.
+ * CORS Architecture:
+ * ──────────────────
+ * Access-Control-Allow-Origin is NOT set here or in _headers.
+ * middleware.ts handles ALL CORS for API routes dynamically — it checks
+ * isOriginAllowed() against ALLOWED_DOMAINS (qrendless.pro, space-z.ai,
+ * pages.dev) and sets the specific origin per-request. This prevents
+ * duplicate headers and ensures only authorized origins can call the API.
+ *
+ * CSP Architecture:
+ * ──────────────────
+ * CSP is set by middleware.ts ONLY (single source of truth).
+ * The CSP below is kept in sync with middleware.ts buildCSP() for reference.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
 const apiSecurityHeaders = [
   // ─── API Route Headers (/api/*) ─────────────────────────────────────────
+  // NOTE: CORS is handled by middleware.ts (strict origin check).
+  // No Access-Control-Allow-Origin set here — middleware sets it dynamically.
   {
     source: '/api/:path*',
     headers: [
@@ -22,11 +34,9 @@ const apiSecurityHeaders = [
       { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'X-API-Version', value: '2.0' },
       { key: 'Referrer-Policy', value: 'no-referrer' },
-      // CORS — locked to your domain
-      { key: 'Access-Control-Allow-Origin', value: '*' },
-      { key: 'Access-Control-Allow-Methods', value: 'GET, POST, OPTIONS' },
-      { key: 'Access-Control-Allow-Headers', value: 'Content-Type, Authorization, X-CSRF-Token' },
-      { key: 'Access-Control-Max-Age', value: '86400' },
+      // CORS — handled by middleware.ts (strict origin check, NOT * wildcard)
+      // Access-Control-Allow-Origin is NOT set here.
+      // middleware.ts sets it dynamically based on ALLOWED_DOMAINS.
     ],
   },
   // ─── Scan API Extra Headers (/api/scan) ─────────────────────────────────
@@ -46,19 +56,21 @@ const apiSecurityHeaders = [
     ],
   },
   // ─── Global Security Headers ────────────────────────────────────────────
+  // NOTE: CSP is set by middleware.ts ONLY (single source of truth).
+  // The CSP below is kept in sync with middleware.ts buildCSP() for reference.
   {
     source: '/:path*',
     headers: [
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-      { key: 'X-XSS-Protection', value: '1; mode=block' },
-      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), clipboard-write=(self), web-share=(self)' },
+      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)' },
       { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
-      { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+      // Cross-Origin-Resource-Policy: set by middleware.ts ONLY (single source of truth)
+      // CSP — kept in sync with middleware.ts buildCSP() for reference only:
       {
         key: 'Content-Security-Policy',
-        value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googleadservices.com https://googleads.g.doubleclick.net; worker-src 'self' blob:; frame-src 'self' https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'",
+        value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com; worker-src 'self' blob:; frame-src 'self' https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'",
       },
     ],
   },

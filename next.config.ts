@@ -50,8 +50,11 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           // 4. Force HTTPS — 1-year max-age with subdomains and preload
           { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains; preload' },
-          // 5. Prevent cross-origin resource embedding
-          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+          // 5. Cross-Origin-Resource-Policy — REMOVED from next.config.ts
+          // Now set by middleware.ts ONLY (single source of truth)
+          // Removing from here avoids duplicate header conflict with middleware
+          // on Cloudflare Pages (both _headers AND middleware set headers →
+          // duplicate headers can cause CORS/CORP failures).
           // 6. Prevent cross-origin popups from accessing window.opener
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
           // 7. Cross-Origin-Embedder-Policy — REMOVED
@@ -64,7 +67,7 @@ const nextConfig: NextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)' },
           // 9. Content-Security-Policy — REMOVED from next.config.ts
           // CSP is now set by a SINGLE source per route type:
-          //   • Page routes: middleware.ts (nonce-based, per-request) — covers /, tool pages, blog
+          //   • Page routes: middleware.ts (unsafe-inline, per-request) — covers /, tool pages, blog
           //   • API routes:  middleware.ts (rate limit + CORS + security headers)
           //   • Static routes on Cloudflare Pages: public/_headers (CDN-level fallback)
           // Keeping CSP here caused duplicate headers on page routes (both middleware.ts
