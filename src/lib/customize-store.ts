@@ -90,7 +90,16 @@ export type DotStyle =
   // l-corner: L-shaped/corner-bracket module — each dot is an L (right-angle bracket)
   // rotated by (row+col) parity into 4 orientations, creating a connected mechanical
   // look. From the user's "no1" SVG (L-shaped polygons + bars + connected shapes).
-  | 'l-corner';
+  | 'l-corner'
+  // ── Legacy / Deprecated: Still handled by the renderer for backward compatibility
+  // with saved design files, but NOT offered in the UI picker. These were removed
+  // from the curated set because they break mobile scanning or look cheap/childish.
+  /** @deprecated — breaks mobile scanning or cheap/childish look */
+  | 'clover' | 'kite' | 'star-4' | 'star-6' | 'star-8' | 'asterisk'
+  /** @deprecated — breaks mobile scanning or cheap/childish look */
+  | 'spiral' | 'teardrop' | 'zigzag' | 'starburst' | 'plus-rounded' | 'chevron'
+  /** @deprecated — breaks mobile scanning or cheap/childish look */
+  | 'bean' | 'orbit' | 'snowflake' | 'compass' | 'triple-dot';
 
 // ─── Premium Finder/Eye Styles (46 options) ─────────────────────────────────
 export type FinderStyle =
@@ -241,7 +250,16 @@ export type FrameStyle =
   | 'social-youtube-frame' | 'social-reddit-frame'
   // Payment (3 brand frames)
   | 'payment-paypal-frame' | 'payment-bank-transfer-frame'
-  | 'payment-apple-frame';
+  | 'payment-apple-frame'
+  // ── Legacy / Deprecated: Still handled by the renderer for backward compatibility
+  // with saved design files, but NOT offered in the UI picker. These were renamed
+  // or replaced by newer frame designs with better styling.
+  /** @deprecated — renamed or replaced by newer frame designs */
+  | 'bottom-tooltip' | 'basic-frame' | 'script-frame' | 'arrow-frame'
+  /** @deprecated — renamed or replaced by newer frame designs */
+  | 'shopping-bag' | 'scratch-frame' | 'takeaway-01' | 'gift-frame'
+  /** @deprecated — renamed or replaced by newer frame designs */
+  | 'coffee-frame' | 'takeaway-02' | 'chef-frame' | 'bottom-header';
 
 // ─── Style Template Presets (brand-inspired QR designs) ───────────────────────
 // Each template captures the visual DNA of a reference design: dot shape,
@@ -275,13 +293,7 @@ export type CustomizeTab =
   | 'scan-assure' | 'shortcuts';
 
 // ─── Color Palette Presets ────────────────────────────────────────────────────
-interface ColorPalette {
-  id: string;
-  name: string;
-  fg: string;
-  bg: string;
-  accent: string;
-}
+// (ColorPalette type removed — was declared but never used)
 
 // ─── History Entry for Undo/Redo ──────────────────────────────────────────────
 export interface HistoryEntry {
@@ -403,6 +415,19 @@ interface CustomizeState {
   finderColor: string;
   setFinderColor: (color: string) => void;
 
+  // Finder Inner Color — the color of the inner finder module (INNER eye dot)
+  // Matches the CustomizeDownloadPopup's `finderInnerColor` field.
+  finderInnerColor: string;
+  setFinderInnerColor: (color: string) => void;
+
+  // Finder Corner Radius — rounded corners for the finder pattern
+  finderCornerRadius: number;
+  setFinderCornerRadius: (radius: number) => void;
+
+  // Finder Offset — positional offset for the finder pattern
+  finderOffset: number;
+  setFinderOffset: (offset: number) => void;
+
   // Inner Eye Color — separate from outer eye color (INNER eye dot)
   innerEyeColorEnabled: boolean;
   setInnerEyeColorEnabled: (enabled: boolean) => void;
@@ -508,6 +533,16 @@ interface CustomizeState {
   setLogoOpacity: (opacity: number) => void;
   logoShadowEnabled: boolean;
   setLogoShadowEnabled: (enabled: boolean) => void;
+
+  // Logo Shadow styling (when logoShadowEnabled)
+  logoShadowColor: string;
+  setLogoShadowColor: (color: string) => void;
+  logoShadowBlur: number;
+  setLogoShadowBlur: (blur: number) => void;
+  logoShadowOffsetX: number;
+  setLogoShadowOffsetX: (offset: number) => void;
+  logoShadowOffsetY: number;
+  setLogoShadowOffsetY: (offset: number) => void;
 
   // Logo Overlay — Text Logo mode
   // When logoMode === 'text', the panel regenerates logoDataUrl from the
@@ -881,6 +916,9 @@ const initialCustomizeState = {
   // Finder (Eye) separate color — disabled by default (uses foreground color)
   finderColorEnabled: false,
   finderColor: '#1e293b',
+  finderInnerColor: '#4f46e5',
+  finderCornerRadius: 0,
+  finderOffset: 0,
 
   // Finder (Eye) separate gradient — disabled by default
   finderGradientEnabled: false,
@@ -919,6 +957,10 @@ const initialCustomizeState = {
   logoBorderWidth: 2,
   logoOpacity: 1.0,
   logoShadowEnabled: false,
+  logoShadowColor: 'rgba(0,0,0,0.25)',
+  logoShadowBlur: 10,
+  logoShadowOffsetX: 4,
+  logoShadowOffsetY: 4,
   logoMode: 'image' as 'image' | 'text',
   logoText: '',
   // Default to 'poppins' (first font in LOGO_TEXT_FONTS). Old sessions that
@@ -1163,6 +1205,9 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
 
   setFinderColorEnabled: (finderColorEnabled) => set({ finderColorEnabled }),
   setFinderColor: (finderColor) => set({ finderColor }),
+  setFinderInnerColor: (finderInnerColor) => set({ finderInnerColor }),
+  setFinderCornerRadius: (finderCornerRadius) => set({ finderCornerRadius: clamp(finderCornerRadius, 0, 1) }),
+  setFinderOffset: (finderOffset) => set({ finderOffset: clamp(finderOffset, -2, 2) }),
   setInnerEyeColorEnabled: (innerEyeColorEnabled) => set({ innerEyeColorEnabled }),
   setInnerEyeColor: (innerEyeColor) => set({ innerEyeColor }),
   setDotColorEnabled: (dotColorEnabled) => set({ dotColorEnabled }),
@@ -1210,6 +1255,10 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
   setLogoBorderWidth: (logoBorderWidth) => set({ logoBorderWidth: clamp(logoBorderWidth, 0, 20) }),
   setLogoOpacity: (logoOpacity) => set({ logoOpacity: clamp(logoOpacity, 0, 1) }),
   setLogoShadowEnabled: (logoShadowEnabled) => set({ logoShadowEnabled }),
+  setLogoShadowColor: (logoShadowColor) => set({ logoShadowColor }),
+  setLogoShadowBlur: (logoShadowBlur) => set({ logoShadowBlur: clamp(logoShadowBlur, 0, 50) }),
+  setLogoShadowOffsetX: (logoShadowOffsetX) => set({ logoShadowOffsetX: clamp(logoShadowOffsetX, -50, 50) }),
+  setLogoShadowOffsetY: (logoShadowOffsetY) => set({ logoShadowOffsetY: clamp(logoShadowOffsetY, -50, 50) }),
   setLogoMode: (logoMode) => set({ logoMode }),
   setLogoText: (logoText) => set({ logoText }),
   setLogoTextFont: (logoTextFont) => set({ logoTextFont }),
@@ -1325,7 +1374,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const snapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;  // never snapshot heavy blobs
-      (snapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
+      (snapshot as Record<string, unknown>)[key] = (state as unknown as Record<string, unknown>)[key];
     }
     const entry: HistoryEntry = { timestamp: Date.now(), snapshot };
     const undoStack = [...state.undoStack, entry];
@@ -1341,7 +1390,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const currentSnapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;
-      (currentSnapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
+      (currentSnapshot as Record<string, unknown>)[key] = (state as unknown as Record<string, unknown>)[key];
     }
     const redoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
 
@@ -1367,7 +1416,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const currentSnapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;
-      (currentSnapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
+      (currentSnapshot as Record<string, unknown>)[key] = (state as unknown as Record<string, unknown>)[key];
     }
     const undoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
 
@@ -1415,7 +1464,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const style: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;
-      (style as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
+      (style as Record<string, unknown>)[key] = (state as unknown as Record<string, unknown>)[key];
     }
     set({ copiedStyle: style });
   },
@@ -1428,7 +1477,7 @@ export const useCustomizeStore = create<CustomizeState>((set, get) => ({
     const currentSnapshot: Record<string, unknown> = {};
     for (const key of UNDO_TRACKED_KEYS) {
       if (BINARY_EXCLUSIONS.has(key)) continue;
-      (currentSnapshot as Record<string, unknown>)[key] = (state as Record<string, unknown>)[key];
+      (currentSnapshot as Record<string, unknown>)[key] = (state as unknown as Record<string, unknown>)[key];
     }
     const undoEntry: HistoryEntry = { timestamp: Date.now(), snapshot: currentSnapshot };
 

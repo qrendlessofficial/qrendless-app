@@ -116,7 +116,7 @@ const POPULAR_TYPES = getActivePopularTypes();
 
 const scaleIn = {
   hidden: { opacity: 0, scale: 0.9 },
-  visible: { opacity: 1, scale: 1, transition: { duration: 0.4, ease: [0.25, 0.4, 0.25, 1] } },
+  visible: { opacity: 1, scale: 1, transition: { duration: 0.4, ease: [0.25, 0.4, 0.25, 1] as [number, number, number, number] } },
 };
 
 // ─── Animated Counter ────────────────────────────────────────────────────────
@@ -462,7 +462,7 @@ export default function PremiumHomePage() {
           <SectionHeader
             badge="All-in-One Toolkit"
             title="Everything You Need"
-            subtitle="8 powerful tools — from generation to scanning, customization to encryption."
+            subtitle="6 powerful tools — from generation to scanning, customization to enhancement."
           />
 
           <motion.div
@@ -660,7 +660,7 @@ export default function PremiumHomePage() {
             {[
               {
                 icon: Lock,
-                title: 'End-to-End Encryption',
+                title: 'Privacy-First Processing',
                 desc: 'QR codes are generated entirely in your browser. No data ever leaves your device.',
                 color: 'text-primary',
               },

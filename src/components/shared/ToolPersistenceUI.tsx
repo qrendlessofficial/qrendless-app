@@ -56,7 +56,7 @@ import type { AutoSaveStoreApi } from '@/lib/auto-save';
 // ─── Props ──────────────────────────────────────────────────────────────────
 export interface ToolPersistenceUIProps {
   /** The Zustand store API (getState/setState/subscribe). */
-  store: AutoSaveStoreApi<Record<string, unknown>>;
+  store: AutoSaveStoreApi<unknown>;
   /** Persistence API from useAutoSaveRestore(). */
   persistence: PersistenceApi;
   /** Tool identifier (e.g. 'single', 'bulk') — used for tagging designs/history. */

@@ -86,7 +86,7 @@ const DECODE_TIMEOUT_MS = 5_000;
 // ─── Image Preprocessing Functions ──────────────────────────────────────────
 
 /** Boost contrast by stretching pixel values to full range */
-function boostContrast(rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+function boostContrast(rgba: Uint8ClampedArray): Uint8ClampedArray {
   const result = new Uint8ClampedArray(rgba.length);
   let minL = 255, maxL = 0;
   for (let i = 0; i < rgba.length; i += 4) {
@@ -305,7 +305,7 @@ class RawImageDataLuminanceSource extends LuminanceSource {
     return true;
   }
 
-  crop(left: number, top: number, width: number, height: number): LuminanceSource {
+  crop(_left: number, _top: number, _width: number, _height: number): LuminanceSource {
     return this;
   }
 
@@ -611,7 +611,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
       // scanMultiple: full cascade (channels + sharpen + downscale + quadrants)
 
       // 3a: Contrast enhancement
-      const contrastPixels = boostContrast(pixels, width, height);
+      const contrastPixels = boostContrast(pixels);
       if (contrastPixels !== pixels) {
         scanWithJsQR(contrastPixels, width, height, accumulator);
         if (accumulator.hasResults && !scanMultiple) return accumulator.getAll();

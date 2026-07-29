@@ -3,11 +3,11 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, MAX_FIELD_LENGTH, parseCSVLine } from '@/lib/bulk-store';
+import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, MAX_FIELD_LENGTH, parseCSVLine, type BulkRow } from '@/lib/bulk-store';
 // ✅ Performance: Import lightweight CATEGORIES from qr-categories (5KB).
 // getTypeById needs the full QR_TYPES array — acceptable since BulkDataEntry
 // only renders in Step 2 (after BulkTypeList already loaded the 800KB).
-import { CATEGORIES, type QRType } from '@/lib/qr-categories';
+import { CATEGORIES } from '@/lib/qr-categories';
 import { getTypeById } from '@/lib/qr-types';
 import type { FormField } from '@/lib/qr-types';
 import { Button } from '@/components/ui/button';
@@ -518,11 +518,6 @@ function DesktopVirtualizedTable({
   selectAllRows,
   deselectAllRows,
   filenameColumn,
-  _mixedMode,
-  _selectedTypeId,
-  _selectedType,
-  _setRowType,
-  _rows,
   getFieldErrorId,
   handleSmartAutoAdd,
 }: {
@@ -542,11 +537,6 @@ function DesktopVirtualizedTable({
   selectAllRows: () => void;
   deselectAllRows: () => void;
   filenameColumn: string | null;
-  _mixedMode: boolean;
-  _selectedTypeId: number | null;
-  _selectedType: QRType | null;
-  _setRowType: (rowId: string, typeId: number) => void;
-  _rows: BulkRow[];
   getFieldErrorId: (rowId: string, fieldName: string) => string;
   handleSmartAutoAdd: (rowId: string, fieldName: string) => void;
 }) {
@@ -744,10 +734,10 @@ function DesktopVirtualizedTable({
 export default function BulkDataEntry() {
   const {
     selectedTypeId, rows, addRowWithDefaults, addMultipleRows, addMultipleRowsWithDifferentData, duplicateRow, duplicateRows,
-    removeRow, _removeRows, removeSelectedRows, updateRowData, importCSV, importCSVWithMapping, clearRows,
+    removeRow, removeSelectedRows, updateRowData, importCSV, importCSVWithMapping, clearRows,
     setStep, goBack, selectedRowIds, toggleRowSelection, selectAllRows, deselectAllRows,
     // New store methods
-    mixedMode, setMixedMode, setRowType, _rowTypes,
+    mixedMode, setMixedMode, setRowType,
     sequentialConfig, setSequentialConfig, applySequentialNumbering,
     columnMerge, setColumnMerge, applyColumnMerge,
     undo, redo, canUndo, canRedo, _pushUndoSnapshot,
@@ -2810,11 +2800,6 @@ export default function BulkDataEntry() {
         selectAllRows={selectAllRows}
         deselectAllRows={deselectAllRows}
         filenameColumn={filenameColumn}
-        _mixedMode={mixedMode}
-        _selectedTypeId={selectedTypeId}
-        _selectedType={selectedType}
-        _setRowType={setRowType}
-        _rows={rows}
         getFieldErrorId={getFieldErrorId}
         handleSmartAutoAdd={handleSmartAutoAdd}
       />

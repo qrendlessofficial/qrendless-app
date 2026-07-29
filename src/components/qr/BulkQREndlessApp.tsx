@@ -9,7 +9,7 @@ import {
   Copy,
   Layers,
 } from 'lucide-react';
-import { useBulkStore, type BulkRow } from '@/lib/bulk-store';
+import { useBulkStore, type BulkRow, type BulkStep } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -507,23 +507,23 @@ function useSessionPersistence() {
         const store = useBulkStore.getState();
         // Only restore if we're still at initial state
         if (store.step === 'choose-type' && store.selectedTypeId === null) {
-          store.setSelectedCategory(data.selectedCategoryId);
-          store.setSelectedType(data.selectedTypeId);
-          store.setStep(data.step || 'bulk-data');
-          store.setDownloadFormat(data.downloadFormat || 'png');
-          store.setDownloadSize(data.downloadSize || 512);
-          store.setErrorCorrectionLevel(data.errorCorrectionLevel || 'M');
-          store.setFilename(data.filename || `${BRAND.prefix}-bulk`);
-          store.setIncludeDate(data.includeDate || false);
-          store.setForegroundColor(data.foregroundColor || '#000000');
-          store.setBackgroundColor(data.backgroundColor || '#ffffff');
-          store.setPdfLayout(data.pdfLayout || 'single');
-          store.setPdfGridSize(data.pdfGridSize || 3);
-          store.setQrMargin(data.qrMargin ?? 4);
+          store.setSelectedCategory(data.selectedCategoryId as number ?? null);
+          store.setSelectedType(data.selectedTypeId as number ?? null);
+          store.setStep((data.step as string ?? 'bulk-data') as BulkStep);
+          store.setDownloadFormat((data.downloadFormat as string ?? 'png') as 'png' | 'svg' | 'pdf' | 'eps' | 'jpg' | 'webp' | 'png-transparent');
+          store.setDownloadSize(data.downloadSize as number ?? 512);
+          store.setErrorCorrectionLevel((data.errorCorrectionLevel as string ?? 'M') as 'L' | 'M' | 'Q' | 'H');
+          store.setFilename(data.filename as string ?? `${BRAND.prefix}-bulk`);
+          store.setIncludeDate(data.includeDate as boolean ?? false);
+          store.setForegroundColor(data.foregroundColor as string ?? '#000000');
+          store.setBackgroundColor(data.backgroundColor as string ?? '#ffffff');
+          store.setPdfLayout((data.pdfLayout as string ?? 'single') as 'single' | 'grid');
+          store.setPdfGridSize((data.pdfGridSize as number ?? 3) as 2 | 3 | 4 | 6);
+          store.setQrMargin(data.qrMargin as number ?? 4);
           // 🔴 FIX: Restore mixedMode so Mixed QR type toggles survive page refresh
-          if (data.mixedMode) store.setMixedMode(data.mixedMode);
+          if (data.mixedMode) store.setMixedMode(data.mixedMode as boolean);
           // 🟢 NEW: Restore filenameTemplate so Smart Filename Templates survive page refresh
-          if (data.filenameTemplate) store.setFilenameTemplate(data.filenameTemplate);
+          if (data.filenameTemplate) store.setFilenameTemplate(data.filenameTemplate as string);
 
           // Restore rows with preserved 'done' status and encodedContent
           // ✅ SESSION RESTORE FIX: Previously, addMultipleRowsWithDifferentData() stripped both
@@ -566,7 +566,7 @@ function useSessionPersistence() {
           }
 
           toast.success('Previous session restored!', {
-            description: `${data.rows?.length ?? 0} rows recovered`,
+            description: `${(data.rows as unknown[])?.length ?? 0} rows recovered`,
             duration: 3000,
           });
         }

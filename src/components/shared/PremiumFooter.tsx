@@ -5,7 +5,7 @@
  *
  * Redesigned with:
  * - Brand + About section with trust badges
- * - Tools navigation (7 tools)
+ * - Tools navigation (6 tools)
  * - QR Categories (top 8 active categories that navigate to QR Generator)
  * - Blog & Resources (helpful articles / guides)
  * - Share & Connect (social sharing, link copy)
@@ -21,6 +21,7 @@ import { useCallback } from 'react';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { useQRStore } from '@/lib/qr-store';
 import { CATEGORIES } from '@/lib/qr-categories';
+import AdSenseFooter from '@/components/qr/AdSenseFooter';
 import {
   QrCode,
   Shield,
@@ -102,6 +103,8 @@ export default function PremiumFooter() {
 
   return (
     <>
+      {/* AdSense responsive display ad — sits above the footer */}
+      <AdSenseFooter />
       <footer className="bg-muted/80 border-t border-border/50 mt-auto" role="contentinfo">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -129,7 +132,7 @@ export default function PremiumFooter() {
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed max-w-xs sm:max-w-sm mb-4">
                 The most comprehensive free QR code toolkit on the web. Generate, customize, scan,
-                enhance, decode, and encrypt — all 100% browser-based with zero data uploads.
+                enhance, and decode — all 100% browser-based with zero data uploads.
               </p>
               {/* Trust badges */}
               <div className="flex flex-wrap gap-2 mb-4">

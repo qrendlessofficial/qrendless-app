@@ -51,7 +51,7 @@ class ScannerWorkerPool {
   private pendingTasks: Map<string, PendingTask> = new Map();
   private initialized = false;
   private initPromise: Promise<void> | null = null;
-  private terminated = false;
+  terminated = false;
 
   constructor() {
     // Workers are created in init() — call preWarm() to init eagerly

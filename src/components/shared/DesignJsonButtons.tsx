@@ -71,13 +71,11 @@ import {
 import { logger } from '@/lib/logger';
 
 // ─── Store API type ─────────────────────────────────────────────────────────
-// Minimal structural type matching Zustand's store hook object. Both
-// `useQRStore.getState()` and `useQRStore.setState({...})` are covered. Kept
-// loose so any Zustand store (or any object with these methods) works.
-export interface DesignStoreApi {
-  getState: () => DesignStoreLike;
-  setState: (partial: Record<string, unknown>) => void;
-}
+// Import from design-file.ts — single source of truth. Both `useQRStore.getState()`
+// and `useQRStore.setState({...})` are covered. Kept loose so any Zustand store
+// (or any object with these methods) works.
+import type { DesignStoreApi as ImportedDesignStoreApi } from '@/lib/design-file';
+export type DesignStoreApi = ImportedDesignStoreApi;
 
 export interface DesignJsonButtonsProps {
   /** The Zustand store API (e.g. `useQRStore`). Used for getState/setState. */

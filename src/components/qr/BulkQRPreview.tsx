@@ -2,8 +2,8 @@
 
 import { useRef, useCallback, useMemo, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-let _qrcode: typeof import('qrcode').default | null = null;
-async function getQRCode() { if (!_qrcode) _qrcode = (await import('qrcode')).default; return _qrcode; }
+let _qrcode: typeof import('qrcode') | null = null;
+async function getQRCode() { if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; } return _qrcode; }
 import { useBulkStore } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
 import { downloadSizeToVisualFraction } from '@/lib/qr-visual-utils';

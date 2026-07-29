@@ -55,15 +55,13 @@ import {
   applyDesignState,
   readDesignFile,
   type DesignStoreLike,
+  type DesignStoreApi,
 } from '@/lib/design-file';
 import { logger } from '@/lib/logger';
 
 export interface UploadJsonButtonProps {
   /** The Zustand store API (e.g. `useQRStore`). Used for getState/setState. */
-  store: {
-    getState: () => DesignStoreLike;
-    setState: (partial: Record<string, unknown>) => void;
-  };
+  store: DesignStoreApi;
   /** Called after the user confirms, BEFORE applyDesignState. Use to clear merge-based fields. */
   onBeforeApply?: (storeState: DesignStoreLike) => void;
   /** Called after a successful apply. Use to sync derived fields (e.g. selectedCategoryId). */

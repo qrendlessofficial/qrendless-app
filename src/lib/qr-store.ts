@@ -204,7 +204,7 @@ export const useQRStore = create<QRState>((set, get) => ({
   resetAll: () => set({ ...initialState, showCategoryGrid: false }),
 
   goBack: () => {
-    const { step, selectedTypeId, selectedCategoryId } = get();
+    const { step, selectedCategoryId } = get();
     if (step === 'download') {
       set({ step: 'enter-data' });
     } else if (step === 'enter-data') {

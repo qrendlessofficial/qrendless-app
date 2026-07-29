@@ -6,6 +6,7 @@ import {
   Lock,
   Scale,
   Cookie,
+  Mail,
 } from 'lucide-react';
 
 // ─── Types & Constants ───────────────────────────────────────────────────
@@ -439,6 +440,45 @@ export function DMCAContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">7. Fair Use</h3>
         <p>We acknowledge the doctrine of fair use and will consider it when evaluating DMCA notifications. Uses such as criticism, comment, news reporting, teaching, scholarship, or research may qualify as fair use.</p>
       </section>
+    </div>
+  );
+}
+
+// ─── Contact Page Content ───────────────────────────────────────────────────
+
+interface ContactUsContentProps {
+  contactForm: React.ReactNode;
+}
+
+export function ContactUsContent({ contactForm }: ContactUsContentProps) {
+  return (
+    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+      <div className="flex items-center gap-2">
+        <Mail className="h-5 w-5 text-primary shrink-0" />
+        <h2 className="text-foreground font-bold text-xl">Contact Us</h2>
+      </div>
+
+      <p className="text-foreground/80">We&apos;re here to help. Whether you have a question about our QR code tools, need technical support, or want to report a bug — our team is ready to assist.</p>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">Quick Answers</h3>
+        <div className="space-y-2">
+          <p><strong className="text-foreground">QR Code not generating?</strong> Check that your input data is valid and within the character limit for the selected QR type.</p>
+          <p><strong className="text-foreground">Scanner not detecting codes?</strong> Ensure good lighting and a clear, unobstructed view of the QR code. High-resolution codes scan more reliably.</p>
+          <p><strong className="text-foreground">Bulk download issues?</strong> Large batches (100+) may take a few moments. Each QR is generated individually for quality.</p>
+          <p><strong className="text-foreground">Customize tool not saving?</strong> Your settings are auto-saved locally. If you cleared browser data, they may need to be reconfigured.</p>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">Other Ways to Reach Us</h3>
+        <div className="space-y-1">
+          <p><strong className="text-foreground">Email:</strong> support@qrendless.pro</p>
+          <p><strong className="text-foreground">Response time:</strong> Within 48 hours (usually much faster)</p>
+        </div>
+      </section>
+
+      {contactForm}
     </div>
   );
 }

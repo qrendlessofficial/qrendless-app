@@ -917,14 +917,6 @@ function finderContent(style: FinderStyle): string {
     case 'arrow-finder': {
       // Arrow-style eye: triangle pointing inward on each side
       const parts: string[] = [];
-      // 4 corner triangles pointing to center
-      const _tri = (tx: number, ty: number, dir: 0 | 1 | 2 | 3) => {
-        const sz = moduleSize * 2;
-        if (dir === 0) return `<polygon points="${tx},${ty} ${tx + sz},${ty} ${tx + sz / 2},${ty + sz}" fill="${FG}"/>`;
-        if (dir === 1) return `<polygon points="${tx},${ty} ${tx + sz},${ty + sz / 2} ${tx},${ty + sz}" fill="${FG}"/>`;
-        if (dir === 2) return `<polygon points="${tx},${ty} ${tx + sz},${ty} ${tx + sz / 2},${ty + sz}" fill="${FG}"/>`;
-        return `<polygon points="${tx + sz},${ty} ${tx},${ty + sz / 2} ${tx + sz},${ty + sz}" fill="${FG}"/>`;
-      };
       parts.push(`<rect x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${fullSize.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
       parts.push(`<rect x="${px.toFixed(2)}" y="${(py + fullSize - moduleSize).toFixed(2)}" width="${fullSize.toFixed(2)}" height="${moduleSize.toFixed(2)}" fill="${FG}"/>`);
       parts.push(`<rect x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${moduleSize.toFixed(2)}" height="${fullSize.toFixed(2)}" fill="${FG}"/>`);

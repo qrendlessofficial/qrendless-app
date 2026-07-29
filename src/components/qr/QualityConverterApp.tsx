@@ -58,11 +58,18 @@ import {
   copyBase64,
   copyEmbedCode,
 } from '@/lib/qr-generator';
-let _qrcode: typeof import('qrcode').default | null = null;
-async function getQRCode() { if (!_qrcode) _qrcode = (await import('qrcode')).default; return _qrcode; }
+let _qrcode: unknown = null;
+// Simplified interface for the qrcode module — avoids overload-resolution issues
+interface QRCodeModule {
+  create(text: string | unknown[], options?: unknown): unknown;
+  toCanvas(text: string | unknown[], options?: unknown): Promise<HTMLCanvasElement>;
+  toDataURL(text: string | unknown[], options?: unknown): Promise<string>;
+  toString(text: string | unknown[], options?: unknown): Promise<string>;
+}
+async function getQRCode() { if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; } return _qrcode as unknown as QRCodeModule; }
 
-let _jszip: typeof import('jszip').default | null = null;
-async function getJSZip() { if (!_jszip) _jszip = (await import('jszip')).default; return _jszip; }
+let _jszip: unknown = null;
+async function getJSZip() { if (!_jszip) { const mod = await import('jszip'); _jszip = mod.default; } return _jszip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } }; }
 import {
   Upload, Download, Zap, Shield, QrCode, Sparkles, Trash2, XCircle,
   Loader2, FileImage, FileCode, FileCode2, Code, AlertCircle,
@@ -1274,7 +1281,8 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
   const handleDownloadAll = useCallback(async () => {
     const QRCode = await getQRCode();
     const JSZip = await getJSZip();
-    const doneItems = allItems.filter(i => i.status === 'done' && i.decodedContent);
+    const allItems = useConverterStore.getState().items;
+    const doneItems = allItems.filter((i: ConverterItem) => i.status === 'done' && i.decodedContent);
     if (doneItems.length === 0) return;
 
     setBatchDownloading(true);
@@ -1319,7 +1327,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
             // Generate QR data URL for embedding
             const renderWidth = Math.max(1024, Math.round(qrSizeMM * 300 / 25.4));
-            const dataUrl = await QRCode.toDataURL(di.decodedContent, {
+            const dataUrl = await QRCode.toDataURL(di.decodedContent ?? '', {
               errorCorrectionLevel: errorCorrection,
               margin,
               width: renderWidth,
@@ -1351,7 +1359,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const zip = new JSZip();
         for (const di of doneItems) {
           try {
-            const svgStr = await generateSVGString(di.decodedContent, {
+            const svgStr = await generateSVGString(di.decodedContent ?? '', {
               errorCorrectionLevel: errorCorrection,
               margin,
               color: { dark: foregroundColor, light: backgroundColor },
@@ -1363,7 +1371,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             skippedCount++;
           }
         }
-        const content = await zip.generateAsync({ type: 'blob' });
+        const content = await zip.generateAsync({ type: 'blob' }) as Blob;
         const url = URL.createObjectURL(content);
         const a = document.createElement('a');
         a.href = url;
@@ -1378,7 +1386,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const sizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
         for (const di of doneItems) {
           try {
-            const epsStr = await generateEPSString(di.decodedContent, {
+            const epsStr = await generateEPSString(di.decodedContent ?? '', {
               errorCorrectionLevel: errorCorrection,
               margin,
               color: { dark: foregroundColor, light: backgroundColor },
@@ -1391,7 +1399,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             skippedCount++;
           }
         }
-        const content = await zip.generateAsync({ type: 'blob' });
+        const content = await zip.generateAsync({ type: 'blob' }) as Blob;
         const url = URL.createObjectURL(content);
         const a = document.createElement('a');
         a.href = url;
@@ -1404,7 +1412,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         // ── Raster formats (PNG / JPG / WebP / Transparent PNG) — ZIP from BlobCache ──
         const zip = new JSZip();
         for (const di of doneItems) {
-          const blob = di.hqBlobKey ? blobCache.getBlob(di.hqBlobKey) : null;
+          const blob = di.hqBlobKey ? blobCache.getBlob(di.hqBlobKey) as Blob : null;
           if (blob) {
             const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
             zip.file(`${fname}${ext}`, blob);
@@ -1412,7 +1420,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             skippedCount++;
           }
         }
-        const content = await zip.generateAsync({ type: 'blob' });
+        const content = await zip.generateAsync({ type: 'blob' }) as Blob;
         const url = URL.createObjectURL(content);
         const a = document.createElement('a');
         a.href = url;
@@ -1442,14 +1450,14 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
       const fname = sanitizeFilename(filename + dateSuffix);
 
-      const hqBlob = blobCache.getBlob(item.hqBlobKey);
+      const hqBlob = blobCache.getBlob(item.hqBlobKey) as Blob | null;
       if (hqBlob) zip.file(`enhanced/${fname}${info.extension}`, hqBlob);
 
       const origRes = await fetch(item.originalDataUrl);
       const origBlob = await origRes.blob();
       zip.file(`original/${fname}-original.png`, origBlob);
 
-      const content = await zip.generateAsync({ type: 'blob' });
+      const content = await zip.generateAsync({ type: 'blob' } as Record<string, unknown>) as Blob;
       const url = URL.createObjectURL(content);
       const a = document.createElement('a');
       a.href = url;
@@ -1752,7 +1760,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleCopy} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">Copy</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent></Tooltip>
-          <ShareButton data={item.decodedContent} disabled={!item.decodedContent} errorCorrectionLevel={errorCorrection} foregroundColor={foregroundColor} backgroundColor={backgroundColor} title="Enhanced QR Code" className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium" />
+          <ShareButton data={item.decodedContent ?? ''} disabled={!item.decodedContent} errorCorrectionLevel={errorCorrection} foregroundColor={foregroundColor} backgroundColor={backgroundColor} title="Enhanced QR Code" className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium" />
           <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"><MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent></Tooltip>
           <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handlePrint} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">Print</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Print QR code</p></TooltipContent></Tooltip>
           <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" disabled={item.status !== 'done'} onClick={handleCycleCopyMode} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">{copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}<span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span><span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent></Tooltip>
@@ -1872,8 +1880,8 @@ class ConverterErrorBoundary extends Component<{ children: React.ReactNode }, Er
 export function QualityConverterApp() {
   // Granular selectors — subscribe to item IDs + statuses, NOT full items array
   const itemCount = useConverterStore((s) => s.items.length);
-  const _selectedItemId = useConverterStore((s) => s.selectedItemId);
-  const _isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
+  const selectedItemId = useConverterStore((s) => s.selectedItemId);
+  const isBulkProcessing = useConverterStore((s) => s.isBulkProcessing);
 
   // Get the selected item ID — subscribe to a stable primitive, then look up item outside selector
   const activeItemId = useConverterStore((s) => {
@@ -1889,15 +1897,18 @@ export function QualityConverterApp() {
   // Subscribe to a reactive "fingerprint" of the active item so the component
   // re-renders when the item's status or preview changes (decoding → converting → done).
   // Without this, selectedItem would be stale because getState() doesn't subscribe.
-  const _activeItemFingerprint = useConverterStore((s) => {
+  const activeItemFingerprint = useConverterStore((s) => {
     if (!activeItemId) return '';
     const item = s.items.find(i => i.id === activeItemId);
     if (!item) return '';
     return `${item.status}:${item.previewDataUrl ? 'y' : 'n'}:${item.hqBlobKey ? 'y' : 'n'}:${item.error ?? ''}`;
   });
 
-  // Derive item from ID — now reactive because _activeItemFingerprint forces re-render on change
+  // Derive item from ID — now reactive because activeItemFingerprint forces re-render on change
   const selectedItem = activeItemId ? useConverterStore.getState().items.find(i => i.id === activeItemId) ?? null : null;
+
+  // Mark reactive subscriptions as intentionally unused (they force re-renders)
+  void selectedItemId; void isBulkProcessing; void activeItemFingerprint;
 
   // Error item IDs (primitives only — avoids creating new object arrays)
   const errorItemIds = useConverterStore(useShallow((s) =>
