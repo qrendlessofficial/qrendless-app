@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { headers } from "next/headers";
+import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineBanner";
@@ -18,11 +20,12 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://qrendless.pro"),
   title: "Free QR Code Generator, Scanner & Toolkit | QREndlessPro",
   description:
-    "Free QR code generator with 1,469+ types. Create, customize, scan, enhance, decode, and encrypt QR codes. 100% browser-based, no sign-up, no watermarks.",
+    "Free QR code generator with 1,469+ types. Create, customize, scan, enhance, and decode QR codes. 100% browser-based, no sign-up, no watermarks.",
   keywords: [
     "bulk qr code generator",
     "free bulk qr generator",
@@ -49,8 +52,6 @@ export const metadata: Metadata = {
     "free QR code",
     "QR code scanner",
     "QR code enhancer",
-    "QR code password protect",
-    "encrypted QR code",
     "QR code customization",
     "QR code decoder",
     "barcode to code converter",
@@ -62,8 +63,6 @@ export const metadata: Metadata = {
     "QR code to Base64",
     "QR code to CSS",
     "QR code to Markdown",
-    "AES-256 QR code",
-    "secure QR code",
     "QREndlessPro",
     "decode QR code from image",
     "free online QR decoder",
@@ -124,7 +123,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Free QR Code Generator, Scanner & Toolkit | QREndlessPro",
     description:
-      "Create QR codes for free — 1,469+ types, 8 tools, 7 export formats. Generate, customize, scan, enhance, decode, and encrypt. 100% browser-based.",
+      "Create QR codes for free — 1,469+ types, 6 tools, 7 export formats. Generate, customize, scan, enhance, decode, and bulk generate. 100% browser-based.",
     url: "https://qrendless.pro",
     siteName: "QREndlessPro",
     type: "website",
@@ -156,13 +155,19 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Read the CSP nonce from the middleware-injected request header.
+  // Next.js 16 propagates the nonce from the <html> tag to ALL internal
+  // <script> tags (RSC hydration, theme detection, etc.), allowing us to
+  // use nonce-based CSP without 'unsafe-inline' in script-src.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning nonce={nonce}>
       <head>
         {/* Explicit favicon + PWA icon link tags for maximum browser compatibility */}
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -175,6 +180,11 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="QREndlessPro" />
         <meta name="mobile-web-app-capable" content="yes" />
+        {/* CSP nonce — exposed via meta tag so client components (ThemeProvider)
+            can read it and pass it to their inline <script> tags. The nonce is
+            unique per request and validated by the CSP header, so exposing it
+            in a meta tag is safe — it's already in the HTML source. */}
+        {nonce && <meta name="csp-nonce" content={nonce} />}
         {/* Google Fonts for the Customize QR "Text Logo" feature are now
             lazy-loaded on demand via loadCustomizeFonts() in lazy-fonts.ts.
             This saves ~50 HTTP requests on initial page load. The preconnect
@@ -339,7 +349,7 @@ export default function RootLayout({
               url: "https://qrendless.pro",
               logo: "https://qrendless.pro/icon-512.png",
               description:
-                "Free QR code generator, scanner, and toolkit. 1,469+ QR types, 8 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
+                "Free QR code generator, scanner, and toolkit. 1,469+ QR types, 6 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
               sameAs: [],
               contactPoint: {
                 "@type": "ContactPoint",
@@ -370,7 +380,7 @@ export default function RootLayout({
                   name: "Is QREndlessPro free?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Yes, QREndlessPro is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 8 tools (Generator, Scanner, Enhancer, Decoder, Customizer, Bulk Generator, Encrypt, and more) work entirely in your browser — your data never leaves your device.",
+                    text: "Yes, QREndlessPro is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 6 tools (Generator, Bulk Generator, Customizer, Scanner, Enhancer, and Decoder) work entirely in your browser — your data never leaves your device.",
                   },
                 },
                 {
@@ -432,13 +442,15 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground min-h-screen flex flex-col`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground h-dvh overflow-hidden flex flex-col`}
       >
-        <OfflineBanner />
-        <BrowserCompatBanner />
-        {children}
-        <Toaster richColors position="bottom-right" />
-        <PWAInstallBanner />
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
+          <OfflineBanner />
+          <BrowserCompatBanner />
+          {children}
+          <Toaster richColors position="bottom-right" />
+          <PWAInstallBanner />
+        </ThemeProvider>
       </body>
     </html>
   );

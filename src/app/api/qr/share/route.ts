@@ -26,13 +26,6 @@ import { nanoid } from 'nanoid';
 import { getDb } from '@/lib/db';
 import { logger } from '@/lib/logger';
 
-// Cloudflare Edge compatibility: Prisma Client requires the Node.js runtime
-// because it uses the libquery native engine. On Cloudflare Pages,
-// @cloudflare/next-on-pages provides a Node.js compatibility layer for
-// routes that use runtime = 'nodejs'. The scan route uses runtime = 'edge'
-// because it only needs WASM-based image processing (no database).
-export const runtime = 'nodejs';
-
 // ─── Constants ──────────────────────────────────────────────────────────────
 const MAX_STATE_BYTES = 256 * 1024; // 256KB — plenty for any QR design state
 const SHARE_EXPIRY_DAYS = 30; // Auto-expire after 30 days

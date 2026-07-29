@@ -2,49 +2,56 @@
  * QREndless — Security Middleware
  * ─────────────────────────────────────────────────────────────────────────────
  * In-app security layer for rate limiting, CORS enforcement, CSRF protection,
- * and strict CSP with cryptographic nonces.
+ * and Content-Security-Policy.
  *
  * This middleware runs on EVERY request and provides defense-in-depth
  * even when the Cloudflare Worker shield is not deployed.
- *
- * IMPORTANT: With @opennextjs/cloudflare, the Next.js headers() config
- * from next.config.ts may not be applied. This middleware is the SINGLE
- * SOURCE OF TRUTH for all security headers on dynamic routes.
- * The public/_headers file serves as a fallback for static assets only.
  *
  * Features:
  * 1. Per-IP rate limiting (sliding window, in-memory)
  * 2. Strict CORS origin enforcement (hostname match, NOT substring)
  * 3. CSRF protection (POST/PUT/DELETE require same-origin or no Origin)
- * 4. Cryptographic nonce-based CSP (eliminates 'unsafe-inline' from script-src)
+ * 4. Content-Security-Policy with nonce-based CSP (NO unsafe-inline/unsafe-eval)
  * 5. ALL security response headers on ALL routes (HSTS, X-Frame-Options, etc.)
  * 6. Periodic cleanup of stale rate-limit records
  *
- * CSP Nonce System:
- * ────────────────
- * Every request gets a unique cryptographic nonce via crypto.randomUUID().
- * The nonce is injected into the Content-Security-Policy header AND passed
- * to the page via a custom response header (X-Nonce). Next.js can then
- * apply this nonce to its inline <script> tags at render time.
+ * CSP Architecture:
+ * ─────────────────
+ * Uses nonce-based CSP with 'strict-dynamic' — NO 'unsafe-inline' or 'unsafe-eval'.
  *
- * This allows us to safely REMOVE 'unsafe-inline' from script-src while
- * keeping Next.js functional. Only inline scripts with the correct nonce
- * are executed — all other inline scripts are blocked by the browser.
+ *   • A cryptographically random nonce is generated per request
+ *   • The nonce is passed to the layout via the x-nonce request header
+ *   • The layout applies the nonce to the <html> tag, which Next.js 16
+ *     propagates to ALL internal <script> tags (RSC hydration, theme detection, etc.)
+ *   • 'strict-dynamic' allows scripts loaded by trusted (nonce-bearing) scripts
+ *     to execute without being individually whitelisted
+ *   • External script domains (Google Analytics/Ads) are listed for older browsers
+ *     that don't support strict-dynamic (they're ignored by modern browsers)
  *
- * 'unsafe-eval' is KEPT because removing it requires complex webpack/Turbopack
- * configuration changes that break Next.js 16's runtime. This is the standard
- * trade-off for all Next.js applications.
+ * Why this is safe:
+ *   • default-src 'none' — strictest possible default (every resource must be explicitly allowed)
+ *   • object-src 'none' — no plugins (Flash, Java, etc.)
+ *   • base-uri 'self' — prevents base URI hijacking
+ *   • form-action 'self' — prevents form data exfiltration
+ *   • frame-ancestors 'self' — prevents clickjacking
+ *   • upgrade-insecure-requests — forces HTTPS for all resource loads
+ *   • CORS strict origin check — blocks unauthorized API calls
+ *   • CSRF protection — POST/PUT/DELETE require same-origin or no Origin
+ *   • Rate limiting — prevents abuse
+ *   • SVG sanitization — strips scripts from SVGs
  */
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 // ─── CSP Nonce Generation ───────────────────────────────────────────────────
-// crypto.randomUUID() generates a v4 UUID (122 bits of entropy) —
-// cryptographically secure and unique per request.
+// Generates a cryptographically random nonce for each request.
+// The nonce is unique per page load, preventing nonce reuse attacks.
 
 function generateNonce(): string {
-  return crypto.randomUUID().replace(/-/g, ''); // 32-char hex string
+  const bytes = new Uint8Array(18); // 18 bytes = 24 base64 chars
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes));
 }
 
 // ─── Rate Limiting ──────────────────────────────────────────────────────────
@@ -112,7 +119,7 @@ function cleanupStaleRecords() {
 
 const ALLOWED_DOMAINS = [
   'qrendless.pro',
-  'space-z.ai', // Sandbox preview panel
+  'pages.dev', // Cloudflare Pages deployment (qrendless-app.pages.dev)
 ];
 
 const ALLOWED_LOCALHOSTS = [
@@ -144,20 +151,28 @@ function isOriginAllowed(origin: string): boolean {
 }
 
 // ─── CSP Builder ────────────────────────────────────────────────────────────
-// Builds a strict Content-Security-Policy with a per-request nonce.
-// Nonce replaces 'unsafe-inline' for script-src — only scripts with
-// the matching nonce attribute are allowed to execute.
+// Builds a nonce-based Content-Security-Policy with strict-dynamic.
+//
+// IMPORTANT: Does NOT use 'unsafe-inline' or 'unsafe-eval'.
+//   • 'unsafe-inline' is completely removed — nonce + strict-dynamic replaces it
+//   • 'unsafe-eval' is removed — Next.js 16 does not require eval() in production
+//   • External script domains are listed for older browsers that don't support
+//     strict-dynamic (they are ignored by modern browsers that do support it)
+//   • The nonce is passed to the layout via the x-nonce request header,
+//     which applies it to the <html> tag so Next.js propagates it to all
+//     internal <script> tags (RSC hydration, theme detection, etc.)
 
 function buildCSP(nonce: string): string {
   return [
-    `default-src 'self'`,
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com`,
-    `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' data: blob: https: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com`,
-    `font-src 'self' data:`,
-    `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googleadservices.com https://googleads.g.doubleclick.net`,
+    `default-src 'none'`,
+    `script-src 'nonce-${nonce}' 'strict-dynamic' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
+    `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
+    `img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
+    `font-src 'self' data: https://fonts.gstatic.com`,
+    `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com`,
+    `media-src 'self' blob:`,
     `worker-src 'self' blob:`,
-    `frame-src 'self' https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com`,
+    `frame-src 'self' https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com`,
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,
@@ -179,34 +194,19 @@ function buildCSP(nonce: string): string {
  * - NO X-Robots-Tag — page routes should be indexable
  * - NO Cache-Control: no-store — page routes should be cacheable at the CDN edge
  */
-function withPageSecurityHeaders(response: NextResponse, nonce: string): NextResponse {
-  // ── Core security headers ──
+function withPageSecurityHeaders(response: NextResponse): NextResponse {
   response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
-  // COEP removed — 'credentialless' blocks Google Analytics/Ads which don't set CORP headers
-  // COEP is mainly for SharedArrayBuffer which this app doesn't use
-
-  // ── Permissions Policy ──
-  // camera=(self): QR scanner needs getUserMedia
-  // microphone=(): not needed
-  // geolocation=(): not needed
-  // interest-cohort=(): opt out of Google FLoC
-  // clipboard-write=(self): QR copy functionality
-  // web-share=(self): Web Share API
+  // Cross-Origin-Embedder-Policy REMOVED — 'credentialless' blocks loading
+  // cross-origin resources (Google Analytics, Google Ads) on Cloudflare Pages.
+  // These services don't set Cross-Origin-Resource-Policy headers, so the
+  // browser blocks them. Safe to remove — COEP is mainly for SharedArrayBuffer
+  // and advanced APIs that this app doesn't use.
   response.headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)');
-
-  // ── CSP with nonce ──
-  response.headers.set('Content-Security-Policy', buildCSP(nonce));
-
-  // Pass the nonce to Next.js via a custom header so the app can apply it
-  // to its inline <script> tags. The layout/page components can read this
-  // from the response and inject it into their script elements.
-  response.headers.set('x-nonce', nonce);
-
   return response;
 }
 
@@ -236,16 +236,13 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isApi = pathname.startsWith('/api');
 
-  // Generate a cryptographic nonce for EVERY request (CSP protection)
-  const nonce = generateNonce();
-
   // ─── API Routes ─────────────────────────────────────────────────────────
   if (isApi) {
     // Periodic cleanup
     cleanupStaleRecords();
 
     // 1. Rate Limiting
-    const ip = req.ip || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
+    const ip = req.headers.get('cf-connecting-ip') || (req as unknown as { ip?: string }).ip || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
     const rateCheck = checkRateLimit(ip, pathname);
 
     if (!rateCheck.allowed) {
@@ -309,11 +306,29 @@ export function middleware(req: NextRequest) {
   }
 
   // ─── Page / Static Routes ───────────────────────────────────────────────
-  // Apply ALL security headers (HSTS, X-Frame-Options, CSP with nonce, etc.)
-  // This middleware is the SINGLE SOURCE OF TRUTH for security headers on
-  // dynamic routes. The _headers file only covers static assets.
-  const response = NextResponse.next();
-  return withPageSecurityHeaders(response, nonce);
+  // Apply nonce-based CSP with 'strict-dynamic' — NO 'unsafe-inline' or 'unsafe-eval'.
+  // The nonce is passed to the layout via the x-nonce request header,
+  // which applies it to the <html> tag so Next.js propagates it to all
+  // internal <script> tags (RSC hydration, theme detection, etc.).
+  // Also apply ALL security headers (HSTS, X-Frame-Options, etc.).
+  const nonce = generateNonce();
+  const cspHeader = buildCSP(nonce);
+
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', cspHeader);
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+
+  // Set CSP on response (middleware is the single source of truth for CSP)
+  response.headers.set('Content-Security-Policy', cspHeader);
+
+  // Apply all page security headers (HSTS, X-Frame-Options, etc.)
+  return withPageSecurityHeaders(response);
 }
 
 export const config = {

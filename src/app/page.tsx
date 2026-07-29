@@ -1,6 +1,6 @@
 'use client';
 
-import { ThemeProvider, useTheme } from 'next-themes';
+import { useTheme } from 'next-themes';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +21,6 @@ import {
   LayoutGrid,
   Info,
   BookOpen,
-
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -42,7 +41,7 @@ import { ScrollRootProvider } from '@/lib/scroll-root-context';
 
 // ─── Lazy-loaded tool components ────────────────────────────────────────────
 // Each tool is loaded on-demand when its mode is activated. This dramatically
-// reduces the initial JS bundle size and avoids rendering 7+ heavy components
+// reduces the initial JS bundle size and avoids rendering heavy components
 // that the user hasn't navigated to yet. Home page loads instantly.
 
 const PremiumHomePage = dynamic(() => import('@/components/qr/PremiumHomePage'));
@@ -59,7 +58,6 @@ import { useCustomizeStore } from '@/lib/customize-store';
 import { useConverterStore } from '@/lib/converter-store';
 import { useScannerStore } from '@/lib/scanner-store';
 import { useDecoderStore } from '@/lib/decoder-store';
-
 import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { loadCustomizeFonts } from '@/lib/lazy-fonts';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
@@ -678,7 +676,7 @@ function HomeScrollContainer() {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   return (
     <ScrollRootProvider scrollRef={scrollRef}>
-      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+      <div ref={scrollRef} className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth">
         <PremiumHomePage />
       </div>
     </ScrollRootProvider>
@@ -693,7 +691,7 @@ function PersistentTool({
   scrollable = false,
   children,
 }: {
-  store: AutoSaveStoreApi<Record<string, unknown>>;
+  store: AutoSaveStoreApi<unknown>;
   autoSaveKey: string;
   toolKey: string;
   scrollable?: boolean;
@@ -728,7 +726,7 @@ function ToolContentRouter() {
   if (mode === 'scanner') {
     return (
       <PersistentTool
-        store={useScannerStore}
+        store={useScannerStore as unknown as AutoSaveStoreApi<unknown>}
         autoSaveKey="qrendless-autosave-scanner"
         toolKey="scanner"
         scrollable
@@ -742,7 +740,7 @@ function ToolContentRouter() {
   if (mode === 'single') {
     return (
       <PersistentTool
-        store={useQRStore}
+        store={useQRStore as unknown as AutoSaveStoreApi<unknown>}
         autoSaveKey="qrendless-autosave-qr"
         toolKey="single"
         scrollable
@@ -756,7 +754,7 @@ function ToolContentRouter() {
   if (mode === 'bulk') {
     return (
       <PersistentTool
-        store={useBulkStore}
+        store={useBulkStore as unknown as AutoSaveStoreApi<unknown>}
         autoSaveKey="qrendless-autosave-bulk"
         toolKey="bulk"
         scrollable
@@ -770,7 +768,7 @@ function ToolContentRouter() {
   if (mode === 'customize') {
     return (
       <PersistentTool
-        store={useCustomizeStore}
+        store={useCustomizeStore as unknown as AutoSaveStoreApi<unknown>}
         autoSaveKey="qrendless-autosave-customize"
         toolKey="customize"
         scrollable
@@ -785,7 +783,7 @@ function ToolContentRouter() {
     <>
       {mode === 'converter' && (
         <PersistentTool
-          store={useConverterStore}
+          store={useConverterStore as unknown as AutoSaveStoreApi<unknown>}
           autoSaveKey="qrendless-autosave-enhance"
           toolKey="converter"
           scrollable
@@ -795,7 +793,7 @@ function ToolContentRouter() {
       )}
       {mode === 'decoder' && (
         <PersistentTool
-          store={useDecoderStore}
+          store={useDecoderStore as unknown as AutoSaveStoreApi<unknown>}
           autoSaveKey="qrendless-autosave-decoder"
           toolKey="decoder"
           scrollable
@@ -846,7 +844,7 @@ const PATH_TO_MODE: Record<string, AppMode> = Object.fromEntries(
 const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: string }> = {
   home: {
     title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QREndlessPro',
-    description: 'Free QR code toolkit: Generate 1,469+ QR types, scan barcodes, decode QR to 9 code formats, enhance quality, password protect. 100% browser-based, no sign-up.',
+    description: 'Free QR code toolkit: Generate 1,469+ QR types, scan barcodes, decode QR to 9 code formats, enhance quality. 100% browser-based, no sign-up.',
     keywords: 'free QR code generator, QR code scanner, QR code decoder, barcode scanner, QR code maker, QREndlessPro',
   },
   single: {
@@ -972,8 +970,7 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
   }, []);
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-      <CookieConsentProvider>
+    <CookieConsentProvider>
         <TooltipProvider delayDuration={300}>
           <div className="h-[100dvh] overflow-hidden flex flex-col bg-background text-foreground">
             <a
@@ -995,6 +992,5 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
           </div>
         </TooltipProvider>
       </CookieConsentProvider>
-    </ThemeProvider>
   );
 }
