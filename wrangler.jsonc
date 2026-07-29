@@ -6,5 +6,8 @@
     // Enable Node.js API compatibility for Cloudflare Pages Functions
     // Required by API routes that use Node.js APIs (Prisma, etc.)
     "nodejs_compat"
-  ]
+  ],
+  // Output directory for Cloudflare Pages — matches the build:cf script
+  // which copies .vercel/output/static → .open-next
+  "pages_build_output_dir": ".open-next"
 }

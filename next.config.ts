@@ -54,9 +54,10 @@ const nextConfig: NextConfig = {
           { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
           // 6. Prevent cross-origin popups from accessing window.opener
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
-          // 7. Cross-Origin-Embedder-Policy — credentialless is more practical
-          // than require-corp (allows Google Fonts, analytics, etc. without CORP headers)
-          { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
+          // 7. Cross-Origin-Embedder-Policy — REMOVED
+          // 'credentialless' blocks loading cross-origin resources (Google Analytics,
+          // Google Ads) on Cloudflare Pages. These services don't set CORP headers.
+          // COEP is mainly for SharedArrayBuffer which this app doesn't use.
           // 8. Permissions-Policy — unified with _headers file
           // camera/microphone: not needed; geolocation: not needed;
           // interest-cohort: opt out of Google FLoC; clipboard-write/share: needed for QR copy & Web Share

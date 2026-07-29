@@ -2,7 +2,7 @@
  * QREndless — Security Middleware
  * ─────────────────────────────────────────────────────────────────────────────
  * In-app security layer for rate limiting, CORS enforcement, CSRF protection,
- * and strict CSP with cryptographic nonces.
+ * and Content-Security-Policy.
  *
  * This middleware runs on EVERY request and provides defense-in-depth
  * even when the Cloudflare Worker shield is not deployed.
@@ -11,36 +11,33 @@
  * 1. Per-IP rate limiting (sliding window, in-memory)
  * 2. Strict CORS origin enforcement (hostname match, NOT substring)
  * 3. CSRF protection (POST/PUT/DELETE require same-origin or no Origin)
- * 4. Cryptographic nonce-based CSP (eliminates 'unsafe-inline' from script-src)
+ * 4. Content-Security-Policy with 'unsafe-inline' for script-src
  * 5. Security response headers on all routes
  * 6. Periodic cleanup of stale rate-limit records
  *
- * CSP Nonce System:
- * ────────────────
- * Every request gets a unique cryptographic nonce via crypto.randomUUID().
- * The nonce is injected into the Content-Security-Policy header on BOTH the
- * request (so Next.js's server rendering can read it and apply it to its own
- * generated <script> tags) and the response (so the browser enforces it).
+ * CSP Architecture:
+ * ─────────────────
+ * Uses 'unsafe-inline' + 'unsafe-eval' in script-src because:
+ *   • @cloudflare/next-on-pages does NOT propagate nonces to Next.js's
+ *     generated <script> tags — nonce-based CSP breaks the app entirely
+ *   • 'strict-dynamic' disables host-based allowlisting, so even Google
+ *     Analytics domains are blocked without a matching nonce
+ *   • 'unsafe-inline' is the standard approach for Next.js on non-Vercel
+ *     platforms (Cloudflare Pages, AWS, self-hosted, etc.)
+ *   • 'unsafe-eval' is required by Next.js 16's runtime
  *
- * This allows us to safely REMOVE 'unsafe-inline' from script-src while
- * keeping Next.js functional. Only inline scripts with the correct nonce
- * are executed — all other inline scripts are blocked by the browser.
- *
- * 'unsafe-eval' is KEPT because removing it requires complex webpack/Turbopack
- * configuration changes that break Next.js 16's runtime. This is the standard
- * trade-off for all Next.js applications.
+ * On Vercel, nonce-based CSP works because Vercel's adapter properly
+ * propagates nonces. On Cloudflare Pages, this is not yet supported.
  */
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 // ─── CSP Nonce Generation ───────────────────────────────────────────────────
-// crypto.randomUUID() generates a v4 UUID (122 bits of entropy) —
-// cryptographically secure and unique per request.
-
-function generateNonce(): string {
-  return crypto.randomUUID().replace(/-/g, ''); // 32-char hex string
-}
+// NOTE: Nonce-based CSP is DISABLED for Cloudflare Pages deployments.
+// @cloudflare/next-on-pages does not propagate nonces to Next.js's
+// generated <script> tags, so nonce + strict-dynamic breaks the app.
+// Using 'unsafe-inline' instead (see buildCSP below).
 
 // ─── Rate Limiting ──────────────────────────────────────────────────────────
 interface RateRecord {
@@ -139,14 +136,18 @@ function isOriginAllowed(origin: string): boolean {
 }
 
 // ─── CSP Builder ────────────────────────────────────────────────────────────
-// Builds a strict Content-Security-Policy with a per-request nonce.
-// Nonce replaces 'unsafe-inline' for script-src — only scripts with
-// the matching nonce attribute are allowed to execute.
+// Builds a Content-Security-Policy compatible with Cloudflare Pages.
+//
+// IMPORTANT: Uses 'unsafe-inline' instead of nonce + strict-dynamic.
+// @cloudflare/next-on-pages does NOT propagate nonces to Next.js's
+// generated <script> tags. With strict-dynamic, the browser ignores
+// host-based allowlisting — so ALL scripts are blocked without a nonce.
+// 'unsafe-inline' is the standard workaround for Next.js on Cloudflare Pages.
 
-function buildCSP(nonce: string): string {
+function buildCSP(): string {
   return [
     `default-src 'self'`,
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
+    `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob: https: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
     `font-src 'self' data:`,
@@ -158,7 +159,6 @@ function buildCSP(nonce: string): string {
     `form-action 'self'`,
     `frame-ancestors 'self' https://www.google.com`,
     `manifest-src 'self'`,
-    `upgrade-insecure-requests`,
   ].join('; ');
 }
 
@@ -170,7 +170,11 @@ function withSecurityHeaders(response: NextResponse, _isApi: boolean): NextRespo
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-  response.headers.set('Cross-Origin-Embedder-Policy', 'credentialless');
+  // Cross-Origin-Embedder-Policy REMOVED — 'credentialless' blocks loading
+  // cross-origin resources (Google Analytics, Google Ads) on Cloudflare Pages.
+  // These services don't set Cross-Origin-Resource-Policy headers, so the
+  // browser blocks them. Safe to remove — COEP is mainly for SharedArrayBuffer
+  // and advanced APIs that this app doesn't use.
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)');
   response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -182,9 +186,6 @@ function withSecurityHeaders(response: NextResponse, _isApi: boolean): NextRespo
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isApi = pathname.startsWith('/api');
-
-  // Generate a cryptographic nonce for EVERY request (CSP protection)
-  const nonce = generateNonce();
 
   // ─── API Routes ─────────────────────────────────────────────────────────
   if (isApi) {
@@ -258,15 +259,12 @@ export function middleware(req: NextRequest) {
   }
 
   // ─── Page / Static Routes ───────────────────────────────────────────────
-  // Apply nonce-based CSP to all page routes so Next.js's own generated
-  // <script> tags get the nonce. Next.js's App Router reads the nonce from
-  // the REQUEST's Content-Security-Policy header during server-side
-  // rendering — so it must be set on both the request AND the response,
-  // not just the response.
-  const cspHeader = buildCSP(nonce);
+  // Apply CSP with 'unsafe-inline' for script-src (Cloudflare Pages compatible).
+  // Nonce-based CSP is NOT used because @cloudflare/next-on-pages does not
+  // propagate nonces to Next.js's generated <script> tags.
+  const cspHeader = buildCSP();
 
   const requestHeaders = new Headers(req.headers);
-  requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', cspHeader);
 
   const response = NextResponse.next({
@@ -283,7 +281,7 @@ export function middleware(req: NextRequest) {
 export const config = {
   matcher: [
     '/api/:path*',
-    // Apply CSP nonce to all page routes (not static assets)
+    // Apply CSP to all page routes (not static assets)
     '/((?!_next/static|_next/image|favicon|icon|sw\\.js|manifest|robots|sitemap|offline).*)',
   ],
 };
