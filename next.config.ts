@@ -29,6 +29,19 @@ const nextConfig: NextConfig = {
   // in edge runtime. By externalizing it, webpack won't include it in the bundle.
   // Edge runtime uses @prisma/client/edge + PrismaD1 adapter instead.
   serverExternalPackages: ['@prisma/client'],
+
+  // ─── Webpack Configuration ──────────────────────────────────────────────
+  // Fix for Cloudflare Pages edge runtime: webpack's runtime bootstrap code
+  // references `document.baseURI` to determine the public path. In edge runtime,
+  // `document` doesn't exist, causing "ReferenceError: document is not defined".
+  // Setting a static publicPath prevents webpack from using `document.baseURI`.
+  webpack: (config, { nextRuntime }) => {
+    if (nextRuntime === 'edge') {
+      config.output = config.output || {};
+      config.output.publicPath = '/_next/';
+    }
+    return config;
+  },
   allowedDevOrigins: [
     // Sandbox preview panel sends requests from these origins
     "preview-chat-73718452-1d9a-4a05-98cc-24e5d01d333c.space-z.ai",
