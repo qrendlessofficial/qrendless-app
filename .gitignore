@@ -74,4 +74,4 @@ server.log
 /homepage-*.png
 
 # Upload directory (root-owned, causes permission issues)
-/upload/
+/upload/tool-results/
