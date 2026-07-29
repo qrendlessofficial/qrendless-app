@@ -172,4 +172,7 @@
   # Cross-Origin isolation headers
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
-  Cross-Origin-Embedder-Policy: credentialless
+  # Cross-Origin-Embedder-Policy REMOVED — 'credentialless' blocks loading
+  # cross-origin resources (Google Analytics, Google Ads) on Cloudflare Pages.
+  # These services don't set Cross-Origin-Resource-Policy headers, so the
+  # browser blocks them. Safe to remove — COEP is mainly for SharedArrayBuffer.
