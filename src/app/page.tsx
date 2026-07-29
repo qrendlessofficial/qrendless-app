@@ -666,7 +666,7 @@ function HomeScrollContainer() {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   return (
     <ScrollRootProvider scrollRef={scrollRef}>
-      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+      <div ref={scrollRef} className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth">
         <PremiumHomePage />
       </div>
     </ScrollRootProvider>

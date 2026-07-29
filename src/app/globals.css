@@ -198,6 +198,18 @@
   }
 }
 
+/* CRITICAL for Cloudflare Pages: Prevent document-level scrolling.
+   AdSense injects <INS> elements outside the app's outer div, causing the
+   document to be taller than the viewport. Without overflow:hidden on <html>,
+   page-level scrolling overrides the app's nested scroll container, making the
+   header scroll away. The <body> already has overflow-hidden via Tailwind
+   utility class (h-dvh overflow-hidden). This rule is OUTSIDE @layer base
+   so it has higher cascade priority than Tailwind's preflight reset. */
+html {
+  overflow: hidden;
+  height: 100%;
+}
+
 /* Prevent double-tap zoom on interactive elements — mobile only */
 @media (max-width: 767px) {
   button, a, input, select, textarea, [role="button"] {
