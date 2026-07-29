@@ -36,6 +36,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# cloudflare opennext build output
+.open-next
+.wrangler
+
 
 # typescript
 *.tsbuildinfo
@@ -70,4 +74,5 @@ server.log
 /homepage-*.png
 
 # Upload directory (root-owned, causes permission issues)
-/upload/
+/upload/tool-results/
+.gh_token

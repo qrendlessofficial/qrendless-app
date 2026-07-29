@@ -23,9 +23,6 @@ import { z } from 'zod';
 import { getDb } from '@/lib/db';
 import { logger } from '@/lib/logger';
 
-// Node.js runtime required for Prisma Client (same as /api/qr/share)
-export const runtime = 'nodejs';
-
 // ─── Zod Schema ─────────────────────────────────────────────────────────────
 
 const ContactSchema = z.object({

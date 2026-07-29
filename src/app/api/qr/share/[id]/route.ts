@@ -19,11 +19,6 @@ import { z } from 'zod';
 import { getDb } from '@/lib/db';
 import { logger } from '@/lib/logger';
 
-// Cloudflare Edge compatibility: Prisma Client requires the Node.js runtime.
-// On Cloudflare Pages, @cloudflare/next-on-pages provides a Node.js compat
-// layer for routes with runtime = 'nodejs'.
-export const runtime = 'nodejs';
-
 // ─── ID Validation ──────────────────────────────────────────────────────────
 // nanoid(21) generates URL-safe alphanumeric strings: A-Za-z0-9_-
 const SHARE_ID_REGEX = /^[A-Za-z0-9_-]{10,30}$/;

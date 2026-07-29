@@ -3,9 +3,8 @@ import withPWAInit from "@ducanh2912/next-pwa";
 
 const nextConfig: NextConfig = {
   // ── Output Mode ────────────────────────────────────────────────────────────
-  // No output setting — @cloudflare/next-on-pages (Pages adapter) handles
-  // output format internally. The "standalone" mode was required by the old
-  // @opennextjs/cloudflare Workers adapter but is incompatible with Pages.
+  // No output setting — @opennextjs/cloudflare handles the output format
+  // internally. The "standalone" mode is NOT needed with OpenNext.
   // ── TypeScript Build Checking ──────────────────────────────────────────────
   // ignoreBuildErrors removed — all TypeScript errors are now fixed properly.
   // The 3 ultra-strict tsconfig settings (noPropertyAccessFromIndexSignature,
@@ -21,6 +20,14 @@ const nextConfig: NextConfig = {
   // This empty turbopack config suppresses the "webpack config with no turbopack config"
   // warning that would otherwise appear during dev.
   turbopack: {},
+
+  // ─── Server External Packages ──────────────────────────────────────────────
+  // With @opennextjs/cloudflare, Prisma is accessed via the edge client
+  // (@prisma/client/edge + PrismaD1 adapter) in production. The Node.js
+  // PrismaClient is only used in local dev. No need to externalize —
+  // OpenNext handles the bundling correctly.
+  // serverExternalPackages removed — was needed for @cloudflare/next-on-pages
+  // but causes issues with @opennextjs/cloudflare's bundling approach.
   allowedDevOrigins: [
     // Sandbox preview panel sends requests from these origins
     "preview-chat-73718452-1d9a-4a05-98cc-24e5d01d333c.space-z.ai",
@@ -50,21 +57,24 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           // 4. Force HTTPS — 1-year max-age with subdomains and preload
           { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains; preload' },
-          // 5. Prevent cross-origin resource embedding
-          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+          // 5. Cross-Origin-Resource-Policy — REMOVED from next.config.ts
+          // Now set by middleware.ts ONLY (single source of truth)
+          // Removing from here avoids duplicate header conflict with middleware
+          // on Cloudflare Pages (both _headers AND middleware set headers →
+          // duplicate headers can cause CORS/CORP failures).
           // 6. Prevent cross-origin popups from accessing window.opener
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
           // 7. Cross-Origin-Embedder-Policy — REMOVED
-          // 'credentialless' blocks Google Analytics and Google Ads on Cloudflare Pages
-          // because these services don't set CORP headers. COEP is mainly for
-          // SharedArrayBuffer which this app doesn't use. middleware.ts is the primary
-          // source of truth for headers and does NOT set COEP on page routes.
-          // 8. Permissions-Policy — camera=(self) for QR scanner getUserMedia
+          // 'credentialless' blocks loading cross-origin resources (Google Analytics,
+          // Google Ads) on Cloudflare Pages. These services don't set CORP headers.
+          // COEP is mainly for SharedArrayBuffer which this app doesn't use.
+          // 8. Permissions-Policy — unified with _headers file
+          // camera=(self): QR scanner needs getUserMedia; microphone: not needed; geolocation: not needed;
           // interest-cohort: opt out of Google FLoC; clipboard-write/share: needed for QR copy & Web Share
           { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)' },
           // 9. Content-Security-Policy — REMOVED from next.config.ts
           // CSP is now set by a SINGLE source per route type:
-          //   • Page routes: middleware.ts (nonce-based, per-request) — covers /, tool pages, blog
+          //   • Page routes: middleware.ts (unsafe-inline, per-request) — covers /, tool pages, blog
           //   • API routes:  middleware.ts (rate limit + CORS + security headers)
           //   • Static routes on Cloudflare Pages: public/_headers (CDN-level fallback)
           // Keeping CSP here caused duplicate headers on page routes (both middleware.ts
