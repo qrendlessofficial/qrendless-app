@@ -3,9 +3,8 @@ import withPWAInit from "@ducanh2912/next-pwa";
 
 const nextConfig: NextConfig = {
   // ── Output Mode ────────────────────────────────────────────────────────────
-  // No output setting — @cloudflare/next-on-pages (Pages adapter) handles
-  // output format internally. The "standalone" mode was required by the old
-  // @opennextjs/cloudflare Workers adapter but is incompatible with Pages.
+  // No output setting — @opennextjs/cloudflare handles the output format
+  // internally. The "standalone" mode is NOT needed with OpenNext.
   // ── TypeScript Build Checking ──────────────────────────────────────────────
   // ignoreBuildErrors removed — all TypeScript errors are now fixed properly.
   // The 3 ultra-strict tsconfig settings (noPropertyAccessFromIndexSignature,
@@ -23,12 +22,12 @@ const nextConfig: NextConfig = {
   turbopack: {},
 
   // ─── Server External Packages ──────────────────────────────────────────────
-  // Prevents webpack from bundling these packages into the server/edge chunks.
-  // CRITICAL for Cloudflare Pages: @prisma/client references `document` internally
-  // (Node.js PrismaClient), which causes "ReferenceError: document is not defined"
-  // in edge runtime. By externalizing it, webpack won't include it in the bundle.
-  // Edge runtime uses @prisma/client/edge + PrismaD1 adapter instead.
-  serverExternalPackages: ['@prisma/client'],
+  // With @opennextjs/cloudflare, Prisma is accessed via the edge client
+  // (@prisma/client/edge + PrismaD1 adapter) in production. The Node.js
+  // PrismaClient is only used in local dev. No need to externalize —
+  // OpenNext handles the bundling correctly.
+  // serverExternalPackages removed — was needed for @cloudflare/next-on-pages
+  // but causes issues with @opennextjs/cloudflare's bundling approach.
   allowedDevOrigins: [
     // Sandbox preview panel sends requests from these origins
     "preview-chat-73718452-1d9a-4a05-98cc-24e5d01d333c.space-z.ai",
