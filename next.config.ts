@@ -21,6 +21,14 @@ const nextConfig: NextConfig = {
   // This empty turbopack config suppresses the "webpack config with no turbopack config"
   // warning that would otherwise appear during dev.
   turbopack: {},
+
+  // ─── Server External Packages ──────────────────────────────────────────────
+  // Prevents webpack from bundling these packages into the server/edge chunks.
+  // CRITICAL for Cloudflare Pages: @prisma/client references `document` internally
+  // (Node.js PrismaClient), which causes "ReferenceError: document is not defined"
+  // in edge runtime. By externalizing it, webpack won't include it in the bundle.
+  // Edge runtime uses @prisma/client/edge + PrismaD1 adapter instead.
+  serverExternalPackages: ['@prisma/client'],
   allowedDevOrigins: [
     // Sandbox preview panel sends requests from these origins
     "preview-chat-73718452-1d9a-4a05-98cc-24e5d01d333c.space-z.ai",
