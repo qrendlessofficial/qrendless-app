@@ -26,6 +26,20 @@
  *     platforms (Cloudflare Pages, AWS, self-hosted, etc.)
  *   • 'unsafe-eval' is required by Next.js 16's runtime
  *
+ * Defense-in-depth mitigations for unsafe-inline/unsafe-eval:
+ *   • default-src 'none' — strictest possible default (every resource must be explicitly allowed)
+ *   • object-src 'none' — no plugins (Flash, Java, etc.)
+ *   • base-uri 'self' — prevents base URI hijacking
+ *   • form-action 'self' — prevents form data exfiltration
+ *   • frame-ancestors 'self' — prevents clickjacking
+ *   • img-src without https: wildcard — prevents data exfiltration via image requests
+ *   • media-src 'self' blob: — explicit camera stream policy for QR scanner
+ *   • upgrade-insecure-requests — forces HTTPS for all resource loads
+ *   • CORS strict origin check — blocks unauthorized API calls
+ *   • CSRF protection — POST/PUT/DELETE require same-origin or no Origin
+ *   • Rate limiting — prevents abuse
+ *   • SVG sanitization — strips scripts from SVGs
+ *
  * On Vercel, nonce-based CSP works because Vercel's adapter properly
  * propagates nonces. On Cloudflare Pages, this is not yet supported.
  */
@@ -146,12 +160,13 @@ function isOriginAllowed(origin: string): boolean {
 
 function buildCSP(): string {
   return [
-    `default-src 'self'`,
+    `default-src 'none'`,
     `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
-    `img-src 'self' data: blob: https: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
+    `img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
     `font-src 'self' data: https://fonts.gstatic.com`,
     `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com`,
+    `media-src 'self' blob:`,
     `worker-src 'self' blob:`,
     `frame-src 'self' https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com`,
     `object-src 'none'`,
@@ -159,6 +174,7 @@ function buildCSP(): string {
     `form-action 'self'`,
     `frame-ancestors 'self' https://www.google.com`,
     `manifest-src 'self'`,
+    `upgrade-insecure-requests`,
   ].join('; ');
 }
 
