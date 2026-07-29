@@ -1,5 +1,3 @@
-export const runtime = 'edge';
-
 /**
  * QR Enhancer Route — /qr-enhancer
  * ─────────────────────────────────────────────────────────────────────────────
