@@ -157,10 +157,11 @@
   Cache-Control: public, max-age=86400
 
 # ─── HTML Pages — Edge Caching ──────────────────────────────────────────
-# s-maxage=3600: Cloudflare edge caches for 1 hour
-# stale-while-revalidate=86400: Serve stale for up to 1 day while revalidating
+# TEMPORARY: s-maxage=60 to force old cached entries to expire fast.
+# Once we confirm security headers are correct on the live site,
+# raise this back to s-maxage=3600, stale-while-revalidate=86400.
 /*
-  Cache-Control: public, s-maxage=3600, stale-while-revalidate=86400
+  Cache-Control: public, s-maxage=60, stale-while-revalidate=300
 
 # ─── Global Security Headers ─────────────────────────────────────────────
 # Applied to ALL routes (including Next.js pages and API routes).
