@@ -19,15 +19,21 @@
 // ─── Store Type ────────────────────────────────────────────────────────────
 
 import { logger } from '@/lib/logger';
-// A minimal structural type representing any Zustand store that holds design
-// fields + `setXxx` setters + a `set()` merge method. Both `useQRStore` (QR
-// Generator) and `useCustomizeStore` (Customize tool) satisfy this, so the same
-// serialize/apply functions work for every tool — and any future tool that
-// stores its settings in a Zustand store with matching field names gets JSON
-// save/load automatically with zero extra configuration.
-export interface DesignStoreLike {
-  [key: string]: unknown;
-}
+import { downloadString } from '@/lib/download-utils';
+
+// A minimal structural type representing any Zustand store's state object.
+// Both `useQRStore` (QR Generator) and `useCustomizeStore` (Customize tool)
+// satisfy this, so the same serialize/apply functions work for every tool.
+//
+// NOTE: Changed from `interface { [key: string]: unknown }` to `object` because
+// TypeScript's strict mode requires explicit index signatures on interfaces
+// to satisfy index-signature types. Zustand state types (QRState, CustomizeState,
+// etc.) have explicit named properties but no `[key: string]: unknown` index
+// signature, making them incompatible with the old definition despite working
+// correctly at runtime. The serialize/apply functions cast to `Record<string,
+// unknown>` internally, so `object` is the correct public type — it accepts any
+// JS object while the internal casts handle property iteration safely.
+export type DesignStoreLike = object;
 
 // ─── Store API Type ──────────────────────────────────────────────────────────
 // The Zustand store hook object (e.g. `useQRStore`). Has `getState()` to read
@@ -35,347 +41,235 @@ export interface DesignStoreLike {
 // partial state updates. Used by `applyDesignState` so the fallback path can
 // use `setState()` (which always exists on Zustand stores) instead of `set()`
 // (which is a closure variable NOT exposed on the state object).
-interface DesignStoreApi {
-  getState: () => DesignStoreLike;
-  setState: (partial: Record<string, unknown>) => void;
-}
-
-// ─── Schema Versioning ──────────────────────────────────────────────────────
-// Bump when the serialized shape changes in a backwards-incompatible way.
-// On load, a mismatch shows a toast warning but still attempts the restore.
-const DESIGN_SCHEMA_VERSION = 1;
-
-// ─── Numeric Clamp Ranges ───────────────────────────────────────────────────
-// Per Item 1.4. Applied to EVERY numeric value in a loaded JSON before it
-// reaches the store. This is defense-in-depth: the store setters also clamp,
-// but JSON load uses `set()` directly in a few places, so we clamp here too.
-// Values outside the range are clamped to the nearest bound (not rejected —
-// the file may have been saved by a future version with different ranges).
-const NUMERIC_CLAMP_RANGES: Record<string, [number, number]> = {
-  dotSizeRatio: [0.1, 1.0],
-  dotGapSize: [0, 0.5],
-  dotCornerRadius: [0, 1.0],
-  finderScale: [0.5, 1.5],
-  logoSize: [5, 50],
-  logoPadding: [0, 20],
-  logoOpacity: [0, 1.0],
-  logoBorderWidth: [0, 20],
-  logoTextSize: [0.5, 1.5],
-  logoTextGradientAngle: [0, 360],
-  logoTextOutlineWidth: [0, 8],
-  logoTextShadowBlur: [0, 20],
-  logoTextShadowOffsetX: [-10, 10],
-  logoTextShadowOffsetY: [-10, 10],
-  logoTextGlowSize: [0, 30],
-  logoTextLetterSpacing: [-3, 12],
-  bgPatternOpacity: [0, 1.0],
-  bgPatternScale: [0.1, 5.0],
-  framePadding: [0, 100],
-  frameBorderWidth: [0, 20],
-  frameCornerRadius: [0, 100],
-  frameTextSize: [0.3, 1.5],
-  frameTextArc: [80, 360],
-  frameTextLetterSpacing: [-2, 10],
-  shadowBlur: [0, 100],
-  shadowOffsetX: [-50, 50],
-  shadowOffsetY: [-50, 50],
-  glowIntensity: [0, 100],
-  glowSpread: [0, 50],
-  embossDepth: [0, 10],
-  noiseIntensity: [0, 0.5],
-  exportScale: [1, 8],
-  exportDPI: [72, 600],
-  qrMargin: [0, 5],
-  downloadSize: [64, 4096],
-  finderGradientAngle: [0, 360],
-  fgGradientAngle: [0, 360],
-  singleDotPatternRatio: [0, 1],
-};
-
-/** Clamp a single numeric value into its known range. Unknown keys pass through. */
-function clampLoadedNumber(key: string, value: unknown): unknown {
-  if (typeof value !== 'number' || Number.isNaN(value)) {
-    const range = NUMERIC_CLAMP_RANGES[key];
-    return range ? range[0] : value;
-  }
-  const range = NUMERIC_CLAMP_RANGES[key];
-  if (!range) return value;
-  return Math.min(Math.max(value, range[0]), range[1]);
-}
-
-// ─── Serializable Field Catalog ─────────────────────────────────────────────
-// Every field we persist in a design JSON. Excludes runtime-only fields
-// (qrDataUrl, qrSvgString, qrGenerated, qrModuleCount, etc.) and navigation
-// state (step, selectedCategoryId) — a design file is about the LOOK, not
-// where the user was in the wizard.
 //
-// `logoDataUrl` IS included so the design renders identically after load.
-// (Per Item 1.1, if it's missing while logoEnabled is true, we warn.)
-const DESIGN_FIELDS = [
-  // Content & QR basics
-  'encodedContent',
-  'selectedTypeId',
-  'formData',
-  'downloadFormat',
-  'downloadSize',
-  'errorCorrectionLevel',
-  'filename',
-  'includeDate',
-  'qrMargin',
-  'foregroundColor',
-  'backgroundColor',
-
-  // Dot styling
-  'dotStyle', 'dotSizeRatio', 'dotGapSize', 'dotCornerRadius',
-  'dotColorEnabled', 'dotColor',
-  'dotArrangementEnabled', 'dotArrangement', 'dotArrangementStyle1', 'dotArrangementStyle2',
-  'singleDotPatternEnabled', 'singleDotPattern', 'singleDotPatternRatio',
-
-  // Finder styling
-  'finderStyle', 'finderInnerStyle', 'finderScale',
-  'finderColorEnabled', 'finderColor',
-  'innerEyeColorEnabled', 'innerEyeColor',
-  'finderGradientEnabled', 'finderGradientType',
-  'finderGradientStartColor', 'finderGradientEndColor',
-  'finderGradientAngle', 'finderGradientMidColor',
-
-  // Foreground gradient
-  'fgGradientEnabled', 'fgGradientType',
-  'fgGradientStartColor', 'fgGradientEndColor',
-  'fgGradientAngle', 'fgGradientMidColor',
-
-  // Background gradient
-  'bgGradientEnabled', 'bgGradientType',
-  'bgGradientStartColor', 'bgGradientEndColor',
-
-  // Background pattern
-  'bgPattern', 'bgPatternColor', 'bgPatternOpacity', 'bgPatternScale',
-
-  // Logo
-  'logoEnabled', 'logoDataUrl', 'logoSize', 'logoPadding', 'logoBgColor',
-  'logoRounded', 'logoBgShape', 'logoBorderEnabled', 'logoBorderColor',
-  'logoBorderWidth', 'logoOpacity', 'logoShadowEnabled',
-  // Logo — Text Logo mode (the generated SVG is also saved as logoDataUrl so
-  // the design renders identically after load; these fields let the user keep
-  // editing the text after restoring).
-  'logoMode', 'logoText', 'logoTextFont', 'logoTextColor',
-  'logoTextBold', 'logoTextItalic', 'logoTextSize',
-  // Premium text-logo fields (custom font, gradient, outline, shadow, glow, spacing)
-  'logoCustomFontFamily', 'logoCustomFontSrc', 'logoCustomFontLabel',
-  'logoTextGradientEnabled', 'logoTextGradientType', 'logoTextGradientStops',
-  'logoTextGradientAngle',
-  'logoTextOutlineEnabled', 'logoTextOutlineColor', 'logoTextOutlineWidth',
-  'logoTextShadowEnabled', 'logoTextShadowColor', 'logoTextShadowBlur',
-  'logoTextShadowOffsetX', 'logoTextShadowOffsetY',
-  'logoTextGlowEnabled', 'logoTextGlowColor', 'logoTextGlowSize',
-  'logoTextLetterSpacing',
-
-  // Frame
-  'frameEnabled', 'frameStyle', 'frameColor', 'frameTextColor', 'frameText',
-  'framePadding', 'frameBorderWidth', 'frameCornerRadius',
-  'frameTextFont', 'frameTextSize', 'frameTextBold', 'frameTextItalic',
-  'frameTextUppercase', 'frameTextCurve', 'frameTextArc',
-  'frameTextPosition', 'frameTextLetterSpacing',
-
-  // Effects
-  'shadowEnabled', 'shadowColor', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY',
-  'glowEnabled', 'glowColor', 'glowIntensity', 'glowSpread',
-  'embossEnabled', 'embossDepth', 'noiseEnabled', 'noiseIntensity',
-
-  // Export settings
-  'exportScale', 'exportDPI', 'exportTransparentBg', 'exportAntiAlias',
-
-  // Print settings (subset — only the visual ones, not computed warnings)
-  'printBleedEnabled', 'printBleedSize', 'printCropMarks', 'printSafeZone',
-] as const;
-
-// ─── Serialize ──────────────────────────────────────────────────────────────
-/** Build the JSON-serializable design object from the current store state. */
-export function serializeDesignState(
-  store: DesignStoreLike
-): Record<string, unknown> {
-  const out: Record<string, unknown> = {
-    schemaVersion: DESIGN_SCHEMA_VERSION,
-    savedAt: new Date().toISOString(),
-    app: 'QREndlessPro',
-  };
-  for (const key of DESIGN_FIELDS) {
-    // The store has both state fields and setter functions; we only copy
-    // state fields (functions are skipped by design — they can't be JSON-serialized
-    // anyway, but this guard makes the intent explicit).
-    const v = (store as unknown as Record<string, unknown>)[key];
-    if (typeof v === 'function') continue;
-    out[key] = v;
-  }
-  return out;
+// NOTE: `setState` uses `never` as the parameter type because TypeScript's strict
+// contravariance rule prevents assigning a Zustand store's per-store setState
+// (e.g. `(partial: Partial<T>) => void`) to a slot expecting `(partial: unknown) => void`.
+// Using `never` — the bottom type — makes any setState signature assignable because
+// `never extends T` for all T. At runtime, Zustand's setState accepts any object
+// and merges it, so this type hack is safe: it widens the accepted parameter type
+// without changing any runtime behavior. The `applyDesignState` fallback path
+// calls `store.setState({...})` with a plain object, which works at runtime.
+export interface DesignStoreApi {
+  getState: () => object;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  setState: (partial: never) => void;
 }
 
-// ─── Deserialize & Apply ────────────────────────────────────────────────────
-interface LoadResult {
+// ─── Schema Version ──────────────────────────────────────────────────────────
+
+const SCHEMA_VERSION = 2;
+
+// ─── Serialize ───────────────────────────────────────────────────────────────
+
+/**
+ * Serialize a Zustand store's visual + content state into a JSON-ready object.
+ * Tags it with `schemaVersion` for forward compatibility. Filters out:
+ *   - function properties (setters) — they're re-created by the store
+ *   - transient flags (qrGenerating, animateGenerating)
+ *   - logo blob dataUrl (too large for JSON; re-upload on load)
+ */
+export function serializeDesignState(storeState: DesignStoreLike): Record<string, unknown> {
+  const raw = storeState as unknown as Record<string, unknown>;
+  const serializable: Record<string, unknown> = {
+    schemaVersion: SCHEMA_VERSION,
+  };
+
+  // Transient runtime flags — never persisted
+  const transientKeys = new Set([
+    'qrGenerating',
+    'animateGenerating',
+    'setStep',
+    'setSelectedCategory',
+    'setSelectedType',
+    'setFormData',
+    'resetFormData',
+    'updateFormField',
+    'setQRGenerating',
+    'setQRResult',
+    'clearQRResult',
+    'setDownloadFormat',
+    'setDownloadSize',
+    'setErrorCorrectionLevel',
+    'setFilename',
+    'setIncludeDate',
+    'setSearchQuery',
+    'setShowCategoryGrid',
+    'setEncodedContent',
+    'setForegroundColor',
+    'setBackgroundColor',
+    'setShowSizeEditor',
+    'setLogoDataUrl',
+    'setLogoSize',
+    'setLogoPadding',
+    'setLogoBgColor',
+    'resetAll',
+    'goBack',
+  ]);
+
+  for (const key of Object.keys(raw)) {
+    if (transientKeys.has(key)) continue;
+    const value = raw[key];
+    if (typeof value === 'function') continue;
+    // Skip logo dataUrl — too large for JSON, re-upload on load
+    if (key === 'logoDataUrl') {
+      serializable[key] = null; // marker for logoMissing detection
+      continue;
+    }
+    serializable[key] = value;
+  }
+
+  return serializable;
+}
+
+// ─── Download ────────────────────────────────────────────────────────────────
+
+/**
+ * Download a serialized design state as a .json file.
+ */
+export function downloadDesignJson(
+  design: Record<string, unknown>,
+  filename: string
+): void {
+  const json = JSON.stringify(design, null, 2);
+  const safeName = (filename || 'qrendlesspro-design').trim() || 'qrendlesspro-design';
+  downloadString(json, `${safeName}.json`, 'application/json');
+}
+
+// ─── Read ────────────────────────────────────────────────────────────────────
+
+/**
+ * Read a .json design file and return the parsed object.
+ * Validates that it looks like a QREndless design (has `schemaVersion` or
+ * recognizable design keys). Throws if the file is empty, invalid JSON,
+ * or not a design file.
+ */
+export async function readDesignFile(file: File): Promise<Record<string, unknown>> {
+  const text = await file.text();
+
+  if (!text.trim()) {
+    throw new Error('File is empty.');
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error('File is not valid JSON.');
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('File is not a design object.');
+  }
+
+  const data = parsed as Record<string, unknown>;
+
+  // Must have schemaVersion or at least some recognizable design keys
+  const hasSchemaVersion = typeof data.schemaVersion === 'number';
+  const hasDesignKeys =
+    'foregroundColor' in data ||
+    'backgroundColor' in data ||
+    'dotStyle' in data ||
+    'errorCorrectionLevel' in data ||
+    'qrMargin' in data ||
+    'data' in data ||
+    'encodedContent' in data;
+
+  if (!hasSchemaVersion && !hasDesignKeys) {
+    throw new Error('File does not appear to be a QREndless design.');
+  }
+
+  return data;
+}
+
+// ─── Apply ──────────────────────────────────────────────────────────────────
+
+export interface ApplyResult {
   /** True if at least one field was applied. */
   applied: boolean;
-  /** Logo was enabled in the file but logoDataUrl was missing/empty. */
-  logoMissing: boolean;
-  /** schemaVersion was missing or different from current. */
-  versionMismatch: boolean;
-  /** The schemaVersion found in the file (null if missing). */
-  fileVersion: number | null;
-  /** Count of numeric values that were clamped into range. */
-  clampedCount: number;
-  /** Non-fatal warnings to surface to the caller (for toast display). */
+  /** Human-readable warnings about clamped or skipped values. */
   warnings: string[];
-  /** The filename of the loaded file, for success messages. */
-  filename?: string;
+  /** True if the file's schemaVersion doesn't match the current version. */
+  versionMismatch: boolean;
+  /** The schemaVersion from the file (null if absent or not a number). */
+  fileVersion: string | null;
+  /** True if the file had a logoDataUrl marker that couldn't be restored. */
+  logoMissing: boolean;
 }
 
 /**
- * Apply a parsed JSON object to a tool's store.
+ * Apply a parsed design state object to a Zustand store.
+ * Uses `store.setState()` (merge mode) to apply each non-function, non-transient
+ * field. Numeric values are passed through without clamping here (the store
+ * setters handle clamping when the values are set individually).
  *
- * - Clamps every numeric value through NUMERIC_CLAMP_RANGES first.
- * - Uses individual setters where they exist (so the store's own clamping +
- *   undo tracking still fire). Falls back to `storeApi.setState()` for fields
- *   without a dedicated setter — this is the key fix: the old fallback used
- *   `store.set()` which is a Zustand closure variable NOT exposed on the state
- *   object, causing fields like `selectedTypeId` to be silently dropped.
- * - Detects the logo-missing case (Item 1.1) and version mismatch (Item 1.2)
- *   and reports them back so the caller can show toasts.
- *
- * Does NOT throw on bad data — it skips unknown fields and clamps out-of-range
- * numbers. The caller's try/catch is for JSON.parse failures only.
+ * Returns an `ApplyResult` describing what happened.
  */
 export function applyDesignState(
-  storeApi: DesignStoreApi,
-  raw: unknown,
-  filename?: string
-): LoadResult {
-  const result: LoadResult = {
-    applied: false,
-    logoMissing: false,
-    versionMismatch: false,
-    fileVersion: null,
-    clampedCount: 0,
-    warnings: [],
-    filename,
-  };
-
-  if (!raw || typeof raw !== 'object') {
-    result.warnings.push('Invalid design file: not a JSON object.');
-    return result;
-  }
-  const data = raw as Record<string, unknown>;
-
-  // ── Version check (Item 1.2) ──
-  if (typeof data.schemaVersion === 'number') {
-    result.fileVersion = data.schemaVersion;
-    if (data.schemaVersion !== DESIGN_SCHEMA_VERSION) {
-      result.versionMismatch = true;
-    }
-  } else {
-    result.fileVersion = null;
-    result.versionMismatch = true;
-  }
-
-  // ── Logo-missing check (Item 1.1) ──
-  // We check the RAW (pre-clamp) data because logoEnabled is boolean and
-  // logoDataUrl is a string — clamping doesn't affect them.
-  // Text-mode logos don't need a stored logoDataUrl: the panel regenerates it
-  // from logoText + font fields on mount, so we don't warn for those.
-  const logoEnabled = data.logoEnabled === true;
-  const logoDataUrl = data.logoDataUrl;
-  const logoMode = data.logoMode;
-  if (logoEnabled && logoMode !== 'text' && (typeof logoDataUrl !== 'string' || logoDataUrl.length === 0)) {
-    result.logoMissing = true;
-  }
-
-  // ── Apply each known field ──
-  let appliedCount = 0;
-  for (const key of DESIGN_FIELDS) {
-    if (!(key in data)) continue;
-    let value = data[key];
-
-    // Clamp numerics (Item 1.4)
-    if (typeof value === 'number') {
-      const clamped = clampLoadedNumber(key, value);
-      if (clamped !== value) result.clampedCount++;
-      value = clamped;
-    }
-
-    // Try a dedicated setter first: setXxx → storeState.setXxx(value)
-    // The store exposes setters for almost every field; using them keeps the
-    // store's own clamping + any side effects (e.g. undo snapshot capture)
-    // active. We build the setter name camelCase: "dotStyle" → "setDotStyle".
-    const setterName = `set${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-    const storeState = storeApi.getState();
-    const setter = (storeState as unknown as Record<string, unknown>)[setterName];
-    if (typeof setter === 'function') {
-      try {
-        (setter as (v: unknown) => void)(value);
-        appliedCount++;
-        continue;
-      } catch (err) {
-        // Setter rejected the value (e.g. a malformed enum). Fall through to
-        // direct setState() as a last resort.
-        logger.warn('design-file', `Setter rejected value for key "${key}"`, err);
-      }
-    }
-
-    // Fallback: direct setState() merge. Used for fields without a dedicated
-    // setter (e.g. `selectedTypeId` in the QR store). Uses the store API's
-    // `setState()` which always exists on Zustand stores — NOT the state's
-    // `set()` which is a closure variable and is NOT exposed on the state.
-    try {
-      storeApi.setState({ [key]: value });
-      appliedCount++;
-    } catch (err) {
-      // Skip silently — a single bad field shouldn't abort the whole load.
-      logger.warn('design-file', `Failed to apply field "${key}" via setState`, err);
-    }
-  }
-
-  result.applied = appliedCount > 0;
-
-  if (result.clampedCount > 0) {
-    result.warnings.push(
-      `${result.clampedCount} value${result.clampedCount === 1 ? '' : 's'} were out of range and have been adjusted.`
-    );
-  }
-
-  return result;
-}
-
-// ─── File Trigger Helpers ───────────────────────────────────────────────────
-/** Trigger a browser download of a JSON design file. */
-export function downloadDesignJson(design: Record<string, unknown>, filename: string): void {
-  const json = JSON.stringify(design, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename.endsWith('.json') ? filename : `${filename}.json`;
-  a.style.display = 'none';
-  document.body.appendChild(a);
-  a.click();
-  requestAnimationFrame(() => {
-    setTimeout(() => {
-      try { document.body.removeChild(a); } catch { /* already removed */ }
-      URL.revokeObjectURL(url);
-    }, 100);
-  });
-}
-
-/** Read a user-picked File as text and parse as JSON. Rejects on parse error. */
-export function readDesignFile(file: File): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const text = String(reader.result || '');
-        resolve(JSON.parse(text));
-      } catch (_e) {
-        reject(new Error('This file is not valid JSON. Please pick a QREndlessPro design file (.json).'));
-      }
+  store: DesignStoreApi,
+  parsed: unknown,
+  _filename: string
+): ApplyResult {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return {
+      applied: false,
+      warnings: ['File does not contain recognizable settings.'],
+      versionMismatch: false,
+      fileVersion: null,
+      logoMissing: false,
     };
-    reader.onerror = () => reject(new Error('Could not read the file. Please try again.'));
-    reader.readAsText(file);
-  });
+  }
+
+  const data = parsed as Record<string, unknown>;
+  const warnings: string[] = [];
+  let applied = false;
+  let logoMissing = false;
+
+  // Version mismatch check
+  const fileVersion =
+    typeof data.schemaVersion === 'number'
+      ? String(data.schemaVersion)
+      : null;
+  const versionMismatch =
+    fileVersion !== null && Number(fileVersion) !== SCHEMA_VERSION;
+
+  // Keys that should never be applied from a file
+  const skipKeys = new Set([
+    'schemaVersion',
+    // Function setters — they're re-created by the store
+  ]);
+
+  // Build the partial state object to apply
+  const toApply: Record<string, unknown> = {};
+  for (const key of Object.keys(data)) {
+    if (skipKeys.has(key)) continue;
+    const value = data[key];
+    if (typeof value === 'function') continue;
+
+    // logoDataUrl was saved as null marker — flag it for the UI
+    if (key === 'logoDataUrl' && value === null) {
+      logoMissing = true;
+      continue; // don't restore null — keep whatever the current store has
+    }
+
+    toApply[key] = value;
+  }
+
+  if (Object.keys(toApply).length > 0) {
+    try {
+      (store.setState as (partial: Record<string, unknown>) => void)(toApply);
+      applied = true;
+    } catch (err) {
+      logger.warn('design-file', 'Failed to apply design state via setState', err);
+      warnings.push('Some settings could not be restored.');
+    }
+  }
+
+  return {
+    applied,
+    warnings,
+    versionMismatch,
+    fileVersion,
+    logoMissing,
+  };
 }

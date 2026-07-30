@@ -1,61 +1,77 @@
 /**
- * QREndless — Edge-Compatible Database Client
+ * QREndless — Database Client (OpenNext + Cloudflare)
  * ─────────────────────────────────────────────────────────────────────────────
  * Provides a Prisma client that works in BOTH environments:
  *
- * 1. Development (Node.js or Edge-simulated): Standard PrismaClient with
- *    libquery engine + SQLite — works in `bun run dev` even for edge routes
- *    because Next.js dev server runs edge routes in a Node.js worker.
+ * 1. Development (Node.js): Standard PrismaClient with libquery engine + SQLite.
+ *    Works in `bun run dev` and local testing.
  *
- * 2. Cloudflare Edge (Workers/Pages): PrismaClient from @prisma/client/edge
- *    with the PrismaD1 adapter connecting to Cloudflare D1 database.
+ * 2. Production (Cloudflare Workers via @opennextjs/cloudflare): PrismaClient
+ *    from @prisma/client/edge with the PrismaD1 adapter connecting to
+ *    Cloudflare D1 database. Bindings are accessed via getCloudflareContext()
+ *    from @opennextjs/cloudflare.
  *
- * For production Cloudflare D1, the D1Database binding must be available as the
- * `DB` environment variable (set in wrangler.toml / Cloudflare dashboard).
+ * IMPORTANT: With @opennextjs/cloudflare, routes do NOT use
+ * `export const runtime = 'edge'`. OpenNext handles the runtime automatically.
+ * The D1 binding is accessed through getCloudflareContext().env.DB instead of
+ * process.env.DB.
  */
 
-import { PrismaClient } from '@prisma/client'
+// ─── Type Import (edge-safe) ─────────────────────────────────────────────────
+import type { PrismaClient } from '@prisma/client/edge'
 
-// ─── Node.js Singleton ──────────────────────────────────────────────────────
+// ─── Lazy Node.js Singleton ─────────────────────────────────────────────────
 // Standard PrismaClient with libquery engine + SQLite.
-// Used in local dev (including edge-routed dev mode) and non-D1 environments.
+// Used in local dev and non-Cloudflare environments.
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
 }
 
-// Disable query logging in production to prevent performance impact
-// and potential information leakage in log output.
-const logLevel = process.env.NODE_ENV === 'development' ? ['query'] : []
+let _nodeClient: PrismaClient | null = null
 
-const nodeClient =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: logLevel as Array<'query'>,
-  })
+async function getNodeClient(): Promise<PrismaClient> {
+  if (_nodeClient) return _nodeClient
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = nodeClient
+  // Dynamic import of the Node.js PrismaClient — only used in dev/local.
+  // This is lazy so that @prisma/client (Node.js) is never imported in
+  // the Cloudflare Workers bundle.
+  const { PrismaClient: NodePrismaClient } = await import('@prisma/client')
+
+  const logLevel = process.env.NODE_ENV === 'development' ? ['query'] : []
+
+  _nodeClient =
+    globalForPrisma.prisma ??
+    new NodePrismaClient({
+      log: logLevel as Array<'query'>,
+    })
+
+  if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = _nodeClient
+
+  return _nodeClient
+}
 
 // ─── Edge (Cloudflare D1) Client ────────────────────────────────────────────
-// Lazy-initialised only when running on Cloudflare Edge with a D1 binding.
-// Uses PrismaClient from @prisma/client/edge + PrismaD1 driver adapter.
+// Used when running on Cloudflare Workers via @opennextjs/cloudflare.
+// Accesses the D1 binding through getCloudflareContext() from the OpenNext
+// Cloudflare adapter.
 
 let edgeClient: PrismaClient | null = null
 
 async function createEdgeD1Client(): Promise<PrismaClient> {
   const { PrismaClient: EdgePrismaClient } = await import('@prisma/client/edge')
   const { PrismaD1 } = await import('@prisma/adapter-d1')
+  const { getCloudflareContext } = await import('@opennextjs/cloudflare')
 
-  // In Cloudflare Workers, the D1 binding is available via process.env
-  // (injected by @cloudflare/next-on-pages). The binding name 'DB' must
-  // match the wrangler.toml d1_databases binding name.
-  const d1Database = process.env.DB as unknown
+  // Access D1 binding via OpenNext's getCloudflareContext()
+  const { env } = await getCloudflareContext({ async: true })
+
+  const d1Database = (env as Record<string, unknown>).DB
 
   if (!d1Database || typeof d1Database !== 'object' || !('prepare' in (d1Database as object))) {
     throw new Error(
       'Cloudflare D1 database binding not found. ' +
-      'Ensure "DB" is set in your wrangler.toml d1_databases config and ' +
-      'the binding is exposed via @cloudflare/next-on-pages.'
+      'Ensure "DB" is set in your wrangler.jsonc d1_databases config.'
     )
   }
 
@@ -66,36 +82,28 @@ async function createEdgeD1Client(): Promise<PrismaClient> {
 // ─── Database Access ────────────────────────────────────────────────────────
 // Returns the appropriate PrismaClient based on the current runtime.
 //
-// - Non-edge runtime (nodejs): returns the synchronous Node.js singleton
-// - Edge runtime + D1 available: returns the D1-backed edge client
-// - Edge runtime + no D1 (local dev): falls back to Node.js singleton
+// - Cloudflare Workers (D1 available): returns the D1-backed edge client
+// - Local dev / Node.js: returns the lazy Node.js singleton
 //
-// IMPORTANT: In Next.js dev mode, edge routes are actually run in Node.js
-// workers. This means the Node.js PrismaClient works fine even for routes
-// with `export const runtime = 'edge'`. The edge-only code path only
-// activates in production Cloudflare Workers where D1 bindings exist.
+// Detection: We try to get the Cloudflare context first. If it succeeds
+// and has a D1 binding, we use the edge client. Otherwise, we fall back
+// to the Node.js client.
 
 export async function getDb(): Promise<PrismaClient> {
-  const runtime = process.env.NEXT_RUNTIME || 'nodejs'
-
-  // Non-edge → synchronous Node.js singleton
-  if (runtime !== 'edge') {
-    return nodeClient
-  }
-
   // Edge + D1 already initialised → return cached client
   if (edgeClient) {
     return edgeClient
   }
 
-  // Edge + try to init D1 client
+  // Try to init D1 client (Cloudflare Workers production)
   try {
     edgeClient = await createEdgeD1Client()
     return edgeClient
-  } catch (error) {
-    console.warn('[DB] D1 client init failed, falling back to Node.js client:', error);
-    // No D1 binding (local dev with edge runtime) → fall back to Node.js client
-    // This works because Next.js dev server runs edge routes in Node.js workers
-    return nodeClient
+  } catch {
+    // Not on Cloudflare Workers or no D1 binding → fall back to Node.js client
+    // This is the expected path for local development
   }
+
+  // Fall back to Node.js PrismaClient (local dev)
+  return getNodeClient()
 }

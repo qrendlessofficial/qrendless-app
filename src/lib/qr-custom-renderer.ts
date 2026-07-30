@@ -7,8 +7,8 @@
  * Advanced Logo with shapes/borders/shadows, and 30+ Style Templates
  */
 
-let _qrcode: typeof import('qrcode').default | null = null;
-async function getQRCode() { if (!_qrcode) _qrcode = (await import('qrcode')).default; return _qrcode; }
+let _qrcode: unknown = null;
+async function getQRCode() { if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; } return _qrcode as unknown as typeof import('qrcode'); }
 import LZString from 'lz-string';
 import type { DotStyle, FinderStyle, FinderInnerStyle, GradientType, FrameStyle, StyleTemplate, LogoBgShape, BackgroundPattern, DotArrangement } from './customize-store';
 import type { QRFrameTemplate } from './qr-frame-templates';
@@ -80,6 +80,19 @@ export interface CustomQROptions {
   // separated.
   finderColorEnabled?: boolean;
   finderColor?: string;
+
+  // Finder Inner Color — inner finder module color (separate from outer finder)
+  finderInnerColor?: string;
+  // Finder Corner Radius — rounded corners on finder pattern
+  finderCornerRadius?: number;
+  // Finder Offset — positional offset for finder pattern
+  finderOffset?: number;
+
+  // Logo Shadow — shadow styling for the logo overlay (when logoShadowEnabled)
+  logoShadowColor?: string;
+  logoShadowBlur?: number;
+  logoShadowOffsetX?: number;
+  logoShadowOffsetY?: number;
 
   // Inner Eye separate color — when innerEyeColorEnabled, the INNER 3×3
   // module of each finder uses innerEyeColor instead of the finder color.
@@ -270,12 +283,6 @@ function getFinderRegion(
   if (row < FINDER_SIZE && col >= moduleCount - FINDER_SIZE) return 'top-right';
   if (row >= moduleCount - FINDER_SIZE && col < FINDER_SIZE) return 'bottom-left';
   return null;
-}
-
-function _isFinderDarkLocal(r: number, c: number): boolean {
-  if (r === 0 || r === 6 || c === 0 || c === 6) return true;
-  if (r === 1 || r === 5 || c === 1 || c === 5) return false;
-  return true;
 }
 
 // ─── Helper: Gradient Creation ─────────────────────────────────────────────────
@@ -685,26 +692,6 @@ function addHeartSubpath(
   ctx.closePath();
 }
 
-function _addFlowerSubpath(
-  ctx: CanvasRenderingContext2D,
-  cx: number, cy: number, r: number, petals: number
-): void {
-  for (let i = 0; i < petals; i++) {
-    const angle = (i * 2 * Math.PI) / petals;
-    const nextAngle = ((i + 1) * 2 * Math.PI) / petals;
-    const midAngle = (angle + nextAngle) / 2;
-    const px1 = cx + Math.cos(angle) * r * 0.4;
-    const py1 = cy + Math.sin(angle) * r * 0.4;
-    const ox = cx + Math.cos(midAngle) * r;
-    const oy = cy + Math.sin(midAngle) * r;
-    const px2 = cx + Math.cos(nextAngle) * r * 0.4;
-    const py2 = cy + Math.sin(nextAngle) * r * 0.4;
-    if (i === 0) ctx.moveTo(px1, py1);
-    ctx.quadraticCurveTo(ox, oy, px2, py2);
-  }
-  ctx.closePath();
-}
-
 function addCrossSubpath(
   ctx: CanvasRenderingContext2D,
   x: number, y: number, size: number, thickness: number
@@ -830,34 +817,6 @@ function addRibbonSubpath(
   // Triangular notch (cut down into the shape)
   ctx.lineTo(cx, y + notchH);
   ctx.lineTo(cx + notchW / 2, y);
-  ctx.closePath();
-}
-
-function _addShieldOuterSubpath(
-  ctx: CanvasRenderingContext2D,
-  px: number, py: number, fullSize: number, moduleSize: number
-): void {
-  const cx = px + fullSize / 2;
-  ctx.moveTo(px + moduleSize, py);
-  ctx.lineTo(px + fullSize - moduleSize, py);
-  ctx.lineTo(px + fullSize, py + moduleSize);
-  ctx.lineTo(px + fullSize, py + fullSize - moduleSize * 2);
-  ctx.quadraticCurveTo(cx, py + fullSize + moduleSize, px, py + fullSize - moduleSize * 2);
-  ctx.lineTo(px, py + moduleSize);
-  ctx.closePath();
-}
-
-function _addShieldInnerSubpath(
-  ctx: CanvasRenderingContext2D,
-  px: number, py: number, fullSize: number, moduleSize: number
-): void {
-  const cx = px + fullSize / 2;
-  ctx.moveTo(px + 2 * moduleSize, py + moduleSize);
-  ctx.lineTo(px + fullSize - 2 * moduleSize, py + moduleSize);
-  ctx.lineTo(px + fullSize - moduleSize, py + 2 * moduleSize);
-  ctx.lineTo(px + fullSize - moduleSize, py + fullSize - 2 * moduleSize);
-  ctx.quadraticCurveTo(cx, py + fullSize, px + moduleSize, py + fullSize - 2 * moduleSize);
-  ctx.lineTo(px + moduleSize, py + 2 * moduleSize);
   ctx.closePath();
 }
 
@@ -9439,49 +9398,6 @@ async function ensureFrameFontLoaded(fontFamilyStack: string): Promise<void> {
   }
 }
 
-// Build a circular arc path for curved text (used when curve=true and no template textPath)
-function _buildArcPath(
-  vb: { width: number; height: number },
-  arcDegrees: number,
-  position: 'bottom' | 'top' | 'left' | 'right' | 'center'
-): { pathId: string; pathD: string; startOffset: string } {
-  const cx = vb.width / 2;
-  const cy = vb.height / 2;
-  const radius = Math.min(vb.width, vb.height) * 0.42;
-  const pathId = 'frameTextArc';
-
-  // Default: top arc (text reads left-to-right along the top)
-  let startAngle: number, endAngle: number;
-  const arc = Math.max(80, Math.min(360, arcDegrees));
-  const halfArc = (arc / 2) * (Math.PI / 180);
-
-  switch (position) {
-    case 'bottom':
-      // Bottom arc — text along the bottom, curving downward
-      startAngle = Math.PI / 2 - halfArc;  // start at bottom-left of arc
-      endAngle = Math.PI / 2 + halfArc;
-      break;
-    case 'top':
-    default:
-      // Top arc — text along the top, curving upward
-      startAngle = -Math.PI / 2 - halfArc;
-      endAngle = -Math.PI / 2 + halfArc;
-      break;
-  }
-
-  const sx = cx + radius * Math.cos(startAngle);
-  const sy = cy + radius * Math.sin(startAngle);
-  const ex = cx + radius * Math.cos(endAngle);
-  const ey = cy + radius * Math.sin(endAngle);
-  const largeArc = arc > 180 ? 1 : 0;
-
-  // Sweep flag: 1 for top (clockwise), 0 for bottom (counter-clockwise) so text stays upright
-  const sweep = position === 'bottom' ? 0 : 1;
-
-  const pathD = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} ${sweep} ${ex.toFixed(2)} ${ey.toFixed(2)}`;
-  return { pathId, pathD, startOffset: '50%' };
-}
-
 export async function generateFramedQR(
   qrCanvas: HTMLCanvasElement,
   template: QRFrameTemplate,
@@ -9873,7 +9789,7 @@ export async function generateCustomQRCanvas(options: CustomQROptions & {
     const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
     if (template) {
       const qrCanvas = await generateCustomQROnCanvas({
-        ...qrOptions,
+        ...qrOptions as CustomQROptions,
         backgroundColor: transparent ? '#FFFFFF00' : qrOptions.backgroundColor,
       });
       const framedSvg = await generateFramedQR(
@@ -9892,7 +9808,7 @@ export async function generateCustomQRCanvas(options: CustomQROptions & {
 
   // Otherwise: plain (unframed) QR with optional transparent background
   const result = await generateCustomQR({
-    ...qrOptions,
+    ...qrOptions as CustomQROptions,
     backgroundColor: transparent ? '#FFFFFF00' : qrOptions.backgroundColor,
     frameEnabled: false,
   });
@@ -9974,7 +9890,7 @@ export async function downloadCustomFormat(options: CustomQROptions & {
     if (frameEnabled && frameStyle && isSvgTemplateFrame(frameStyle)) {
       const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
       if (template) {
-        const qrCanvas = await generateCustomQROnCanvas({ ...qrOptions, size });
+        const qrCanvas = await generateCustomQROnCanvas({ ...qrOptions as CustomQROptions, size });
         svgStr = await generateFramedQR(
           qrCanvas, template,
           frameColor ?? '#000000',
@@ -9984,10 +9900,10 @@ export async function downloadCustomFormat(options: CustomQROptions & {
           frameTextOptions
         );
       } else {
-        svgStr = await generateCustomSVG({ ...qrOptions, size });
+        svgStr = await generateCustomSVG({ ...(qrOptions as CustomQROptions), size });
       }
     } else {
-      svgStr = await generateCustomSVG({ ...qrOptions, size });
+      svgStr = await generateCustomSVG({ ...(qrOptions as CustomQROptions), size });
     }
 
     if (fmt === 'SVG') {

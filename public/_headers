@@ -1,52 +1,27 @@
 # ═══════════════════════════════════════════════════════════════════════════
 # QREndless — Cloudflare Pages _headers
 # ═══════════════════════════════════════════════════════════════════════════
-# This file is read by Cloudflare Pages on every deploy.
-# It applies HTTP headers to matching URL patterns BEFORE your app runs.
-# ═══════════════════════════════════════════════════════════════════════════
 
-# ─── API Routes — Strict Security ─────────────────────────────────────────
-# These headers protect ALL /api/* endpoints from abuse
+# ─── API Routes ───────────────────────────────────────────────────────────
 /api/*
-  # Never cache API responses — always fresh
   Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
   Pragma: no-cache
-  # Prevent MIME sniffing on API responses
   X-Content-Type-Options: nosniff
-  # API responses should never be framed
   X-Frame-Options: DENY
-  # Don't send referrer from API calls
   Referrer-Policy: no-referrer
-  # CORS: Only allow same-origin (our frontend calls our API)
-  Access-Control-Allow-Origin: https://qrendless.pro
-  Access-Control-Allow-Methods: GET, POST, OPTIONS
-  Access-Control-Allow-Headers: Content-Type, Authorization, X-CSRF-Token
-  Access-Control-Max-Age: 86400
-  # Rate limit hint (actual enforcement in Worker)
-  X-RateLimit-Policy: 60;w=60;comment="60 requests per minute per IP"
 
-# ─── Scan API — Extra Strict (processes uploaded images) ──────────────────
 /api/scan
   Cache-Control: no-store, no-cache, must-revalidate
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
-  Access-Control-Allow-Origin: https://qrendless.pro
-  Access-Control-Allow-Methods: POST, OPTIONS
-  # Stricter rate limit for scan endpoint (heavy processing)
-  X-RateLimit-Policy: 20;w=60;comment="20 scan requests per minute per IP"
-  # Max upload size hint
-  X-Max-Upload-Size: 10MB
 
 # ─── Next.js Static Assets ────────────────────────────────────────────────
-# NEVER block or challenge requests to /_next/static/* — this ensures JS
-# bundles always load. Cloudflare Bot Management / WAF must not interfere.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
   Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
 
-# ─── Next.js Chunks (webpack/turbopack) ───────────────────────────────────
 /_next/static/chunks/*
   Cache-Control: public, max-age=31536000, immutable
   Access-Control-Allow-Origin: *
@@ -58,15 +33,18 @@
   Service-Worker-Allowed: /
   Cache-Control: no-cache
 
-# ─── Static JS/CSS ───────────────────────────────────────────────────────
+# ─── Static JS/CSS/Fonts ──────────────────────────────────────────────────
 /*.js
   Content-Type: application/javascript
   Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
+  Cache-Control: public, max-age=31536000, immutable
 
 /*.css
   Content-Type: text/css
+  Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
+  Cache-Control: public, max-age=31536000, immutable
 
 /*.woff2
   Content-Type: font/woff2
@@ -94,7 +72,6 @@
   Cache-Control: public, max-age=31536000, immutable
 /*.svg
   Cache-Control: public, max-age=31536000, immutable
-  # SVG can contain scripts — prevent execution
   Content-Disposition: inline
   X-Content-Type-Options: nosniff
 /*.ico
@@ -115,40 +92,12 @@
   Content-Type: application/xml
   Cache-Control: public, max-age=86400
 
-# ─── HTML Pages — Edge Caching ──────────────────────────────────────────
-# s-maxage=3600: Cloudflare edge caches for 1 hour
-# stale-while-revalidate=86400: Serve stale for up to 1 day while revalidating
-/*
-  Cache-Control: public, s-maxage=3600, stale-while-revalidate=86400
-
 # ─── Global Security Headers ─────────────────────────────────────────────
-# Applied to ALL routes (including Next.js pages and API routes).
-# Cloudflare merges these with any Page Rules.
 /*
-  # Prevent clickjacking — our app is standalone, not an iframe widget
+  Cache-Control: public, s-maxage=60, stale-while-revalidate=300
   X-Frame-Options: SAMEORIGIN
-  # Prevent MIME-type sniffing
   X-Content-Type-Options: nosniff
-  # Only send referrer to same-origin and on downgrades
   Referrer-Policy: strict-origin-when-cross-origin
-  # XSS filter for legacy browsers
-  X-XSS-Protection: 1; mode=block
-  # Permissions — clipboard-write for copy, web-share for Web Share API
-  Permissions-Policy: camera=(), microphone=(), clipboard-write=(self), web-share=(self)
-  # Cross-Origin isolation headers
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)
   Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Resource-Policy: same-origin
-  Cross-Origin-Embedder-Policy: credentialless
-  # Content Security Policy
-  # - default-src: only same-origin by default
-  # - script-src: allow Next.js inline + eval + Google tracking (GTM, GA4, Ads)
-  # - style-src: allow inline styles (Tailwind CSS generates inline styles)
-  # - img-src: allow data: URIs (QR code data URLs), blob: URIs (canvas exports), Google tracking pixels
-  # - font-src: allow same-origin fonts and data: URIs
-  # - connect-src: same-origin + Google Analytics/Ads endpoints
-  # - worker-src: allow service worker + Web Workers from same-origin
-  # - frame-src: allow Google iframes (GTM, Ads conversion tracking)
-  # - frame-ancestors: self + www.google.com (Google Ads conversion tracking)
-  # - form-action: same-origin only
-  # - base-uri: same-origin only (prevent base tag hijacking)
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googleadservices.com https://googleads.g.doubleclick.net; worker-src 'self' blob:; frame-src 'self' https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload

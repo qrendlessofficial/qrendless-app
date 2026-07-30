@@ -490,18 +490,12 @@ function CameraScanner() {
 
   // Individual store selectors for the render path
   const cameraFacing = useScannerStore((s) => s.cameraFacing);
-  const setCameraActive = useScannerStore((s) => s.setCameraActive);
-  const setCameraError = useScannerStore((s) => s.setCameraError);
   const cameraError = useScannerStore((s) => s.cameraError);
   const status = useScannerStore((s) => s.status);
-  const setStatus = useScannerStore((s) => s.setStatus);
   const scanCount = useScannerStore((s) => s.scanCount);
   const liveDetections = useScannerStore((s) => s.liveDetections);
-  const setLiveDetections = useScannerStore((s) => s.setLiveDetections);
   const torchActive = useScannerStore((s) => s.torchActive);
-  const setTorchActive = useScannerStore((s) => s.setTorchActive);
   const zoomLevel = useScannerStore((s) => s.zoomLevel);
-  const setZoom = useScannerStore((s) => s.setZoom);
 
   // Capabilities state
   const [torchCapable, setTorchCapable] = useState(false);
@@ -588,9 +582,10 @@ function CameraScanner() {
       // Check torch/zoom capabilities
       if (videoTrack) {
         try {
-          const capabilities = videoTrack.getCapabilities?.();
-          setTorchCapable(!!capabilities?.torch);
-          setZoomRange(capabilities?.zoom ? { min: capabilities.zoom.min, max: capabilities.zoom.max } : null);
+          const capabilities = videoTrack.getCapabilities?.() as Record<string, unknown> | undefined;
+          setTorchCapable(!!(capabilities && 'torch' in capabilities));
+          const zoom = capabilities?.zoom as { min: number; max: number } | undefined;
+          setZoomRange(zoom ? { min: zoom.min, max: zoom.max } : null);
         } catch (error) {
           console.warn('[ScannerApp] camera capabilities query failed:', error);
           setTorchCapable(false);
@@ -670,7 +665,7 @@ function CameraScanner() {
     if (!track) return;
     try {
       const newState = !useScannerStore.getState().torchActive;
-      await track.applyConstraints({ advanced: [{ torch: newState }] });
+      await track.applyConstraints({ advanced: [{ torch: newState } as unknown as MediaTrackConstraintSet] });
       useScannerStore.getState().setTorchActive(newState);
     } catch (error) {
       console.warn('[ScannerApp] torch toggle failed:', error);
@@ -686,7 +681,7 @@ function CameraScanner() {
     try {
       const maxZoom = zoomRange?.max ?? 5;
       const clamped = Math.max(1, Math.min(level, maxZoom));
-      await track.applyConstraints({ advanced: [{ zoom: clamped }] });
+      await track.applyConstraints({ advanced: [{ zoom: clamped } as unknown as MediaTrackConstraintSet] });
       useScannerStore.getState().setZoom(clamped);
     } catch (error) {
       console.warn('[ScannerApp] zoom change failed:', error);
@@ -1238,7 +1233,6 @@ function UploadScanner() {
   const [dragActive, setDragActive] = useState(false);
 
   // Individual store selectors for the render path
-  const setError = useScannerStore((s) => s.setError);
   const error = useScannerStore((s) => s.error);
 
   const processImage = useCallback(async (file: File) => {
@@ -1258,7 +1252,7 @@ function UploadScanner() {
     setProcessing(true);
     useScannerStore.getState().setError(null);
 
-    let objectUrl: string | null = null;
+    let objectUrl: string = '';
 
     try {
       const img = new Image();
@@ -1863,12 +1857,10 @@ function ScanHistoryPanel() {
 export function ScannerApp() {
   const method = useScannerStore((s) => s.method);
   const setMethod = useScannerStore((s) => s.setMethod);
-  const status = useScannerStore((s) => s.status);
   const setStatus = useScannerStore((s) => s.setStatus);
   const currentResult = useScannerStore((s) => s.currentResult);
   const setCurrentResult = useScannerStore((s) => s.setCurrentResult);
   const setError = useScannerStore((s) => s.setError);
-  const scanCount = useScannerStore((s) => s.scanCount);
   const flashActive = useScannerStore((s) => s.flashActive);
 
   // INSTANT: Pre-warm worker pool on mount — eliminates 100-300ms cold-start
@@ -2000,7 +1992,7 @@ export function ScannerApp() {
                     transition={{ duration: 0.15 }}
                     className="absolute inset-0"
                   >
-                    <BulkScanner onMethodChange={handleMethodChange} />
+                    <BulkScanner />
                   </motion.div>
                 )}
               </AnimatePresence>

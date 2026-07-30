@@ -826,7 +826,7 @@ function useShareLinkRestore() {
       const store = useCustomizeStore.getState();
       // Apply each known field if present. We use the same key list as the
       // share-link compressor in CustomizeDownloadPage.
-      const setters: Record<string, (v: unknown) => void> = {
+      const setters = {
         dotStyle: store.setDotStyle,
         dotSizeRatio: store.setDotSizeRatio,
         dotGapSize: store.setDotGapSize,
@@ -923,7 +923,7 @@ function useShareLinkRestore() {
         noiseEnabled: store.setNoiseEnabled,
         noiseIntensity: store.setNoiseIntensity,
       };
-      for (const [key, setter] of Object.entries(setters)) {
+      for (const [key, setter] of Object.entries(setters as Record<string, (v: unknown) => void>)) {
         if (key in state && state[key] !== undefined) {
           try { setter(state[key]); } catch (error) { console.warn('[CustomizeQRApp] state setter skipped invalid value:', error); }
         }

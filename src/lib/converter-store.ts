@@ -202,7 +202,7 @@ class BlobCache {
   async getDataUrl(key: string): Promise<string | null> {
     const blob = this.get(key);
     if (!blob) return null;
-    return new Promise<string>((resolve) => {
+    return new Promise<string | null>((resolve) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result as string);
       reader.onerror = () => resolve(null);

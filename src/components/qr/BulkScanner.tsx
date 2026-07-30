@@ -447,7 +447,7 @@ function resetBulkDetector(): void {
 
 // ─── Main BulkScanner Component ─────────────────────────────────────────────
 
-export default function BulkScanner({ onMethodChange }: { onMethodChange?: (method: 'upload' | 'camera' | 'bulk') => void }) {
+export default function BulkScanner() {
   // ── Refs ─────────────────────────────────────────────────────────────────
   const fileInputRef = useRef<HTMLInputElement>(null);
   const objectUrlsRef = useRef<Set<string>>(new Set());
@@ -462,11 +462,8 @@ export default function BulkScanner({ onMethodChange }: { onMethodChange?: (meth
   const bulkJobs = useScannerStore((s) => s.bulkJobs);
   const isBulkProcessing = useScannerStore((s) => s.isBulkProcessing);
   const addBulkFiles = useScannerStore((s) => s.addBulkFiles);
-  const updateBulkJob = useScannerStore((s) => s.updateBulkJob);
   const removeBulkJob = useScannerStore((s) => s.removeBulkJob);
   const clearBulkJobs = useScannerStore((s) => s.clearBulkJobs);
-  const setIsBulkProcessing = useScannerStore((s) => s.setIsBulkProcessing);
-  const setBulkAbortController = useScannerStore((s) => s.setBulkAbortController);
   const cancelBulkScan = useScannerStore((s) => s.cancelBulkScan);
 
   // ── Derived State ────────────────────────────────────────────────────────

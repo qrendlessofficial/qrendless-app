@@ -89,12 +89,55 @@ export function sanitizeSVG(svg: string): string {
 
 // ─── HTML Sanitization ───────────────────────────────────────────────────────
 
+import DOMPurify from 'isomorphic-dompurify';
+
 /**
- * Synchronous HTML sanitization for cases where async isn't feasible.
- * Falls back to regex-based stripping if DOMPurify isn't loaded yet.
- * Less thorough than DOMPurify but covers the critical XSS vectors.
+ * DOMPurify allowlist — only tags/attrs needed for blog prose content.
+ * Everything else (script, iframe, on* handlers, etc.) is stripped.
+ */
+const DOMPURIFY_ALLOWED_TAGS = [
+  'p', 'br', 'strong', 'em', 'a', 'ul', 'ol', 'li',
+  'h1', 'h2', 'h3', 'h4', 'blockquote', 'code', 'pre',
+  'img', 'table', 'thead', 'tbody', 'tr', 'td', 'th',
+];
+
+const DOMPURIFY_ALLOWED_ATTR = ['href', 'src', 'alt', 'title', 'class'];
+
+/**
+ * HTML sanitization using DOMPurify with an explicit allowlist.
+ * Strips all dangerous elements (script, iframe, object, etc.) and
+ * attributes (on* event handlers, javascript: URLs) while preserving
+ * safe prose content (paragraphs, links, images, code blocks, tables).
+ *
+ * Uses isomorphic-dompurify for both SSR and client-side compatibility.
+ * Falls back to regex-based stripping ONLY if DOMPurify fails to initialize
+ * (e.g. edge runtime without a DOM implementation) — never silently
+ * returns unsanitized HTML.
  */
 export function sanitizeHtmlSync(html: string): string {
+  try {
+    return DOMPurify.sanitize(html, {
+      ALLOWED_TAGS: DOMPURIFY_ALLOWED_TAGS,
+      ALLOWED_ATTR: DOMPURIFY_ALLOWED_ATTR,
+      // Force return string (not DocumentFragment)
+      RETURN_DOM: false,
+      RETURN_DOM_FRAGMENT: false,
+    });
+  } catch {
+    // Fallback: regex-based stripping if DOMPurify fails to initialize.
+    // This covers edge runtime environments where DOMPurify's DOM
+    // implementation isn't available. The regex sanitizer covers the
+    // critical XSS vectors but is less thorough than DOMPurify.
+    return sanitizeHtmlRegexFallback(html);
+  }
+}
+
+/**
+ * Regex-based HTML sanitization — fallback only when DOMPurify is unavailable.
+ * Covers the critical XSS vectors but is less thorough than DOMPurify's
+ * full HTML parser. Never used as the primary sanitizer.
+ */
+function sanitizeHtmlRegexFallback(html: string): string {
   return html
     // Remove <script> tags and content
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')

@@ -840,6 +840,8 @@ export async function generateEPSString(
   const QRCodeLib = (await import('qrcode')).default;
   // Get raw QR data
   const qrObj = QRCodeLib.create(data, createOpts);
+  const moduleCount = qrObj.modules.size;
+  const moduleSizeMM = sizeMM / (moduleCount + 2 * marginCount);
 
   // Convert mm to PostScript points (1 mm = 72/25.4 ≈ 2.834646 pt)
   const MM_TO_PT = 72 / 25.4;

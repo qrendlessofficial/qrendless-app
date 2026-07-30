@@ -16,6 +16,7 @@ import { downloadString } from '@/lib/download-utils';
 import { logger } from '@/lib/logger';
 import type { DecodedResult } from '@/lib/worker-pool';
 import { type BarcodeFormat, type QRContentType, detectQRType as sharedDetectQRType } from './barcode-types';
+export type { BarcodeFormat } from './barcode-types';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 

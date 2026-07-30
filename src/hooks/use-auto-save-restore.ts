@@ -73,8 +73,8 @@ function getRelativeTime(ts: number): string {
   return `${mo} month${mo === 1 ? '' : 's'} ago`;
 }
 
-export function useAutoSaveRestore<T extends Record<string, unknown>>(
-  store: AutoSaveStoreApi<T>,
+export function useAutoSaveRestore(
+  store: AutoSaveStoreApi<unknown>,
   key: string,
   options?: AutoSaveOptions
 ): PersistenceApi {
@@ -105,7 +105,7 @@ export function useAutoSaveRestore<T extends Record<string, unknown>>(
     try {
       const sharedState = parseShareLink();
       if (sharedState && typeof sharedState === 'object') {
-        store.setState(sharedState as Partial<T>, false); // merge into store
+        store.setState(sharedState as Partial<unknown>, false); // merge into store
         // eslint-disable-next-line react-hooks/set-state-in-effect -- legitimate one-time sync with URL params on mount (share-link load)
         setSharedDesignLoaded(true);
         armAutoSave(key); // arm so future changes save over the shared state

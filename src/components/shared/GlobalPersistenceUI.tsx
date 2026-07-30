@@ -64,14 +64,14 @@ import {
 } from '@/lib/tool-collections';
 
 // ─── Tool → Store + Mode mapping (for smart-open + save) ────────────────────
-type StoreApi = AutoSaveStoreApi<Record<string, unknown>>;
+type StoreApi = AutoSaveStoreApi<unknown>;
 
 const TOOL_STORE_MAP: Record<string, StoreApi> = {
-  single: useQRStore as unknown as StoreApi,
-  bulk: useBulkStore as unknown as StoreApi,
-  customize: useCustomizeStore as unknown as StoreApi,
-  scanner: useScannerStore as unknown as StoreApi,
-  decoder: useDecoderStore as unknown as StoreApi,
+  single: useQRStore as StoreApi,
+  bulk: useBulkStore as StoreApi,
+  customize: useCustomizeStore as StoreApi,
+  scanner: useScannerStore as StoreApi,
+  decoder: useDecoderStore as StoreApi,
   converter: useConverterStore as unknown as StoreApi,
   enhance: useConverterStore as unknown as StoreApi,
 };
@@ -118,7 +118,7 @@ export function GlobalPersistenceUI() {
   const getCleanState = useCallback((toolKey: string): Record<string, unknown> => {
     const store = TOOL_STORE_MAP[toolKey];
     if (!store) return {};
-    const state = store.getState();
+    const state = store.getState() as Record<string, unknown>;
     const clean: Record<string, unknown> = {};
     for (const k of Object.keys(state)) {
       if (typeof (state as Record<string, unknown>)[k] === 'function') continue;

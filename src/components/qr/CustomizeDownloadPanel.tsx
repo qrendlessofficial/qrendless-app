@@ -6,7 +6,6 @@ import { useCustomizeStore } from '@/lib/customize-store';
 import { useShallow } from 'zustand/react/shallow';
 import type { CustomizeTab, DotStyle, DotArrangement, FinderStyle, FinderInnerStyle, FrameStyle, LogoBgShape } from '@/lib/customize-store';
 import { useCustomOptions } from '@/lib/use-custom-options';
-import { getTypeById } from '@/lib/qr-types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -243,12 +242,7 @@ const FRAME_CATEGORIES: { label: string; templateIds: string[] }[] = [
   { label: 'Payment', templateIds: ['payment-paypal-frame', 'payment-bank-transfer-frame', 'payment-apple-frame'] },
 ];
 
-const FRAME_STYLES = FRAME_CATEGORIES.flatMap(cat => 
-  cat.templateIds.map(id => {
-    const tpl = QR_FRAME_TEMPLATES.find(t => t.id === id);
-    return { key: id as FrameStyle, label: tpl?.name || id, icon: '🖼' };
-  })
-);
+
 
 // ─── Logo Background Shapes ────────────────────────────────────────────────────
 
@@ -501,13 +495,11 @@ function StyleButtonGrid<T extends string>({
   selected,
   onSelect,
   columns = 5,
-  mobileColumns,
 }: {
   items: { key: T; label: string; icon: string; previewSvg?: string }[];
   selected: T;
   onSelect: (key: T) => void;
   columns?: number;
-  mobileColumns?: number;
 }) {
   // Memoize the grid items to prevent unnecessary re-renders
   const gridContent = useMemo(() => 
@@ -556,13 +548,12 @@ function StyleButtonGrid<T extends string>({
 export default function CustomizeDownloadPanel() {
   const store = useCustomizeStore(useShallow((s) => s));
   const {
-    qrDataUrl, qrGenerated, encodedContent, formData,
+    qrDataUrl, qrGenerated, encodedContent,
     downloadFormat, downloadSize,
     errorCorrectionLevel, setErrorCorrectionLevel, filename,
-    includeDate, qrMargin, goBack, selectedTypeId,
-    qrModuleCount, qrDataLength, qrVersion, qrGenerationTime,
+    includeDate, goBack,
+
     foregroundColor, setForegroundColor, backgroundColor, setBackgroundColor,
-    resetAll,
     dotStyle, setDotStyle, dotSizeRatio, setDotSizeRatio,
     dotGapSize, setDotGapSize, dotCornerRadius, setDotCornerRadius,
     finderStyle, setFinderStyle, finderInnerStyle, setFinderInnerStyle,
@@ -583,11 +574,10 @@ export default function CustomizeDownloadPanel() {
     fgGradientAngle, setFgGradientAngle, fgGradientMidColor, setFgGradientMidColor,
     bgGradientEnabled, setBgGradientEnabled, bgGradientType, setBgGradientType,
     bgGradientStartColor, setBgGradientStartColor, bgGradientEndColor, setBgGradientEndColor,
-    bgPattern, setBgPattern, bgPatternColor, setBgPatternColor,
-    bgPatternOpacity, setBgPatternOpacity, bgPatternScale, setBgPatternScale,
+
     logoEnabled, setLogoEnabled, logoDataUrl, setLogoDataUrl,
     logoSize, setLogoSize, logoPadding, setLogoPadding,
-    logoBgColor, setLogoBgColor, logoRounded, setLogoRounded,
+    logoBgColor, setLogoBgColor,
     logoBgShape, setLogoBgShape, logoBorderEnabled, setLogoBorderEnabled,
     logoBorderColor, setLogoBorderColor, logoBorderWidth, setLogoBorderWidth,
     logoOpacity, setLogoOpacity, logoShadowEnabled, setLogoShadowEnabled,
@@ -632,8 +622,7 @@ export default function CustomizeDownloadPanel() {
     scannabilityScore, scannabilityResult,
     undo, redo, canUndo, canRedo, pushUndo, copyStyle, pasteStyle, copiedStyle,
     shortcutsEnabled, setShortcutsEnabled,
-    previewZoom, setPreviewZoom,
-    applySmartPalette, extractedColors, setExtractedColors,
+    applySmartPalette, extractedColors,
   } = store;
 
   // Preset logo selector state (local — not persisted, matches logoDataUrl behavior)
@@ -644,7 +633,6 @@ export default function CustomizeDownloadPanel() {
   const [textFontCategory, setTextFontCategory] = useState<LogoTextFontCategory | 'all'>('all');
   const [textFontSearch, setTextFontSearch] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const selectedType = selectedTypeId ? getTypeById(selectedTypeId) : null;
 
   // ─── Build CustomQROptions (single source of truth) ────────────────────────
   // Lives in src/lib/use-custom-options.ts so preview, download, copy, share,
