@@ -1,89 +1,30 @@
 # ═══════════════════════════════════════════════════════════════════════════
 # QREndless — Cloudflare Pages _headers
 # ═══════════════════════════════════════════════════════════════════════════
-# This file is read by Cloudflare Pages on every deploy.
-# It applies HTTP headers to matching URL patterns BEFORE your app runs.
-#
-# CSP Architecture (single source of truth per route type):
-# ─────────────────────────────────────────────────────────────────────────
-#   • Page routes (/, /tool-pages, /blog):  middleware.ts ONLY (nonce-based)
-#   • API routes (/api/*):                  middleware.ts ONLY (security + CORS)
-#   • Static assets (/_next/static/*):      THIS FILE ONLY (default-src 'none')
-#   • Other static (images, fonts, etc.):   THIS FILE (no CSP needed)
-#
-# middleware.ts does NOT run on static asset paths (excluded from its matcher),
-# so this file provides the CDN-level fallback CSP for those routes only.
-# There is NO duplicate CSP on any route — exactly one source per path type.
-#
-# CORS Policy:
-# ─────────────
-#   • API routes: middleware.ts sets Access-Control-Allow-Origin per-request
-#     (strict origin check — never wildcard)
-#   • Static assets: Access-Control-Allow-Origin is set to the specific
-#     production domain (https://qrendless.pro) instead of wildcard (*)
-#     This eliminates the security scanner warning while still allowing
-#     same-origin and CDN resource loading.
-# ═══════════════════════════════════════════════════════════════════════════
 
-# ─── API Routes — Strict Security ─────────────────────────────────────────
-# These headers protect ALL /api/* endpoints from abuse
-# NOTE: NO CSP here — middleware.ts handles CSP/security for API routes
+# ─── API Routes ───────────────────────────────────────────────────────────
 /api/*
-  # Never cache API responses — always fresh
   Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
   Pragma: no-cache
-  # Prevent MIME sniffing on API responses
   X-Content-Type-Options: nosniff
-  # API responses should never be framed
   X-Frame-Options: DENY
-  # Don't send referrer from API calls
   Referrer-Policy: no-referrer
-  # CORS: middleware.ts handles CORS dynamically (strict origin check)
-  # Access-Control-Allow-Origin is NOT set here — middleware sets it per-request
-  # based on ALLOWED_DOMAINS (qrendless.pro, pages.dev).
-  # This prevents duplicate headers and ensures only authorized origins can
-  # call the API. Static * was removed for security.
-  # Rate limit hint (actual enforcement in Worker)
-  X-RateLimit-Policy: 60;w=60;comment="60 requests per minute per IP"
 
-# ─── Scan API — Extra Strict (processes uploaded images) ──────────────────
-# NOTE: NO CSP here — middleware.ts handles CSP/security for API routes
 /api/scan
   Cache-Control: no-store, no-cache, must-revalidate
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
-  # CORS: middleware.ts handles CORS dynamically — no * here
-  # Stricter rate limit for scan endpoint (heavy processing)
-  X-RateLimit-Policy: 20;w=60;comment="20 scan requests per minute per IP"
-  # Max upload size hint
-  X-Max-Upload-Size: 10MB
 
 # ─── Next.js Static Assets ────────────────────────────────────────────────
-# NEVER block or challenge requests to /_next/static/* — this ensures JS
-# bundles always load. Cloudflare Bot Management / WAF must not interfere.
-#
-# CSP: default-src 'none' is the strictest possible policy for static assets.
-# These are JS/CSS/font chunks that get fetched by a page, not rendered as
-# standalone documents. The browser never "executes" them in a document context,
-# so locking them down is safe and correct. middleware.ts does NOT run on these
-# paths (excluded from its matcher), so this is the ONLY CSP protecting them
-# at the CDN edge.
-#
-# CORS: Specific origin instead of wildcard — prevents cross-origin data
-# leakage while still allowing same-origin and CDN resource loading.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: https://qrendless.pro
+  Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
-  Content-Security-Policy: default-src 'none'
 
-# ─── Next.js Chunks (webpack/turbopack) ───────────────────────────────────
-# Subset of /_next/static/* — Cloudflare merges headers from all matching
-# patterns, so the parent block's CSP applies here too. No separate CSP needed.
 /_next/static/chunks/*
   Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: https://qrendless.pro
+  Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
 
 # ─── Service Worker ───────────────────────────────────────────────────────
@@ -92,39 +33,35 @@
   Service-Worker-Allowed: /
   Cache-Control: no-cache
 
-# ─── Static JS/CSS ───────────────────────────────────────────────────────
-# CORS: Specific origin instead of wildcard for security compliance.
+# ─── Static JS/CSS/Fonts ──────────────────────────────────────────────────
 /*.js
   Content-Type: application/javascript
-  Access-Control-Allow-Origin: https://qrendless.pro
+  Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
   Cache-Control: public, max-age=31536000, immutable
 
 /*.css
   Content-Type: text/css
-  Access-Control-Allow-Origin: https://qrendless.pro
+  Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
   Cache-Control: public, max-age=31536000, immutable
 
 /*.woff2
   Content-Type: font/woff2
-  Access-Control-Allow-Origin: https://qrendless.pro
+  Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=31536000, immutable
 
 /*.woff
   Content-Type: font/woff
-  Access-Control-Allow-Origin: https://qrendless.pro
+  Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=31536000, immutable
 
 /*.ttf
   Content-Type: font/ttf
-  Access-Control-Allow-Origin: https://qrendless.pro
+  Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=31536000, immutable
 
 # ─── Images & Media ───────────────────────────────────────────────────────
-# Images don't need CORS headers — they're loaded by <img> tags which don't
-# use CORS. Removing Access-Control-Allow-Origin from images reduces the
-# attack surface and eliminates the wildcard warning.
 /*.png
   Cache-Control: public, max-age=31536000, immutable
 /*.jpg
@@ -135,7 +72,6 @@
   Cache-Control: public, max-age=31536000, immutable
 /*.svg
   Cache-Control: public, max-age=31536000, immutable
-  # SVG can contain scripts — prevent execution
   Content-Disposition: inline
   X-Content-Type-Options: nosniff
 /*.ico
@@ -156,44 +92,12 @@
   Content-Type: application/xml
   Cache-Control: public, max-age=86400
 
-# ─── HTML Pages — Edge Caching ──────────────────────────────────────────
-# TEMPORARY: s-maxage=60 to force old cached entries to expire fast.
-# Once we confirm security headers are correct on the live site,
-# raise this back to s-maxage=3600, stale-while-revalidate=86400.
+# ─── Global Security Headers ─────────────────────────────────────────────
 /*
   Cache-Control: public, s-maxage=60, stale-while-revalidate=300
-
-# ─── Global Security Headers ─────────────────────────────────────────────
-# Applied to ALL routes (including Next.js pages and API routes).
-# Cloudflare merges these with any Page Rules.
-#
-# NOTE: Content-Security-Policy is NOT set here.
-# CSP is now set by a SINGLE source per route type:
-#   • Page routes: middleware.ts (nonce-based, per-request) — covers /, tool pages, blog
-#   • API routes:  middleware.ts (rate limit + CORS + security headers)
-#   • Static routes on Cloudflare Pages: /_next/static/* block above (default-src 'none')
-# Keeping CSP in this /* catch-all would cause duplicate headers on page routes
-# (both middleware.ts AND _headers would set CSP → browsers enforce intersection
-# of ALL CSP headers present, potentially blocking domains middleware allows).
-# Removal eliminates that risk; middleware.ts is the single source of truth
-# for all dynamic routes, _headers only for CDN-served static assets.
-/*
-  # Prevent clickjacking — our app is standalone, not an iframe widget
   X-Frame-Options: SAMEORIGIN
-  # Prevent MIME-type sniffing
   X-Content-Type-Options: nosniff
-  # Only send referrer to same-origin and on downgrades
   Referrer-Policy: strict-origin-when-cross-origin
-  # Permissions — clipboard-write for copy, web-share for Web Share API
-  # Aligned with middleware.ts Permissions-Policy (includes geolocation + interest-cohort)
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)
-  # Cross-Origin isolation headers
   Cross-Origin-Opener-Policy: same-origin
-  # Force HTTPS — 1-year max-age with subdomains and preload
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-  # Cross-Origin-Resource-Policy: set by middleware.ts only (single source of truth)
-  # Removed from _headers to avoid duplicate header conflict with middleware
-  # Cross-Origin-Embedder-Policy REMOVED — 'credentialless' blocks loading
-  # cross-origin resources (Google Analytics, Google Ads) on Cloudflare Pages.
-  # These services don't set Cross-Origin-Resource-Policy headers, so the
-  # browser blocks them. Safe to remove — COEP is mainly for SharedArrayBuffer.
