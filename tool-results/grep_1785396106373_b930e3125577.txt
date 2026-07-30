@@ -1,0 +1,252 @@
+/home/z/my-project/src/components/shared/QRDemoImageHero.tsx:34:      'Custom colors, logo overlay, ECC protection',
+/home/z/my-project/src/components/shared/QRDemoImageHero.tsx:40:    imageAlt: 'Free Bulk QR Code Generator online tool illustration showing how to create up to 5,000 QR codes at once from CSV import, Power Paste from spreadsheets, UTM Sequencer for marketing, Grid PDF layouts 3x3 4x4 5x5 for printing, ZIP archive export PNG SVG JPG WebP, smart filename templates, repeat for duplicates, error report CSV — 100% free, no watermark, browser-based by QREndlessPro',
+/home/z/my-project/src/components/shared/QRDemoImageHero.tsx:55:    imageAlt: 'Free QR Code Customizer online tool illustration showing how to customize QR codes with brand colors, logo overlay, 61 dot styles, 46 finder eye patterns, 25 premium SVG frame templates, gradient fills linear radial conic, 35+ fonts, Smart Palette from Logo, Scannability Score 0-100%, Environment Simulator, brand style templates, 7 export formats — 100% free, no sign-up, browser-based by QREndlessPro',
+/home/z/my-project/src/components/shared/QRDemoImageHero.tsx:57:    description: 'Customize every visual detail: 61 dot styles, 46 finder patterns, 25 frame templates, gradient colors, logo overlay, and brand templates.',
+/home/z/my-project/src/components/shared/QRDemoImageHero.tsx:62:      '25 premium SVG frame templates',
+/home/z/my-project/src/components/shared/QRDemoImageHero.tsx:64:      'Logo upload with Smart ECC H protection',
+/home/z/my-project/src/components/shared/QRDemoImageHero.tsx:115:    imageAlt: 'Free QR Code Generator online platform by QREndlessPro — create QR codes for 1,469+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K 8K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool',
+/home/z/my-project/src/components/shared/LegalContent.tsx:49:        <p>Welcome to QREndlessPro (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;). We are committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website and services at QREndlessPro (the &quot;Service&quot;).</p>
+/home/z/my-project/src/components/shared/LegalContent.tsx:117:        <p>The Google services we use (Search Console, Analytics, Tag Manager, AdSense) are provided by Google LLC and are subject to Google&apos;s Privacy Policy. Under applicable data protection laws (including GDPR), you have the following rights:</p>
+/home/z/my-project/src/components/shared/LegalContent.tsx:193:        <p className="mt-2">The QREndlessPro name, logo, website design, and source code are protected by intellectual property laws and belong to QREndlessPro.</p>
+/home/z/my-project/src/components/shared/LegalContent.tsx:265:          <li><strong className="text-foreground">Premium Customization:</strong> 61 dot styles, 46 finder/eye patterns, 25 frame templates, gradient colors (linear, radial, conic), logo overlay with Smart ECC H, and Scannability Score (0–100%).</li>
+/home/z/my-project/src/workers/zxing-worker.ts:693:    // ── Timeout Protection ─────────────────────────────────────────────
+/home/z/my-project/src/middleware.ts:4: * In-app security layer for rate limiting, CORS enforcement, CSRF protection,
+/home/z/my-project/src/middleware.ts:13: * 3. CSRF protection (POST/PUT/DELETE require same-origin or no Origin)
+/home/z/my-project/src/middleware.ts:39: *   • CSRF protection — POST/PUT/DELETE require same-origin or no Origin
+/home/z/my-project/src/middleware.ts:67:  '/api/contact': { windowMs: 60_000, maxRequests: 3 }, // Form submissions: 3/min (spam protection)
+/home/z/my-project/src/lib/blog-data.ts:202:    description: 'Best practices for safe QR code sharing — phishing risks, URL safety, and how to protect your data.',
+/home/z/my-project/src/lib/blog-data.ts:253:<li><strong>XSS protection:</strong> The Decoder tool sanitizes URLs and escapes HTML to prevent script injection from malicious QR codes.</li>
+/home/z/my-project/src/lib/blog-data.ts:315:<li>QREndlessPro offers 20+ frame templates with customizable text, colors, and shapes</li>
+/home/z/my-project/src/lib/blog-data.ts:616:<p>Step 1: Use the <a href="/?mode=bulk">Bulk Generator</a> to create all your QR codes with Level H error correction. Step 2: Take each code through the <a href="/?mode=customize">QR Code Customizer</a> to add your brand logo, colors, and frame. Level H ensures the logo overlay doesn't break scannability. For large batches, you can customize a template once and apply it to all codes consistently.</p>
+/home/z/my-project/src/lib/blog-data.ts:648:<div class="faq-answer">Yes! Generate your bulk QR codes with Level H error correction, then use the <a href="/?mode=customize">QR Code Customizer</a> to add branding. For large batches, you can set up a customization template and apply it consistently across all codes. This ensures uniform branding whether you have 10 or 1,000 QR codes.</div>
+/home/z/my-project/src/lib/blog-data.ts:683:<p>The <a href="/?mode=customize">QR Code Customizer</a> transforms plain black-and-white QR codes into branded, visually striking designs. Choose from 61+ dot styles, 30+ color presets, custom gradients, logo embedding, and 20+ frame templates — all while maintaining reliable scannability. No design skills needed. Works with any QR code generated by the <a href="/?mode=single">Free QR Code Generator</a> or <a href="/?mode=bulk">Bulk Generator</a>. Free, no sign-up, 100% browser-based.</p>
+/home/z/my-project/src/lib/blog-data.ts:730:<p>Frames serve dual purposes — visual appeal and call-to-action. A frame with "Scan Me" or "Scan to Pay" text dramatically increases scan rates. The Customizer offers 20+ frame templates:</p>
+/home/z/my-project/src/lib/blog-data.ts:784:<li><strong>Need many branded QR codes?</strong> Generate in bulk with the <a href="/?mode=bulk">Bulk QR Code Generator</a>, then customize each one (or apply a consistent template).</li>
+/home/z/my-project/src/lib/blog-data.ts:813:<div class="faq-answer">Yes. Generate your batch with the <a href="/?mode=bulk">Bulk Generator</a> using Level H error correction, then customize each code individually. For consistent branding across all codes, set up a template (colors, logo, frame) and apply it to each code in sequence.</div>
+/home/z/my-project/src/lib/blog-data.ts:853:<p>The <a href="/?mode=scanner">QR Code Scanner</a> lets you scan QR codes using your device camera in real-time or upload an existing image for decoding. Results are displayed instantly with automatic content detection — URLs, contact info, Wi-Fi credentials, payment details, and more. Built-in security features include URL validation, PII masking, and XSS protection. 100% browser-based — no app download required, works on any device with a camera.</p>
+/home/z/my-project/src/lib/blog-data.ts:888:<h3>XSS Protection</h3>
+/home/z/my-project/src/lib/blog-data.ts:893:<p>Always use the <a href="/?mode=scanner">Scanner</a> to check a QR code's content before following any links. The Scanner shows you exactly what's encoded — the URL, the data, the type — so you can make an informed decision. If the URL looks suspicious, don't open it. This simple habit protects you from quishing (QR phishing) attacks.</p>
+/home/z/my-project/src/lib/blog-data.ts:1076:<p>Received a QR code you need to trust? Decode it for full transparency — see every byte of encoded data, check for hidden segments, verify the URL structure, and confirm no malicious payloads are embedded. The Decoder's XSS protection sanitizes output, but shows you the raw content so you can identify risks. This pairs perfectly with the <a href="/?mode=scanner">Scanner</a>'s URL validation.</p>
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1027:  // Handle CSV template download
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1028:  const handleCSVTemplateDownload = useCallback(() => {
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1031:    // Build template CSV with header + 3 example rows
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1050:    link.download = `${selectedType.filenamePrefix}-template.csv`;
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1058:    toast.success('CSV template downloaded', { description: `Template for ${selectedType.name}` });
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1740:          onClick={handleCSVTemplateDownload}
+/home/z/my-project/src/components/qr/BulkDataEntry.tsx:1744:          <span className="hidden sm:inline">Template</span>
+/home/z/my-project/src/lib/bulk-store.ts:51:// ─── D6: Smart Filename Template placeholder validator ───────────────────────
+/home/z/my-project/src/lib/bulk-store.ts:53: * Validates a filename template's {placeholders} against actual field names.
+/home/z/my-project/src/lib/bulk-store.ts:57:export function validateFilenameTemplate(template: string, fieldNames: string[]): string[] {
+/home/z/my-project/src/lib/bulk-store.ts:58:  const matches = template.match(/\{(\w+)\}/g) || [];
+/home/z/my-project/src/lib/bulk-store.ts:237:  // 🟢 NEW: Smart Filename Template
+/home/z/my-project/src/lib/bulk-store.ts:238:  filenameTemplate: string;
+/home/z/my-project/src/lib/bulk-store.ts:239:  setFilenameTemplate: (template: string) => void;
+/home/z/my-project/src/lib/bulk-store.ts:336:  // 🟢 NEW: Smart Filename Template — Dynamic ZIP filenames based on row data.
+/home/z/my-project/src/lib/bulk-store.ts:339:  filenameTemplate: '',
+/home/z/my-project/src/lib/bulk-store.ts:940:  setFilenameTemplate: (template) => set({ filenameTemplate: template }),
+/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:8:import { generateCustomQR, isSvgTemplateFrame } from '@/lib/qr-custom-renderer';
+/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:10:import { QR_FRAME_TEMPLATES } from '@/lib/qr-frame-templates';
+/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:686:        // If an SVG template frame is enabled, wrap the raw QR in the frame
+/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:687:        if (store.frameEnabled && store.frameStyle && isSvgTemplateFrame(store.frameStyle)) {
+/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:690:            const template = QR_FRAME_TEMPLATES.find(t => t.id === store.frameStyle);
+/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:691:            if (template) {
+/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:708:              // Inject QR into SVG template
+/home/z/my-project/src/components/qr/CustomizeDynamicForm.tsx:712:                qrCanvas, template, store.frameColor, store.backgroundColor, store.frameTextColor, store.frameText
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:147:          text: 'Yes, download all QR codes as individual files in a single ZIP archive. Supports PNG, SVG, JPG, and WebP formats. Each file is named automatically based on your data or custom filename template.',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:235:          text: 'Smart Filenames automatically name each QR code file based on your data. Choose from templates like {row}, {field:URL}, {type}-{row}, or create custom patterns using field placeholders. No more generic filenames.',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:336:      'Smart Filename Templates',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:374:        text: 'Set custom colors, error correction levels, QR size, and margins. Preview QR codes live. Use Smart Filename Templates for organized downloads. Enable Repeat ×N for duplicate codes.',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:801:      title: 'Smart Filename Templates',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:802:      description: 'Auto-name files using templates like {row}, {field:URL}, {type}-{row}, or custom patterns with field placeholders. No more "qr-code-1.png" generic names.',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1150:    { feature: 'Smart Filenames', qrendlesspro: '✓ Template-based', manual: '✗ Manual rename', competitors: '✗ Generic names' },
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1434:      solution: 'Smart Filename Templates auto-name files using {field:URL}, {type}-{row}, or custom patterns. Grid PDFs add text labels under each code.',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1506:    'Smart Filename Templates',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1589:      a: 'Yes, download all QR codes as individual files in a single ZIP archive. Available formats: PNG, SVG, JPG, and WebP. Files are named automatically using Smart Filename Templates.',
+/home/z/my-project/src/components/qr/BulkQRLandingPage.tsx:1613:      a: 'Smart Filenames auto-name each QR code file using templates like {row}, {field:URL}, {type}-{row}, or custom patterns with field placeholders. No more generic "qr-code-1.png" filenames.',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:260:          text: 'Three security functions protect you: sanitizeHref() blocks dangerous URL protocols like javascript:, data:, and vbscript: to prevent XSS attacks. escapeHtml() encodes special characters in HTML output to prevent script injection. escapeForCode() handles quotes, newlines, and backslashes in Python and JavaScript outputs for valid syntax. All processing is 100% browser-based with zero server uploads.',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:489:      { '@type': 'ListItem', position: 9, name: 'JavaScript', description: 'Ready-to-run JavaScript code with XSS protection' },
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:529:    reviewBody: 'The QREndlessPro QR Code Decoder is the best free online tool for converting QR codes and barcodes to code. It supports 9 code formats including Python, JavaScript, and JSON with deep vCard, WiFi, and URL parsing. Security features like XSS protection and zero data uploads make it the safest decoder available.',
+/home/z/my-project/src/components/qr/DecoderLandingPage.tsx:1048:        title="Built-In Safety That Protects You Automatically"
+/home/z/my-project/src/components/qr/BulkQREndlessApp.tsx:453:            // 🟢 NEW: Save filenameTemplate so Smart Filename Templates survive restore
+/home/z/my-project/src/components/qr/BulkQREndlessApp.tsx:454:            filenameTemplate: state.filenameTemplate,
+/home/z/my-project/src/components/qr/BulkQREndlessApp.tsx:525:          // 🟢 NEW: Restore filenameTemplate so Smart Filename Templates survive page refresh
+/home/z/my-project/src/components/qr/BulkQREndlessApp.tsx:526:          if (data.filenameTemplate) store.setFilenameTemplate(data.filenameTemplate as string);
+/home/z/my-project/src/components/qr/ScannerApp.tsx:254: * causes Chrome to silently produce a BLANK canvas (browser OOM protection).
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:163:          text: 'Upload a PNG or JPG image up to 5MB. Adjust logo size from 10-35% with a slider. The tool automatically suggests ECC Level H for maximum protection and adds a white background behind the logo for better scanning.',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:331:      'Logo upload with smart ECC protection',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:537:      title: 'Upload Your Logo — With Smart ECC Protection',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:693:      description: 'Choose from L (7% recovery), M (15%), Q (25%), or H (30%). Higher levels protect against damage but increase density. Auto-suggests H when logo is added.',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1227:    'Logo upload with ECC H protection',
+/home/z/my-project/src/components/qr/QRGeneratorLandingPage.tsx:1319:      a: 'Upload a PNG or JPG image up to 5MB. Adjust logo size from 10-35% with a slider. The tool automatically suggests ECC Level H for maximum protection and adds a white background behind the logo for better scanning.',
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:18: *  - No ZIP / no row list / no "all formats" / no filename-template (bulk-only)
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:39:import { QR_FRAME_TEMPLATES } from '@/lib/qr-frame-templates';
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:469:  // Generates a custom SVG with ALL customizations + frame template injection.
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:486:      // If frame enabled, wrap QR in the frame template
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:489:        const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:490:        if (template) {
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:493:            qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText,
+/home/z/my-project/src/components/qr/CustomizeDownloadPage.tsx:964:      {/* ── SVG + Frame warning — SVG export with an active SVG-template frame
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:16:import { generateCustomQR, isSvgTemplateFrame } from '@/lib/qr-custom-renderer';
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:18:import { QR_FRAME_TEMPLATES, FRAME_FONTS_GOOGLE_URL } from '@/lib/qr-frame-templates';
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:1244:          if (frameEnabled && frameStyle && isSvgTemplateFrame(frameStyle)) {
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:1247:              const template = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:1248:              if (template) {
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:1249:                // Inject QR into SVG template with full text styling.
+/home/z/my-project/src/components/qr/CustomizeQRApp.tsx:1256:                  qrCanvas, template, frameColor, backgroundColor, frameTextColor, frameText,
+/home/z/my-project/src/lib/qr-types.ts:687:      return buildUrl('https://calendar.google.com/calendar/render', { action: 'TEMPLATE', text: d.title, dates: s+'/'+e, location: d.location, details: d.description });
+/home/z/my-project/src/lib/qr-types.ts:5770:    id: 1055, name: 'Canva QR', description: 'Link to Canva design or template', icon: '🎨',
+/home/z/my-project/src/lib/qr-types.ts:6096:      { name: 'assetType', label: 'Asset Type', type: 'select', options: [{ label: 'Icons', value: 'Icons' }, { label: 'Illustrations', value: 'Illustrations' }, { label: 'Photos', value: 'Photos' }, { label: 'Templates', value: 'Templates' }, { label: 'Fonts', value: 'Fonts' }] },
+/home/z/my-project/src/lib/qr-types.ts:6159:      { name: 'assetCategory', label: 'Asset Category', type: 'select', options: [{ label: 'Logo', value: 'Logo' }, { label: 'Color', value: 'Color' }, { label: 'Typography', value: 'Typography' }, { label: 'Icon', value: 'Icon' }, { label: 'Template', value: 'Template' }] },
+/home/z/my-project/src/lib/qr-types.ts:6358:    id: 1113, name: 'Template QR', description: 'Design template access link', icon: '📄',
+/home/z/my-project/src/lib/qr-types.ts:6359:    categoryId: 17, subcategory: 'Creative Automation', filenamePrefix: 'template-qr',
+/home/z/my-project/src/lib/qr-types.ts:6361:      { name: 'templateUrl', label: 'Template URL', type: 'url', placeholder: 'https://...', required: true },
+/home/z/my-project/src/lib/qr-types.ts:6362:      { name: 'templateName', label: 'Template Name', type: 'text', placeholder: 'Social Media Template' },
+/home/z/my-project/src/lib/qr-types.ts:6363:      { name: 'templateType', label: 'Template Type', type: 'select', options: [{ label: 'Social Media', value: 'Social Media' }, { label: 'Presentation', value: 'Presentation' }, { label: 'Brand', value: 'Brand' }, { label: 'Print', value: 'Print' }, { label: 'Email', value: 'Email' }] },
+/home/z/my-project/src/lib/qr-types.ts:6365:    encodeData: (d) => ['Template QR', (d.templateName ? 'Template Name: ' + d.templateName : ''), (d.templateType ? 'Template Type: ' + d.templateType : ''), (d.templateUrl || '')].filter(Boolean).join(' | '),
+/home/z/my-project/src/lib/qr-types.ts:7940:    id: 401, name: 'Canva Design Link', description: 'Link to Canva design or template', icon: '🖌️',
+/home/z/my-project/src/lib/qr-types.ts:7964:    id: 404, name: 'Template Gallery', description: 'Link to document template gallery', icon: '📑',
+/home/z/my-project/src/lib/qr-types.ts:7965:    categoryId: 23, filenamePrefix: 'template-gallery',
+/home/z/my-project/src/lib/qr-types.ts:8047:    id: 415, name: 'Brand Social Kit', description: 'Social media templates and assets', icon: '📱',
+/home/z/my-project/src/lib/qr-types.ts:8063:    id: 417, name: 'Brand Template', description: 'Download branded templates', icon: '📑',
+/home/z/my-project/src/lib/qr-types.ts:8064:    categoryId: 24, filenamePrefix: 'brand-template',
+/home/z/my-project/src/lib/qr-types.ts:8066:      { name: 'template_url', label: 'Template URL', type: 'url', placeholder: 'https://brand.example.com/templates', required: true },
+/home/z/my-project/src/lib/qr-types.ts:8068:    encodeData: (d) => d.template_url,
+/home/z/my-project/src/lib/qr-types.ts:8579:    id: 482, name: 'Prompt Library Share', description: 'Share a prompt template or library', icon: '📝',
+/home/z/my-project/src/lib/qr-types.ts:11520:    id: 1392, name: 'Canva QR', description: 'Open a Canva design or template', icon: '🎨',
+/home/z/my-project/src/lib/qr-types.ts:12021:      { name: 'topic', label: 'Topic', type: 'select', defaultValue: 'Phishing', options: [{ label: 'Phishing', value: 'Phishing' }, { label: 'Password Safety', value: 'Password Safety' }, { label: 'Social Engineering', value: 'Social Engineering' }, { label: 'Data Protection', value: 'Data Protection' }, { label: 'VPN', value: 'VPN' }] },
+/home/z/my-project/src/lib/qr-types.ts:13587:    categoryId: 39, popular: true, filenamePrefix: 'minimal-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/lib/qr-types.ts:13597:    categoryId: 39, filenamePrefix: 'retro-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/lib/qr-types.ts:13607:    categoryId: 39, filenamePrefix: 'neon-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/lib/qr-types.ts:13618:    categoryId: 39, filenamePrefix: 'pastel-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/lib/qr-types.ts:13628:    categoryId: 39, filenamePrefix: 'corporate-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/lib/qr-types.ts:13639:    categoryId: 39, filenamePrefix: 'festival-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/lib/qr-types.ts:13649:    categoryId: 39, filenamePrefix: 'wedding-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/lib/qr-types.ts:13659:    categoryId: 39, filenamePrefix: 'holiday-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/lib/qr-types.ts:13669:    categoryId: 39, filenamePrefix: 'sports-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/lib/qr-types.ts:13679:    categoryId: 39, filenamePrefix: 'food-drink-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/lib/qr-types.ts:13689:    categoryId: 39, filenamePrefix: 'nature-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/lib/qr-types.ts:13699:    categoryId: 39, filenamePrefix: 'tech-qr', subcategory: 'Template Presets',
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:33:import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:199:    // 🟢 NEW: Smart Filename Template
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:200:    filenameTemplate,
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:201:    setFilenameTemplate,
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:845:  // ─── 🟢 NEW: Smart Filename Template resolver ────────────────────────────
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:847:   * Resolves a filename template by replacing {fieldName} placeholders with
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:851:  const resolveTemplate = useCallback((template: string, rowData: Record<string, string>): string => {
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:852:    const resolved = template.replace(/\{(\w+)\}/g, (_, key: string) => {
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:857:    // Ensure the resolved filename isn't empty (e.g. template was "{missingField}")
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:864:   * - Priority 0: Smart Filename Template (e.g. "{company}-{product}" → "Acme-Laptop")
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:871:    // 0. 🟢 NEW: Smart Filename Template — highest priority
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:872:    if (filenameTemplate && filenameTemplate.trim()) {
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:873:      return resolveTemplate(filenameTemplate, row.data);
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:896:  }, [validRows, selectedType, filenameTemplate, resolveTemplate]);
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1298:      // ─── PATCH 3: ZIP OOM Protection ────────────────────────────────────
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:1832:      // ─── PATCH 3: ZIP OOM Protection (all-formats) ─────────────────────
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2555:      {/* ── 🟢 NEW: Smart Filename Template ── */}
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2559:          Filename Template
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2563:          value={filenameTemplate}
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2564:          onChange={(e) => setFilenameTemplate(e.target.value)}
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2568:        {/* 🔴 FIX D6: Validate template placeholders against actual field names.
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2571:        {filenameTemplate && filenameTemplate.trim() && (() => {
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2573:          const invalid = validateFilenameTemplate(filenameTemplate, fieldNames);
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2589:        {filenameTemplate && filenameTemplate.trim() && validRows.length > 0 && (
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2592:              Preview: {resolveTemplate(filenameTemplate, validRows[0].data)}.png
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2593:              {validRows.length > 1 && <span className="text-emerald-600/60 dark:text-emerald-400/60">, {resolveTemplate(filenameTemplate, validRows[1].data)}.png, …</span>}
+/home/z/my-project/src/components/qr/BulkDownloadPanel.tsx:2597:        {!filenameTemplate?.trim() && (
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:324:      'Decompression bomb protection with canvas memory limits',
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:855:      title: 'Decompression Bomb Protection',
+/home/z/my-project/src/components/qr/ScannerLandingPage.tsx:1194:      solution: 'Safe URL validation blocks dangerous schemes (javascript:, data:, vbscript:, file:) and strips control characters before opening links. PII masking protects credit card numbers in displayed results.',
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:23:import { QR_FRAME_TEMPLATES, FRAME_FONTS, resolveFontFamily, framePreviewHtml } from '@/lib/qr-frame-templates';
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:235:const FRAME_CATEGORIES: { label: string; templateIds: string[] }[] = [
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:236:  { label: 'Premium Script', templateIds: ['calligraphy-frame', 'arrow-curve-frame', 'postal-letter-frame', 'scratch-doodle-frame', 'shopping-bag-frame', 'bold-scan-frame', 'bottom-script-frame', 'bubble-script-frame', 'bottom-tooltip-script-frame', 'video-script-frame', 'gift-script-frame', 'coffee-script-frame', 'takeaway-delivery-frame', 'chef-script-frame', 'bottom-header-script-frame', 'takeaway-cup-script-frame'] },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:237:  { label: 'Showcase', templateIds: ['showcase-clipboard-frame', 'showcase-phone-frame', 'showcase-tablet-frame', 'showcase-corner-brackets-frame', 'showcase-bracket-pill-frame', 'showcase-tech-badge-frame', 'showcase-gradient-bubble-frame', 'showcase-pay-here-frame', 'showcase-dark-scan-frame', 'showcase-ribbon-banner-frame', 'showcase-nested-square-frame', 'showcase-swallowtail-frame', 'showcase-capsule-frame', 'showcase-arrow-curve-frame', 'showcase-deep-rounded-frame', 'showcase-chevron-pocket-frame', 'showcase-dark-plaque-frame', 'showcase-hand-gesture-frame'] },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:238:  { label: 'Showcase V2', templateIds: ['showcase2-chat-bubble-frame', 'showcase2-phone-chassis-frame', 'showcase2-stadium-split-frame', 'showcase2-phone-fingers-frame', 'showcase2-pointer-bracket-frame', 'showcase2-shield-card-frame', 'showcase2-smartphone-pro-frame', 'showcase2-crosshair-card-frame', 'showcase2-angled-plate-frame', 'showcase2-hangtag-pull-frame', 'showcase2-arch-boutique-frame', 'showcase2-blue-wave-frame', 'showcase2-neon-slate-frame', 'showcase2-insta-gradient-frame', 'showcase2-tap-scan-frame', 'showcase2-organic-fluid-frame', 'showcase2-cyber-hex-frame', 'showcase2-verified-slate-frame', 'showcase2-arch-ribbon-frame', 'showcase2-ticket-play-frame', 'showcase2-dashboard-online-frame'] },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:239:  { label: 'Showcase V3', templateIds: ['showcase3-check-in-frame', 'showcase3-qr-column-frame', 'showcase3-scan-blue-frame', 'showcase3-attention-frame'] },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:240:  { label: 'WiFi Special', templateIds: ['wifi-instant-frame', 'wifi-guest-frame', 'wifi-connect-frame', 'wifi-key-frame', 'wifi-login-frame', 'wifi-access-frame', 'wifi-house-frame'] },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:241:  { label: 'Social Media', templateIds: ['social-facebook-frame', 'social-instagram-frame', 'social-x-frame', 'social-linkedin-frame', 'social-tiktok-frame', 'social-pinterest-frame', 'social-spotify-frame', 'social-medium-frame', 'social-youtube-frame', 'social-reddit-frame'] },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:242:  { label: 'Payment', templateIds: ['payment-paypal-frame', 'payment-bank-transfer-frame', 'payment-apple-frame'] },
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:522:      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2205:                  {cat.templateIds.map((id) => {
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2206:                    const tpl = QR_FRAME_TEMPLATES.find(t => t.id === id);
+/home/z/my-project/src/components/qr/CustomizeDownloadPanel.tsx:2260:              const selTpl = QR_FRAME_TEMPLATES.find(t => t.id === frameStyle);
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:118:          text: 'Upload a PNG or JPG image up to 5MB in the Logo tab. The tool automatically boosts error correction to Level H for maximum protection and adds a white background behind the logo for better scanning reliability.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:123:        name: 'What are QR code frame templates?',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:126:          text: 'Frame templates are decorative borders that wrap around your QR code. There are 25 SVG frame templates including business card frames, label frames, badge frames, and more. You can add custom text, choose fonts from 26 Google Fonts, and customize frame colors.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:174:          text: 'Yes, every customization feature is completely free forever. All 61 dot styles, 46 finder styles, 25 frame templates, brand templates, color presets, logo upload, and advanced effects — all free with no premium tiers, no sign-up, and no watermarks.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:182:          text: 'Some customizations can affect scannability. The built-in scannability score (0-100%) tells you in real-time whether your customized QR code will still scan reliably. The tool also auto-boosts error correction to Level H when you add a logo for extra protection.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:187:        name: 'How to use brand templates?',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:190:          text: 'Brand templates are pre-designed style combinations you can apply with one click. Choose from templates like Follow Gradient, Linkus Blue, and others. Each template sets dot style, finder style, colors, and effects together for a consistent branded look.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:206:          text: 'Yes, frame templates support custom text including your name, URL, or call-to-action. Circular frames support arc text that curves along the frame. You can choose from 26 Google Fonts and customize the text color and size.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:280:      'Free online QR code customizer with 61 dot styles, 46 finder patterns, 25 frame templates, brand templates, logo upload with smart ECC protection, smart palette, gradient support, scannability score, and 7 export formats. 100% browser-based, no sign-up required.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:284:      '25 premium SVG frame templates',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:285:      'Brand style templates with one-click apply',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:287:      'Logo upload with smart ECC Level H protection',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:345:      description: 'Apply dot styles, finder patterns, colors, logos, frames, and effects. Choose from 61 dot styles, 46 finder styles, 25 frames, and brand templates.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:347:      details: ['61 dot styles', '46 finder patterns', '25 frame templates', 'Brand templates & effects'],
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:456:      title: '25 Premium Frame Templates',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:458:        'Wrap your QR code in professional SVG frame templates designed for business cards, product labels, event badges, and more. Add custom text with 26 Google Fonts.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:470:      badges: ['25 Templates', 'SVG Frames', 'Arc Text'],
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:492:      title: 'Logo Upload with Smart ECC Protection',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:510:      title: 'Brand Style Templates — One-Click Apply',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:512:        'Pre-designed style templates like Follow Gradient, Linkus Blue, and more. Apply a complete branded look with one click — dot style, finder style, colors, and effects all set together.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:516:        'Multiple templates for different brand vibes',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:533:        description="61 dot styles, 46 finder patterns, 25 frames, brand templates, colors, and logo — every detail is customizable."
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:718:      description: 'Choose from L (7% recovery), M (15%), Q (25%), or H (30%). The tool auto-suggests Level H when you add a logo for maximum protection against damage and overlays.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:758:// ─── Section 5: Brand Templates ──────────────────────────────────────────────
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:760:function BrandTemplatesSection() {
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:766:      description: 'Choose from templates like Follow Gradient (smooth color transitions), Linkus Blue (professional blue theme), and more. Each template sets dot style, finder style, colors, and effects together.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:781:      description: 'Use the same brand template for all your QR codes to maintain a consistent visual identity. Every QR code you create looks like it belongs to your brand.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:786:      description: 'Brand templates set a starting point — you keep full control. Change any individual element after applying a template: swap dot styles, adjust colors, or tweak effects.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:791:      description: 'All brand templates are free to use with no account required. Switch between templates freely, mix elements from different templates, and create your own unique style.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:796:    <SectionWrapper className="bg-background" id="brand-templates">
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:798:        badge="Brand Templates"
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:800:        description="Pre-designed style templates for consistent branding. Apply a complete look instantly, then fine-tune to perfection."
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:838:      title: '25 SVG Frame Templates',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:844:      description: 'Add your name, URL, call-to-action, or any text to frame templates. Text areas are pre-positioned for optimal readability and visual balance.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:873:        description="25 SVG templates with custom text, Google Fonts, and arc text — turn your QR code into a complete branded piece."
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1067:      description: 'Customize payment QR codes with your business logo and brand colors. Frame templates add your shop name and payment instructions.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1091:      description: 'Customize location QR codes for real estate signs, event venues, and store fronts. Use frame templates with address text.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1153:    '25 premium SVG frame templates',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1154:    'Brand style templates — one-click apply',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1157:    'Logo upload with smart ECC H protection',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1239:      a: 'Upload a PNG or JPG image up to 5MB in the Logo tab. The tool automatically boosts error correction to Level H for maximum protection and adds a white background behind the logo for better scanning reliability.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1242:      q: 'What are QR code frame templates?',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1243:      a: 'Frame templates are decorative borders that wrap around your QR code. There are 25 SVG frame templates including business card frames, label frames, badge frames, and more. You can add custom text, choose fonts from 26 Google Fonts, and customize frame colors.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1267:      a: 'Yes, every customization feature is completely free forever. All 61 dot styles, 46 finder styles, 25 frame templates, brand templates, color presets, logo upload, and advanced effects — all free with no premium tiers, no sign-up, and no watermarks.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1271:      a: 'Some customizations can affect scannability. The built-in scannability score (0-100%) tells you in real-time whether your customized QR code will still scan reliably. The tool also auto-boosts error correction to Level H when you add a logo for extra protection.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1274:      q: 'How to use brand templates?',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1275:      a: 'Brand templates are pre-designed style combinations you can apply with one click. Choose from templates like Follow Gradient, Linkus Blue, and others. Each template sets dot style, finder style, colors, and effects together for a consistent branded look.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1283:      a: 'Yes, frame templates support custom text including your name, URL, or call-to-action. Circular frames support arc text that curves along the frame. You can choose from 26 Google Fonts and customize the text color and size.',
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1363:    { icon: Frame, text: '25 Frame Templates' },
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1378:            61 dot styles. 46 finder patterns. 25 frame templates. Logo upload. Gradients. All free, forever. No sign-up required.
+/home/z/my-project/src/components/qr/CustomizeLandingPage.tsx:1443:          <BrandTemplatesSection />
+/home/z/my-project/src/lib/customize-store.ts:8: * - Brand-inspired Style Templates (Follow Grad, Linkus Blue), Advanced Logo, Effects, Patterns
+/home/z/my-project/src/lib/customize-store.ts:209:  // These are NOT SVG template frames — they render as a shaped border outline
+/home/z/my-project/src/lib/customize-store.ts:264:// ─── Style Template Presets (brand-inspired QR designs) ───────────────────────
+/home/z/my-project/src/lib/customize-store.ts:265:// Each template captures the visual DNA of a reference design: dot shape,
+/home/z/my-project/src/lib/customize-store.ts:267:// Old templates (pay-blue, vem-noir) removed and replaced with new designs.
+/home/z/my-project/src/lib/customize-store.ts:268:export type StyleTemplate = 'follow-grad' | 'linkus-blue';
+/home/z/my-project/src/lib/customize-store.ts:692:  // Style Template
+/home/z/my-project/src/lib/customize-store.ts:693:  activeTemplate: StyleTemplate | null;
+/home/z/my-project/src/lib/customize-store.ts:694:  setActiveTemplate: (template: StyleTemplate | null) => void;
+/home/z/my-project/src/lib/customize-store.ts:1046:  activeTemplate: null as StyleTemplate | null,
+/home/z/my-project/src/lib/customize-store.ts:1331:  setActiveTemplate: (activeTemplate) => set({ activeTemplate }),
+/home/z/my-project/src/lib/qr-custom-renderer.ts:7: * Advanced Logo with shapes/borders/shadows, and 30+ Style Templates
+/home/z/my-project/src/lib/qr-custom-renderer.ts:13:import type { DotStyle, FinderStyle, FinderInnerStyle, GradientType, FrameStyle, StyleTemplate, LogoBgShape, BackgroundPattern, DotArrangement } from './customize-store';
+/home/z/my-project/src/lib/qr-custom-renderer.ts:14:import type { QRFrameTemplate } from './qr-frame-templates';
+/home/z/my-project/src/lib/qr-custom-renderer.ts:15:import { QR_FRAME_TEMPLATES, resolveFontFamily } from './qr-frame-templates';
+/home/z/my-project/src/lib/qr-custom-renderer.ts:19:// ─── SVG Template Frame Detection ─────────────────────────────────────────────
+/home/z/my-project/src/lib/qr-custom-renderer.ts:20:// SVG template frames (like 'rounded-pill-frame', 'badge-circle-frame') are
+/home/z/my-project/src/lib/qr-custom-renderer.ts:21:// rendered via SVG template injection, NOT via the old Canvas drawFrame() code.
+/home/z/my-project/src/lib/qr-custom-renderer.ts:22:// When a frameStyle matches an SVG template, the Canvas renderer must skip
+/home/z/my-project/src/lib/qr-custom-renderer.ts:23:// frame drawing and let the SVG template injection handle it in a post-processing step.
+/home/z/my-project/src/lib/qr-custom-renderer.ts:25:const SVG_TEMPLATE_FRAME_IDS = new Set(QR_FRAME_TEMPLATES.map(t => t.id));
+/home/z/my-project/src/lib/qr-custom-renderer.ts:27:function isSvgTemplateFrame(frameStyle: string): boolean {
+/home/z/my-project/src/lib/qr-custom-renderer.ts:28:  return SVG_TEMPLATE_FRAME_IDS.has(frameStyle);
+/home/z/my-project/src/lib/qr-custom-renderer.ts:32:// apply SVG template frame rendering after Canvas QR generation.
+/home/z/my-project/src/lib/qr-custom-renderer.ts:33:export { isSvgTemplateFrame };
+/home/z/my-project/src/lib/qr-custom-renderer.ts:5123:    // These draw a shaped BORDER OUTLINE around the QR area (not SVG templates).
+/home/z/my-project/src/lib/qr-custom-renderer.ts:5507:    // SVG template frames are rendered via SVG injection, NOT Canvas drawFrame().
+/home/z/my-project/src/lib/qr-custom-renderer.ts:5508:    // When an SVG template frame is selected, Canvas should render just the raw QR
+
+[Showing results with pagination = limit: 250]
