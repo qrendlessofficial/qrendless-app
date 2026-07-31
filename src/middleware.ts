@@ -167,7 +167,7 @@ function buildCSP(nonce: string): string {
     `default-src 'none'`,
     `script-src 'nonce-${nonce}' 'strict-dynamic' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
-    `img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com`,
+    `img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro`,
     `font-src 'self' data: https://fonts.gstatic.com`,
     `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com`,
     `media-src 'self' blob:`,
@@ -207,6 +207,12 @@ function withPageSecurityHeaders(response: NextResponse): NextResponse {
   // browser blocks them. Safe to remove — COEP is mainly for SharedArrayBuffer
   // and advanced APIs that this app doesn't use.
   response.headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)');
+  // Prevent Adobe Flash/PDF cross-domain policy abuse
+  response.headers.set('X-Permitted-Cross-Domain-Policies', 'none');
+  // Prevent legacy browser caching of secure pages
+  response.headers.set('Pragma', 'no-cache');
+  // Cache-Control for page routes — CDN cacheable with revalidation
+  response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
   return response;
 }
 
@@ -227,6 +233,10 @@ function withApiSecurityHeaders(response: NextResponse): NextResponse {
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(), web-share=()');
   response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  // Prevent Adobe Flash/PDF cross-domain policy abuse
+  response.headers.set('X-Permitted-Cross-Domain-Policies', 'none');
+  // Explicitly prevent caching of API responses
+  response.headers.set('Pragma', 'no-cache');
   return response;
 }
 

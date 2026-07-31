@@ -72,6 +72,10 @@ const nextConfig: NextConfig = {
           // camera=(self): QR scanner needs getUserMedia; microphone: not needed; geolocation: not needed;
           // interest-cohort: opt out of Google FLoC; clipboard-write/share: needed for QR copy & Web Share
           { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)' },
+          // 10. Prevent Adobe Flash/PDF cross-domain policy abuse
+          { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
+          // 11. Cross-Origin-Resource-Policy — same-origin for resource sharing
+          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
           // 9. Content-Security-Policy — REMOVED from next.config.ts
           // CSP is now set by a SINGLE source per route type:
           //   • Page routes: middleware.ts (unsafe-inline, per-request) — covers /, tool pages, blog

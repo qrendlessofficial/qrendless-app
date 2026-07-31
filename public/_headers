@@ -1,5 +1,19 @@
 # ═══════════════════════════════════════════════════════════════════════════
-# QREndless — Cloudflare Pages _headers
+# QREndlessPro — Cloudflare Pages _headers
+# Domain: qrendless.pro
+# ═══════════════════════════════════════════════════════════════════════════
+# These headers are applied by Cloudflare Pages at the CDN edge.
+# They serve as a fallback for static assets served directly by the CDN
+# (bypassing the Next.js middleware). For dynamic routes, middleware.ts
+# is the single source of truth for all security headers.
+#
+# Header Architecture (3 layers):
+#   1. Cloudflare CDN edge   → public/_headers (THIS FILE — static assets only)
+#   2. Next.js middleware     → src/middleware.ts (dynamic routes — CSP, CORS, rate limit)
+#   3. Next.js config         → next.config.ts (global headers — HSTS, X-Frame-Options, etc.)
+#
+# IMPORTANT: CSP is NOT set here. It's set exclusively by middleware.ts
+# for dynamic routes (nonce-based, per-request). Static assets don't need CSP.
 # ═══════════════════════════════════════════════════════════════════════════
 
 # ─── API Routes ───────────────────────────────────────────────────────────
@@ -9,22 +23,32 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(), web-share=()
+  X-Robots-Tag: noindex, nofollow
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
 
 /api/scan
   Cache-Control: no-store, no-cache, must-revalidate
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(), web-share=()
+  X-Robots-Tag: noindex, nofollow
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
 
 # ─── Next.js Static Assets ────────────────────────────────────────────────
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Origin: https://qrendless.pro
   X-Content-Type-Options: nosniff
 
 /_next/static/chunks/*
   Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Origin: https://qrendless.pro
   X-Content-Type-Options: nosniff
 
 # ─── Service Worker ───────────────────────────────────────────────────────
@@ -32,33 +56,34 @@
   Content-Type: application/javascript
   Service-Worker-Allowed: /
   Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
 
 # ─── Static JS/CSS/Fonts ──────────────────────────────────────────────────
 /*.js
   Content-Type: application/javascript
-  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Origin: https://qrendless.pro
   X-Content-Type-Options: nosniff
   Cache-Control: public, max-age=31536000, immutable
 
 /*.css
   Content-Type: text/css
-  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Origin: https://qrendless.pro
   X-Content-Type-Options: nosniff
   Cache-Control: public, max-age=31536000, immutable
 
 /*.woff2
   Content-Type: font/woff2
-  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Origin: https://qrendless.pro
   Cache-Control: public, max-age=31536000, immutable
 
 /*.woff
   Content-Type: font/woff
-  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Origin: https://qrendless.pro
   Cache-Control: public, max-age=31536000, immutable
 
 /*.ttf
   Content-Type: font/ttf
-  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Origin: https://qrendless.pro
   Cache-Control: public, max-age=31536000, immutable
 
 # ─── Images & Media ───────────────────────────────────────────────────────
@@ -92,7 +117,19 @@
   Content-Type: application/xml
   Cache-Control: public, max-age=86400
 
+# ─── Demo Images ──────────────────────────────────────────────────────────
+/demo-images/*
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+
+# ─── Offline Page ─────────────────────────────────────────────────────────
+/offline.html
+  Cache-Control: public, max-age=3600
+
 # ─── Global Security Headers ─────────────────────────────────────────────
+# Applied to ALL routes. These are defense-in-depth alongside middleware.ts
+# and next.config.ts. Cloudflare applies these at the CDN edge before
+# the request reaches the origin.
 /*
   Cache-Control: public, s-maxage=60, stale-while-revalidate=300
   X-Frame-Options: SAMEORIGIN
@@ -100,4 +137,5 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
