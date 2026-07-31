@@ -585,11 +585,24 @@ export default function CustomizeDownloadPage() {
           return;
         }
 
-        // Static export: no server-side short-link API available.
-        // Use the long URL directly. Most QR designs fit within the 6KB limit.
-        // If the URL is very long, the user can still copy it — some browsers
-        // support URLs up to 64KB+ and modern servers handle them fine.
-        if (!cancelled) setShareLink(inlineUrl);
+        // Fallback: POST the compressed state to the Cloudflare Pages Function
+        // and use a short ID stored in D1. No third-party service involved.
+        if (cancelled) return;
+        try {
+          const res = await fetch('/api/qr/share', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state: compressed }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json() as { id: string; url: string };
+          if (!cancelled) setShareLink(`${window.location.origin}${data.url}`);
+        } catch (err) {
+          // Pages Function unavailable — fall back to the long URL (may break in some
+          // browsers, but at least the user has a link).
+          logger.warn('customize-download', 'Share link server unavailable, using inline URL', err);
+          if (!cancelled) setShareLink(inlineUrl);
+        }
       } catch (err) {
         logger.warn('customize-download', 'Share link generation failed', err);
         if (!cancelled) setShareLink('');
