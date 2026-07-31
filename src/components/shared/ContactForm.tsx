@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { CheckCircle, AlertCircle, Loader2, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -22,26 +22,27 @@ export function ContactForm() {
     setErrorMsg('');
 
     try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), email: email.trim(), message: message.trim() }),
-      });
+      // Static export: no server-side API. Open the user's email client
+      // with a pre-filled message to support@qrendless.pro.
+      const subject = encodeURIComponent(`Contact from ${name.trim()}`);
+      const body = encodeURIComponent(
+        `Name: ${name.trim()}\nEmail: ${email.trim()}\n\n${message.trim()}`
+      );
+      const mailtoUrl = `mailto:support@qrendless.pro?subject=${subject}&body=${body}`;
 
-      const data = await res.json();
+      // Open the mailto link
+      window.location.href = mailtoUrl;
 
-      if (res.ok && data.success) {
+      // Mark as success after a short delay (the email client will open)
+      setTimeout(() => {
         setStatus('success');
         setName('');
         setEmail('');
         setMessage('');
-      } else {
-        setStatus('error');
-        setErrorMsg(data.error || 'Something went wrong. Please try again.');
-      }
+      }, 500);
     } catch {
       setStatus('error');
-      setErrorMsg('Network error. Please check your connection and try again, or email us at support@qrendless.pro');
+      setErrorMsg('Could not open email client. Please email us directly at support@qrendless.pro');
     }
   };
 
@@ -53,8 +54,8 @@ export function ContactForm() {
         <div className="flex items-center gap-2 py-4">
           <CheckCircle className="h-5 w-5 text-emerald-600 shrink-0" />
           <div>
-            <p className="text-sm text-emerald-600 font-medium">Message sent successfully!</p>
-            <p className="text-xs text-muted-foreground mt-1">We&apos;ll get back to you within 48 hours.</p>
+            <p className="text-sm text-emerald-600 font-medium">Email client opened!</p>
+            <p className="text-xs text-muted-foreground mt-1">Please send the email from your client. We&apos;ll get back to you within 48 hours.</p>
           </div>
         </div>
       ) : (
@@ -116,14 +117,17 @@ export function ContactForm() {
             {status === 'sending' ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Sending...
+                Opening email client...
               </>
             ) : (
-              'Send Message'
+              <>
+                <Mail className="h-4 w-4 mr-2" />
+                Send Message
+              </>
             )}
           </Button>
           <p className="text-xs text-muted-foreground pt-1">
-            We typically respond within 48 hours. For urgent matters, email us directly at support@qrendless.pro
+            This will open your email client with a pre-filled message. For urgent matters, email us directly at support@qrendless.pro
           </p>
         </form>
       )}
