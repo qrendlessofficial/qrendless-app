@@ -22,12 +22,12 @@ if [ -d assets ]; then
   echo "Flattened assets directory"
 fi
 
-# Patch node:sqlite references - Cloudflare Workers doesn't support node:sqlite
-# but Prisma's runtime detection code references it, causing esbuild to fail
-# during Cloudflare Pages' forced re-bundling step (which ignores no_bundle: true)
+# Patch node:sqlite references using Node.js script
+# Cloudflare Pages' Git integration ignores no_bundle: true and re-bundles
+# _worker.js with esbuild, which fails on node:sqlite references.
+cd ..
 echo "=== Patching node:sqlite references ==="
-find . -name '*.mjs' -exec sed -i 's/require("node:sqlite")/(()=>({}))/g' {} + 2>/dev/null || true
-find . -name '*.js' -exec sed -i 's/require("node:sqlite")/(()=>({}))/g' {} + 2>/dev/null || true
-echo "Patched node:sqlite references"
+node patch-node-sqlite.mjs .open-next
+echo "=== Patching complete ==="
 
 echo "=== Build complete ==="
