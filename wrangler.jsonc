@@ -9,5 +9,8 @@
   ],
   // Output directory for Cloudflare Pages — matches the build:cf script
   // which copies .vercel/output/static → .open-next
-  "pages_build_output_dir": ".open-next"
+  "pages_build_output_dir": ".open-next",
+  // Skip wrangler bundling — the @opennextjs/cloudflare build already bundles the worker.
+  // Without this, wrangler tries to re-bundle _worker.js and fails on node:sqlite (Prisma).
+  "no_bundle": true
 }
