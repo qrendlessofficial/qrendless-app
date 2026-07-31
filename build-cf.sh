@@ -19,11 +19,8 @@ function patchFile(filePath) {
   if (!fs.existsSync(filePath)) return;
   let content = fs.readFileSync(filePath, 'utf8');
   const original = content;
-  // Replace require('node:sqlite') and require(\"node:sqlite\") with a stub
   content = content.replace(/require\(['\"]node:sqlite['\"]\)/g, '{}');
-  // Replace dynamic import('node:sqlite') with Promise.resolve({})
   content = content.replace(/import\(['\"]node:sqlite['\"]\)/g, 'Promise.resolve({ default: {} })');
-  // Replace detectRuntimeFeatureByNodeModule for sqlite to return false
   content = content.replace(
     /runtimeFeaturesAsNodeModule\s*=\s*\[\"crypto\",\s*\"sqlite\"\]/g,
     'runtimeFeaturesAsNodeModule=[\"crypto\"]'
@@ -34,14 +31,10 @@ function patchFile(filePath) {
   }
 }
 
-// Patch handler.mjs
 const handlerPath = '.open-next/server-functions/default/handler.mjs';
 patchFile(handlerPath);
-
-// Patch _worker.js
 patchFile('.open-next/_worker.js');
 
-// Also scan for any other files containing node:sqlite
 const dirs = ['.open-next/cloudflare', '.open-next/middleware', '.open-next/.build'];
 dirs.forEach(dir => {
   if (!fs.existsSync(dir)) return;
@@ -55,19 +48,14 @@ dirs.forEach(dir => {
   });
 });
 
-// Patch meta.json files to remove node:sqlite external module references
-// This prevents esbuild from trying to resolve node:sqlite during re-bundling
-const metaFiles = [
-  '.open-next/server-functions/default/handler.mjs.meta.json',
-];
+// Patch meta.json to remove node:sqlite references
+const metaFiles = ['.open-next/server-functions/default/handler.mjs.meta.json'];
 metaFiles.forEach(filePath => {
   if (!fs.existsSync(filePath)) return;
   try {
     let content = fs.readFileSync(filePath, 'utf8');
     const original = content;
-    // Remove node:sqlite from the inputs section
     content = content.replace(/\"node:sqlite\"[^}]*?}/g, '');
-    // Remove entries with path: node:sqlite
     content = content.replace(/,\s*\"node:sqlite\"\s*:\s*\{[^}]*\}/g, '');
     content = content.replace(/\"node:sqlite\"\s*:\s*\{[^}]*\},?\s*/g, '');
     if (content !== original) {
@@ -75,12 +63,24 @@ metaFiles.forEach(filePath => {
       console.log('  Patched meta: ' + filePath);
     }
   } catch(e) {
-    console.log('  Warning: Could not patch meta file ' + filePath + ': ' + e.message);
+    console.log('  Warning: Could not patch meta file: ' + e.message);
   }
 });
 
 console.log('node:sqlite patching complete');
 "
+
+echo "=== Deploying with wrangler pages deploy (respects no_bundle) ==="
+# Deploy directly using wrangler pages deploy which respects no_bundle: true
+# This avoids the Git integration's forced esbuild re-bundling that exceeds the 3 MiB limit
+if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+  npx wrangler pages deploy .open-next --project-name=qrendless-app --branch=main
+  echo "=== Deploy via wrangler pages deploy complete ==="
+else
+  echo "WARNING: CLOUDFLARE_API_TOKEN not set. Skipping direct deployment."
+  echo "The Git integration will attempt deployment, but it will likely fail due to the 3 MiB size limit."
+  echo "Please set CLOUDFLARE_API_TOKEN in your Cloudflare Pages environment variables."
+fi
 
 echo "=== Build complete ==="
 echo "Output directory: .open-next"
