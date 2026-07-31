@@ -6,18 +6,34 @@
  * No third-party services involved. Data stays in your Cloudflare account.
  * View submissions in Cloudflare Dashboard → D1 → your database.
  *
+ * Setup required:
+ *   1. Create D1 database in Cloudflare Dashboard
+ *   2. Run migration from d1-migrations/0001_init.sql
+ *   3. Add D1 binding in Pages → Settings → Functions → D1 bindings
+ *      Variable name: "DB" → select your database
+ *
  * Security:
- * - Zod-like validation (manual, no dependency needed)
- * - Generic error messages (no information leakage)
- * - Rate limiting via Cloudflare (optional)
+ * - Input validation (name, email, message)
  * - Honeypot spam protection
+ * - Basic XSS sanitization
+ * - Generic error messages (no information leakage)
  */
 
 interface Env {
-  DB: D1Database;
+  DB?: D1Database;
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // ─── Check D1 binding ────────────────────────────────────────────────────
+  if (!context.env.DB) {
+    return new Response(JSON.stringify({
+      error: 'Service temporarily unavailable. Please try again later or email us at support@qrendless.pro',
+    }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   try {
     const body = await context.request.json().catch(() => null);
     if (!body) {
@@ -30,7 +46,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const { name, email, message, honeypot } = body as Record<string, string>;
 
     // ─── Honeypot Spam Protection ──────────────────────────────────────────
-    // Hidden field that bots fill but humans don't. If filled, silently reject.
+    // Hidden field that bots fill but humans don't. If filled, silently accept.
     if (honeypot) {
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
@@ -79,7 +95,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (err) {
-    // Generic error — no internal details leaked
     console.error('[api/contact] POST failed:', err);
     return new Response(JSON.stringify({ error: 'Failed to send message. Please try again.' }), {
       status: 500,

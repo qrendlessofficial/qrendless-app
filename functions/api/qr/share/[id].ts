@@ -10,14 +10,22 @@
  */
 
 interface Env {
-  DB: D1Database;
+  DB?: D1Database;
 }
 
 const SHARE_ID_REGEX = /^[A-Za-z0-9]{10,30}$/;
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
+  // ─── Check D1 binding ────────────────────────────────────────────────────
+  if (!context.env.DB) {
+    return new Response(JSON.stringify({ error: 'Service temporarily unavailable.' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   try {
-    // Pages Functions extract URL params from the path
+    // Extract ID from URL path
     const url = new URL(context.request.url);
     const pathParts = url.pathname.split('/');
     const id = pathParts[pathParts.length - 1];
