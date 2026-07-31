@@ -125,8 +125,8 @@ export default function PremiumFooter() {
                   <span className="text-base font-extrabold tracking-tight text-foreground">
                     QREndlessPro
                   </span>
-                  <p className="text-[10px] sm:text-[10px] text-muted-foreground font-medium leading-tight">
-                    Free QR Code Toolkit
+                  <p className="text-[10px] sm:text-[10px] text-primary/70 font-semibold leading-tight tabular-nums">
+                    qrendless.pro
                   </p>
                 </div>
               </div>
@@ -336,7 +336,7 @@ export default function PremiumFooter() {
           <Separator className="bg-border/30" />
           <div className="py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center sm:text-left leading-relaxed">
-              &copy; {new Date().getFullYear()} QREndlessPro. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
+              &copy; {new Date().getFullYear()} QREndlessPro. All rights reserved. Free, open-source QR code toolkit. 100% browser-based. qrendless.pro
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
               <button
