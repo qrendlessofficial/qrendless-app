@@ -10,17 +10,25 @@
  * - Cryptographically secure IDs via crypto.randomUUID()
  * - 30-day automatic expiry
  * - Generic error messages
- * - Honeypot spam protection
+ * - Malicious pattern detection
  */
 
 interface Env {
-  DB: D1Database;
+  DB?: D1Database;
 }
 
 const MAX_STATE_BYTES = 256 * 1024; // 256KB
 const SHARE_EXPIRY_DAYS = 30;
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // ─── Check D1 binding ────────────────────────────────────────────────────
+  if (!context.env.DB) {
+    return new Response(JSON.stringify({ error: 'Service temporarily unavailable.' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   try {
     const body = await context.request.json().catch(() => null);
     if (!body) {
@@ -47,7 +55,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       });
     }
 
-    // Check for malicious patterns in compressed state
+    // Check for malicious patterns
     const lowerState = state.toLowerCase();
     const maliciousPatterns = ['<script', 'javascript:', 'onerror=', 'onload=', 'onclick=', '<iframe', '<object', '<embed'];
     if (maliciousPatterns.some((p) => lowerState.includes(p))) {
