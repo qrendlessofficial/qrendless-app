@@ -948,15 +948,26 @@ function useShareLinkRestore() {
           return;
         }
 
-        // (b) Server-side short link (?s=<id>) — NOT available in static export.
-        // Old share links with ?s=<id> will no longer resolve. The inline #design=
-        // URL format is the only supported sharing method now.
-        // If someone visits an old ?s= link, we just clean it from the URL.
+        // (b) Server-side short link (?s=<id>) — Cloudflare Pages Function + D1.
+        // Fetches the compressed design state from the D1 database.
         const params = new URLSearchParams(window.location.search);
-        if (params.get('s')) {
-          params.delete('s');
-          const qs = params.toString();
+        const shareId = params.get('s');
+        if (shareId) {
+          const res = await fetch(`/api/qr/share/${encodeURIComponent(shareId)}`);
+          if (cancelled) return;
+          if (res.ok) {
+            const data = await res.json() as { state: string };
+            const { decompressStateFromURL } = await import('@/lib/qr-custom-renderer');
+            if (cancelled) return;
+            const state = decompressStateFromURL(data.state);
+            if (Object.keys(state).length > 0) {
+              await applyState(state);
+            }
+          }
+          // Clear ?s= from URL.
           if (!cancelled) {
+            params.delete('s');
+            const qs = params.toString();
             window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
           }
         }

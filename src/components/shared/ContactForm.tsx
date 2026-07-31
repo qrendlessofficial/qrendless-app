@@ -7,22 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 
-// ─── Web3Forms Configuration ────────────────────────────────────────────────
-// Web3Forms is a free form backend service that works with static sites.
-// It stores submissions in their dashboard and forwards them to your email.
-//
-// How to get your free access key:
-//   1. Go to https://web3forms.com
-//   2. Enter your email (support@qrendless.pro)
-//   3. You'll receive an access key via email
-//   4. Set it as NEXT_PUBLIC_WEB3FORMS_KEY in your Cloudflare Pages environment variables
-//      OR replace the placeholder below with your key
-//
-// Free plan: 250 submissions/month, email notifications, dashboard storage
-// No server needed — works perfectly with static export!
-
-const WEB3FORMS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY || '';
-
 export function ContactForm() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -37,59 +21,35 @@ export function ContactForm() {
     setStatus('sending');
     setErrorMsg('');
 
-    // ─── Web3Forms Submission ──────────────────────────────────────────────
-    // If Web3Forms key is configured, submit to their API.
-    // Otherwise, fall back to mailto: (opens email client).
-    if (WEB3FORMS_KEY) {
-      try {
-        const res = await fetch('https://api.web3forms.com/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            access_key: WEB3FORMS_KEY,
-            name: name.trim(),
-            email: email.trim(),
-            message: message.trim(),
-            subject: `New Contact from ${name.trim()} — QREndlessPro`,
-            from_name: 'QREndlessPro Contact Form',
-          }),
-        });
+    try {
+      // ─── Submit to Cloudflare Pages Function → D1 database ──────────────
+      // Data is stored in your Cloudflare D1 database (no third party).
+      // View submissions in Cloudflare Dashboard → D1 → your database.
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          message: message.trim(),
+          honeypot: '',  // Anti-spam: bots fill hidden fields, humans don't
+        }),
+      });
 
-        const data = await res.json();
+      const data = await res.json();
 
-        if (data.success) {
-          setStatus('success');
-          setName('');
-          setEmail('');
-          setMessage('');
-        } else {
-          setStatus('error');
-          setErrorMsg(data.message || 'Something went wrong. Please try again.');
-        }
-      } catch {
+      if (res.ok && data.success) {
+        setStatus('success');
+        setName('');
+        setEmail('');
+        setMessage('');
+      } else {
         setStatus('error');
-        setErrorMsg('Network error. Please check your connection and try again.');
+        setErrorMsg(data.error || 'Something went wrong. Please try again.');
       }
-    } else {
-      // ─── Fallback: mailto: ────────────────────────────────────────────────
-      // No Web3Forms key configured — open email client instead.
-      try {
-        const subject = encodeURIComponent(`Contact from ${name.trim()}`);
-        const body = encodeURIComponent(
-          `Name: ${name.trim()}\nEmail: ${email.trim()}\n\n${message.trim()}`
-        );
-        window.location.href = `mailto:support@qrendless.pro?subject=${subject}&body=${body}`;
-
-        setTimeout(() => {
-          setStatus('success');
-          setName('');
-          setEmail('');
-          setMessage('');
-        }, 500);
-      } catch {
-        setStatus('error');
-        setErrorMsg('Could not open email client. Please email us directly at support@qrendless.pro');
-      }
+    } catch {
+      setStatus('error');
+      setErrorMsg('Network error. Please check your connection and try again, or email us at support@qrendless.pro');
     }
   };
 
@@ -101,18 +61,16 @@ export function ContactForm() {
         <div className="flex items-center gap-2 py-4">
           <CheckCircle className="h-5 w-5 text-emerald-600 shrink-0" />
           <div>
-            <p className="text-sm text-emerald-600 font-medium">
-              {WEB3FORMS_KEY ? 'Message sent successfully!' : 'Email client opened!'}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {WEB3FORMS_KEY
-                ? "We'll get back to you within 48 hours."
-                : 'Please send the email from your client. We\'ll get back to you within 48 hours.'}
-            </p>
+            <p className="text-sm text-emerald-600 font-medium">Message sent successfully!</p>
+            <p className="text-xs text-muted-foreground mt-1">We&apos;ll get back to you within 48 hours.</p>
           </div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Honeypot — hidden field for spam protection. Humans never see it. */}
+          <div className="absolute -left-[9999px]" aria-hidden="true">
+            <input type="text" name="honeypot" tabIndex={-1} autoComplete="off" />
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="contact-name" className="text-sm text-foreground font-medium">Name</Label>
             <Input
@@ -180,9 +138,7 @@ export function ContactForm() {
             )}
           </Button>
           <p className="text-xs text-muted-foreground pt-1">
-            {WEB3FORMS_KEY
-              ? 'Your message will be sent securely. We typically respond within 48 hours.'
-              : 'This will open your email client with a pre-filled message. For urgent matters, email us directly at support@qrendless.pro'}
+            We typically respond within 48 hours. For urgent matters, email us directly at support@qrendless.pro
           </p>
         </form>
       )}
