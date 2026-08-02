@@ -279,7 +279,7 @@ export default function InstantQRHero() {
   }, []);
 
   return (
-    <div className="w-full flex flex-col lg:flex-row items-center gap-6 lg:gap-10">
+    <div className="w-full flex flex-col lg:flex-row items-center lg:items-start gap-6 lg:gap-6">
       {/* ═══════════════════════════════════════════════════════════
           LEFT SIDE: Marketing Text & CTA
           ═══════════════════════════════════════════════════════════ */}
