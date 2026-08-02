@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, useInView, useScroll, useTransform } from 'framer-motion';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
@@ -10,6 +10,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import {
   QrCode,
   Zap,
@@ -17,7 +18,6 @@ import {
   Palette,
   Layers,
   ScanLine,
-  Sparkles,
   ArrowRight,
   Globe,
   Lock,
@@ -25,62 +25,19 @@ import {
   Star,
   Users,
   CheckCircle2,
-  Code2,
+  Image,
+  FileText,
+  FileCode2,
+  Loader2,
+  X,
 } from 'lucide-react';
 import { fadeUp, staggerContainer } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
-import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
-import InstantQRHero from '@/components/qr/InstantQRHero';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
 const TOTAL_TYPES = QR_TYPES.length;
 const TOTAL_CATEGORIES = CATEGORIES.filter((c) => c.id !== 39).length;
-
-const FEATURE_CARDS = [
-  {
-    icon: QrCode,
-    title: '1,469+ QR Types',
-    description: 'Create QR codes for websites, WiFi, payments, contacts, emails, and 1,400+ more types. The biggest free QR code type library online.',
-    color: 'from-primary-gradient-from to-primary-gradient-to',
-    shadowColor: 'shadow-primary/20',
-  },
-  {
-    icon: Palette,
-    title: 'Premium Customization',
-    description: 'Change colors with 36 presets, add your logo, pick dot styles, add frames and glow. Make your QR code look exactly how you want.',
-    color: 'bg-primary',
-    shadowColor: 'shadow-primary/20',
-  },
-  {
-    icon: Layers,
-    title: 'Bulk Generation',
-    description: 'Make thousands of QR codes at once. Import from CSV or spreadsheet, print on labels, and download as Grid PDFs. Free bulk QR code maker.',
-    color: 'from-primary-gradient-from to-primary-gradient-to',
-    shadowColor: 'shadow-primary/20',
-  },
-  {
-    icon: ScanLine,
-    title: 'QR Scanner',
-    description: 'Point your camera at any QR code to read it. Or upload a photo of a QR code. See what data is inside any QR code instantly.',
-    color: 'bg-primary',
-    shadowColor: 'shadow-primary/20',
-  },
-  {
-    icon: Sparkles,
-    title: 'Quality Enhancer',
-    description: 'Fix blurry QR codes. Make small QR codes bigger and sharper. Convert to any format. Get print-ready quality in one click.',
-    color: 'from-primary-gradient-from to-primary-gradient-to',
-    shadowColor: 'shadow-primary/20',
-  },
-  {
-    icon: Code2,
-    title: 'QR Decoder',
-    description: 'Read any QR code and see the data inside. Export decoded content as JSON, Python, JavaScript, SVG, and 5 more formats.',
-    color: 'from-primary-gradient-from to-primary-gradient-to',
-    shadowColor: 'shadow-primary/20',
-  },
-] as const;
 
 const QUICK_CATEGORIES = [
   { id: 1, icon: '💬', name: 'Communication', types: 24 },
@@ -97,118 +54,161 @@ const QUICK_CATEGORIES = [
   { id: 13, icon: '🚗', name: 'Automotive', types: 102 },
 ] as const;
 
-const STATS = [
-  { value: TOTAL_TYPES.toLocaleString(), label: 'QR Types', icon: QrCode },
-  { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
-  { value: '8', label: 'Power Tools', icon: Zap },
-  { value: '100%', label: 'Browser-Based', icon: Shield },
-] as const;
-
-const TOOLS = [
-  { mode: 'single' as const, icon: QrCode, label: 'QR Generator', desc: 'Create any QR code', color: 'bg-primary' },
-  { mode: 'customize' as const, icon: Palette, label: 'Customize', desc: 'Design with style', color: 'bg-fuchsia-600' },
-  { mode: 'bulk' as const, icon: Layers, label: 'Bulk QR', desc: 'Batch generation', color: 'bg-amber-600' },
-  { mode: 'scanner' as const, icon: ScanLine, label: 'Scanner', desc: 'Scan & decode', color: 'bg-teal-600' },
-  { mode: 'converter' as const, icon: Sparkles, label: 'Enhancer', desc: 'Upgrade quality', color: 'bg-rose-600' },
-  { mode: 'decoder' as const, icon: Code2, label: 'Decoder', desc: 'Decode to code', color: 'bg-sky-600' },
-] as const;
-
 const POPULAR_TYPES = getActivePopularTypes();
 
-const scaleIn = {
-  hidden: { opacity: 0, scale: 0.9 },
-  visible: { opacity: 1, scale: 1, transition: { duration: 0.4, ease: [0.25, 0.4, 0.25, 1] as [number, number, number, number] } },
-};
+// ─── Lazy QR Code Generation ────────────────────────────────────────────────
 
-// ─── Animated Counter ────────────────────────────────────────────────────────
+type QRCodeLib = typeof import('qrcode');
 
-function AnimatedCounter({ target, suffix = '' }: { target: string; suffix?: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const isInView = useInView(ref, { once: true, margin: '-50px' });
-  const numericTarget = parseInt(target.replace(/,/g, ''), 10);
-  const isNumeric = !isNaN(numericTarget);
-  const [display, setDisplay] = useState(() => (isNumeric ? '0' : target));
-
-  useEffect(() => {
-    if (!isInView || !isNumeric) return;
-    const duration = 1200;
-    const start = performance.now();
-    let raf: number;
-    function tick(now: number) {
-      const elapsed = now - start;
-      const progress = Math.min(elapsed / duration, 1);
-      // Ease out cubic
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(eased * numericTarget);
-      setDisplay(current.toLocaleString() + suffix);
-      if (progress < 1) {
-        raf = requestAnimationFrame(tick);
-      }
-    }
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [isInView, isNumeric, numericTarget, suffix]);
-
-  return <span ref={ref}>{display}</span>;
+let _qrcode: QRCodeLib | null = null;
+async function getQRCode(): Promise<QRCodeLib> {
+  if (!_qrcode) {
+    const mod = await import('qrcode');
+    _qrcode = (mod.default ?? mod) as QRCodeLib;
+  }
+  return _qrcode;
 }
 
-// ─── Floating QR Code Animation ─────────────────────────────────────────────
+// ─── Smart Type Detection ───────────────────────────────────────────────────
 
-/** Deterministic pseudo-random — same output on server & client (no hydration mismatch) */
-function seededRandom(seed: number): number {
-  const x = Math.sin(seed * 9301 + 49297) * 49297;
-  return x - Math.floor(x);
+interface DetectedType {
+  type: string;
+  label: string;
+  icon: string;
+  formatted: string;
 }
 
-/** Round to N decimals — ensures SSR & client serialize identical CSS values */
-const r1 = (n: number) => +n.toFixed(1);
-const r2 = (n: number) => +n.toFixed(2);
+function detectInputType(input: string): DetectedType {
+  const t = input.trim();
+  if (!t) return { type: 'empty', label: 'Any Data', icon: '📝', formatted: '' };
 
-/** Pre-computed floating positions — deterministic, no Math.random(), no hydration mismatch */
-const FLOATING_ITEMS = Array.from({ length: 12 }, (_, i) => ({
-  size: r1(6 + seededRandom(i * 5 + 1) * 10),
-  left: r1(55 + seededRandom(i * 5 + 2) * 40),
-  top: r1(10 + seededRandom(i * 5 + 3) * 70),
-  delay: r2(seededRandom(i * 5 + 4) * 3),
-  duration: r1(4 + seededRandom(i * 5 + 5) * 4),
-}));
-
-function FloatingQR() {
-  const isMobile = useIsMobile();
-  if (isMobile) return null;
-
-  return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      {/* Floating QR modules */}
-      {FLOATING_ITEMS.map((item, i) => (
-        <motion.div
-          key={i}
-          className="absolute rounded-sm bg-white/[0.07]"
-          style={{
-            width: item.size,
-            height: item.size,
-            left: `${item.left}%`,
-            top: `${item.top}%`,
-          }}
-          animate={{
-            y: [0, -15, 0],
-            opacity: [0.3, 0.7, 0.3],
-            rotate: [0, 180, 360],
-          }}
-          transition={{
-            duration: item.duration,
-            delay: item.delay,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-        />
-      ))}
-      {/* Central glow */}
-      <div className="absolute top-1/2 right-[15%] -translate-y-1/2 w-80 h-80 rounded-full bg-primary/5 blur-3xl" />
-      <div className="absolute top-1/3 right-[25%] w-48 h-48 rounded-full bg-primary/5 blur-2xl" />
-    </div>
-  );
+  if (/^https?:\/\//i.test(t)) return { type: 'url', label: 'URL', icon: '🔗', formatted: t };
+  if (/^mailto:/i.test(t)) return { type: 'email', label: 'Email', icon: '📧', formatted: t };
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return { type: 'email', label: 'Email', icon: '📧', formatted: `mailto:${t}` };
+  if (/^tel:/i.test(t)) return { type: 'phone', label: 'Phone', icon: '📞', formatted: t };
+  if (/^\+?[\d\s\-().]{7,15}$/.test(t)) return { type: 'phone', label: 'Phone', icon: '📞', formatted: `tel:${t}` };
+  if (/^WIFI:/i.test(t)) return { type: 'wifi', label: 'WiFi', icon: '📶', formatted: t };
+  if (/^BEGIN:VCARD/i.test(t)) return { type: 'vcard', label: 'vCard', icon: '👤', formatted: t };
+  if (/^smsto:/i.test(t)) return { type: 'sms', label: 'SMS', icon: '💬', formatted: t };
+  if (/^sms:/i.test(t)) return { type: 'sms', label: 'SMS', icon: '💬', formatted: t };
+  if (/^upi:\/\//i.test(t)) return { type: 'upi', label: 'UPI', icon: '💳', formatted: t };
+  if (/^paytm:\/\//i.test(t)) return { type: 'upi', label: 'Paytm', icon: '💳', formatted: t };
+  if (/^phonepe:\/\//i.test(t)) return { type: 'upi', label: 'PhonePe', icon: '💳', formatted: t };
+  if (/^geo:/i.test(t)) return { type: 'location', label: 'Location', icon: '📍', formatted: t };
+  if (/^https?:\/\/(wa\.me|api\.whatsapp\.com)/i.test(t)) return { type: 'whatsapp', label: 'WhatsApp', icon: '💚', formatted: t };
+  if (/^https?:\/\/(maps\.google|goo\.gl\/maps)/i.test(t)) return { type: 'location', label: 'Map', icon: '📍', formatted: t };
+  if (/^www\./i.test(t)) return { type: 'url', label: 'URL', icon: '🔗', formatted: `https://${t}` };
+  return { type: 'text', label: 'Text', icon: '📝', formatted: t };
 }
+
+// ─── Download Helpers ────────────────────────────────────────────────────────
+
+async function downloadAsPNG(dataUrl: string, filename: string) {
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = `${filename}.png`;
+  a.click();
+}
+
+async function downloadAsSVG(text: string, filename: string) {
+  const qr = await getQRCode();
+  const svgString = await qr.toString(text, { type: 'svg', margin: 2, width: 512 });
+  const blob = new Blob([svgString], { type: 'image/svg+xml' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${filename}.svg`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function downloadAsJPG(dataUrl: string, filename: string) {
+  const img = new Image();
+  img.src = dataUrl;
+  await new Promise<void>((resolve) => { img.onload = () => resolve(); });
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0);
+  const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const a = document.createElement('a');
+  a.href = jpgDataUrl;
+  a.download = `${filename}.jpg`;
+  a.click();
+}
+
+async function downloadAsPDF(dataUrl: string, filename: string) {
+  const jsPDF = (await import('jspdf')).default;
+  const img = new Image();
+  img.src = dataUrl;
+  await new Promise<void>((resolve) => { img.onload = () => resolve(); });
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pdfSize = 80;
+  const x = (210 - pdfSize) / 2;
+  const y = (297 - pdfSize) / 2;
+  pdf.addImage(dataUrl, 'PNG', x, y, pdfSize, pdfSize);
+  pdf.save(`${filename}.pdf`);
+}
+
+const DOWNLOAD_FORMATS = [
+  { key: 'png', label: 'PNG', icon: Image, color: 'text-blue-400' },
+  { key: 'svg', label: 'SVG', icon: FileCode2, color: 'text-orange-400' },
+  { key: 'jpg', label: 'JPG', icon: Image, color: 'text-amber-400' },
+  { key: 'pdf', label: 'PDF', icon: FileText, color: 'text-rose-400' },
+] as const;
+
+
+
+// ─── Feature Cards ──────────────────────────────────────────────────────────
+
+const FEATURE_CARDS = [
+  {
+    icon: QrCode,
+    title: 'Create QR Code',
+    description: 'Generate any QR code instantly — URL, WiFi, UPI, vCard, email & 1,469+ more types.',
+    color: 'from-primary-gradient-from to-primary-gradient-to',
+    mode: 'single' as const,
+  },
+  {
+    icon: Palette,
+    title: 'Customize Design',
+    description: 'Change colors, add logos, pick dot styles, add frames & glow. Make it uniquely yours.',
+    color: 'from-fuchsia-600 to-fuchsia-500',
+    mode: 'customize' as const,
+  },
+  {
+    icon: Layers,
+    title: '1,469+ QR Types',
+    description: 'The biggest free QR type library online. From payments to packaging, we\'ve got it all.',
+    color: 'from-amber-600 to-amber-500',
+    mode: 'single' as const,
+  },
+  {
+    icon: ScanLine,
+    title: '38 Categories',
+    description: 'Organized into 38 categories — Communication, Payment, Business, AI, Real Estate & more.',
+    color: 'from-teal-600 to-teal-500',
+    mode: 'single' as const,
+  },
+  {
+    icon: Zap,
+    title: '8 Power Tools',
+    description: 'Generate, customize, scan, enhance, decode, bulk create & more — all in one free toolkit.',
+    color: 'from-rose-600 to-rose-500',
+    mode: 'home' as const,
+  },
+  {
+    icon: Shield,
+    title: '100% Browser-Based',
+    description: 'Zero server processing. Your data never leaves your device. No signup, no tracking, no ads.',
+    color: 'from-emerald-600 to-emerald-500',
+    mode: 'home' as const,
+  },
+] as const;
 
 // ─── Main PremiumHomePage Component ─────────────────────────────────────────
 
@@ -220,7 +220,17 @@ export default function PremiumHomePage() {
   const setShowCategoryGrid = useQRStore((s) => s.setShowCategoryGrid);
   const setMode = useModeStore((s) => s.setMode);
 
-  // Viewport config for whileInView — uses scroll container root from context
+  // QR generator state
+  const [inputValue, setInputValue] = useState('');
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const detectedType = detectInputType(inputValue);
+
+  // Viewport config for whileInView
   const vp50 = useInViewViewport({ once: true, margin: '-50px' });
   const vp30 = useInViewViewport({ once: true, margin: '-30px' });
   const vpSimple = useInViewViewport({ once: true });
@@ -232,7 +242,71 @@ export default function PremiumHomePage() {
     offset: ['start start', 'end start'],
   });
   const heroOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
-  const heroScale = useTransform(scrollYProgress, [0, 0.5], [1, 0.97]);
+
+  const generateQR = useCallback(async (text: string) => {
+    if (!text.trim()) {
+      setQrDataUrl(null);
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const qr = await getQRCode();
+      const detected = detectInputType(text);
+      const dataToEncode = detected.formatted || text.trim();
+      const dataUrl = await qr.toDataURL(dataToEncode, {
+        width: 512,
+        margin: 2,
+        errorCorrectionLevel: 'M',
+        color: { dark: '#000000', light: '#FFFFFF' },
+      });
+      setQrDataUrl(dataUrl);
+    } catch {
+      setQrDataUrl(null);
+    } finally {
+      setIsGenerating(false);
+    }
+  }, []);
+
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setInputValue(val);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => generateQR(val), 300);
+  }, [generateQR]);
+
+  const handlePaste = useCallback((e: React.ClipboardEvent) => {
+    const val = e.clipboardData.getData('text');
+    setInputValue(val);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => generateQR(val), 100);
+  }, [generateQR]);
+
+  const handleClear = useCallback(() => {
+    setInputValue('');
+    setQrDataUrl(null);
+    inputRef.current?.focus();
+  }, []);
+
+  const handleDownload = useCallback(async (format: string) => {
+    if (!qrDataUrl || !inputValue.trim()) return;
+    setDownloadingFormat(format);
+    const filename = inputValue.trim().slice(0, 30).replace(/[^a-zA-Z0-9._-]/g, '_') || 'qrcode';
+    const detected = detectInputType(inputValue);
+    const dataToEncode = detected.formatted || inputValue.trim();
+
+    try {
+      switch (format) {
+        case 'png': await downloadAsPNG(qrDataUrl, filename); break;
+        case 'svg': await downloadAsSVG(dataToEncode, filename); break;
+        case 'jpg': await downloadAsJPG(qrDataUrl, filename); break;
+        case 'pdf': await downloadAsPDF(qrDataUrl, filename); break;
+      }
+    } catch (err) {
+      console.error('Download failed:', err);
+    } finally {
+      setDownloadingFormat(null);
+    }
+  }, [qrDataUrl, inputValue]);
 
   const handleCategoryClick = useCallback(
     (categoryId: number) => {
@@ -251,10 +325,9 @@ export default function PremiumHomePage() {
     [setSelectedType, setStep, setMode]
   );
 
-  const handleToolClick = useCallback(
+  const handleFeatureClick = useCallback(
     (mode: string) => {
       if (mode === 'single') {
-        // Ensure QR Generator shows the category grid, not a duplicate home page
         const qrState = useQRStore.getState();
         if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
           useQRStore.getState().setShowCategoryGrid(true);
@@ -266,8 +339,6 @@ export default function PremiumHomePage() {
   );
 
   const handleGetStarted = useCallback(() => {
-    // Open creation hub — switch to QR Generator with category grid
-    // Clear any previous category/type selection so the grid is shown fresh
     const qr = useQRStore.getState();
     qr.setSelectedCategory(null);
     qr.setStep('choose-type');
@@ -275,83 +346,292 @@ export default function PremiumHomePage() {
     setMode('single');
   }, [setShowCategoryGrid, setMode]);
 
-  // Note: Footer navigation now uses Zustand store directly (useModeStore).
-  // The old qrendless-navigate custom event pattern has been removed.
+  useEffect(() => {
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, []);
 
   return (
     <div className="w-full flex flex-col">
       {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 1: HERO
+          SECTION 1: HERO — Mobile-First Design
           ═══════════════════════════════════════════════════════════════════ */}
       <motion.section
         ref={heroRef}
-        style={{ opacity: heroOpacity, scale: heroScale }}
+        style={{ opacity: heroOpacity }}
         className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-primary-gradient-via to-primary-gradient-to dark:from-slate-950 dark:via-primary-gradient-via/80 dark:to-primary-gradient-to"
       >
-        <FloatingQR />
+        {/* Decorative glow */}
+        <div className="absolute top-0 right-0 w-64 h-64 sm:w-96 sm:h-96 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-48 h-48 sm:w-72 sm:h-72 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12 md:py-16 lg:py-16">
-          <InstantQRHero />
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-10 md:py-14 lg:py-16">
+          {/* ── Social Proof Row ── */}
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="flex justify-center mb-4 sm:mb-5"
+          >
+            <div className="flex items-center gap-2 sm:gap-3 bg-white/[0.08] backdrop-blur-sm rounded-full px-3 sm:px-5 py-1.5 sm:py-2 border border-white/[0.08]">
+              <span className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm text-white/80 font-semibold">
+                <Users className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-indigo-300" />
+                50,000+ users
+              </span>
+              <span className="w-px h-3 sm:h-4 bg-white/20" />
+              <span className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm text-white/80 font-semibold">
+                <Star className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400" />
+                4.9 ★★★★★
+              </span>
+            </div>
+          </motion.div>
+
+          {/* ── Trust Badge ── */}
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.05 }}
+            className="flex justify-center mb-4 sm:mb-5"
+          >
+            <Badge className="bg-white/10 text-white/90 border-white/20 gap-1 sm:gap-1.5 backdrop-blur-sm px-3 sm:px-4 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold">
+              <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-400" />
+              100% Free · Zero Server Data · No Signup
+            </Badge>
+          </motion.div>
+
+          {/* ── Headline ── */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            className="text-center mb-3 sm:mb-4"
+          >
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
+              Free QR Code
+              <br />
+              <span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">
+                Generator
+              </span>
+            </h1>
+          </motion.div>
+
+          {/* ── Subtitle ── */}
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+            className="text-center text-sm sm:text-base text-white/80 max-w-md mx-auto leading-relaxed mb-5 sm:mb-6"
+          >
+            {TOTAL_TYPES.toLocaleString()}+ QR types across {TOTAL_CATEGORIES}{' '}categories. URL, WiFi, payment, contact &amp; more.
+          </motion.p>
+
+          {/* ── Quick Action Buttons ── */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 mb-6 sm:mb-8"
+          >
+            <Button
+              size="lg"
+              onClick={handleGetStarted}
+              className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
+              aria-label="Create QR Code"
+            >
+              <QrCode className="h-5 w-5 mr-2" />
+              Create QR Code
+              <ArrowRight className="h-4 w-4 ml-1.5" />
+            </Button>
+            <Button
+              size="lg"
+              onClick={() => setMode('customize')}
+              className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all backdrop-blur-sm w-full sm:w-auto"
+              aria-label="Customize Design"
+            >
+              <Palette className="h-4.5 w-4.5 mr-2" />
+              Customize Design
+            </Button>
+          </motion.div>
+
+          {/* ── Stats Row ── */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.5 }}
+            className="grid grid-cols-4 gap-2 sm:gap-4 max-w-md sm:max-w-lg mx-auto"
+          >
+            {[
+              { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types' },
+              { value: TOTAL_CATEGORIES.toString(), label: 'Categories' },
+              { value: '8', label: 'Power Tools' },
+              { value: '100%', label: 'Browser-Based' },
+            ].map((stat) => (
+              <div key={stat.label} className="flex flex-col items-center gap-0.5 sm:gap-1 text-center">
+                <span className="text-sm sm:text-xl md:text-2xl font-bold text-white tabular-nums">
+                  {stat.value}
+                </span>
+                <span className="text-[9px] sm:text-[11px] text-white/60 font-medium leading-tight">{stat.label}</span>
+              </div>
+            ))}
+          </motion.div>
         </div>
 
         {/* Bottom gradient fade */}
-        <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-background to-transparent" />
+        <div className="absolute bottom-0 left-0 right-0 h-12 sm:h-16 bg-gradient-to-t from-background to-transparent" />
       </motion.section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 1.5: QR DEMO IMAGE SHOWCASE
-          ═══════════════════════════════════════════════════════════════════ */}
-      <QRDemoImageHero currentMode="home" />
-
-      {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 2: TOOLS
+          SECTION 2: INSTANT QR GENERATOR — Mobile-First
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-background">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-10">
           <SectionHeader
-            badge="All-in-One Toolkit"
-            title="Everything You Need"
-            subtitle="6 powerful tools — from generation to scanning, customization to enhancement."
+            badge="Instant Generator"
+            title="Generate QR Code Now"
+            subtitle="Type or paste any data — URL, email, phone, WiFi, UPI — and get your QR code instantly."
           />
 
           <motion.div
-            variants={staggerContainer}
-            initial="visible"
-            whileInView="visible"
-            viewport={vp50}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2 sm:gap-3 mt-6 sm:mt-8"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={vpSimple}
+            transition={{ duration: 0.5 }}
+            className="mt-4 sm:mt-6 max-w-2xl mx-auto"
           >
-            {TOOLS.map((tool, i) => {
-              const Icon = tool.icon;
-              return (
-                <motion.button
-                  key={tool.mode}
-                  variants={fadeUp}
-                  custom={i}
-                  onClick={() => handleToolClick(tool.mode)}
-                  className="group flex flex-col items-center gap-2 sm:gap-2.5 p-3 sm:p-4 rounded-xl border border-border/50 bg-card hover:bg-accent/50 hover:border-border transition-all active:scale-95 min-h-[80px] sm:min-h-0"
-                  style={{ touchAction: 'manipulation' }}
-                >
-                  <div className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg ${tool.color} shadow-sm text-white`}>
-                    <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+            <div className="bg-card border border-border/60 rounded-2xl p-4 sm:p-6 shadow-lg">
+              {/* Input area */}
+              <div className="relative">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-base sm:text-lg" aria-hidden="true">{detectedType.icon}</span>
+                  <span className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    {detectedType.label}
+                  </span>
+                  {inputValue && detectedType.type !== 'text' && detectedType.type !== 'empty' && (
+                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Auto-detected
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <Input
+                    ref={inputRef}
+                    value={inputValue}
+                    onChange={handleInputChange}
+                    onPaste={handlePaste}
+                    placeholder="Paste anything — URL, email, phone, WiFi, text..."
+                    className="h-12 sm:h-13 text-base bg-muted/50 border-border/60 text-foreground placeholder:text-muted-foreground/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
+                    style={{ touchAction: 'manipulation' }}
+                    aria-label="Enter data to generate QR code"
+                  />
+                  {inputValue && (
+                    <button
+                      onClick={handleClear}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-muted-foreground transition-colors p-1"
+                      aria-label="Clear input"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground/60 mt-1.5">
+                  Supports URL, email, phone, WiFi, UPI, vCard, WhatsApp, SMS, location &amp; any text
+                </p>
+              </div>
+
+              {/* QR Preview + Download */}
+              <div className="mt-4 flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                {/* QR Code Preview */}
+                <div className="relative shrink-0">
+                  <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-xl bg-muted/50 border border-border/40 flex items-center justify-center overflow-hidden">
+                    {isGenerating ? (
+                      <Loader2 className="h-8 w-8 text-muted-foreground/40 animate-spin" />
+                    ) : qrDataUrl ? (
+                      <img
+                        src={qrDataUrl}
+                        alt="Generated QR Code"
+                        className="w-full h-full object-contain p-2"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center gap-1.5 text-muted-foreground/40">
+                        <QrCode className="h-8 w-8" />
+                        <span className="text-[10px] font-medium">Preview</span>
+                      </div>
+                    )}
                   </div>
-                  <span className="text-[11px] sm:text-xs font-semibold text-foreground">{tool.label}</span>
-                  <span className="text-[10px] sm:text-[10px] text-muted-foreground leading-tight text-center">{tool.desc}</span>
-                </motion.button>
-              );
-            })}
+                  {qrDataUrl && (
+                    <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
+                      <CheckCircle2 className="h-3 w-3 text-white" />
+                    </div>
+                  )}
+                </div>
+
+                {/* Download Buttons */}
+                <div className="flex-1 min-w-0 w-full sm:w-auto">
+                  {qrDataUrl ? (
+                    <div className="space-y-2">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground/60 font-semibold uppercase tracking-wider">Download</p>
+                      <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                        {DOWNLOAD_FORMATS.map((fmt) => {
+                          const Icon = fmt.icon;
+                          const isDownloading = downloadingFormat === fmt.key;
+                          return (
+                            <button
+                              key={fmt.key}
+                              onClick={() => handleDownload(fmt.key)}
+                              disabled={isDownloading}
+                              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2.5 sm:py-3 rounded-lg bg-muted/50 border border-border/40 text-foreground/80 hover:bg-accent/50 hover:text-foreground transition-all active:scale-95 text-[11px] sm:text-xs font-medium disabled:opacity-50"
+                              style={{ touchAction: 'manipulation', minHeight: '44px' }}
+                              aria-label={`Download as ${fmt.label}`}
+                            >
+                              {isDownloading ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Icon className={`h-3.5 w-3.5 ${fmt.color}`} />
+                              )}
+                              {fmt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <button
+                        onClick={handleGetStarted}
+                        className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-3 rounded-lg bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition-all text-[11px] sm:text-xs font-medium mt-1"
+                        style={{ touchAction: 'manipulation', minHeight: '44px' }}
+                        aria-label="Customize and more options"
+                      >
+                        <Palette className="h-3.5 w-3.5" />
+                        Customize &amp; more options
+                        <ArrowRight className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center sm:items-start h-full text-center sm:text-left py-3">
+                      <p className="text-[11px] sm:text-xs text-muted-foreground/50 leading-relaxed">
+                        Type or paste any data above<br />
+                        to generate your QR code instantly
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Quick type hints */}
+              <p className="mt-3 text-center text-[10px] sm:text-[11px] text-muted-foreground/40 font-medium tracking-wide">
+                🔗 URL · 📧 Email · 📞 Phone · 📶 WiFi · 💳 UPI · 👤 vCard · 💚 WhatsApp · 📝 Text
+              </p>
+            </div>
           </motion.div>
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 3: FEATURES
+          SECTION 3: FEATURE CARDS — Mobile-First
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-muted/30">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <SectionHeader
             badge="Why QREndlessPro"
-            title="Built for Professionals"
+            title="Everything You Need"
             subtitle="Professional features, completely free. No hidden costs, no data collection, no sign-up required."
           />
 
@@ -360,22 +640,28 @@ export default function PremiumHomePage() {
             initial="visible"
             whileInView="visible"
             viewport={vp50}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mt-6 sm:mt-8 max-w-full"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-2.5 sm:gap-4 mt-5 sm:mt-8"
           >
             {FEATURE_CARDS.map((feature, i) => {
               const Icon = feature.icon;
               return (
-                <motion.div key={feature.title} variants={fadeUp} custom={i}>
-                  <Card className="group h-full border-border/40 hover:border-border/80 hover:shadow-lg transition-all duration-300 overflow-hidden">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-gradient-to-br ${feature.color} text-white shadow-sm ${feature.shadowColor} mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
-                      </div>
-                      <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">{feature.title}</h3>
-                      <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{feature.description}</p>
-                    </CardContent>
-                  </Card>
-                </motion.div>
+                <motion.button
+                  key={feature.title}
+                  variants={fadeUp}
+                  custom={i}
+                  onClick={() => handleFeatureClick(feature.mode)}
+                  className="group flex flex-col items-center sm:items-start gap-2 sm:gap-3 p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:bg-accent/50 hover:border-border/80 transition-all text-center sm:text-left active:scale-[0.98]"
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${feature.color} text-white shadow-sm`}>
+                    <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-[11px] sm:text-sm font-bold text-foreground mb-0.5 sm:mb-1">{feature.title}</h3>
+                    <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-relaxed hidden sm:block">{feature.description}</p>
+                    <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-snug sm:hidden line-clamp-2">{feature.description}</p>
+                  </div>
+                </motion.button>
               );
             })}
           </motion.div>
@@ -386,7 +672,7 @@ export default function PremiumHomePage() {
           SECTION 4: CATEGORIES
           ═══════════════════════════════════════════════════════════════════ */}
       <section id="categories-section" className="relative bg-background scroll-mt-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <SectionHeader
             badge={`${TOTAL_CATEGORIES} Categories`}
             title="Choose Your Category"
@@ -398,7 +684,7 @@ export default function PremiumHomePage() {
             initial="visible"
             whileInView="visible"
             viewport={vp30}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 mt-6 sm:mt-8"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 mt-5 sm:mt-8"
           >
             {QUICK_CATEGORIES.map((cat, i) => (
               <motion.button
@@ -406,18 +692,18 @@ export default function PremiumHomePage() {
                 variants={fadeUp}
                 custom={i}
                 onClick={() => handleCategoryClick(cat.id)}
-                className="group flex items-start gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-xl border border-border/40 bg-card hover:bg-accent/40 hover:border-border/80 transition-all text-left active:scale-[0.98] min-h-[60px]"
+                className="group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border border-border/40 bg-card hover:bg-accent/40 hover:border-border/80 transition-all text-left active:scale-[0.98] min-h-[52px] sm:min-h-[60px]"
                 style={{ touchAction: 'manipulation' }}
               >
-                <span className="text-xl sm:text-2xl shrink-0 mt-0.5">{cat.icon}</span>
+                <span className="text-lg sm:text-2xl shrink-0 mt-0.5">{cat.icon}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] sm:text-xs font-semibold text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
+                    <span className="text-[10px] sm:text-xs font-semibold text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
                       {cat.name}
                     </span>
                     <ChevronRight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
                   </div>
-                  <span className="text-[10px] sm:text-[10px] text-muted-foreground/60 tabular-nums">
+                  <span className="text-[9px] sm:text-[10px] text-muted-foreground/60 tabular-nums">
                     {cat.types} types
                   </span>
                 </div>
@@ -430,7 +716,7 @@ export default function PremiumHomePage() {
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={vpSimple}
-            className="mt-5 sm:mt-6 flex justify-center"
+            className="mt-4 sm:mt-6 flex justify-center"
           >
             <Button
               variant="outline"
@@ -448,10 +734,47 @@ export default function PremiumHomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 5: ALL CATEGORIES GRID (Expanded)
+          SECTION 5: POPULAR QR TYPES
           ═══════════════════════════════════════════════════════════════════ */}
-      <section id="all-categories" className="relative bg-muted/20 scroll-mt-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
+      <section className="relative bg-muted/20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
+          <SectionHeader
+            badge="Popular Types"
+            title="Most Used QR Types"
+            subtitle="Start with the most popular QR code types — click any to create instantly."
+          />
+
+          <motion.div
+            variants={staggerContainer}
+            initial="visible"
+            whileInView="visible"
+            viewport={vp30}
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-1.5 sm:gap-2 mt-5 sm:mt-8"
+          >
+            {POPULAR_TYPES.slice(0, 18).map((type, i) => (
+              <motion.button
+                key={type.id}
+                variants={fadeUp}
+                custom={i}
+                onClick={() => handlePopularTypeClick(type.id)}
+                className="group flex items-center gap-2 p-2 sm:p-2.5 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px]"
+                style={{ touchAction: 'manipulation' }}
+              >
+                <span className="text-sm sm:text-base shrink-0">{type.icon}</span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
+                  {type.name}
+                </span>
+              </motion.button>
+            ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 6: ALL CATEGORIES GRID (Expanded)
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section id="all-categories" className="relative bg-background scroll-mt-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <SectionHeader
             badge="Browse All"
             title="All Categories"
@@ -463,22 +786,22 @@ export default function PremiumHomePage() {
             initial="visible"
             whileInView="visible"
             viewport={vp30}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-1.5 sm:gap-2.5 mt-6 sm:mt-8"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-1.5 sm:gap-2.5 mt-5 sm:mt-8"
           >
             {CATEGORIES.filter((c) => c.id !== 39).map((cat, _i) => (
               <motion.button
                 key={cat.id}
-                variants={scaleIn}
+                variants={fadeUp}
                 onClick={() => handleCategoryClick(cat.id)}
-                className="group flex items-center gap-2 p-2 sm:p-3 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[48px]"
+                className="group flex items-center gap-2 p-2 sm:p-3 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px]"
                 style={{ touchAction: 'manipulation' }}
               >
-                <span className="text-lg sm:text-xl shrink-0">{cat.icon}</span>
+                <span className="text-base sm:text-xl shrink-0">{cat.icon}</span>
                 <div className="flex-1 min-w-0">
                   <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate block group-hover:text-primary dark:group-hover:text-primary transition-colors">
                     {cat.name}
                   </span>
-                  <span className="text-[10px] sm:text-[10px] text-muted-foreground/50 tabular-nums">
+                  <span className="text-[9px] sm:text-[10px] text-muted-foreground/50 tabular-nums">
                     {cat.typeCount} types
                   </span>
                 </div>
@@ -489,10 +812,10 @@ export default function PremiumHomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 6: TRUST & PRIVACY
+          SECTION 7: TRUST & PRIVACY
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative bg-background">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
+      <section className="relative bg-muted/30">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <SectionHeader
             badge="Privacy First"
             title="Your Data Stays Yours"
@@ -504,7 +827,7 @@ export default function PremiumHomePage() {
             initial="visible"
             whileInView="visible"
             viewport={vp50}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-6 sm:mt-8"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-5 sm:mt-8"
           >
             {[
               {
@@ -530,12 +853,12 @@ export default function PremiumHomePage() {
               return (
                 <motion.div key={item.title} variants={fadeUp} custom={i}>
                   <Card className="h-full border-border/30 text-center">
-                    <CardContent className="p-5 sm:p-6 flex flex-col items-center">
-                      <div className={`flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-muted/60 mb-3`}>
+                    <CardContent className="p-4 sm:p-6 flex flex-col items-center">
+                      <div className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-muted/60 mb-2 sm:mb-3`}>
                         <Icon className={`h-5 w-5 sm:h-5.5 sm:w-5.5 ${item.color}`} />
                       </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1.5">{item.title}</h3>
-                      <p className="text-[11px] sm:text-[11px] text-muted-foreground leading-relaxed">{item.desc}</p>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1 sm:mb-1.5">{item.title}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{item.desc}</p>
                     </CardContent>
                   </Card>
                 </motion.div>
@@ -546,10 +869,10 @@ export default function PremiumHomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 6.5: WHAT IS A QR CODE? (Educational — AdSense + SEO)
+          SECTION 8: WHAT IS A QR CODE? (Educational)
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative bg-muted/20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
+      <section className="relative bg-background">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <div className="max-w-3xl mx-auto">
             <SectionHeader
               badge="Learn"
@@ -557,7 +880,7 @@ export default function PremiumHomePage() {
               subtitle="A simple guide to QR codes — what they are, how they work, and why they matter."
             />
 
-            <div className="space-y-6 text-sm sm:text-base text-muted-foreground leading-relaxed">
+            <div className="space-y-4 sm:space-y-6 text-sm sm:text-base text-muted-foreground leading-relaxed mt-5 sm:mt-8">
               <p>
                 A QR code (Quick Response code) is a square barcode that stores information. When you scan it with your phone camera, it opens a website, connects to WiFi, makes a payment, or shows contact details — instantly.
               </p>
@@ -565,27 +888,27 @@ export default function PremiumHomePage() {
                 QR codes were invented in 1994 by a Japanese company called Denso Wave. They were originally used to track car parts in factories. Today, you see QR codes everywhere — on restaurant menus, business cards, product packaging, event tickets, and payment apps.
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 my-4 sm:my-6">
                 <Card className="border-border/40">
-                  <CardContent className="p-4">
-                    <h4 className="text-sm font-bold text-foreground mb-2">Static QR Codes</h4>
-                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  <CardContent className="p-3 sm:p-4">
+                    <h4 className="text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">Static QR Codes</h4>
+                    <p className="text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
                       The data inside a static QR code is fixed. Once you create it, the content cannot be changed. Static QR codes are best for WiFi passwords, contact details, and permanent links.
                     </p>
                   </CardContent>
                 </Card>
                 <Card className="border-border/40">
-                  <CardContent className="p-4">
-                    <h4 className="text-sm font-bold text-foreground mb-2">How QR Codes Work</h4>
-                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  <CardContent className="p-3 sm:p-4">
+                    <h4 className="text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">How QR Codes Work</h4>
+                    <p className="text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
                       A QR code stores data as black and white squares in a grid pattern. Your phone camera reads these squares and decodes the information. Error correction lets QR codes work even when partially damaged.
                     </p>
                   </CardContent>
                 </Card>
               </div>
 
-              <h3 className="text-base sm:text-lg font-bold text-foreground pt-2">Common QR Code Uses</h3>
-              <ul className="space-y-2">
+              <h3 className="text-sm sm:text-lg font-bold text-foreground pt-2">Common QR Code Uses</h3>
+              <ul className="space-y-1.5 sm:space-y-2">
                 {[
                   'Website links — Scan to open a webpage without typing',
                   'WiFi sharing — Let guests connect to your WiFi instantly',
@@ -597,8 +920,8 @@ export default function PremiumHomePage() {
                   'App downloads — Link directly to app stores',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
-                    <span>{item}</span>
+                    <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
+                    <span className="text-[11px] sm:text-sm">{item}</span>
                   </li>
                 ))}
               </ul>
@@ -612,7 +935,7 @@ export default function PremiumHomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 7: FINAL CTA
+          SECTION 9: FINAL CTA
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
         {/* Decorative elements */}
@@ -623,7 +946,7 @@ export default function PremiumHomePage() {
           </div>
         )}
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <div className="flex flex-col items-center text-center">
             <motion.div
               initial={{ opacity: 0, y: 16 }}
@@ -636,18 +959,18 @@ export default function PremiumHomePage() {
                 Start Creating — It&apos;s Free
               </Badge>
 
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
+              <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
                 Ready to Create Your QR Code?
               </h2>
               <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/80 max-w-lg mx-auto">
                 No sign-up. No limits. No cost. Create any QR code free in your browser.
               </p>
 
-              <div className="mt-5 sm:mt-6 flex flex-col sm:flex-row items-center gap-3">
+              <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
                 <Button
                   size="lg"
                   onClick={handleGetStarted}
-                  className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform"
+                  className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
                 >
                   <QrCode className="h-5 w-5 mr-2" />
                   Create QR Code Now
@@ -655,7 +978,7 @@ export default function PremiumHomePage() {
                 <Button
                   size="lg"
                   onClick={() => setMode('bulk')}
-                  className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 rounded-xl active:scale-95 transition-all"
+                  className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
                 >
                   <Layers className="h-4.5 w-4.5 mr-2" />
                   Try Bulk Mode
@@ -663,7 +986,7 @@ export default function PremiumHomePage() {
               </div>
 
               {/* Trust line */}
-              <div className="mt-5 sm:mt-6 flex flex-col items-center gap-2">
+              <div className="mt-4 sm:mt-6 flex flex-col items-center gap-2">
                 <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:gap-4 text-[10px] sm:text-[11px] text-white/70">
                   <span className="flex items-center gap-1 min-h-[28px]">
                     <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
@@ -712,10 +1035,10 @@ function SectionHeader({
       >
         {badge}
       </Badge>
-      <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+      <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
         {title}
       </h2>
-      <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+      <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
         {subtitle}
       </p>
     </div>
