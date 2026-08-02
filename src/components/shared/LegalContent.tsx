@@ -17,7 +17,8 @@ export type LegalPage =
   | 'about'
   | 'disclaimer'
   | 'dmca'
-  | 'cookies';
+  | 'cookies'
+  | 'contact';
 
 export const LEGAL_TITLES: Record<LegalPage, string> = {
   privacy: 'Privacy Policy',
@@ -26,6 +27,7 @@ export const LEGAL_TITLES: Record<LegalPage, string> = {
   disclaimer: 'Disclaimer',
   dmca: 'DMCA / Copyright',
   cookies: 'Cookie Policy',
+  contact: 'Contact Us',
 };
 
 export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
@@ -35,6 +37,7 @@ export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
   disclaimer: Shield,
   dmca: Scale,
   cookies: Cookie,
+  contact: Mail,
 };
 
 // ─── Legal Page Content Components ───────────────────────────────────────
