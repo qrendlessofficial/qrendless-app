@@ -339,6 +339,9 @@ export async function downloadJPG(
     });
     const safeName = sanitizeFilename(filename);
     triggerDownload(blob, safeName.endsWith('.jpg') || safeName.endsWith('.jpeg') ? safeName : `${safeName}.jpg`);
+    // Memory Safety: Release canvas GPU memory after blob extraction
+    canvas.width = 0;
+    canvas.height = 0;
   } catch (err) {
     throw new Error(
       err instanceof Error ? err.message : 'Failed to generate JPG download'
@@ -375,6 +378,11 @@ export async function downloadWebP(
       const dataUrl = canvas.toDataURL('image/png');
       const safeName = sanitizeFilename(filename);
       triggerDownloadFromDataUrl(dataUrl, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
+      // Memory Safety: Release canvases
+      canvas.width = 0;
+      canvas.height = 0;
+      testCanvas.width = 0;
+      testCanvas.height = 0;
       return;
     }
 
@@ -391,6 +399,11 @@ export async function downloadWebP(
     });
     const safeName = sanitizeFilename(filename);
     triggerDownload(blob, safeName.endsWith('.webp') ? safeName : `${safeName}.webp`);
+    // Memory Safety: Release canvases
+    canvas.width = 0;
+    canvas.height = 0;
+    testCanvas.width = 0;
+    testCanvas.height = 0;
   } catch (err) {
     throw new Error(
       err instanceof Error ? err.message : 'Failed to generate WebP download'
@@ -509,6 +522,11 @@ export async function downloadTransparentPNG(
     });
     const safeName = sanitizeFilename(filename);
     triggerDownload(blob, safeName.endsWith('.png') ? safeName : `${safeName}.png`);
+    // Memory Safety: Release canvases
+    canvas.width = 0;
+    canvas.height = 0;
+    transparentCanvas.width = 0;
+    transparentCanvas.height = 0;
   } catch (err) {
     throw new Error(
       err instanceof Error ? err.message : 'Failed to generate transparent PNG download'
@@ -953,6 +971,10 @@ export async function copyToClipboard(
       new ClipboardItem({ 'image/png': blob }),
     ]);
 
+    // Memory Safety: Release canvas GPU memory
+    canvas.width = 0;
+    canvas.height = 0;
+
     return true;
   } catch (err) {
     if (err instanceof Error) {
@@ -1115,6 +1137,11 @@ export async function shareQR(
     }
 
     await navigator.share(shareData);
+
+    // Memory Safety: Release canvas GPU memory
+    canvas.width = 0;
+    canvas.height = 0;
+
     return true;
   } catch (err) {
     // User cancelled sharing is not an error
