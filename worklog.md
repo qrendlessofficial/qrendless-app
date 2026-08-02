@@ -116,3 +116,114 @@ Stage Summary:
 - Single-line headline on mobile instead of two-line for space efficiency
 - Combined social proof + trust badge saves ~40px vertical space
 - Desktop layout confirmed: CTA buttons, stats, and QR generator all visible above fold
+
+---
+Task ID: 5
+Agent: QR Input Data Updater
+Task: Update QR input data section to support 40+ global data types with smart auto-detection
+
+Work Log:
+- Replaced `detectInputType` function (was ~15 types) with comprehensive version supporting 40+ data types
+- Added `DetectedType` interface with new fields: `placeholder`, `hint`, `multiline`
+- Added `TYPE_PLACEHOLDERS` constant: dynamic placeholder text for each of 40+ types
+- Added `TYPE_FORMAT_HINTS` constant: format hint text shown below input for each type
+- Added `INPUT_TYPE_CHIPS` constant: 11 quick-select chips (URL, Email, Phone, WiFi, WhatsApp, UPI, vCard, SMS, Location, Bitcoin, Text)
+- Detection rules implemented in priority order (most specific first):
+  1. URL (https, http, ftp, www.) with sub-detection for 25+ platform-specific URLs
+  2. Email with subject/body (mailto:...?subject=...)
+  3. Email (mailto: or plain email regex)
+  4. Phone (tel: or international phone regex)
+  5. WiFi (WIFI: prefix)
+  6. vCard (BEGIN:VCARD)
+  7. MeCard (MECARD:)
+  8. SMS (sms:/smsto:)
+  9. WhatsApp (wa.me, api.whatsapp.com)
+  10. Telegram (t.me/)
+  11. Signal (sgnl://)
+  12. Discord (discord.gg/, discord.com/)
+  13. Slack (slack://)
+  14. Skype (skype:, join.skype.com/)
+  15. Zoom (zoom.us/, zoommtg://)
+  16. Google Meet (meet.google.com/)
+  17. Microsoft Teams (teams.microsoft.com/)
+  18. UPI (upi://)
+  19. Paytm (paytm://)
+  20. PhonePe (phonepe://)
+  21. Google Pay (gpay://, pay.google.com/)
+  22. PayPal (paypal.me/, paypal.com/)
+  23. Bitcoin (bitcoin:, BTC address regex for 1/3/bc1 prefixes)
+  24. Ethereum (ethereum:, ETH address regex 0x 42 chars)
+  25. Location (geo:)
+  26. Google Maps (maps.google, goo.gl/maps, maps.app.goo.gl)
+  27. Calendar Event (BEGIN:VEVENT)
+  28. App Store (apps.apple.com/)
+  29. Play Store (play.google.com/, market://)
+  30. YouTube (youtube.com/, youtu.be/, m.youtube.com/)
+  31. Spotify (open.spotify.com/, spotify:)
+  32. Twitter/X (twitter.com/, x.com/)
+  33. Instagram (instagram.com/)
+  34. LinkedIn (linkedin.com/)
+  35. Facebook (facebook.com/, fb.com/, fb://)
+  36. TikTok (tiktok.com/)
+  37. Pinterest (pinterest.com/)
+  38. Reddit (reddit.com/)
+  39. Snapchat (snapchat.com/, snapchat://)
+  40. GitHub (github.com/)
+  41. Amazon (amazon., amzn.to/, amzn.com/)
+  42. ISBN (ISBN:, ISBN regex)
+  43. Eventbrite (eventbrite., eb://)
+  44. iCloud (icloud.com/)
+  45. WiFi construct (SSID:Password → WIFI:T:WPA;S:SSID;P:Password;;)
+  46. Text (fallback)
+- Added `selectedInputType` state for chip selection (named differently to avoid conflict with store's `setSelectedType`)
+- Changed `inputRef` type from `HTMLInputElement` to `HTMLInputElement | HTMLTextAreaElement`
+- Added `handleTypeChipClick` callback for chip selection/deselection
+- Updated `handleInputChange` to reset `selectedInputType` to null (auto-detect mode) when user types
+- Updated input section UI:
+  - Added scrollable type selector chips row above input (Auto + 11 type chips)
+  - Added dynamic placeholder based on detected/selected type
+  - Added format hint below input for detected type
+  - Added textarea support for multiline types (wifi, vcard, mecard, event, email-full)
+  - Kept type indicator + auto-detect badge
+- Updated "Quick type hints" line from "🔗 URL · 📧 Email · 📞 Phone · 📶 WiFi · 💳 UPI · 👤 vCard · 💚 WhatsApp" to "🌍 40+ auto-detect types · Paste any data · Works globally"
+- Scrollbar-hide CSS already handled globally in globals.css
+- Lint check passed (only pre-existing warnings, no new errors)
+- Dev server compiles successfully
+
+Stage Summary:
+- 40+ global data types now supported with smart auto-detection
+- Quick-select type chips allow users to manually select input type
+- Dynamic placeholder and format hints guide users for each type
+- Textarea automatically activated for structured types (WiFi, vCard, MeCard, events, full email)
+- URL detection sub-classifies into 25+ platform-specific types (YouTube, GitHub, WhatsApp, etc.)
+- Crypto addresses (Bitcoin, Ethereum) auto-detected and formatted with proper URI scheme
+- WiFi construct converts SSID:Password format to proper WIFI: QR format
+- All existing functionality preserved (QR preview, download, quality badges, feature cards, etc.)
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Update QR input data section to support any types of data input globally
+
+Work Log:
+- Replaced `detectInputType` function with comprehensive version supporting 40+ global data types
+- Added `TYPE_PLACEHOLDERS` constant with dynamic placeholder text for each type
+- Added `TYPE_FORMAT_HINTS` constant with format hints for each type
+- Added `INPUT_TYPE_CHIPS` constant with 11 quick-select chips (URL, Email, Phone, WiFi, WhatsApp, UPI, vCard, SMS, Location, Bitcoin, Text)
+- Added `selectedInputType` state for manual type selection
+- Added `effectiveType` computed value that uses selected type's placeholder/hint when chip is selected, or auto-detection when typing
+- Added `handleTypeChipClick` callback for chip selection/deselection
+- Updated input section UI with scrollable type chips row, dynamic placeholder, format hints, and "Manual mode" badge
+- Added textarea support for structured types (WiFi, vCard, MeCard, Event, Email-full)
+- Added `scrollbar-hide` CSS utility to globals.css
+- Updated "Quick type hints" text to "🌍 40+ auto-detect types · Paste any data · Works globally"
+- Updated `handleInputChange` to accept both Input and Textarea change events
+- Changed `inputRef` type to `HTMLInputElement | HTMLTextAreaElement`
+- Verified with agent browser: URL, Email, Phone, WiFi, WhatsApp, UPI, Bitcoin, Ethereum, YouTube, Twitter/X, Instagram, GitHub, Location, vCard all auto-detected correctly
+
+Stage Summary:
+- 40+ global data types supported with auto-detection
+- Smart type chips for quick manual selection
+- Dynamic placeholders and format hints
+- Textarea support for structured types
+- All tested and verified on both mobile and desktop viewports
