@@ -1,12 +1,11 @@
 /**
- * Cloudflare Worker — Email Notification Service
+ * Cloudflare Worker — Email Notification & Reply Service
  * ─────────────────────────────────────────────────────────────────────────────
- * Sends email notifications when users submit the contact form.
- * Called by the Pages Function at /api/contact after saving to D1.
+ * Handles two types of emails:
+ *   1. Notification (type=notify) — New contact form → sends to admin Gmail
+ *   2. Reply (type=reply) — Admin replies to user → sends from support@qrendless.pro
  *
  * 100% Cloudflare free. No third-party services.
- *
- * Deploy: cd cloudflare/email-worker && CLOUDFLARE_API_TOKEN=xxx npx wrangler deploy
  */
 
 interface Env {
@@ -24,12 +23,24 @@ interface SendEmail {
   }) => Promise<void>;
 }
 
-interface EmailPayload {
+interface NotifyPayload {
+  type: 'notify';
   name: string;
   email: string;
   message: string;
   secret?: string;
 }
+
+interface ReplyPayload {
+  type: 'reply';
+  to: string;
+  toName: string;
+  replyMessage: string;
+  originalMessage: string;
+  secret?: string;
+}
+
+type EmailPayload = NotifyPayload | ReplyPayload;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -54,16 +65,8 @@ export default {
 
     try {
       const body = (await request.json()) as EmailPayload;
-      const { name, email, message } = body;
 
-      if (!name || !email || !message) {
-        return new Response(JSON.stringify({ error: 'Missing required fields' }), {
-          status: 400,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-
-      // Sanitize
+      // ─── Sanitize helper ────────────────────────────────────────────────
       const sanitize = (str: string) =>
         str
           .trim()
@@ -72,22 +75,94 @@ export default {
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#x27;');
 
-      const cleanName = sanitize(name);
-      const cleanEmail = sanitize(email);
-      const cleanMessage = sanitize(message);
+      if (body.type === 'reply') {
+        // ─── REPLY EMAIL (Admin → User) ────────────────────────────────────
+        const { to, toName, replyMessage, originalMessage } = body;
 
-      // Send email via Cloudflare Email Service binding
-      await env.SEND_EMAIL.send({
-        from: 'hello@qrendless.pro',
-        to: 'qrendless.official@gmail.com',
-        subject: `New Contact Message from ${cleanName}`,
-        text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply from: support@qrendless.pro`,
-      });
+        if (!to || !replyMessage) {
+          return new Response(JSON.stringify({ error: 'Missing required fields: to, replyMessage' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
 
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
+        // Validate email format
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim())) {
+          return new Response(JSON.stringify({ error: 'Invalid email address' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        // Limit reply length
+        if (replyMessage.trim().length > 5000) {
+          return new Response(JSON.stringify({ error: 'Reply message too long (max 5000 chars)' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        const cleanTo = sanitize(to);
+        const cleanToName = sanitize(toName || 'User');
+        const cleanReply = sanitize(replyMessage);
+        const cleanOriginal = sanitize(originalMessage || '');
+
+        // Build professional reply email
+        const textBody = [
+          `Hi ${cleanToName},`,
+          ``,
+          `Thank you for contacting Qrendless!`,
+          ``,
+          `${cleanReply}`,
+          ``,
+          `---`,
+          `Your original message:`,
+          `${cleanOriginal}`,
+          ``,
+          `Best regards,`,
+          `Qrendless Support Team`,
+          `support@qrendless.pro`,
+        ].join('\n');
+
+        await env.SEND_EMAIL.send({
+          from: 'support@qrendless.pro',
+          to: cleanTo,
+          subject: `Re: Your message to Qrendless`,
+          text: textBody,
+        });
+
+        return new Response(JSON.stringify({ success: true, type: 'reply' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+
+      } else {
+        // ─── NOTIFICATION EMAIL (User → Admin) ─────────────────────────────
+        const { name, email, message } = body;
+
+        if (!name || !email || !message) {
+          return new Response(JSON.stringify({ error: 'Missing required fields: name, email, message' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        const cleanName = sanitize(name);
+        const cleanEmail = sanitize(email);
+        const cleanMessage = sanitize(message);
+
+        await env.SEND_EMAIL.send({
+          from: 'hello@qrendless.pro',
+          to: 'qrendless.official@gmail.com',
+          subject: `New Contact Message from ${cleanName}`,
+          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply from: support@qrendless.pro`,
+        });
+
+        return new Response(JSON.stringify({ success: true, type: 'notify' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
     } catch (err: unknown) {
       console.error('[email-worker] Failed:', err);
       const msg = err instanceof Error ? err.message : String(err);

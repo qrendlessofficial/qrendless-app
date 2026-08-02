@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Inbox, RefreshCw, ChevronDown, ChevronUp, User, Mail, Clock, Trash2, Loader2 } from 'lucide-react';
+import { Inbox, RefreshCw, ChevronDown, ChevronUp, User, Mail, Clock, Trash2, Loader2, Reply, Send, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface Submission {
@@ -17,6 +17,12 @@ export function ContactSubmissions() {
   const [loading, setLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  // Reply state
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [replyMessage, setReplyMessage] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
+  const [replyStatus, setReplyStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const fetchSubmissions = useCallback(async () => {
     setLoading(true);
@@ -38,6 +44,43 @@ export function ContactSubmissions() {
       fetchSubmissions();
     }
   }, [isOpen, fetchSubmissions]);
+
+  const handleReply = async (submission: Submission) => {
+    if (!replyMessage.trim()) return;
+
+    setSendingReply(true);
+    setReplyStatus(null);
+
+    try {
+      const res = await fetch('/api/reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: submission.email,
+          toName: submission.name,
+          replyMessage: replyMessage.trim(),
+          originalMessage: submission.message,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        setReplyStatus({ type: 'success', message: `Reply sent to ${submission.email} from support@qrendless.pro` });
+        setReplyMessage('');
+        setTimeout(() => {
+          setReplyingTo(null);
+          setReplyStatus(null);
+        }, 3000);
+      } else {
+        setReplyStatus({ type: 'error', message: data.error || 'Failed to send reply.' });
+      }
+    } catch {
+      setReplyStatus({ type: 'error', message: 'Network error. Please try again.' });
+    } finally {
+      setSendingReply(false);
+    }
+  };
 
   const formatDate = (dateStr: string) => {
     try {
@@ -65,7 +108,7 @@ export function ContactSubmissions() {
           <div>
             <h3 className="text-foreground font-bold text-lg">Submitted Messages</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {isOpen ? 'View all contact form submissions' : 'Click to view submitted messages'}
+              {isOpen ? 'View and reply to contact form submissions' : 'Click to view submitted messages'}
             </p>
           </div>
         </div>
@@ -89,7 +132,7 @@ export function ContactSubmissions() {
           {/* Refresh button */}
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted-foreground">
-              Data stored in <strong className="text-foreground">Cloudflare D1</strong> database
+              Reply from <strong className="text-foreground">support@qrendless.pro</strong> — your Gmail stays private
             </p>
             <Button
               variant="outline"
@@ -124,7 +167,13 @@ export function ContactSubmissions() {
                   className="p-3 rounded-lg bg-background border border-border/50 hover:border-border transition-colors"
                 >
                   <button
-                    onClick={() => setExpandedId(expandedId === sub.id ? null : sub.id)}
+                    onClick={() => {
+                      setExpandedId(expandedId === sub.id ? null : sub.id);
+                      if (expandedId === sub.id) {
+                        setReplyingTo(null);
+                        setReplyStatus(null);
+                      }
+                    }}
                     className="w-full text-left"
                   >
                     <div className="flex items-center justify-between">
@@ -152,12 +201,97 @@ export function ContactSubmissions() {
                       <p className="text-sm text-foreground/80 whitespace-pre-wrap leading-relaxed">
                         {sub.message}
                       </p>
-                      <div className="mt-2 flex items-center gap-1">
-                        <Trash2 className="h-3 w-3 text-muted-foreground/50" />
-                        <span className="text-xs text-muted-foreground/50">
-                          ID: {sub.id}
-                        </span>
+
+                      {/* Reply button */}
+                      <div className="mt-3 flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            if (replyingTo === sub.id) {
+                              setReplyingTo(null);
+                              setReplyStatus(null);
+                            } else {
+                              setReplyingTo(sub.id);
+                              setReplyMessage('');
+                              setReplyStatus(null);
+                            }
+                          }}
+                          className="h-7 text-xs gap-1.5"
+                        >
+                          {replyingTo === sub.id ? (
+                            <>
+                              <X className="h-3 w-3" />
+                              Cancel
+                            </>
+                          ) : (
+                            <>
+                              <Reply className="h-3 w-3" />
+                              Reply
+                            </>
+                          )}
+                        </Button>
+                        <div className="flex items-center gap-1">
+                          <Trash2 className="h-3 w-3 text-muted-foreground/50" />
+                          <span className="text-xs text-muted-foreground/50">
+                            ID: {sub.id}
+                          </span>
+                        </div>
                       </div>
+
+                      {/* Reply form */}
+                      {replyingTo === sub.id && (
+                        <div className="mt-3 space-y-2">
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Send className="h-3 w-3" />
+                            <span>From: <strong className="text-foreground">support@qrendless.pro</strong></span>
+                            <span className="text-muted-foreground/50">→</span>
+                            <span>To: <strong className="text-foreground">{sub.email}</strong></span>
+                          </div>
+                          <textarea
+                            value={replyMessage}
+                            onChange={(e) => setReplyMessage(e.target.value)}
+                            placeholder="Type your reply here..."
+                            rows={3}
+                            maxLength={5000}
+                            className="w-full text-sm p-2.5 rounded-lg bg-background border border-border/50 focus:border-primary focus:outline-none resize-none placeholder:text-muted-foreground/50"
+                          />
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs text-muted-foreground/50">
+                              {replyMessage.length}/5000
+                            </span>
+                            <Button
+                              size="sm"
+                              onClick={() => handleReply(sub)}
+                              disabled={!replyMessage.trim() || sendingReply}
+                              className="h-7 text-xs gap-1.5"
+                            >
+                              {sendingReply ? (
+                                <>
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  Sending...
+                                </>
+                              ) : (
+                                <>
+                                  <Send className="h-3 w-3" />
+                                  Send Reply
+                                </>
+                              )}
+                            </Button>
+                          </div>
+
+                          {/* Reply status */}
+                          {replyStatus && (
+                            <div className={`text-xs p-2 rounded-lg ${
+                              replyStatus.type === 'success'
+                                ? 'bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20'
+                                : 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20'
+                            }`}>
+                              {replyStatus.message}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -168,14 +302,15 @@ export function ContactSubmissions() {
           {/* Storage info */}
           <div className="mt-3 p-3 rounded-lg bg-primary/5 border border-primary/10">
             <p className="text-xs text-muted-foreground leading-relaxed">
-              <strong className="text-foreground">Where is data stored?</strong>
+              <strong className="text-foreground">Email System</strong>
               <br />
-              All messages are stored in <strong className="text-foreground">Cloudflare D1</strong> database only.
+              Incoming: <strong className="text-foreground">hello@qrendless.pro</strong> → your Gmail (private)
               <br />
-              View via <strong className="text-foreground">Cloudflare Dashboard → D1 → Console</strong> and run:
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded ml-1">SELECT * FROM contact_submissions ORDER BY created_at DESC</code>
+              Replies: <strong className="text-foreground">support@qrendless.pro</strong> → user&apos;s email (professional)
               <br />
-              No third-party services. No email. Your data stays in your Cloudflare account.
+              Powered by Cloudflare Email Worker (free tier — 100 emails/day)
+              <br />
+              Your personal Gmail is <strong className="text-foreground">never exposed</strong> to users.
             </p>
           </div>
         </div>
