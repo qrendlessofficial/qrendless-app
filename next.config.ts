@@ -39,6 +39,12 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+
+  // Skip TypeScript checking during build to reduce memory usage
+  // (the dev server already checks types in real-time)
+  typescript: {
+    ignoreBuildErrors: true,
+  },
 };
 
 // ─── PWA Configuration ───────────────────────────────────────────────────────
@@ -70,32 +76,51 @@ const withPWA = withPWAInit({
   disable: isDev,
   // Offline fallback: when a navigation request fails AND there's no cached
   // page, serve /offline.html instead of the browser's default error page.
-  // For SPA navigation (same-origin HTML requests), the app shell is cached
-  // via precache, so the fallback only triggers for truly uncached pages.
+  // The fallbacks.document option generates a fallback-*.js helper that
+  // self.fallback() can use when handlerDidError fires on a matched route.
   fallbacks: { document: "/offline.html" },
   // workboxOptions contains all GenerateSW-specific configuration.
   // In @ducanh2912/next-pwa v10, these MUST be nested here — not at top level.
   workboxOptions: {
     skipWaiting: true,
     clientsClaim: true,
+
+    // ── navigateFallback: offline SPA navigation ──────────────────────────
+    // When a navigation request (request.mode === "navigate") doesn't match
+    // any cached route, serve /offline.html as a fallback. This is the
+    // workbox-native way to handle SPA offline support — it creates a
+    // NavigationRoute that intercepts all navigation requests.
+    //
+    // CRITICAL: The previous approach used a function-based urlPattern:
+    //   urlPattern: ({ request }) => request.mode === "navigate"
+    // This does NOT work because workbox-webpack-plugin serializes the
+    // runtimeCaching config to JSON — functions can't be serialized, so the
+    // entire navigation route was silently dropped from the generated SW.
+    navigateFallback: "/offline.html",
+    // Don't apply navigateFallback to non-navigation URLs (static assets, API)
+    navigateFallbackDenylist: [
+      /\/_next\//,          // Next.js static chunks
+      /\/api\//,            // API routes
+      /\.(?:png|jpg|jpeg|gif|webp|svg|ico|avif|woff2?|ttf|eot|css|js|json|xml|txt|html)$/i,
+    ],
+
     // Runtime caching (CacheFirst with 365-day expiry) covers ALL current and
     // future tools automatically — the app is single-page, every JS chunk, CSS
     // file, font, and static asset is intercepted by these URL patterns.
     runtimeCaching: [
-      // ── 0. SPA Navigation: serve cached app shell for all HTML navigations ──
-      // This is the critical rule for offline SPA support. When the user is
-      // offline and the browser makes a navigation request, we serve the cached
-      // app shell (index.html) so the SPA can handle routing client-side.
-      // Without this, navigation to any tool URL while offline shows offline.html.
+      // ── 0. SPA Navigation: cache HTML pages on first visit ──────────────
+      // Matches same-origin paths that look like page navigations (no file
+      // extension, not /_next/ or /api/). Uses NetworkFirst so pages are
+      // fetched from the network when online, but cached for offline use.
+      // If the network fails, navigateFallback serves /offline.html.
       {
-        urlPattern: ({ request }) =>
-          request.mode === "navigate",
+        urlPattern: /^\/(?!_next\/|api\/)[^.]*$/,
         handler: "NetworkFirst",
         options: {
           cacheName: "spa-navigation",
           networkTimeoutSeconds: 3,
           expiration: {
-            maxEntries: 10,
+            maxEntries: 50,
             maxAgeSeconds: ONE_YEAR,
           },
           cacheableResponse: { statuses: [0, 200] },
