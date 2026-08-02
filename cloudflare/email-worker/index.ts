@@ -1,0 +1,241 @@
+/**
+ * Cloudflare Worker — Email Notification & Reply Service
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Handles two types of emails:
+ *   1. Notification (type=notify) — New contact form → sends to admin Gmail
+ *      Uses: send_email binding (Cloudflare Email Routing)
+ *   2. Reply (type=reply) — Admin replies to user → sends from support@qrendless.pro
+ *      Uses: MailChannels API (free Cloudflare partner integration)
+ *
+ * 100% Cloudflare free. No third-party services.
+ * MailChannels is a Cloudflare partner — built into Workers ecosystem.
+ */
+
+interface Env {
+  SEND_EMAIL: SendEmail;
+  EMAIL_SECRET?: string;
+}
+
+interface SendEmail {
+  send: (options: {
+    from: string;
+    to: string;
+    subject: string;
+    text?: string;
+    htmlBody?: string;
+  }) => Promise<void>;
+}
+
+interface NotifyPayload {
+  type: 'notify';
+  name: string;
+  email: string;
+  message: string;
+  secret?: string;
+}
+
+interface ReplyPayload {
+  type: 'reply';
+  to: string;
+  toName: string;
+  replyMessage: string;
+  originalMessage: string;
+  secret?: string;
+}
+
+type EmailPayload = NotifyPayload | ReplyPayload;
+
+// ─── MailChannels Send API ─────────────────────────────────────────────────
+// Free for Cloudflare Workers. Cloudflare partner integration.
+// Docs: https://support.mailchannels.com/hc/en-us/articles/4576625527565
+async function sendViaMailChannels(options: {
+  from: { email: string; name: string };
+  to: { email: string; name: string }[];
+  subject: string;
+  text: string;
+  html: string;
+}): Promise<{ success: boolean; error?: string }> {
+  const response = await fetch('https://api.mailchannels.net/tx/v1/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: options.from,
+      to: options.to,
+      subject: options.subject,
+      text: options.text,
+      html: options.html,
+    }),
+  });
+
+  if (response.ok) {
+    return { success: true };
+  } else {
+    const errorText = await response.text().catch(() => 'Unknown error');
+    console.error('[mailchannels] Error:', response.status, errorText);
+    return { success: false, error: `MailChannels ${response.status}: ${errorText}` };
+  }
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    // Only allow POST
+    if (request.method !== 'POST') {
+      return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+        status: 405,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Optional: Verify secret to prevent abuse
+    if (env.EMAIL_SECRET) {
+      const authHeader = request.headers.get('X-Email-Secret');
+      if (authHeader !== env.EMAIL_SECRET) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
+    try {
+      const body = (await request.json()) as EmailPayload;
+
+      // ─── Sanitize helper ────────────────────────────────────────────────
+      const sanitize = (str: string) =>
+        str
+          .trim()
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#x27;');
+
+      if (body.type === 'reply') {
+        // ─── REPLY EMAIL (Admin → User) via MailChannels ─────────────────
+        const { to, toName, replyMessage, originalMessage } = body;
+
+        if (!to || !replyMessage) {
+          return new Response(JSON.stringify({ error: 'Missing required fields: to, replyMessage' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        // Validate email format
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim())) {
+          return new Response(JSON.stringify({ error: 'Invalid email address' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        // Limit reply length
+        if (replyMessage.trim().length > 5000) {
+          return new Response(JSON.stringify({ error: 'Reply message too long (max 5000 chars)' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        const cleanTo = sanitize(to);
+        const cleanToName = sanitize(toName || 'User');
+        const cleanReply = sanitize(replyMessage);
+        const cleanOriginal = sanitize(originalMessage || '');
+
+        // Build professional reply email
+        const textBody = [
+          `Hi ${cleanToName},`,
+          ``,
+          `Thank you for contacting Qrendless!`,
+          ``,
+          `${cleanReply}`,
+          ``,
+          `---`,
+          `Your original message:`,
+          `${cleanOriginal}`,
+          ``,
+          `Best regards,`,
+          `Qrendless Support Team`,
+          `support@qrendless.pro`,
+        ].join('\n');
+
+        const htmlBody = `
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <p>Hi ${cleanToName},</p>
+            <p>Thank you for contacting Qrendless!</p>
+            <div style="background: #f8f9fa; border-left: 4px solid #6366f1; padding: 12px 16px; margin: 16px 0; border-radius: 4px;">
+              ${cleanReply.replace(/\n/g, '<br>')}
+            </div>
+            <div style="border-top: 1px solid #e5e7eb; padding-top: 12px; margin-top: 16px;">
+              <p style="color: #6b7280; font-size: 13px; margin: 0;">Your original message:</p>
+              <p style="color: #9ca3af; font-size: 13px; margin: 4px 0 0 0;">${cleanOriginal.replace(/\n/g, '<br>')}</p>
+            </div>
+            <div style="margin-top: 24px; padding-top: 12px; border-top: 1px solid #e5e7eb;">
+              <p style="margin: 0; font-weight: 600;">Best regards,</p>
+              <p style="margin: 4px 0 0 0; color: #6b7280;">Qrendless Support Team<br>support@qrendless.pro</p>
+            </div>
+          </div>
+        `;
+
+        // Send via MailChannels (free Cloudflare partner)
+        const result = await sendViaMailChannels({
+          from: { email: 'support@qrendless.pro', name: 'Qrendless Support' },
+          to: [{ email: cleanTo, name: cleanToName }],
+          subject: 'Re: Your message to Qrendless',
+          text: textBody,
+          html: htmlBody,
+        });
+
+        if (!result.success) {
+          return new Response(JSON.stringify({ error: result.error || 'Failed to send reply email' }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        return new Response(JSON.stringify({ success: true, type: 'reply' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+
+      } else {
+        // ─── NOTIFICATION EMAIL (User → Admin) via send_email binding ─────
+        const { name, email, message } = body;
+
+        if (!name || !email || !message) {
+          return new Response(JSON.stringify({ error: 'Missing required fields: name, email, message' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        const cleanName = sanitize(name);
+        const cleanEmail = sanitize(email);
+        const cleanMessage = sanitize(message);
+
+        await env.SEND_EMAIL.send({
+          from: 'hello@qrendless.pro',
+          to: 'qrendless.official@gmail.com',
+          subject: `New Contact Message from ${cleanName}`,
+          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply from: support@qrendless.pro`,
+        });
+
+        return new Response(JSON.stringify({ success: true, type: 'notify' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    } catch (err: unknown) {
+      console.error('[email-worker] Failed:', err);
+      const msg = err instanceof Error ? err.message : String(err);
+      return new Response(JSON.stringify({ error: 'Failed: ' + msg }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+  },
+
+  // Required by Email Service binding — forwards incoming emails
+  async email(message: ForwardableEmailMessage, env: Env, ctx: ExecutionContext) {
+    await message.forward('qrendless.official@gmail.com');
+  },
+};
