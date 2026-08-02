@@ -1924,6 +1924,15 @@ export function QualityConverterApp() {
     useConverterStore.getState().setDeviceSpeed(speed);
   }, []);
 
+  // ── Memory Safety: Stop BlobCache GC timer on unmount ──
+  // The BlobCache singleton runs a setInterval GC every 60 seconds that never stops.
+  // Without this, navigating away from the Enhancer leaves a background timer ticking.
+  useEffect(() => {
+    return () => {
+      blobCache.destroy();
+    };
+  }, []);
+
   // Live regeneration
   useLiveConverterRegeneration();
 

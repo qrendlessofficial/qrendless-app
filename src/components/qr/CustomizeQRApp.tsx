@@ -1335,6 +1335,17 @@ function useLiveQRRegeneration() {
       if (regenerateTimeoutRef.current) {
         clearTimeout(regenerateTimeoutRef.current);
       }
+      // ── Memory Safety: Release cached QR canvas on unmount ──
+      // The cached canvas can be up to 8192×8192 at 4K export (~268MB GPU memory).
+      // Without this, navigating away from the Customize tool leaves a massive
+      // canvas in memory until GC eventually collects it.
+      if (cachedQrCanvasRef.current) {
+        cachedQrCanvasRef.current.width = 0;
+        cachedQrCanvasRef.current.height = 0;
+        cachedQrCanvasRef.current = null;
+      }
+      cachedQrDataUrlRef.current = '';
+      cachedQrOptionsKeyRef.current = '';
     };
   }, [
     step, qrGenerated, encodedContent,

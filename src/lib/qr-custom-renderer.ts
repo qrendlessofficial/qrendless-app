@@ -5962,6 +5962,13 @@ export async function generateCustomQR(
         throw new Error('Canvas export failed: toDataURL returned an empty string. Please try PNG format.');
       }
     }
+    // ── Memory Safety: Release canvas GPU memory after dataUrl extraction ──
+    // At 4K export (4096×2x = 8192px canvas), this frees ~268MB of GPU memory.
+    // Without this, rapid downloads or repeated 4K exports accumulate dead canvases
+    // that the GC may not collect fast enough, causing mobile tab crashes.
+    canvas.width = 0;
+    canvas.height = 0;
+
     return { success: true, dataUrl, warnings: warnings.length ? warnings : undefined };
   } catch (err) {
     return {

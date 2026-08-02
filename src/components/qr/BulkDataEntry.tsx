@@ -4,6 +4,7 @@ import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useBulkStore, MAX_BULK_ROWS, MAX_CSV_FILE_SIZE, MAX_FIELD_LENGTH, parseCSVLine, type BulkRow } from '@/lib/bulk-store';
+import { useShallow } from 'zustand/react/shallow';
 // ✅ Performance: Import lightweight CATEGORIES from qr-categories (5KB).
 // getTypeById needs the full QR_TYPES array — acceptable since BulkDataEntry
 // only renders in Step 2 (after BulkTypeList already loaded the 800KB).
@@ -743,7 +744,27 @@ export default function BulkDataEntry() {
     undo, redo, canUndo, canRedo, _pushUndoSnapshot,
     filenameColumn, setFilenameColumn,
     liveEncodeRows,
-  } = useBulkStore();
+  } = useBulkStore(useShallow((s) => ({
+    selectedTypeId: s.selectedTypeId, rows: s.rows,
+    addRowWithDefaults: s.addRowWithDefaults, addMultipleRows: s.addMultipleRows,
+    addMultipleRowsWithDifferentData: s.addMultipleRowsWithDifferentData,
+    duplicateRow: s.duplicateRow, duplicateRows: s.duplicateRows,
+    removeRow: s.removeRow, removeSelectedRows: s.removeSelectedRows,
+    updateRowData: s.updateRowData, importCSV: s.importCSV,
+    importCSVWithMapping: s.importCSVWithMapping, clearRows: s.clearRows,
+    setStep: s.setStep, goBack: s.goBack,
+    selectedRowIds: s.selectedRowIds, toggleRowSelection: s.toggleRowSelection,
+    selectAllRows: s.selectAllRows, deselectAllRows: s.deselectAllRows,
+    mixedMode: s.mixedMode, setMixedMode: s.setMixedMode, setRowType: s.setRowType,
+    sequentialConfig: s.sequentialConfig, setSequentialConfig: s.setSequentialConfig,
+    applySequentialNumbering: s.applySequentialNumbering,
+    columnMerge: s.columnMerge, setColumnMerge: s.setColumnMerge,
+    applyColumnMerge: s.applyColumnMerge,
+    undo: s.undo, redo: s.redo, canUndo: s.canUndo, canRedo: s.canRedo,
+    _pushUndoSnapshot: s._pushUndoSnapshot,
+    filenameColumn: s.filenameColumn, setFilenameColumn: s.setFilenameColumn,
+    liveEncodeRows: s.liveEncodeRows,
+  })));
   const selectedType = selectedTypeId ? getTypeById(selectedTypeId) ?? null : null;
   const selectedCategory = selectedType ? CATEGORIES.find(c => c.id === selectedType.categoryId) : null;
 
