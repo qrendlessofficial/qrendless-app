@@ -290,7 +290,7 @@ export default function PremiumHomePage() {
       >
         <FloatingQR />
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12 md:py-16 lg:py-16">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8 md:py-10 lg:py-10">
           <InstantQRHero />
         </div>
 
