@@ -25,7 +25,7 @@ import {
   Star,
   Users,
   CheckCircle2,
-  Image,
+  Image as ImageIcon,
   FileText,
   FileCode2,
   Loader2,
@@ -154,11 +154,92 @@ async function downloadAsPDF(dataUrl: string, filename: string) {
   pdf.save(`${filename}.pdf`);
 }
 
+async function downloadAsWebP(dataUrl: string, filename: string) {
+  const img = new Image();
+  img.src = dataUrl;
+  await new Promise<void>((resolve) => { img.onload = () => resolve(); });
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.drawImage(img, 0, 0);
+  const webpDataUrl = canvas.toDataURL('image/webp', 0.92);
+  const a = document.createElement('a');
+  a.href = webpDataUrl;
+  a.download = `${filename}.webp`;
+  a.click();
+}
+
+async function downloadAsTransparent(text: string, filename: string) {
+  const qr = await getQRCode();
+  const canvas = document.createElement('canvas');
+  await qr.toCanvas(canvas, text, {
+    width: 512,
+    margin: 2,
+    errorCorrectionLevel: 'M',
+    color: { dark: '#000000', light: '#ffffff' },
+  });
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const pxData = imageData.data;
+  for (let i = 0; i < pxData.length; i += 4) {
+    if (pxData[i] > 240 && pxData[i + 1] > 240 && pxData[i + 2] > 240) {
+      pxData[i + 3] = 0;
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+  const pngDataUrl = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = pngDataUrl;
+  a.download = `${filename}_transparent.png`;
+  a.click();
+}
+
+async function downloadAsEPS(text: string, filename: string) {
+  const qr = await getQRCode();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const qrData = (qr as any).create(text, { errorCorrectionLevel: 'M' });
+  const size = qrData.modules.size;
+  const modData = qrData.modules.data;
+  const scale = 10;
+  const margin = 4 * scale;
+  const epsW = size * scale + margin * 2;
+  const epsH = size * scale + margin * 2;
+  let eps = `%!PS-Adobe-3.0 EPSF-3.0\n`;
+  eps += `%%BoundingBox: 0 0 ${epsW} ${epsH}\n`;
+  eps += `%%Title: ${filename}\n`;
+  eps += `%%Creator: QREndlessPro\n`;
+  eps += `%%EndComments\n`;
+  eps += `0 0 0 setrgbcolor\n`;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      if (modData[row * size + col]) {
+        const x = margin + col * scale;
+        const y = margin + (size - 1 - row) * scale;
+        eps += `${x} ${y} ${scale} ${scale} rectfill\n`;
+      }
+    }
+  }
+  eps += `%%EOF\n`;
+  const blob = new Blob([eps], { type: 'application/postscript' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${filename}.eps`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 const DOWNLOAD_FORMATS = [
-  { key: 'png', label: 'PNG', icon: Image, color: 'text-blue-400' },
-  { key: 'svg', label: 'SVG', icon: FileCode2, color: 'text-orange-400' },
-  { key: 'jpg', label: 'JPG', icon: Image, color: 'text-amber-400' },
-  { key: 'pdf', label: 'PDF', icon: FileText, color: 'text-rose-400' },
+  { key: 'png', label: 'PNG', sublabel: '', icon: ImageIcon, color: 'text-blue-400' },
+  { key: 'svg', label: 'SVG', sublabel: '', icon: FileCode2, color: 'text-orange-400' },
+  { key: 'jpg', label: 'JPG', sublabel: '', icon: ImageIcon, color: 'text-amber-400' },
+  { key: 'pdf', label: 'PDF', sublabel: '', icon: FileText, color: 'text-rose-400' },
+  { key: 'webp', label: 'WebP', sublabel: 'Modern', icon: Globe, color: 'text-cyan-400' },
+  { key: 'transparent', label: 'Trans.', sublabel: 'No BG', icon: ScanLine, color: 'text-emerald-400' },
+  { key: 'eps', label: 'EPS', sublabel: 'Pro', icon: FileCode2, color: 'text-purple-400' },
 ] as const;
 
 
@@ -300,6 +381,9 @@ export default function PremiumHomePage() {
         case 'svg': await downloadAsSVG(dataToEncode, filename); break;
         case 'jpg': await downloadAsJPG(qrDataUrl, filename); break;
         case 'pdf': await downloadAsPDF(qrDataUrl, filename); break;
+        case 'webp': await downloadAsWebP(qrDataUrl, filename); break;
+        case 'transparent': await downloadAsTransparent(dataToEncode, filename); break;
+        case 'eps': await downloadAsEPS(dataToEncode, filename); break;
       }
     } catch (err) {
       console.error('Download failed:', err);
@@ -536,80 +620,81 @@ export default function PremiumHomePage() {
                 </div>
 
                 {/* QR Preview + Download */}
-                <div className="mt-4 flex items-start gap-4">
-                  {/* QR Code Preview */}
-                  <div className="relative shrink-0">
-                    <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden">
-                      {isGenerating ? (
-                        <Loader2 className="h-8 w-8 text-white/40 animate-spin" />
-                      ) : qrDataUrl ? (
-                        <img
-                          src={qrDataUrl}
-                          alt="Generated QR Code"
-                          className="w-full h-full object-contain p-1.5"
-                        />
-                      ) : (
-                        <div className="flex flex-col items-center gap-1.5 text-white/40">
-                          <QrCode className="h-8 w-8" />
-                          <span className="text-[10px] font-medium">Preview</span>
+                <div className="mt-4">
+                  {/* QR Code Preview - centered */}
+                  <div className="flex justify-center mb-3">
+                    <div className="relative shrink-0">
+                      <div className="w-28 h-28 sm:w-36 sm:h-36 lg:w-40 lg:h-40 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden">
+                        {isGenerating ? (
+                          <Loader2 className="h-8 w-8 text-white/40 animate-spin" />
+                        ) : qrDataUrl ? (
+                          <img
+                            src={qrDataUrl}
+                            alt="Generated QR Code"
+                            className="w-full h-full object-contain p-1.5"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center gap-1.5 text-white/40">
+                            <QrCode className="h-8 w-8" />
+                            <span className="text-[10px] font-medium">Preview</span>
+                          </div>
+                        )}
+                      </div>
+                      {qrDataUrl && (
+                        <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
+                          <CheckCircle2 className="h-3 w-3 text-white" />
                         </div>
                       )}
                     </div>
-                    {qrDataUrl && (
-                      <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
-                        <CheckCircle2 className="h-3 w-3 text-white" />
-                      </div>
-                    )}
                   </div>
 
                   {/* Download Buttons */}
-                  <div className="flex-1 min-w-0">
-                    {qrDataUrl ? (
-                      <div className="space-y-2">
-                        <p className="text-[10px] text-white/60 font-semibold uppercase tracking-wider">Download</p>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {DOWNLOAD_FORMATS.map((fmt) => {
-                            const Icon = fmt.icon;
-                            const isDownloading = downloadingFormat === fmt.key;
-                            return (
-                              <button
-                                key={fmt.key}
-                                onClick={() => handleDownload(fmt.key)}
-                                disabled={isDownloading}
-                                className="flex items-center gap-1.5 px-2.5 py-2.5 rounded-lg bg-white/[0.08] border border-white/[0.15] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 text-[11px] font-medium disabled:opacity-50"
-                                style={{ touchAction: 'manipulation', minHeight: '44px' }}
-                                aria-label={`Download as ${fmt.label}`}
-                              >
-                                {isDownloading ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                ) : (
-                                  <Icon className={`h-3.5 w-3.5 ${fmt.color}`} />
-                                )}
-                                {fmt.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <button
-                          onClick={handleGetStarted}
-                          className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[11px] font-medium mt-1"
-                          style={{ touchAction: 'manipulation', minHeight: '44px' }}
-                          aria-label="Customize and more options"
-                        >
-                          <Palette className="h-3.5 w-3.5" />
-                          Customize &amp; more options
-                          <ArrowRight className="h-3 w-3" />
-                        </button>
+                  {qrDataUrl ? (
+                    <div className="space-y-2">
+                      <p className="text-[10px] text-white/60 font-semibold uppercase tracking-wider text-center">Download</p>
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        {DOWNLOAD_FORMATS.map((fmt) => {
+                          const Icon = fmt.icon;
+                          const isDownloading = downloadingFormat === fmt.key;
+                          return (
+                            <button
+                              key={fmt.key}
+                              onClick={() => handleDownload(fmt.key)}
+                              disabled={isDownloading}
+                              className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-white/[0.08] border border-white/[0.15] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 text-[11px] font-medium disabled:opacity-50"
+                              style={{ touchAction: 'manipulation', minHeight: '40px' }}
+                              aria-label={`Download as ${fmt.label}${fmt.sublabel ? ` ${fmt.sublabel}` : ''}`}
+                            >
+                              {isDownloading ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Icon className={`h-3.5 w-3.5 ${fmt.color}`} />
+                              )}
+                              {fmt.label}
+                              {fmt.sublabel && <span className="text-[8px] opacity-60 font-normal">{fmt.sublabel}</span>}
+                            </button>
+                          );
+                        })}
                       </div>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center h-full text-center py-3">
-                        <p className="text-[11px] text-white/50 leading-relaxed">
-                          Type or paste any data above<br />
-                          to generate your QR code instantly
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                      <button
+                        onClick={handleGetStarted}
+                        className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[11px] font-medium mt-1"
+                        style={{ touchAction: 'manipulation', minHeight: '44px' }}
+                        aria-label="Customize and more options"
+                      >
+                        <Palette className="h-3.5 w-3.5" />
+                        Customize &amp; more options
+                        <ArrowRight className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-center py-3">
+                      <p className="text-[11px] text-white/50 leading-relaxed">
+                        Type or paste any data above<br />
+                        to generate your QR code instantly
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Quick type hints */}
