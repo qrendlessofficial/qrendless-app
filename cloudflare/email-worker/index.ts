@@ -78,10 +78,10 @@ export default {
 
       // Send email via Cloudflare Email Service binding
       await env.SEND_EMAIL.send({
-        from: 'noreply@qrendless.pro',
+        from: 'hello@qrendless.pro',
         to: 'qrendless.official@gmail.com',
         subject: `New Contact Message from ${cleanName}`,
-        text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}`,
+        text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply from: support@qrendless.pro`,
       });
 
       return new Response(JSON.stringify({ success: true }), {
