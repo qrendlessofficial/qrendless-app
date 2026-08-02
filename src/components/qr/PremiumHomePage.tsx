@@ -419,60 +419,10 @@ export default function PremiumHomePage() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="text-center text-sm sm:text-base text-white/80 max-w-md mx-auto leading-relaxed mb-5 sm:mb-6"
+            className="text-center text-sm sm:text-base text-white/80 max-w-md mx-auto leading-relaxed"
           >
             {TOTAL_TYPES.toLocaleString()}+ QR types across {TOTAL_CATEGORIES}{' '}categories. URL, WiFi, payment, contact &amp; more.
           </motion.p>
-
-          {/* ── Quick Action Buttons ── */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 mb-6 sm:mb-8"
-          >
-            <Button
-              size="lg"
-              onClick={handleGetStarted}
-              className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
-              aria-label="Create QR Code"
-            >
-              <QrCode className="h-5 w-5 mr-2" />
-              Create QR Code
-              <ArrowRight className="h-4 w-4 ml-1.5" />
-            </Button>
-            <Button
-              size="lg"
-              onClick={() => setMode('customize')}
-              className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all backdrop-blur-sm w-full sm:w-auto"
-              aria-label="Customize Design"
-            >
-              <Palette className="h-4.5 w-4.5 mr-2" />
-              Customize Design
-            </Button>
-          </motion.div>
-
-          {/* ── Stats Row ── */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.5 }}
-            className="grid grid-cols-4 gap-2 sm:gap-4 max-w-md sm:max-w-lg mx-auto"
-          >
-            {[
-              { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types' },
-              { value: TOTAL_CATEGORIES.toString(), label: 'Categories' },
-              { value: '8', label: 'Power Tools' },
-              { value: '100%', label: 'Browser-Based' },
-            ].map((stat) => (
-              <div key={stat.label} className="flex flex-col items-center gap-0.5 sm:gap-1 text-center">
-                <span className="text-sm sm:text-xl md:text-2xl font-bold text-white tabular-nums">
-                  {stat.value}
-                </span>
-                <span className="text-[9px] sm:text-[11px] text-white/60 font-medium leading-tight">{stat.label}</span>
-              </div>
-            ))}
-          </motion.div>
         </div>
 
         {/* Bottom gradient fade */}
@@ -619,6 +569,67 @@ export default function PremiumHomePage() {
               <p className="mt-3 text-center text-[10px] sm:text-[11px] text-muted-foreground/40 font-medium tracking-wide">
                 🔗 URL · 📧 Email · 📞 Phone · 📶 WiFi · 💳 UPI · 👤 vCard · 💚 WhatsApp · 📝 Text
               </p>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 2.5: CTA BUTTONS + STATS
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section className="relative bg-background">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={vpSimple}
+            transition={{ duration: 0.5 }}
+            className="flex flex-col items-center"
+          >
+            {/* CTA Buttons */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 mb-6 sm:mb-8">
+              <Button
+                size="lg"
+                onClick={handleGetStarted}
+                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
+                aria-label="Create QR Code"
+              >
+                <QrCode className="h-5 w-5 mr-2" />
+                Create QR Code
+                <ArrowRight className="h-4 w-4 ml-1.5" />
+              </Button>
+              <Button
+                size="lg"
+                onClick={() => setMode('customize')}
+                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-muted border-2 border-border text-foreground hover:bg-accent hover:border-border/80 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
+                aria-label="Customize Design"
+              >
+                <Palette className="h-4.5 w-4.5 mr-2" />
+                Customize Design
+              </Button>
+            </div>
+
+            {/* Stats Row */}
+            <div className="grid grid-cols-4 gap-3 sm:gap-6 max-w-md sm:max-w-lg w-full">
+              {[
+                { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types', icon: QrCode },
+                { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
+                { value: '8', label: 'Power Tools', icon: Zap },
+                { value: '100%', label: 'Browser-Based', icon: Shield },
+              ].map((stat) => {
+                const Icon = stat.icon;
+                return (
+                  <div key={stat.label} className="flex flex-col items-center gap-1 sm:gap-1.5 text-center">
+                    <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-primary/10 mb-0.5">
+                      <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-primary" />
+                    </div>
+                    <span className="text-sm sm:text-xl font-bold text-foreground tabular-nums">
+                      {stat.value}
+                    </span>
+                    <span className="text-[9px] sm:text-[11px] text-muted-foreground font-medium leading-tight">{stat.label}</span>
+                  </div>
+                );
+              })}
             </div>
           </motion.div>
         </div>
