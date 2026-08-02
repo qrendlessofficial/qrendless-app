@@ -47,3 +47,24 @@ Stage Summary:
 - Both `fetch` and `email` handlers active
 - SEND_EMAIL binding with correct destination_address configured
 - Test curl returned `{"success":true}` — email sent successfully
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Build in-app reply feature for contact submissions
+
+Work Log:
+- Updated Email Worker (cloudflare/email-worker/index.ts) to support two email types: notify (user→admin) and reply (admin→user)
+- Reply emails sent from support@qrendless.pro, never exposing personal Gmail
+- Created /api/reply Pages Function (functions/api/reply.ts) with rate limiting (10/min/IP), input validation, and email format check
+- Updated ContactSubmissions component with Reply button, textarea, send status, and professional email info
+- Deployed updated Worker to Cloudflare via REST API — now supports type=notify and type=reply
+- Verified dev server runs without errors, lint passes (only pre-existing warnings)
+
+Stage Summary:
+- Reply feature is fully built: UI has Reply button on each expanded submission, sends via /api/reply → Worker → send_email
+- Reply emails come from support@qrendless.pro (professional, Gmail hidden)
+- Notification emails come from hello@qrendless.pro (incoming)
+- Worker deployed with both notify and reply support
+- Rate limiting: 10 replies/minute per IP, 5000 char limit, email validation
+- Cloudflare free tier: 100 emails/day
