@@ -49,7 +49,7 @@ export function ContactForm() {
       }
     } catch {
       setStatus('error');
-      setErrorMsg('Network error. Please check your connection and try again, or email us at support@qrendless.pro');
+      setErrorMsg('Network error. Please check your connection and try again, or email us at hello@qrendless.pro');
     }
   };
 
@@ -138,7 +138,7 @@ export function ContactForm() {
             )}
           </Button>
           <p className="text-xs text-muted-foreground pt-1">
-            We typically respond within 48 hours. For urgent matters, email us directly at support@qrendless.pro
+            We typically respond within 48 hours. For urgent matters, email us directly at hello@qrendless.pro
           </p>
         </form>
       )}
