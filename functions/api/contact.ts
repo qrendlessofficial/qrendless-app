@@ -28,6 +28,7 @@
 interface Env {
   DB?: D1Database;
   SEND_EMAIL?: SendEmail;
+  CONTACT_EMAIL?: string;
 }
 
 interface SendEmail {
@@ -112,9 +113,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // and Email Routing enabled on your domain.
     if (context.env.SEND_EMAIL) {
       try {
+        const notifyEmail = context.env.CONTACT_EMAIL || 'qrendlessofficial@gmail.com';
         await context.env.SEND_EMAIL.send({
           from: 'noreply@qrendless.pro',
-          to: 'contact@qrendless.pro',
+          to: notifyEmail,
           subject: `New Contact Message from ${name}`,
           textBody: `New contact form submission:\n\nName: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\nThis message is stored in your Cloudflare D1 database.`,
           htmlBody: `
