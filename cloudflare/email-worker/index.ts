@@ -79,7 +79,7 @@ export default {
       // Send email via Cloudflare Email Service binding
       await env.SEND_EMAIL.send({
         from: 'noreply@qrendless.pro',
-        to: 'qrendlessofficial@gmail.com',
+        to: 'qrendless.official@gmail.com',
         subject: `New Contact Message from ${cleanName}`,
         text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}`,
       });
@@ -100,6 +100,6 @@ export default {
 
   // Required by Email Service binding — forwards incoming emails
   async email(message: ForwardableEmailMessage, env: Env, ctx: ExecutionContext) {
-    await message.forward('qrendlessofficial@gmail.com');
+    await message.forward('qrendless.official@gmail.com');
   },
 };
