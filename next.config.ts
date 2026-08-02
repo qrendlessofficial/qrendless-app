@@ -1,98 +1,43 @@
 import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
 
+const isDev = process.env.NODE_ENV === "development";
+
+const ONE_YEAR = 365 * 24 * 60 * 60; // 31,536,000 seconds
+
 const nextConfig: NextConfig = {
   // ── Output Mode ────────────────────────────────────────────────────────────
-  // No output setting — @opennextjs/cloudflare handles the output format
-  // internally. The "standalone" mode is NOT needed with OpenNext.
-  // ── TypeScript Build Checking ──────────────────────────────────────────────
-  // ignoreBuildErrors removed — all TypeScript errors are now fixed properly.
-  // The 3 ultra-strict tsconfig settings (noPropertyAccessFromIndexSignature,
-  // noUncheckedIndexedAccess, exactOptionalPropertyTypes) remain OFF since
-  // they are low-value style rules that accounted for 92% of the original
-  // ~5,900 errors. Core strict checks (strict:true, noImplicitAny, etc.) remain ON.
+  // Static export — generates pure HTML/CSS/JS files in the `out/` directory.
+  // Perfect for Cloudflare Pages free plan (no Workers needed, no API tokens,
+  // no environment variables). All QR code tools run 100% in the browser.
+  //
+  // In DEVELOPMENT, we skip static export so the Next.js dev server works
+  // properly. In production, static export is used for Cloudflare Pages.
+  // Contact form is handled by Cloudflare Pages Functions → D1 database.
+  ...(isDev ? {} : { output: 'export' as const }),
+
+  // ── Trailing Slash ────────────────────────────────────────────────────────
+  // Ensures Cloudflare Pages serves directory-index.html for clean URLs.
+  trailingSlash: true,
+
   // ─── Bundler Selection ────────────────────────────────────────────────────
   // Next.js 16 defaults to Turbopack for BOTH dev and production builds.
   // However, our PWA plugin (@ducanh2912/next-pwa) injects webpack configuration
   // (workbox-webpack-plugin) which Turbopack cannot consume.
   // Solution: Turbopack is used in dev (fast HMR, no PWA wrapper applied).
   // Production builds use --webpack flag explicitly (see build script in package.json).
-  // This empty turbopack config suppresses the "webpack config with no turbopack config"
-  // warning that would otherwise appear during dev.
   turbopack: {},
 
-  // ─── Server External Packages ──────────────────────────────────────────────
-  // With @opennextjs/cloudflare, Prisma is accessed via the edge client
-  // (@prisma/client/edge + PrismaD1 adapter) in production. The Node.js
-  // PrismaClient is only used in local dev. No need to externalize —
-  // OpenNext handles the bundling correctly.
-  // serverExternalPackages removed — was needed for @cloudflare/next-on-pages
-  // but causes issues with @opennextjs/cloudflare's bundling approach.
-  allowedDevOrigins: [
+   allowedDevOrigins: [
     // Sandbox preview panel sends requests from these origins
     "preview-chat-73718452-1d9a-4a05-98cc-24e5d01d333c.space-z.ai",
   ],
 
   // ─── Image Optimization ───────────────────────────────────────────────────
-  // Ensures Next.js Image component delivers AVIF (best compression) with
-  // WebP fallback. minimumCacheTTL of 1 year aligns with PWA runtime caching.
+  // Static export doesn't support server-side image optimization.
+  // Use unoptimized images — they're served as-is from the static files.
   images: {
-    formats: ['image/avif', 'image/webp'],
-    minimumCacheTTL: 31536000,
-  },
-
-  // ─── Security Headers ────────────────────────────────────────────────────
-  // Applied to ALL routes globally. These are defense-in-depth alongside
-  // the Cloudflare _headers and the in-app middleware.ts.
-  async headers() {
-    return [
-      {
-        source: '/(.*)',
-        headers: [
-          // 1. Prevent Clickjacking — SAMEORIGIN allows Google Ads iframes for conversion tracking
-          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          // 2. Prevent MIME-sniffing — browser must respect declared content-type
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          // 3. Referrer policy — only send origin on cross-origin requests
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          // 4. Force HTTPS — 1-year max-age with subdomains and preload
-          { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains; preload' },
-          // 5. Cross-Origin-Resource-Policy — REMOVED from next.config.ts
-          // Now set by middleware.ts ONLY (single source of truth)
-          // Removing from here avoids duplicate header conflict with middleware
-          // on Cloudflare Pages (both _headers AND middleware set headers →
-          // duplicate headers can cause CORS/CORP failures).
-          // 6. Prevent cross-origin popups from accessing window.opener
-          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
-          // 7. Cross-Origin-Embedder-Policy — REMOVED
-          // 'credentialless' blocks loading cross-origin resources (Google Analytics,
-          // Google Ads) on Cloudflare Pages. These services don't set CORP headers.
-          // COEP is mainly for SharedArrayBuffer which this app doesn't use.
-          // 8. Permissions-Policy — unified with _headers file
-          // camera=(self): QR scanner needs getUserMedia; microphone: not needed; geolocation: not needed;
-          // interest-cohort: opt out of Google FLoC; clipboard-write/share: needed for QR copy & Web Share
-          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)' },
-          // 9. Content-Security-Policy — REMOVED from next.config.ts
-          // CSP is now set by a SINGLE source per route type:
-          //   • Page routes: middleware.ts (unsafe-inline, per-request) — covers /, tool pages, blog
-          //   • API routes:  middleware.ts (rate limit + CORS + security headers)
-          //   • Static routes on Cloudflare Pages: public/_headers (CDN-level fallback)
-          // Keeping CSP here caused duplicate headers on page routes (both middleware.ts
-          // AND next.config.ts set CSP → browsers enforce intersection, which while
-          // functionally safe, is architecturally wrong and a sync liability across 3 files).
-          // Removal eliminates the duplication; middleware.ts is the single source of truth
-          // for all dynamic routes, _headers for CDN-served static assets.
-        ],
-      },
-      // API-specific: no caching, no indexing
-      {
-        source: '/api/(.*)',
-        headers: [
-          { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, proxy-revalidate' },
-          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
-        ],
-      },
-    ];
+    unoptimized: true,
   },
 };
 
@@ -119,16 +64,14 @@ const nextConfig: NextConfig = {
 // every JS chunk, CSS file, font, and static asset that any tool loads is
 // intercepted by these URL patterns regardless of which tool is active.
 
-const ONE_YEAR = 365 * 24 * 60 * 60; // 31,536,000 seconds
-
-const isDev = process.env.NODE_ENV === "development";
-
 const withPWA = withPWAInit({
   dest: "public",
   register: true,
   disable: isDev,
   // Offline fallback: when a navigation request fails AND there's no cached
   // page, serve /offline.html instead of the browser's default error page.
+  // For SPA navigation (same-origin HTML requests), the app shell is cached
+  // via precache, so the fallback only triggers for truly uncached pages.
   fallbacks: { document: "/offline.html" },
   // workboxOptions contains all GenerateSW-specific configuration.
   // In @ducanh2912/next-pwa v10, these MUST be nested here — not at top level.
@@ -137,8 +80,27 @@ const withPWA = withPWAInit({
     clientsClaim: true,
     // Runtime caching (CacheFirst with 365-day expiry) covers ALL current and
     // future tools automatically — the app is single-page, every JS chunk, CSS
-    // file, font, and static asset is intercepted by these patterns.
+    // file, font, and static asset is intercepted by these URL patterns.
     runtimeCaching: [
+      // ── 0. SPA Navigation: serve cached app shell for all HTML navigations ──
+      // This is the critical rule for offline SPA support. When the user is
+      // offline and the browser makes a navigation request, we serve the cached
+      // app shell (index.html) so the SPA can handle routing client-side.
+      // Without this, navigation to any tool URL while offline shows offline.html.
+      {
+        urlPattern: ({ request }) =>
+          request.mode === "navigate",
+        handler: "NetworkFirst",
+        options: {
+          cacheName: "spa-navigation",
+          networkTimeoutSeconds: 3,
+          expiration: {
+            maxEntries: 10,
+            maxAgeSeconds: ONE_YEAR,
+          },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
       // ── 1. Next.js static chunks (hashed, immutable) → CacheFirst, 1 year ──
       {
         urlPattern: /\/_next\/static\/.+\.(?:js|css|woff2?|ttf|eot)$/i,

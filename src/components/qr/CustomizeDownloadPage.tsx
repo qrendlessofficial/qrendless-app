@@ -585,7 +585,8 @@ export default function CustomizeDownloadPage() {
           return;
         }
 
-        // Fallback: POST the compressed state to the server and use a short ID.
+        // Fallback: POST the compressed state to the Cloudflare Pages Function
+        // and use a short ID stored in D1. No third-party service involved.
         if (cancelled) return;
         try {
           const res = await fetch('/api/qr/share', {
@@ -597,7 +598,7 @@ export default function CustomizeDownloadPage() {
           const data = await res.json() as { id: string; url: string };
           if (!cancelled) setShareLink(`${window.location.origin}${data.url}`);
         } catch (err) {
-          // Server unavailable — fall back to the long URL (may break in some
+          // Pages Function unavailable — fall back to the long URL (may break in some
           // browsers, but at least the user has a link).
           logger.warn('customize-download', 'Share link server unavailable, using inline URL', err);
           if (!cancelled) setShareLink(inlineUrl);

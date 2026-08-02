@@ -4,6 +4,8 @@ import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, QrCode } from 'lucide-react';
+import { ContactForm } from '@/components/shared/ContactForm';
+import { ContactSubmissions } from '@/components/shared/ContactSubmissions';
 import {
   type LegalPage,
   LEGAL_TITLES,
@@ -14,6 +16,7 @@ import {
   DisclaimerContent,
   DMCAContent,
   CookiePolicyContent,
+  ContactUsContent,
 } from '@/components/shared/LegalContent';
 
 // Re-export LegalPage type for consumers
@@ -76,6 +79,7 @@ export default function LegalPageOverlay({ page, open, onClose }: LegalPageOverl
                 {page === 'disclaimer' && <DisclaimerContent />}
                 {page === 'dmca' && <DMCAContent />}
                 {page === 'cookies' && <CookiePolicyContent />}
+                {page === 'contact' && <ContactUsContent contactForm={<ContactForm />} submissionsPanel={<ContactSubmissions />} />}
 
                 {/* Footer inside legal page */}
                 <div className="mt-10 pt-6 border-t border-border/20 text-center">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { CheckCircle, AlertCircle, Loader2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -22,10 +22,18 @@ export function ContactForm() {
     setErrorMsg('');
 
     try {
-      const res = await fetch('/api/contact', {
+      // ─── Submit to API → SQLite (local) / D1 (production) ─────────────────
+      // Data is stored in your database (local SQLite or Cloudflare D1).
+      // View submissions via the admin panel or Cloudflare Dashboard.
+      const res = await fetch('/api/contact/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), email: email.trim(), message: message.trim() }),
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          message: message.trim(),
+          honeypot: '',  // Anti-spam: bots fill hidden fields, humans don't
+        }),
       });
 
       const data = await res.json();
@@ -41,7 +49,7 @@ export function ContactForm() {
       }
     } catch {
       setStatus('error');
-      setErrorMsg('Network error. Please check your connection and try again, or email us at support@qrendless.pro');
+      setErrorMsg('Network error. Please check your connection and try again, or email us at hello@qrendless.pro');
     }
   };
 
@@ -59,6 +67,10 @@ export function ContactForm() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Honeypot — hidden field for spam protection. Humans never see it. */}
+          <div className="absolute -left-[9999px]" aria-hidden="true">
+            <input type="text" name="honeypot" tabIndex={-1} autoComplete="off" />
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="contact-name" className="text-sm text-foreground font-medium">Name</Label>
             <Input
@@ -119,11 +131,14 @@ export function ContactForm() {
                 Sending...
               </>
             ) : (
-              'Send Message'
+              <>
+                <Send className="h-4 w-4 mr-2" />
+                Send Message
+              </>
             )}
           </Button>
           <p className="text-xs text-muted-foreground pt-1">
-            We typically respond within 48 hours. For urgent matters, email us directly at support@qrendless.pro
+            We typically respond within 48 hours. For urgent matters, email us directly at hello@qrendless.pro
           </p>
         </form>
       )}

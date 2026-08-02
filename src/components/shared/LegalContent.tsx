@@ -17,7 +17,8 @@ export type LegalPage =
   | 'about'
   | 'disclaimer'
   | 'dmca'
-  | 'cookies';
+  | 'cookies'
+  | 'contact';
 
 export const LEGAL_TITLES: Record<LegalPage, string> = {
   privacy: 'Privacy Policy',
@@ -26,6 +27,7 @@ export const LEGAL_TITLES: Record<LegalPage, string> = {
   disclaimer: 'Disclaimer',
   dmca: 'DMCA / Copyright',
   cookies: 'Cookie Policy',
+  contact: 'Contact Us',
 };
 
 export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
@@ -35,6 +37,7 @@ export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
   disclaimer: Shield,
   dmca: Scale,
   cookies: Cookie,
+  contact: Mail,
 };
 
 // ─── Legal Page Content Components ───────────────────────────────────────
@@ -448,9 +451,10 @@ export function DMCAContent() {
 
 interface ContactUsContentProps {
   contactForm: React.ReactNode;
+  submissionsPanel?: React.ReactNode;
 }
 
-export function ContactUsContent({ contactForm }: ContactUsContentProps) {
+export function ContactUsContent({ contactForm, submissionsPanel }: ContactUsContentProps) {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <div className="flex items-center gap-2">
@@ -473,12 +477,15 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Other Ways to Reach Us</h3>
         <div className="space-y-1">
-          <p><strong className="text-foreground">Email:</strong> support@qrendless.pro</p>
+          <p><strong className="text-foreground">Email:</strong> hello@qrendless.pro</p>
           <p><strong className="text-foreground">Response time:</strong> Within 48 hours (usually much faster)</p>
         </div>
       </section>
 
       {contactForm}
+
+      {/* ─── Admin: View Submitted Messages ─────────────────────────────────── */}
+      {submissionsPanel}
     </div>
   );
 }

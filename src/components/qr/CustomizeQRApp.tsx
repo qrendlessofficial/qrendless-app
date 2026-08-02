@@ -948,7 +948,8 @@ function useShareLinkRestore() {
           return;
         }
 
-        // (b) Server-side short link (?s=<id>)
+        // (b) Server-side short link (?s=<id>) — Cloudflare Pages Function + D1.
+        // Fetches the compressed design state from the D1 database.
         const params = new URLSearchParams(window.location.search);
         const shareId = params.get('s');
         if (shareId) {

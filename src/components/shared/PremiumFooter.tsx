@@ -21,7 +21,6 @@ import { useCallback } from 'react';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { useQRStore } from '@/lib/qr-store';
 import { CATEGORIES } from '@/lib/qr-categories';
-import AdSenseFooter from '@/components/qr/AdSenseFooter';
 import {
   QrCode,
   Shield,
@@ -103,8 +102,6 @@ export default function PremiumFooter() {
 
   return (
     <>
-      {/* AdSense responsive display ad — sits above the footer */}
-      <AdSenseFooter />
       <footer className="bg-muted/80 border-t border-border/50 mt-auto" role="contentinfo">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -125,8 +122,8 @@ export default function PremiumFooter() {
                   <span className="text-base font-extrabold tracking-tight text-foreground">
                     QREndlessPro
                   </span>
-                  <p className="text-[10px] sm:text-[10px] text-muted-foreground font-medium leading-tight">
-                    Free QR Code Toolkit
+                  <p className="text-[10px] sm:text-[10px] text-primary/70 font-semibold leading-tight tabular-nums">
+                    qrendless.pro
                   </p>
                 </div>
               </div>
@@ -279,13 +276,13 @@ export default function PremiumFooter() {
                   </button>
                 </li>
                 <li>
-                  <a
-                    href="mailto:hello@qrendless.pro"
+                  <button
+                    onClick={() => openLegalPage('contact')}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                   >
                     <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Contact Us
-                  </a>
+                  </button>
                 </li>
                 <li>
                   <button
@@ -336,7 +333,7 @@ export default function PremiumFooter() {
           <Separator className="bg-border/30" />
           <div className="py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center sm:text-left leading-relaxed">
-              &copy; {new Date().getFullYear()} QREndlessPro. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
+              &copy; {new Date().getFullYear()} QREndlessPro. All rights reserved. Free, open-source QR code toolkit. 100% browser-based. qrendless.pro
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
               <button
@@ -346,12 +343,12 @@ export default function PremiumFooter() {
                 About
               </button>
               <span className="text-muted-foreground/30">|</span>
-              <a
-                href="mailto:hello@qrendless.pro"
+              <button
+                onClick={() => openLegalPage('contact')}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
               >
                 Contact Us
-              </a>
+              </button>
               <span className="text-muted-foreground/30">|</span>
               <button
                 onClick={() => openLegalPage('privacy')}
