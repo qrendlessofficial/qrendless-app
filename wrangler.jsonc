@@ -14,16 +14,5 @@
       "database_name": "qrendless-db",
       "database_id": "9c4a805d-833c-41ce-8c78-69ec8a2bb0f0"
     }
-  ],
-  // ─── Send Email Binding (Cloudflare Email Routing) ────────────────────────
-  // 100% free — sends email notifications when users submit the contact form.
-  // Requires: Email Routing enabled on qrendless.pro + verified destination email.
-  // destination_address MUST be your verified Gmail address (same as in Email Routing).
-  // If it doesn't match, email sending will silently fail.
-  "send_email": [
-    {
-      "name": "SEND_EMAIL",
-      "destination_address": "qrendlessofficial@gmail.com"
-    }
   ]
 }

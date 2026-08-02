@@ -1,21 +1,15 @@
 /**
  * POST /api/contact
  * ─────────────────────────────────────────────────────────────────────────────
- * Cloudflare Pages Function — saves contact form submissions to D1 database
- * AND sends you an email notification via Cloudflare Email Routing (100% free).
+ * Cloudflare Pages Function — saves contact form submissions to D1 database.
+ * Sends email notification via a separate Cloudflare Worker (send_email binding).
  *
  * No third-party services. Everything stays in your Cloudflare account.
  *
  * Setup required:
- *   1. Create D1 database in Cloudflare Dashboard
- *   2. Run migration from d1-migrations/0001_init.sql
- *   3. Add D1 binding in Pages → Settings → Functions → D1 bindings
- *      Variable name: "DB" → select your database
- *   4. (Optional) For email notifications — 100% Cloudflare free:
- *      a. Go to Cloudflare Dashboard → your domain (qrendless.pro) → Email → Email Routing
- *      b. Enable Email Routing and add a destination address (e.g. your Gmail)
- *      c. Verify the destination email by clicking the link Cloudflare sends
- *      d. The SEND_EMAIL binding is already configured in wrangler.jsonc
+ *   1. D1 database binding (already configured in wrangler.jsonc)
+ *   2. Deploy the email worker: cd cloudflare/email-worker && npx wrangler deploy
+ *   3. (Optional) Set EMAIL_SECRET env var in both the Worker and Pages for security
  *
  * Security:
  * - Input validation (name, email, message)
@@ -27,18 +21,8 @@
 
 interface Env {
   DB?: D1Database;
-  SEND_EMAIL?: SendEmail;
-  CONTACT_EMAIL?: string;
-}
-
-interface SendEmail {
-  send: (options: {
-    from: string;
-    to: string;
-    subject: string;
-    textBody?: string;
-    htmlBody?: string;
-  }) => Promise<void>;
+  EMAIL_WORKER_URL?: string;
+  EMAIL_SECRET?: string;
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -108,45 +92,31 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       `INSERT INTO contact_submissions (name, email, message, created_at) VALUES (?, ?, ?, datetime('now'))`
     ).bind(cleanName, cleanEmail, cleanMessage).run();
 
-    // ─── Send Email Notification via Cloudflare Email Routing ──────────────
-    // 100% free, no third-party. Requires SEND_EMAIL binding in wrangler.jsonc
-    // and Email Routing enabled on your domain.
-    if (context.env.SEND_EMAIL) {
-      try {
-        const notifyEmail = context.env.CONTACT_EMAIL || 'qrendlessofficial@gmail.com';
-        await context.env.SEND_EMAIL.send({
-          from: 'noreply@qrendless.pro',
-          to: notifyEmail,
-          subject: `New Contact Message from ${name}`,
-          textBody: `New contact form submission:\n\nName: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\nThis message is stored in your Cloudflare D1 database.`,
-          htmlBody: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #333;">New Contact Form Submission</h2>
-              <table style="width: 100%; border-collapse: collapse;">
-                <tr>
-                  <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold; width: 100px;">Name</td>
-                  <td style="padding: 8px; border: 1px solid #ddd;">${cleanName}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Email</td>
-                  <td style="padding: 8px; border: 1px solid #ddd;">${cleanEmail}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Message</td>
-                  <td style="padding: 8px; border: 1px solid #ddd; white-space: pre-wrap;">${cleanMessage}</td>
-                </tr>
-              </table>
-              <p style="color: #999; font-size: 12px; margin-top: 16px;">
-                Stored in Cloudflare D1 database. No third-party services used.
-              </p>
-            </div>
-          `,
-        });
-      } catch (emailErr) {
-        // Email sending failed — but form submission is already saved in D1.
-        // Log the error but don't block the user's success response.
-        console.error('[api/contact] Email notification failed:', emailErr);
+    // ─── Send Email Notification via Cloudflare Worker ─────────────────────
+    // The Worker has the send_email binding (Pages Functions don't support it).
+    // 100% Cloudflare free. No third-party services.
+    const workerUrl = context.env.EMAIL_WORKER_URL || 'https://qrendless-email-worker.qrendlessofficial.workers.dev';
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (context.env.EMAIL_SECRET) {
+        headers['X-Email-Secret'] = context.env.EMAIL_SECRET;
       }
+
+      await fetch(workerUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          name: cleanName,
+          email: cleanEmail,
+          message: cleanMessage,
+        }),
+      });
+    } catch (emailErr) {
+      // Email sending failed — but form submission is already saved in D1.
+      // Log the error but don't block the user's success response.
+      console.error('[api/contact] Email notification failed:', emailErr);
     }
 
     return new Response(JSON.stringify({ success: true }), {
