@@ -279,7 +279,7 @@ export default function InstantQRHero() {
   }, []);
 
   return (
-    <div className="w-full flex flex-col lg:flex-row items-center lg:items-center gap-6 lg:gap-0">
+    <div className="w-full flex flex-col lg:flex-row items-center lg:items-center justify-center gap-6 lg:gap-8">
       {/* ═══════════════════════════════════════════════════════════
           LEFT SIDE: Marketing Text & CTA
           ═══════════════════════════════════════════════════════════ */}
@@ -287,7 +287,7 @@ export default function InstantQRHero() {
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.5, delay: 0.1 }}
-        className="flex-1 text-center lg:text-left"
+        className="text-center lg:text-left lg:max-w-md xl:max-w-lg"
       >
         {/* Social proof */}
         <motion.div
