@@ -62,6 +62,7 @@
   "exclude": [
     "node_modules",
     "skills",
-    "functions"
+    "functions",
+    "cloudflare"
   ]
 }
