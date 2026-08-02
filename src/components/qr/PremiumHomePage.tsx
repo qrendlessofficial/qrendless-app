@@ -112,7 +112,7 @@ async function downloadAsPNG(dataUrl: string, filename: string) {
 
 async function downloadAsSVG(text: string, filename: string) {
   const qr = await getQRCode();
-  const svgString = await qr.toString(text, { type: 'svg', margin: 2, width: 512 });
+  const svgString = await qr.toString(text, { type: 'svg', margin: 4, width: 1024, errorCorrectionLevel: 'H' });
   const blob = new Blob([svgString], { type: 'image/svg+xml' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -134,7 +134,7 @@ async function downloadAsJPG(dataUrl: string, filename: string) {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0);
-  const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.95);
   const a = document.createElement('a');
   a.href = jpgDataUrl;
   a.download = `${filename}.jpg`;
@@ -147,7 +147,7 @@ async function downloadAsPDF(dataUrl: string, filename: string) {
   img.src = dataUrl;
   await new Promise<void>((resolve) => { img.onload = () => resolve(); });
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const pdfSize = 80;
+  const pdfSize = 120;
   const x = (210 - pdfSize) / 2;
   const y = (297 - pdfSize) / 2;
   pdf.addImage(dataUrl, 'PNG', x, y, pdfSize, pdfSize);
@@ -164,7 +164,7 @@ async function downloadAsWebP(dataUrl: string, filename: string) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.drawImage(img, 0, 0);
-  const webpDataUrl = canvas.toDataURL('image/webp', 0.92);
+  const webpDataUrl = canvas.toDataURL('image/webp', 0.95);
   const a = document.createElement('a');
   a.href = webpDataUrl;
   a.download = `${filename}.webp`;
@@ -175,9 +175,9 @@ async function downloadAsTransparent(text: string, filename: string) {
   const qr = await getQRCode();
   const canvas = document.createElement('canvas');
   await qr.toCanvas(canvas, text, {
-    width: 512,
-    margin: 2,
-    errorCorrectionLevel: 'M',
+    width: 1024,
+    margin: 4,
+    errorCorrectionLevel: 'H',
     color: { dark: '#000000', light: '#ffffff' },
   });
   const ctx = canvas.getContext('2d');
@@ -200,7 +200,7 @@ async function downloadAsTransparent(text: string, filename: string) {
 async function downloadAsEPS(text: string, filename: string) {
   const qr = await getQRCode();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const qrData = (qr as any).create(text, { errorCorrectionLevel: 'M' });
+  const qrData = (qr as any).create(text, { errorCorrectionLevel: 'H' });
   const size = qrData.modules.size;
   const modData = qrData.modules.data;
   const scale = 10;
@@ -335,9 +335,9 @@ export default function PremiumHomePage() {
       const detected = detectInputType(text);
       const dataToEncode = detected.formatted || text.trim();
       const dataUrl = await qr.toDataURL(dataToEncode, {
-        width: 512,
-        margin: 2,
-        errorCorrectionLevel: 'M',
+        width: 1024,
+        margin: 4,
+        errorCorrectionLevel: 'H',
         color: { dark: '#000000', light: '#FFFFFF' },
       });
       setQrDataUrl(dataUrl);
@@ -622,7 +622,7 @@ export default function PremiumHomePage() {
                 {/* QR Preview + Download */}
                 <div className="mt-4">
                   {/* QR Code Preview - centered */}
-                  <div className="flex justify-center mb-3">
+                  <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
                       <div className="w-28 h-28 sm:w-36 sm:h-36 lg:w-40 lg:h-40 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden">
                         {isGenerating ? (
@@ -647,6 +647,24 @@ export default function PremiumHomePage() {
                       )}
                     </div>
                   </div>
+
+                  {/* Quality badges - shown when QR is generated */}
+                  {qrDataUrl && (
+                    <div className="flex flex-wrap items-center justify-center gap-1.5 mb-2.5">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-[9px] sm:text-[10px] text-emerald-300 font-semibold">
+                        <CheckCircle2 className="h-2.5 w-2.5" />
+                        Instant Scan
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-500/30 text-[9px] sm:text-[10px] text-cyan-300 font-semibold">
+                        <Shield className="h-2.5 w-2.5" />
+                        No Expiry
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/30 text-[9px] sm:text-[10px] text-amber-300 font-semibold">
+                        <Zap className="h-2.5 w-2.5" />
+                        High Quality
+                      </span>
+                    </div>
+                  )}
 
                   {/* Download Buttons */}
                   {qrDataUrl ? (
