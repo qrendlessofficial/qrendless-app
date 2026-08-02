@@ -95,7 +95,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // ─── Send Email Notification via Cloudflare Worker ─────────────────────
     // The Worker has the send_email binding (Pages Functions don't support it).
     // 100% Cloudflare free. No third-party services.
-    const workerUrl = context.env.EMAIL_WORKER_URL || 'https://qrendless-email-worker.qrendlessofficial.workers.dev';
+    const workerUrl = context.env.EMAIL_WORKER_URL || 'https://qrendless-email-worker.qrendless-official.workers.dev';
     try {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
