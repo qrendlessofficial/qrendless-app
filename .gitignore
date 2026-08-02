@@ -76,3 +76,4 @@ server.log
 # Upload directory (root-owned, causes permission issues)
 /upload/tool-results/
 .gh_token
+tool-results/
