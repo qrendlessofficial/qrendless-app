@@ -3,9 +3,12 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Handles two types of emails:
  *   1. Notification (type=notify) — New contact form → sends to admin Gmail
+ *      Uses: send_email binding (Cloudflare Email Routing)
  *   2. Reply (type=reply) — Admin replies to user → sends from support@qrendless.pro
+ *      Uses: MailChannels API (free Cloudflare partner integration)
  *
  * 100% Cloudflare free. No third-party services.
+ * MailChannels is a Cloudflare partner — built into Workers ecosystem.
  */
 
 interface Env {
@@ -42,6 +45,37 @@ interface ReplyPayload {
 
 type EmailPayload = NotifyPayload | ReplyPayload;
 
+// ─── MailChannels Send API ─────────────────────────────────────────────────
+// Free for Cloudflare Workers. Cloudflare partner integration.
+// Docs: https://support.mailchannels.com/hc/en-us/articles/4576625527565
+async function sendViaMailChannels(options: {
+  from: { email: string; name: string };
+  to: { email: string; name: string }[];
+  subject: string;
+  text: string;
+  html: string;
+}): Promise<{ success: boolean; error?: string }> {
+  const response = await fetch('https://api.mailchannels.net/tx/v1/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: options.from,
+      to: options.to,
+      subject: options.subject,
+      text: options.text,
+      html: options.html,
+    }),
+  });
+
+  if (response.ok) {
+    return { success: true };
+  } else {
+    const errorText = await response.text().catch(() => 'Unknown error');
+    console.error('[mailchannels] Error:', response.status, errorText);
+    return { success: false, error: `MailChannels ${response.status}: ${errorText}` };
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     // Only allow POST
@@ -76,7 +110,7 @@ export default {
           .replace(/'/g, '&#x27;');
 
       if (body.type === 'reply') {
-        // ─── REPLY EMAIL (Admin → User) ────────────────────────────────────
+        // ─── REPLY EMAIL (Admin → User) via MailChannels ─────────────────
         const { to, toName, replyMessage, originalMessage } = body;
 
         if (!to || !replyMessage) {
@@ -124,12 +158,39 @@ export default {
           `support@qrendless.pro`,
         ].join('\n');
 
-        await env.SEND_EMAIL.send({
-          from: 'support@qrendless.pro',
-          to: cleanTo,
-          subject: `Re: Your message to Qrendless`,
+        const htmlBody = `
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <p>Hi ${cleanToName},</p>
+            <p>Thank you for contacting Qrendless!</p>
+            <div style="background: #f8f9fa; border-left: 4px solid #6366f1; padding: 12px 16px; margin: 16px 0; border-radius: 4px;">
+              ${cleanReply.replace(/\n/g, '<br>')}
+            </div>
+            <div style="border-top: 1px solid #e5e7eb; padding-top: 12px; margin-top: 16px;">
+              <p style="color: #6b7280; font-size: 13px; margin: 0;">Your original message:</p>
+              <p style="color: #9ca3af; font-size: 13px; margin: 4px 0 0 0;">${cleanOriginal.replace(/\n/g, '<br>')}</p>
+            </div>
+            <div style="margin-top: 24px; padding-top: 12px; border-top: 1px solid #e5e7eb;">
+              <p style="margin: 0; font-weight: 600;">Best regards,</p>
+              <p style="margin: 4px 0 0 0; color: #6b7280;">Qrendless Support Team<br>support@qrendless.pro</p>
+            </div>
+          </div>
+        `;
+
+        // Send via MailChannels (free Cloudflare partner)
+        const result = await sendViaMailChannels({
+          from: { email: 'support@qrendless.pro', name: 'Qrendless Support' },
+          to: [{ email: cleanTo, name: cleanToName }],
+          subject: 'Re: Your message to Qrendless',
           text: textBody,
+          html: htmlBody,
         });
+
+        if (!result.success) {
+          return new Response(JSON.stringify({ error: result.error || 'Failed to send reply email' }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
 
         return new Response(JSON.stringify({ success: true, type: 'reply' }), {
           status: 200,
@@ -137,7 +198,7 @@ export default {
         });
 
       } else {
-        // ─── NOTIFICATION EMAIL (User → Admin) ─────────────────────────────
+        // ─── NOTIFICATION EMAIL (User → Admin) via send_email binding ─────
         const { name, email, message } = body;
 
         if (!name || !email || !message) {
