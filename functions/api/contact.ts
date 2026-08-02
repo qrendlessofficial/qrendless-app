@@ -103,10 +103,29 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 };
 
-// Other methods not supported
-export const onRequestGet: PagesFunction = async () => {
-  return new Response(JSON.stringify({ error: 'Use POST to submit a contact message.' }), {
-    status: 405,
-    headers: { 'Content-Type': 'application/json' },
-  });
+// GET /api/contact — List submissions (for admin panel)
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  if (!context.env.DB) {
+    return new Response(JSON.stringify({ submissions: [] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  try {
+    const { results } = await context.env.DB.prepare(
+      `SELECT id, name, email, message, created_at as createdAt FROM contact_submissions ORDER BY created_at DESC LIMIT 100`
+    ).all();
+
+    return new Response(JSON.stringify({ submissions: results || [] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (err) {
+    console.error('[api/contact] GET failed:', err);
+    return new Response(JSON.stringify({ submissions: [] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
 };
