@@ -54,3 +54,33 @@ Stage Summary:
 - QR preview centered vertically above download buttons for better layout
 - Desktop view verified working with proper two-column hero layout
 - All download buttons tested and working without errors
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Improve QR code quality for low-light scanning, instant scan, no expiry, high quality
+
+Work Log:
+- Changed errorCorrectionLevel from 'M' (15%) to 'H' (30%) in generateQR function
+- Changed errorCorrectionLevel from 'M' to 'H' in all download functions (SVG, Transparent, EPS)
+- Increased output resolution from 512px to 1024px in generateQR for high-quality rendering
+- Increased SVG width from 512 to 1024 and added margin: 4 + errorCorrectionLevel: 'H'
+- Increased margin from 2 to 4 in generateQR for better quiet zone (helps scanners detect QR boundaries)
+- Increased Transparent download from 512px/margin:2 to 1024px/margin:4
+- Increased JPG quality from 0.92 to 0.95
+- Increased WebP quality from 0.92 to 0.95
+- Increased PDF QR size from 80mm to 120mm for better print quality
+- Added 3 quality badges below QR preview: "Instant Scan" (emerald), "No Expiry" (cyan), "High Quality" (amber)
+- Quality badges are only shown when QR code is generated
+- Verified with Agent Browser on mobile (375x812) and desktop (1440x900) viewports
+- VLM analysis confirmed all 3 quality badges are visible and the layout looks professional
+- All download formats tested and working without errors
+
+Stage Summary:
+- QR codes now use Error Correction Level H (30% recovery) for low-light & instant scanning
+- Output resolution doubled from 512px to 1024px for high-quality downloads
+- Margin increased from 2 to 4 for better scanner quiet zone detection
+- JPG/WebP quality increased from 0.92 to 0.95
+- PDF QR size increased from 80mm to 120mm for print quality
+- 3 quality badges added: "Instant Scan", "No Expiry", "High Quality"
+- QR codes are static (no expiry by design) - badges communicate this to users
