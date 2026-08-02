@@ -84,3 +84,35 @@ Stage Summary:
 - PDF QR size increased from 80mm to 120mm for print quality
 - 3 quality badges added: "Instant Scan", "No Expiry", "High Quality"
 - QR codes are static (no expiry by design) - badges communicate this to users
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: UI/UX expert review and overhaul - compact hero, QR visible without scroll, fixed-size preview, no layout shift
+
+Work Log:
+- Conducted VLM-based UI/UX expert review on both mobile (375x812) and desktop (1440x900) viewports
+- Key findings: Hero too tall, QR generator below fold on mobile, layout shift when QR loads, redundant info
+- Compressed hero section padding: py-6→py-3 (mobile), py-10→py-6 (sm), py-14→py-8 (md), py-16→py-10 (lg)
+- Merged social proof + trust badge into single compact row (50K+ · 4.9★ · Free · No Signup)
+- Reduced headline from text-3xl to text-2xl on mobile, single line instead of two lines
+- Reduced subtitle from text-sm to text-xs on mobile, shorter copy
+- Reduced gap between hero text and QR generator from gap-6 to gap-4
+- Made QR generator card more compact: p-3 (mobile), p-5 (sm), reduced all internal margins
+- Fixed QR preview size: w-24 h-24 (mobile), sm:w-32 sm:h-32, lg:w-36 lg:h-36 with aspect-ratio: 1/1
+- Quality badges now ALWAYS visible (not conditional on QR being generated)
+- Download buttons now ALWAYS visible with disabled state when no QR (no layout shift)
+- "Customize & more options" button always visible, disabled when no QR
+- Removed "Supports URL, email, phone..." helper text under input (redundant with quick type hints)
+- Shortened input placeholder to "Paste URL, email, phone, WiFi, text..."
+- Reduced QR generator card width on desktop: lg:w-[480px] → lg:w-[440px]
+- Compressed mobile CTA + Stats section: py-4 (mobile), smaller buttons/stats
+- VLM confirmed: QR generator visible without scrolling on mobile, no layout shift, card size stable
+
+Stage Summary:
+- Hero section is ~50% more compact on mobile - QR generator now visible without scrolling
+- No layout shift (CLS) when QR code generates - preview, badges, downloads all have fixed positions
+- Quality badges and download buttons always visible (disabled state when no QR)
+- Single-line headline on mobile instead of two-line for space efficiency
+- Combined social proof + trust badge saves ~40px vertical space
+- Desktop layout confirmed: CTA buttons, stats, and QR generator all visible above fold
