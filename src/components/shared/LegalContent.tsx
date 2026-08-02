@@ -473,7 +473,7 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Other Ways to Reach Us</h3>
         <div className="space-y-1">
-          <p><strong className="text-foreground">Email:</strong> support@qrendless.pro</p>
+          <p><strong className="text-foreground">Email:</strong> hello@qrendless.pro</p>
           <p><strong className="text-foreground">Response time:</strong> Within 48 hours (usually much faster)</p>
         </div>
       </section>
