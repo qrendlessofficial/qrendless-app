@@ -1,44 +1,46 @@
 :81 {
-	# ─── SSRF Protection ───────────────────────────────────────────────────
-	// The XTransformPort query parameter is restricted to a whitelist of
-	// known internal service ports. This prevents Server-Side Request
-	// Forgery attacks where an attacker could proxy to arbitrary local
-	// ports (databases, admin panels, cloud metadata endpoints, etc.).
-	//
-	// ALLOWED PORTS (add new mini-service ports here):
-	//   3000 — Next.js app (default)
-	//   3003 — WebSocket/chat mini-service
-	//   3030 — Other mini-services
-	//
-	// To add a new service: append its port to the @allowed_ports block
-	// AND to the handle block below.
+        # ─── SSRF Protection ───────────────────────────────────────────────────
+        // The XTransformPort query parameter is restricted to a whitelist of
+        // known internal service ports. This prevents Server-Side Request
+        // Forgery attacks where an attacker could proxy to arbitrary local
+        // ports (databases, admin panels, cloud metadata endpoints, etc.).
+        //
+        // ALLOWED PORTS (add new mini-service ports here):
+        //   3000 — Next.js app (default)
+        //   3003 — WebSocket/chat mini-service
+        //   3030 — Other mini-services
+        //   3031 — Contact form service
+        //
+        // To add a new service: append its port to the @allowed_ports block
+        // AND to the handle block below.
 
-	@transform_port_query {
-		query XTransformPort=*
-	}
-	@allowed_ports query XTransformPort=3000
-	@allowed_ports query XTransformPort=3003
-	@allowed_ports query XTransformPort=3030
+        @transform_port_query {
+                query XTransformPort=*
+        }
+        @allowed_ports query XTransformPort=3000
+        @allowed_ports query XTransformPort=3003
+        @allowed_ports query XTransformPort=3030
+        @allowed_ports query XTransformPort=3031
 
-	handle @transform_port_query {
-		# Block requests to non-whitelisted ports
-		@blocked not @allowed_ports
-		respond @blocked "Access Denied" 403
+        handle @transform_port_query {
+                # Block requests to non-whitelisted ports
+                @blocked not @allowed_ports
+                respond @blocked "Access Denied" 403
 
-		reverse_proxy localhost:{query.XTransformPort} {
-			header_up Host {host}
-			header_up X-Forwarded-For {remote_host}
-			header_up X-Forwarded-Proto {scheme}
-			header_up X-Real-IP {remote_host}
-		}
-	}
+                reverse_proxy localhost:{query.XTransformPort} {
+                        header_up Host {host}
+                        header_up X-Forwarded-For {remote_host}
+                        header_up X-Forwarded-Proto {scheme}
+                        header_up X-Real-IP {remote_host}
+                }
+        }
 
-	handle {
-		reverse_proxy localhost:3000 {
-			header_up Host {host}
-			header_up X-Forwarded-For {remote_host}
-			header_up X-Forwarded-Proto {scheme}
-			header_up X-Real-IP {remote_host}
-		}
-	}
+        handle {
+                reverse_proxy localhost:3000 {
+                        header_up Host {host}
+                        header_up X-Forwarded-For {remote_host}
+                        header_up X-Forwarded-Proto {scheme}
+                        header_up X-Real-IP {remote_host}
+                }
+        }
 }
