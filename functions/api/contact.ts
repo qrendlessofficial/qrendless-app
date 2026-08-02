@@ -1,26 +1,35 @@
 /**
  * POST /api/contact
  * ─────────────────────────────────────────────────────────────────────────────
- * Cloudflare Pages Function — saves contact form submissions to D1 database.
+ * Cloudflare Pages Function — saves contact form submissions to D1 database
+ * AND sends you an email notification via Resend.
  *
- * No third-party services involved. Data stays in your Cloudflare account.
- * View submissions in Cloudflare Dashboard → D1 → your database.
+ * Data stays in your Cloudflare account. Email notifications are optional.
  *
  * Setup required:
  *   1. Create D1 database in Cloudflare Dashboard
  *   2. Run migration from d1-migrations/0001_init.sql
  *   3. Add D1 binding in Pages → Settings → Functions → D1 bindings
  *      Variable name: "DB" → select your database
+ *   4. (Optional) For email notifications:
+ *      a. Create free account at https://resend.com
+ *      b. Add your domain & verify DNS records (or use onboarding domain for testing)
+ *      c. Add environment variable in Cloudflare Pages → Settings → Environment variables:
+ *         RESEND_API_KEY = re_xxxxxxxxxx
+ *      d. Set CONTACT_EMAIL = your-email@yourdomain.com
  *
  * Security:
  * - Input validation (name, email, message)
  * - Honeypot spam protection
  * - Basic XSS sanitization
  * - Generic error messages (no information leakage)
+ * - Email sending failure does NOT block form submission
  */
 
 interface Env {
   DB?: D1Database;
+  RESEND_API_KEY?: string;
+  CONTACT_EMAIL?: string;
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -89,6 +98,52 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     await context.env.DB.prepare(
       `INSERT INTO contact_submissions (name, email, message, created_at) VALUES (?, ?, ?, datetime('now'))`
     ).bind(cleanName, cleanEmail, cleanMessage).run();
+
+    // ─── Send Email Notification (optional, non-blocking) ──────────────────
+    // If RESEND_API_KEY and CONTACT_EMAIL are set, you'll get an email.
+    // If not set, the form still works — data is saved in D1.
+    if (context.env.RESEND_API_KEY && context.env.CONTACT_EMAIL) {
+      try {
+        await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${context.env.RESEND_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: 'Qrendless Contact <onboarding@resend.dev>',
+            to: [context.env.CONTACT_EMAIL],
+            subject: `New Contact Message from ${name}`,
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                <h2 style="color: #333;">New Contact Form Submission</h2>
+                <table style="width: 100%; border-collapse: collapse;">
+                  <tr>
+                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold; width: 100px;">Name</td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">${cleanName}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Email</td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">${cleanEmail}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Message</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; white-space: pre-wrap;">${cleanMessage}</td>
+                  </tr>
+                </table>
+                <p style="color: #999; font-size: 12px; margin-top: 16px;">
+                  This message was submitted via the Qrendless contact form and stored in Cloudflare D1.
+                </p>
+              </div>
+            `,
+          }),
+        });
+      } catch (emailErr) {
+        // Email sending failed — but form submission is already saved in D1.
+        // Log the error but don't block the user's success response.
+        console.error('[api/contact] Email notification failed:', emailErr);
+      }
+    }
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
