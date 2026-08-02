@@ -89,8 +89,7 @@ export function ContactSubmissions() {
           {/* Refresh button */}
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted-foreground">
-              Data stored in <strong className="text-foreground">local SQLite database</strong> (dev) or{' '}
-              <strong className="text-foreground">Cloudflare D1</strong> (production)
+              Data stored in <strong className="text-foreground">Cloudflare D1</strong> database
             </p>
             <Button
               variant="outline"
@@ -171,11 +170,12 @@ export function ContactSubmissions() {
             <p className="text-xs text-muted-foreground leading-relaxed">
               <strong className="text-foreground">Where is data stored?</strong>
               <br />
-              <strong>Local dev:</strong> SQLite database at <code className="text-xs bg-muted px-1 py-0.5 rounded">db/custom.db</code>
+              All messages are stored in <strong className="text-foreground">Cloudflare D1</strong> database only.
               <br />
-              <strong>Production:</strong> Cloudflare D1 database (view via Cloudflare Dashboard → D1)
+              View via <strong className="text-foreground">Cloudflare Dashboard → D1 → Console</strong> and run:
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded ml-1">SELECT * FROM ContactSubmission</code>
               <br />
-              <strong>Only 1 place:</strong> Yes — same data, same schema. In dev it&apos;s SQLite, in production it&apos;s D1. No third-party services involved.
+              No third-party services. No email. Your data stays in your Cloudflare account.
             </p>
           </div>
         </div>
