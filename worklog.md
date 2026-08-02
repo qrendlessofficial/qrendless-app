@@ -28,3 +28,29 @@ Stage Summary:
 - QR code generation works instantly with auto-detection
 - Download functionality (PNG, SVG, JPG, PDF) verified working
 - Page is responsive and user-friendly on mobile
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Add 3 new download formats (WebP, Trans./No BG, EPS) and fix desktop view
+
+Work Log:
+- Added 3 new download helper functions: downloadAsWebP, downloadAsTransparent, downloadAsEPS
+- Updated DOWNLOAD_FORMATS array from 4 to 7 formats with sublabels (Modern, No BG, Pro)
+- Updated handleDownload switch statement with 3 new cases
+- Changed QR Preview + Download layout from side-by-side to vertical (QR centered on top, download buttons below)
+- Fixed `Image` naming conflict: renamed lucide-react `Image` import to `ImageIcon` to avoid shadowing native Image constructor
+- Download buttons now use flex-wrap layout with justify-center for better 7-item arrangement
+- QR preview size increased on desktop: w-28 → sm:w-36 → lg:w-40
+- All 7 download formats tested and verified working on both mobile and desktop
+- Verified with Agent Browser on mobile (375x812) and desktop (1440x900) viewports
+- VLM analysis confirmed layout looks clean and professional on both mobile and desktop
+
+Stage Summary:
+- 7 download formats now available: PNG, SVG, JPG, PDF, WebP (Modern), Trans. (No BG), EPS (Pro)
+- WebP: canvas-based conversion to image/webp format
+- Trans. (No BG): generates QR with transparent background (white pixels → transparent)
+- EPS: vector format generated from QR module data using PostScript
+- QR preview centered vertically above download buttons for better layout
+- Desktop view verified working with proper two-column hero layout
+- All download buttons tested and working without errors
