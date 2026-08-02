@@ -450,9 +450,9 @@ export default function PremiumHomePage() {
         <div className="absolute top-0 right-0 w-64 h-64 sm:w-96 sm:h-96 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-48 h-48 sm:w-72 sm:h-72 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-10 md:py-14 lg:py-16">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-3 sm:py-6 md:py-8 lg:py-10">
           {/* ── Two-column layout on desktop ── */}
-          <div className="flex flex-col lg:flex-row items-center lg:items-center justify-center gap-6 lg:gap-10">
+          <div className="flex flex-col lg:flex-row items-center lg:items-center justify-center gap-4 lg:gap-8">
 
             {/* ═══ LEFT SIDE: Marketing Text ═══ */}
             <motion.div
@@ -461,37 +461,29 @@ export default function PremiumHomePage() {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="text-center lg:text-left lg:max-w-md xl:max-w-lg"
             >
-              {/* ── Social Proof Row ── */}
+              {/* ── Social Proof + Trust (combined, compact) ── */}
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4 }}
-                className="flex justify-center lg:justify-start mb-4 sm:mb-5"
+                className="flex justify-center lg:justify-start mb-2 sm:mb-3"
               >
-                <div className="flex items-center gap-2 sm:gap-3 bg-white/[0.08] backdrop-blur-sm rounded-full px-3 sm:px-5 py-1.5 sm:py-2 border border-white/[0.08]">
-                  <span className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm text-white/80 font-semibold">
-                    <Users className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-indigo-300" />
-                    50,000+ users
+                <div className="flex items-center gap-1.5 sm:gap-2 bg-white/[0.08] backdrop-blur-sm rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]">
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                    <Users className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-indigo-300" />
+                    50K+
                   </span>
-                  <span className="w-px h-3 sm:h-4 bg-white/20" />
-                  <span className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm text-white/80 font-semibold">
-                    <Star className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400" />
-                    4.9 ★★★★★
+                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" />
+                    4.9★
+                  </span>
+                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
+                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                    Free · No Signup
                   </span>
                 </div>
-              </motion.div>
-
-              {/* ── Trust Badge ── */}
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.05 }}
-                className="flex justify-center lg:justify-start mb-4 sm:mb-5"
-              >
-                <Badge className="bg-white/10 text-white/90 border-white/20 gap-1 sm:gap-1.5 backdrop-blur-sm px-3 sm:px-4 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold">
-                  <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-400" />
-                  100% Free · Zero Server Data · No Signup
-                </Badge>
               </motion.div>
 
               {/* ── Headline ── */}
@@ -499,14 +491,10 @@ export default function PremiumHomePage() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.1 }}
-                className="mb-3 sm:mb-4"
+                className="mb-1 sm:mb-2"
               >
-                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] xl:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
-                  Free QR Code
-                  <br />
-                  <span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">
-                    Generator
-                  </span>
+                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight text-white leading-[1.1]">
+                  Free QR Code{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">Generator</span>
                 </h1>
               </motion.div>
 
@@ -515,9 +503,9 @@ export default function PremiumHomePage() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.2 }}
-                className="text-sm sm:text-base text-white/80 max-w-md mx-auto lg:mx-0 leading-relaxed"
+                className="text-xs sm:text-sm text-white/70 max-w-md mx-auto lg:mx-0 leading-snug"
               >
-                {TOTAL_TYPES.toLocaleString()}+ QR types across {TOTAL_CATEGORIES}{' '}categories. URL, WiFi, payment, contact &amp; more.
+                {TOTAL_TYPES.toLocaleString()}+ QR types · URL, WiFi, payment, contact &amp; more
               </motion.p>
 
               {/* ── CTA Buttons (desktop only — on mobile, shown in separate section below) ── */}
@@ -525,25 +513,25 @@ export default function PremiumHomePage() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.3 }}
-                className="hidden lg:flex mt-5 sm:mt-6 flex-col sm:flex-row items-center lg:justify-start justify-center gap-2.5 sm:gap-3"
+                className="hidden lg:flex mt-4 flex-row items-center lg:justify-start justify-center gap-2.5"
               >
                 <Button
                   size="lg"
                   onClick={handleGetStarted}
-                  className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
+                  className="h-11 px-6 text-sm font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform"
                   aria-label="Create QR Code"
                 >
-                  <QrCode className="h-5 w-5 mr-2" />
+                  <QrCode className="h-4.5 w-4.5 mr-2" />
                   Create QR Code
                   <ArrowRight className="h-4 w-4 ml-1.5" />
                 </Button>
                 <Button
                   size="lg"
                   onClick={() => setMode('customize')}
-                  className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all backdrop-blur-sm w-full sm:w-auto"
+                  className="h-11 px-6 text-sm font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all backdrop-blur-sm"
                   aria-label="Customize Design"
                 >
-                  <Palette className="h-4.5 w-4.5 mr-2" />
+                  <Palette className="h-4 w-4 mr-2" />
                   Customize Design
                 </Button>
               </motion.div>
@@ -553,7 +541,7 @@ export default function PremiumHomePage() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.5 }}
-                className="hidden lg:grid mt-6 sm:mt-8 pt-6 border-t border-white/10 grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6 w-full max-w-xs sm:max-w-lg"
+                className="hidden lg:grid mt-4 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs"
               >
                 {[
                   { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types' },
@@ -561,11 +549,11 @@ export default function PremiumHomePage() {
                   { value: '8', label: 'Power Tools' },
                   { value: '100%', label: 'Browser-Based' },
                 ].map((stat) => (
-                  <div key={stat.label} className="flex flex-col items-center lg:items-start gap-0.5 sm:gap-1">
-                    <span className="text-sm sm:text-xl md:text-2xl font-bold text-white tabular-nums">
+                  <div key={stat.label} className="flex flex-col items-start gap-0.5">
+                    <span className="text-lg font-bold text-white tabular-nums">
                       {stat.value}
                     </span>
-                    <span className="text-[9px] sm:text-[11px] text-white/60 font-medium leading-tight">{stat.label}</span>
+                    <span className="text-[10px] text-white/60 font-medium leading-tight">{stat.label}</span>
                   </div>
                 ))}
               </motion.div>
@@ -576,19 +564,19 @@ export default function PremiumHomePage() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="w-full lg:w-[480px] xl:w-[520px] shrink-0"
+              className="w-full lg:w-[440px] xl:w-[480px] shrink-0"
             >
-              <div className="bg-white/[0.08] backdrop-blur-md border border-white/[0.15] rounded-2xl p-4 sm:p-6 shadow-2xl">
+              <div className="bg-white/[0.08] backdrop-blur-md border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl">
                 {/* Input area */}
                 <div className="relative">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-base sm:text-lg" aria-hidden="true">{detectedType.icon}</span>
-                    <span className="text-[10px] sm:text-xs font-semibold text-white/70 uppercase tracking-wider">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="text-sm sm:text-base" aria-hidden="true">{detectedType.icon}</span>
+                    <span className="text-[9px] sm:text-[10px] font-semibold text-white/70 uppercase tracking-wider">
                       {detectedType.label}
                     </span>
                     {inputValue && detectedType.type !== 'text' && detectedType.type !== 'empty' && (
-                      <span className="text-[10px] text-emerald-300 font-semibold flex items-center gap-1">
-                        <CheckCircle2 className="h-3 w-3" />
+                      <span className="text-[9px] text-emerald-300 font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="h-2.5 w-2.5" />
                         Auto-detected
                       </span>
                     )}
@@ -599,8 +587,8 @@ export default function PremiumHomePage() {
                       value={inputValue}
                       onChange={handleInputChange}
                       onPaste={handlePaste}
-                      placeholder="Paste anything — URL, email, phone, WiFi, text..."
-                      className="h-12 sm:h-13 text-base bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
+                      placeholder="Paste URL, email, phone, WiFi, text..."
+                      className="h-11 sm:h-12 text-sm bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
                       style={{ touchAction: 'manipulation' }}
                       aria-label="Enter data to generate QR code"
                     />
@@ -614,19 +602,16 @@ export default function PremiumHomePage() {
                       </button>
                     )}
                   </div>
-                  <p className="text-[10px] sm:text-[11px] text-white/50 mt-1.5">
-                    Supports URL, email, phone, WiFi, UPI, vCard, WhatsApp, SMS, location &amp; any text
-                  </p>
                 </div>
 
-                {/* QR Preview + Download */}
-                <div className="mt-4">
-                  {/* QR Code Preview - centered */}
+                {/* QR Preview + Download - Fixed layout, no shift */}
+                <div className="mt-3">
+                  {/* QR Code Preview - FIXED SIZE, never changes */}
                   <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
-                      <div className="w-28 h-28 sm:w-36 sm:h-36 lg:w-40 lg:h-40 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden">
+                      <div className="w-24 h-24 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden" style={{ aspectRatio: '1/1' }}>
                         {isGenerating ? (
-                          <Loader2 className="h-8 w-8 text-white/40 animate-spin" />
+                          <Loader2 className="h-7 w-7 text-white/40 animate-spin" />
                         ) : qrDataUrl ? (
                           <img
                             src={qrDataUrl}
@@ -634,90 +619,81 @@ export default function PremiumHomePage() {
                             className="w-full h-full object-contain p-1.5"
                           />
                         ) : (
-                          <div className="flex flex-col items-center gap-1.5 text-white/40">
-                            <QrCode className="h-8 w-8" />
-                            <span className="text-[10px] font-medium">Preview</span>
+                          <div className="flex flex-col items-center gap-1 text-white/30">
+                            <QrCode className="h-7 w-7" />
+                            <span className="text-[9px] font-medium">QR Preview</span>
                           </div>
                         )}
                       </div>
                       {qrDataUrl && (
-                        <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
-                          <CheckCircle2 className="h-3 w-3 text-white" />
+                        <div className="absolute -bottom-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
+                          <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-white" />
                         </div>
                       )}
                     </div>
                   </div>
 
-                  {/* Quality badges - shown when QR is generated */}
-                  {qrDataUrl && (
-                    <div className="flex flex-wrap items-center justify-center gap-1.5 mb-2.5">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-[9px] sm:text-[10px] text-emerald-300 font-semibold">
-                        <CheckCircle2 className="h-2.5 w-2.5" />
-                        Instant Scan
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-500/30 text-[9px] sm:text-[10px] text-cyan-300 font-semibold">
-                        <Shield className="h-2.5 w-2.5" />
-                        No Expiry
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/30 text-[9px] sm:text-[10px] text-amber-300 font-semibold">
-                        <Zap className="h-2.5 w-2.5" />
-                        High Quality
-                      </span>
-                    </div>
-                  )}
+                  {/* Quality badges - ALWAYS visible */}
+                  <div className="flex flex-wrap items-center justify-center gap-1 mb-2">
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[8px] sm:text-[9px] text-emerald-300/80 font-semibold">
+                      <CheckCircle2 className="h-2 w-2" />
+                      Instant Scan
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/25 text-[8px] sm:text-[9px] text-cyan-300/80 font-semibold">
+                      <Shield className="h-2 w-2" />
+                      No Expiry
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/25 text-[8px] sm:text-[9px] text-amber-300/80 font-semibold">
+                      <Zap className="h-2 w-2" />
+                      High Quality
+                    </span>
+                  </div>
 
-                  {/* Download Buttons */}
-                  {qrDataUrl ? (
-                    <div className="space-y-2">
-                      <p className="text-[10px] text-white/60 font-semibold uppercase tracking-wider text-center">Download</p>
-                      <div className="flex flex-wrap justify-center gap-1.5">
-                        {DOWNLOAD_FORMATS.map((fmt) => {
-                          const Icon = fmt.icon;
-                          const isDownloading = downloadingFormat === fmt.key;
-                          return (
-                            <button
-                              key={fmt.key}
-                              onClick={() => handleDownload(fmt.key)}
-                              disabled={isDownloading}
-                              className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-white/[0.08] border border-white/[0.15] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 text-[11px] font-medium disabled:opacity-50"
-                              style={{ touchAction: 'manipulation', minHeight: '40px' }}
-                              aria-label={`Download as ${fmt.label}${fmt.sublabel ? ` ${fmt.sublabel}` : ''}`}
-                            >
-                              {isDownloading ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <Icon className={`h-3.5 w-3.5 ${fmt.color}`} />
-                              )}
-                              {fmt.label}
-                              {fmt.sublabel && <span className="text-[8px] opacity-60 font-normal">{fmt.sublabel}</span>}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <button
-                        onClick={handleGetStarted}
-                        className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[11px] font-medium mt-1"
-                        style={{ touchAction: 'manipulation', minHeight: '44px' }}
-                        aria-label="Customize and more options"
-                      >
-                        <Palette className="h-3.5 w-3.5" />
-                        Customize &amp; more options
-                        <ArrowRight className="h-3 w-3" />
-                      </button>
+                  {/* Download Buttons - ALWAYS visible, disabled when no QR */}
+                  <div className="space-y-1.5">
+                    <p className="text-[9px] text-white/50 font-semibold uppercase tracking-wider text-center">Download</p>
+                    <div className="flex flex-wrap justify-center gap-1">
+                      {DOWNLOAD_FORMATS.map((fmt) => {
+                        const Icon = fmt.icon;
+                        const isDownloading = downloadingFormat === fmt.key;
+                        const isDisabled = !qrDataUrl || isDownloading;
+                        return (
+                          <button
+                            key={fmt.key}
+                            onClick={() => qrDataUrl && handleDownload(fmt.key)}
+                            disabled={isDisabled}
+                            className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 text-[10px] font-medium disabled:opacity-30 disabled:hover:bg-white/[0.08]"
+                            style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                            aria-label={`Download as ${fmt.label}${fmt.sublabel ? ` ${fmt.sublabel}` : ''}`}
+                          >
+                            {isDownloading ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Icon className={`h-3 w-3 ${fmt.color}`} />
+                            )}
+                            {fmt.label}
+                            {fmt.sublabel && <span className="text-[7px] opacity-50 font-normal">{fmt.sublabel}</span>}
+                          </button>
+                        );
+                      })}
                     </div>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center text-center py-3">
-                      <p className="text-[11px] text-white/50 leading-relaxed">
-                        Type or paste any data above<br />
-                        to generate your QR code instantly
-                      </p>
-                    </div>
-                  )}
+                    <button
+                      onClick={handleGetStarted}
+                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium disabled:opacity-30"
+                      style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                      disabled={!qrDataUrl}
+                      aria-label="Customize and more options"
+                    >
+                      <Palette className="h-3 w-3" />
+                      Customize &amp; more options
+                      <ArrowRight className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Quick type hints */}
-                <p className="mt-3 text-center text-[10px] sm:text-[11px] text-white/40 font-medium tracking-wide">
-                  🔗 URL · 📧 Email · 📞 Phone · 📶 WiFi · 💳 UPI · 👤 vCard · 💚 WhatsApp · 📝 Text
+                <p className="mt-2 text-center text-[9px] sm:text-[10px] text-white/35 font-medium tracking-wide">
+                  🔗 URL · 📧 Email · 📞 Phone · 📶 WiFi · 💳 UPI · 👤 vCard · 💚 WhatsApp
                 </p>
               </div>
             </motion.div>
@@ -732,33 +708,33 @@ export default function PremiumHomePage() {
           SECTION 2: CTA + STATS (mobile only — on desktop, these are in the hero)
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-background lg:hidden">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-4 sm:py-6">
           <div className="flex flex-col items-center">
             {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3 mb-6 sm:mb-8">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-2.5 mb-4 sm:mb-6">
               <Button
                 size="lg"
                 onClick={handleGetStarted}
-                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
+                className="h-11 px-6 text-sm font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
                 aria-label="Create QR Code"
               >
-                <QrCode className="h-5 w-5 mr-2" />
+                <QrCode className="h-4.5 w-4.5 mr-2" />
                 Create QR Code
                 <ArrowRight className="h-4 w-4 ml-1.5" />
               </Button>
               <Button
                 size="lg"
                 onClick={() => setMode('customize')}
-                className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-muted border-2 border-border text-foreground hover:bg-accent hover:border-border/80 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
+                className="h-11 px-6 text-sm font-semibold bg-muted border-2 border-border text-foreground hover:bg-accent hover:border-border/80 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
                 aria-label="Customize Design"
               >
-                <Palette className="h-4.5 w-4.5 mr-2" />
+                <Palette className="h-4 w-4 mr-2" />
                 Customize Design
               </Button>
             </div>
 
             {/* Stats Row */}
-            <div className="grid grid-cols-4 gap-3 sm:gap-6 max-w-md sm:max-w-lg w-full">
+            <div className="grid grid-cols-4 gap-2 sm:gap-4 max-w-sm sm:max-w-md w-full">
               {[
                 { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types', icon: QrCode },
                 { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
@@ -767,14 +743,14 @@ export default function PremiumHomePage() {
               ].map((stat) => {
                 const Icon = stat.icon;
                 return (
-                  <div key={stat.label} className="flex flex-col items-center gap-1 sm:gap-1.5 text-center">
-                    <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-primary/10 mb-0.5">
-                      <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-primary" />
+                  <div key={stat.label} className="flex flex-col items-center gap-0.5 text-center">
+                    <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-primary/10">
+                      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
                     </div>
-                    <span className="text-sm sm:text-xl font-bold text-foreground tabular-nums">
+                    <span className="text-xs sm:text-lg font-bold text-foreground tabular-nums">
                       {stat.value}
                     </span>
-                    <span className="text-[9px] sm:text-[11px] text-muted-foreground font-medium leading-tight">{stat.label}</span>
+                    <span className="text-[8px] sm:text-[10px] text-muted-foreground font-medium leading-tight">{stat.label}</span>
                   </div>
                 );
               })}
