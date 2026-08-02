@@ -11,9 +11,9 @@ const nextConfig: NextConfig = {
   // Perfect for Cloudflare Pages free plan (no Workers needed, no API tokens,
   // no environment variables). All QR code tools run 100% in the browser.
   //
-  // In DEVELOPMENT, we skip static export so that API routes (like /api/contact)
-  // work for local testing. In production, the Cloudflare Pages Function handles
-  // the contact form and stores data in D1, so the static export is fine.
+  // In DEVELOPMENT, we skip static export so the Next.js dev server works
+  // properly. In production, static export is used for Cloudflare Pages.
+  // Contact form is handled by Cloudflare Pages Functions → D1 database.
   ...(isDev ? {} : { output: 'export' as const }),
 
   // ── Trailing Slash ────────────────────────────────────────────────────────
