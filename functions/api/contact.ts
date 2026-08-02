@@ -2,21 +2,20 @@
  * POST /api/contact
  * ─────────────────────────────────────────────────────────────────────────────
  * Cloudflare Pages Function — saves contact form submissions to D1 database
- * AND sends you an email notification via Resend.
+ * AND sends you an email notification via Cloudflare Email Routing (100% free).
  *
- * Data stays in your Cloudflare account. Email notifications are optional.
+ * No third-party services. Everything stays in your Cloudflare account.
  *
  * Setup required:
  *   1. Create D1 database in Cloudflare Dashboard
  *   2. Run migration from d1-migrations/0001_init.sql
  *   3. Add D1 binding in Pages → Settings → Functions → D1 bindings
  *      Variable name: "DB" → select your database
- *   4. (Optional) For email notifications:
- *      a. Create free account at https://resend.com
- *      b. Add your domain & verify DNS records (or use onboarding domain for testing)
- *      c. Add environment variable in Cloudflare Pages → Settings → Environment variables:
- *         RESEND_API_KEY = re_xxxxxxxxxx
- *      d. Set CONTACT_EMAIL = your-email@yourdomain.com
+ *   4. (Optional) For email notifications — 100% Cloudflare free:
+ *      a. Go to Cloudflare Dashboard → your domain (qrendless.pro) → Email → Email Routing
+ *      b. Enable Email Routing and add a destination address (e.g. your Gmail)
+ *      c. Verify the destination email by clicking the link Cloudflare sends
+ *      d. The SEND_EMAIL binding is already configured in wrangler.jsonc
  *
  * Security:
  * - Input validation (name, email, message)
@@ -28,8 +27,17 @@
 
 interface Env {
   DB?: D1Database;
-  RESEND_API_KEY?: string;
-  CONTACT_EMAIL?: string;
+  SEND_EMAIL?: SendEmail;
+}
+
+interface SendEmail {
+  send: (options: {
+    from: string;
+    to: string;
+    subject: string;
+    textBody?: string;
+    htmlBody?: string;
+  }) => Promise<void>;
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -99,44 +107,38 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       `INSERT INTO contact_submissions (name, email, message, created_at) VALUES (?, ?, ?, datetime('now'))`
     ).bind(cleanName, cleanEmail, cleanMessage).run();
 
-    // ─── Send Email Notification (optional, non-blocking) ──────────────────
-    // If RESEND_API_KEY and CONTACT_EMAIL are set, you'll get an email.
-    // If not set, the form still works — data is saved in D1.
-    if (context.env.RESEND_API_KEY && context.env.CONTACT_EMAIL) {
+    // ─── Send Email Notification via Cloudflare Email Routing ──────────────
+    // 100% free, no third-party. Requires SEND_EMAIL binding in wrangler.jsonc
+    // and Email Routing enabled on your domain.
+    if (context.env.SEND_EMAIL) {
       try {
-        await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${context.env.RESEND_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from: 'Qrendless Contact <onboarding@resend.dev>',
-            to: [context.env.CONTACT_EMAIL],
-            subject: `New Contact Message from ${name}`,
-            html: `
-              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2 style="color: #333;">New Contact Form Submission</h2>
-                <table style="width: 100%; border-collapse: collapse;">
-                  <tr>
-                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold; width: 100px;">Name</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">${cleanName}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Email</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">${cleanEmail}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Message</td>
-                    <td style="padding: 8px; border: 1px solid #ddd; white-space: pre-wrap;">${cleanMessage}</td>
-                  </tr>
-                </table>
-                <p style="color: #999; font-size: 12px; margin-top: 16px;">
-                  This message was submitted via the Qrendless contact form and stored in Cloudflare D1.
-                </p>
-              </div>
-            `,
-          }),
+        await context.env.SEND_EMAIL.send({
+          from: 'noreply@qrendless.pro',
+          to: 'contact@qrendless.pro',
+          subject: `New Contact Message from ${name}`,
+          textBody: `New contact form submission:\n\nName: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\nThis message is stored in your Cloudflare D1 database.`,
+          htmlBody: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #333;">New Contact Form Submission</h2>
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold; width: 100px;">Name</td>
+                  <td style="padding: 8px; border: 1px solid #ddd;">${cleanName}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Email</td>
+                  <td style="padding: 8px; border: 1px solid #ddd;">${cleanEmail}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Message</td>
+                  <td style="padding: 8px; border: 1px solid #ddd; white-space: pre-wrap;">${cleanMessage}</td>
+                </tr>
+              </table>
+              <p style="color: #999; font-size: 12px; margin-top: 16px;">
+                Stored in Cloudflare D1 database. No third-party services used.
+              </p>
+            </div>
+          `,
         });
       } catch (emailErr) {
         // Email sending failed — but form submission is already saved in D1.
