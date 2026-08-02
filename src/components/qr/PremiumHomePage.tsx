@@ -69,36 +69,279 @@ async function getQRCode(): Promise<QRCodeLib> {
   return _qrcode;
 }
 
-// ─── Smart Type Detection ───────────────────────────────────────────────────
+// ─── Smart Type Detection (40+ global data types) ───────────────────────────
 
 interface DetectedType {
   type: string;
   label: string;
   icon: string;
   formatted: string;
+  placeholder: string;
+  hint: string;
+  multiline: boolean;
 }
+
+const TYPE_PLACEHOLDERS: Record<string, string> = {
+  url: 'https://example.com',
+  email: 'hello@example.com',
+  'email-full': 'mailto:hello@example.com?subject=Hi',
+  phone: '+1 555 123 4567',
+  wifi: 'WIFI:T:WPA;S:MyNetwork;P:MyPassword;;',
+  vcard: 'BEGIN:VCARD\nVERSION:3.0\nN:Last;First\nTEL:+1234\nEND:VCARD',
+  mecard: 'MECARD:N:Last,First;TEL:+1234;;',
+  sms: '+1 555 123 4567',
+  whatsapp: '+91 98765 43210',
+  telegram: 't.me/username',
+  signal: 'sgnl://signal.me/#p/+1234567890',
+  discord: 'discord.gg/invitecode',
+  slack: 'slack://channel?team=T123&id=C123',
+  skype: 'skype:username?call',
+  zoom: 'zoom.us/j/123456789',
+  googlemeet: 'meet.google.com/abc-defg-hij',
+  teams: 'teams.microsoft.com/l/meetup/19:meeting',
+  upi: 'upi://pay?pa=name@upi&pn=Name',
+  paytm: 'paytm://pay?pa=name@paytm',
+  phonepe: 'phonepe://pay?pa=name@phonepe',
+  gpay: 'pay.google.com/',
+  paypal: 'paypal.me/username',
+  bitcoin: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+  ethereum: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F',
+  location: 'geo:40.7128,-74.0060',
+  maps: 'maps.google.com/?q=40.7128,-74.0060',
+  event: 'BEGIN:VEVENT\nSUMMARY:Meeting\nDTSTART:20240101T090000Z\nEND:VEVENT',
+  appstore: 'apps.apple.com/app/id123456789',
+  playstore: 'play.google.com/store/apps/details?id=com.app',
+  youtube: 'youtube.com/watch?v=dQw4w9WgXcQ',
+  spotify: 'open.spotify.com/track/abc123',
+  twitter: 'twitter.com/username',
+  instagram: 'instagram.com/username',
+  linkedin: 'linkedin.com/in/username',
+  facebook: 'facebook.com/username',
+  tiktok: 'tiktok.com/@username',
+  pinterest: 'pinterest.com/username',
+  reddit: 'reddit.com/r/subreddit',
+  snapchat: 'snapchat.com/add/username',
+  github: 'github.com/username',
+  amazon: 'amazon.com/dp/B0EXAMPLE',
+  isbn: 'ISBN:978-3-16-148410-0',
+  eventbrite: 'eventbrite.com/e/event-name',
+  icloud: 'icloud.com/sharedalbum/abc',
+  text: 'Type or paste any data...',
+};
+
+const TYPE_FORMAT_HINTS: Record<string, string> = {
+  url: '🔗 Enter any web URL — auto-adds https://',
+  email: '📧 Enter email address — auto-formats as mailto:',
+  'email-full': '📧 Full email with subject/body — mailto: format',
+  phone: '📞 Include country code (+1, +91, +44, etc.)',
+  wifi: '📶 Use format: WIFI:T:WPA;S:NetworkName;P:Password;;',
+  vcard: '👤 Paste vCard data or use structured format',
+  mecard: '👤 MeCard format: MECARD:N:Name;TEL:+1234;;',
+  sms: '💬 Enter phone number with country code',
+  whatsapp: '💚 Enter phone with country code',
+  telegram: '✈️ Enter Telegram username or t.me link',
+  signal: '📡 Enter Signal link or sgnl:// URI',
+  discord: '🎮 Enter Discord invite or server link',
+  slack: '💼 Enter Slack deep link',
+  skype: '📞 Enter Skype username or link',
+  zoom: '📹 Enter Zoom meeting link',
+  googlemeet: '📹 Enter Google Meet link',
+  teams: '📹 Enter Microsoft Teams meeting link',
+  upi: '💳 Enter UPI ID (name@upi) or full UPI link',
+  paytm: '💳 Enter Paytm link or UPI ID',
+  phonepe: '💳 Enter PhonePe link or UPI ID',
+  gpay: '💳 Enter Google Pay link or UPI ID',
+  paypal: '💰 Enter PayPal.me link or PayPal URL',
+  bitcoin: '₿ Enter Bitcoin address or bitcoin: URI',
+  ethereum: '⟠ Enter Ethereum address or ethereum: URI',
+  location: '📍 Enter geo:lat,lng or Google Maps link',
+  maps: '📍 Enter Google Maps link or share URL',
+  event: '📅 Paste iCalendar VEVENT data',
+  appstore: '🍎 Enter Apple App Store link',
+  playstore: '🤖 Enter Google Play Store link or market:// URI',
+  youtube: '▶️ Enter YouTube video URL',
+  spotify: '🎵 Enter Spotify link or spotify: URI',
+  twitter: '🐦 Enter Twitter/X profile or tweet URL',
+  instagram: '📸 Enter Instagram profile or post URL',
+  linkedin: '💼 Enter LinkedIn profile URL',
+  facebook: '👤 Enter Facebook profile or page URL',
+  tiktok: '🎵 Enter TikTok profile or video URL',
+  pinterest: '📌 Enter Pinterest profile or pin URL',
+  reddit: '🤖 Enter Reddit post or subreddit URL',
+  snapchat: '👻 Enter Snapchat profile or deep link',
+  github: '🐙 Enter GitHub profile or repo URL',
+  amazon: '📦 Enter Amazon product link',
+  isbn: '📚 Enter ISBN number (10 or 13 digits)',
+  eventbrite: '🎫 Enter Eventbrite event link',
+  icloud: '☁️ Enter iCloud shared link',
+  text: '📝 Any text, numbers, or data — works with everything',
+};
+
+const INPUT_TYPE_CHIPS = [
+  { type: 'url', label: 'URL', icon: '🔗' },
+  { type: 'email', label: 'Email', icon: '📧' },
+  { type: 'phone', label: 'Phone', icon: '📞' },
+  { type: 'wifi', label: 'WiFi', icon: '📶' },
+  { type: 'whatsapp', label: 'WhatsApp', icon: '💚' },
+  { type: 'upi', label: 'UPI', icon: '💳' },
+  { type: 'vcard', label: 'vCard', icon: '👤' },
+  { type: 'sms', label: 'SMS', icon: '💬' },
+  { type: 'location', label: 'Location', icon: '📍' },
+  { type: 'bitcoin', label: 'Bitcoin', icon: '₿' },
+  { type: 'text', label: 'Text', icon: '📝' },
+] as const;
 
 function detectInputType(input: string): DetectedType {
   const t = input.trim();
-  if (!t) return { type: 'empty', label: 'Any Data', icon: '📝', formatted: '' };
+  const empty: DetectedType = {
+    type: 'empty', label: 'Smart Detect', icon: '🔍', formatted: '',
+    placeholder: 'Paste any data — URL, email, phone, WiFi, text...',
+    hint: 'Auto-detects 40+ data types instantly', multiline: false,
+  };
+  if (!t) return empty;
 
-  if (/^https?:\/\//i.test(t)) return { type: 'url', label: 'URL', icon: '🔗', formatted: t };
-  if (/^mailto:/i.test(t)) return { type: 'email', label: 'Email', icon: '📧', formatted: t };
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return { type: 'email', label: 'Email', icon: '📧', formatted: `mailto:${t}` };
-  if (/^tel:/i.test(t)) return { type: 'phone', label: 'Phone', icon: '📞', formatted: t };
-  if (/^\+?[\d\s\-().]{7,15}$/.test(t)) return { type: 'phone', label: 'Phone', icon: '📞', formatted: `tel:${t}` };
-  if (/^WIFI:/i.test(t)) return { type: 'wifi', label: 'WiFi', icon: '📶', formatted: t };
-  if (/^BEGIN:VCARD/i.test(t)) return { type: 'vcard', label: 'vCard', icon: '👤', formatted: t };
-  if (/^smsto:/i.test(t)) return { type: 'sms', label: 'SMS', icon: '💬', formatted: t };
-  if (/^sms:/i.test(t)) return { type: 'sms', label: 'SMS', icon: '💬', formatted: t };
-  if (/^upi:\/\//i.test(t)) return { type: 'upi', label: 'UPI', icon: '💳', formatted: t };
-  if (/^paytm:\/\//i.test(t)) return { type: 'upi', label: 'Paytm', icon: '💳', formatted: t };
-  if (/^phonepe:\/\//i.test(t)) return { type: 'upi', label: 'PhonePe', icon: '💳', formatted: t };
-  if (/^geo:/i.test(t)) return { type: 'location', label: 'Location', icon: '📍', formatted: t };
-  if (/^https?:\/\/(wa\.me|api\.whatsapp\.com)/i.test(t)) return { type: 'whatsapp', label: 'WhatsApp', icon: '💚', formatted: t };
-  if (/^https?:\/\/(maps\.google|goo\.gl\/maps)/i.test(t)) return { type: 'location', label: 'Map', icon: '📍', formatted: t };
-  if (/^www\./i.test(t)) return { type: 'url', label: 'URL', icon: '🔗', formatted: `https://${t}` };
-  return { type: 'text', label: 'Text', icon: '📝', formatted: t };
+  // 1. URL (https, http, ftp, www.)
+  if (/^https?:\/\//i.test(t)) {
+    // Check for specific URL-based types first
+    if (/^https?:\/\/(wa\.me|api\.whatsapp\.com)/i.test(t)) return { type: 'whatsapp', label: 'WhatsApp', icon: '💚', formatted: t, placeholder: TYPE_PLACEHOLDERS.whatsapp, hint: TYPE_FORMAT_HINTS.whatsapp, multiline: false };
+    if (/^https?:\/\/t\.me\//i.test(t)) return { type: 'telegram', label: 'Telegram', icon: '✈️', formatted: t, placeholder: TYPE_PLACEHOLDERS.telegram, hint: TYPE_FORMAT_HINTS.telegram, multiline: false };
+    if (/^https?:\/\/(discord\.gg|discord\.com)\//i.test(t)) return { type: 'discord', label: 'Discord', icon: '🎮', formatted: t, placeholder: TYPE_PLACEHOLDERS.discord, hint: TYPE_FORMAT_HINTS.discord, multiline: false };
+    if (/^https?:\/\/(zoom\.us|zoom\.com)\//i.test(t)) return { type: 'zoom', label: 'Zoom', icon: '📹', formatted: t, placeholder: TYPE_PLACEHOLDERS.zoom, hint: TYPE_FORMAT_HINTS.zoom, multiline: false };
+    if (/^https?:\/\/meet\.google\.com\//i.test(t)) return { type: 'googlemeet', label: 'Google Meet', icon: '📹', formatted: t, placeholder: TYPE_PLACEHOLDERS.googlemeet, hint: TYPE_FORMAT_HINTS.googlemeet, multiline: false };
+    if (/^https?:\/\/teams\.microsoft\.com\//i.test(t)) return { type: 'teams', label: 'Teams', icon: '📹', formatted: t, placeholder: TYPE_PLACEHOLDERS.teams, hint: TYPE_FORMAT_HINTS.teams, multiline: false };
+    if (/^https?:\/\/(maps\.google|goo\.gl\/maps|maps\.app\.goo\.gl)/i.test(t)) return { type: 'maps', label: 'Google Maps', icon: '📍', formatted: t, placeholder: TYPE_PLACEHOLDERS.maps, hint: TYPE_FORMAT_HINTS.maps, multiline: false };
+    if (/^https?:\/\/(youtube\.com|youtu\.be|m\.youtube\.com)\//i.test(t)) return { type: 'youtube', label: 'YouTube', icon: '▶️', formatted: t, placeholder: TYPE_PLACEHOLDERS.youtube, hint: TYPE_FORMAT_HINTS.youtube, multiline: false };
+    if (/^https?:\/\/open\.spotify\.com\//i.test(t)) return { type: 'spotify', label: 'Spotify', icon: '🎵', formatted: t, placeholder: TYPE_PLACEHOLDERS.spotify, hint: TYPE_FORMAT_HINTS.spotify, multiline: false };
+    if (/^https?:\/\/(twitter\.com|x\.com)\//i.test(t)) return { type: 'twitter', label: 'Twitter/X', icon: '🐦', formatted: t, placeholder: TYPE_PLACEHOLDERS.twitter, hint: TYPE_FORMAT_HINTS.twitter, multiline: false };
+    if (/^https?:\/\/instagram\.com\//i.test(t)) return { type: 'instagram', label: 'Instagram', icon: '📸', formatted: t, placeholder: TYPE_PLACEHOLDERS.instagram, hint: TYPE_FORMAT_HINTS.instagram, multiline: false };
+    if (/^https?:\/\/(linkedin\.com|www\.linkedin\.com)\//i.test(t)) return { type: 'linkedin', label: 'LinkedIn', icon: '💼', formatted: t, placeholder: TYPE_PLACEHOLDERS.linkedin, hint: TYPE_FORMAT_HINTS.linkedin, multiline: false };
+    if (/^https?:\/\/(facebook\.com|fb\.com)\//i.test(t)) return { type: 'facebook', label: 'Facebook', icon: '👤', formatted: t, placeholder: TYPE_PLACEHOLDERS.facebook, hint: TYPE_FORMAT_HINTS.facebook, multiline: false };
+    if (/^https?:\/\/tiktok\.com\//i.test(t)) return { type: 'tiktok', label: 'TikTok', icon: '🎵', formatted: t, placeholder: TYPE_PLACEHOLDERS.tiktok, hint: TYPE_FORMAT_HINTS.tiktok, multiline: false };
+    if (/^https?:\/\/pinterest\.com\//i.test(t)) return { type: 'pinterest', label: 'Pinterest', icon: '📌', formatted: t, placeholder: TYPE_PLACEHOLDERS.pinterest, hint: TYPE_FORMAT_HINTS.pinterest, multiline: false };
+    if (/^https?:\/\/reddit\.com\//i.test(t)) return { type: 'reddit', label: 'Reddit', icon: '🤖', formatted: t, placeholder: TYPE_PLACEHOLDERS.reddit, hint: TYPE_FORMAT_HINTS.reddit, multiline: false };
+    if (/^https?:\/\/(snapchat\.com)\//i.test(t)) return { type: 'snapchat', label: 'Snapchat', icon: '👻', formatted: t, placeholder: TYPE_PLACEHOLDERS.snapchat, hint: TYPE_FORMAT_HINTS.snapchat, multiline: false };
+    if (/^https?:\/\/github\.com\//i.test(t)) return { type: 'github', label: 'GitHub', icon: '🐙', formatted: t, placeholder: TYPE_PLACEHOLDERS.github, hint: TYPE_FORMAT_HINTS.github, multiline: false };
+    if (/^https?:\/\/(amazon\.|amzn\.to\/|amzn\.com\/)/i.test(t)) return { type: 'amazon', label: 'Amazon', icon: '📦', formatted: t, placeholder: TYPE_PLACEHOLDERS.amazon, hint: TYPE_FORMAT_HINTS.amazon, multiline: false };
+    if (/^https?:\/\/apps\.apple\.com\//i.test(t)) return { type: 'appstore', label: 'App Store', icon: '🍎', formatted: t, placeholder: TYPE_PLACEHOLDERS.appstore, hint: TYPE_FORMAT_HINTS.appstore, multiline: false };
+    if (/^https?:\/\/play\.google\.com\//i.test(t)) return { type: 'playstore', label: 'Play Store', icon: '🤖', formatted: t, placeholder: TYPE_PLACEHOLDERS.playstore, hint: TYPE_FORMAT_HINTS.playstore, multiline: false };
+    if (/^https?:\/\/(paypal\.me|paypal\.com)\//i.test(t)) return { type: 'paypal', label: 'PayPal', icon: '💰', formatted: t, placeholder: TYPE_PLACEHOLDERS.paypal, hint: TYPE_FORMAT_HINTS.paypal, multiline: false };
+    if (/^https?:\/\/pay\.google\.com\//i.test(t)) return { type: 'gpay', label: 'Google Pay', icon: '💳', formatted: t, placeholder: TYPE_PLACEHOLDERS.gpay, hint: TYPE_FORMAT_HINTS.gpay, multiline: false };
+    if (/^https?:\/\/(eventbrite\.|eb:\/\/)/i.test(t)) return { type: 'eventbrite', label: 'Eventbrite', icon: '🎫', formatted: t, placeholder: TYPE_PLACEHOLDERS.eventbrite, hint: TYPE_FORMAT_HINTS.eventbrite, multiline: false };
+    if (/^https?:\/\/icloud\.com\//i.test(t)) return { type: 'icloud', label: 'iCloud', icon: '☁️', formatted: t, placeholder: TYPE_PLACEHOLDERS.icloud, hint: TYPE_FORMAT_HINTS.icloud, multiline: false };
+    if (/^https?:\/\/join\.skype\.com\//i.test(t)) return { type: 'skype', label: 'Skype', icon: '📞', formatted: t, placeholder: TYPE_PLACEHOLDERS.skype, hint: TYPE_FORMAT_HINTS.skype, multiline: false };
+    // Generic URL
+    return { type: 'url', label: 'URL', icon: '🔗', formatted: t, placeholder: TYPE_PLACEHOLDERS.url, hint: TYPE_FORMAT_HINTS.url, multiline: false };
+  }
+  if (/^ftp:\/\//i.test(t)) return { type: 'url', label: 'URL', icon: '🔗', formatted: t, placeholder: TYPE_PLACEHOLDERS.url, hint: TYPE_FORMAT_HINTS.url, multiline: false };
+
+  // 2. Email with subject/body (mailto:...?subject=...)
+  if (/^mailto:.*\?.+/i.test(t)) return { type: 'email-full', label: 'Email (Full)', icon: '📧', formatted: t, placeholder: TYPE_PLACEHOLDERS['email-full'], hint: TYPE_FORMAT_HINTS['email-full'], multiline: true };
+
+  // 3. Email (mailto: prefix or plain email)
+  if (/^mailto:/i.test(t)) return { type: 'email', label: 'Email', icon: '📧', formatted: t, placeholder: TYPE_PLACEHOLDERS.email, hint: TYPE_FORMAT_HINTS.email, multiline: false };
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return { type: 'email', label: 'Email', icon: '📧', formatted: `mailto:${t}`, placeholder: TYPE_PLACEHOLDERS.email, hint: TYPE_FORMAT_HINTS.email, multiline: false };
+
+  // 4. Phone (tel: prefix or international phone)
+  if (/^tel:/i.test(t)) return { type: 'phone', label: 'Phone', icon: '📞', formatted: t, placeholder: TYPE_PLACEHOLDERS.phone, hint: TYPE_FORMAT_HINTS.phone, multiline: false };
+  if (/^\+?[\d\s\-().]{7,15}$/.test(t)) return { type: 'phone', label: 'Phone', icon: '📞', formatted: `tel:${t}`, placeholder: TYPE_PLACEHOLDERS.phone, hint: TYPE_FORMAT_HINTS.phone, multiline: false };
+
+  // 5. WiFi
+  if (/^WIFI:/i.test(t)) return { type: 'wifi', label: 'WiFi', icon: '📶', formatted: t, placeholder: TYPE_PLACEHOLDERS.wifi, hint: TYPE_FORMAT_HINTS.wifi, multiline: true };
+
+  // 6. vCard
+  if (/^BEGIN:VCARD/i.test(t)) return { type: 'vcard', label: 'vCard', icon: '👤', formatted: t, placeholder: TYPE_PLACEHOLDERS.vcard, hint: TYPE_FORMAT_HINTS.vcard, multiline: true };
+
+  // 7. MeCard
+  if (/^MECARD:/i.test(t)) return { type: 'mecard', label: 'MeCard', icon: '👤', formatted: t, placeholder: TYPE_PLACEHOLDERS.mecard, hint: TYPE_FORMAT_HINTS.mecard, multiline: true };
+
+  // 8. SMS
+  if (/^sms:/i.test(t) || /^smsto:/i.test(t)) return { type: 'sms', label: 'SMS', icon: '💬', formatted: t, placeholder: TYPE_PLACEHOLDERS.sms, hint: TYPE_FORMAT_HINTS.sms, multiline: false };
+
+  // 9. WhatsApp (wa.me)
+  if (/^wa\.me\//i.test(t)) return { type: 'whatsapp', label: 'WhatsApp', icon: '💚', formatted: `https://${t}`, placeholder: TYPE_PLACEHOLDERS.whatsapp, hint: TYPE_FORMAT_HINTS.whatsapp, multiline: false };
+
+  // 10. Telegram (t.me/)
+  if (/^t\.me\//i.test(t)) return { type: 'telegram', label: 'Telegram', icon: '✈️', formatted: `https://${t}`, placeholder: TYPE_PLACEHOLDERS.telegram, hint: TYPE_FORMAT_HINTS.telegram, multiline: false };
+
+  // 11. Signal
+  if (/^sgnl:\/\//i.test(t)) return { type: 'signal', label: 'Signal', icon: '📡', formatted: t, placeholder: TYPE_PLACEHOLDERS.signal, hint: TYPE_FORMAT_HINTS.signal, multiline: false };
+
+  // 12. Discord
+  if (/^discord\.gg\//i.test(t)) return { type: 'discord', label: 'Discord', icon: '🎮', formatted: `https://${t}`, placeholder: TYPE_PLACEHOLDERS.discord, hint: TYPE_FORMAT_HINTS.discord, multiline: false };
+
+  // 13. Slack
+  if (/^slack:\/\//i.test(t)) return { type: 'slack', label: 'Slack', icon: '💼', formatted: t, placeholder: TYPE_PLACEHOLDERS.slack, hint: TYPE_FORMAT_HINTS.slack, multiline: false };
+
+  // 14. Skype
+  if (/^skype:/i.test(t)) return { type: 'skype', label: 'Skype', icon: '📞', formatted: t, placeholder: TYPE_PLACEHOLDERS.skype, hint: TYPE_FORMAT_HINTS.skype, multiline: false };
+
+  // 15. Zoom
+  if (/^zoommtg:\/\//i.test(t)) return { type: 'zoom', label: 'Zoom', icon: '📹', formatted: t, placeholder: TYPE_PLACEHOLDERS.zoom, hint: TYPE_FORMAT_HINTS.zoom, multiline: false };
+
+  // 16. UPI
+  if (/^upi:\/\//i.test(t)) return { type: 'upi', label: 'UPI', icon: '💳', formatted: t, placeholder: TYPE_PLACEHOLDERS.upi, hint: TYPE_FORMAT_HINTS.upi, multiline: false };
+
+  // 17. Paytm
+  if (/^paytm:\/\//i.test(t)) return { type: 'paytm', label: 'Paytm', icon: '💳', formatted: t, placeholder: TYPE_PLACEHOLDERS.paytm, hint: TYPE_FORMAT_HINTS.paytm, multiline: false };
+
+  // 18. PhonePe
+  if (/^phonepe:\/\//i.test(t)) return { type: 'phonepe', label: 'PhonePe', icon: '💳', formatted: t, placeholder: TYPE_PLACEHOLDERS.phonepe, hint: TYPE_FORMAT_HINTS.phonepe, multiline: false };
+
+  // 19. Google Pay
+  if (/^gpay:\/\//i.test(t)) return { type: 'gpay', label: 'Google Pay', icon: '💳', formatted: t, placeholder: TYPE_PLACEHOLDERS.gpay, hint: TYPE_FORMAT_HINTS.gpay, multiline: false };
+
+  // 20. PayPal
+  if (/^paypal\.me\//i.test(t)) return { type: 'paypal', label: 'PayPal', icon: '💰', formatted: `https://${t}`, placeholder: TYPE_PLACEHOLDERS.paypal, hint: TYPE_FORMAT_HINTS.paypal, multiline: false };
+
+  // 21. Bitcoin
+  if (/^bitcoin:/i.test(t)) return { type: 'bitcoin', label: 'Bitcoin', icon: '₿', formatted: t, placeholder: TYPE_PLACEHOLDERS.bitcoin, hint: TYPE_FORMAT_HINTS.bitcoin, multiline: false };
+  if (/^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$/.test(t)) return { type: 'bitcoin', label: 'Bitcoin', icon: '₿', formatted: `bitcoin:${t}`, placeholder: TYPE_PLACEHOLDERS.bitcoin, hint: TYPE_FORMAT_HINTS.bitcoin, multiline: false };
+  if (/^bc1[a-zA-HJ-NP-Z0-9]{25,39}$/.test(t)) return { type: 'bitcoin', label: 'Bitcoin', icon: '₿', formatted: `bitcoin:${t}`, placeholder: TYPE_PLACEHOLDERS.bitcoin, hint: TYPE_FORMAT_HINTS.bitcoin, multiline: false };
+
+  // 22. Ethereum
+  if (/^ethereum:/i.test(t)) return { type: 'ethereum', label: 'Ethereum', icon: '⟠', formatted: t, placeholder: TYPE_PLACEHOLDERS.ethereum, hint: TYPE_FORMAT_HINTS.ethereum, multiline: false };
+  if (/^0x[a-fA-F0-9]{40}$/.test(t)) return { type: 'ethereum', label: 'Ethereum', icon: '⟠', formatted: `ethereum:${t}`, placeholder: TYPE_PLACEHOLDERS.ethereum, hint: TYPE_FORMAT_HINTS.ethereum, multiline: false };
+
+  // 23. Location
+  if (/^geo:/i.test(t)) return { type: 'location', label: 'Location', icon: '📍', formatted: t, placeholder: TYPE_PLACEHOLDERS.location, hint: TYPE_FORMAT_HINTS.location, multiline: false };
+
+  // 24. Calendar Event
+  if (/^BEGIN:VEVENT/i.test(t)) return { type: 'event', label: 'Event', icon: '📅', formatted: t, placeholder: TYPE_PLACEHOLDERS.event, hint: TYPE_FORMAT_HINTS.event, multiline: true };
+
+  // 25. Play Store (market://)
+  if (/^market:\/\//i.test(t)) return { type: 'playstore', label: 'Play Store', icon: '🤖', formatted: t, placeholder: TYPE_PLACEHOLDERS.playstore, hint: TYPE_FORMAT_HINTS.playstore, multiline: false };
+
+  // 26. Facebook deep link
+  if (/^fb:\/\//i.test(t)) return { type: 'facebook', label: 'Facebook', icon: '👤', formatted: t, placeholder: TYPE_PLACEHOLDERS.facebook, hint: TYPE_FORMAT_HINTS.facebook, multiline: false };
+
+  // 27. Snapchat deep link
+  if (/^snapchat:\/\//i.test(t)) return { type: 'snapchat', label: 'Snapchat', icon: '👻', formatted: t, placeholder: TYPE_PLACEHOLDERS.snapchat, hint: TYPE_FORMAT_HINTS.snapchat, multiline: false };
+
+  // 28. Spotify URI
+  if (/^spotify:/i.test(t)) return { type: 'spotify', label: 'Spotify', icon: '🎵', formatted: t, placeholder: TYPE_PLACEHOLDERS.spotify, hint: TYPE_FORMAT_HINTS.spotify, multiline: false };
+
+  // 29. Eventbrite deep link
+  if (/^eb:\/\//i.test(t)) return { type: 'eventbrite', label: 'Eventbrite', icon: '🎫', formatted: t, placeholder: TYPE_PLACEHOLDERS.eventbrite, hint: TYPE_FORMAT_HINTS.eventbrite, multiline: false };
+
+  // 30. ISBN
+  if (/^ISBN:/i.test(t)) return { type: 'isbn', label: 'ISBN', icon: '📚', formatted: t, placeholder: TYPE_PLACEHOLDERS.isbn, hint: TYPE_FORMAT_HINTS.isbn, multiline: false };
+  if (/^(?:ISBN[- ]?)?(?:\d[- ]?){9}[\dXx]$/.test(t)) return { type: 'isbn', label: 'ISBN', icon: '📚', formatted: `ISBN:${t}`, placeholder: TYPE_PLACEHOLDERS.isbn, hint: TYPE_FORMAT_HINTS.isbn, multiline: false };
+
+  // 31. WiFi construct: SSID:Password format
+  if (/^[^:\s]+:[^:\s]+$/.test(t) && !/[:@]/.test(t.split(':')[0]) && t.includes(':') && t.split(':').length === 2) {
+    const parts = t.split(':');
+    const ssid = parts[0];
+    const password = parts[1];
+    if (ssid.length >= 1 && password.length >= 1) {
+      return { type: 'wifi', label: 'WiFi', icon: '📶', formatted: `WIFI:T:WPA;S:${ssid};P:${password};;`, placeholder: TYPE_PLACEHOLDERS.wifi, hint: TYPE_FORMAT_HINTS.wifi, multiline: true };
+    }
+  }
+
+  // 32. www. prefix (URL without protocol)
+  if (/^www\./i.test(t)) return { type: 'url', label: 'URL', icon: '🔗', formatted: `https://${t}`, placeholder: TYPE_PLACEHOLDERS.url, hint: TYPE_FORMAT_HINTS.url, multiline: false };
+
+  // 33. Fallback: Text
+  return { type: 'text', label: 'Text', icon: '📝', formatted: t, placeholder: TYPE_PLACEHOLDERS.text, hint: TYPE_FORMAT_HINTS.text, multiline: false };
 }
 
 // ─── Download Helpers ────────────────────────────────────────────────────────
@@ -306,10 +549,24 @@ export default function PremiumHomePage() {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
+  const [selectedInputType, setSelectedInputType] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
 
   const detectedType = detectInputType(inputValue);
+
+  // When a chip is selected, use its placeholder/hint/multiline; otherwise use auto-detect
+  const effectiveType: DetectedType = selectedInputType && (!inputValue.trim() || detectedType.type === 'empty' || detectedType.type === 'text')
+    ? {
+        type: selectedInputType,
+        label: selectedInputType.charAt(0).toUpperCase() + selectedInputType.slice(1),
+        icon: TYPE_PLACEHOLDERS[selectedInputType] ? (INPUT_TYPE_CHIPS.find(c => c.type === selectedInputType)?.icon ?? '📝') : '📝',
+        formatted: '',
+        placeholder: TYPE_PLACEHOLDERS[selectedInputType] || 'Type or paste any data...',
+        hint: TYPE_FORMAT_HINTS[selectedInputType] || '',
+        multiline: ['wifi', 'vcard', 'mecard', 'event', 'email-full'].includes(selectedInputType),
+      }
+    : detectedType;
 
   // Viewport config for whileInView
   const vp50 = useInViewViewport({ once: true, margin: '-50px' });
@@ -348,12 +605,22 @@ export default function PremiumHomePage() {
     }
   }, []);
 
-  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const val = e.target.value;
     setInputValue(val);
+    setSelectedInputType(null); // Auto-detect mode when user types
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => generateQR(val), 300);
   }, [generateQR]);
+
+  const handleTypeChipClick = useCallback((type: string) => {
+    if (selectedInputType === type) {
+      setSelectedInputType(null); // Deselect, go back to auto-detect
+    } else {
+      setSelectedInputType(type);
+    }
+    inputRef.current?.focus();
+  }, [selectedInputType]);
 
   const handlePaste = useCallback((e: React.ClipboardEvent) => {
     const val = e.clipboardData.getData('text');
@@ -569,29 +836,87 @@ export default function PremiumHomePage() {
               <div className="bg-white/[0.08] backdrop-blur-md border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl">
                 {/* Input area */}
                 <div className="relative">
+                  {/* Type selector chips - scrollable */}
+                  <div className="flex items-center gap-1 overflow-x-auto pb-1.5 scrollbar-hide mb-2">
+                    <button
+                      onClick={() => setSelectedInputType(null)}
+                      className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${
+                        !selectedInputType
+                          ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
+                          : 'bg-white/[0.06] border border-white/[0.1] text-white/50 hover:text-white/70 hover:bg-white/[0.1]'
+                      }`}
+                    >
+                      <span className="text-[10px]">🔍</span>
+                      Auto
+                    </button>
+                    {INPUT_TYPE_CHIPS.map((chip) => (
+                      <button
+                        key={chip.type}
+                        onClick={() => handleTypeChipClick(chip.type)}
+                        className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${
+                          selectedInputType === chip.type
+                            ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
+                            : 'bg-white/[0.06] border border-white/[0.1] text-white/50 hover:text-white/70 hover:bg-white/[0.1]'
+                        }`}
+                        style={{ touchAction: 'manipulation' }}
+                      >
+                        <span className="text-[10px]">{chip.icon}</span>
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Type indicator + auto-detect badge */}
                   <div className="flex items-center gap-2 mb-1.5">
-                    <span className="text-sm sm:text-base" aria-hidden="true">{detectedType.icon}</span>
+                    <span className="text-sm sm:text-base" aria-hidden="true">{effectiveType.icon}</span>
                     <span className="text-[9px] sm:text-[10px] font-semibold text-white/70 uppercase tracking-wider">
-                      {detectedType.label}
+                      {effectiveType.label}
                     </span>
-                    {inputValue && detectedType.type !== 'text' && detectedType.type !== 'empty' && (
+                    {inputValue && detectedType.type !== 'text' && detectedType.type !== 'empty' && !selectedInputType && (
                       <span className="text-[9px] text-emerald-300 font-semibold flex items-center gap-1">
                         <CheckCircle2 className="h-2.5 w-2.5" />
                         Auto-detected
                       </span>
                     )}
+                    {selectedInputType && (
+                      <span className="text-[9px] text-primary-foreground/70 font-semibold flex items-center gap-1">
+                        <ScanLine className="h-2.5 w-2.5" />
+                        Manual mode
+                      </span>
+                    )}
                   </div>
+
+                  {/* Input field - switch between Input and Textarea */}
                   <div className="relative">
-                    <Input
-                      ref={inputRef}
-                      value={inputValue}
-                      onChange={handleInputChange}
-                      onPaste={handlePaste}
-                      placeholder="Paste URL, email, phone, WiFi, text..."
-                      className="h-11 sm:h-12 text-sm bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
-                      style={{ touchAction: 'manipulation' }}
-                      aria-label="Enter data to generate QR code"
-                    />
+                    {effectiveType.multiline ? (
+                      <textarea
+                        ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+                        value={inputValue}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setInputValue(val);
+                          if (debounceRef.current) clearTimeout(debounceRef.current);
+                          debounceRef.current = setTimeout(() => generateQR(val), 300);
+                        }}
+                        onPaste={handlePaste}
+                        placeholder={effectiveType.placeholder}
+                        rows={3}
+                        className="w-full text-sm bg-white/[0.06] border border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none"
+                        style={{ touchAction: 'manipulation' }}
+                        aria-label="Enter data to generate QR code"
+                      />
+                    ) : (
+                      <Input
+                        ref={inputRef as React.RefObject<HTMLInputElement>}
+                        value={inputValue}
+                        onChange={handleInputChange}
+                        onPaste={handlePaste}
+                        placeholder={effectiveType.placeholder}
+                        className="h-11 sm:h-12 text-sm bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
+                        style={{ touchAction: 'manipulation' }}
+                        aria-label="Enter data to generate QR code"
+                      />
+                    )}
                     {inputValue && (
                       <button
                         onClick={handleClear}
@@ -602,6 +927,13 @@ export default function PremiumHomePage() {
                       </button>
                     )}
                   </div>
+
+                  {/* Format hint */}
+                  {effectiveType.hint && (
+                    <p className="mt-1 text-[8px] sm:text-[9px] text-white/40 font-medium leading-tight">
+                      {effectiveType.hint}
+                    </p>
+                  )}
                 </div>
 
                 {/* QR Preview + Download - Fixed layout, no shift */}
@@ -693,7 +1025,7 @@ export default function PremiumHomePage() {
 
                 {/* Quick type hints */}
                 <p className="mt-2 text-center text-[9px] sm:text-[10px] text-white/35 font-medium tracking-wide">
-                  🔗 URL · 📧 Email · 📞 Phone · 📶 WiFi · 💳 UPI · 👤 vCard · 💚 WhatsApp
+                  🌍 40+ auto-detect types · Paste any data · Works globally
                 </p>
               </div>
             </motion.div>
