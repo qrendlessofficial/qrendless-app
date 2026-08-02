@@ -8,7 +8,7 @@ compatibility_flags = ["nodejs_compat"]
 # destination_address MUST be your verified Gmail in Email Routing.
 [[send_email]]
 name = "SEND_EMAIL"
-destination_address = "qrendlessofficial@gmail.com"
+destination_address = "qrendless.official@gmail.com"
 
 # ─── Routes ──────────────────────────────────────────────────────────────────
 # Only allow this Worker to be called from your own Pages Functions
