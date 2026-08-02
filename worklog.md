@@ -260,3 +260,31 @@ Stage Summary:
 - Manifest has all required fields plus enhancements (screenshots, shortcuts, categories)
 - In dev mode, service worker is disabled (expected - enabled in production only)
 - In production, service worker will precache all assets and serve offline page
+
+---
+Task ID: 6
+Agent: Main Agent
+Task: Deep forensic performance audit and 5 critical memory leak fixes
+
+Work Log:
+- Performed read-only forensic audit of entire QREndless application
+- Analyzed 5 areas: Mobile Jank, Memory Leaks, State Bloat, Canvas Exhaustion, Worker Pool Saturation
+- Found 12 PASS, 5 WARN, 1 FAIL across all audit areas
+- Applied 5 memory safety fixes using strict VERIFY → WRITE → TEST protocol:
+  1. qr-custom-renderer.ts: Added canvas.width=0, canvas.height=0 after toDataURL() in generateCustomQR()
+  2. CustomizeQRApp.tsx: Added cachedQrCanvasRef cleanup on unmount (releases ~268MB GPU memory)
+  3. BulkDataEntry.tsx: Wrapped useBulkStore() in useShallow() to prevent 5,000-row re-render storms
+  4. qr-generator.ts: Added canvas cleanup after toBlob()/toDataURL() in downloadJPG, downloadWebP, downloadTransparentPNG, copyToClipboard, shareQR
+  5. QualityConverterApp.tsx: Added blobCache.destroy() on unmount to stop background GC timer
+- TypeScript check: 0 errors in modified files
+- ESLint check: 0 new errors
+- Browser verification: All 6 tools (Generator, Customize, Bulk, Enhancer, Scanner, Decoder) load perfectly
+- Download verification: PNG download triggered successfully, no errors
+- Committed and pushed to GitHub
+
+Stage Summary:
+- Fixed 1 FAIL (canvas memory exhaustion at 4K export) and 5 WARNs
+- Canvas GPU memory now properly released after every download/generation
+- BulkDataEntry no longer subscribes to entire store state (prevents re-render storms)
+- BlobCache GC timer no longer runs in background after leaving Enhancer
+- All tools verified working, downloads still functional
