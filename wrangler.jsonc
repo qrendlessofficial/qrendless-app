@@ -18,11 +18,12 @@
   // ─── Send Email Binding (Cloudflare Email Routing) ────────────────────────
   // 100% free — sends email notifications when users submit the contact form.
   // Requires: Email Routing enabled on qrendless.pro + verified destination email.
-  // Setup: Cloudflare Dashboard → qrendless.pro → Email → Email Routing
+  // destination_address MUST be your verified Gmail address (same as in Email Routing).
+  // If it doesn't match, email sending will silently fail.
   "send_email": [
     {
       "name": "SEND_EMAIL",
-      "destination_address": "contact@qrendless.pro"
+      "destination_address": "qrendlessofficial@gmail.com"
     }
   ]
 }
