@@ -6,7 +6,7 @@
  *
  * 100% Cloudflare free. No third-party services.
  *
- * Deploy: cd cloudflare/email-worker && npx wrangler deploy
+ * Deploy: cd cloudflare/email-worker && CLOUDFLARE_API_TOKEN=xxx npx wrangler deploy
  */
 
 interface Env {
@@ -19,7 +19,7 @@ interface SendEmail {
     from: string;
     to: string;
     subject: string;
-    textBody?: string;
+    text?: string;
     htmlBody?: string;
   }) => Promise<void>;
 }
@@ -42,7 +42,6 @@ export default {
     }
 
     // Optional: Verify secret to prevent abuse
-    // If EMAIL_SECRET is set, the caller must provide it
     if (env.EMAIL_SECRET) {
       const authHeader = request.headers.get('X-Email-Secret');
       if (authHeader !== env.EMAIL_SECRET) {
@@ -54,7 +53,7 @@ export default {
     }
 
     try {
-      const body = await request.json() as EmailPayload;
+      const body = (await request.json()) as EmailPayload;
       const { name, email, message } = body;
 
       if (!name || !email || !message) {
@@ -66,7 +65,8 @@ export default {
 
       // Sanitize
       const sanitize = (str: string) =>
-        str.trim()
+        str
+          .trim()
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
@@ -76,46 +76,30 @@ export default {
       const cleanEmail = sanitize(email);
       const cleanMessage = sanitize(message);
 
-      // Send email
+      // Send email via Cloudflare Email Service binding
       await env.SEND_EMAIL.send({
         from: 'noreply@qrendless.pro',
         to: 'qrendlessofficial@gmail.com',
         subject: `New Contact Message from ${cleanName}`,
-        textBody: `New contact form submission:\n\nName: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\nThis message is stored in your Cloudflare D1 database.`,
-        htmlBody: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #333;">New Contact Form Submission</h2>
-            <table style="width: 100%; border-collapse: collapse;">
-              <tr>
-                <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold; width: 100px;">Name</td>
-                <td style="padding: 8px; border: 1px solid #ddd;">${cleanName}</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Email</td>
-                <td style="padding: 8px; border: 1px solid #ddd;">${cleanEmail}</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Message</td>
-                <td style="padding: 8px; border: 1px solid #ddd; white-space: pre-wrap;">${cleanMessage}</td>
-              </tr>
-            </table>
-            <p style="color: #999; font-size: 12px; margin-top: 16px;">
-              Stored in Cloudflare D1 database. No third-party services used.
-            </p>
-          </div>
-        `,
+        text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}`,
       });
 
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
-    } catch (err) {
+    } catch (err: unknown) {
       console.error('[email-worker] Failed:', err);
-      return new Response(JSON.stringify({ error: 'Failed to send email' }), {
+      const msg = err instanceof Error ? err.message : String(err);
+      return new Response(JSON.stringify({ error: 'Failed: ' + msg }), {
         status: 500,
         headers: { 'Content-Type': 'application/json' },
       });
     }
+  },
+
+  // Required by Email Service binding — forwards incoming emails
+  async email(message: ForwardableEmailMessage, env: Env, ctx: ExecutionContext) {
+    await message.forward('qrendlessofficial@gmail.com');
   },
 };
