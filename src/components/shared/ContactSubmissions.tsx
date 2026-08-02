@@ -173,7 +173,7 @@ export function ContactSubmissions() {
               All messages are stored in <strong className="text-foreground">Cloudflare D1</strong> database only.
               <br />
               View via <strong className="text-foreground">Cloudflare Dashboard → D1 → Console</strong> and run:
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded ml-1">SELECT * FROM ContactSubmission</code>
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded ml-1">SELECT * FROM contact_submissions ORDER BY created_at DESC</code>
               <br />
               No third-party services. No email. Your data stays in your Cloudflare account.
             </p>
