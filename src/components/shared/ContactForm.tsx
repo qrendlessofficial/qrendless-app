@@ -22,10 +22,10 @@ export function ContactForm() {
     setErrorMsg('');
 
     try {
-      // ─── Submit to Cloudflare Pages Function → D1 database ──────────────
-      // Data is stored in your Cloudflare D1 database (no third party).
-      // View submissions in Cloudflare Dashboard → D1 → your database.
-      const res = await fetch('/api/contact?XTransformPort=3031', {
+      // ─── Submit to API → SQLite (local) / D1 (production) ─────────────────
+      // Data is stored in your database (local SQLite or Cloudflare D1).
+      // View submissions via the admin panel or Cloudflare Dashboard.
+      const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

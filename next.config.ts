@@ -1,12 +1,20 @@
 import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
 
+const isDev = process.env.NODE_ENV === "development";
+
+const ONE_YEAR = 365 * 24 * 60 * 60; // 31,536,000 seconds
+
 const nextConfig: NextConfig = {
   // ── Output Mode ────────────────────────────────────────────────────────────
   // Static export — generates pure HTML/CSS/JS files in the `out/` directory.
   // Perfect for Cloudflare Pages free plan (no Workers needed, no API tokens,
   // no environment variables). All QR code tools run 100% in the browser.
-  output: 'export',
+  //
+  // In DEVELOPMENT, we skip static export so that API routes (like /api/contact)
+  // work for local testing. In production, the Cloudflare Pages Function handles
+  // the contact form and stores data in D1, so the static export is fine.
+  ...(isDev ? {} : { output: 'export' as const }),
 
   // ── Trailing Slash ────────────────────────────────────────────────────────
   // Ensures Cloudflare Pages serves directory-index.html for clean URLs.
@@ -56,10 +64,6 @@ const nextConfig: NextConfig = {
 // every JS chunk, CSS file, font, and static asset that any tool loads is
 // intercepted by these URL patterns regardless of which tool is active.
 
-const ONE_YEAR = 365 * 24 * 60 * 60; // 31,536,000 seconds
-
-const isDev = process.env.NODE_ENV === "development";
-
 const withPWA = withPWAInit({
   dest: "public",
   register: true,
@@ -74,7 +78,7 @@ const withPWA = withPWAInit({
     clientsClaim: true,
     // Runtime caching (CacheFirst with 365-day expiry) covers ALL current and
     // future tools automatically — the app is single-page, every JS chunk, CSS
-    // file, font, and static asset is intercepted by these patterns.
+    // file, font, and static asset is intercepted by these URL patterns.
     runtimeCaching: [
       // ── 1. Next.js static chunks (hashed, immutable) → CacheFirst, 1 year ──
       {

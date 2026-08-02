@@ -17,10 +17,12 @@
         @transform_port_query {
                 query XTransformPort=*
         }
-        @allowed_ports query XTransformPort=3000
-        @allowed_ports query XTransformPort=3003
-        @allowed_ports query XTransformPort=3030
-        @allowed_ports query XTransformPort=3031
+        @allowed_ports {
+                query XTransformPort=3000
+                query XTransformPort=3003
+                query XTransformPort=3030
+                query XTransformPort=3031
+        }
 
         handle @transform_port_query {
                 # Block requests to non-whitelisted ports
