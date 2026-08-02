@@ -281,10 +281,131 @@ export default function InstantQRHero() {
   return (
     <div className="w-full flex flex-col lg:flex-row items-center gap-6 lg:gap-10">
       {/* ═══════════════════════════════════════════════════════════
-          LEFT SIDE: Instant QR Generator
+          LEFT SIDE: Marketing Text & CTA
           ═══════════════════════════════════════════════════════════ */}
       <motion.div
         initial={{ opacity: 0, x: -20 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.5, delay: 0.1 }}
+        className="flex-1 text-center lg:text-left"
+      >
+        {/* Social proof */}
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="mb-3 flex justify-center lg:justify-start"
+        >
+          <div className="flex items-center gap-3 bg-white/[0.06] backdrop-blur-sm rounded-full px-4 py-1.5">
+            <span className="flex items-center gap-1 text-[10px] sm:text-[11px] text-white/70 font-medium">
+              <Users className="h-3 w-3 text-indigo-300/80" />
+              50,000+ users
+            </span>
+            <span className="w-px h-3 bg-white/20" />
+            <span className="flex items-center gap-1 text-[10px] sm:text-[11px] text-white/70 font-medium">
+              <Star className="h-3 w-3 text-amber-400" />
+              4.9 ★★★★★
+            </span>
+          </div>
+        </motion.div>
+
+        {/* Trust badge */}
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+          className="mb-4 sm:mb-5 flex justify-center lg:justify-start"
+        >
+          <Badge className="bg-white/10 text-white/80 border-white/20 gap-1.5 backdrop-blur-sm px-4 py-1.5 text-[11px] sm:text-xs font-medium">
+            <Shield className="h-3 w-3 text-indigo-300" />
+            100% Free · Zero Server Data · No Signup
+          </Badge>
+        </motion.div>
+
+        {/* Main headline */}
+        <motion.h1
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.1 }}
+          className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] xl:text-6xl font-extrabold tracking-tight text-white leading-[1.1] sm:leading-[1.1]"
+        >
+          Free QR Code
+          <br />
+          <span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">
+            Generator
+          </span>
+        </motion.h1>
+
+        {/* Subtitle */}
+        <motion.p
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+          className="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg text-white/80 max-w-xl leading-relaxed"
+        >
+          {TOTAL_TYPES}+ QR code types across {TOTAL_CATEGORIES} categories.
+          Create any QR code for free — URL, WiFi, payment, contact, and more.
+          Download in 7 formats. No sign-up needed.
+        </motion.p>
+
+        {/* CTA Buttons */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.3 }}
+          className="mt-5 sm:mt-6 flex flex-col sm:flex-row items-center gap-3 sm:gap-4 lg:justify-start justify-center"
+        >
+          <Button
+            size="lg"
+            onClick={handleGoToGenerator}
+            className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform"
+          >
+            <QrCode className="h-4.5 w-4.5 sm:h-5 sm:w-5 mr-2" />
+            Create QR Code
+            <ArrowRight className="h-4 w-4 sm:h-4.5 sm:w-4.5 ml-1.5" />
+          </Button>
+          <Button
+            size="lg"
+            onClick={() => setMode('customize')}
+            className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all backdrop-blur-sm"
+          >
+            <Palette className="h-4.5 w-4.5 sm:h-5 sm:w-5 mr-2" />
+            Customize Design
+          </Button>
+        </motion.div>
+
+        {/* Stats row */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.5 }}
+          className="mt-6 sm:mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 w-full max-w-xs sm:max-w-lg"
+        >
+          {[
+            { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types', icon: QrCode },
+            { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
+            { value: '8', label: 'Power Tools', icon: Zap },
+            { value: '100%', label: 'Browser-Based', icon: Shield },
+          ].map((stat) => {
+            const Icon = stat.icon;
+            return (
+              <div key={stat.label} className="flex flex-col items-center lg:items-start gap-0.5 sm:gap-1">
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-300/70" />
+                <span className="text-base sm:text-xl md:text-2xl font-bold text-white tabular-nums">
+                  {stat.value}
+                </span>
+                <span className="text-[10px] sm:text-[10px] text-white/70 font-medium">{stat.label}</span>
+              </div>
+            );
+          })}
+        </motion.div>
+      </motion.div>
+
+      {/* ═══════════════════════════════════════════════════════════
+          RIGHT SIDE: Instant QR Generator
+          ═══════════════════════════════════════════════════════════ */}
+      <motion.div
+        initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.5, delay: 0.2 }}
         className="w-full lg:w-[480px] xl:w-[520px] shrink-0"
@@ -424,127 +545,6 @@ export default function InstantQRHero() {
             </span>
           ))}
         </div>
-      </motion.div>
-
-      {/* ═══════════════════════════════════════════════════════════
-          RIGHT SIDE: Marketing Text & CTA
-          ═══════════════════════════════════════════════════════════ */}
-      <motion.div
-        initial={{ opacity: 0, x: 20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.5, delay: 0.1 }}
-        className="flex-1 text-center lg:text-left"
-      >
-        {/* Social proof */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="mb-3 flex justify-center lg:justify-start"
-        >
-          <div className="flex items-center gap-3 bg-white/[0.06] backdrop-blur-sm rounded-full px-4 py-1.5">
-            <span className="flex items-center gap-1 text-[10px] sm:text-[11px] text-white/70 font-medium">
-              <Users className="h-3 w-3 text-indigo-300/80" />
-              50,000+ users
-            </span>
-            <span className="w-px h-3 bg-white/20" />
-            <span className="flex items-center gap-1 text-[10px] sm:text-[11px] text-white/70 font-medium">
-              <Star className="h-3 w-3 text-amber-400" />
-              4.9 ★★★★★
-            </span>
-          </div>
-        </motion.div>
-
-        {/* Trust badge */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-          className="mb-4 sm:mb-5 flex justify-center lg:justify-start"
-        >
-          <Badge className="bg-white/10 text-white/80 border-white/20 gap-1.5 backdrop-blur-sm px-4 py-1.5 text-[11px] sm:text-xs font-medium">
-            <Shield className="h-3 w-3 text-indigo-300" />
-            100% Free · Zero Server Data · No Signup
-          </Badge>
-        </motion.div>
-
-        {/* Main headline */}
-        <motion.h1
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] xl:text-6xl font-extrabold tracking-tight text-white leading-[1.1] sm:leading-[1.1]"
-        >
-          Free QR Code
-          <br />
-          <span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">
-            Generator
-          </span>
-        </motion.h1>
-
-        {/* Subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg text-white/80 max-w-xl leading-relaxed"
-        >
-          {TOTAL_TYPES}+ QR code types across {TOTAL_CATEGORIES} categories.
-          Create any QR code for free — URL, WiFi, payment, contact, and more.
-          Download in 7 formats. No sign-up needed.
-        </motion.p>
-
-        {/* CTA Buttons */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          className="mt-5 sm:mt-6 flex flex-col sm:flex-row items-center gap-3 sm:gap-4 lg:justify-start justify-center"
-        >
-          <Button
-            size="lg"
-            onClick={handleGoToGenerator}
-            className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform"
-          >
-            <QrCode className="h-4.5 w-4.5 sm:h-5 sm:w-5 mr-2" />
-            Create QR Code
-            <ArrowRight className="h-4 w-4 sm:h-4.5 sm:w-4.5 ml-1.5" />
-          </Button>
-          <Button
-            size="lg"
-            onClick={() => setMode('customize')}
-            className="h-12 sm:h-13 px-6 sm:px-8 text-sm sm:text-base font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all backdrop-blur-sm"
-          >
-            <Palette className="h-4.5 w-4.5 sm:h-5 sm:w-5 mr-2" />
-            Customize Design
-          </Button>
-        </motion.div>
-
-        {/* Stats row */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.5 }}
-          className="mt-6 sm:mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 w-full max-w-xs sm:max-w-lg"
-        >
-          {[
-            { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types', icon: QrCode },
-            { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
-            { value: '8', label: 'Power Tools', icon: Zap },
-            { value: '100%', label: 'Browser-Based', icon: Shield },
-          ].map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <div key={stat.label} className="flex flex-col items-center lg:items-start gap-0.5 sm:gap-1">
-                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-300/70" />
-                <span className="text-base sm:text-xl md:text-2xl font-bold text-white tabular-nums">
-                  {stat.value}
-                </span>
-                <span className="text-[10px] sm:text-[10px] text-white/70 font-medium">{stat.label}</span>
-              </div>
-            );
-          })}
-        </motion.div>
       </motion.div>
     </div>
   );
