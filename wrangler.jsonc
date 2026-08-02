@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "qrendless-app",
+  "pages_build_output_dir": "out",
+  "compatibility_date": "2024-12-30",
+  "compatibility_flags": ["nodejs_compat"],
+  // ─── D1 Database Binding ─────────────────────────────────────────────────
+  // Database: qrendless-db
+  // Variable: DB (accessed via context.env.DB in Pages Functions)
+  // Used by: /api/contact, /api/qr/share, /api/qr/share/[id]
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "qrendless-db",
+      "database_id": "9c4a805d-833c-41ce-8c78-69ec8a2bb0f0"
+    }
+  ]
+}

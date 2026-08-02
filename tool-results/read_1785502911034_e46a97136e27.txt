@@ -1,0 +1,519 @@
+     1→2026-07-31T12:58:30.002411Z     Cloning repository...
+     2→2026-07-31T12:58:31.165437Z     From https://github.com/qrendlessofficial/qrendless-app
+     3→2026-07-31T12:58:31.165715Z      * branch            d8b2926e38cbd76cb997c548f1dcb50fa942ef4c -> FETCH_HEAD
+     4→2026-07-31T12:58:31.165773Z     
+     5→2026-07-31T12:58:31.270412Z     HEAD is now at d8b2926 beaaf111-efe8-4b23-b2f5-b428ebad5a04
+     6→2026-07-31T12:58:31.27073Z      
+     7→2026-07-31T12:58:31.327352Z     
+     8→2026-07-31T12:58:31.327684Z     Using v2 root directory strategy
+     9→2026-07-31T12:58:31.340645Z     Success: Finished cloning repository files
+    10→2026-07-31T12:58:32.844833Z     Checking for configuration in a Wrangler configuration file (BETA)
+    11→2026-07-31T12:58:32.845226Z     
+    12→2026-07-31T12:58:32.845452Z     Found wrangler.json file. Reading build configuration...
+    13→2026-07-31T12:58:32.851486Z     pages_build_output_dir: .open-next
+    14→2026-07-31T12:58:32.851699Z     Build environment variables: (none found)
+    15→2026-07-31T12:58:33.00408Z      Successfully read the Wrangler configuration file.
+    16→2026-07-31T12:58:33.256273Z     Detected the following tools from environment: bun@1.2.15, nodejs@22.16.0
+    17→2026-07-31T12:58:33.256802Z     Executing user command: bash build-cf.sh
+    18→2026-07-31T12:58:33.26434Z      === Installing dependencies ===
+    19→2026-07-31T12:58:33.803001Z     [0.10ms] ".env"
+    20→2026-07-31T12:58:33.805053Z     bun install v1.2.15 (df017990)
+    21→2026-07-31T12:58:52.507575Z     
+    22→2026-07-31T12:58:52.508525Z     + @ducanh2912/next-pwa@10.2.9
+    23→2026-07-31T12:58:52.508839Z     + @opennextjs/cloudflare@1.20.2
+    24→2026-07-31T12:58:52.50898Z      + @tailwindcss/postcss@4.1.18
+    25→2026-07-31T12:58:52.509104Z     + @types/dompurify@3.2.0
+    26→2026-07-31T12:58:52.50918Z      + @types/file-saver@2.0.7
+    27→2026-07-31T12:58:52.509315Z     + @types/lz-string@1.5.0
+    28→2026-07-31T12:58:52.50943Z      + @types/qrcode@1.5.6
+    29→2026-07-31T12:58:52.5095Z       + @types/react@19.2.8
+    30→2026-07-31T12:58:52.509565Z     + @types/react-dom@19.2.3
+    31→2026-07-31T12:58:52.509666Z     + bun-types@1.3.6
+    32→2026-07-31T12:58:52.509802Z     + eslint@9.39.2
+    33→2026-07-31T12:58:52.509859Z     + eslint-config-next@16.1.3
+    34→2026-07-31T12:58:52.509936Z     + tailwindcss@4.1.18
+    35→2026-07-31T12:58:52.510016Z     + tw-animate-css@1.4.0
+    36→2026-07-31T12:58:52.510139Z     + typescript@5.9.3
+    37→2026-07-31T12:58:52.510199Z     + wrangler@4.115.0
+    38→2026-07-31T12:58:52.510259Z     + @cf-wasm/photon@0.3.7
+    39→2026-07-31T12:58:52.510394Z     + @prisma/adapter-d1@7.8.0
+    40→2026-07-31T12:58:52.510482Z     + @prisma/client@6.19.2
+    41→2026-07-31T12:58:52.510568Z     + @radix-ui/react-accordion@1.2.12
+    42→2026-07-31T12:58:52.510627Z     + @radix-ui/react-alert-dialog@1.1.15
+    43→2026-07-31T12:58:52.510689Z     + @radix-ui/react-checkbox@1.3.3
+    44→2026-07-31T12:58:52.51076Z      + @radix-ui/react-collapsible@1.1.12
+    45→2026-07-31T12:58:52.510796Z     + @radix-ui/react-dialog@1.1.15
+    46→2026-07-31T12:58:52.510835Z     + @radix-ui/react-dropdown-menu@2.1.16
+    47→2026-07-31T12:58:52.510887Z     + @radix-ui/react-label@2.1.8
+    48→2026-07-31T12:58:52.510989Z     + @radix-ui/react-popover@1.1.15
+    49→2026-07-31T12:58:52.511064Z     + @radix-ui/react-progress@1.1.8
+    50→2026-07-31T12:58:52.511511Z     + @radix-ui/react-scroll-area@1.2.10
+    51→2026-07-31T12:58:52.512863Z     + @radix-ui/react-select@2.2.6
+    52→2026-07-31T12:58:52.513076Z     + @radix-ui/react-separator@1.1.8
+    53→2026-07-31T12:58:52.513425Z     + @radix-ui/react-slider@1.3.6
+    54→2026-07-31T12:58:52.513794Z     + @radix-ui/react-slot@1.2.4
+    55→2026-07-31T12:58:52.513951Z     + @radix-ui/react-switch@1.2.6
+    56→2026-07-31T12:58:52.514028Z     + @radix-ui/react-tabs@1.1.13
+    57→2026-07-31T12:58:52.514133Z     + @radix-ui/react-toast@1.2.15
+    58→2026-07-31T12:58:52.51422Z      + @radix-ui/react-tooltip@1.2.8
+    59→2026-07-31T12:58:52.514295Z     + @tailwindcss/typography@0.5.20
+    60→2026-07-31T12:58:52.514379Z     + @tanstack/react-virtual@3.14.2
+    61→2026-07-31T12:58:52.514447Z     + @zxing/library@0.23.0
+    62→2026-07-31T12:58:52.514807Z     + class-variance-authority@0.7.1
+    63→2026-07-31T12:58:52.514884Z     + clsx@2.1.1
+    64→2026-07-31T12:58:52.515282Z     + cmdk@1.1.1
+    65→2026-07-31T12:58:52.515471Z     + cookie@0.6.0
+    66→2026-07-31T12:58:52.515703Z     + date-fns@4.1.0
+    67→2026-07-31T12:58:52.515775Z     + docx@9.7.1
+    68→2026-07-31T12:58:52.515828Z     + dompurify@3.4.12
+    69→2026-07-31T12:58:52.515867Z     + framer-motion@12.26.2
+    70→2026-07-31T12:58:52.51594Z      + idb-keyval@6.2.5
+    71→2026-07-31T12:58:52.516079Z     + isomorphic-dompurify@3.20.0
+    72→2026-07-31T12:58:52.516153Z     + jspdf@4.2.1
+    73→2026-07-31T12:58:52.516207Z     + jsqr@1.4.0
+    74→2026-07-31T12:58:52.51649Z      + jszip@3.10.1
+    75→2026-07-31T12:58:52.516573Z     + lucide-react@0.525.0
+    76→2026-07-31T12:58:52.516628Z     + lz-string@1.5.0
+    77→2026-07-31T12:58:52.516684Z     + nanoid@6.0.0
+    78→2026-07-31T12:58:52.516885Z     + next@16.2.12
+    79→2026-07-31T12:58:52.51698Z      + next-intl@4.7.0
+    80→2026-07-31T12:58:52.517044Z     + next-themes@0.4.6
+    81→2026-07-31T12:58:52.517105Z     + pagedjs@0.4.3
+    82→2026-07-31T12:58:52.517219Z     + prisma@6.19.2
+    83→2026-07-31T12:58:52.517288Z     + qr-code-styling@1.9.2
+    84→2026-07-31T12:58:52.51737Z      + qrcode@1.5.4
+    85→2026-07-31T12:58:52.517467Z     + react@19.2.3
+    86→2026-07-31T12:58:52.517509Z     + react-dom@19.2.3
+    87→2026-07-31T12:58:52.517542Z     + sonner@2.0.7
+    88→2026-07-31T12:58:52.517576Z     + tailwind-merge@3.4.0
+    89→2026-07-31T12:58:52.517616Z     + tailwindcss-animate@1.0.7
+    90→2026-07-31T12:58:52.517673Z     + zod@4.3.5
+    91→2026-07-31T12:58:52.517778Z     + zustand@5.0.10
+    92→2026-07-31T12:58:52.517839Z     
+    93→2026-07-31T12:58:52.517882Z     1126 packages installed [18.80s]
+    94→2026-07-31T12:58:53.068471Z     === Building with OpenNext for Cloudflare ===
+    95→2026-07-31T12:58:56.513921Z     
+    96→2026-07-31T12:58:56.514356Z     ┌─────────────────────────────┐
+    97→2026-07-31T12:58:56.514437Z     │ OpenNext — Cloudflare build │
+    98→2026-07-31T12:58:56.514482Z     └─────────────────────────────┘
+    99→2026-07-31T12:58:56.514517Z     
+   100→2026-07-31T12:58:56.637911Z     App directory: /opt/buildhome/repo
+   101→2026-07-31T12:58:56.638279Z     Next.js version : 16.2.12
+   102→2026-07-31T12:58:56.639804Z     @opennextjs/cloudflare version: 1.20.2
+   103→2026-07-31T12:58:56.63992Z      @opennextjs/aws version: 4.1.0
+   104→2026-07-31T12:58:56.640892Z     WARN workerd compatibility_date: 2024-12-30, consider updating your wrangler config to a more recent date to benefit from the latest features and fixes.
+   105→2026-07-31T12:58:56.6442Z       
+   106→2026-07-31T12:58:56.64454Z      ┌─────────────────────────────────┐
+   107→2026-07-31T12:58:56.644669Z     │ OpenNext — Building Next.js app │
+   108→2026-07-31T12:58:56.644782Z     └─────────────────────────────────┘
+   109→2026-07-31T12:58:56.644848Z     
+   110→2026-07-31T12:58:56.75002Z      $ next build --webpack
+   111→2026-07-31T12:58:59.27421Z      ⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+   112→2026-07-31T12:58:59.278924Z     Attention: Next.js now collects completely anonymous telemetry regarding usage.
+   113→2026-07-31T12:58:59.279091Z     This information is used to shape Next.js' roadmap and prioritize features.
+   114→2026-07-31T12:58:59.279153Z     You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+   115→2026-07-31T12:58:59.279203Z     https://nextjs.org/telemetry
+   116→2026-07-31T12:58:59.279247Z     
+   117→2026-07-31T12:58:59.306042Z     ▲ Next.js 16.2.12 (webpack)
+   118→2026-07-31T12:58:59.306299Z     - Environments: .env
+   119→2026-07-31T12:58:59.306374Z     
+   120→2026-07-31T12:58:59.364866Z     ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+   121→2026-07-31T12:58:59.413377Z       Creating an optimized production build ...
+   122→2026-07-31T12:58:59.914087Z      ✓ (pwa) Compiling for server...
+   123→2026-07-31T12:58:59.918259Z      ✓ (pwa) Compiling for server...
+   124→2026-07-31T12:58:59.921385Z      ✓ (pwa) Compiling for client (static)...
+   125→2026-07-31T12:58:59.923727Z      ○ (pwa) Service worker: /opt/buildhome/repo/public/sw.js
+   126→2026-07-31T12:58:59.923882Z      ○ (pwa)   URL: /sw.js
+   127→2026-07-31T12:58:59.923946Z      ○ (pwa)   Scope: /
+   128→2026-07-31T12:58:59.925113Z      ○ (pwa) This app will fallback to these precached routes when fetching from the cache and the network fails:
+   129→2026-07-31T12:58:59.925322Z      ○ (pwa)   Documents (pages): /offline.html
+   130→2026-07-31T12:58:59.925837Z      ○ (pwa) Custom runtimeCaching array found, using it instead of the default one.
+   131→2026-07-31T12:59:29.771251Z     Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+   132→2026-07-31T12:59:29.771603Z       npx update-browserslist-db@latest
+   133→2026-07-31T12:59:29.771736Z       Why you should do it regularly: https://github.com/browserslist/update-db#readme
+   134→2026-07-31T12:59:33.689524Z     ✓ Compiled successfully in 33.8s
+   135→2026-07-31T12:59:33.695818Z       Running TypeScript ...
+   136→2026-07-31T13:00:18.318802Z       Finished TypeScript in 45s ...
+   137→2026-07-31T13:00:18.326119Z       Collecting page data using 3 workers ...
+   138→2026-07-31T13:00:23.206529Z       Generating static pages using 3 workers (0/32) ...
+   139→2026-07-31T13:00:23.38454Z        Generating static pages using 3 workers (8/32) 
+   140→2026-07-31T13:00:23.421169Z       Generating static pages using 3 workers (16/32) 
+   141→2026-07-31T13:00:24.442045Z       Generating static pages using 3 workers (24/32) 
+   142→2026-07-31T13:00:24.488561Z     ✓ Generating static pages using 3 workers (32/32) in 1282ms
+   143→2026-07-31T13:00:25.424811Z       Finalizing page optimization ...
+   144→2026-07-31T13:00:25.425085Z       Collecting build traces ...
+   145→2026-07-31T13:01:05.571593Z     
+   146→2026-07-31T13:01:05.574941Z     Route (app)
+   147→2026-07-31T13:01:05.575073Z     ┌ ƒ /
+   148→2026-07-31T13:01:05.575164Z     ├ ƒ /_not-found
+   149→2026-07-31T13:01:05.575219Z     ├ ƒ /about
+   150→2026-07-31T13:01:05.575366Z     ├ ƒ /api
+   151→2026-07-31T13:01:05.575411Z     ├ ƒ /api/contact
+   152→2026-07-31T13:01:05.575448Z     ├ ƒ /api/qr/share
+   153→2026-07-31T13:01:05.575483Z     ├ ƒ /api/qr/share/[id]
+   154→2026-07-31T13:01:05.575517Z     ├ ƒ /blog
+   155→2026-07-31T13:01:05.575552Z     ├ ƒ /blog/[slug]
+   156→2026-07-31T13:01:05.575605Z     ├ ƒ /bulk-qr
+   157→2026-07-31T13:01:05.575721Z     ├ ƒ /contact
+   158→2026-07-31T13:01:05.575778Z     ├ ƒ /cookies
+   159→2026-07-31T13:01:05.575811Z     ├ ƒ /disclaimer
+   160→2026-07-31T13:01:05.575843Z     ├ ƒ /dmca
+   161→2026-07-31T13:01:05.575879Z     ├ ƒ /privacy
+   162→2026-07-31T13:01:05.575914Z     ├ ƒ /qr-customize
+   163→2026-07-31T13:01:05.575948Z     ├ ƒ /qr-decoder
+   164→2026-07-31T13:01:05.575984Z     ├ ƒ /qr-enhancer
+   165→2026-07-31T13:01:05.576015Z     ├ ƒ /qr-generator
+   166→2026-07-31T13:01:05.576049Z     ├ ƒ /qr-scanner
+   167→2026-07-31T13:01:05.576088Z     ├ ○ /sitemap.xml
+   168→2026-07-31T13:01:05.576122Z     └ ƒ /terms
+   169→2026-07-31T13:01:05.576155Z     
+   170→2026-07-31T13:01:05.576186Z     
+   171→2026-07-31T13:01:05.576218Z     ƒ Proxy (Middleware)
+   172→2026-07-31T13:01:05.576253Z     
+   173→2026-07-31T13:01:05.576289Z     ○  (Static)   prerendered as static content
+   174→2026-07-31T13:01:05.576325Z     ƒ  (Dynamic)  server-rendered on demand
+   175→2026-07-31T13:01:05.57638Z      
+   176→2026-07-31T13:01:05.748868Z     
+   177→2026-07-31T13:01:05.749206Z     ┌──────────────────────────────┐
+   178→2026-07-31T13:01:05.749302Z     │ OpenNext — Generating bundle │
+   179→2026-07-31T13:01:05.749381Z     └──────────────────────────────┘
+   180→2026-07-31T13:01:05.749452Z     
+   181→2026-07-31T13:01:05.851438Z     Bundling middleware function...
+   182→2026-07-31T13:01:05.926247Z     Bundling static assets...
+   183→2026-07-31T13:01:05.953697Z     Bundling cache assets...
+   184→2026-07-31T13:01:05.963287Z     Building server function: default...
+   185→2026-07-31T13:01:11.360499Z     Applying code patches: 4.474s
+   186→2026-07-31T13:01:11.574354Z     # copyPackageTemplateFiles
+   187→2026-07-31T13:01:11.577279Z     [35m⚙️ Bundling the OpenNext server...
+   188→2026-07-31T13:01:11.577777Z     [0m
+   189→2026-07-31T13:01:13.75864Z      ▲ [WARNING] This case clause will never be evaluated because it duplicates an earlier case clause [duplicate-case]
+   190→2026-07-31T13:01:13.75894Z      
+   191→2026-07-31T13:01:13.759034Z         .open-next/server-functions/default/.next/server/chunks/5612.js:2:215478:
+   192→2026-07-31T13:01:13.759095Z           2 │ ...,b,g),a.fill();break}case"checkerboard":if(0==(Math.round(c/e)+M...
+   193→2026-07-31T13:01:13.759133Z             ╵                             ~~~~~~~~~~~~~~
+   194→2026-07-31T13:01:13.759173Z     
+   195→2026-07-31T13:01:13.759226Z       The earlier case clause is here:
+   196→2026-07-31T13:01:13.75929Z      
+   197→2026-07-31T13:01:13.759352Z         .open-next/server-functions/default/.next/server/chunks/5612.js:2:207633:
+   198→2026-07-31T13:01:13.759387Z           2 │ ...ath(),a.fill();break}case"checkerboard":{let b=j/2+.15,e=c+k-.05...
+   199→2026-07-31T13:01:13.759439Z             ╵                             ~~~~~~~~~~~~~~
+   200→2026-07-31T13:01:13.759495Z     
+   201→2026-07-31T13:01:13.75986Z      ▲ [WARNING] This case clause will never be evaluated because it duplicates an earlier case clause [duplicate-case]
+   202→2026-07-31T13:01:13.759968Z     
+   203→2026-07-31T13:01:13.760102Z         .open-next/server-functions/default/.next/server/chunks/5612.js:2:264868:
+   204→2026-07-31T13:01:13.760167Z           2 │ ...2*a}" fill="${g}"/>`}case"checkerboard":if(0==(Math.round(b/d)+M...
+   205→2026-07-31T13:01:13.760219Z             ╵                             ~~~~~~~~~~~~~~
+   206→2026-07-31T13:01:13.760263Z     
+   207→2026-07-31T13:01:13.760307Z       The earlier case clause is here:
+   208→2026-07-31T13:01:13.760358Z     
+   209→2026-07-31T13:01:13.760429Z         .open-next/server-functions/default/.next/server/chunks/5612.js:2:256817:
+   210→2026-07-31T13:01:13.760487Z           2 │ ...${i}" fill="${g}"/>`}case"checkerboard":{let a=e/2+.15,d=b+f-.05...
+   211→2026-07-31T13:01:13.760543Z             ╵                             ~~~~~~~~~~~~~~
+   212→2026-07-31T13:01:13.760605Z     
+   213→2026-07-31T13:01:13.896493Z     ▲ [WARNING] This case clause will never be evaluated because it duplicates an earlier case clause [duplicate-case]
+   214→2026-07-31T13:01:13.896727Z     
+   215→2026-07-31T13:01:13.896773Z         .open-next/server-functions/default/.next/server/chunks/7847.js:1:161967:
+   216→2026-07-31T13:01:13.896818Z           1 │ ...2:return ex(a,2662,2671,!0,d);case 22:return ev(a,1,10999,et,3,d...
+   217→2026-07-31T13:01:13.896879Z             ╵                                  ~~~~
+   218→2026-07-31T13:01:13.896919Z     
+   219→2026-07-31T13:01:13.896948Z       The earlier case clause is here:
+   220→2026-07-31T13:01:13.89699Z      
+   221→2026-07-31T13:01:13.89702Z          .open-next/server-functions/default/.next/server/chunks/7847.js:1:161931:
+   222→2026-07-31T13:01:13.897051Z           1 │ ...1:return ex(a,2790,2799,!0,d);case 22:return ex(a,2662,2671,!0,d...
+   223→2026-07-31T13:01:13.897085Z             ╵                                  ~~~~
+   224→2026-07-31T13:01:13.897116Z     
+   225→2026-07-31T13:01:14.031003Z     ▲ [WARNING] The "??" operator here will always return the left operand [suspicious-nullish-coalescing]
+   226→2026-07-31T13:01:14.031636Z     
+   227→2026-07-31T13:01:14.031799Z         .open-next/server-functions/default/.next/server/chunks/7847.js:1:823001:
+   228→2026-07-31T13:01:14.031956Z           1 │ ...hod=(1*("Adam7"===b.interlace))??0,this.setBigEndian()}encode(){...
+   229→2026-07-31T13:01:14.032087Z             ╵                                   ~~
+   230→2026-07-31T13:01:14.032183Z     
+   231→2026-07-31T13:01:14.032297Z       The left operand of the "??" operator here will never be null or undefined, so it will always be returned. This usually indicates a bug in your code:
+   232→2026-07-31T13:01:14.03243Z      
+   233→2026-07-31T13:01:14.032671Z         .open-next/server-functions/default/.next/server/chunks/7847.js:1:822975:
+   234→2026-07-31T13:01:14.032812Z           1 │ ...._interlaceMethod=(1*("Adam7"===b.interlace))??0,this.setBigEndi...
+   235→2026-07-31T13:01:14.032936Z             ╵                       ~~~~~~~~~~~~~~~~~~~~~~~~~~
+   236→2026-07-31T13:01:14.033063Z     
+   237→2026-07-31T13:01:14.825109Z     [35mWorker saved in `.open-next/worker.js` 🚀
+   238→2026-07-31T13:01:14.825479Z     [0m
+   239→2026-07-31T13:01:14.826566Z     OpenNext build complete.
+   240→2026-07-31T13:01:15.053747Z     === Post-processing build output ===
+   241→2026-07-31T13:01:15.056191Z     Renamed worker.js -> _worker.js
+   242→2026-07-31T13:01:15.07165Z      Flattened assets directory
+   243→2026-07-31T13:01:15.071928Z     === Patching node:sqlite references ===
+   244→2026-07-31T13:01:15.077994Z     Patched node:sqlite references
+   245→2026-07-31T13:01:15.078152Z     === Build complete ===
+   246→2026-07-31T13:01:15.09343Z      Finished
+   247→2026-07-31T13:01:15.68974Z      Checking for configuration in a Wrangler configuration file (BETA)
+   248→2026-07-31T13:01:15.690153Z     
+   249→2026-07-31T13:01:15.69024Z      Found wrangler.json file. Reading build configuration...
+   250→2026-07-31T13:01:15.695906Z     pages_build_output_dir: .open-next
+   251→2026-07-31T13:01:15.696087Z     Build environment variables: (none found)
+   252→2026-07-31T13:01:15.856236Z     Successfully read the Wrangler configuration file.
+   253→2026-07-31T13:01:15.857005Z     Found _worker.js in output directory. Uploading.
+   254→2026-07-31T13:01:15.863494Z      ⛅️ wrangler 3.114.17
+   255→2026-07-31T13:01:15.863779Z     -------------------
+   256→2026-07-31T13:01:18.452356Z     [31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mBuild failed with 1 error:[0m
+   257→2026-07-31T13:01:18.452792Z     
+   258→2026-07-31T13:01:18.452868Z       [31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mCould not resolve "node:sqlite"[0m
+   259→2026-07-31T13:01:18.452909Z       
+   260→2026-07-31T13:01:18.452948Z           server-functions/default/handler.mjs:6456:15717:
+   261→2026-07-31T13:01:18.453028Z       [37m      6456 │ ...ode:sqlite":()=>require([32m"node:sqlite"[37m)};function detectRuntim...
+   262→2026-07-31T13:01:18.453154Z                  ╵                            [32m~~~~~~~~~~~~~[0m
+   263→2026-07-31T13:01:18.453198Z       
+   264→2026-07-31T13:01:18.453319Z         You can mark the path "node:sqlite" as external to exclude it from the bundle, which will remove this error. You can also surround this "require" call with a try/catch block to handle this failure at run-time instead of bundle-time.
+   265→2026-07-31T13:01:18.453383Z       
+   266→2026-07-31T13:01:18.453428Z       
+   267→2026-07-31T13:01:18.453459Z     
+   268→2026-07-31T13:01:18.453487Z     
+   269→2026-07-31T13:01:18.507022Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   270→2026-07-31T13:01:18.507407Z     
+   271→2026-07-31T13:01:18.507532Z         server-functions/default/handler.mjs:439:65875:
+   272→2026-07-31T13:01:18.507629Z     [37m      439 │ ...data:{...i5,placement:f4}}},[32moptions[37m:[c4,e4]},$4&&{name:"shift"...
+   273→2026-07-31T13:01:18.507695Z               ╵                                [32m~~~~~~~[0m
+   274→2026-07-31T13:01:18.507808Z     
+   275→2026-07-31T13:01:18.507914Z       The original key "options" is here:
+   276→2026-07-31T13:01:18.508055Z     
+   277→2026-07-31T13:01:18.508132Z         server-functions/default/handler.mjs:439:65587:
+   278→2026-07-31T13:01:18.508244Z     [37m      439 │ ...,middleware:[{name:"offset",[32moptions[37m:h3=c4={mainAxis:W4+ar2,ali...
+   279→2026-07-31T13:01:18.508362Z               ╵                                [32m~~~~~~~[0m
+   280→2026-07-31T13:01:18.50847Z      
+   281→2026-07-31T13:01:18.50852Z      
+   282→2026-07-31T13:01:18.508624Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   283→2026-07-31T13:01:18.508678Z     
+   284→2026-07-31T13:01:18.508718Z         server-functions/default/handler.mjs:439:67364:
+   285→2026-07-31T13:01:18.508758Z     [37m      439 │ ...nabled:{[q3]:e5,[o4]:h4}}}},[32moptions[37m:[r5,z3]},$4&&{name:"flip",...
+   286→2026-07-31T13:01:18.508828Z               ╵                                [32m~~~~~~~[0m
+   287→2026-07-31T13:01:18.508876Z     
+   288→2026-07-31T13:01:18.508917Z       The original key "options" is here:
+   289→2026-07-31T13:01:18.508955Z     
+   290→2026-07-31T13:01:18.508996Z         server-functions/default/handler.mjs:439:65910:
+   291→2026-07-31T13:01:18.509067Z     [37m      439 │ ...:[c4,e4]},$4&&{name:"shift",[32moptions[37m:A2=r5={mainAxis:!0,crossAx...
+   292→2026-07-31T13:01:18.509202Z               ╵                                [32m~~~~~~~[0m
+   293→2026-07-31T13:01:18.509277Z     
+   294→2026-07-31T13:01:18.509357Z     
+   295→2026-07-31T13:01:18.509407Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   296→2026-07-31T13:01:18.509486Z     
+   297→2026-07-31T13:01:18.509536Z         server-functions/default/handler.mjs:439:69322:
+   298→2026-07-31T13:01:18.509588Z     [37m      439 │ ...t:{placement:c6}}}return{}},[32moptions[37m:[B2,I4]},{name:"size",opti...
+   299→2026-07-31T13:01:18.509635Z               ╵                                [32m~~~~~~~[0m
+   300→2026-07-31T13:01:18.509693Z     
+   301→2026-07-31T13:01:18.50974Z        The original key "options" is here:
+   302→2026-07-31T13:01:18.509786Z     
+   303→2026-07-31T13:01:18.50983Z          server-functions/default/handler.mjs:439:67398:
+   304→2026-07-31T13:01:18.509874Z     [37m      439 │ ...s:[r5,z3]},$4&&{name:"flip",[32moptions[37m:J3=B2={...aK2},async fn(a5...
+   305→2026-07-31T13:01:18.509918Z               ╵                                [32m~~~~~~~[0m
+   306→2026-07-31T13:01:18.509976Z     
+   307→2026-07-31T13:01:18.510283Z     
+   308→2026-07-31T13:01:18.510368Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   309→2026-07-31T13:01:18.510432Z     
+   310→2026-07-31T13:01:18.510483Z         server-functions/default/handler.mjs:439:70700:
+   311→2026-07-31T13:01:18.510647Z     [37m      439 │ ...ight?{reset:{rects:!0}}:{}},[32moptions[37m:[K3,M4]},an2&&{name:"arrow...
+   312→2026-07-31T13:01:18.510747Z               ╵                                [32m~~~~~~~[0m
+   313→2026-07-31T13:01:18.510805Z     
+   314→2026-07-31T13:01:18.510861Z       The original key "options" is here:
+   315→2026-07-31T13:01:18.510907Z     
+   316→2026-07-31T13:01:18.510971Z         server-functions/default/handler.mjs:439:69352:
+   317→2026-07-31T13:01:18.51103Z      [37m      439 │ ...tions:[B2,I4]},{name:"size",[32moptions[37m:N7=K3={...aK2,apply:({elem...
+   318→2026-07-31T13:01:18.511074Z               ╵                                [32m~~~~~~~[0m
+   319→2026-07-31T13:01:18.511114Z     
+   320→2026-07-31T13:01:18.511172Z     
+   321→2026-07-31T13:01:18.511214Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   322→2026-07-31T13:01:18.511252Z     
+   323→2026-07-31T13:01:18.51129Z          server-functions/default/handler.mjs:439:70994:
+   324→2026-07-31T13:01:18.511341Z     [37m      439 │ ...:b4,padding:c5}).fn(a5):{}},[32moptions[37m:[O4,P4]},a$({arrowWidth:aq...
+   325→2026-07-31T13:01:18.511399Z               ╵                                [32m~~~~~~~[0m
+   326→2026-07-31T13:01:18.511447Z     
+   327→2026-07-31T13:01:18.511502Z       The original key "options" is here:
+   328→2026-07-31T13:01:18.511564Z     
+   329→2026-07-31T13:01:18.51161Z          server-functions/default/handler.mjs:439:70736:
+   330→2026-07-31T13:01:18.511657Z     [37m      439 │ ...[K3,M4]},an2&&{name:"arrow",[32moptions[37m:Q3=O4={element:an2,padding...
+   331→2026-07-31T13:01:18.511705Z               ╵                                [32m~~~~~~~[0m
+   332→2026-07-31T13:01:18.51175Z      
+   333→2026-07-31T13:01:18.511799Z     
+   334→2026-07-31T13:01:18.511842Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   335→2026-07-31T13:01:18.511885Z     
+   336→2026-07-31T13:01:18.511964Z         server-functions/default/handler.mjs:439:71503:
+   337→2026-07-31T13:01:18.512051Z     [37m      439 │ ...F4(c6)}}}default:return{}}},[32moptions[37m:[R7,S3]}]}),[aR2,aU2]=a_(a...
+   338→2026-07-31T13:01:18.512111Z               ╵                                [32m~~~~~~~[0m
+   339→2026-07-31T13:01:18.512215Z     
+   340→2026-07-31T13:01:18.51227Z        The original key "options" is here:
+   341→2026-07-31T13:01:18.512353Z     
+   342→2026-07-31T13:01:18.512497Z         server-functions/default/handler.mjs:439:71066:
+   343→2026-07-31T13:01:18.512608Z     [37m      439 │ ...ght:ar2}),ac2&&{name:"hide",[32moptions[37m:T4=R7={strategy:"reference...
+   344→2026-07-31T13:01:18.512793Z               ╵                                [32m~~~~~~~[0m
+   345→2026-07-31T13:01:18.512939Z     
+   346→2026-07-31T13:01:18.513115Z     
+   347→2026-07-31T13:01:18.513327Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mThis case clause will never be evaluated because it duplicates an earlier case clause[0m [duplicate-case]
+   348→2026-07-31T13:01:18.513475Z     
+   349→2026-07-31T13:01:18.513594Z         server-functions/default/handler.mjs:3105:56363:
+   350→2026-07-31T13:01:18.51369Z      [37m      3105 │ ...f7,b6,b6,g5),a5.fill();break}[32mcase[37m"checkerboard":if((Math.roun...
+   351→2026-07-31T13:01:18.513738Z                ╵                                 [32m~~~~[0m
+   352→2026-07-31T13:01:18.513781Z     
+   353→2026-07-31T13:01:18.513875Z       The earlier case clause is here:
+   354→2026-07-31T13:01:18.51395Z      
+   355→2026-07-31T13:01:18.514009Z         server-functions/default/handler.mjs:3105:47166:
+   356→2026-07-31T13:01:18.51429Z      [37m      3105 │ ....closePath(),a5.fill();break}[32mcase[37m"checkerboard":{let b6=j5/2+...
+   357→2026-07-31T13:01:18.5144Z                  ╵                                 [32m~~~~[0m
+   358→2026-07-31T13:01:18.514508Z     
+   359→2026-07-31T13:01:18.514575Z     
+   360→2026-07-31T13:01:18.514651Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mThis case clause will never be evaluated because it duplicates an earlier case clause[0m [duplicate-case]
+   361→2026-07-31T13:01:18.514725Z     
+   362→2026-07-31T13:01:18.514794Z         server-functions/default/handler.mjs:3105:112677:
+   363→2026-07-31T13:01:18.51486Z      [37m      3105 │ ...x="${.2*a6}" fill="${g5}"/>`}[32mcase[37m"checkerboard":if((Math.roun...
+   364→2026-07-31T13:01:18.514974Z                ╵                                 [32m~~~~[0m
+   365→2026-07-31T13:01:18.515033Z     
+   366→2026-07-31T13:01:18.515086Z       The earlier case clause is here:
+   367→2026-07-31T13:01:18.515197Z     
+   368→2026-07-31T13:01:18.515261Z         server-functions/default/handler.mjs:3105:103542:
+   369→2026-07-31T13:01:18.515333Z     [37m      3105 │ ...{f6-h5} Z`}" fill="${g5}"/>`}[32mcase[37m"checkerboard":{let a6=e5/2+...
+   370→2026-07-31T13:01:18.515393Z                ╵                                 [32m~~~~[0m
+   371→2026-07-31T13:01:18.515449Z     
+   372→2026-07-31T13:01:18.515499Z     
+   373→2026-07-31T13:01:18.515551Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mThis case clause will never be evaluated because it duplicates an earlier case clause[0m [duplicate-case]
+   374→2026-07-31T13:01:18.515609Z     
+   375→2026-07-31T13:01:18.515723Z         server-functions/default/handler.mjs:6057:169056:
+   376→2026-07-31T13:01:18.515867Z     [37m      6057 │ ...urn ex(a10,2662,2671,!0,d10);[32mcase[37m 22:return ev(a10,1,10999,et...
+   377→2026-07-31T13:01:18.515935Z                ╵                                 [32m~~~~[0m
+   378→2026-07-31T13:01:18.515992Z     
+   379→2026-07-31T13:01:18.516062Z       The earlier case clause is here:
+   380→2026-07-31T13:01:18.516116Z     
+   381→2026-07-31T13:01:18.516222Z         server-functions/default/handler.mjs:6057:169016:
+   382→2026-07-31T13:01:18.51629Z      [37m      6057 │ ...urn ex(a10,2790,2799,!0,d10);[32mcase[37m 22:return ex(a10,2662,2671,...
+   383→2026-07-31T13:01:18.516342Z                ╵                                 [32m~~~~[0m
+   384→2026-07-31T13:01:18.516555Z     
+   385→2026-07-31T13:01:18.516738Z     
+   386→2026-07-31T13:01:18.516899Z     
+   387→2026-07-31T13:01:18.516992Z     [31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mBuild failed with 1 error:[0m
+   388→2026-07-31T13:01:18.517081Z     
+   389→2026-07-31T13:01:18.517208Z       [31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mCould not resolve "node:sqlite"[0m
+   390→2026-07-31T13:01:18.517331Z       
+   391→2026-07-31T13:01:18.517392Z           server-functions/default/handler.mjs:6456:15717:
+   392→2026-07-31T13:01:18.51746Z        [37m      6456 │ ...ode:sqlite":()=>require([32m"node:sqlite"[37m)};function detectRuntim...
+   393→2026-07-31T13:01:18.517523Z                  ╵                            [32m~~~~~~~~~~~~~[0m
+   394→2026-07-31T13:01:18.517585Z       
+   395→2026-07-31T13:01:18.517718Z         You can mark the path "node:sqlite" as external to exclude it from the bundle, which will remove this error. You can also surround this "require" call with a try/catch block to handle this failure at run-time instead of bundle-time.
+   396→2026-07-31T13:01:18.517793Z       
+   397→2026-07-31T13:01:18.517865Z       
+   398→2026-07-31T13:01:18.517928Z     
+   399→2026-07-31T13:01:18.517988Z     
+   400→2026-07-31T13:01:18.541686Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   401→2026-07-31T13:01:18.541947Z     
+   402→2026-07-31T13:01:18.542033Z         server-functions/default/handler.mjs:439:65875:
+   403→2026-07-31T13:01:18.542104Z     [37m      439 │ ...data:{...i5,placement:f4}}},[32moptions[37m:[c4,e4]},$4&&{name:"shift"...
+   404→2026-07-31T13:01:18.542279Z               ╵                                [32m~~~~~~~[0m
+   405→2026-07-31T13:01:18.542324Z     
+   406→2026-07-31T13:01:18.542366Z       The original key "options" is here:
+   407→2026-07-31T13:01:18.54255Z      
+   408→2026-07-31T13:01:18.542604Z         server-functions/default/handler.mjs:439:65587:
+   409→2026-07-31T13:01:18.542656Z     [37m      439 │ ...,middleware:[{name:"offset",[32moptions[37m:h3=c4={mainAxis:W4+ar2,ali...
+   410→2026-07-31T13:01:18.54269Z                ╵                                [32m~~~~~~~[0m
+   411→2026-07-31T13:01:18.542727Z     
+   412→2026-07-31T13:01:18.54277Z      
+   413→2026-07-31T13:01:18.542819Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   414→2026-07-31T13:01:18.542865Z     
+   415→2026-07-31T13:01:18.542901Z         server-functions/default/handler.mjs:439:67364:
+   416→2026-07-31T13:01:18.54294Z      [37m      439 │ ...nabled:{[q3]:e5,[o4]:h4}}}},[32moptions[37m:[r5,z3]},$4&&{name:"flip",...
+   417→2026-07-31T13:01:18.542992Z               ╵                                [32m~~~~~~~[0m
+   418→2026-07-31T13:01:18.54306Z      
+   419→2026-07-31T13:01:18.543118Z       The original key "options" is here:
+   420→2026-07-31T13:01:18.543186Z     
+   421→2026-07-31T13:01:18.543265Z         server-functions/default/handler.mjs:439:65910:
+   422→2026-07-31T13:01:18.543303Z     [37m      439 │ ...:[c4,e4]},$4&&{name:"shift",[32moptions[37m:A2=r5={mainAxis:!0,crossAx...
+   423→2026-07-31T13:01:18.54336Z                ╵                                [32m~~~~~~~[0m
+   424→2026-07-31T13:01:18.543407Z     
+   425→2026-07-31T13:01:18.543445Z     
+   426→2026-07-31T13:01:18.543509Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   427→2026-07-31T13:01:18.543566Z     
+   428→2026-07-31T13:01:18.543622Z         server-functions/default/handler.mjs:439:69322:
+   429→2026-07-31T13:01:18.543715Z     [37m      439 │ ...t:{placement:c6}}}return{}},[32moptions[37m:[B2,I4]},{name:"size",opti...
+   430→2026-07-31T13:01:18.543784Z               ╵                                [32m~~~~~~~[0m
+   431→2026-07-31T13:01:18.54384Z      
+   432→2026-07-31T13:01:18.543891Z       The original key "options" is here:
+   433→2026-07-31T13:01:18.544009Z     
+   434→2026-07-31T13:01:18.544076Z         server-functions/default/handler.mjs:439:67398:
+   435→2026-07-31T13:01:18.544146Z     [37m      439 │ ...s:[r5,z3]},$4&&{name:"flip",[32moptions[37m:J3=B2={...aK2},async fn(a5...
+   436→2026-07-31T13:01:18.544218Z               ╵                                [32m~~~~~~~[0m
+   437→2026-07-31T13:01:18.544271Z     
+   438→2026-07-31T13:01:18.544315Z     
+   439→2026-07-31T13:01:18.544374Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   440→2026-07-31T13:01:18.544616Z     
+   441→2026-07-31T13:01:18.544775Z         server-functions/default/handler.mjs:439:70700:
+   442→2026-07-31T13:01:18.544925Z     [37m      439 │ ...ight?{reset:{rects:!0}}:{}},[32moptions[37m:[K3,M4]},an2&&{name:"arrow...
+   443→2026-07-31T13:01:18.545005Z               ╵                                [32m~~~~~~~[0m
+   444→2026-07-31T13:01:18.545079Z     
+   445→2026-07-31T13:01:18.545209Z       The original key "options" is here:
+   446→2026-07-31T13:01:18.545287Z     
+   447→2026-07-31T13:01:18.545341Z         server-functions/default/handler.mjs:439:69352:
+   448→2026-07-31T13:01:18.545417Z     [37m      439 │ ...tions:[B2,I4]},{name:"size",[32moptions[37m:N7=K3={...aK2,apply:({elem...
+   449→2026-07-31T13:01:18.545485Z               ╵                                [32m~~~~~~~[0m
+   450→2026-07-31T13:01:18.545543Z     
+   451→2026-07-31T13:01:18.545603Z     
+   452→2026-07-31T13:01:18.545682Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   453→2026-07-31T13:01:18.545757Z     
+   454→2026-07-31T13:01:18.545839Z         server-functions/default/handler.mjs:439:70994:
+   455→2026-07-31T13:01:18.545925Z     [37m      439 │ ...:b4,padding:c5}).fn(a5):{}},[32moptions[37m:[O4,P4]},a$({arrowWidth:aq...
+   456→2026-07-31T13:01:18.545972Z               ╵                                [32m~~~~~~~[0m
+   457→2026-07-31T13:01:18.546014Z     
+   458→2026-07-31T13:01:18.54606Z        The original key "options" is here:
+   459→2026-07-31T13:01:18.546106Z     
+   460→2026-07-31T13:01:18.546154Z         server-functions/default/handler.mjs:439:70736:
+   461→2026-07-31T13:01:18.5462Z       [37m      439 │ ...[K3,M4]},an2&&{name:"arrow",[32moptions[37m:Q3=O4={element:an2,padding...
+   462→2026-07-31T13:01:18.546259Z               ╵                                [32m~~~~~~~[0m
+   463→2026-07-31T13:01:18.546318Z     
+   464→2026-07-31T13:01:18.546388Z     
+   465→2026-07-31T13:01:18.546455Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "options" in object literal[0m [duplicate-object-key]
+   466→2026-07-31T13:01:18.546664Z     
+   467→2026-07-31T13:01:18.546747Z         server-functions/default/handler.mjs:439:71503:
+   468→2026-07-31T13:01:18.546867Z     [37m      439 │ ...F4(c6)}}}default:return{}}},[32moptions[37m:[R7,S3]}]}),[aR2,aU2]=a_(a...
+   469→2026-07-31T13:01:18.54707Z                ╵                                [32m~~~~~~~[0m
+   470→2026-07-31T13:01:18.547218Z     
+   471→2026-07-31T13:01:18.547296Z       The original key "options" is here:
+   472→2026-07-31T13:01:18.547372Z     
+   473→2026-07-31T13:01:18.547453Z         server-functions/default/handler.mjs:439:71066:
+   474→2026-07-31T13:01:18.547584Z     [37m      439 │ ...ght:ar2}),ac2&&{name:"hide",[32moptions[37m:T4=R7={strategy:"reference...
+   475→2026-07-31T13:01:18.547665Z               ╵                                [32m~~~~~~~[0m
+   476→2026-07-31T13:01:18.547764Z     
+   477→2026-07-31T13:01:18.547907Z     
+   478→2026-07-31T13:01:18.547974Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mThis case clause will never be evaluated because it duplicates an earlier case clause[0m [duplicate-case]
+   479→2026-07-31T13:01:18.548037Z     
+   480→2026-07-31T13:01:18.548089Z         server-functions/default/handler.mjs:3105:56363:
+   481→2026-07-31T13:01:18.548158Z     [37m      3105 │ ...f7,b6,b6,g5),a5.fill();break}[32mcase[37m"checkerboard":if((Math.roun...
+   482→2026-07-31T13:01:18.548215Z                ╵                                 [32m~~~~[0m
+   483→2026-07-31T13:01:18.548261Z     
+   484→2026-07-31T13:01:18.548309Z       The earlier case clause is here:
+   485→2026-07-31T13:01:18.548491Z     
+   486→2026-07-31T13:01:18.548571Z         server-functions/default/handler.mjs:3105:47166:
+   487→2026-07-31T13:01:18.548647Z     [37m      3105 │ ....closePath(),a5.fill();break}[32mcase[37m"checkerboard":{let b6=j5/2+...
+   488→2026-07-31T13:01:18.548712Z                ╵                                 [32m~~~~[0m
+   489→2026-07-31T13:01:18.549111Z     
+   490→2026-07-31T13:01:18.551023Z     
+   491→2026-07-31T13:01:18.551321Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mThis case clause will never be evaluated because it duplicates an earlier case clause[0m [duplicate-case]
+   492→2026-07-31T13:01:18.551413Z     
+   493→2026-07-31T13:01:18.551556Z         server-functions/default/handler.mjs:3105:112677:
+   494→2026-07-31T13:01:18.551628Z     [37m      3105 │ ...x="${.2*a6}" fill="${g5}"/>`}[32mcase[37m"checkerboard":if((Math.roun...
+   495→2026-07-31T13:01:18.55169Z                 ╵                                 [32m~~~~[0m
+   496→2026-07-31T13:01:18.551731Z     
+   497→2026-07-31T13:01:18.55177Z        The earlier case clause is here:
+   498→2026-07-31T13:01:18.551808Z     
+   499→2026-07-31T13:01:18.551848Z         server-functions/default/handler.mjs:3105:103542:
+   500→2026-07-31T13:01:18.551902Z     [37m      3105 │ ...{f6-h5} Z`}" fill="${g5}"/>`}[32mcase[37m"checkerboard":{let a6=e5/2+...
+   501→2026-07-31T13:01:18.551952Z                ╵                                 [32m~~~~[0m
+   502→2026-07-31T13:01:18.551998Z     
+   503→2026-07-31T13:01:18.552054Z     
+   504→2026-07-31T13:01:18.552106Z     [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mThis case clause will never be evaluated because it duplicates an earlier case clause[0m [duplicate-case]
+   505→2026-07-31T13:01:18.55216Z      
+   506→2026-07-31T13:01:18.552203Z         server-functions/default/handler.mjs:6057:169056:
+   507→2026-07-31T13:01:18.552261Z     [37m      6057 │ ...urn ex(a10,2662,2671,!0,d10);[32mcase[37m 22:return ev(a10,1,10999,et...
+   508→2026-07-31T13:01:18.552303Z                ╵                                 [32m~~~~[0m
+   509→2026-07-31T13:01:18.552342Z     
+   510→2026-07-31T13:01:18.552418Z       The earlier case clause is here:
+   511→2026-07-31T13:01:18.552495Z     
+   512→2026-07-31T13:01:18.552584Z         server-functions/default/handler.mjs:6057:169016:
+   513→2026-07-31T13:01:18.552649Z     [37m      6057 │ ...urn ex(a10,2790,2799,!0,d10);[32mcase[37m 22:return ex(a10,2662,2671,...
+   514→2026-07-31T13:01:18.552705Z                ╵                                 [32m~~~~[0m
+   515→2026-07-31T13:01:18.552748Z     
+   516→2026-07-31T13:01:18.55286Z      
+   517→2026-07-31T13:01:18.55293Z      🪵  Logs were written to "/root/.config/.wrangler/logs/wrangler-2026-07-31_13-01-16_398.log"
+   518→2026-07-31T13:01:18.653719Z     Failed building Pages Functions.
+   519→2026-07-31T13:01:19.41429Z      Failed: generating Pages Functions failed. Check the logs above for more information. If this continues for an unknown reason, contact support: https://cfl.re/3WgEyrH

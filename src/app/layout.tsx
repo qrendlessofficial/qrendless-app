@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { headers } from "next/headers";
+// headers() removed — not available in static export mode.
+// Security headers are set via Cloudflare Pages _headers file instead.
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
@@ -110,11 +111,11 @@ export const metadata: Metadata = {
     canonical: "https://qrendless.pro",
   },
   robots: {
-    index: true,
-    follow: true,
+    index: false,        // ← BLOCK indexing until site is fully ready
+    follow: false,       // ← Don't follow links either
     googleBot: {
-      index: true,
-      follow: true,
+      index: false,
+      follow: false,
       "max-video-preview": -1,
       "max-image-preview": "large",
       "max-snippet": -1,
@@ -160,14 +161,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Read the CSP nonce from the middleware-injected request header.
-  // Next.js 16 propagates the nonce from the <html> tag to ALL internal
-  // <script> tags (RSC hydration, theme detection, etc.), allowing us to
-  // use nonce-based CSP without 'unsafe-inline' in script-src.
-  const nonce = (await headers()).get('x-nonce') ?? undefined;
-
+  // Static export: no server-side nonce generation.
+  // CSP headers are set via Cloudflare Pages _headers file.
   return (
-    <html lang="en" suppressHydrationWarning nonce={nonce}>
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* Explicit favicon + PWA icon link tags for maximum browser compatibility */}
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -184,7 +181,8 @@ export default async function RootLayout({
             can read it and pass it to their inline <script> tags. The nonce is
             unique per request and validated by the CSP header, so exposing it
             in a meta tag is safe — it's already in the HTML source. */}
-        {nonce && <meta name="csp-nonce" content={nonce} />}
+        {/* CSP nonce removed — static export doesn't support per-request nonces.
+            CSP is set via Cloudflare Pages _headers file instead. */}
         {/* Google Fonts for the Customize QR "Text Logo" feature are now
             lazy-loaded on demand via loadCustomizeFonts() in lazy-fonts.ts.
             This saves ~50 HTTP requests on initial page load. The preconnect
@@ -444,7 +442,7 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground h-dvh overflow-hidden flex flex-col`}
       >
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <OfflineBanner />
           <BrowserCompatBanner />
           {children}

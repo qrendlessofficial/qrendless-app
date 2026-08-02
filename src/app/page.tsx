@@ -287,7 +287,7 @@ function MobileNavDrawer({
             <span style={{ fontSize: '14px', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--foreground)', lineHeight: 1 }}>
               QREndlessPro
             </span>
-            <span style={{ fontSize: '10px', color: 'var(--muted-foreground)', fontWeight: 500, lineHeight: '1.2' }}>Free QR Code Toolkit</span>
+            <span style={{ fontSize: '10px', color: 'var(--primary)', fontWeight: 600, lineHeight: '1.2', opacity: 0.7 }}>qrendless.pro</span>
           </div>
         </div>
 
@@ -521,8 +521,8 @@ function AppHeader() {
             <span className="text-xs sm:text-sm font-extrabold tracking-tight text-foreground leading-none">
               QREndlessPro
             </span>
-            <span className="hidden sm:block text-[10px] text-muted-foreground font-medium leading-tight">
-              Free QR Code Toolkit
+            <span className="hidden sm:block text-[10px] text-primary/70 font-semibold leading-tight tabular-nums">
+              qrendless.pro
             </span>
           </div>
         </button>
