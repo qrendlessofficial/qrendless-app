@@ -150,7 +150,7 @@ export function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">12. Contact Us</h3>
-        <p>If you have questions about this Privacy Policy or your data rights, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
+        <p>If you have questions about this Privacy Policy or your data rights, please contact us at <strong className="text-foreground">hello@qrendless.pro</strong></p>
         <p className="mt-2">For Google-specific privacy concerns, you can also contact Google directly at <a href="https://support.google.com/policies/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Support</a>.</p>
       </section>
     </div>
@@ -241,7 +241,7 @@ export function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">12. Contact</h3>
-        <p>For questions about these Terms, please contact us at <strong className="text-foreground">legal@qrendless.pro</strong></p>
+        <p>For questions about these Terms, please contact us at <strong className="text-foreground">hello@qrendless.pro</strong></p>
       </section>
     </div>
   );
@@ -379,7 +379,7 @@ export function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">9. Contact</h3>
-        <p>Questions about this Disclaimer? Contact us at <strong className="text-foreground">legal@qrendless.pro</strong></p>
+        <p>Questions about this Disclaimer? Contact us at <strong className="text-foreground">hello@qrendless.pro</strong></p>
       </section>
     </div>
   );
@@ -412,7 +412,7 @@ export function DMCAContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">3. DMCA Agent Contact</h3>
         <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
           <p className="text-foreground font-semibold text-sm">DMCA Agent</p>
-          <p className="text-sm mt-1">Email: dmca@qrendless.pro</p>
+          <p className="text-sm mt-1">Email: hello@qrendless.pro</p>
           <p className="text-sm">QREndlessPro — Digital Tools Inc.</p>
           <p className="text-sm">Web: qrendless.pro</p>
         </div>
@@ -590,7 +590,7 @@ export function CookiePolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">7. Contact</h3>
-        <p>For questions about this Cookie Policy or how Google services use cookies, please contact us at <strong className="text-foreground">privacy@qrendless.pro</strong></p>
+        <p>For questions about this Cookie Policy or how Google services use cookies, please contact us at <strong className="text-foreground">hello@qrendless.pro</strong></p>
         <p className="mt-2">For Google-specific cookie questions, visit <a href="https://policies.google.com/technologies/cookies" className="text-primary underline" target="_blank" rel="noopener noreferrer">How Google Uses Cookies</a>.</p>
       </section>
     </div>
