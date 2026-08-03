@@ -89,7 +89,7 @@ export function sanitizeSVG(svg: string): string {
 
 // ─── HTML Sanitization ───────────────────────────────────────────────────────
 
-import DOMPurify from 'isomorphic-dompurify';
+import DOMPurify from 'dompurify';
 
 /**
  * DOMPurify allowlist — only tags/attrs needed for blog prose content.
@@ -109,7 +109,7 @@ const DOMPURIFY_ALLOWED_ATTR = ['href', 'src', 'alt', 'title', 'class'];
  * attributes (on* event handlers, javascript: URLs) while preserving
  * safe prose content (paragraphs, links, images, code blocks, tables).
  *
- * Uses isomorphic-dompurify for both SSR and client-side compatibility.
+ * Uses dompurify for client-side HTML sanitization.
  * Falls back to regex-based stripping ONLY if DOMPurify fails to initialize
  * (e.g. edge runtime without a DOM implementation) — never silently
  * returns unsanitized HTML.
