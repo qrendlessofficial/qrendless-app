@@ -45,6 +45,41 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+
+  // ─── ESM-only packages that break webpack ──────────────────────────────────
+  // lru-cache@11+ is ESM-only and webpack's require() interop fails with
+  // "_lruCache is not a constructor". These packages are only needed at runtime
+  // on Cloudflare Workers (not in the static export bundle), so we exclude them
+  // from the webpack bundle entirely.
+  serverExternalPackages: [
+    '@opennextjs/cloudflare',
+    'lru-cache',
+    'glob',
+    'path-scurry',
+    '@asamuzakjp/css-color',
+    '@asamuzakjp/dom-selector',
+    'jsdom',
+  ],
+
+  // ─── Webpack externals for static export ──────────────────────────────────
+  // Prevent webpack from bundling ESM-only packages that are only needed
+  // at runtime on Cloudflare Workers. These packages use `export default`
+  // which webpack's require() interop can't handle.
+  webpack: (config, { isServer }) => {
+    // Exclude ESM-only packages that break webpack's require() interop.
+    // These are only used at runtime on Cloudflare Workers (not in the
+    // static export bundle). lru-cache@11+ is ESM-only and causes
+    // "_lruCache is not a constructor" when webpack tries to bundle it.
+    config.resolve = config.resolve || {};
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      // Redirect lru-cache to an empty module for the client bundle.
+      // It's only needed by @opennextjs/cloudflare (dev tool) and jsdom
+      // (removed) — neither of which are imported in the source code.
+      'lru-cache': false,
+    };
+    return config;
+  },
 };
 
 // ─── PWA Configuration ───────────────────────────────────────────────────────
