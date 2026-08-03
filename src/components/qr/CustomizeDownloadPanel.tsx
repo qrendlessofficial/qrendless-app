@@ -507,7 +507,7 @@ function StyleButtonGrid<T extends string>({
       const isActive = selected === item.key;
       const svgContent = item.previewSvg ? (
         <span
-          className='block w-8 h-8 sm:w-10 sm:h-10 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-white shadow-sm'
+          className='block w-8 h-8 sm:w-10 sm:h-10 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-gray-900 shadow-sm'
           dangerouslySetInnerHTML={{ __html: sanitizeSVG(item.previewSvg) }}
         />
       ) : (
@@ -1329,7 +1329,7 @@ export default function CustomizeDownloadPanel() {
         <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
           {dotColorEnabled
             ? 'Dots use a separate solid color. Disable to match the FG color / gradient.'
-            : 'Dots currently match the FG color. Enable for a separate dot color (eyes stay separate too).'}
+            : 'Enable for a separate dot color (eyes stay separate too).'}
         </p>
         {dotColorEnabled && (
           <div className="flex flex-col gap-2.5">
@@ -1446,7 +1446,7 @@ export default function CustomizeDownloadPanel() {
         <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
           {finderColorEnabled
             ? 'Eyes use a separate solid color. Disable to match the dots color.'
-            : 'Eyes currently match the dots (FG) color. Enable to set a separate eye color.'}
+            : 'Enable to set a separate eye color.'}
         </p>
         {finderColorEnabled && (
           <div className="flex flex-col gap-2.5">
@@ -1576,7 +1576,7 @@ export default function CustomizeDownloadPanel() {
         <p className="text-xs text-muted-foreground mb-2 leading-relaxed">
           {innerEyeColorEnabled
             ? 'Inner eye uses a separate color from the outer ring. Great for highlighting the eye center.'
-            : 'Inner eye matches the outer eye color. Enable to set a separate inner-eye color.'}
+            : 'Enable to set a separate inner-eye color.'}
         </p>
         {innerEyeColorEnabled && (
           <div className="flex flex-col gap-2.5">
@@ -1732,7 +1732,7 @@ export default function CustomizeDownloadPanel() {
                             : 'border-border hover:border-primary/30 hover:bg-accent'
                         }`}
                       >
-                        <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded bg-white">
+                        <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded bg-white dark:bg-gray-900">
                           <img
                             src={svgToDataUrl(preset.svg)}
                             alt={preset.label}
@@ -2222,7 +2222,7 @@ export default function CustomizeDownloadPanel() {
                         style={{ touchAction: 'manipulation' }}
                       >
                         <div 
-                          className="w-full h-12 sm:h-14 bg-white rounded ring-1 ring-border/60 overflow-hidden flex items-center justify-center"
+                          className="w-full h-12 sm:h-14 bg-white dark:bg-gray-900 rounded ring-1 ring-border/60 overflow-hidden flex items-center justify-center"
                           dangerouslySetInnerHTML={{ __html: sanitizeSVG(framePreviewHtml(tpl)) }} 
                         />
                         <span className={`text-xs font-semibold leading-tight ${isActive ? AC.text : 'text-muted-foreground'}`}>
