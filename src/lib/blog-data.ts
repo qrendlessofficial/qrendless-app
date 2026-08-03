@@ -64,6 +64,11 @@ export const BLOG_POSTS: BlogPost[] = [
 </ul>
 <p>Each of these elements plays a precise role in making sure your phone can read the code quickly and accurately, even under less-than-ideal conditions.</p>
 
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/how-qr-codes-work-content.png" alt="QR code anatomy diagram showing finder patterns, alignment patterns, and data modules" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code anatomy diagram showing finder patterns, alignment patterns, and data modules</figcaption>
+</figure>
+
 <h2>How Data Gets Encoded in a QR Code</h2>
 <p>Encoding is the process of converting your input — a URL, text, phone number, or other data — into the pattern of black and white modules. Here's how it works step by step:</p>
 <ol>
@@ -224,6 +229,11 @@ export const BLOG_POSTS: BlogPost[] = [
 <p><strong>How QR codes solve it:</strong> A QR code on your print material bridges the gap between physical and digital. Each campaign gets a unique QR code with a UTM-tagged URL, so you can track exactly how many people scanned, when, and from where. A poster in a subway station and a flyer at a trade show can have different QR codes, and you'll know exactly which one drove more traffic.</p>
 <p><strong>Practical tip:</strong> Use UTM parameters on your QR code URLs (e.g., yoursite.com/promo?utm_source=flyer&utm_campaign=spring_sale). This feeds data directly into Google Analytics so you can measure clicks, conversions, and ROI per campaign. Create branded, scannable QR codes with <a href="/?mode=customize">QREndlessPro's QR code customizer</a> to match your campaign's visual identity.</p>
 
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/10-ways-qr-for-business-content.png" alt="QR code business use cases — marketing, payments, inventory, networking" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code business use cases — marketing, payments, inventory, networking</figcaption>
+</figure>
+
 <h2>Choosing the Right QR Code Type for Your Business</h2>
 <p>Not all QR codes are the same, and choosing the right type matters. Here's a quick guide:</p>
 <ul>
@@ -321,6 +331,11 @@ export const BLOG_POSTS: BlogPost[] = [
 <h3>Level H — High (30% Recovery)</h3>
 <p>Level H can recover from up to <strong>30% damage</strong> — the highest level of QR code redundancy available. Nearly a third of the QR code can be destroyed, obscured, or altered, and the scanner will still decode the data correctly. This level is essential in two critical scenarios: when you're embedding a logo on top of the QR code, and when the QR code must work in extreme conditions.</p>
 <p>Typical use cases: logo-embedded QR codes, industrial environments, medical equipment labeling, financial applications, security badges, and any scenario where scanning failure is not an option.</p>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/qr-code-error-correction-content.png" alt="QR code error correction levels comparison showing data recovery capability" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code error correction levels comparison showing data recovery capability</figcaption>
+</figure>
 
 <h2>How Much Damage Can Each Level Handle?</h2>
 <p>The recovery percentages sound abstract, so let's make them concrete. If you have a QR code that's 100 modules wide and 100 modules tall (10,000 modules total), here's what each level can survive:</p>
@@ -465,6 +480,11 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Provide context:</strong> Always include text near your QR code that tells people what to expect when they scan it. "Scan to view our menu" is better than a bare QR code — it sets expectations and makes it harder for an attacker to replace the code with a different purpose.</li>
 </ul>
 
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/is-your-qr-code-secure-content.png" alt="QR code security best practices — safe scanning tips and verification" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code security best practices — safe scanning tips and verification</figcaption>
+</figure>
+
 <h2>QR Code Security for Businesses</h2>
 <p>If your business uses QR codes — for payments, menus, marketing, or access control — you have a responsibility to protect your customers. Here's what businesses should do:</p>
 <ul>
@@ -587,6 +607,11 @@ export const BLOG_POSTS: BlogPost[] = [
 <li>Proper quiet zone between the frame and QR code to ensure reliable scanning</li>
 <li>Scalable SVG output so frames look crisp at any print size</li>
 </ul>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/creative-qr-code-designs-content.png" alt="Custom QR code design examples — round dots, gradient colors, logo integration, frames" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Custom QR code design examples — round dots, gradient colors, logo integration, frames</figcaption>
+</figure>
 
 <h2>7 Export Formats for Every Use Case</h2>
 <p>Once you've designed your custom QR code, you need it in the right format. QREndlessPro supports <strong>7 export formats</strong> — more than any other free QR code tool:</p>
@@ -752,6 +777,11 @@ export const BLOG_POSTS: BlogPost[] = [
 </ol>
 <p>If you're generating a QR code that will be printed on business cards or flyers, use Level M (15% recovery). If you plan to add a logo or custom styling later with the <a href="/?mode=customize">QR Code Customizer</a>, generate with Level H (30% recovery) — the logo will cover some modules, and Level H compensates for that. For digital-only use (emails, websites), Level L is fine.</p>
 
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/free-qr-code-generator-content.png" alt="QR code generation process — URL to QR code conversion with multiple QR types" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code generation process — URL to QR code conversion with multiple QR types</figcaption>
+</figure>
+
 <h2>7 Export Formats for Every Use Case</h2>
 <p>Most free QR code generators offer 2-3 export formats. QREndlessPro supports <strong>7 export formats</strong> — each optimized for a specific use case:</p>
 
@@ -898,6 +928,11 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Generate all at once:</strong> The Live Regeneration Engine processes every row simultaneously in your browser. No server uploads, no queue waiting. Change any setting and watch every QR code update in real time.</li>
 <li><strong>Download your batch:</strong> Get all QR codes as individual files, a combined sheet, or a split-ZIP download for large batches.</li>
 </ol>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/bulk-qr-code-generator-content.png" alt="Bulk QR code workflow — CSV data import to multiple QR codes with batch download" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Bulk QR code workflow — CSV data import to multiple QR codes with batch download</figcaption>
+</figure>
 
 <h2>The Live Regeneration Engine</h2>
 <p>Here's what makes the <a href="/?mode=bulk">Bulk Generator</a> different from every other bulk QR tool: the Live Regeneration Engine. When you change any setting — dot style, color, error correction, size, frame — every QR code in your batch updates instantly. You don't have to regenerate the entire batch from scratch. You see the results in real time, and you can fine-tune until every code looks exactly right before downloading.</p>
@@ -1114,6 +1149,11 @@ export const BLOG_POSTS: BlogPost[] = [
 </ul>
 <p>Every frame is rendered as SVG, so it scales perfectly at any size — from a tiny web badge to a large-format poster. The frame text is fully customizable, so you can match the call-to-action to your specific use case ("Scan for Menu," "Scan to Pay," "Scan for WiFi," etc.).</p>
 
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/qr-code-customizer-content.png" alt="QR code customization features — color picker, logo upload, frame designs, dot styles" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code customization features — color picker, logo upload, frame designs, dot styles</figcaption>
+</figure>
+
 <h2>The Live Regeneration Engine</h2>
 <p>Every change you make in the Customizer — dot style, finder style, color, gradient, logo, frame, text-logo — updates your QR code in real time. No waiting for regeneration. No clicking "Apply" and watching a spinner. The Live Regeneration Engine renders your customized QR code instantly as you adjust settings, so you can iterate rapidly and find the perfect design before downloading.</p>
 <p>This is especially powerful when you're experimenting with different combinations. Try a rounded-square dot style with a hexagonal finder style — see it instantly. Switch to a circle dot style with a gradient — see it instantly. Add a frame, change the CTA text, adjust the colors — all in real time. The engine ensures that every visual change is immediately reflected while maintaining scannability.</p>
@@ -1242,6 +1282,11 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h3>Bulk Scan: Decode Up to 100 Images at Once</h3>
 <p>When you have dozens of QR code images that need decoding — product sheets, event tickets, inventory labels — scanning them one by one is tedious. The <a href="/?mode=scanner">Scanner</a> supports bulk upload of up to 100 images simultaneously. Drop all your files at once, and the Scanner decodes every QR code in every image, presenting all results in a single organized view. This is especially useful for quality-checking sheets generated by the <a href="/?mode=bulk">Bulk QR Code Generator</a> or processing large batches of product labels.</p>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/qr-code-scanner-content.png" alt="QR code scanning process — camera detection, instant results, URL preview after scan" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code scanning process — camera detection, instant results, URL preview after scan</figcaption>
+</figure>
 
 <h2>v13 INSTANT Architecture: Blazing-Fast Scanning</h2>
 <p>Speed matters when you're scanning QR codes. The <a href="/?mode=scanner">QREndlessPro Scanner</a> uses a dual-engine scanning system called the <strong>v13 INSTANT Architecture</strong> that delivers the fastest possible decode times on any device:</p>
@@ -1452,6 +1497,11 @@ export const BLOG_POSTS: BlogPost[] = [
 <li>Verifying data integrity — confirming no data was lost or corrupted during encoding</li>
 <li>Research and development — understanding the QR code specification in practice</li>
 </ul>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/qr-code-decoder-content.png" alt="QR code structure analysis — module breakdown, encoding mode, error correction level" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code structure analysis — module breakdown, encoding mode, error correction level</figcaption>
+</figure>
 
 <h2>9 Output Formats: Data in Any Format You Need</h2>
 <p>Decoded data is only useful if you can actually use it in your workflow. The <a href="/?mode=decoder">QR Code Decoder</a> supports 9 output formats, so you can extract QR code data in exactly the format your project requires:</p>
@@ -1667,6 +1717,11 @@ export const BLOG_POSTS: BlogPost[] = [
 <li>Re-encode a batch with optimized parameters</li>
 </ul>
 <p>This is especially powerful when combined with the <a href="/?mode=bulk">Bulk Generator</a> — generate in bulk, then batch-convert for different use cases.</p>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/qr-code-converter-content.png" alt="QR code conversion workflow — transforming QR data between formats with export options" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code conversion workflow — transforming QR data between formats with export options</figcaption>
+</figure>
 
 <h2>7 Export Formats</h2>
 <p>The Converter supports 7 export formats — the same comprehensive set available across all QREndlessPro tools:</p>

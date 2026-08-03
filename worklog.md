@@ -486,3 +486,28 @@ Stage Summary:
 - Posts 7 and 8 include updated feature counts (67 dot styles, 55 finder styles, 25 SVG frames, 7 export formats, text-logo, Live Regeneration Engine, sequential numbering, column merge, split-ZIP, 5,000 codes per batch)
 - Post 11 includes 7 export formats, batch conversion, data type conversion, error correction upgrade, format conversion
 - All metadata fields (slug, icon, title, description, category, publishedAt) preserved unchanged
+---
+Task ID: 1
+Agent: Main Agent
+Task: Add SEO-optimized blog images to all 11 blog posts with Google Discover support
+
+Work Log:
+- Generated 22 AI images (2 per blog post: hero + content) using z-ai image CLI
+- All images stored in /public/blog/ — no third-party sites
+- Added 4 new fields to BlogPost interface: coverImage, coverImageAlt, contentImage, contentImageAlt
+- Updated all 17 blog posts in blog-data.ts with image references
+- Updated BlogPage component to display cover images in blog listing cards
+- Updated BlogArticlePage component with professional layout: title first, then hero image
+- Added JSON-LD Article structured data with image references for Google Discover
+- Added Open Graph and Twitter Card image metadata for all blog posts
+- VLM review found 8 images with Chinese/non-English text
+- Regenerated all 8 problematic images with "NO TEXT NO WORDS NO LETTERS" prompts
+- Verified all 22 images are CLEAN (no non-English text) via VLM
+- Embedded content images within article HTML body at strategic locations for user understanding
+- Browser tested: all images render correctly, no errors
+
+Stage Summary:
+- 22 clean, professional blog images generated (no non-English text)
+- Blog article layout: Title → Hero Image → Content (with inline images) — Google/Cloudflare style
+- Full SEO: OG images, Twitter Card images, JSON-LD Article schema
+- All images verified clean via VLM analysis
