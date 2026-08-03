@@ -53,6 +53,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
 
     "cloudflare/**",
     "fix-encode.mjs",
+    "generate-prd.js",
     "persistence/**",
     "mini-services/**",
     "public/**",
