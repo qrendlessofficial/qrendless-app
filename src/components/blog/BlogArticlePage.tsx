@@ -6,6 +6,9 @@
  * Displays a single blog article with full content, hero image, and in-content images.
  * Renders within the main SPA shell via the /blog/[slug] route.
  *
+ * Layout order: Breadcrumb → Title → Meta → Hero Image → Content (with inline images)
+ * This follows Google/Cloudflare blog style for best SEO and readability.
+ *
  * Security: HTML content is sanitized via DOMPurify before rendering
  * with dangerouslySetInnerHTML, stripping all dangerous elements and
  * attributes while preserving safe prose content.
@@ -56,20 +59,8 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
           <span className="text-foreground font-medium truncate">{post.title}</span>
         </nav>
 
-        {/* Hero image */}
-        <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden mb-6 bg-muted/30">
-          <Image
-            src={post.coverImage}
-            alt={post.coverImageAlt}
-            fill
-            sizes="(max-width: 768px) 100vw, 768px"
-            className="object-cover"
-            priority
-          />
-        </div>
-
-        {/* Article header */}
-        <header className="mb-8">
+        {/* Article header — TITLE FIRST, then image (Google/Cloudflare blog style) */}
+        <header className="mb-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15">
               <Icon className="h-5 w-5 text-primary dark:text-foreground" />
@@ -99,25 +90,25 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
           </div>
         </header>
 
-        {/* Divider */}
-        <hr className="border-border/50 mb-8" />
-
-        {/* In-content image */}
+        {/* Hero image — AFTER title (professional layout) */}
         <figure className="mb-8">
           <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-muted/30">
             <Image
-              src={post.contentImage}
-              alt={post.contentImageAlt}
+              src={post.coverImage}
+              alt={post.coverImageAlt}
               fill
               sizes="(max-width: 768px) 100vw, 768px"
               className="object-cover"
-              loading="lazy"
+              priority
             />
           </div>
           <figcaption className="text-center text-xs text-muted-foreground mt-2 italic">
-            {post.contentImageAlt}
+            {post.coverImageAlt}
           </figcaption>
         </figure>
+
+        {/* Divider */}
+        <hr className="border-border/50 mb-8" />
 
         {/* Article content — premium blog prose styling */}
         <article
