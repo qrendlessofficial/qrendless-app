@@ -348,3 +348,31 @@ Stage Summary:
 - Browser testing confirmed: Copy popover with Image/Raw Data/SVG Code/Base64/Embed modes works
 - Format info banners (JPG, WebP, PNG-transparent) display correctly
 - Technical Details section now matches QR Generator's compact styling
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix QR preview showing Hindi text, update bulk QR download to match regular QR, fix dark mode/scroll issues
+
+Work Log:
+- Fixed i18n system defaulting to Hindi locale instead of English
+  - Changed detectInitialLocale() in i18n.ts to always return 'en' instead of detecting browser language
+  - Removed browser language detection step that was causing Hindi text to appear
+  - Removed unused imports (peekAutoSave, logger) to fix lint warnings
+- Updated Bulk QR download button to match regular QR Generator layout
+  - Changed from full-width "Download All Formats" button to side-by-side layout with archive icon button
+  - Changed flex layout from w-full to flex gap-1.5 (matching DownloadPanel.tsx)
+  - Changed primary button from w-full to flex-1
+  - Replaced full-width "Download All Formats" button with compact archive icon button with tooltip
+  - Added friendly format label for transparent PNG (Trans. PNG instead of PNG-TRANSPARENT)
+  - Consolidated format size display logic to match regular QR Generator
+- Fixed scroll section heights in CustomizeDownloadPanel
+  - Added sm:min-h-[50vh] to the shared tab content scroll container
+  - This ensures Shadow/Glow tabs have consistent minimum height matching Dots/Eyes tabs
+- Browser verified: No Hindi text on any page, bulk download has archive icon button, all pages compile successfully
+
+Stage Summary:
+- QR preview no longer shows Hindi text - always uses English (i18n default fixed)
+- Bulk QR download button now matches regular QR Generator layout (side-by-side with archive icon)
+- Shadow/Glow tab scroll sections now have minimum height for consistent appearance
+- All lint warnings fixed (unused imports removed)
