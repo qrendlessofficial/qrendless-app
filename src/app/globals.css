@@ -281,13 +281,9 @@ html {
     margin-bottom: 1rem;
     color: var(--foreground);
     letter-spacing: -0.02em;
-    padding-bottom: 0.5rem;
-    border-bottom: 2px solid oklch(0.42 0.251 269 / 15%);
     position: relative;
   }
-  .dark & h2 {
-    border-bottom-color: oklch(0.65 0.20 269 / 20%);
-  }
+
 
   & h3 {
     font-size: 1.2rem;
