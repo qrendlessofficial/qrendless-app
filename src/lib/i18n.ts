@@ -28,8 +28,7 @@
  */
 
 import { create } from 'zustand';
-import { createAutoSave, armAutoSave, peekAutoSave } from '@/lib/auto-save';
-import { logger } from '@/lib/logger';
+import { createAutoSave, armAutoSave } from '@/lib/auto-save';
 
 export type LocaleCode = 'en' | 'es' | 'fr' | 'de' | 'hi' | 'zh' | 'ja' | 'pt';
 
@@ -366,41 +365,16 @@ const LOCALES: Record<LocaleCode, { name: string; dict: Dictionary }> = {
 
 // ─── Locale Store ────────────────────────────────────────────────────────────
 const AUTOSAVE_KEY = 'qrendless-autosave-locale';
-const LEGACY_KEY = 'qrendless-locale';
+const _LEGACY_KEY = 'qrendless-locale'; // kept for backward compat reference
 
 function detectInitialLocale(): LocaleCode {
-  // Server-side render: default to English.
-  if (typeof window === 'undefined') return 'en';
-
-  // 1. Explicit user preference wins — check auto-save draft.
-  try {
-    const peek = peekAutoSave(AUTOSAVE_KEY);
-    if (peek.hasData) {
-      const raw = localStorage.getItem(AUTOSAVE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const state: Record<string, unknown> =
-          parsed.v && parsed.state && typeof parsed.state === 'object'
-            ? parsed.state
-            : parsed;
-        const saved = state.locale as LocaleCode | undefined;
-        if (saved && LOCALES[saved]) return saved;
-      }
-    }
-    // Backward compat: if no auto-save data, check the legacy key.
-    const legacy = localStorage.getItem(LEGACY_KEY) as LocaleCode | null;
-    if (legacy && LOCALES[legacy]) return legacy;
-  } catch (err) {
-    // localStorage may be disabled (private mode, cookies blocked) — fall through.
-    logger.warn('i18n', 'Failed to read saved locale from localStorage', err);
-  }
-
-  // 2. Browser language.
-  const nav = navigator.language?.toLowerCase() || '';
-  const prefix = nav.split('-')[0] as LocaleCode;
-  if (LOCALES[prefix]) return prefix;
-
-  // 3. Default.
+  // Always default to English.
+  // The app UI is primarily English and the i18n system is only partially
+  // implemented (a few keys translated, no language selector in the UI).
+  // Browser language detection was causing partial translations (e.g. only
+  // the QR preview placeholder in Hindi while the rest of the app is English),
+  // which is a confusing UX. When a full language selector is added to the
+  // UI, this function can be updated to respect saved preferences.
   return 'en';
 }
 

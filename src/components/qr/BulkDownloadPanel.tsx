@@ -2763,11 +2763,11 @@ export default function BulkDownloadPanel() {
         </div>
       )}
 
-      {/* ── Download Button ── */}
-      <motion.div whileTap={{ scale: downloading ? 1 : 0.98 }} data-download-section>
+      {/* ── Download Buttons ── */}
+      <motion.div whileTap={{ scale: downloading ? 1 : 0.98 }} data-download-section className="flex gap-1.5">
         {downloading ? (
-          /* 🔴 FIX: ZIP Download Progress Bar — replaces static spinner */
-          <div className="w-full rounded-lg overflow-hidden bg-primary shadow-lg shadow-primary/25">
+          /* ZIP Download Progress Bar — replaces static spinner */
+          <div className="flex-1 rounded-lg overflow-hidden bg-primary shadow-lg shadow-primary/25">
             {/* Progress fill */}
             <div className="relative h-10 sm:h-11 flex items-center">
               <motion.div
@@ -2806,58 +2806,44 @@ export default function BulkDownloadPanel() {
             onClick={handleDownload}
             disabled={isGenerating || validRows.length === 0}
             data-download-btn
-            className="w-full h-10 sm:h-11 rounded-lg text-[13px] sm:text-[13px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
+            className="flex-1 h-10 sm:h-11 rounded-lg text-[13px] sm:text-[13px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
           >
             <span className="flex items-center gap-2">
               <Download className="h-4.5 w-4.5" />
-              Download {downloadFormat.toUpperCase()} ZIP ({validRows.length})
-              {downloadFormat === 'png' && ` (${downloadSize}px)`}
-              {downloadFormat === 'jpg' && ` (${downloadSize}px)`}
-              {downloadFormat === 'webp' && ` (${downloadSize}px)`}
-              {downloadFormat === 'png-transparent' && ` (${downloadSize}px)`}
+              Download {downloadFormat === 'png-transparent' ? 'Trans. PNG' : downloadFormat.toUpperCase()} ZIP ({validRows.length})
+              {['png', 'jpg', 'webp', 'png-transparent'].includes(downloadFormat) && ` (${downloadSize}px)`}
               {downloadFormat === 'pdf' && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
               {downloadFormat === 'eps' && ` (${Math.round((downloadSize / 300) * 25.4)}mm)`}
             </span>
           </Button>
         )}
-        {/* File size estimate */}
-        {estimatedFileSize && !downloading && (
-          <p className="text-xs text-muted-foreground text-center mt-1">
-            {estimatedFileSize} ZIP estimated
-          </p>
-        )}
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                onClick={handleDownloadAllFormats}
+                disabled={downloadingAllFormats || validRows.length === 0}
+                variant="outline"
+                className="h-10 sm:h-11 px-3 rounded-lg border-primary/20 dark:border-primary/30 text-primary dark:text-foreground hover:bg-primary/5 dark:hover:bg-primary/20 transition-all duration-200 disabled:opacity-50"
+              >
+                {downloadingAllFormats ? (
+                  <Loader2 className="h-4.5 w-4.5 animate-spin" />
+                ) : (
+                  <FileArchive className="h-4.5 w-4.5" />
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p className="text-xs">Download all 7 formats as ZIP{validRows.length > MAX_ALL_FORMATS_ROWS ? ` (limited to ${MAX_ALL_FORMATS_ROWS} rows)` : ` (${7 * validRows.length} files)`}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </motion.div>
-
-      {/* ── Download All Formats ZIP ── */}
-      {validRows.length > 0 && (
-        <Button
-          variant="outline"
-          onClick={handleDownloadAllFormats}
-          disabled={downloadingAllFormats}
-          className="w-full h-10 sm:h-9 rounded-lg text-sm sm:text-xs font-semibold border-primary/20 dark:border-primary/30 text-primary dark:text-foreground hover:bg-primary/5 dark:hover:bg-primary/30 gap-2"
-        >
-          {downloadingAllFormats ? (
-            <span className="flex items-center gap-2">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Generating all formats...
-            </span>
-          ) : (
-            <span className="flex items-center gap-2 flex-wrap justify-center">
-              <FileArchive className="h-3.5 w-3.5 shrink-0" />
-              Download All Formats
-              {/* 🔴 FIX U6: Show inline row-count warning badge when exceeding the 500-row cap. */}
-              {validRows.length > MAX_ALL_FORMATS_ROWS ? (
-                <span className="text-xs text-amber-600 dark:text-amber-400 font-medium px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40">
-                  Limited to {MAX_ALL_FORMATS_ROWS} rows
-                </span>
-              ) : (
-                <span className="text-xs text-muted-foreground font-normal">
-                  7 formats × {validRows.length} codes = {7 * validRows.length} files
-                </span>
-              )}
-            </span>
-          )}
-        </Button>
+      {/* File size estimate */}
+      {estimatedFileSize && !downloading && (
+        <p className="text-xs text-muted-foreground text-center mt-0.5">
+          {estimatedFileSize} ZIP estimated
+        </p>
       )}
 
       {/* ── Quick Actions ── */}
