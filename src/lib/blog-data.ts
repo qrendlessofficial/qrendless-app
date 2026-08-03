@@ -533,7 +533,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'creative-qr-code-designs',
     icon: Heart,
-    title: 'Creative QR Code Designs That Get Scanned — Colors, Logos, Gradients, and Custom Frames',
+    title: 'Creative QR Code Designs That Get Scanned — Design Psychology, Contrast Rules, and Industry Examples',
     description: 'Design custom QR codes with brand colors, logos, gradients, and frames — proven techniques to increase scan rates and build brand recognition.',
     category: 'Design',
     readTime: '8 min read',
@@ -709,7 +709,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'free-qr-code-generator',
     icon: QrCode,
-    title: 'Free QR Code Generator — Create 1,469+ QR Types for URLs, WiFi, vCard, and Payments in Seconds',
+    title: 'How to Pick the Right QR Code Generator — Free vs Paid, Privacy Traps, and What to Look For',
     description: 'Generate free QR codes for URLs, vCards, WiFi, UPI payments, and 1,469+ data types. No sign-up, no watermarks, 100% browser-based with 7 export formats.',
     category: 'Generators',
     readTime: '12 min read',
@@ -904,7 +904,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'bulk-qr-code-generator',
     icon: Layers,
-    title: 'Bulk QR Code Generator — Create Up to 5,000 QR Codes at Once from CSV Data',
+    title: 'Bulk QR Code Generator — Sequential Numbering, Column Merge, and Split-ZIP Downloads',
     description: 'Generate up to 5,000 QR codes at once from CSV data. Bulk QR code generator for events, inventory, marketing, and multi-location businesses.',
     category: 'Generators',
     readTime: '11 min read',
@@ -1084,7 +1084,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'qr-code-customizer',
     icon: Palette,
-    title: 'QR Code Customizer — Add Colors, Logos, Gradients, and Custom Frames to Your QR Codes',
+    title: 'QR Code Customizer — Real-Time Preview, 67 Dot Styles, and Design-Scannability Balance',
     description: 'Customize QR codes with colors, logos, gradients, 67 dot styles, 55 finder styles, and 25 SVG frames. Free QR code design tool with real-time preview.',
     category: 'Design',
     readTime: '10 min read',
@@ -1257,7 +1257,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'qr-code-scanner',
     icon: ScanLine,
-    title: 'QR Code Scanner — Scan and Decode QR Codes Instantly with Camera or Image Upload',
+    title: 'QR Code Scanner — Dual-Engine Speed, URL Security Validation, and PII Masking',
     description: 'Scan QR codes and barcodes instantly with your camera or upload an image. Free online scanner with URL validation, security checks, and bulk scan support.',
     category: 'Tools',
     readTime: '10 min read',
@@ -1427,7 +1427,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'qr-code-decoder',
     icon: Sparkles,
-    title: 'QR Code Decoder — Extract Data, Analyze Structure, and Convert to 9 Output Formats',
+    title: 'QR Code Decoder — Module Breakdown, Encoding Mode Detection, and Debug Broken Codes',
     description: 'Decode QR codes from images — extract data, analyze encoding mode, version, error correction level, and export to 9 formats including JSON, SVG, and Base64.',
     category: 'Technical',
     readTime: '11 min read',
@@ -1841,7 +1841,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'unlimited-free-qr-code-generator',
     icon: QrCode,
-    title: 'Free QR Code Generator — Create 1,469+ QR Types Instantly on Any Device',
+    title: 'Free QR Code Generator — 1,469+ Types, 38 Categories, Auto-Detect Smart Input',
     description: 'Generate free QR codes for URLs, WiFi, vCard, UPI payments, and 1,469+ data types. No sign-up, 100% browser-based, 7 export formats including 4K PNG, SVG, and PDF.',
     category: 'Generators',
     readTime: '10 min read',
@@ -1983,7 +1983,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'unlimited-free-bulk-qr-code-generator',
     icon: Layers,
-    title: 'Free Bulk QR Code Generator — Create Up to 5,000 QR Codes from CSV Data',
+    title: 'Free Bulk QR Code Generator — CSV, Excel, or Paste — Up to 5,000 Codes per Batch',
     description: 'Generate up to 5,000 QR codes at once from CSV data. Free bulk QR code generator with sequential numbering, column merge, and split-ZIP downloads. No sign-up required.',
     category: 'Generators',
     readTime: '9 min read',
@@ -2138,7 +2138,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'free-custom-qr-code-maker',
     icon: Palette,
-    title: 'Free Custom QR Code Maker — Design QR Codes with 67 Dot Styles, 55 Finder Styles, and Logo Upload',
+    title: 'Free Custom QR Code Maker — Step-by-Step Branding Workflow with Live Preview',
     description: 'Design custom QR codes with 67 dot styles, 55 finder styles, 25 SVG frames, and logo upload. Free QR code maker with 4K export in PNG, JPG, WebP, SVG, PDF, and EPS.',
     category: 'Design',
     readTime: '11 min read',
@@ -2311,7 +2311,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'free-online-qr-barcode-scanner',
     icon: ScanLine,
-    title: 'Free Online QR & Barcode Scanner — Camera Scan and Bulk Scan on Any Device',
+    title: 'Free Online QR & Barcode Scanner — No App Download, Works on Any Device',
     description: 'Scan QR codes and barcodes instantly with your camera — no app needed. Free online scanner with single camera scan and bulk scan for up to 100 images on any device.',
     category: 'Scanners',
     readTime: '10 min read',
@@ -2469,7 +2469,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'free-qr-barcode-decoder',
     icon: Code2,
-    title: 'Free QR & Barcode Decoder — Extract Data in 9 Formats: Raw, JSON, SVG, HTML, Base64, CSS, MD, Python, JS',
+    title: 'Free QR & Barcode Decoder — 9 Developer Output Formats Including JSON, Python, and JavaScript',
     description: 'Decode QR codes and barcodes from images and extract data in 9 formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, and JavaScript. Free unlimited decoder, no sign-up.',
     category: 'Developers',
     readTime: '10 min read',
