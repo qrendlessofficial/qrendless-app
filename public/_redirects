@@ -1,5 +1,0 @@
-# Redirect pages.dev to the canonical domain
-# Cloudflare Pages natively processes this file
-# https://developers.cloudflare.com/pages/configuration/redirects
-
-https://qrendless-app.pages.dev/* https://qrendless.pro/:splat 301
