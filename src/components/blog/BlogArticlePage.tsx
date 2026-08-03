@@ -3,7 +3,7 @@
 /**
  * QREndless — Blog Article Page Component
  * ─────────────────────────────────────────────────────────────────────────────
- * Displays a single blog article with full content.
+ * Displays a single blog article with full content, hero image, and in-content images.
  * Renders within the main SPA shell via the /blog/[slug] route.
  *
  * Security: HTML content is sanitized via DOMPurify before rendering
@@ -12,6 +12,7 @@
  */
 
 import { useMemo } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { getBlogPost, BLOG_POSTS } from '@/lib/blog-data';
 import { sanitizeHtmlSync } from '@/lib/secure-utils';
@@ -55,6 +56,18 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
           <span className="text-foreground font-medium truncate">{post.title}</span>
         </nav>
 
+        {/* Hero image */}
+        <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden mb-6 bg-muted/30">
+          <Image
+            src={post.coverImage}
+            alt={post.coverImageAlt}
+            fill
+            sizes="(max-width: 768px) 100vw, 768px"
+            className="object-cover"
+            priority
+          />
+        </div>
+
         {/* Article header */}
         <header className="mb-8">
           <div className="flex items-center gap-3 mb-4">
@@ -89,6 +102,23 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
         {/* Divider */}
         <hr className="border-border/50 mb-8" />
 
+        {/* In-content image */}
+        <figure className="mb-8">
+          <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-muted/30">
+            <Image
+              src={post.contentImage}
+              alt={post.contentImageAlt}
+              fill
+              sizes="(max-width: 768px) 100vw, 768px"
+              className="object-cover"
+              loading="lazy"
+            />
+          </div>
+          <figcaption className="text-center text-xs text-muted-foreground mt-2 italic">
+            {post.contentImageAlt}
+          </figcaption>
+        </figure>
+
         {/* Article content — premium blog prose styling */}
         <article
           className="blog-prose max-w-none"
@@ -120,19 +150,32 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
                   <Link
                     key={relPost.slug}
                     href={`/blog/${relPost.slug}`}
-                    className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 hover:border-primary/20 transition-all p-4"
+                    className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 hover:border-primary/20 transition-all overflow-hidden"
                   >
-                    <div className="flex items-start gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
-                        <RelIcon className="h-4 w-4 text-primary dark:text-foreground" />
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors leading-tight mb-1">
-                          {relPost.title}
-                        </h3>
-                        <p className="text-[11px] text-muted-foreground leading-snug line-clamp-2">
-                          {relPost.description}
-                        </p>
+                    {/* Related post cover image */}
+                    <div className="relative w-full aspect-[16/9] overflow-hidden bg-muted/30">
+                      <Image
+                        src={relPost.coverImage}
+                        alt={relPost.coverImageAlt}
+                        fill
+                        sizes="(max-width: 640px) 100vw, 50vw"
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                    </div>
+                    <div className="p-4">
+                      <div className="flex items-start gap-2.5">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
+                          <RelIcon className="h-4 w-4 text-primary dark:text-foreground" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors leading-tight mb-1">
+                            {relPost.title}
+                          </h3>
+                          <p className="text-[11px] text-muted-foreground leading-snug line-clamp-2">
+                            {relPost.description}
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </Link>

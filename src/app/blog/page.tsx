@@ -31,12 +31,21 @@ export const metadata: Metadata = {
     url: 'https://qrendless.pro/blog',
     siteName: 'QREndlessPro',
     type: 'website',
+    images: [
+      {
+        url: 'https://qrendless.pro/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'QREndlessPro Blog — QR Code Guides & Tutorials',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Blog & Resources | QREndlessPro',
     description:
       'Free QR code guides, tutorials, and best practices.',
+    images: ['https://qrendless.pro/og-image.png'],
   },
 };
 
