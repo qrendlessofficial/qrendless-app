@@ -185,6 +185,8 @@ export default function BulkDownloadPanel() {
     setGeneratedCount,
     generationProgress,
     setGenerationProgress,
+    generationDone,
+    setGenerationDone,
     setGenerationCancelled,
     generationCancelled,
     cancelGeneration,
@@ -286,7 +288,6 @@ export default function BulkDownloadPanel() {
       prevTypeIdRef.current = selectedTypeId;
     }
   }, [selectedTypeId, setFilename]);
-  const [generationDone, setGenerationDone] = useState(false);
 
   const hasTriggeredRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -585,6 +586,9 @@ export default function BulkDownloadPanel() {
     if ((hasPending || hasErrors) && !state.isGenerating) {
       hasTriggeredRef.current = true;
       generateAll();
+    } else if (state.rows.length > 0 && state.rows.every((r) => r.encodedContent)) {
+      // All rows already generated (e.g. restored from auto-save) — mark as done
+      setGenerationDone(true);
     }
   }, []); // Only run on mount
 
