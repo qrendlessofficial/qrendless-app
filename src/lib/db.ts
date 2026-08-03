@@ -15,6 +15,11 @@
  * `export const runtime = 'edge'`. OpenNext handles the runtime automatically.
  * The D1 binding is accessed through getCloudflareContext().env.DB instead of
  * process.env.DB.
+ *
+ * NOTE: The @opennextjs/cloudflare import uses a variable-based dynamic import
+ * to prevent webpack from statically analyzing and bundling it. This is needed
+ * because @opennextjs/cloudflare depends on lru-cache@11 (ESM-only) which
+ * breaks webpack's require() interop with "_lruCache is not a constructor".
  */
 
 // ─── Type Import (edge-safe) ─────────────────────────────────────────────────
@@ -61,7 +66,14 @@ let edgeClient: PrismaClient | null = null
 async function createEdgeD1Client(): Promise<PrismaClient> {
   const { PrismaClient: EdgePrismaClient } = await import('@prisma/client/edge')
   const { PrismaD1 } = await import('@prisma/adapter-d1')
-  const { getCloudflareContext } = await import('@opennextjs/cloudflare')
+
+  // Use a variable-based dynamic import to prevent webpack from statically
+  // analyzing and bundling @opennextjs/cloudflare. This is critical because
+  // @opennextjs/cloudflare depends on lru-cache@11 (ESM-only) which breaks
+  // webpack's require() interop with "_lruCache is not a constructor".
+  const openNextModule = '@opennextjs/cloudflare'
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { getCloudflareContext } = await (import(openNextModule) as Promise<any>)
 
   // Access D1 binding via OpenNext's getCloudflareContext()
   const { env } = await getCloudflareContext({ async: true })
