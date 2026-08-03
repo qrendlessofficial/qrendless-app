@@ -25,8 +25,8 @@ import type {
 
 // ─── Shared constants ────────────────────────────────────────────────────────
 
-const FG = '#0f172a';   // slate-900 — soft black
-const BG = '#ffffff';   // pure white
+const FG = 'currentColor';   // Adapts to dark/light mode via parent text color
+const BG = 'transparent';    // Transparent background adapts to any container
 const SIZE = 40;        // viewBox size
 const M = 4;            // outer margin
 const INNER = SIZE - 2 * M; // drawable area = 32
