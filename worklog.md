@@ -419,3 +419,24 @@ Stage Summary:
 - Root cause: isomorphic-dompurify pulled in jsdom → lru-cache@11 (ESM-only) which webpack can't handle
 - Fix: Use dompurify directly (client-side only) instead of isomorphic-dompurify
 - Build now passes locally - Cloudflare Pages should deploy successfully
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix persistent _lruCache is not a constructor deploy error on Cloudflare Pages
+
+Work Log:
+- Previous fix (removing isomorphic-dompurify) was not enough - lru-cache@11 still in dependency tree
+- Traced lru-cache@11 to @opennextjs/cloudflare → glob@12.0.0 → path-scurry@2.0.2 → lru-cache@11.5.2
+- @opennextjs/cloudflare is imported in db.ts via dynamic import, which webpack traces and bundles
+- Added webpack resolve alias 'lru-cache': false to prevent webpack from bundling lru-cache
+- Added serverExternalPackages for ESM-only packages
+- Changed @opennextjs/cloudflare import in db.ts to variable-based dynamic import (prevents webpack static analysis)
+- Build passes locally with both npm ci + bash build-cf.sh
+- Committed and pushed: bfb10b9
+
+Stage Summary:
+- Root cause: @opennextjs/cloudflare (devDependency) pulls in lru-cache@11 (ESM-only)
+- Webpack traces dynamic imports in db.ts and tries to bundle them, hitting the ESM-only lru-cache
+- Fix: lru-cache: false alias prevents webpack from resolving it, variable-based import prevents static analysis
+- Build verified locally with npm ci + build-cf.sh
