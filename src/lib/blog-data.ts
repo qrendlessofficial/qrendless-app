@@ -1848,8 +1848,8 @@ export const BLOG_POSTS: BlogPost[] = [
     publishedAt: '2026-03-04',
     coverImage: '/images/blog/qr-generator-hero.png',
     coverImageAlt: 'Free QR code generator — create 1,469+ QR types on any device',
-    contentImage: '/images/blog/qr-generator-hero.png',
-    contentImageAlt: 'Free QR code generator creating multiple QR code types',
+    contentImage: '/blog/unlimited-free-qr-code-generator-content.png',
+    contentImageAlt: 'QR code data types and categories — URL, WiFi, vCard, payment, geolocation types',
     content: `
 <p>QREndless is a <strong>free QR code generator</strong> that runs entirely in your browser — no sign-up, no watermarks, no server uploads. It supports <strong>1,469+ QR code types</strong> across 38 categories, from URLs and WiFi credentials to vCard contacts and UPI payment addresses. Whether you need a quick PNG for social media or a print-ready SVG for a billboard, the tool generates and downloads your QR code in seconds on any device.</p>
 
@@ -1866,6 +1866,11 @@ export const BLOG_POSTS: BlogPost[] = [
 </ul>
 
 <h2>1,469+ QR Code Types Across 38 Categories</h2>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/unlimited-free-qr-code-generator-content.png" alt="QR code data types and categories — URL, WiFi, vCard, payment, geolocation types" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code data types and categories — URL, WiFi, vCard, payment, geolocation types</figcaption>
+</figure>
 
 <p>QREndless organizes every supported QR code type into <strong>38 categories</strong>, making it straightforward to find exactly what you need. Here are the most widely used types:</p>
 
@@ -1990,12 +1995,17 @@ export const BLOG_POSTS: BlogPost[] = [
     publishedAt: '2026-03-04',
     coverImage: '/images/blog/bulk-qr-generator-hero.png',
     coverImageAlt: 'Bulk QR code generator — create 5,000 QR codes at once',
-    contentImage: '/images/blog/bulk-qr-generator-hero.png',
-    contentImageAlt: 'Bulk QR code generator batch processing',
+    contentImage: '/blog/unlimited-free-bulk-qr-code-generator-content.png',
+    contentImageAlt: 'Bulk QR code workflow — CSV data import to batch QR code generation',
     content: `
 <p>Generating QR codes one by one is impractical when you need hundreds or thousands. The <strong>free bulk QR code generator</strong> from QREndless lets you <strong>create up to 5,000 QR codes</strong> in a single batch, directly from CSV data — no sign-up, no server uploads, no watermarks. Your data stays on your device, and all QR codes are generated entirely in your browser.</p>
 
 <h2>What Is a Bulk QR Code Generator?</h2>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/unlimited-free-bulk-qr-code-generator-content.png" alt="Bulk QR code workflow — CSV data import to batch QR code generation" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Bulk QR code workflow — CSV data import to batch QR code generation</figcaption>
+</figure>
 
 <p>A <strong>bulk QR code generator</strong> creates multiple QR codes at once from a structured dataset — typically a CSV file or pasted spreadsheet data. Instead of entering each QR code's content individually, you import your data, map the columns, and the tool generates all the codes in one pass. This is essential for any organization that needs hundreds or thousands of unique QR codes for products, events, assets, or people.</p>
 
@@ -2145,13 +2155,18 @@ export const BLOG_POSTS: BlogPost[] = [
     publishedAt: '2026-03-04',
     coverImage: '/images/blog/custom-qr-maker-hero.png',
     coverImageAlt: 'Custom QR code maker — design beautiful QR codes with logos and styles',
-    contentImage: '/images/blog/custom-qr-maker-hero.png',
-    contentImageAlt: 'Custom QR code maker design options',
+    contentImage: '/blog/free-custom-qr-code-maker-content.png',
+    contentImageAlt: 'Custom QR code design options — dot styles, colors, gradients, logo, and frames',
     content: `
 <p>A plain black-and-white QR code works. It encodes data and it scans. But when you place a QR code on a business card, product label, or restaurant menu, that code represents your brand. A custom QR code with your logo, brand colors, and a polished frame communicates intentionality. A generic black square does not.</p>
 <p>The <a href="/?mode=customize">Free Custom QR Code Maker</a> at QREndless gives you full control over every visual element of your QR code — 67 dot styles, 55 finder styles, 25 SVG frames, logo upload, text-logo embedding, gradient fills, and 7 export formats at 4K resolution. Everything runs in your browser with a real-time preview. No sign-up required.</p>
 
 <h2>Why Custom QR Codes Matter</h2>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/free-custom-qr-code-maker-content.png" alt="Custom QR code design options — dot styles, colors, gradients, logo, and frames" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Custom QR code design options — dot styles, colors, gradients, logo, and frames</figcaption>
+</figure>
 
 <p>A <strong>custom QR code</strong> is a branding tool. When someone scans a QR code on your packaging or signage, they interact with your brand before they even reach the destination. A QR code that matches your visual identity — colors, logo, frame — reinforces brand recognition. A generic QR code does not.</p>
 <p>With the QREndless <strong>QR code maker</strong>, you can customize every aspect of your QR code without hiring a designer or paying for software. Every option is available directly in your browser, and the live preview updates in real time as you adjust settings.</p>
@@ -2318,8 +2333,8 @@ export const BLOG_POSTS: BlogPost[] = [
     publishedAt: '2026-03-04',
     coverImage: '/images/blog/qr-scanner-hero.png',
     coverImageAlt: 'Free QR and barcode scanner — single camera and bulk scan on any device',
-    contentImage: '/images/blog/qr-scanner-hero.png',
-    contentImageAlt: 'QR and barcode scanner interface',
+    contentImage: '/blog/free-online-qr-barcode-scanner-content.png',
+    contentImageAlt: 'Online QR and barcode scanner — camera scan with instant results',
     content: `
 <p>You need to scan a QR code or barcode. You don't want to download an app, create an account, or deal with ads. You just want to point your camera and get the result. The <a href="/?mode=scanner">Free Online QR & Barcode Scanner</a> at QREndless does exactly that. Open the page, point your camera, and get your result — on any device with a browser and camera.</p>
 <p>The scanner provides two modes: <strong>Single Camera Scan</strong> for quick one-off scans, and <strong>Bulk Scan</strong> for decoding up to 100 images at once. Both run entirely in your browser. No app download, no data uploaded to any server.</p>
@@ -2337,6 +2352,11 @@ export const BLOG_POSTS: BlogPost[] = [
 </ul>
 
 <h2>Dual-Engine Scanning Architecture</h2>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/free-online-qr-barcode-scanner-content.png" alt="Online QR and barcode scanner — camera scan with instant results" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Online QR and barcode scanner — camera scan with instant results</figcaption>
+</figure>
 
 <p>The scanner uses a <strong>dual-engine approach</strong> to deliver fast results on any device:</p>
 
@@ -2476,8 +2496,8 @@ export const BLOG_POSTS: BlogPost[] = [
     publishedAt: '2026-03-04',
     coverImage: '/images/blog/qr-decoder-hero.png',
     coverImageAlt: 'QR and barcode decoder — extract data and convert to 9 formats',
-    contentImage: '/images/blog/qr-decoder-hero.png',
-    contentImageAlt: 'QR and barcode decoder analysis',
+    contentImage: '/blog/free-qr-barcode-decoder-content.png',
+    contentImageAlt: 'QR and barcode decoder — extract data in 9 developer output formats',
     content: `
 <h2>Decode QR Codes and Barcodes — Then Convert the Data to 9 Formats</h2>
 <p>Most barcode decoders give you raw text and stop there. For developers, QA engineers, and anyone working with barcode data at scale, raw text is only the starting point. You need the decoded data structured, formatted, and ready to use in your code, API, or documentation.</p>
@@ -2494,6 +2514,12 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>For quick scanning, use the <a href="/?mode=scanner">Scanner</a>. For deep technical analysis including encoding mode, version, and error correction level, use the <a href="/blog/qr-code-decoder">QR Code Decoder</a>. For extracting data in multiple output formats from both QR codes and 1D barcodes, use this tool.</p>
 
 <h2>9 Output Formats</h2>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/free-qr-barcode-decoder-content.png" alt="QR and barcode decoder — extract data in 9 developer output formats" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR and barcode decoder — extract data in 9 developer output formats</figcaption>
+</figure>
+
 <p>Each format serves a specific workflow. Choose the one that fits your project:</p>
 
 <h3>1. Raw (Plain Text)</h3>
@@ -2598,8 +2624,8 @@ export const BLOG_POSTS: BlogPost[] = [
     publishedAt: '2026-03-04',
     coverImage: '/images/blog/qr-enhancer-hero.png',
     coverImageAlt: 'QR code enhancer — fix blurry QR codes and upscale to 4K',
-    contentImage: '/images/blog/qr-enhancer-hero.png',
-    contentImageAlt: 'QR code enhancer upscaling process',
+    contentImage: '/blog/free-qr-code-enhancer-content.png',
+    contentImageAlt: 'QR code enhancer — blurry to sharp transformation with 4K upscaling',
     content: `
 <h2>Blurry QR Codes Do Not Scan — Here Is How to Fix Them</h2>
 <p>QR code readers detect the three finder patterns (the large squares in the corners) and alignment patterns to decode data. When a QR code is blurry, low-resolution, or has poor contrast, the scanner cannot distinguish black modules from the white background. The result is a failed scan or incorrect data.</p>
@@ -2617,6 +2643,12 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Each of these issues affects a different aspect of the QR code. An effective enhancer must address all of them. For more on how QR codes work and why structure matters, see our <a href="/blog/how-qr-codes-work">complete guide to QR code encoding</a>.</p>
 
 <h2>How the Enhancer Works</h2>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/free-qr-code-enhancer-content.png" alt="QR code enhancer — blurry to sharp transformation with 4K upscaling" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code enhancer — blurry to sharp transformation with 4K upscaling</figcaption>
+</figure>
+
 <p>The enhancer applies a three-step pipeline to restore scannability:</p>
 
 <h3>1. Force Black & White Contrast</h3>
