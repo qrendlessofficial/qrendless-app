@@ -47,6 +47,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Download,
   Copy,
@@ -78,6 +79,8 @@ import {
   Play,
   Info,
   ArrowLeft,
+  Braces,
+  Link,
 } from 'lucide-react';
 import { calculateScanDistance, recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import {
@@ -151,6 +154,18 @@ const PRINT_PRESETS = [
   { id: 'a4-poster', name: 'A4', mm: 210, emoji: '🖼️' },
 ];
 
+// ─── Copy Modes ───────────────────────────────────────────────────────────────
+
+const COPY_MODES = [
+  { key: 'image' as const, label: 'Image', icon: Image, desc: 'PNG to clipboard' },
+  { key: 'raw' as const, label: 'Raw Data', icon: Code, desc: 'Text content' },
+  { key: 'svg' as const, label: 'SVG Code', icon: FileCode2, desc: 'Vector markup' },
+  { key: 'base64' as const, label: 'Base64', icon: Braces, desc: 'Data URI' },
+  { key: 'embed' as const, label: 'Embed', icon: Link, desc: 'HTML <img>' },
+] as const;
+
+type CopyMode = typeof COPY_MODES[number]['key'];
+
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function BulkDownloadPanel() {
@@ -207,7 +222,8 @@ export default function BulkDownloadPanel() {
   const [downloadProgress, setDownloadProgress] = useState(0); // 0-100 for ZIP download
   const [downloadPhase, setDownloadPhase] = useState<'idle' | 'generating' | 'zipping' | 'done'>('idle');
   const downloadCancelRef = useRef(false); // Cancel flag for ZIP download
-  const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
+  const [copyMode, setCopyMode] = useState<CopyMode>('image');
+  const [copyPopoverOpen, setCopyPopoverOpen] = useState(false);
 
   // Local state for custom size input — allows free typing without clamping on every keystroke.
   // Debounced commit to store for live preview updates; final clamp on blur.
@@ -1560,6 +1576,54 @@ export default function BulkDownloadPanel() {
     }
   }, [validRows, copyMode, errorCorrectionLevel, foregroundColor, backgroundColor]);
 
+  // Handle copy mode selection from popover
+  const handleCopyMode = useCallback(async (mode: CopyMode) => {
+    setCopyMode(mode);
+    setCopyPopoverOpen(false);
+    // Immediately execute the copy with the selected mode
+    if (validRows.length === 0) return;
+    try {
+      let success = false;
+      switch (mode) {
+        case 'image':
+          success = await copyToClipboard(validRows[0].encodedContent, { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } });
+          break;
+        case 'raw':
+          const allData = validRows.map((r, i) => `#${i + 1}: ${r.encodedContent}`).join('\n');
+          await navigator.clipboard.writeText(allData);
+          success = true;
+          break;
+        case 'svg':
+          success = await copySVGCode(validRows[0].encodedContent, { errorCorrectionLevel });
+          break;
+        case 'base64':
+          success = await copyBase64(validRows[0].encodedContent, { errorCorrectionLevel });
+          break;
+        case 'embed':
+          await copyEmbedCode(validRows[0].encodedContent, { errorCorrectionLevel });
+          success = true;
+          break;
+      }
+      if (success) {
+        const modeLabels: Record<CopyMode, string> = {
+          image: 'QR image',
+          raw: 'Raw data',
+          svg: 'SVG code',
+          base64: 'Base64 data',
+          embed: 'Embed HTML',
+        };
+        toast.success('Copied to clipboard!', {
+          description: `${modeLabels[mode]} copied`,
+        });
+      } else {
+        toast.error('Copy failed', { description: 'Please check clipboard permissions' });
+      }
+    } catch (err) {
+      toast.error('Copy failed');
+      logger.warn('bulk-download', 'Bulk copy failed', err);
+    }
+  }, [validRows, errorCorrectionLevel, foregroundColor, backgroundColor]);
+
   // Handle print — generate just-in-time
   const handlePrint = useCallback(async () => {
     const QRCode = await getQRCode();
@@ -2489,6 +2553,21 @@ export default function BulkDownloadPanel() {
           <p className="text-[10px] sm:text-[10px] text-primary dark:text-foreground font-medium">🎨 EPS = Professional Print (Illustrator, CorelDRAW)</p>
         </div>
       )}
+      {downloadFormat === 'jpg' && (
+        <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 px-3 py-2">
+          <p className="text-[10px] sm:text-[10px] text-amber-700 dark:text-amber-300 font-medium">📱 JPG = Best for WhatsApp, Social Media & Email sharing</p>
+        </div>
+      )}
+      {downloadFormat === 'webp' && (
+        <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30 px-3 py-2">
+          <p className="text-[10px] sm:text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">🌐 WebP = Modern web format, smaller file size</p>
+        </div>
+      )}
+      {downloadFormat === 'png-transparent' && (
+        <div className="rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 px-3 py-2">
+          <p className="text-[10px] sm:text-[10px] text-primary dark:text-foreground font-medium">👁️ Transparent PNG = For designers, colored backgrounds & overlays</p>
+        </div>
+      )}
 
       {/* PDF Print Ready badge + paper size selector */}
       {downloadFormat === 'pdf' && (
@@ -2530,6 +2609,13 @@ export default function BulkDownloadPanel() {
           </div>
         </div>
       )}
+
+      {/* ── Divider: Settings → Download ── */}
+      <div className="flex items-center gap-2 my-1.5">
+        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+        <span className="text-[10px] font-bold text-muted-foreground/70 uppercase tracking-widest">📥 Download</span>
+        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+      </div>
 
       {/* ── Filename — inline compact (Smart ZIP Naming) ── */}
       <div className="flex flex-wrap items-center gap-2">
@@ -2777,15 +2863,40 @@ export default function BulkDownloadPanel() {
       {/* ── Quick Actions ── */}
       <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
         <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={handleCopy} data-copy-btn disabled={validRows.length === 0} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
+          <Popover open={copyPopoverOpen} onOpenChange={setCopyPopoverOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" disabled={validRows.length === 0} data-copy-btn className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">
                 <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">Copy</span>
+                <ChevronDown className="h-3 w-3 sm:h-2.5 sm:w-2.5 opacity-50" />
               </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent>
-          </Tooltip>
+            </PopoverTrigger>
+            <PopoverContent className="w-52 p-1.5" align="start" sideOffset={4}>
+              <div className="space-y-0.5">
+                {COPY_MODES.map((mode) => {
+                  const Icon = mode.icon;
+                  const isActive = copyMode === mode.key;
+                  return (
+                    <button
+                      key={mode.key}
+                      type="button"
+                      onClick={() => handleCopyMode(mode.key)}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors ${
+                        isActive ? 'bg-primary/10 text-foreground' : 'hover:bg-muted text-foreground'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[11px] font-semibold leading-tight">{mode.label}</div>
+                        <div className="text-[9px] text-muted-foreground leading-tight">{mode.desc}</div>
+                      </div>
+                      {isActive && <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </PopoverContent>
+          </Popover>
           <ShareButton
             data={validRows[0]?.encodedContent || ''}
             disabled={validRows.length === 0}
@@ -2853,11 +2964,11 @@ export default function BulkDownloadPanel() {
 
       {/* ── QR Metadata ── */}
       <details className="group">
-        <summary className="text-xs sm:text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 min-h-[44px] py-2 select-none">
+        <summary className="text-[10px] sm:text-[9px] font-semibold text-muted-foreground/60 uppercase tracking-wider cursor-pointer hover:text-muted-foreground transition-colors flex items-center gap-1 py-1 select-none">
           <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
           Technical Details
         </summary>
-        <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:text-xs bg-muted/30 rounded-lg px-3 py-2">
+        <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 text-[10px] sm:text-[9px] bg-muted/30 rounded-md px-2.5 py-1.5">
           <span className="text-muted-foreground">QR Count</span>
           <span className="font-medium text-foreground tabular-nums">{validRows.length} codes</span>
           <span className="text-muted-foreground">Total Rows</span>

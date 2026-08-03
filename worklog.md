@@ -321,3 +321,30 @@ Stage Summary:
 - 7-pattern grids now display all 7 patterns in one row on larger screens (no stretched cards)
 - SVG preview containers use `text-foreground` for proper currentColor inheritance
 - Inactive button borders more visible in dark mode with `dark:border-border/60`
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Deep verify QR Generator and Bulk QR download bottom sections, update Bulk QR to match QR Generator
+
+Work Log:
+- Read and analyzed both DownloadPanel.tsx (QR Generator) and BulkDownloadPanel.tsx (Bulk QR)
+- Identified 3 key differences between the two download bottom sections:
+  1. Copy button: QR Generator has Popover with 5 copy modes; Bulk QR had simple Copy button
+  2. Format info banners: QR Generator had JPG, WebP, PNG-transparent banners; Bulk QR only had EPS
+  3. Technical Details: QR Generator used smaller font sizes (10px/9px) vs Bulk QR (12px/12px)
+- Added Popover import and Braces/Link icons to BulkDownloadPanel.tsx
+- Added COPY_MODES constant and CopyMode type to BulkDownloadPanel.tsx
+- Added copyPopoverOpen state and handleCopyMode function
+- Replaced simple Copy button with Popover-based Copy button (matching QR Generator)
+- Added format info banners for JPG, WebP, and PNG-transparent formats
+- Updated Technical Details styling to match QR Generator (smaller fonts, tighter padding)
+- Added "Settings → Download" divider before filename section
+- Browser-verified: Copy popover works with 5 modes, format banners display correctly, Technical Details styling matches
+
+Stage Summary:
+- BulkDownloadPanel.tsx updated to match QR Generator's download bottom section
+- All 3 differences resolved: Copy popover, format banners, Technical Details styling
+- Browser testing confirmed: Copy popover with Image/Raw Data/SVG Code/Base64/Embed modes works
+- Format info banners (JPG, WebP, PNG-transparent) display correctly
+- Technical Details section now matches QR Generator's compact styling
