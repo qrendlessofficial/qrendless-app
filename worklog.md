@@ -440,3 +440,26 @@ Stage Summary:
 - Webpack traces dynamic imports in db.ts and tries to bundle them, hitting the ESM-only lru-cache
 - Fix: lru-cache: false alias prevents webpack from resolving it, variable-based import prevents static analysis
 - Build verified locally with npm ci + build-cf.sh
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Fix persistent _lruCache deploy error - remove @opennextjs/cloudflare entirely
+
+Work Log:
+- Previous attempts with webpack resolve alias 'lru-cache: false' did NOT work on Cloudflare's build environment
+- The root cause: @opennextjs/cloudflare (devDependency) transitively depends on lru-cache@11 (ESM-only)
+- Even variable-based dynamic imports in db.ts didn't prevent webpack from tracing the dependency
+- Key insight: db.ts is NOT imported by any page or component - it's dead code for the static export
+- Cloudflare Pages Functions use /functions/ directory with context.env.DB directly
+- Removed @opennextjs/cloudflare from devDependencies entirely
+- Simplified db.ts to only support Node.js PrismaClient (local dev)
+- Verified npm ci + bun install no longer installs lru-cache@11
+- Verified build passes with npm ci + bun install + next build --webpack
+- Committed and pushed: f5c9f45
+
+Stage Summary:
+- Root cause: @opennextjs/cloudflare → glob@12.0.0 → path-scurry@2.0.2 → lru-cache@11.5.2 (ESM-only)
+- Webpack resolve alias and variable-based dynamic imports didn't prevent the error on Cloudflare
+- Solution: Remove @opennextjs/cloudflare entirely since it's not used by any page or function
+- Build verified locally with exact same sequence as Cloudflare Pages (npm ci + bun install + build)
