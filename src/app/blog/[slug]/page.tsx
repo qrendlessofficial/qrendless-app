@@ -3,6 +3,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Server Component that exports dynamic SEO metadata for each blog article.
  * Renders the BlogArticlePage client component with full article content.
+ * Includes JSON-LD structured data for Google Discover and rich results.
  */
 
 import type { Metadata } from 'next';
@@ -48,11 +49,20 @@ export async function generateMetadata({
       siteName: 'QREndlessPro',
       type: 'article',
       publishedTime: post.publishedAt,
+      images: [
+        {
+          url: `https://qrendless.pro${post.coverImage}`,
+          width: 1344,
+          height: 768,
+          alt: post.coverImageAlt,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title: post.title,
       description: post.description,
+      images: [`https://qrendless.pro${post.coverImage}`],
     },
   };
 }
@@ -69,5 +79,47 @@ export default async function BlogArticleRoutePage({
     notFound();
   }
 
-  return <BlogArticlePage slug={slug} />;
+  // JSON-LD structured data for Google Discover and rich results
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: post.title,
+    description: post.description,
+    image: [
+      `https://qrendless.pro${post.coverImage}`,
+      `https://qrendless.pro${post.contentImage}`,
+    ],
+    datePublished: post.publishedAt,
+    dateModified: post.publishedAt,
+    author: {
+      '@type': 'Organization',
+      name: 'QREndlessPro',
+      url: 'https://qrendless.pro',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'QREndlessPro',
+      url: 'https://qrendless.pro',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://qrendless.pro/favicon.svg',
+      },
+    },
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': `https://qrendless.pro/blog/${post.slug}`,
+    },
+    articleSection: post.category,
+    wordCount: post.content.split(/\s+/).length,
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <BlogArticlePage slug={slug} />
+    </>
+  );
 }

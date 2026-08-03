@@ -16,6 +16,14 @@ export interface BlogPost {
   category: string;
   readTime: string;
   publishedAt: string;
+  /** Hero/cover image — used in blog listing cards and Open Graph meta */
+  coverImage: string;
+  /** Alt text for the cover image — important for SEO and accessibility */
+  coverImageAlt: string;
+  /** In-content image — embedded within the article body */
+  contentImage: string;
+  /** Alt text for the in-content image */
+  contentImageAlt: string;
   content: string;
 }
 
@@ -28,6 +36,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Fundamentals',
     readTime: '8 min read',
     publishedAt: '2025-01-15',
+    coverImage: '/blog/how-qr-codes-work-hero.png',
+    coverImageAlt: 'How QR codes work — smartphone scanning a QR code with data encoding visualization',
+    contentImage: '/blog/how-qr-codes-work-content.png',
+    contentImageAlt: 'QR code anatomy diagram showing finder patterns, alignment patterns, and data modules',
     content: `
 <h2>You Scan Them Every Day — But What's Actually Happening?</h2>
 <p>You scan QR codes every day — at restaurants, on products, at payment counters. But have you ever wondered what actually happens when you point your phone at that square pattern? That tiny black-and-white grid carries more engineering than most people realize. It encodes data, corrects its own errors, and communicates with your camera in milliseconds — all without a single wire or network connection.</p>
@@ -153,6 +165,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Business',
     readTime: '10 min read',
     publishedAt: '2025-02-10',
+    coverImage: '/blog/10-ways-qr-for-business-hero.png',
+    coverImageAlt: 'Business QR code applications — restaurant menu, payment, event ticket, product packaging',
+    contentImage: '/blog/10-ways-qr-for-business-content.png',
+    contentImageAlt: 'QR code business use cases infographic — marketing, payments, inventory, networking',
     content: `
 <h2>QR Codes Are a Swiss Army Knife — Stop Using Them Like a Bottle Opener</h2>
 <p>QR codes went from a niche technology to a business essential almost overnight. But most businesses only use them for one thing — usually a link to their website. That's like buying a Swiss Army knife and only using the bottle opener. QR codes can handle payments, loyalty programs, inventory management, event check-ins, customer feedback, and far more. If you're not using them strategically, you're leaving speed, engagement, and revenue on the table.</p>
@@ -271,6 +287,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Technical',
     readTime: '7 min read',
     publishedAt: '2025-03-05',
+    coverImage: '/blog/qr-code-error-correction-hero.png',
+    coverImageAlt: 'QR code error correction — damaged QR code still scanning successfully with data recovery',
+    contentImage: '/blog/qr-code-error-correction-content.png',
+    contentImageAlt: 'QR code error correction levels comparison chart L M Q H showing data recovery capability',
     content: `
 <h2>The Problem: When QR Codes Stop Working</h2>
 <p>You printed 500 QR codes for an event, and half of them won't scan. The ink smudged, the paper got wet, or someone placed a sticker over part of the code. Sound familiar? This is exactly the problem QR code error correction was designed to solve.</p>
@@ -381,6 +401,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Security',
     readTime: '9 min read',
     publishedAt: '2025-04-20',
+    coverImage: '/blog/is-your-qr-code-secure-hero.png',
+    coverImageAlt: 'QR code security — scanning malicious QR code with cybersecurity warning shield',
+    contentImage: '/blog/is-your-qr-code-secure-content.png',
+    contentImageAlt: 'QR code security best practices checklist — safe scanning tips and verification',
     content: `
 <h2>The Problem: You Scanned Before You Thought</h2>
 <p>You see a QR code on a parking meter, a restaurant table, or a flyer. You scan it without thinking — and suddenly you're on a fake website that looks exactly like your bank. This is quishing, and it's one of the fastest-growing cyber threats today.</p>
@@ -494,6 +518,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Design',
     readTime: '8 min read',
     publishedAt: '2025-05-12',
+    coverImage: '/blog/creative-qr-code-designs-hero.png',
+    coverImageAlt: 'Creative QR code designs — branded colorful QR codes with logos and gradient patterns',
+    contentImage: '/blog/creative-qr-code-designs-content.png',
+    contentImageAlt: 'Custom QR code design examples — round dots, gradient colors, logo integration, frames',
     content: `
 <h2>The Branding Problem Nobody Talks About</h2>
 <p>Walk into any restaurant, store, or event, and you'll see the same thing: plain black-and-white QR codes stuck on tables, doors, and posters. They all look the same. They all blend together. And most people scan them without even noticing whose brand they're engaging with. If your QR code looks like every other QR code, you're missing a massive branding opportunity.</p>
@@ -661,6 +689,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Generators',
     readTime: '12 min read',
     publishedAt: '2025-06-01',
+    coverImage: '/blog/free-qr-code-generator-hero.png',
+    coverImageAlt: 'Free QR code generator — creating QR codes for URLs, text, WiFi, and contacts',
+    contentImage: '/blog/free-qr-code-generator-content.png',
+    contentImageAlt: 'QR code generation process — URL to QR code conversion with multiple QR types',
     content: `
 <h2>The Free QR Code Problem</h2>
 <p>You need a QR code. Right now. You don't want to create an account, you don't want watermarks, and you definitely don't want your data uploaded to some random server. But that's exactly what most "free" QR code generators demand — sign up, pay for premium, or accept a blurry, watermarked code.</p>
@@ -847,6 +879,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Generators',
     readTime: '11 min read',
     publishedAt: '2025-06-08',
+    coverImage: '/blog/bulk-qr-code-generator-hero.png',
+    coverImageAlt: 'Bulk QR code generator — hundreds of QR codes in grid with batch processing',
+    contentImage: '/blog/bulk-qr-code-generator-content.png',
+    contentImageAlt: 'Bulk QR code workflow — CSV data import to multiple QR codes with batch download',
     content: `
 <h2>You Need Hundreds of QR Codes — Not Hours of Free Time</h2>
 <p>You've got a <a href="/?mode=single">QR code generator</a> that makes one code at a time. That's fine for a business card, a Wi-Fi sign, or a single payment code. But what happens when you need 200 QR codes for event attendees? Or 500 QR codes for product SKUs? Or 3,000 QR codes for a conference with unique check-in codes for every session?</p>
@@ -1018,6 +1054,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Design',
     readTime: '10 min read',
     publishedAt: '2025-06-15',
+    coverImage: '/blog/qr-code-customizer-hero.png',
+    coverImageAlt: 'QR code customizer — branded QR code with company colors, logo, and design tool',
+    contentImage: '/blog/qr-code-customizer-content.png',
+    contentImageAlt: 'QR code customization features — color picker, logo upload, frame designs, dot styles',
     content: `
 <h2>A Plain QR Code Works — But a Branded QR Code Performs</h2>
 <p>A standard black-and-white QR code is functional. It scans, it redirects, it gets the job done. But studies consistently show that <strong>customized, branded QR codes get 30-50% more scans</strong> than plain ones. Why? Because humans are visual creatures. A QR code that matches your brand colors, carries your logo, and has a clear "Scan Me" call-to-action looks trustworthy and intentional. A plain QR code looks generic and forgettable.</p>
@@ -1182,6 +1222,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Tools',
     readTime: '10 min read',
     publishedAt: '2025-06-22',
+    coverImage: '/blog/qr-code-scanner-hero.png',
+    coverImageAlt: 'QR code scanner — smartphone camera scanning QR code with instant decode',
+    contentImage: '/blog/qr-code-scanner-content.png',
+    contentImageAlt: 'QR code scanning process — camera detection, instant results, URL preview after scan',
     content: `
 <h2>You Need to Scan a QR Code Right Now — Without the Hassle</h2>
 <p>You need to scan a QR code right now. You don't want to download an app, create an account, or deal with ads. You just want to point your camera and get the result. But most QR scanners require an app download, show you ads, or upload your data to their servers. That's the problem QREndlessPro's browser-based <a href="/?mode=scanner">QR Code Scanner</a> solves.</p>
@@ -1343,6 +1387,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Technical',
     readTime: '11 min read',
     publishedAt: '2025-06-29',
+    coverImage: '/blog/qr-code-decoder-hero.png',
+    coverImageAlt: 'QR code decoder — data extraction from QR code with technical breakdown',
+    contentImage: '/blog/qr-code-decoder-content.png',
+    contentImageAlt: 'QR code structure analysis — module breakdown, encoding mode, error correction level',
     content: `
 <h2>You Need More Than Just the Content — You Need the Structure</h2>
 <p>You have a QR code image, but you need more than just the content. You need to know how it was built — what encoding mode was used, what error correction level, what version. You need to see the raw data, not just the human-readable version. That's what deep QR code decoding gives you.</p>
@@ -1567,6 +1615,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Tools',
     readTime: '10 min read',
     publishedAt: '2025-07-06',
+    coverImage: '/blog/qr-code-converter-hero.png',
+    coverImageAlt: 'QR code format converter — exporting QR codes to PNG, SVG, PDF, EPS formats',
+    contentImage: '/blog/qr-code-converter-content.png',
+    contentImageAlt: 'QR code conversion workflow — transforming QR data between formats with export options',
     content: `
 <h2>The Problem: Your QR Code Is Right, But the Format Is Wrong</h2>
 <p>You generated a URL QR code for your website. Now you need it as a vCard for your business card. You created QR codes in PNG format for email. Now the print team needs SVG. You built a batch of QR codes with Level L error correction. Now they're going outdoors and need Level H. You have 200 QR codes that need to be converted from one format to another — and re-creating them from scratch would take hours.</p>
@@ -1739,6 +1791,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Generators',
     readTime: '12 min read',
     publishedAt: '2026-03-04',
+    coverImage: '/images/blog/qr-generator-hero.png',
+    coverImageAlt: 'Free unlimited QR code generator — create 1,469+ QR types on any device',
+    contentImage: '/images/blog/qr-generator-hero.png',
+    contentImageAlt: 'Free QR code generator creating multiple QR code types',
     content: `
 <img src="/images/blog/qr-generator-hero.png" alt="Free QR Code Generator - Create 1,469+ QR types on any device" style="width:100%;border-radius:12px;margin-bottom:1.5rem" />
 
@@ -1895,6 +1951,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Generators',
     readTime: '11 min read',
     publishedAt: '2026-03-04',
+    coverImage: '/images/blog/bulk-qr-generator-hero.png',
+    coverImageAlt: 'Bulk QR code generator — create 5,000 QR codes at once',
+    contentImage: '/images/blog/bulk-qr-generator-hero.png',
+    contentImageAlt: 'Bulk QR code generator batch processing',
     content: `
 <img src="/images/blog/bulk-qr-generator-hero.png" alt="Bulk QR Code Generator - Create 5,000 QR codes at once" style="width:100%;border-radius:12px;margin-bottom:1.5rem" />
 
@@ -2048,6 +2108,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Design',
     readTime: '11 min read',
     publishedAt: '2026-03-04',
+    coverImage: '/images/blog/custom-qr-maker-hero.png',
+    coverImageAlt: 'Custom QR code maker — design beautiful QR codes with logos and styles',
+    contentImage: '/images/blog/custom-qr-maker-hero.png',
+    contentImageAlt: 'Custom QR code maker design options',
     content: `
 <img src="/images/blog/custom-qr-maker-hero.png" alt="Custom QR Code Maker - Design beautiful QR codes with logos and styles" style="width:100%;border-radius:12px;margin-bottom:1.5rem" />
 
@@ -2212,6 +2276,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Scanners',
     readTime: '10 min read',
     publishedAt: '2026-03-04',
+    coverImage: '/images/blog/qr-scanner-hero.png',
+    coverImageAlt: 'Free QR and barcode scanner — single camera and bulk scan on any device',
+    contentImage: '/images/blog/qr-scanner-hero.png',
+    contentImageAlt: 'QR and barcode scanner interface',
     content: `
 <img src="/images/blog/qr-scanner-hero.png" alt="Free QR & Barcode Scanner - Single camera and bulk scan on any device" style="width:100%;border-radius:12px;margin-bottom:1.5rem" />
 
@@ -2362,6 +2430,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Developers',
     readTime: '10 min read',
     publishedAt: '2026-03-04',
+    coverImage: '/images/blog/qr-decoder-hero.png',
+    coverImageAlt: 'QR and barcode decoder — extract data and convert to 9 formats',
+    contentImage: '/images/blog/qr-decoder-hero.png',
+    contentImageAlt: 'QR and barcode decoder analysis',
     content: `
 <img src="/images/blog/qr-decoder-hero.png" alt="QR & Barcode Decoder - Extract data and convert to 9 formats" style="width:100%;border-radius:12px;margin-bottom:1.5rem" />
 
@@ -2493,6 +2565,10 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Enhancement',
     readTime: '10 min read',
     publishedAt: '2026-03-04',
+    coverImage: '/images/blog/qr-enhancer-hero.png',
+    coverImageAlt: 'QR code enhancer — fix blurry QR codes and upscale to 4K',
+    contentImage: '/images/blog/qr-enhancer-hero.png',
+    contentImageAlt: 'QR code enhancer upscaling process',
     content: `
 <img src="/images/blog/qr-enhancer-hero.png" alt="QR Code Enhancer - Fix blurry QR codes and upscale to 4K" style="width:100%;border-radius:12px;margin-bottom:1.5rem" />
 

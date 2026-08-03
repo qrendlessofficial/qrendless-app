@@ -3,11 +3,12 @@
 /**
  * QREndless — Blog Page Component
  * ─────────────────────────────────────────────────────────────────────────────
- * Displays a grid of blog articles with category filtering.
+ * Displays a grid of blog articles with category filtering and cover images.
  * Renders within the main SPA shell via the /blog route.
  */
 
 import { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { BLOG_POSTS, BLOG_CATEGORIES } from '@/lib/blog-data';
 import { Badge } from '@/components/ui/badge';
@@ -78,36 +79,51 @@ export default function BlogPage() {
               <Link
                 key={post.slug}
                 href={`/blog/${post.slug}`}
-                className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 hover:border-primary/20 hover:shadow-md transition-all p-5 sm:p-6"
+                className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 hover:border-primary/20 hover:shadow-md transition-all overflow-hidden"
               >
-                <div className="flex items-start gap-3 mb-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
-                    <Icon className="h-4 w-4 text-primary dark:text-foreground" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h2 className="text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors leading-tight mb-1">
-                      {post.title}
-                    </h2>
-                    <div className="flex items-center gap-3 text-[10px] sm:text-[11px] text-muted-foreground">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {post.readTime}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
-                        {new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                      </span>
+                {/* Cover image */}
+                <div className="relative w-full aspect-[16/9] overflow-hidden bg-muted/30">
+                  <Image
+                    src={post.coverImage}
+                    alt={post.coverImageAlt}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 50vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
+
+                {/* Card content */}
+                <div className="p-4 sm:p-5">
+                  <div className="flex items-start gap-3 mb-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
+                      <Icon className="h-4 w-4 text-primary dark:text-foreground" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors leading-tight mb-1">
+                        {post.title}
+                      </h2>
+                      <div className="flex items-center gap-3 text-[10px] sm:text-[11px] text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {post.readTime}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          {new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-3">
-                  {post.description}
-                </p>
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground">
-                    <Tag className="h-2.5 w-2.5 mr-1" />
-                    {post.category}
-                  </Badge>
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-3 line-clamp-2">
+                    {post.description}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground">
+                      <Tag className="h-2.5 w-2.5 mr-1" />
+                      {post.category}
+                    </Badge>
+                  </div>
                 </div>
               </Link>
             );
