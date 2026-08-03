@@ -463,3 +463,26 @@ Stage Summary:
 - Webpack resolve alias and variable-based dynamic imports didn't prevent the error on Cloudflare
 - Solution: Remove @opennextjs/cloudflare entirely since it's not used by any page or function
 - Build verified locally with exact same sequence as Cloudflare Pages (npm ci + bun install + build)
+
+---
+Task ID: 7
+Agent: Main Agent
+Task: Update 4 blog posts in blog-data.ts (Posts 2, 7, 8, 11)
+
+Work Log:
+- Read the full blog-data.ts file (~2548 lines) and identified all 4 target posts by slug
+- Post 2 (10-ways-qr-for-business): Updated readTime from '8 min read' to '10 min read', replaced entire content with new SEO-optimized, problem-focused article covering 10 business use cases with "The problem / How QR codes solve it / Practical tip" format
+- Post 7 (bulk-qr-code-generator): Updated readTime from '9 min read' to '11 min read', replaced entire content with new article featuring: 67 dot styles, 55 finder styles, 25 SVG frames, 7 export formats (PNG 4K, JPG, WebP, Transparent, SVG, PDF, EPS), text-logo feature, Live Regeneration Engine, sequential numbering, column merge, split-ZIP downloads, 5,000 codes per batch
+- Post 8 (qr-code-customizer): Updated readTime from '8 min read' to '10 min read', replaced entire content with new article featuring: 67 dot styles, 55 finder styles, 25 SVG frames, text-logo feature, Live Regeneration Engine, 7 export formats, problem-focused style
+- Post 11 (qr-code-converter): Updated readTime from '9 min read' to '10 min read', replaced entire content with new article featuring: 7 export formats, batch conversion, data type conversion, error correction upgrade, format conversion, problem-focused style
+- All posts kept slug, icon, title, description, category, and publishedAt fields unchanged
+- All other posts (3-6, 9-10, cornerstone posts) left untouched
+- Lint check passed with no new errors
+- File is valid TypeScript
+
+Stage Summary:
+- 4 blog posts updated with new SEO-optimized, problem-focused content
+- All posts now follow consistent Cloudflare/Google blog style with "The problem" / "How it solves it" format
+- Posts 7 and 8 include updated feature counts (67 dot styles, 55 finder styles, 25 SVG frames, 7 export formats, text-logo, Live Regeneration Engine, sequential numbering, column merge, split-ZIP, 5,000 codes per batch)
+- Post 11 includes 7 export formats, batch conversion, data type conversion, error correction upgrade, format conversion
+- All metadata fields (slug, icon, title, description, category, publishedAt) preserved unchanged
