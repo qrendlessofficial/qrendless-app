@@ -451,10 +451,9 @@ export function DMCAContent() {
 
 interface ContactUsContentProps {
   contactForm: React.ReactNode;
-  submissionsPanel?: React.ReactNode;
 }
 
-export function ContactUsContent({ contactForm, submissionsPanel }: ContactUsContentProps) {
+export function ContactUsContent({ contactForm }: ContactUsContentProps) {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <div className="flex items-center gap-2">
@@ -483,9 +482,6 @@ export function ContactUsContent({ contactForm, submissionsPanel }: ContactUsCon
       </section>
 
       {contactForm}
-
-      {/* ─── Admin: View Submitted Messages ─────────────────────────────────── */}
-      {submissionsPanel}
     </div>
   );
 }
