@@ -520,8 +520,8 @@ const FEATURE_CARDS = [
   },
   {
     icon: Zap,
-    title: '8 Power Tools',
-    description: 'Generate, customize, scan, enhance, decode, bulk create & more — all in one free toolkit.',
+    title: '6 Power Tools',
+    description: 'Generate, customize, scan, enhance, decode, and bulk create — all in one free toolkit.',
     color: 'from-rose-600 to-rose-500',
     mode: 'home' as const,
   },
@@ -813,7 +813,7 @@ export default function PremiumHomePage() {
                 {[
                   { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types' },
                   { value: TOTAL_CATEGORIES.toString(), label: 'Categories' },
-                  { value: '8', label: 'Power Tools' },
+                  { value: '6', label: 'Power Tools' },
                   { value: '100%', label: 'Browser-Based' },
                 ].map((stat) => (
                   <div key={stat.label} className="flex flex-col items-start gap-0.5">
@@ -1070,7 +1070,7 @@ export default function PremiumHomePage() {
               {[
                 { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types', icon: QrCode },
                 { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
-                { value: '8', label: 'Power Tools', icon: Zap },
+                { value: '6', label: 'Power Tools', icon: Zap },
                 { value: '100%', label: 'Browser-Based', icon: Shield },
               ].map((stat) => {
                 const Icon = stat.icon;
