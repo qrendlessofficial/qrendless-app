@@ -398,3 +398,24 @@ Stage Summary:
 - Hindi text root cause: auto-save was persisting stale 'hi' locale from previous sessions with browser-language detection
 - All lint errors fixed (0 errors, 150 warnings remaining)
 - Push successful to main branch
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Fix deploy failure: _lruCache is not a constructor
+
+Work Log:
+- Analyzed deploy log: npm ci now passes (package-lock.json fix from previous push worked)
+- Build step fails with "_lruCache is not a constructor" - webpack ESM/CJS interoperability issue
+- Traced lru-cache@11 dependency chain: isomorphic-dompurify → jsdom → lru-cache@11 (ESM-only)
+- lru-cache@11 is ESM-only and webpack's require() interop fails with "not a constructor"
+- Replaced isomorphic-dompurify with dompurify (client-side only) since this is a static export app
+- Removed isomorphic-dompurify from package.json dependencies
+- Regenerated package-lock.json and bun.lock
+- Verified build passes with `npx next build --webpack`
+- Committed and pushed: 12b36cf
+
+Stage Summary:
+- Root cause: isomorphic-dompurify pulled in jsdom → lru-cache@11 (ESM-only) which webpack can't handle
+- Fix: Use dompurify directly (client-side only) instead of isomorphic-dompurify
+- Build now passes locally - Cloudflare Pages should deploy successfully
