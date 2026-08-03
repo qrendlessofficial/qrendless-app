@@ -3,10 +3,11 @@
 /**
  * QREndless — Blog Article Page Component
  * ─────────────────────────────────────────────────────────────────────────────
- * Displays a single blog article with full content, hero image, and in-content images.
+ * Displays a single blog article with full content, hero image, in-content images,
+ * social share buttons, and related articles.
  * Renders within the main SPA shell via the /blog/[slug] route.
  *
- * Layout order: Breadcrumb → Title → Meta → Hero Image → Content (with inline images)
+ * Layout order: Breadcrumb → Title → Meta → Hero Image → Content → Share → Related
  * This follows Google/Cloudflare blog style for best SEO and readability.
  *
  * Security: HTML content is sanitized via DOMPurify before rendering
@@ -14,18 +15,140 @@
  * attributes while preserving safe prose content.
  */
 
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getBlogPost, BLOG_POSTS } from '@/lib/blog-data';
 import { sanitizeHtmlSync } from '@/lib/secure-utils';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Clock, Calendar, Tag, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  ArrowLeft,
+  Clock,
+  Calendar,
+  Tag,
+  ChevronRight,
+  Share2,
+  Twitter,
+  Facebook,
+  Linkedin,
+  Link2,
+  Check,
+} from 'lucide-react';
 import { notFound } from 'next/navigation';
+import { useState } from 'react';
 
 interface BlogArticlePageProps {
   slug: string;
 }
+
+// ─── Share Button Component ──────────────────────────────────────────────────
+
+function ShareButtons({ title, slug }: { title: string; slug: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = `https://qrendless.pro/blog/${slug}`;
+  const encodedUrl = encodeURIComponent(url);
+  const encodedTitle = encodeURIComponent(title);
+
+  const handleCopyLink = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback for older browsers
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  }, [url]);
+
+  const shareActions = [
+    {
+      name: 'Twitter',
+      icon: Twitter,
+      href: `https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`,
+      color: 'hover:bg-sky-500/10 hover:text-sky-500 hover:border-sky-500/30',
+    },
+    {
+      name: 'Facebook',
+      icon: Facebook,
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+      color: 'hover:bg-blue-600/10 hover:text-blue-600 hover:border-blue-600/30',
+    },
+    {
+      name: 'LinkedIn',
+      icon: Linkedin,
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
+      color: 'hover:bg-blue-700/10 hover:text-blue-700 hover:border-blue-700/30',
+    },
+    {
+      name: 'WhatsApp',
+      icon: () => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.05-.66.149-.19.198-.87 1.27-1.065 1.455-.174.174-.348.198-.646.049-.297-.149-1.255-.463-2.39-1.44-.884-.787-1.48-1.755-1.654-2.048-.174-.297-.019-.458.13-.606.14-.142.297-.348.446-.523.149-.174.198-.323.049-.523-.149-.198-.646-1.44-.884-1.722-.238-.28-.471-.297-.66-.049-.19.198-.87 1.27-1.065 1.455-.174.174-.348.198-.646.049-.297-.149-1.255-.463-2.39-1.44-.884-.787-1.48-1.755-1.654-2.048-.174-.297-.019-.458.13-.606.14-.142.297-.348.446-.523.149-.174.198-.323.049-.523-.149-.198-.646-1.44-.884-1.722-.238-.28-.471-.297-.66-.049l-1.27 1.27c-.198.198-.348.446-.446.646-.099.297-.049.471.049.66.149.297.87 1.755 2.03 2.39 1.44.87.787 1.48 1.755 1.654 2.048.174.297.019.458-.13.606-.14.142-.297.348-.446.523-.149.174-.198.323-.049.523.149.198.646 1.44.884 1.722.238.28.471.297.66.049l1.27-1.27c.198-.198.348-.446.446-.646.099-.297.049-.471-.049-.66z" />
+          <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.832-1.438A9.955 9.955 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z" />
+        </svg>
+      ),
+      href: `https://api.whatsapp.com/send?text=${encodedTitle}%20${encodedUrl}`,
+      color: 'hover:bg-emerald-500/10 hover:text-emerald-500 hover:border-emerald-500/30',
+    },
+  ];
+
+  return (
+    <section className="mt-8" aria-label="Share this article">
+      <div className="flex items-center gap-2 mb-3">
+        <Share2 className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm font-semibold text-foreground">Share this article</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {shareActions.map((action) => {
+          const Icon = action.icon;
+          return (
+            <a
+              key={action.name}
+              href={action.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Share on ${action.name}`}
+              className={`inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border/50 bg-card text-muted-foreground transition-all active:scale-95 ${action.color}`}
+            >
+              <Icon className="h-4 w-4" />
+            </a>
+          );
+        })}
+        <button
+          onClick={handleCopyLink}
+          aria-label={copied ? 'Link copied' : 'Copy link'}
+          className={`inline-flex items-center justify-center h-9 px-3 rounded-lg border border-border/50 bg-card text-xs font-medium text-muted-foreground transition-all active:scale-95 hover:bg-primary/10 hover:text-primary hover:border-primary/30 gap-1.5 ${
+            copied ? 'text-emerald-600 border-emerald-500/30 bg-emerald-500/10' : ''
+          }`}
+        >
+          {copied ? (
+            <>
+              <Check className="h-3.5 w-3.5" />
+              Copied!
+            </>
+          ) : (
+            <>
+              <Link2 className="h-3.5 w-3.5" />
+              Copy Link
+            </>
+          )}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
   const post = getBlogPost(slug);
@@ -40,8 +163,18 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
   // and dangerous elements while preserving safe prose content.
   const safeContent = useMemo(() => sanitizeHtmlSync(post.content), [post.content]);
 
-  // Get related posts (same category, excluding current)
-  const relatedPosts = BLOG_POSTS.filter((p) => p.category === post.category && p.slug !== post.slug).slice(0, 2);
+  // Get related posts — same category first, then fallback to other categories
+  const relatedPosts = useMemo(() => {
+    const sameCategory = BLOG_POSTS.filter(
+      (p) => p.category === post.category && p.slug !== post.slug
+    );
+    if (sameCategory.length >= 3) return sameCategory.slice(0, 3);
+
+    const otherCategory = BLOG_POSTS.filter(
+      (p) => p.category !== post.category && p.slug !== post.slug
+    );
+    return [...sameCategory, ...otherCategory].slice(0, 3);
+  }, [post.category, post.slug]);
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth bg-background">
@@ -116,8 +249,11 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
           dangerouslySetInnerHTML={{ __html: safeContent }}
         />
 
+        {/* Share buttons */}
+        <ShareButtons title={post.title} slug={post.slug} />
+
         {/* Divider */}
-        <hr className="border-border/50 mt-10 mb-8" />
+        <hr className="border-border/50 mt-8 mb-8" />
 
         {/* Back link */}
         <Link
@@ -130,11 +266,11 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
 
         {/* Related posts */}
         {relatedPosts.length > 0 && (
-          <section className="mt-10">
+          <section className="mt-10" aria-label="Related articles">
             <h2 className="text-lg sm:text-xl font-bold text-foreground mb-4">
               Related Articles
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {relatedPosts.map((relPost) => {
                 const RelIcon = relPost.icon;
                 return (
@@ -149,21 +285,21 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
                         src={relPost.coverImage}
                         alt={relPost.coverImageAlt}
                         fill
-                        sizes="(max-width: 640px) 100vw, 50vw"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                         className="object-cover transition-transform duration-300 group-hover:scale-105"
                         loading="lazy"
                       />
                     </div>
-                    <div className="p-4">
-                      <div className="flex items-start gap-2.5">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
-                          <RelIcon className="h-4 w-4 text-primary dark:text-foreground" />
+                    <div className="p-3 sm:p-4">
+                      <div className="flex items-start gap-2">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
+                          <RelIcon className="h-3.5 w-3.5 text-primary dark:text-foreground" />
                         </div>
                         <div className="min-w-0">
-                          <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors leading-tight mb-1">
+                          <h3 className="text-xs sm:text-sm font-bold text-foreground group-hover:text-primary transition-colors leading-tight mb-1 line-clamp-2">
                             {relPost.title}
                           </h3>
-                          <p className="text-[11px] text-muted-foreground leading-snug line-clamp-2">
+                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-snug line-clamp-2">
                             {relPost.description}
                           </p>
                         </div>
