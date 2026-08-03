@@ -398,10 +398,10 @@ function arrangementPreviewSvg(grid: number[][]): string {
       const cy = r * cell + cell / 2;
       const rad = cell * 0.34;
       if (isStyle2) {
-        cells += `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${rad.toFixed(2)}" fill="#0f172a"/>`;
+        cells += `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${rad.toFixed(2)}" fill="currentColor"/>`;
       } else {
         const x = cx - rad, y = cy - rad, s = rad * 2, rr = rad * 0.3;
-        cells += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${rr.toFixed(2)}" fill="#0f172a"/>`;
+        cells += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${rr.toFixed(2)}" fill="currentColor"/>`;
       }
     }
   }
@@ -412,7 +412,7 @@ function arrangementPreviewSvg(grid: number[][]): string {
 // shape (not a 3×3 dot grid) so the selector stays compact and uncluttered.
 function singleShapePreviewSvg(style: DotStyle): string {
   const cx = 12, cy = 12, r = 8;
-  const fill = '#0f172a';
+  const fill = 'currentColor';
   let shape = '';
   switch (style) {
     case 'square':
@@ -507,7 +507,7 @@ function StyleButtonGrid<T extends string>({
       const isActive = selected === item.key;
       const svgContent = item.previewSvg ? (
         <span
-          className='block w-8 h-8 sm:w-10 sm:h-10 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-gray-900 shadow-sm'
+          className='block w-8 h-8 sm:w-10 sm:h-10 leading-none rounded-md overflow-hidden ring-1 ring-border/60 bg-white dark:bg-gray-900 shadow-sm text-foreground'
           dangerouslySetInnerHTML={{ __html: sanitizeSVG(item.previewSvg) }}
         />
       ) : (
@@ -529,7 +529,7 @@ function StyleButtonGrid<T extends string>({
           title={label}
           onClick={() => onSelect(key)}
           className={`group flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-lg border-2 transition-all duration-75 min-h-[52px] sm:min-h-[68px] active:scale-95 ${
-            isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border ${AC.hover} hover:bg-muted/50`
+            isActive ? `${AC.border} ${AC.bg} shadow-sm` : `border-border dark:border-border/60 ${AC.hover} hover:bg-muted/50`
           }`}
           style={{ touchAction: 'manipulation' }}
         >
@@ -1117,14 +1117,14 @@ export default function CustomizeDownloadPanel() {
         </p>
         {singleDotPatternEnabled && (
           <div className="flex flex-col gap-2.5">
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
               {DOT_ARRANGEMENT_OPTIONS.map((opt) => {
                 const isActive = singleDotPattern === opt.key;
                 return (
                   <button key={opt.key} type="button" onClick={() => setSingleDotPattern(opt.key)}
                     className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-primary/30'}`}
                     aria-label={opt.label}>
-                    <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: sanitizeSVG(arrangementPreviewSvg(opt.grid)) }} />
+                    <div className="w-7 h-7 text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeSVG(arrangementPreviewSvg(opt.grid)) }} />
                     <span className="text-xs font-medium text-foreground leading-none">{opt.label}</span>
                   </button>
                 );
@@ -1159,14 +1159,14 @@ export default function CustomizeDownloadPanel() {
         </p>
         {dotArrangementEnabled && (
           <div className="flex flex-col gap-2.5">
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
               {DOT_ARRANGEMENT_OPTIONS.map((opt) => {
                 const isActive = dotArrangement === opt.key;
                 return (
                   <button key={opt.key} type="button" onClick={() => setDotArrangement(opt.key)}
                     className={`flex flex-col items-center gap-1 rounded-lg border-2 p-1.5 transition-all min-h-[56px] ${isActive ? AC.border : 'border-border hover:border-primary/30'}`}
                     aria-label={opt.label}>
-                    <div className="w-7 h-7" dangerouslySetInnerHTML={{ __html: sanitizeSVG(arrangementPreviewSvg(opt.grid)) }} />
+                    <div className="w-7 h-7 text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeSVG(arrangementPreviewSvg(opt.grid)) }} />
                     <span className="text-xs font-medium text-foreground leading-none">{opt.label}</span>
                   </button>
                 );
@@ -1188,7 +1188,7 @@ export default function CustomizeDownloadPanel() {
                       <button key={o.key} type="button" onClick={() => s.setStyle(o.key)}
                         className={`flex items-center justify-center rounded-md border-2 p-0.5 transition-all aspect-square ${isActive ? AC.border : 'border-border hover:border-primary/30'}`}
                         aria-label={`${s.label} ${o.label}`} title={o.label}>
-                        <div className="w-5 h-5" dangerouslySetInnerHTML={{ __html: sanitizeSVG(singleShapePreviewSvg(o.key)) }} />
+                        <div className="w-5 h-5 text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeSVG(singleShapePreviewSvg(o.key)) }} />
                       </button>
                     );
                   })}
@@ -1659,6 +1659,9 @@ export default function CustomizeDownloadPanel() {
         <SectionLabel icon={<ImagePlus className="h-3 w-3 text-primary" />}>Logo Overlay</SectionLabel>
         <Switch checked={logoEnabled} onCheckedChange={handleLogoToggle} />
       </div>
+      {!logoEnabled && (
+        <p className="text-xs text-muted-foreground leading-relaxed">Enable to add an image or text logo overlay to the center of your QR code.</p>
+      )}
       {logoEnabled && (
         <>
           {/* Mode switch: Image Logo vs Text Logo */}
@@ -2194,6 +2197,9 @@ export default function CustomizeDownloadPanel() {
         <SectionLabel icon={<Frame className="h-3 w-3 text-primary" />}>Frames — 79 styles (7 categories)</SectionLabel>
         <Switch checked={frameEnabled} onCheckedChange={setFrameEnabled} />
       </div>
+      {!frameEnabled && (
+        <p className="text-xs text-muted-foreground leading-relaxed">Enable to add a decorative frame around your QR code with custom text and styling.</p>
+      )}
       {frameEnabled && (
         <>
           {/* Frame selector with SVG previews */}
@@ -2375,6 +2381,9 @@ export default function CustomizeDownloadPanel() {
         <SectionLabel icon={<Sun className="h-3 w-3 text-primary" />}>Drop Shadow</SectionLabel>
         <Switch checked={shadowEnabled} onCheckedChange={setShadowEnabled} />
       </div>
+      {!shadowEnabled && (
+        <p className="text-xs text-muted-foreground leading-relaxed">Enable to add a drop shadow, emboss, or noise effect to your QR code.</p>
+      )}
       {shadowEnabled && (
         <>
           <div>
@@ -2474,6 +2483,9 @@ export default function CustomizeDownloadPanel() {
         <SectionLabel icon={<Sparkles className="h-3 w-3 text-primary" />}>Glow Effect</SectionLabel>
         <Switch checked={glowEnabled} onCheckedChange={setGlowEnabled} />
       </div>
+      {!glowEnabled && (
+        <p className="text-xs text-muted-foreground leading-relaxed">Enable to add a glow effect around your QR code for a neon/radiant look.</p>
+      )}
       {glowEnabled && (
         <>
           <div>

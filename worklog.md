@@ -288,3 +288,36 @@ Stage Summary:
 - BulkDataEntry no longer subscribes to entire store state (prevents re-render storms)
 - BlobCache GC timer no longer runs in background after leaving Enhancer
 - All tools verified working, downloads still functional
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix Customize QR tool's dark mode visibility and UI consistency issues
+
+Work Log:
+- Read worklog.md and all target files before starting
+- File 1: qr-preview-svg.ts — Changed `FG` from `'#0f172a'` to `'currentColor'` and `BG` from `'#ffffff'` to `'transparent'` so SVGs adapt to dark mode via parent text color and container background
+- File 2: CustomizeDownloadPanel.tsx — Applied 6 categories of fixes:
+  - Fix A: Changed `fill="#0f172a"` to `fill="currentColor"` in arrangementPreviewSvg (2 occurrences: circle and rect)
+  - Fix B: Changed `const fill = '#0f172a'` to `const fill = 'currentColor'` in singleShapePreviewSvg
+  - Fix C: Added description paragraphs below header+switch for 4 disabled tabs:
+    - Logo: "Enable to add an image or text logo overlay to the center of your QR code."
+    - Frame: "Enable to add a decorative frame around your QR code with custom text and styling."
+    - Shadow: "Enable to add a drop shadow, emboss, or noise effect to your QR code."
+    - Glow: "Enable to add a glow effect around your QR code for a neon/radiant look."
+  - Fix D: Changed 7-pattern grid from `grid-cols-4` to `grid-cols-4 sm:grid-cols-7` (2 occurrences) so all 7 patterns fit in one row on larger screens
+  - Fix E: Added `text-foreground` class to SVG preview containers for proper `currentColor` inheritance:
+    - StyleButtonGrid span (line 510)
+    - Arrangement pattern preview divs (2 occurrences, lines 1127, 1169)
+    - SingleShapePreviewSvg div (line 1191)
+  - Fix F: Changed inactive button border from `border-border` to `border-border dark:border-border/60` for better dark mode visibility
+- Lint check: 3 pre-existing errors only (require imports + setState in effect), no new errors
+- Dev server compiles successfully
+
+Stage Summary:
+- SVG previews now use `currentColor` instead of hardcoded `#0f172a`, making them visible in dark mode
+- SVG backgrounds are transparent, allowing container's themed background to show through
+- Disabled tabs (Logo, Frame, Shadow, Glow) now show helpful description text instead of appearing tiny
+- 7-pattern grids now display all 7 patterns in one row on larger screens (no stretched cards)
+- SVG preview containers use `text-foreground` for proper currentColor inheritance
+- Inactive button borders more visible in dark mode with `dark:border-border/60`
