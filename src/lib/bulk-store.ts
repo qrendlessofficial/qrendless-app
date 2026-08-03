@@ -267,6 +267,8 @@ interface BulkQRState {
   setGeneratedCount: (count: number) => void;
   generationProgress: number;
   setGenerationProgress: (progress: number) => void;
+  generationDone: boolean;
+  setGenerationDone: (done: boolean) => void;
 
   // Generation cancellation
   generationCancelled: boolean;
@@ -347,6 +349,7 @@ const initialBulkState = {
   isGenerating: false,
   generatedCount: 0,
   generationProgress: 0,
+  generationDone: false,
   generationCancelled: false,
   isPaused: false,
   selectedRowIds: new Set<string>(),
@@ -950,6 +953,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
   setIsGenerating: (generating) => set({ isGenerating: generating }),
   setGeneratedCount: (count) => set({ generatedCount: count }),
   setGenerationProgress: (progress) => set({ generationProgress: Math.min(100, Math.max(0, progress)) }),
+  setGenerationDone: (done) => set({ generationDone: done }),
   setGenerationCancelled: (cancelled) => set({ generationCancelled: cancelled }),
   cancelGeneration: () => {
     // 🔴 FIX U9: Reset document.title on cancel so the tab doesn't stay as
@@ -1123,6 +1127,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
         isGenerating: false,
         generatedCount: 0,
         generationProgress: 0,
+        generationDone: false,
         generationCancelled: false,
         isPaused: false,
       });
@@ -1156,5 +1161,5 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
 // restoreAutoSave(). The 4 MB size guard silently skips if `rows` (with per-
 // row base64 dataUrls) is too large — acceptable, the user can re-generate.
 createAutoSave(useBulkStore, 'qrendless-autosave-bulk', {
-  exclude: ['isGenerating', 'isPaused'],
+  exclude: ['isGenerating', 'isPaused', 'generationDone'],
 });
