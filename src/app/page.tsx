@@ -35,7 +35,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 
-import { useState, useCallback, useEffect, memo, useRef, Fragment } from 'react';
+import { useState, useCallback, useEffect, memo, useRef, Fragment, startTransition } from 'react';
 import dynamic from 'next/dynamic';
 import { ScrollRootProvider } from '@/lib/scroll-root-context';
 
@@ -210,13 +210,14 @@ function MobileNavDrawer({
 
     if (isOpen && !wasOpen) {
       // Opening: mount immediately, then animate in on next frame
-      setIsVisible(true);
+      // Use startTransition to avoid synchronous setState in effect
+      startTransition(() => setIsVisible(true));
       requestAnimationFrame(() => {
         requestAnimationFrame(() => setIsAnimating(true));
       });
     } else if (!isOpen && wasOpen) {
       // Closing: animate out, then unmount after animation completes
-      setIsAnimating(false);
+      startTransition(() => setIsAnimating(false));
     }
   }, [isOpen]);
 

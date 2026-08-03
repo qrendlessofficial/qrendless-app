@@ -28,7 +28,6 @@
  */
 
 import { create } from 'zustand';
-import { createAutoSave, armAutoSave } from '@/lib/auto-save';
 
 export type LocaleCode = 'en' | 'es' | 'fr' | 'de' | 'hi' | 'zh' | 'ja' | 'pt';
 
@@ -390,9 +389,19 @@ export const useI18n = create<I18nState>((set) => ({
   },
 }));
 
-createAutoSave(useI18n, AUTOSAVE_KEY);
-// Arm auto-save since detectInitialLocale may have already read from saved data.
-armAutoSave(AUTOSAVE_KEY);
+// NOTE: auto-save is intentionally NOT enabled for the locale store.
+// The i18n system is only partially implemented (no language selector in the UI),
+// and stale saved locales (e.g. 'hi') from a previous session with browser-language
+// detection caused partial Hindi translations to appear in the QR preview while
+// the rest of the app stayed in English — a confusing UX. When a full language
+// selector is added, re-enable auto-save and add restoreAutoSave to the app shell.
+// Clear any stale locale data from localStorage on load.
+if (typeof window !== 'undefined') {
+  try {
+    localStorage.removeItem(AUTOSAVE_KEY);
+    localStorage.removeItem(_LEGACY_KEY);
+  } catch { /* ignore */ }
+}
 
 // ─── Translation Function ────────────────────────────────────────────────────
 /**
