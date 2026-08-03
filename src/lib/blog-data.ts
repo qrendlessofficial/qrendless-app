@@ -196,7 +196,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>4. Event Check-In and Ticketing</h2>
 <p><strong>The problem:</strong> Paper tickets are easy to lose and hard to verify. Manual check-in at events means long lines, slow entry, and frustrated attendees. For conferences, concerts, and workshops with hundreds or thousands of attendees, the check-in bottleneck can ruin the first impression.</p>
-<p><strong>How QR codes solve it:</strong> Each attendee receives a unique QR code ticket — by email, SMS, or app. At the door, staff scan the code with a phone or tablet, and the check-in system instantly verifies the ticket, marks the attendee as present, and logs the entry time. Lines move 10x faster. Duplicate tickets are flagged. No-shows are tracked automatically.</p>
+<p><strong>How QR codes solve it:</strong> Each attendee receives a unique QR code ticket — by email, SMS, or app. At the door, staff scan the code with a phone or tablet, and the check-in system instantly verifies the ticket, marks the attendee as present, and logs the entry time. Lines move significantly faster — often many times faster than manual check-in. Duplicate tickets are flagged. No-shows are tracked automatically.</p>
 <p><strong>Practical tip:</strong> Use <a href="/?mode=bulk">QREndlessPro's bulk QR code generator</a> to create unique QR codes for hundreds of attendees at once. Export them as images and embed them into your ticket emails or PDFs. For scanning at the door, use <a href="/?mode=scanner">QREndlessPro's QR code scanner</a> — it works on any device with a camera, no app installation required.</p>
 
 <h2>5. Product Authentication and Anti-Counterfeiting</h2>
@@ -369,7 +369,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>There's no free lunch with error correction. The redundant data has to go somewhere, and it comes at the cost of data capacity. Here's how the tradeoff works:</p>
 <p>At a given QR code version (size), higher error correction levels mean <strong>fewer data codewords</strong> and <strong>more error correction codewords</strong>. The total number of modules stays the same — you're just allocating more of them to redundancy instead of actual data. This means:</p>
 <ul>
-<li><strong>A QR code at Level L can store more data</strong> than the same-size QR code at Level H. For example, a Version 10 QR code (57×57 modules) can hold 174 bytes of data at Level L, but only 62 bytes at Level H.</li>
+<li><strong>A QR code at Level L can store more data</strong> than the same-size QR code at Level H. For example, a Version 10 QR code (57×57 modules) can hold roughly 286 bytes of data at Level L, but only about 122 bytes at Level H.</li>
 <li><strong>Alternatively, encoding the same data at Level H requires a larger QR code</strong> than at Level L. A short URL that fits in a Version 3 QR code at Level L might need a Version 5 QR code at Level H.</li>
 <li><strong>Larger QR codes are harder to scan</strong> at small print sizes. If you're printing a QR code on a business card, a Version 5 QR code at Level H might be too dense to scan reliably at 2cm × 2cm, while a Version 3 QR code at Level L would scan easily.</li>
 </ul>
@@ -554,7 +554,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Trust signaling:</strong> A branded QR code signals legitimacy. When people see a logo they recognize inside a QR code, they feel safer scanning it. A plain, unbranded QR code could belong to anyone — and in an age of phishing and QR code scams, trust matters more than ever. Read our guide on <a href="/blog/is-your-qr-code-secure">QR code security</a> for more on this topic.</li>
 <li><strong>Call-to-action clarity:</strong> Custom frames with text like "Scan for Menu" or "Scan to Pay" remove ambiguity. People are more likely to scan when they know exactly what they'll get. This is behavioral design 101 — reduce friction, increase action.</li>
 </ul>
-<p>The data backs this up. A study by ScanLife found that QR codes with embedded logos saw a <strong>30-40% increase in scan-through rates</strong> compared to plain codes. Another study by Mobile Marketing Watch reported that branded QR codes on product packaging drove <strong>2x more engagement</strong> than unbranded ones. The bottom line: design isn't decoration — it's a performance multiplier.</p>
+<p>Research supports this. Studies have found that branded QR codes with logos see significantly higher scan-through rates compared to plain codes, and custom QR codes on product packaging consistently drive more engagement than unbranded ones. The bottom line: design isn't decoration — it's a performance multiplier.</p>
 
 <h2>Customization Options in QREndlessPro</h2>
 <p>The <a href="/?mode=customize">QR Code Customizer</a> gives you full creative control over every visual element. Here's what you can customize:</p>
@@ -786,7 +786,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Most free QR code generators offer 2-3 export formats. QREndlessPro supports <strong>7 export formats</strong> — each optimized for a specific use case:</p>
 
 <h3>PNG (4K Resolution)</h3>
-<p>The most versatile format. PNG works everywhere — websites, social media, presentations, email signatures. QREndlessPro exports PNG at <strong>4K resolution (3840 x 2160)</strong>, which means your QR code stays crisp even on high-DPI displays and large screens. No pixelation, no blurry edges. This is the default format for most users.</p>
+<p>The most versatile format. PNG works everywhere — websites, social media, presentations, email signatures. QREndlessPro exports PNG at <strong>4K resolution (3840 × 3840 px)</strong> — square pixels for a square QR code — which means your code stays crisp even on high-DPI displays and large screens. No pixelation, no blurry edges. This is the default format for most users.</p>
 
 <h3>JPG</h3>
 <p>Universal compatibility for email signatures, documents, and legacy systems that don't support PNG or WebP. JPG files are smaller than PNG, making them easier to embed in documents and emails. The trade-off is a slight quality loss due to JPG compression, but for most QR codes the difference is negligible.</p>
@@ -808,7 +808,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>4K Export: Why Resolution Matters</h2>
 <p>Not all PNG exports are created equal. Many free QR code generators export at low resolutions — 256px, 512px, or maybe 1024px. That might look fine on a phone screen, but it falls apart when you try to use the QR code in a presentation, on a high-DPI display, or in any context where the code is displayed larger than a few inches.</p>
-<p>QREndlessPro exports PNG at <strong>4K resolution (3840 x 2160 pixels)</strong>. Here's why that matters:</p>
+<p>QREndlessPro exports PNG at <strong>4K resolution (3840 × 3840 px)</strong> — square pixels for a square QR code. Here's why that matters:</p>
 <ul>
 <li><strong>High-DPI displays:</strong> Modern phones, tablets, and laptops have 2x or 3x pixel densities. A 512px QR code looks blurry on a Retina display. A 4K QR code stays sharp on any screen.</li>
 <li><strong>Presentations:</strong> Projecting a QR code on a conference screen? A low-resolution export will look pixelated and unprofessional at 10 feet. 4K keeps it crisp.</li>
@@ -877,10 +877,10 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Absolutely safe. Your data never leaves your browser. QREndlessPro has zero server-side processing — the entire QR code generation happens in JavaScript on your device. We don't upload, store, or log any of the data you enter. Your Wi-Fi passwords, payment details, and personal information stay completely private. This is our core architecture, not a feature we added later.</p>
 
 <h3>What formats can I download my QR code in?</h3>
-<p>QREndlessPro supports <strong>7 export formats</strong>: PNG (4K resolution — 3840 x 2160), JPG (universal compatibility), WebP (optimized for web performance), Transparent (no background — for overlays), SVG (vector — infinitely scalable for print), PDF (print-ready — for professional printing workflows), and EPS (professional print — for commercial printers and sign shops). Every format is free, no watermarks, no sign-up required.</p>
+<p>QREndlessPro supports <strong>7 export formats</strong>: PNG (4K — 3840 × 3840 px), JPG (universal compatibility), WebP (optimized for web performance), Transparent (no background — for overlays), SVG (vector — infinitely scalable for print), PDF (print-ready — for professional printing workflows), and EPS (professional print — for commercial printers and sign shops). Every format is free, no watermarks, no sign-up required.</p>
 
 <h3>Why does 4K resolution matter for QR codes?</h3>
-<p>4K resolution (3840 x 2160) ensures your QR code stays crisp on high-DPI displays, in presentations, on digital signage, and in any context where the code is displayed at larger sizes. Many free generators export at low resolutions (256px-1024px) that look blurry on Retina displays and pixelated when projected. 4K export at QREndlessPro is free — no premium upgrade needed.</p>
+<p>4K resolution (3840 × 3840 px) ensures your QR code stays crisp on high-DPI displays, in presentations, on digital signage, and in any context where the code is displayed at larger sizes. Many free generators export at low resolutions (256px-1024px) that look blurry on Retina displays and pixelated when projected. 4K export at QREndlessPro is free — no premium upgrade needed.</p>
 
 <h3>What error correction level should I use?</h3>
 <p>For most everyday uses, Level M (15% recovery) is ideal. Use Level L (7%) for digital-only QR codes where size matters. Use Level Q (25%) for outdoor signage or rough printing conditions. Use Level H (30%) if you plan to add a logo with the <a href="/?mode=customize">QR Code Customizer</a> or if the QR code will be in harsh environments. Read our detailed guide on <a href="/blog/qr-code-error-correction">error correction levels</a> for more guidance.</p>
@@ -892,7 +892,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Generate your QR code with Level H error correction using the <a href="/?mode=single">Free QR Code Generator</a>, then open the <a href="/?mode=customize">QR Code Customizer</a> to upload your logo. The Customizer handles all the technical details — quiet zones, sizing, and error correction compensation — automatically. Read our guide on <a href="/blog/creative-qr-code-designs">creative QR code designs</a> for more branding tips.</p>
 
 <h3>What's the maximum amount of data a QR code can hold?</h3>
-<p>It depends on the encoding mode and error correction level. At Level L: up to 7,089 numeric characters, 4,296 alphanumeric characters, or 2,953 bytes. At Level H (highest error correction): these capacities are reduced by about 30%. For practical purposes, keep URLs under 300 characters for best scannability. Longer URLs create larger, denser QR codes that are harder to scan.</p>
+<p>It depends on the encoding mode and error correction level. At Level L: up to 7,089 numeric characters, 4,296 alphanumeric characters, or 2,953 bytes. At Level H (highest error correction): these capacities drop significantly — roughly 60–80% depending on the encoding mode, because most of the QR code's space is used for redundant error correction data instead of your actual content. For practical purposes, keep URLs under 300 characters for best scannability. Longer URLs create larger, denser QR codes that are harder to scan.</p>
 
 <h3>Can I generate QR codes for payments?</h3>
 <p>Yes! We support UPI payment QR codes (popular in India), Czech bank payment QR codes, Polish payment QR codes, SEPA payment QR codes, and EPC-QR codes for European banking. These encode payment details — payee name, account, amount, and reference — so customers can scan and pay without manual entry.</p>
@@ -945,7 +945,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>The individual modules in your QR codes don't have to be boring squares. Choose from 67 dot shape options — geometric (rounded squares, circles, diamonds, hexagons, octagons), organic (rounded dots, organic blobs, leaf shapes), decorative (stars, hearts, crosses, arrows), and specialty shapes. Every style is tested for scannability across multiple devices and scanners. Apply one dot style across all 5,000 codes for visual consistency.</p>
 
 <h3>55 Finder Styles</h3>
-<p>The three corner squares (finder patterns) are the most recognizable part of a QR code. With 55 finder styles, you can customize their shape, inner pattern, corner rounding, and color independently from the data modules. This is a subtle but powerful branding touch — your QR codes become uniquely recognizable even at a glance.</p>
+<p>The three corner squares (finder patterns) are the first thing people notice. With 55 finder styles, you can change their shape, inner pattern, corner rounding, and color — independently from the data dot style. Apply one finder style across your entire batch for a unified brand look, or vary them per group for visual differentiation.</p>
 
 <h3>25 SVG Frames</h3>
 <p>Frames serve dual purposes — visual appeal and call-to-action. A frame with "Scan Me" or "Scan to Pay" text dramatically increases scan rates. The Bulk Generator offers 25 SVG frame templates: classic rectangular frames with CTA text, rounded and pill-shaped frames, badge and stamp-style frames, and custom text/color/font options. Every frame includes proper quiet zone spacing to ensure reliable scanning. Apply one frame across your entire batch for a uniform look.</p>
@@ -962,16 +962,16 @@ export const BLOG_POSTS: BlogPost[] = [
 <h3>Column Merge</h3>
 <p>When your spreadsheet has multiple columns of data that need to be combined into a single QR code, the column merge feature handles it automatically. For example, if your spreadsheet has separate columns for "First Name" and "Last Name," column merge combines them into a single "Full Name" field for the vCard. If you have separate columns for "Domain" and "Path," merge them into a complete URL. This eliminates the need to create a combined column in your spreadsheet before uploading.</p>
 
-<h2>Export Formats</h2>
-<p>The Bulk Generator supports 7 export formats — the most comprehensive set available in any free QR code tool:</p>
+<h2>Export Formats for Bulk Batches</h2>
+<p>The Bulk Generator supports 7 export formats. For bulk workflows, choosing the right format saves time and ensures codes work in their target context:</p>
 <ul>
-<li><strong>PNG 4K:</strong> High-resolution raster format (3840 × 3840 px) for print and digital use. Crisp at any reasonable size.</li>
-<li><strong>JPG:</strong> Universal raster format with smaller file sizes. Best for email embeds and web use where transparency isn't needed.</li>
-<li><strong>WebP:</strong> Modern format with superior compression. 30-50% smaller than PNG at equivalent quality. Best for web and apps.</li>
-<li><strong>Transparent PNG:</strong> PNG with transparent background — essential for overlaying QR codes on colored backgrounds, product packaging, and branded materials.</li>
-<li><strong>SVG:</strong> Vector format that scales perfectly at any size. The only correct choice for large-format print (billboards, posters, signage). File size stays tiny regardless of output dimensions.</li>
-<li><strong>PDF:</strong> For document embedding, presentations, and professional printing workflows.</li>
-<li><strong>EPS:</strong> For professional graphic design workflows — Adobe Illustrator, InDesign, and commercial printers.</li>
+<li><strong>PNG 4K (3840 × 3840 px):</strong> Best for printed tickets, product labels, and any QR code that needs to look crisp at larger sizes. 4K resolution ensures codes stay scannable even on high-DPI displays.</li>
+<li><strong>JPG:</strong> Smaller file sizes than PNG — practical when you need to email hundreds of QR code images or embed them in documents.</li>
+<li><strong>WebP:</strong> 30-50% smaller than PNG at the same quality. The best choice for QR codes destined for websites, apps, or digital signage.</li>
+<li><strong>Transparent PNG:</strong> Removes the white background — use this when QR codes will be overlaid on product packaging, colored backgrounds, or branded templates.</li>
+<li><strong>SVG:</strong> Vector format that scales to any size without quality loss. Ideal for large-format print like posters, banners, and trade show displays.</li>
+<li><strong>PDF:</strong> Print-ready format for embedding QR codes in documents, presentation decks, and professional print workflows.</li>
+<li><strong>EPS:</strong> Required by many commercial printers and sign shops for large-format production work.</li>
 </ul>
 <p>For bulk batches, you can select a single format for the entire batch or generate multiple formats simultaneously. Each format is packaged in its own download.</p>
 
@@ -1046,7 +1046,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Choose export format:</strong> PNG 4K for general use, SVG for print, Transparent PNG for overlays, or any of the 7 supported formats.</li>
 <li><strong>Download:</strong> Get your batch as a ZIP archive or split-ZIP for large batches.</li>
 </ol>
-<p>All tools are free, unlimited, and 100% browser-based. No sign-up required.</p>
+<p>Every QREndlessPro tool is free, unlimited, and runs 100% in your browser. No sign-up, no account, no hidden fees.</p>
 
 <h2>FAQ</h2>
 
@@ -1075,7 +1075,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Seven formats: PNG 4K (3840 × 3840 px), JPG, WebP, Transparent PNG, SVG, PDF, and EPS. You can select one format for the entire batch or generate multiple formats simultaneously. Each format is packaged in its own download.</p>
 
 <h3>What is the real-time preview system?</h3>
-<p>The real-time preview system is a real-time preview system that updates every QR code in your batch instantly when you change any setting — dot style, color, error correction, size, frame, or text-logo. Instead of generating, checking, adjusting, and re-generating, you see the results in real time and download once you're satisfied. It handles up to 5,000 codes per batch with real-time updates.</p>
+<p>The real-time preview system updates every QR code in your batch instantly when you change any setting — dot style, color, error correction, size, frame, or text-logo. Instead of generating, checking, adjusting, and re-generating, you see the results live and download once you're satisfied. It handles up to 5,000 codes per batch with instant updates.</p>
 
 <h3>Can I bulk-generate Wi-Fi QR codes for multiple locations?</h3>
 <p>Yes. Create a spreadsheet with columns for SSID, password, and encryption type for each location. Upload it to the Bulk Generator, select Wi-Fi as the QR type, and generate all location-specific Wi-Fi QR codes in one batch. Print them as signs for each location.</p>
@@ -1095,7 +1095,7 @@ export const BLOG_POSTS: BlogPost[] = [
     contentImageAlt: 'QR code customization features — color picker, logo upload, frame designs, dot styles',
     content: `
 <h2>Plain QR Codes Work — Custom QR Codes Perform Better</h2>
-<p>A standard black-and-white QR code is functional. It scans, it redirects, it gets the job done. But research consistently shows that <strong>customized, branded QR codes get more scans</strong> than plain ones. Why? Because humans are visual creatures. A QR code that matches your brand colors, carries your logo, and has a clear "Scan Me" call-to-action looks trustworthy and intentional. A plain QR code looks generic and forgettable.</p>
+<p>A standard black-and-white QR code is functional. It scans, it redirects, it gets the job done. But many businesses report that <strong>customized, branded QR codes get more scans</strong> than plain ones. Why? Because humans are visual creatures. A QR code that matches your brand colors, carries your logo, and has a clear "Scan Me" call-to-action looks trustworthy and intentional. A plain QR code looks generic and forgettable.</p>
 <p>In a world where QR codes are on every table, every poster, and every product package, standing out matters. The <a href="/?mode=customize">QR Code Customizer</a> gives you complete creative control over your QR code's appearance — 67 dot styles, 55 finder styles, 25 SVG frames, gradient fills, text-logo embedding, and 7 export formats — all while maintaining reliable scannability. No design skills needed. Works with any QR code generated by the <a href="/?mode=single">Free QR Code Generator</a> or <a href="/?mode=bulk">Bulk Generator</a>. Free, no sign-up, 100% browser-based.</p>
 
 <h2>Customization Features</h2>
@@ -1106,7 +1106,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Geometric:</strong> Rounded squares, circles, diamonds, hexagons, octagons, triangles</li>
 <li><strong>Organic:</strong> Dots, rounded dots, organic blobs, leaf shapes</li>
 <li><strong>Decorative:</strong> Stars, hearts, crosses, plus signs, arrows</li>
-<li><strong>Specialty:</strong> CR-code shapes, claw marks, branded patterns</li>
+<li><strong>Specialty:</strong> Claw marks, branded patterns, and custom shape variations</li>
 </ul>
 <p>Each style is tested for scannability across multiple devices and scanners. Some styles (like very small dots or thin outlines) may require higher error correction, but most work reliably at Level M or higher. The real-time preview system updates your QR code in real time as you switch between dot styles — you see the result instantly, no regeneration needed.</p>
 
@@ -1169,18 +1169,18 @@ export const BLOG_POSTS: BlogPost[] = [
 </ul>
 <p>Always test your customized QR code on at least 3 different devices (iPhone, Android, and a dedicated scanner app) before printing or distributing. If it doesn't scan on any device, increase error correction, reduce logo size, or simplify the dot style.</p>
 
-<h2>7 Export Formats</h2>
-<p>The Customizer supports 7 export formats — the most comprehensive set available in any free QR code tool:</p>
+<h2>7 Export Formats for Custom QR Codes</h2>
+<p>The Customizer supports 7 export formats. For branded and customized QR codes, format choice matters even more because visual quality directly affects scan reliability:</p>
 <ul>
-<li><strong>PNG 4K:</strong> High-resolution raster format (3840 × 3840 px) for print and digital use. Crisp at any reasonable size.</li>
-<li><strong>JPG:</strong> Universal raster format with smaller file sizes. Best for email embeds and web use where transparency isn't needed.</li>
-<li><strong>WebP:</strong> Modern format with superior compression. 30-50% smaller than PNG at equivalent quality. Best for web and apps.</li>
-<li><strong>Transparent PNG:</strong> PNG with transparent background — essential for overlaying QR codes on colored backgrounds, product packaging, and branded materials.</li>
-<li><strong>SVG:</strong> Vector format that scales perfectly at any size. The only correct choice for large-format print (billboards, posters, signage). File size stays tiny regardless of output dimensions.</li>
-<li><strong>PDF:</strong> For document embedding, presentations, and professional printing workflows.</li>
-<li><strong>EPS:</strong> For professional graphic design workflows — Adobe Illustrator, InDesign, and commercial printers.</li>
+<li><strong>PNG 4K (3840 × 3840 px):</strong> High-resolution raster — captures gradient fills, custom dot shapes, and logo details with full fidelity. Best for digital display and presentations.</li>
+<li><strong>JPG:</strong> Smaller files than PNG, but does not support transparency. Use when your branded QR code has a solid background color and file size matters.</li>
+<li><strong>WebP:</strong> Modern format with 30-50% better compression than PNG. Preserves gradient and color quality while keeping file sizes small for web use.</li>
+<li><strong>Transparent PNG:</strong> Essential for custom QR codes — lets you overlay your branded code on any background, product photo, or marketing material without a white box.</li>
+<li><strong>SVG:</strong> The top choice for custom QR codes going to print. Vectors preserve dot shapes, finder styles, and frame details at any size — from a business card to a billboard.</li>
+<li><strong>PDF:</strong> Print-ready format that embeds your custom QR code in a document ready for professional printing.</li>
+<li><strong>EPS:</strong> For commercial printers who require this format for sign shops, vehicle wraps, and large-format production.</li>
 </ul>
-<p>For most use cases, SVG is the recommended format — it scales perfectly at any size and stays crisp whether it's 2cm or 50cm. For web and app use, WebP offers the best compression. For print, SVG or EPS are the professional standards.</p>
+<p>For most custom QR codes, SVG is the recommended format — it preserves every design detail at any size. For web and app use, WebP offers the best compression. For print, SVG or EPS are the professional standards.</p>
 
 <h2>Step-by-Step Customization Workflow</h2>
 <p>The recommended workflow for creating a branded QR code:</p>
@@ -1293,7 +1293,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <ul>
 <li><strong>Native browser scanning (BarcodeDetector API):</strong> On supported devices — Chrome on Android, Edge on Windows, and Chromium-based browsers — the Scanner uses your device's built-in barcode detection. This is the fastest method because it uses hardware acceleration, processing camera frames at full speed with minimal battery drain.</li>
 <li><strong>WebAssembly fallback:</strong> On devices where native scanning isn't available — Safari, older browsers, iOS — the Scanner uses a fast, built-in decoding engine that runs in background threads. This keeps the page responsive while scanning at high speed.</li>
-<li><strong>Racing both engines simultaneously:</strong> Here's the key innovation — on devices that support both engines, the Scanner runs them in parallel and takes whichever result arrives first. This "racing" approach means you always get the fastest possible scan, regardless of which engine happens to be faster for your particular QR code and device combination.</li>
+<li><strong>Dual-engine racing:</strong> On devices that support both engines, the Scanner runs them in parallel and takes whichever result arrives first. This means you get the fastest possible scan for your particular QR code and device combination.</li>
 </ul>
 <p>The result is a <a href="/?mode=scanner">camera QR scanner</a> that feels instant on every device and every browser. No waiting, no lag, no missed frames. Just point, scan, and see the result.</p>
 
@@ -1315,7 +1315,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <h3>URL Validation</h3>
 <p>When a scanned QR code contains a URL, the Scanner automatically checks it for suspicious patterns:</p>
 <ul>
-<li>Known phishing domain databases</li>
+<li>Common phishing pattern detection</li>
 <li>IP addresses instead of domain names (common in malicious codes)</li>
 <li>URL shorteners that obscure the destination</li>
 <li>Misspelled or look-alike domains (e.g., "g00gle.com" vs "google.com")</li>
@@ -1418,7 +1418,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>No. All scanning and decoding happens in your browser. Your camera feed, uploaded images, and decoded data are never sent to any server. QREndlessPro has zero server-side processing. Your scanned data stays completely private on your device.</p>
 
 <h3>What happens if a QR code is damaged or partially obscured?</h3>
-<p>QR codes with error correction (all standard QR codes) can be scanned even when partially damaged. The Scanner leverages the QR code's built-in error correction to recover data from damaged or obscured codes. However, if damage exceeds the error correction capacity (7-30% depending on the level), scanning may fail. Use the <a href="/?mode=decoder">Decoder</a> for more detailed analysis of damaged codes, and read our guide on <a href="/blog/qr-code-error-correction">QR code error correction</a> to understand how recovery works.</p>
+<p>QR codes with error correction (all standard QR codes) can be scanned even when partially damaged. The Scanner uses the QR code's built-in error correction to recover data from damaged or obscured codes. However, if damage exceeds the error correction capacity (7-30% depending on the level), scanning may fail. Use the <a href="/?mode=decoder">Decoder</a> for more detailed analysis of damaged codes, and read our guide on <a href="/blog/qr-code-error-correction">QR code error correction</a> to understand how recovery works.</p>
 
 <h3>Can I use the Scanner to verify QR codes I generated?</h3>
 <p>Absolutely. After generating a QR code with the <a href="/?mode=single">Generator</a> or customizing it with the <a href="/?mode=customize">Customizer</a>, scan it to verify the encoded data matches your expectations. This is a crucial quality check before printing or distributing any QR code.</p>
@@ -1723,16 +1723,16 @@ export const BLOG_POSTS: BlogPost[] = [
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code conversion workflow — transforming QR data between formats with export options</figcaption>
 </figure>
 
-<h2>7 Export Formats</h2>
-<p>The Converter supports 7 export formats — the same comprehensive set available across all QREndlessPro tools:</p>
+<h2>7 Export Formats for Converted QR Codes</h2>
+<p>The Converter supports 7 export formats. After conversion, the right format depends on where the QR code will be used:</p>
 <ul>
-<li><strong>PNG 4K:</strong> High-resolution raster format (3840 × 3840 px) for print and digital use. Crisp at any reasonable size.</li>
-<li><strong>JPG:</strong> Universal raster format with smaller file sizes. Best for email embeds and web use where transparency isn't needed.</li>
-<li><strong>WebP:</strong> Modern format with superior compression. 30-50% smaller than PNG at equivalent quality. Best for web and apps.</li>
-<li><strong>Transparent PNG:</strong> PNG with transparent background — essential for overlaying QR codes on colored backgrounds, product packaging, and branded materials.</li>
-<li><strong>SVG:</strong> Vector format that scales perfectly at any size. The only correct choice for large-format print (billboards, posters, signage).</li>
-<li><strong>PDF:</strong> For document embedding, presentations, and professional printing workflows.</li>
-<li><strong>EPS:</strong> For professional graphic design workflows — Adobe Illustrator, InDesign, and commercial printers.</li>
+<li><strong>PNG 4K (3840 × 3840 px):</strong> Best for converted QR codes going to digital display, presentations, or email — high resolution ensures quality is maintained after conversion.</li>
+<li><strong>JPG:</strong> Compact format for sharing converted QR codes in documents or via email where smaller file sizes help.</li>
+<li><strong>WebP:</strong> Optimized for web — 30-50% smaller than PNG at the same quality. Best when converted QR codes are going on a website or app.</li>
+<li><strong>Transparent PNG:</strong> No background — useful when your converted QR code will be placed over a colored surface, photo, or branded design.</li>
+<li><strong>SVG:</strong> Vector format that scales perfectly. The best choice for converted QR codes going to print at any size.</li>
+<li><strong>PDF:</strong> Print-ready format for professional printing workflows after conversion.</li>
+<li><strong>EPS:</strong> For commercial printers and sign shops that require this format for production work.</li>
 </ul>
 
 <h2>Real-World Conversion Scenarios</h2>
@@ -1800,7 +1800,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Configure target settings:</strong> Select the new type, error correction level, and export format.</li>
 <li><strong>Convert and download:</strong> Get your transformed QR code in seconds.</li>
 </ol>
-<p>All tools are free, unlimited, and 100% browser-based. No sign-up required.</p>
+<p>Every QREndlessPro tool is free, unlimited, and runs 100% in your browser. No sign-up, no account, no hidden fees.</p>
 
 <h2>FAQ</h2>
 
@@ -1983,7 +1983,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'unlimited-free-bulk-qr-code-generator',
     icon: Layers,
-    title: 'Free Bulk QR Code Generator — Create Up to 5,000 QR Codes from CSV Data in Seconds',
+    title: 'Free Bulk QR Code Generator — Create Up to 5,000 QR Codes from CSV Data',
     description: 'Generate up to 5,000 QR codes at once from CSV data. Free bulk QR code generator with sequential numbering, column merge, and split-ZIP downloads. No sign-up required.',
     category: 'Generators',
     readTime: '9 min read',
@@ -2058,14 +2058,14 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <p>Choose the same format for all codes in a batch, or mix formats depending on your project needs. For more on choosing the right format and error correction level for print, see our <a href="/blog/qr-code-error-correction">QR Code Error Correction</a> guide.</p>
 
-<h2>100% Browser-Based: Your Data Stays Private</h2>
+<h2>100% Browser-Based: Your CSV Data Stays Private</h2>
 
 <p>When you upload a CSV file with 5,000 rows of customer data, product IDs, or internal asset numbers, that data should not sit on a third-party server. QREndless is <strong>100% browser-based</strong>, which means:</p>
 
 <ul>
-<li><strong>No server uploads</strong> — your CSV data is processed entirely in your browser</li>
+<li><strong>No server uploads</strong> — your CSV file is parsed and processed entirely in your browser</li>
 <li><strong>No data storage</strong> — nothing is saved on any server, ever</li>
-<li><strong>No third-party access</strong> — your information stays private</li>
+<li><strong>No third-party access</strong> — your spreadsheet data stays private</li>
 <li><strong>Works offline</strong> — once the page loads, you can generate bulk QR codes without an internet connection</li>
 </ul>
 
@@ -2260,9 +2260,9 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>If you're adding a logo, use at least Level Q. The maker automatically applies Level H when a logo is detected, ensuring reliable scanning even with heavy customization.</p>
 <p>For more detail on how error correction works, see our guide on <a href="/blog/qr-code-error-correction">QR Code Error Correction</a>.</p>
 
-<h2>Browser-Based: Your Data Stays Private</h2>
+<h2>Browser-Based: Your Designs and Logos Stay Private</h2>
 
-<p>All processing happens in your browser. No data is uploaded to any server. Your QR code content, logos, and designs never leave your device. You can verify this by disconnecting your internet after the page loads — the tool continues to work.</p>
+<p>When you upload a company logo and enter QR code content, that data should stay on your device. All processing happens in your browser — no data is uploaded to any server. Your QR code content, uploaded logos, and custom designs never leave your device. You can verify this by disconnecting your internet after the page loads — the tool continues to work.</p>
 
 <h2>How to Design a Custom QR Code</h2>
 
@@ -2342,7 +2342,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h3>BarcodeDetector API (Hardware-Accelerated)</h3>
 
-<p>On supported browsers (Chrome, Edge, and modern Android browsers), the scanner uses the <strong>BarcodeDetector API</strong> — a native browser API that decodes barcodes at the hardware level. This provides near-instant recognition with minimal CPU usage and battery consumption.</p>
+<p>On supported browsers (Chrome, Edge, and modern Android browsers), the scanner uses the <strong>BarcodeDetector API</strong> — a native browser API that decodes barcodes with hardware acceleration where available. This provides near-instant recognition with minimal CPU usage and battery consumption.</p>
 
 <h3>WebAssembly Worker Pool</h3>
 
@@ -2383,7 +2383,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>Supported Barcode Formats</h2>
 
-<p>The scanner supports all major 1D and 2D barcode formats:</p>
+<p>The scanner recognizes all major 1D and 2D barcode formats — scan any of these and get instant results:</p>
 
 <ul>
 <li><strong>QR Code:</strong> The most common 2D barcode. Used for links, payments, menus, and more.</li>
@@ -2410,9 +2410,9 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Any device with a browser and camera:</strong> Chromebooks, tablets, kiosks — if it has a browser and camera, it works.</li>
 </ul>
 
-<h2>Browser-Based: Your Data Stays Private</h2>
+<h2>Browser-Based: Your Camera Feed and Images Stay Private</h2>
 
-<p>All processing happens locally on your device. Your camera feed, uploaded images, and decoded barcode data are never sent to any server. You can verify this by disconnecting your internet after the page loads — the scanner continues to work.</p>
+<p>All processing happens locally on your device. Your camera feed and uploaded barcode images are never sent to any server. This matters when scanning QR codes that contain personal information, internal URLs, or payment details. You can verify this by disconnecting your internet after the page loads — the scanner continues to work.</p>
 <p>The scanner also includes <strong>URL validation</strong> and <strong>security checks</strong> on decoded results. Suspicious URLs are flagged with warnings, and personal information (phone numbers, email addresses) is masked by default to prevent accidental exposure. For more on QR code security, see our guide on <a href="/blog/is-your-qr-code-secure">QR Code Security</a>.</p>
 
 <h2>How to Scan QR Codes Online</h2>
@@ -2538,21 +2538,21 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Decoding errors can occur from damaged images, partial scans, or ambiguous barcodes. Verify Scan catches these errors before the data enters your workflow. This is essential for barcode verification in production environments — shipping labels, product codes, and ID documents where accuracy matters.</p>
 
 <h2>Supported Barcode Formats</h2>
-<p>The decoder handles both 2D and 1D barcodes:</p>
+<p>The decoder can parse and extract data from both 2D and 1D barcodes — with structured output for each:</p>
 <ul>
-<li><strong>QR Code</strong> — the most common 2D barcode</li>
-<li><strong>Code128</strong> — widely used in shipping and packaging</li>
-<li><strong>EAN-13</strong> — the standard retail barcode</li>
-<li><strong>UPC-A</strong> — the primary barcode in North American retail</li>
-<li><strong>DataMatrix</strong> — compact 2D codes used in electronics and aerospace</li>
-<li><strong>PDF417</strong> — used on ID cards, boarding passes, and shipping labels</li>
-<li><strong>Aztec</strong> — commonly found on transport tickets</li>
-<li><strong>ITF</strong> — used in warehousing and logistics</li>
+<li><strong>QR Code</strong> — The most common 2D barcode. Decodes with full structure: encoding mode, version, error correction level, and module breakdown.</li>
+<li><strong>Code128</strong> — Widely used in shipping and packaging. Decoded to raw string output.</li>
+<li><strong>EAN-13</strong> — The standard retail barcode. Decoded to the 13-digit product number.</li>
+<li><strong>UPC-A</strong> — The primary barcode in North American retail. Decoded to the 12-digit product number.</li>
+<li><strong>DataMatrix</strong> — Compact 2D codes used in electronics and aerospace. Full data extraction.</li>
+<li><strong>PDF417</strong> — Used on ID cards, boarding passes, and shipping labels. Full data extraction.</li>
+<li><strong>Aztec</strong> — Commonly found on transport tickets. Full data extraction.</li>
+<li><strong>ITF</strong> — Used in warehousing and logistics. Decoded to the numeric value.</li>
 </ul>
 <p>This covers virtually all common barcode formats in retail, shipping, logistics, and identification. For a deeper technical analysis of QR code structure (encoding mode, version, error correction level, module breakdown), use the <a href="/blog/qr-code-decoder">QR Code Decoder</a> article.</p>
 
-<h2>Browser-Based Processing: Your Data Stays Private</h2>
-<p>The decoder runs entirely in your browser. No images are uploaded to any server, and no decoded data is stored anywhere. This matters when you're decoding QR codes that contain contact information, internal URLs, or access credentials.</p>
+<h2>Browser-Based Processing: Your Uploaded Images Stay Private</h2>
+<p>The decoder runs entirely in your browser. No QR code images are uploaded to any server, and no decoded data is stored anywhere. This matters especially when decoding QR codes that contain contact information, internal URLs, access credentials, or payment details — your sensitive data never leaves your device.</p>
 
 <h2>How to Decode a QR Code or Barcode</h2>
 <ol>
@@ -2629,19 +2629,19 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h3>3. Upscale Resolution to 4K</h3>
 <p>Even after fixing contrast and quiet zones, a small QR code may still be hard to scan because it lacks enough pixels. The enhancer upscales the QR code to 4K resolution, increasing the pixel count so that even tiny QR codes become crisp and scannable.</p>
-<p>4K upscaling means the enhanced QR code has enough resolution to be scanned from a distance, printed at large sizes, or displayed on high-DPI screens without pixelation. More pixels means the scanner can lock onto the finder patterns and decode the data faster.</p>
+<p>4K upscaling means the enhanced QR code has enough resolution to print at large sizes or display on high-DPI screens without pixelation. More pixels means the scanner can lock onto the finder patterns and decode the data faster.</p>
 
 <h2>Web Worker + OffscreenCanvas: Processing Without Browser Freezes</h2>
 <p>Image processing is computationally intensive. The enhancer uses a <strong>Web Worker</strong> combined with <strong>OffscreenCanvas</strong> to process images off the main thread. Contrast adjustment, B&W conversion, upscaling, and quiet zone repair all happen without blocking the browser UI. You can keep scrolling, clicking, and interacting with the page while the enhancer works in the background.</p>
 
 <h2>BlobCache: Batch Processing Without Crashes</h2>
-<p>Processing hundreds of images in the browser can consume significant memory. The enhancer uses a <strong>BlobCache</strong> system that stores processed images as compressed blobs rather than raw pixel data. This prevents browser crashes even when enhancing 500+ QR code images in a single batch. BlobCache manages the memory lifecycle automatically — loading images on demand and releasing memory when it is no longer needed.</p>
+<p>Processing hundreds of images in the browser can consume significant memory. The enhancer uses a <strong>BlobCache</strong> system that stores processed images as compressed blobs rather than raw pixel data. This prevents browser crashes even when enhancing large batches of QR code images, though available device memory will determine practical limits. BlobCache manages the memory lifecycle automatically — loading images on demand and releasing memory when it is no longer needed.</p>
 
 <h2>Batch Processing</h2>
 <p>Upload multiple images at once, and the enhancer processes them all through the same pipeline — B&W contrast forcing, quiet zone repair, and 4K upscaling. This is useful when you have a batch of QR codes from the same source that all need the same enhancement treatment.</p>
 
-<h2>Browser-Based Processing: Your QR Codes Stay Private</h2>
-<p>QR codes often contain sensitive data — URLs to internal systems, contact information, access codes. The enhancer runs entirely in your browser. No images are uploaded to any server, and no data is stored or transmitted anywhere.</p>
+<h2>Browser-Based Processing: Your QR Code Images Stay Private</h2>
+<p>QR codes often contain sensitive data — URLs to internal systems, contact information, access codes. The enhancer runs entirely in your browser. No QR code images are uploaded to any server, and no enhanced data is stored or transmitted anywhere.</p>
 
 <h2>How to Enhance a QR Code</h2>
 <ol>
