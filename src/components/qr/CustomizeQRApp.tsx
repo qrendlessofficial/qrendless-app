@@ -824,8 +824,16 @@ function useShareLinkRestore() {
 
     async function applyState(state: Record<string, unknown>) {
       const store = useCustomizeStore.getState();
-      // Apply each known field if present. We use the same key list as the
-      // share-link compressor in CustomizeDownloadPage.
+      // Apply QR content & type first so the QR code renders,
+      // then apply visual customization settings.
+      if (state.selectedTypeId != null) store.setSelectedTypeId(state.selectedTypeId as number);
+      if (state.selectedCategoryId != null) store.setSelectedCategoryId(state.selectedCategoryId as number);
+      if (state.encodedContent && typeof state.encodedContent === 'string' && state.encodedContent.length > 0) {
+        store.setEncodedContent(state.encodedContent);
+        store.setQrGenerated(true);
+      }
+      if (state.step && typeof state.step === 'string') store.setStep(state.step as 'choose-type' | 'enter-data' | 'download');
+      // Apply each known visual field if present.
       const setters = {
         dotStyle: store.setDotStyle,
         dotSizeRatio: store.setDotSizeRatio,
