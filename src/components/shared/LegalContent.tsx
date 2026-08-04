@@ -72,7 +72,7 @@ export function PrivacyPolicyContent() {
           <li><strong className="text-foreground">Your email</strong> — so we can reply to you</li>
           <li><strong className="text-foreground">Your message</strong> — your question or feedback</li>
         </ul>
-        <p className="mt-3">We store this safely in our database and use it only to reply to you. We delete it after 90 days. We never use it for ads or marketing. If you prefer not to share this info, you can email us directly at <strong className="text-foreground">hello@qrendless.pro</strong>.</p>
+        <p className="mt-3">We store this safely in our database (Cloudflare D1) and use it only to reply to you. We regularly review and remove old messages, and retain them no longer than necessary. We never use your contact data for ads or marketing. If you prefer not to share this info, you can email us directly at <strong className="text-foreground">hello@qrendless.pro</strong>.</p>
       </section>
 
       <section>
@@ -154,7 +154,7 @@ export function PrivacyPolicyContent() {
         <p>Google may store data on servers outside your country. Google follows approved data transfer rules (like the EU-US Data Privacy Framework). See <a href="https://policies.google.com/privacy/frameworks" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Data Transfer Frameworks →</a>.</p>
         <p className="mt-2">All QR code creation and processing happens in your browser — we do not have a server-side database for QR data. Only two features store data on our server (Cloudflare D1):</p>
         <ul className="list-disc pl-5 mt-2 space-y-1">
-          <li><strong className="text-foreground">Contact form</strong> — your name, email, and message stored in D1, auto-deleted after 90 days (see Section 3)</li>
+          <li><strong className="text-foreground">Contact form</strong> — your name, email, and message stored in D1, reviewed and removed when no longer needed (see Section 3)</li>
           <li><strong className="text-foreground">Large QR Share Links</strong> — only for very complex designs that cannot fit in a URL. Compressed design state stored in D1, auto-deleted after 30 days (see Section 2). Most share links do not use the server at all</li>
         </ul>
       </section>
