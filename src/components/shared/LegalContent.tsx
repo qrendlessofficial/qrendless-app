@@ -50,7 +50,7 @@ export function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">2. We Do Not Collect Your QR Data</h3>
-        <p>QREndlessPro runs 100% in your browser. All QR codes are created, changed, scanned, and downloaded on your device. We do not see, store, or send your QR code data to any server — <strong className="text-foreground">with one exception:</strong> if you use the Share feature (see below).</p>
+        <p>QREndlessPro runs 100% in your browser. All QR codes are created, changed, scanned, and downloaded on your device. We do not see, store, or send your QR code data to any server.</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li>Your QR code content stays on your device only</li>
           <li>We do not track what you type or create</li>
@@ -59,8 +59,8 @@ export function PrivacyPolicyContent() {
           <li>Your session data is cleared when you close the browser</li>
         </ul>
         <div className="mt-3 p-3 rounded-lg bg-muted/50 border border-border/30">
-          <p className="text-foreground font-semibold text-xs">Share Links — the one exception</p>
-          <p className="text-xs mt-1">When you use the <strong className="text-foreground">Share</strong> button to create a shareable link for your QR design, we store the compressed design state in Cloudflare D1 so others can view it via the link. This data auto-deletes after <strong className="text-foreground">30 days</strong>. You choose to share — we never share automatically. If you do not use the Share feature, nothing leaves your device.</p>
+                   <p className="text-foreground font-semibold text-xs">Share Links — rare exception for very complex designs</p>
+                   <p className="text-xs mt-1">When you share a QR design link, small designs are encoded directly in the URL — no server involved. Only if the design is very large (highly customized with many effects) does the system store the compressed state on our server (Cloudflare D1) to create a short link. This auto-deletes after <strong className="text-foreground">30 days</strong>. The Share button (native sharing via WhatsApp, email, etc.) never touches our server — it works entirely in your browser.</p>
         </div>
       </section>
 
@@ -152,10 +152,10 @@ export function PrivacyPolicyContent() {
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">9. Data Storage &amp; Transfers</h3>
         <p>Google may store data on servers outside your country. Google follows approved data transfer rules (like the EU-US Data Privacy Framework). See <a href="https://policies.google.com/privacy/frameworks" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Data Transfer Frameworks →</a>.</p>
-        <p className="mt-2">All QR code creation and processing happens in your browser — we do not have a server-side database for QR data. There are two exceptions where data is stored on our server (Cloudflare D1):</p>
+        <p className="mt-2">All QR code creation and processing happens in your browser — we do not have a server-side database for QR data. Only two features store data on our server (Cloudflare D1):</p>
         <ul className="list-disc pl-5 mt-2 space-y-1">
-          <li><strong className="text-foreground">Contact form</strong> — stored in D1, auto-deleted after 90 days (see Section 3)</li>
-          <li><strong className="text-foreground">QR Share Links</strong> — compressed QR design state stored in D1 when you use the Share feature, auto-deleted after 30 days (see Section 2)</li>
+          <li><strong className="text-foreground">Contact form</strong> — your name, email, and message stored in D1, auto-deleted after 90 days (see Section 3)</li>
+          <li><strong className="text-foreground">Large QR Share Links</strong> — only for very complex designs that cannot fit in a URL. Compressed design state stored in D1, auto-deleted after 30 days (see Section 2). Most share links do not use the server at all</li>
         </ul>
       </section>
 
@@ -316,7 +316,7 @@ export function AboutUsContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Privacy Commitment</h3>
-        <p>We built QREndlessPro with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. All QR code generation, customization, bulk processing, scanning, decoding, and enhancement happens locally — your data never leaves your device. The only exception is the optional Share feature: if you choose to share a QR design, the compressed state is temporarily stored on our server (Cloudflare D1) for 30 days so others can view it via the link. You choose to share — we never do it automatically.</p>
+        <p>We built QREndlessPro with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. All QR code generation, customization, bulk processing, scanning, decoding, and enhancement happens locally — your data never leaves your device. The only exception is large QR Share Links: if a customized design is too complex to fit in a URL, the compressed state is temporarily stored on our server (Cloudflare D1) for 30 days so others can view it. Simple share links and the native Share button work entirely offline — no server needed.</p>
       </section>
 
       <section>
