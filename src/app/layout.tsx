@@ -7,6 +7,8 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineBanner";
 import { PWAInstallBanner } from "@/components/shared/PWAInstallBanner";
+import { CookieConsentProvider } from "@/components/shared/CookieConsentProvider";
+import CookieConsentBanner from "@/components/shared/CookieConsentBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -443,11 +445,14 @@ export default async function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground h-dvh overflow-hidden flex flex-col`}
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <OfflineBanner />
-          <BrowserCompatBanner />
-          {children}
-          <Toaster richColors position="bottom-right" />
-          <PWAInstallBanner />
+          <CookieConsentProvider>
+            <OfflineBanner />
+            <BrowserCompatBanner />
+            {children}
+            <CookieConsentBanner />
+            <Toaster richColors position="bottom-right" />
+            <PWAInstallBanner />
+          </CookieConsentProvider>
         </ThemeProvider>
       </body>
     </html>

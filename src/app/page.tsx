@@ -45,6 +45,7 @@ import { ScrollRootProvider } from '@/lib/scroll-root-context';
 // that the user hasn't navigated to yet. Home page loads instantly.
 
 const PremiumHomePage = dynamic(() => import('@/components/qr/PremiumHomePage'));
+const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
 const QRGeneratorLandingPage = dynamic(() => import('@/components/qr/QRGeneratorLandingPage'));
 const BulkQRLandingPage = dynamic(() => import('@/components/qr/BulkQRLandingPage'));
 const CustomizeLandingPage = dynamic(() => import('@/components/qr/CustomizeLandingPage'));
@@ -62,8 +63,7 @@ import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { loadCustomizeFonts } from '@/lib/lazy-fonts';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
 import { GlobalPersistenceUI } from '@/components/shared/GlobalPersistenceUI';
-import { CookieConsentProvider } from '@/components/shared/CookieConsentProvider';
-import CookieConsentBanner from '@/components/shared/CookieConsentBanner';
+
 
 import type { AutoSaveStoreApi } from '@/lib/auto-save';
 
@@ -972,27 +972,25 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
   }, []);
 
   return (
-    <CookieConsentProvider>
-      <TooltipProvider delayDuration={300}>
-          <div className="h-[100dvh] overflow-hidden flex flex-col bg-background text-foreground">
-            <a
-              href="#main-content"
-              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-semibold focus:shadow-lg"
-            >
-              Skip to main content
-            </a>
-            <DynamicSEO />
-            <AppHeaderMemo />
-            <div id="main-content" className="flex-1 min-h-0 flex flex-col">
-              <ToolContentRouter />
-            </div>
-            {/* Global persistence drawers (My Designs / History) — always mounted
-                so any page can open them via window CustomEvents. */}
-            <GlobalPersistenceUI />
-            {/* Cookie consent banner — only shown to EU/EEA/UK/CH visitors */}
-            <CookieConsentBanner />
+    <TooltipProvider delayDuration={300}>
+        <div className="h-[100dvh] overflow-hidden flex flex-col bg-background text-foreground">
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-semibold focus:shadow-lg"
+          >
+            Skip to main content
+          </a>
+          <DynamicSEO />
+          <AppHeaderMemo />
+          <div id="main-content" className="flex-1 min-h-0 flex flex-col">
+            <ToolContentRouter />
           </div>
-        </TooltipProvider>
-      </CookieConsentProvider>
+          {/* Global persistence drawers (My Designs / History) — always mounted
+              so any page can open them via window CustomEvents. */}
+          <GlobalPersistenceUI />
+          {/* AdSense ad unit — consent-gated (personalized for non-EU, NPA for EU reject) */}
+          <AdSenseFooter />
+        </div>
+      </TooltipProvider>
   );
 }
