@@ -86,11 +86,11 @@ export default function CookieConsentBanner() {
                       <Switch checked disabled aria-label="Essential cookies always enabled" />
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-foreground">Analytics</span>
+                      <span className="text-[11px] font-medium text-foreground">Performance</span>
                       <Switch
                         checked={analyticsEnabled}
                         onCheckedChange={setAnalyticsEnabled}
-                        aria-label="Toggle analytics cookies"
+                        aria-label="Toggle performance cookies"
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2">
@@ -170,13 +170,13 @@ export default function CookieConsentBanner() {
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-xs font-medium text-foreground">Analytics</p>
-                          <p className="text-[11px] text-muted-foreground">Help us improve by tracking usage</p>
+                          <p className="text-xs font-medium text-foreground">Performance</p>
+                          <p className="text-[11px] text-muted-foreground">Help us improve site speed & reliability</p>
                         </div>
                         <Switch
                           checked={analyticsEnabled}
                           onCheckedChange={setAnalyticsEnabled}
-                          aria-label="Toggle analytics cookies"
+                          aria-label="Toggle performance cookies"
                         />
                       </div>
                       <div className="flex items-center justify-between gap-3">

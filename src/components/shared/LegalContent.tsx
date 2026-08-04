@@ -76,19 +76,19 @@ export function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Services</h3>
-        <p>Our website uses certain Google services to operate, analyze traffic, and display advertisements. These services may collect information sent by your browser as part of a web page request, such as cookies or your IP address. We do not control the data collected by these third-party services.</p>
+        <p>Our website uses certain third-party services to operate, analyze traffic, and display advertisements. These services may collect information sent by your browser as part of a web page request, such as cookies or your IP address. We do not control the data collected by these third-party services.</p>
         <div className="mt-3 space-y-3">
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Cloudflare Analytics</p>
+            <p className="text-xs mt-1">We use Cloudflare Analytics to monitor website traffic, performance, and security. Cloudflare collects aggregated, anonymized data such as page views, bandwidth, and threat analytics. Cloudflare does not use tracking cookies for analytics — it uses privacy-first, server-side analytics that do not track individual users across sites. <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a></p>
+          </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-xs">Google Search Console</p>
             <p className="text-xs mt-1">We use Google Search Console to monitor and maintain our site&apos;s presence in Google Search results. It helps us understand how Google indexes our pages and identify technical issues. Google may collect your IP address and browser data when you visit our site for this purpose. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">Google Analytics</p>
-            <p className="text-xs mt-1">We use Google Analytics to understand how visitors interact with our website. It collects data such as pages visited, time spent on site, and traffic sources. This data is aggregated and anonymized — we cannot identify individual users. Google Analytics uses cookies to collect this data. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> | <a href="https://tools.google.com/dlpage/gaoptout" className="text-primary underline" target="_blank" rel="noopener noreferrer">Opt Out of Google Analytics</a></p>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">Google Tag Manager</p>
-            <p className="text-xs mt-1">We use Google Tag Manager to manage the deployment of tracking and analytics scripts on our website. Tag Manager itself does not collect personal data — it only delivers tags (like Google Analytics and AdSense) to your browser. The data collection is governed by the individual services. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p>
+            <p className="text-foreground font-semibold text-xs">Google AdSense</p>
+            <p className="text-xs mt-1">We use Google AdSense to display advertisements that support our free service. AdSense may use cookies to serve personalized ads based on your browsing activity. See Section 6 below for full details on advertising and your opt-out choices. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p>
           </div>
         </div>
         <p className="mt-3">Our website may also contain links to other third-party websites or services. We are not responsible for the privacy practices of these external sites. We encourage you to review their privacy policies before providing any personal information.</p>
@@ -108,15 +108,15 @@ export function PrivacyPolicyContent() {
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">7. Google Services &amp; Your Rights</h3>
-        <p>The Google services we use (Search Console, Analytics, Tag Manager, AdSense) are provided by Google LLC and are subject to Google&apos;s Privacy Policy. Under applicable data protection laws (including GDPR), you have the following rights:</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">7. Third-Party Services &amp; Your Rights</h3>
+        <p>The third-party services we use (Cloudflare Analytics, Google Search Console, Google AdSense) each have their own privacy policies. Under applicable data protection laws (including GDPR), you have the following rights:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li><strong className="text-foreground">Right to Access:</strong> You can request information about the personal data Google processes about you</li>
-          <li><strong className="text-foreground">Right to Erasure:</strong> You can request Google to delete your personal data</li>
-          <li><strong className="text-foreground">Right to Object:</strong> You can object to Google&apos;s processing of your data for advertising purposes</li>
+          <li><strong className="text-foreground">Right to Access:</strong> You can request information about the personal data these services process about you</li>
+          <li><strong className="text-foreground">Right to Erasure:</strong> You can request deletion of your personal data</li>
+          <li><strong className="text-foreground">Right to Object:</strong> You can object to processing of your data for advertising purposes</li>
           <li><strong className="text-foreground">Right to Data Portability:</strong> You can request a copy of your data in a machine-readable format</li>
         </ul>
-        <p className="mt-3">To exercise these rights, visit <a href="https://myaccount.google.com/" className="text-primary underline" target="_blank" rel="noopener noreferrer">your Google Account settings</a> or Google&apos;s <a href="https://policies.google.com/privacy/partners" className="text-primary underline" target="_blank" rel="noopener noreferrer">Privacy Controls</a>. You can also opt out of Google Analytics by installing the <a href="https://tools.google.com/dlpage/gaoptout" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Analytics Opt-out Browser Add-on</a>.</p>
+        <p className="mt-3">To exercise these rights for Google services, visit <a href="https://myaccount.google.com/" className="text-primary underline" target="_blank" rel="noopener noreferrer">your Google Account settings</a> or Google&apos;s <a href="https://policies.google.com/privacy/partners" className="text-primary underline" target="_blank" rel="noopener noreferrer">Privacy Controls</a>. For Cloudflare, visit <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a>. You can opt out of personalized advertising through the options listed in Section 6.</p>
       </section>
 
       <section>
@@ -205,15 +205,14 @@ export function TermsOfServiceContent() {
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">8. Third-Party Services &amp; Google</h3>
-        <p>Our Service uses the following Google services to operate and improve:</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">8. Third-Party Services</h3>
+        <p>Our Service uses the following third-party services to operate and improve:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
+          <li><strong className="text-foreground">Cloudflare Analytics:</strong> Privacy-first, server-side analytics to monitor traffic, performance, and security (no tracking cookies)</li>
           <li><strong className="text-foreground">Google Search Console:</strong> To monitor our site&apos;s indexing and search performance</li>
-          <li><strong className="text-foreground">Google Analytics:</strong> To understand how visitors use our site (data is anonymized and aggregated)</li>
-          <li><strong className="text-foreground">Google Tag Manager:</strong> To manage analytics and advertising script deployment</li>
           <li><strong className="text-foreground">Google AdSense:</strong> To display advertisements that support our free service</li>
         </ul>
-        <p className="mt-3">These services are governed by Google&apos;s Terms of Service and Privacy Policy (<a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">https://policies.google.com/privacy</a>). By using our Service, you also agree to Google&apos;s applicable terms for these services. You can manage your Google privacy settings at <a href="https://myaccount.google.com/" className="text-primary underline" target="_blank" rel="noopener noreferrer">your Google Account</a>.</p>
+        <p className="mt-3">Cloudflare is governed by <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare&apos;s Privacy Policy</a>. Google services are governed by <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>. By using our Service, you also agree to these services&apos; applicable terms.</p>
       </section>
 
       <section>
@@ -338,14 +337,15 @@ export function DisclaimerContent() {
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Services &amp; Google</h3>
-        <p>Our website uses Google services (Search Console, Analytics, Tag Manager, AdSense) to operate and improve. We do not control these third-party services and are not responsible for their availability, accuracy, or content. Your use of these services is governed by Google&apos;s respective policies:</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Services</h3>
+        <p>Our website uses third-party services (Cloudflare Analytics, Google Search Console, Google AdSense) to operate and improve. We do not control these third-party services and are not responsible for their availability, accuracy, or content. These services are governed by their respective policies:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
+          <li><a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a></li>
           <li><a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li>
           <li><a href="https://policies.google.com/terms" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Terms of Service</a></li>
           <li><a href="https://policies.google.com/technologies/cookies" className="text-primary underline" target="_blank" rel="noopener noreferrer">How Google Uses Cookies</a></li>
         </ul>
-        <p className="mt-3">Accessing and using Google services through our site is at your own risk. Google may collect data as described in their policies.</p>
+        <p className="mt-3">Accessing and using these services through our site is at your own risk. These services may collect data as described in their policies.</p>
       </section>
 
       <section>
