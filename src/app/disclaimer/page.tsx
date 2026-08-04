@@ -3,8 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { DisclaimerContent } from '@/components/shared/LegalContent';
-import { CookieConsentProvider } from '@/components/shared/CookieConsentProvider';
-import CookieConsentBanner from '@/components/shared/CookieConsentBanner';
+
 
 export const metadata: Metadata = {
   title: 'Disclaimer | QREndlessPro',
@@ -15,8 +14,7 @@ export const metadata: Metadata = {
 
 export default function DisclaimerPage() {
   return (
-    <CookieConsentProvider>
-      <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col bg-background">
         <header className="shrink-0 border-b border-border/40 bg-background/95 backdrop-blur-md">
           <div className="mx-auto max-w-4xl flex items-center gap-3 px-4 sm:px-6 h-14 sm:h-16">
             <Button variant="ghost" size="sm" asChild className="gap-1.5 text-muted-foreground hover:text-foreground shrink-0 -ml-1">
@@ -37,8 +35,6 @@ export default function DisclaimerPage() {
             </div>
           </div>
         </main>
-        <CookieConsentBanner />
       </div>
-    </CookieConsentProvider>
   );
 }

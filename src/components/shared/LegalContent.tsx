@@ -50,8 +50,8 @@ export function PrivacyPolicyContent() {
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li>We do not collect QR code content or data you enter into the tools</li>
           <li>We do not track your usage patterns or behavior beyond privacy-first Cloudflare Analytics (see Section 5)</li>
-          <li>We use essential local storage for site functionality, and with your consent, we may use advertising cookies to support our free service</li>
-          <li>We may share anonymized data with advertising partners as described in Section 6</li>
+          <li>We use essential local storage for site functionality</li>
+          <li>We display non-personalized (contextual) ads through Google AdSense to support our free service — these do not use tracking cookies or user profiling (see Section 6)</li>
         </ul>
       </section>
 
@@ -97,8 +97,8 @@ export function PrivacyPolicyContent() {
             <p className="text-xs mt-1">We use Google Search Console to monitor and maintain our site&apos;s presence in Google Search results. It helps us understand how Google indexes our pages and identify technical issues. Google may collect your IP address and browser data when you visit our site for this purpose. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">Google AdSense</p>
-            <p className="text-xs mt-1">We use Google AdSense to display advertisements that support our free service. AdSense may use cookies to serve personalized ads based on your browsing activity. See Section 6 below for full details on advertising and your opt-out choices. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p>
+            <p className="text-foreground font-semibold text-xs">Google AdSense (Non-Personalized)</p>
+            <p className="text-xs mt-1">We use Google AdSense in non-personalized ads (NPA) mode to display advertisements that support our free service. NPA ads are contextual — they are based on page content, not your browsing history or personal profile. No tracking cookies are used for ad targeting. See Section 6 for details. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p>
           </div>
         </div>
         <p className="mt-3">Our website may also contain links to other third-party websites or services. We are not responsible for the privacy practices of these external sites. We encourage you to review their privacy policies before providing any personal information.</p>
@@ -106,15 +106,21 @@ export function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">6. Advertising &amp; Google AdSense</h3>
-        <p>To support our free service, we may display advertisements through Google AdSense. When you consent to advertising cookies:</p>
+        <p>To support our free service, we display advertisements through Google AdSense in <strong className="text-foreground">Non-Personalized Ads (NPA)</strong> mode. This means:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li>Google may serve personalized ads based on your browsing activity</li>
-          <li>Google uses cookies to serve ads based on your prior visits to this or other websites</li>
-          <li>Google&apos;s use of advertising cookies enables it and its partners to serve ads based on your visit and/or visits to other websites</li>
-          <li>You may opt out of personalized advertising by visiting Google&apos;s Ads Settings (<a href="https://www.google.com/settings/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">https://www.google.com/settings/ads</a>)</li>
-          <li>You can also opt out of personalized advertising through the Network Advertising Initiative opt-out page (<a href="http://www.networkadvertising.org/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">http://www.networkadvertising.org/choices/</a>) or the Digital Advertising Alliance opt-out page (<a href="http://www.aboutads.info/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">http://www.aboutads.info/choices/</a>)</li>
+          <li><strong className="text-foreground">No tracking cookies:</strong> NPA ads do not use cookies to track your browsing activity across websites</li>
+          <li><strong className="text-foreground">No user profiling:</strong> Ads are not based on your personal interests, browsing history, or demographic data</li>
+          <li><strong className="text-foreground">Contextual only:</strong> Ads are based on the content of the page you are viewing, not on who you are</li>
+          <li><strong className="text-foreground">No consent required:</strong> Because NPA ads do not profile users or use tracking cookies, they do not require cookie consent under GDPR/ePrivacy rules</li>
         </ul>
-        <p className="mt-3">We do not control Google&apos;s ad targeting. AdSense ads are served by Google based on their own policies. For more information, see Google&apos;s Privacy Policy: <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">https://policies.google.com/privacy</a></p>
+        <p className="mt-3">This approach is recommended by Google for privacy-conscious publishers: <a href="https://support.google.com/adsense/answer/7670384" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google AdSense NPA Guide</a></p>
+        <p className="mt-2">If you still wish to opt out of all Google advertising, you can visit:</p>
+        <ul className="list-disc pl-5 mt-2 space-y-1">
+          <li>Google Ads Settings: <a href="https://www.google.com/settings/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">https://www.google.com/settings/ads</a></li>
+          <li>Network Advertising Initiative: <a href="http://www.networkadvertising.org/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">http://www.networkadvertising.org/choices/</a></li>
+          <li>Digital Advertising Alliance: <a href="http://www.aboutads.info/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">http://www.aboutads.info/choices/</a></li>
+        </ul>
+        <p className="mt-3">AdSense ads are served by Google based on their own policies. For more information, see <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>.</p>
       </section>
 
       <section>
@@ -126,7 +132,7 @@ export function PrivacyPolicyContent() {
           <li><strong className="text-foreground">Right to Object:</strong> You can object to processing of your data for advertising purposes</li>
           <li><strong className="text-foreground">Right to Data Portability:</strong> You can request a copy of your data in a machine-readable format</li>
         </ul>
-        <p className="mt-3">To exercise these rights for Google services, visit <a href="https://myaccount.google.com/" className="text-primary underline" target="_blank" rel="noopener noreferrer">your Google Account settings</a> or Google&apos;s <a href="https://policies.google.com/privacy/partners" className="text-primary underline" target="_blank" rel="noopener noreferrer">Privacy Controls</a>. For Cloudflare, visit <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a>. You can opt out of personalized advertising through the options listed in Section 6.</p>
+        <p className="mt-3">To exercise these rights for Google services, visit <a href="https://myaccount.google.com/" className="text-primary underline" target="_blank" rel="noopener noreferrer">your Google Account settings</a> or Google&apos;s <a href="https://policies.google.com/privacy/partners" className="text-primary underline" target="_blank" rel="noopener noreferrer">Privacy Controls</a>. For Cloudflare, visit <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a>. You can opt out of Google advertising through the options listed in Section 6.</p>
       </section>
 
       <section>
@@ -220,7 +226,7 @@ export function TermsOfServiceContent() {
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><strong className="text-foreground">Cloudflare Analytics:</strong> Privacy-first, server-side analytics to monitor traffic, performance, and security (no tracking cookies)</li>
           <li><strong className="text-foreground">Google Search Console:</strong> To monitor our site&apos;s indexing and search performance</li>
-          <li><strong className="text-foreground">Google AdSense:</strong> To display advertisements that support our free service</li>
+          <li><strong className="text-foreground">Google AdSense (Non-Personalized):</strong> To display contextual, non-targeted advertisements that support our free service (no tracking cookies used)</li>
         </ul>
         <p className="mt-3">Cloudflare is governed by <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare&apos;s Privacy Policy</a>. Google services are governed by <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>. By using our Service, you also agree to these services&apos; applicable terms.</p>
       </section>
@@ -354,7 +360,7 @@ export function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Services</h3>
-        <p>Our website uses third-party services (Cloudflare Analytics, Google Search Console, Google AdSense) to operate and improve. We do not control these third-party services and are not responsible for their availability, accuracy, or content. These services are governed by their respective policies:</p>
+        <p>Our website uses third-party services (Cloudflare Analytics, Google Search Console, Google AdSense in non-personalized mode) to operate and improve. We do not control these third-party services and are not responsible for their availability, accuracy, or content. These services are governed by their respective policies:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a></li>
           <li><a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li>

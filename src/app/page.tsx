@@ -62,8 +62,7 @@ import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { loadCustomizeFonts } from '@/lib/lazy-fonts';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
 import { GlobalPersistenceUI } from '@/components/shared/GlobalPersistenceUI';
-import { CookieConsentProvider } from '@/components/shared/CookieConsentProvider';
-import CookieConsentBanner from '@/components/shared/CookieConsentBanner';
+
 import type { AutoSaveStoreApi } from '@/lib/auto-save';
 
 // ─── Tool Meta ────────────────────────────────────────────────────────────────
@@ -971,8 +970,7 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
   }, []);
 
   return (
-    <CookieConsentProvider>
-        <TooltipProvider delayDuration={300}>
+    <TooltipProvider delayDuration={300}>
           <div className="h-[100dvh] overflow-hidden flex flex-col bg-background text-foreground">
             <a
               href="#main-content"
@@ -988,10 +986,7 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
             {/* Global persistence drawers (My Designs / History) — always mounted
                 so any page can open them via window CustomEvents. */}
             <GlobalPersistenceUI />
-            {/* GDPR cookie consent banner — shows on first visit only */}
-            <CookieConsentBanner />
           </div>
         </TooltipProvider>
-      </CookieConsentProvider>
   );
 }
