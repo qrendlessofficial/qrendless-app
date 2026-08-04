@@ -196,18 +196,17 @@ export default async function RootLayout({
           crossOrigin="anonymous"
         />
         <link rel="manifest" href="/manifest.json" />
-        {/* Cloudflare Web Analytics — privacy-first, no cookies, GDPR compliant.
-            Uses type="module" + async as required by Cloudflare's official docs.
-            Token from Cloudflare Dashboard → Analytics & Logs → Web Analytics → Manage site.
-            Cloudflare Pages also auto-injects this when Web Analytics is enabled.
-            CSP in _headers allows static.cloudflareinsights.com + cloudflareinsights.com. */}
-        {process.env.NEXT_PUBLIC_CF_BEACON_TOKEN && (
-          <script
-            async
-            type="module"
-            src={`https://static.cloudflareinsights.com/beacon.min.js?token=${process.env.NEXT_PUBLIC_CF_BEACON_TOKEN}`}
-          />
-        )}
+        {/* Cloudflare Web Analytics — NO manual script needed.
+            Cloudflare Pages auto-injects beacon.min.js at the CDN edge when
+            Web Analytics is enabled in the dashboard:
+              Cloudflare Dashboard → Analytics & Logs → Web Analytics → Add site
+            The CSP in _headers already allows:
+              script-src  → static.cloudflareinsights.com (beacon.min.js)
+              connect-src → cloudflareinsights.com + *.cloudflareinsights.com (metrics POST)
+              connect-src → 'self' (/cdn-cgi/rum POST on own domain)
+            If you ever need manual injection (e.g. non-Pages hosting), add:
+              NEXT_PUBLIC_CF_BEACON_TOKEN env var → then uncomment the script below.
+        */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
