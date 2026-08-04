@@ -1,6 +1,25 @@
 'use client';
 
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+/**
+ * QREndlessPro — Cookie Consent Provider (Geo-Targeted)
+ *
+ * Same approach as iLovePDF, Smallpdf, and other major tool sites:
+ *
+ * ┌──────────────────────┬───────────────────────────────────────────────┐
+ * │ Non-EU visitors      │ Auto-accept all cookies → No banner shown    │
+ * │                      │ → Personalized ads served (higher revenue)   │
+ * ├──────────────────────┼───────────────────────────────────────────────┤
+ * │ EU/EEA/UK/CH visitors│ Cookie banner shown → User must choose       │
+ * │                      │ Accept → Personalized ads                    │
+ * │                      │ Reject → Non-personalized (NPA) ads          │
+ * └──────────────────────┴───────────────────────────────────────────────┘
+ *
+ * GDPR/ePrivacy only requires consent for EU/EEA/UK/CH visitors.
+ * India, US, and most countries have no cookie consent requirement.
+ */
+
+import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
+import { detectIsEU } from '@/lib/geo-detect';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -26,6 +45,10 @@ interface CookieConsentContextValue {
   savePreferences: (prefs: Omit<CookieConsentData, 'essential' | 'timestamp'>) => void;
   /** Current stored consent data (null if no consent given yet) */
   consentData: CookieConsentData | null;
+  /** Whether the visitor is in a GDPR region (EU/EEA/UK/CH) */
+  isEU: boolean | null;
+  /** Whether geo-detection is still in progress */
+  isGeoLoading: boolean;
 }
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
@@ -69,15 +92,46 @@ function writeConsentToStorage(data: CookieConsentData): void {
 // ─── Provider ──────────────────────────────────────────────────────────────────
 
 export function CookieConsentProvider({ children }: { children: ReactNode }) {
-  // On the server, consentData is always null.
-  // On the client, we read from localStorage synchronously during the first render
-  // (React's useState initializer runs only once). This avoids the "setState in effect"
-  // lint error while still preventing hydration mismatch because SSR always renders null.
+  // Read consent from storage synchronously during first render
   const [consentData, setConsentData] = useState<CookieConsentData | null>(
-    // Intentionally read localStorage in useState initializer — this runs once on mount.
-    // Server-side: window is undefined → null. Client-side: reads actual stored value.
     typeof window === 'undefined' ? null : readConsentFromStorage()
   );
+
+  // If consent already exists on mount, we don't need geo-detection
+  const hasExistingConsent = typeof window !== 'undefined' && readConsentFromStorage() !== null;
+
+  const [isEU, setIsEU] = useState<boolean | null>(hasExistingConsent ? null : null);
+  const [isGeoLoading, setIsGeoLoading] = useState(!hasExistingConsent);
+
+  // ── Geo-detection on mount ────────────────────────────────────────────────
+  useEffect(() => {
+    // If consent already exists in storage, skip geo-detection
+    // (user already made a choice on a previous visit)
+    if (readConsentFromStorage()) {
+      // Already initialized via useState defaults above
+      return;
+    }
+
+    // No consent yet → detect region
+    detectIsEU().then((eu) => {
+      setIsEU(eu);
+      setIsGeoLoading(false);
+
+      // Non-EU visitors: auto-accept all cookies (no banner needed)
+      // This is legal because India, US, and most countries don't require cookie consent
+      if (!eu) {
+        const autoAcceptData: CookieConsentData = {
+          analytics: true,
+          advertising: true,
+          essential: true,
+          timestamp: Date.now(),
+        };
+        writeConsentToStorage(autoAcceptData);
+        setConsentData(autoAcceptData);
+      }
+      // EU visitors: don't set consent → banner will appear → user must choose
+    });
+  }, []);
 
   const acceptAll = useCallback(() => {
     const data: CookieConsentData = {
@@ -120,6 +174,8 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
     rejectAll,
     savePreferences,
     consentData,
+    isEU,
+    isGeoLoading,
   };
 
   return (
