@@ -50,7 +50,7 @@ export function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">2. We Do Not Collect Your QR Data</h3>
-        <p>QREndlessPro runs 100% in your browser. All QR codes are created, changed, scanned, and downloaded on your device. We <strong className="text-foreground">never</strong> see, store, or send your QR code data to any server.</p>
+        <p>QREndlessPro runs 100% in your browser. All QR codes are created, changed, scanned, and downloaded on your device. We do not see, store, or send your QR code data to any server — <strong className="text-foreground">with one exception:</strong> if you use the Share feature (see below).</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li>Your QR code content stays on your device only</li>
           <li>We do not track what you type or create</li>
@@ -58,6 +58,10 @@ export function PrivacyPolicyContent() {
           <li>CSV files for bulk QR stay on your device</li>
           <li>Your session data is cleared when you close the browser</li>
         </ul>
+        <div className="mt-3 p-3 rounded-lg bg-muted/50 border border-border/30">
+          <p className="text-foreground font-semibold text-xs">Share Links — the one exception</p>
+          <p className="text-xs mt-1">When you use the <strong className="text-foreground">Share</strong> button to create a shareable link for your QR design, we store the compressed design state in Cloudflare D1 so others can view it via the link. This data auto-deletes after <strong className="text-foreground">30 days</strong>. You choose to share — we never share automatically. If you do not use the Share feature, nothing leaves your device.</p>
+        </div>
       </section>
 
       <section>
@@ -148,12 +152,16 @@ export function PrivacyPolicyContent() {
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">9. Data Storage &amp; Transfers</h3>
         <p>Google may store data on servers outside your country. Google follows approved data transfer rules (like the EU-US Data Privacy Framework). See <a href="https://policies.google.com/privacy/frameworks" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Data Transfer Frameworks →</a>.</p>
-        <p className="mt-2">We do not have any server-side database for QR data — everything happens in your browser. Contact form data is stored in Cloudflare D1 as described in Section 3.</p>
+        <p className="mt-2">All QR code creation and processing happens in your browser — we do not have a server-side database for QR data. There are two exceptions where data is stored on our server (Cloudflare D1):</p>
+        <ul className="list-disc pl-5 mt-2 space-y-1">
+          <li><strong className="text-foreground">Contact form</strong> — stored in D1, auto-deleted after 90 days (see Section 3)</li>
+          <li><strong className="text-foreground">QR Share Links</strong> — compressed QR design state stored in D1 when you use the Share feature, auto-deleted after 30 days (see Section 2)</li>
+        </ul>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">10. Security</h3>
-        <p>Your QR data never leaves your device — it is never sent to any server. This is the strongest privacy protection possible. Google services use their own security measures as described in their policies.</p>
+        <p>All QR code creation, scanning, decoding, and enhancement happens on your device — nothing is sent to our servers unless you use the Share feature (see Section 2). Google services use their own security measures as described in their policies.</p>
       </section>
 
       <section>
@@ -276,7 +284,7 @@ export function AboutUsContent() {
           <li><strong className="text-foreground">6 Free Tools:</strong> Generator, Bulk QR (up to 5,000 codes), Customize, Scanner, Decoder (9 code formats), and Enhancer (4K/8K upscale) — all in one platform.</li>
           <li><strong className="text-foreground">Premium Customization:</strong> 61 dot styles, 46 finder/eye patterns, 25 frame templates, gradient colors (linear, radial, conic), logo overlay with Smart ECC H, and Scannability Score (0–100%).</li>
           <li><strong className="text-foreground">7 Export Formats:</strong> PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG. Download all formats as ZIP in one click.</li>
-          <li><strong className="text-foreground">100% Browser-Based:</strong> All processing happens in your browser. No data ever leaves your device. Zero server processing means zero privacy risks.</li>
+          <li><strong className="text-foreground">100% Browser-Based:</strong> All QR code generation, scanning, decoding, and enhancement happens in your browser. No data ever leaves your device (unless you use the optional Share feature, which temporarily stores your design for 30 days so others can view it via a link).</li>
           <li><strong className="text-foreground">No Signup Required:</strong> Just visit and start creating. No accounts, no emails, no tracking, no watermarks.</li>
           <li><strong className="text-foreground">Free Forever:</strong> No premium tiers, no hidden charges, no feature gates. Everything is free.</li>
         </ul>
@@ -308,7 +316,7 @@ export function AboutUsContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Privacy Commitment</h3>
-        <p>We built QREndlessPro with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. All QR code generation, customization, bulk processing, scanning, decoding, and enhancement happens locally — your data never leaves your device. We literally cannot see your data — and that&apos;s by design.</p>
+        <p>We built QREndlessPro with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. All QR code generation, customization, bulk processing, scanning, decoding, and enhancement happens locally — your data never leaves your device. The only exception is the optional Share feature: if you choose to share a QR design, the compressed state is temporarily stored on our server (Cloudflare D1) for 30 days so others can view it via the link. You choose to share — we never do it automatically.</p>
       </section>
 
       <section>
@@ -458,6 +466,12 @@ export function CookiePolicyContent() {
                   <td className="p-2">Cloudflare bot protection — keeps the site safe from attacks</td>
                   <td className="p-2">30 minutes</td>
                   <td className="p-2">Third-party (Cloudflare)</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">Service Worker (sw.js)</td>
+                  <td className="p-2">PWA cache — stores static assets for offline use and faster loading</td>
+                  <td className="p-2">Until updated</td>
+                  <td className="p-2">First-party</td>
                 </tr>
               </tbody>
             </table>
