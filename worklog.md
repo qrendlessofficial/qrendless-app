@@ -595,3 +595,41 @@ Stage Summary:
 - Dark mode verified ✓
 - Zero page errors ✓
 - Zero lint errors ✓
+
+---
+Task ID: 9
+Agent: Main Agent
+Task: Fix analytics not working — add Cloudflare Web Analytics script + update CSP headers
+
+Work Log:
+- Diagnosed root cause: No Cloudflare Web Analytics script was loaded in layout.tsx
+- The CSP in _headers allowed static.cloudflareinsights.com but no <script> tag existed to load beacon.min.js
+- Added Cloudflare Web Analytics beacon script to layout.tsx:
+  - Uses type="module" + async as required by Cloudflare's official docs
+  - Token loaded from NEXT_PUBLIC_CF_BEACON_TOKEN env variable
+  - Format: https://static.cloudflareinsights.com/beacon.min.js?token=$TOKEN
+  - Conditional render: only loads if env variable is set
+- Updated CSP in _headers:
+  - connect-src: added *.cloudflareinsights.com wildcard (beacon POSTs metrics to subdomains)
+  - Documented all CSP entries for Cloudflare analytics clearly in comments
+  - script-src already had https://static.cloudflareinsights.com ✅
+  - connect-src already had https://cloudflareinsights.com ✅ (added wildcard)
+  - connect-src 'self' covers /cdn-cgi/rum endpoint ✅
+- Added NEXT_PUBLIC_CF_BEACON_TOKEN=placeholder to .env
+- Fixed lint error: @next/next/no-sync-scripts — added async attribute to script tag
+- Cleaned up duplicate comment block
+- Verified with Agent Browser:
+  - CF analytics script present: type="module", async=true ✅
+  - All dashboard analytics metrics visible ✅
+  - QR generation + download working ✅
+  - Mobile dark mode working ✅
+  - Zero page errors ✅
+  - Lint: 0 errors, 153 warnings ✅
+- Pushed to git: a57ede7
+
+Stage Summary:
+- Cloudflare Web Analytics script now loads in layout.tsx with correct format
+- CSP fully allows Cloudflare analytics (script + connect + /cdn-cgi/rum)
+- To activate analytics: set NEXT_PUBLIC_CF_BEACON_TOKEN to your Cloudflare dashboard token
+- Cloudflare Pages also auto-injects beacon when Web Analytics is enabled in dashboard
+- All self-verification passed, pushed to main
