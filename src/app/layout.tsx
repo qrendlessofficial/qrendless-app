@@ -111,11 +111,11 @@ export const metadata: Metadata = {
     canonical: "https://qrendless.pro",
   },
   robots: {
-    index: false,        // ← BLOCK indexing until site is fully ready
-    follow: false,       // ← Don't follow links either
+    index: true,
+    follow: true,
     googleBot: {
-      index: false,
-      follow: false,
+      index: true,
+      follow: true,
       "max-video-preview": -1,
       "max-image-preview": "large",
       "max-snippet": -1,

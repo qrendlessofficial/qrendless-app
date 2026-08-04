@@ -1,9 +1,17 @@
+import type { Metadata } from 'next';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { TermsOfServiceContent } from '@/components/shared/LegalContent';
 import { CookieConsentProvider } from '@/components/shared/CookieConsentProvider';
 import CookieConsentBanner from '@/components/shared/CookieConsentBanner';
+
+export const metadata: Metadata = {
+  title: 'Terms of Service | QREndlessPro',
+  description: 'Terms of service for QREndlessPro free QR code tools. Understand the terms governing your use of our generator, scanner, and customization tools.',
+  alternates: { canonical: 'https://qrendless.pro/terms' },
+  robots: { index: true, follow: true },
+};
 
 export default function TermsPage() {
   return (

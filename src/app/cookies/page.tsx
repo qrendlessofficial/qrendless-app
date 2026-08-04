@@ -1,9 +1,17 @@
+import type { Metadata } from 'next';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { CookiePolicyContent } from '@/components/shared/LegalContent';
 import { CookieConsentProvider } from '@/components/shared/CookieConsentProvider';
 import CookieConsentBanner from '@/components/shared/CookieConsentBanner';
+
+export const metadata: Metadata = {
+  title: 'Cookie Policy | QREndlessPro',
+  description: 'Cookie policy for QREndlessPro. Understand what cookies we use, why, and how to manage your consent preferences.',
+  alternates: { canonical: 'https://qrendless.pro/cookies' },
+  robots: { index: true, follow: true },
+};
 
 export default function CookiesPage() {
   return (

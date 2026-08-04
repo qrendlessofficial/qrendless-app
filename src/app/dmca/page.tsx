@@ -1,9 +1,17 @@
+import type { Metadata } from 'next';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { DMCAContent } from '@/components/shared/LegalContent';
 import { CookieConsentProvider } from '@/components/shared/CookieConsentProvider';
 import CookieConsentBanner from '@/components/shared/CookieConsentBanner';
+
+export const metadata: Metadata = {
+  title: 'DMCA Policy | QREndlessPro',
+  description: 'DMCA takedown policy for QREndlessPro. Information about copyright infringement notifications and counter-notifications.',
+  alternates: { canonical: 'https://qrendless.pro/dmca' },
+  robots: { index: true, follow: true },
+};
 
 export default function DMCAPage() {
   return (

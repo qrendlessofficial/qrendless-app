@@ -1,9 +1,17 @@
+import type { Metadata } from 'next';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PrivacyPolicyContent } from '@/components/shared/LegalContent';
 import { CookieConsentProvider } from '@/components/shared/CookieConsentProvider';
 import CookieConsentBanner from '@/components/shared/CookieConsentBanner';
+
+export const metadata: Metadata = {
+  title: 'Privacy Policy | QREndlessPro',
+  description: 'Privacy policy for QREndlessPro. Learn how we handle your data — zero server processing, no tracking, no data collection. Your privacy comes first.',
+  alternates: { canonical: 'https://qrendless.pro/privacy' },
+  robots: { index: true, follow: true },
+};
 
 export default function PrivacyPage() {
   return (

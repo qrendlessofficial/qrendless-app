@@ -1800,7 +1800,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Configure target settings:</strong> Select the new type, error correction level, and export format.</li>
 <li><strong>Convert and download:</strong> Get your transformed QR code in seconds.</li>
 </ol>
-<p>Every QREndlessPro tool is free, unlimited, and runs 100% in your browser. No sign-up, no account, no hidden fees.</p>
+<p>Every QREndlessPro tool is free, unlimited, and works entirely in your browser. No sign-up, no account, no hidden costs — just open and use.</p>
 
 <h2>FAQ</h2>
 
@@ -1845,7 +1845,7 @@ export const BLOG_POSTS: BlogPost[] = [
     description: 'Generate free QR codes for URLs, WiFi, vCard, UPI payments, and 1,469+ data types. No sign-up, 100% browser-based, 7 export formats including 4K PNG, SVG, and PDF.',
     category: 'Generators',
     readTime: '10 min read',
-    publishedAt: '2026-03-04',
+    publishedAt: '2025-07-13',
     coverImage: '/images/blog/qr-generator-hero.png',
     coverImageAlt: 'Free QR code generator — create 1,469+ QR types on any device',
     contentImage: '/blog/unlimited-free-qr-code-generator-content.png',
@@ -1992,7 +1992,7 @@ export const BLOG_POSTS: BlogPost[] = [
     description: 'Generate up to 5,000 QR codes at once from CSV data. Free bulk QR code generator with sequential numbering, column merge, and split-ZIP downloads. No sign-up required.',
     category: 'Generators',
     readTime: '9 min read',
-    publishedAt: '2026-03-04',
+    publishedAt: '2025-07-20',
     coverImage: '/images/blog/bulk-qr-generator-hero.png',
     coverImageAlt: 'Bulk QR code generator — create 5,000 QR codes at once',
     contentImage: '/blog/unlimited-free-bulk-qr-code-generator-content.png',
@@ -2152,7 +2152,7 @@ export const BLOG_POSTS: BlogPost[] = [
     description: 'Design custom QR codes with 67 dot styles, 55 finder styles, 25 SVG frames, and logo upload. Free QR code maker with 4K export in PNG, JPG, WebP, SVG, PDF, and EPS.',
     category: 'Design',
     readTime: '11 min read',
-    publishedAt: '2026-03-04',
+    publishedAt: '2025-07-27',
     coverImage: '/images/blog/custom-qr-maker-hero.png',
     coverImageAlt: 'Custom QR code maker — design beautiful QR codes with logos and styles',
     contentImage: '/blog/free-custom-qr-code-maker-content.png',
@@ -2330,7 +2330,7 @@ export const BLOG_POSTS: BlogPost[] = [
     description: 'Scan QR codes and barcodes instantly with your camera — no app needed. Free online scanner with single camera scan and bulk scan for up to 100 images on any device.',
     category: 'Scanners',
     readTime: '10 min read',
-    publishedAt: '2026-03-04',
+    publishedAt: '2025-08-03',
     coverImage: '/images/blog/qr-scanner-hero.png',
     coverImageAlt: 'Free QR and barcode scanner — single camera and bulk scan on any device',
     contentImage: '/blog/free-online-qr-barcode-scanner-content.png',
@@ -2493,7 +2493,7 @@ export const BLOG_POSTS: BlogPost[] = [
     description: 'Decode QR codes and barcodes from images and extract data in 9 formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, and JavaScript. Free unlimited decoder, no sign-up.',
     category: 'Developers',
     readTime: '10 min read',
-    publishedAt: '2026-03-04',
+    publishedAt: '2025-08-10',
     coverImage: '/images/blog/qr-decoder-hero.png',
     coverImageAlt: 'QR and barcode decoder — extract data and convert to 9 formats',
     contentImage: '/blog/free-qr-barcode-decoder-content.png',
@@ -2621,7 +2621,7 @@ export const BLOG_POSTS: BlogPost[] = [
     description: 'Fix blurry QR codes and upscale to 4K resolution for reliable scanning. Free QR code enhancer with B&W contrast forcing, quiet zone repair, and 4K upscaling. No sign-up required.',
     category: 'Enhancement',
     readTime: '10 min read',
-    publishedAt: '2026-03-04',
+    publishedAt: '2025-08-17',
     coverImage: '/images/blog/qr-enhancer-hero.png',
     coverImageAlt: 'QR code enhancer — fix blurry QR codes and upscale to 4K',
     contentImage: '/blog/free-qr-code-enhancer-content.png',
