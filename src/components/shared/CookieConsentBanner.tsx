@@ -11,12 +11,18 @@ import Link from 'next/link';
 // ─── Component ─────────────────────────────────────────────────────────────────
 
 export default function CookieConsentBanner() {
-  const { hasConsent, acceptAll, rejectAll, savePreferences } = useCookieConsent();
+  const { hasConsent, isEU, isGeoLoading, acceptAll, rejectAll, savePreferences } = useCookieConsent();
   const [showPreferences, setShowPreferences] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
   const [advertisingEnabled, setAdvertisingEnabled] = useState(false);
 
-  if (hasConsent) return null;
+  // Don't show banner if:
+  // 1. Geo-detection still loading (avoid flash)
+  // 2. User already gave consent (accepted or rejected)
+  // 3. User is NOT in EU/EEA/UK/CH (auto-accepted, no banner needed)
+  if (isGeoLoading || hasConsent || isEU === false) return null;
+  // Only show banner if user is in EU AND hasn't given consent yet
+  if (!isEU) return null;
 
   const handleAcceptAll = () => {
     acceptAll();
