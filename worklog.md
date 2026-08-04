@@ -511,3 +511,44 @@ Stage Summary:
 - Blog article layout: Title → Hero Image → Content (with inline images) — Google/Cloudflare style
 - Full SEO: OG images, Twitter Card images, JSON-LD Article schema
 - All images verified clean via VLM analysis
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Deep review of legal pages & AdSense implementation vs iLovePDF/big sites, fix all gaps
+
+Work Log:
+- Read all legal content (Privacy Policy, Terms, Disclaimer, About, Contact)
+- Read CookieConsentProvider, CookieConsentBanner, AdSenseFooter, geo-detect.ts
+- Read _headers CSP, layout.tsx, PremiumFooter.tsx, LegalPageDialog.tsx
+- Identified 6 gaps vs iLovePDF approach
+- Added CookiePolicyContent component with 9 sections and 3 cookie detail tables
+- Added 'cookies' to LegalPage type and LEGAL_TITLES/LEGAL_ICONS
+- Created /cookies route page with proper metadata
+- Updated LegalPageDialog to render CookiePolicyContent
+- Added Cookie Policy link to footer (both sidebar and bottom bar)
+- Added consent withdrawal mechanism (resetConsent function + Cookie Settings button in footer)
+- Added consent expiry (6 months, re-prompt after — iLovePDF approach)
+- Updated Privacy Policy Section 6 to reference Cookie Policy page
+- Updated Privacy Policy Section 5 to mention Cloudflare __cf_bm cookie
+- Updated Terms Section 8 to explicitly mention ad types for non-EU vs EU + Cookie Policy link
+- Updated CookieConsentBanner to link to /cookies instead of /privacy
+- Browser-verified all changes:
+  - Cookie Policy overlay with all 9 sections and 3 tables ✓
+  - /cookies route page ✓
+  - Privacy Policy → Cookie Policy link ✓
+  - Terms → Cookie Policy link ✓
+  - Non-EU: no banner, auto-accept ✓
+  - EU: banner appears ✓
+  - EU + Accept: all consent true ✓
+  - EU + Reject: analytics=false, advertising=false, NPA ads ✓
+  - Cookie Settings withdrawal: clears consent, banner reappears ✓
+  - Consent expiry: 6 months ✓
+- Zero lint errors
+
+Stage Summary:
+- Added dedicated Cookie Policy page (/cookies) with detailed cookie tables — matching iLovePDF
+- Added GDPR Art. 7(3) consent withdrawal via Cookie Settings in footer
+- Added 6-month consent expiry (iLovePDF approach)
+- All legal pages now properly cross-reference Cookie Policy
+- Complete iLovePDF-compliant geo-targeted consent + AdSense implementation
