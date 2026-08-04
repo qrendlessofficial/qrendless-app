@@ -240,8 +240,8 @@ export function TermsOfServiceContent() {
         <p>These Terms are governed by the laws of India. This means:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li>Indian law applies to these Terms, regardless of where you are located</li>
-          <li>If any legal dispute arises from your use of the Service, it will be handled under Indian law</li>
-          <li>Any legal proceedings shall be brought in the courts of India</li>
+          <li>If any dispute arises, we encourage you to contact us first at <strong className="text-foreground">hello@qrendless.pro</strong> — we will try to resolve it informally</li>
+          <li>If a dispute cannot be resolved informally, it will be handled under Indian law in the courts of India</li>
         </ul>
         <p className="mt-3">This applies because QREndlessPro is operated from India by Digital Tools Inc.</p>
       </section>
