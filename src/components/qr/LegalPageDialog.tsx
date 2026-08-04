@@ -13,8 +13,6 @@ import {
   TermsOfServiceContent,
   AboutUsContent,
   DisclaimerContent,
-  DMCAContent,
-  CookiePolicyContent,
   ContactUsContent,
 } from '@/components/shared/LegalContent';
 
@@ -76,8 +74,6 @@ export default function LegalPageOverlay({ page, open, onClose }: LegalPageOverl
                 {page === 'terms' && <TermsOfServiceContent />}
                 {page === 'about' && <AboutUsContent />}
                 {page === 'disclaimer' && <DisclaimerContent />}
-                {page === 'dmca' && <DMCAContent />}
-                {page === 'cookies' && <CookiePolicyContent />}
                 {page === 'contact' && <ContactUsContent contactForm={<ContactForm />} />}
 
                 {/* Footer inside legal page */}
