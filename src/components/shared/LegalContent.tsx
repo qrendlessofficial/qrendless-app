@@ -4,8 +4,6 @@ import {
   QrCode,
   Shield,
   Lock,
-  Scale,
-  Cookie,
   Mail,
 } from 'lucide-react';
 
@@ -16,8 +14,6 @@ export type LegalPage =
   | 'terms'
   | 'about'
   | 'disclaimer'
-  | 'dmca'
-  | 'cookies'
   | 'contact';
 
 export const LEGAL_TITLES: Record<LegalPage, string> = {
@@ -25,8 +21,6 @@ export const LEGAL_TITLES: Record<LegalPage, string> = {
   terms: 'Terms of Service',
   about: 'About Us',
   disclaimer: 'Disclaimer',
-  dmca: 'DMCA / Copyright',
-  cookies: 'Cookie Policy',
   contact: 'Contact Us',
 };
 
@@ -35,8 +29,6 @@ export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
   terms: Shield,
   about: QrCode,
   disclaimer: Shield,
-  dmca: Scale,
-  cookies: Cookie,
   contact: Mail,
 };
 
@@ -60,7 +52,7 @@ export function PrivacyPolicyContent() {
           <li>We do not collect QR code content or data you enter</li>
           <li>We do not track your usage patterns or behavior</li>
           <li>We use essential local storage for site functionality, and with your consent, we may use advertising cookies to support our free service</li>
-          <li>We may share anonymized data with advertising partners as described in our Cookie Policy</li>
+          <li>We may share anonymized data with advertising partners as described in our Privacy Policy</li>
         </ul>
       </section>
 
@@ -385,68 +377,6 @@ export function DisclaimerContent() {
   );
 }
 
-export function DMCAContent() {
-  return (
-    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-      <p className="text-foreground font-semibold">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">1. Copyright Notice</h3>
-        <p>QREndlessPro respects the intellectual property rights of others and expects its users to do the same. We take copyright infringement seriously and will respond to notices of alleged copyright infringement that comply with the Digital Millennium Copyright Act (&quot;DMCA&quot;).</p>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">2. Reporting Copyright Infringement</h3>
-        <p>If you believe that your copyrighted work has been copied in a way that constitutes copyright infringement and is accessible through our Service, please notify our copyright agent with the following information:</p>
-        <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li>A physical or electronic signature of a person authorized to act on behalf of the owner of the copyright</li>
-          <li>Identification of the copyrighted work claimed to have been infringed</li>
-          <li>Identification of the material that is claimed to be infringing and that is to be removed, and information reasonably sufficient to permit us to locate the material</li>
-          <li>Your address, telephone number, and email address</li>
-          <li>A statement that you have a good faith belief that the use of the material in the manner complained of is not authorized by the copyright owner, its agent, or the law</li>
-          <li>A statement, under penalty of perjury, that the information in the notification is accurate and that you are authorized to act on behalf of the owner of the exclusive right that is allegedly infringed</li>
-        </ul>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">3. DMCA Agent Contact</h3>
-        <div className="p-4 rounded-lg bg-muted/50 border border-border/30">
-          <p className="text-foreground font-semibold text-sm">DMCA Agent</p>
-          <p className="text-sm mt-1">Email: hello@qrendless.pro</p>
-          <p className="text-sm">QREndlessPro — Digital Tools Inc.</p>
-          <p className="text-sm">Web: qrendless.pro</p>
-        </div>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">4. Counter-Notification</h3>
-        <p>If you believe that your content was removed or disabled as a result of a mistake or misidentification, you may send a counter-notification. The counter-notification must include:</p>
-        <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li>Your physical or electronic signature</li>
-          <li>Identification of the material that has been removed or to which access has been disabled</li>
-          <li>A statement under penalty of perjury that you have a good faith belief that the material was removed as a result of mistake or misidentification</li>
-          <li>Your name, address, telephone number, and a statement consenting to jurisdiction</li>
-        </ul>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">5. Repeat Infringers</h3>
-        <p>In accordance with the DMCA, we will terminate access for users who are repeat infringers of copyright. Since our Service does not require accounts, we may block IP addresses associated with repeated copyright violations.</p>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">6. User-Generated Content</h3>
-        <p>QREndlessPro does not store, host, or distribute QR codes or their content. Since all QR code generation happens in the user&apos;s browser, we have no access to or control over the content users encode. Users are solely responsible for ensuring their use of the Service does not infringe on any copyright.</p>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">7. Fair Use</h3>
-        <p>We acknowledge the doctrine of fair use and will consider it when evaluating DMCA notifications. Uses such as criticism, comment, news reporting, teaching, scholarship, or research may qualify as fair use.</p>
-      </section>
-    </div>
-  );
-}
-
 // ─── Contact Page Content ───────────────────────────────────────────────────
 
 interface ContactUsContentProps {
@@ -482,117 +412,6 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
       </section>
 
       {contactForm}
-    </div>
-  );
-}
-
-export function CookiePolicyContent() {
-  return (
-    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-      <p className="text-foreground font-semibold">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">1. What Are Cookies?</h3>
-        <p>Cookies are small text files stored on your device when you visit a website. They are widely used to make websites work more efficiently and to provide information to website owners.</p>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">2. Our Cookie Usage</h3>
-        <p>QREndlessPro has a minimal cookie footprint. We believe in privacy by design.</p>
-        <div className="mt-3 space-y-3">
-          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs mb-2">Essential Local Storage (Not Cookies):</p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>Theme Preference: Stores your light/dark mode preference</li>
-              <li>Tool State: Remembers your last-used tool and settings</li>
-              <li>Session Data: Maintains your current session state</li>
-              <li>Cookie Consent: Remembers your cookie preferences</li>
-            </ul>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs mb-2">Analytics Cookies (with your consent):</p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li><strong className="text-foreground">Google Analytics (_ga, _ga_*):</strong> Used to distinguish users and measure site interaction. Expires after 2 years.</li>
-              <li><strong className="text-foreground">Google Tag Manager:</strong> Manages the loading of Analytics and AdSense tags. Does not set its own cookies.</li>
-            </ul>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs mb-2">Advertising Cookies (with your consent):</p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li><strong className="text-foreground">Google AdSense (__gads, __gpi):</strong> Used to serve relevant ads based on your visits. Expires after 13 months.</li>
-              <li><strong className="text-foreground">Google DoubleClick (IDE, DSID):</strong> Used for ad targeting, frequency capping, and measurement. Expires after 1-2 weeks.</li>
-              <li><strong className="text-foreground">Google Ads Preferences (NID):</strong> Stores your ad preferences and settings. Expires after 6 months.</li>
-            </ul>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs mb-2">We DO NOT Use Cookies For:</p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>Cross-site tracking without your consent</li>
-              <li>Behavioral profiling beyond ad personalization (with consent)</li>
-              <li>Social media tracking (no Facebook Pixel, Twitter Pixel, etc.)</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">3. Google Services &amp; Cookies</h3>
-        <p>We use the following Google services, each of which may set cookies as described above:</p>
-        <div className="mt-3 space-y-3">
-          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">Google Search Console</p>
-            <p className="text-xs mt-1">Does not set cookies on your browser. It uses server-side data from Google&apos;s crawl of our site. We use it to monitor indexing, search performance, and technical issues. No personal data is collected from you through Search Console.</p>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">Google Analytics</p>
-            <p className="text-xs mt-1">Sets first-party cookies (_ga, _ga_*) on your browser to collect anonymized usage data (pages visited, session duration, traffic source). We use this data in aggregate to improve our site. We have enabled IP anonymization. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> | <a href="https://tools.google.com/dlpage/gaoptout" className="text-primary underline" target="_blank" rel="noopener noreferrer">Download Opt-out Add-on</a></p>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">Google Tag Manager</p>
-            <p className="text-xs mt-1">Does not set its own cookies. It is a tag management system that loads other Google scripts (Analytics, AdSense) on our pages. The cookies are set by the individual services, not by Tag Manager itself.</p>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">Google AdSense</p>
-            <p className="text-xs mt-1">Sets third-party cookies (__gads, __gpi, IDE, DSID, NID) to serve relevant advertisements and measure ad effectiveness. These cookies enable Google and its partners to serve ads based on your visits to this and other websites. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> | <a href="https://www.google.com/settings/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Ad Settings</a></p>
-          </div>
-        </div>
-        <p className="mt-3">All Google cookies are subject to Google&apos;s Privacy Policy: <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">https://policies.google.com/privacy</a></p>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">4. Your Consent Choices</h3>
-        <p>When you first visit our site, you will see a cookie consent banner. You can:</p>
-        <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li><strong className="text-foreground">Accept All:</strong> Consent to essential, analytics, and advertising cookies</li>
-          <li><strong className="text-foreground">Essential Only:</strong> Only allow essential cookies needed for site functionality</li>
-          <li><strong className="text-foreground">Manage Preferences:</strong> Choose which cookie categories to accept individually</li>
-        </ul>
-        <p className="mt-3">You can change your consent at any time by clearing your browser&apos;s local storage and refreshing the page, which will show the consent banner again.</p>
-        <p className="mt-2">You can also opt out of Google Analytics specifically by installing the <a href="https://tools.google.com/dlpage/gaoptout" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Analytics Opt-out Browser Add-on</a>, or opt out of personalized ads via <a href="https://www.google.com/settings/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Ads Settings</a>.</p>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">5. Managing Cookies &amp; Local Storage</h3>
-        <p>You can manage or delete cookies and local storage data through your browser settings:</p>
-        <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li><strong className="text-foreground">Chrome:</strong> Settings → Privacy → Clear browsing data</li>
-          <li><strong className="text-foreground">Firefox:</strong> Settings → Privacy & Security → Clear Data</li>
-          <li><strong className="text-foreground">Safari:</strong> Preferences → Privacy → Manage Website Data</li>
-          <li><strong className="text-foreground">Edge:</strong> Settings → Privacy → Clear browsing data</li>
-        </ul>
-        <p className="mt-3">Note: Blocking all cookies may affect the functionality of our site and the Google services we use.</p>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">6. Changes to This Policy</h3>
-        <p>We may update this Cookie Policy from time to time. Any changes will be reflected on this page with an updated revision date.</p>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">7. Contact</h3>
-        <p>For questions about this Cookie Policy or how Google services use cookies, please contact us at <strong className="text-foreground">hello@qrendless.pro</strong></p>
-        <p className="mt-2">For Google-specific cookie questions, visit <a href="https://policies.google.com/technologies/cookies" className="text-primary underline" target="_blank" rel="noopener noreferrer">How Google Uses Cookies</a>.</p>
-      </section>
     </div>
   );
 }

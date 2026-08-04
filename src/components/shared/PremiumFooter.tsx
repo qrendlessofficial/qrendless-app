@@ -304,15 +304,6 @@ export default function PremiumFooter() {
                 </li>
                 <li>
                   <button
-                    onClick={() => openLegalPage('cookies')}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
-                  >
-                    <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
-                    Cookie Policy
-                  </button>
-                </li>
-                <li>
-                  <button
                     onClick={() => openLegalPage('disclaimer')}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                   >
@@ -362,13 +353,6 @@ export default function PremiumFooter() {
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
               >
                 Terms
-              </button>
-              <span className="text-muted-foreground/30">|</span>
-              <button
-                onClick={() => openLegalPage('cookies')}
-                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
-              >
-                Cookies
               </button>
               <span className="text-muted-foreground/30">|</span>
               <button
