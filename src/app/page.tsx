@@ -956,6 +956,24 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
     }
   }
 
+  // ── Auto-redirect to Customize mode when a share link is detected ──
+  // Two formats:
+  //   ?s=<id>        — server-side short link (D1), fetched by useShareLinkRestore
+  //   #design=<lz>   — inline compressed design, decompressed by useShareLinkRestore
+  // Both are handled inside CustomizeQRApp, so we must switch to customize mode
+  // first or the hook never runs and the link just loads the home page.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hasServerLink = new URLSearchParams(window.location.search).has('s');
+    const hasInlineLink = (window.location.hash || '').includes('design=');
+    if (hasServerLink || hasInlineLink) {
+      const currentMode = useModeStore.getState().mode;
+      if (currentMode !== 'customize') {
+        useModeStore.setState({ mode: 'customize' });
+      }
+    }
+  }, []);
+
   // Sync mode store with browser URL when user presses back/forward.
   // Without this, the URL would change but the displayed tool wouldn't.
   useEffect(() => {
