@@ -5,29 +5,35 @@
  *
  * CSP-safe implementation: uses dynamic script insertion via useEffect +
  * document.createElement('script') rather than <script> tags in JSX.
- * This works with strict-dynamic CSP because dynamically-created scripts
- * inherit the nonce from the page's CSP header.
  *
- * IMPORTANT: This component is DISABLED until you receive your real
- * AdSense publisher ID from Google. Once approved, replace the
- * NEXT_PUBLIC_ADSENSE_ID environment variable with your real publisher ID
- * (e.g., "ca-pub-1234567890123456") and the ad slot ID.
+ * COOKIE CONSENT GATE (GDPR/ePrivacy compliant):
+ * This component will NOT load Google AdSense scripts until the user
+ * has explicitly consented to advertising cookies via CookieConsentBanner.
+ * If consent is revoked, the ads are not removed (AdSense doesn't support
+ * unloading), but no new ad requests will be made.
  *
- * Until then, this component renders nothing — no script is loaded,
- * no invalid requests are made, and no console errors appear.
+ * CONFIGURATION:
+ * Set NEXT_PUBLIC_ADSENSE_ID and NEXT_PUBLIC_ADSENSE_SLOT in .env.local
+ * after receiving your AdSense publisher ID from Google.
  */
 
 import { useEffect } from 'react';
+import { useCookieConsent } from '@/components/shared/CookieConsentProvider';
 
 // Read from environment variables — set these in .env.local after AdSense approval
 const ADSENSE_PUBLISHER_ID = process.env.NEXT_PUBLIC_ADSENSE_ID || '';
 const ADSENSE_SLOT_ID = process.env.NEXT_PUBLIC_ADSENSE_SLOT || '';
 
 export default function AdSenseFooter() {
+  const { hasConsent, advertisingConsent } = useCookieConsent();
+
   useEffect(() => {
     // Don't load anything if IDs are not configured
     if (!ADSENSE_PUBLISHER_ID || !ADSENSE_SLOT_ID) return;
+    // Don't load until user has given consent AND accepted advertising cookies
+    if (!hasConsent || !advertisingConsent) return;
     if (typeof window === 'undefined') return;
+    // Don't insert twice
     if (document.getElementById('adsense-footer-script')) return;
 
     // Insert the AdSense auto-ad script dynamically (CSP-safe via strict-dynamic)
@@ -59,10 +65,11 @@ export default function AdSenseFooter() {
         ((window as unknown as Record<string, unknown>).adsbygoogle as unknown[]).push({});
       }
     };
-  }, []);
+  }, [hasConsent, advertisingConsent]);
 
-  // Don't render the container if IDs are not configured
+  // Don't render the container if IDs are not configured or no advertising consent
   if (!ADSENSE_PUBLISHER_ID || !ADSENSE_SLOT_ID) return null;
+  if (!hasConsent || !advertisingConsent) return null;
 
   return (
     <div id="adsense-footer-container" className="w-full max-w-4xl mx-auto mt-4 mb-2" />

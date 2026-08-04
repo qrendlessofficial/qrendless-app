@@ -37,7 +37,7 @@ export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
 export function PrivacyPolicyContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-      <p className="text-foreground font-semibold">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+      <p className="text-foreground font-semibold">Last updated: March 5, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. Introduction</h3>
@@ -45,15 +45,25 @@ export function PrivacyPolicyContent() {
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">2. Data Collection — We Don&apos;t</h3>
-        <p>QREndlessPro is a 100% browser-based application. All QR code generation, customization, scanning, and processing happens entirely within your web browser. We do <strong className="text-foreground">not</strong> collect, store, transmit, or process any of your data on our servers.</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">2. Data Collection</h3>
+        <p>QREndlessPro is a 100% browser-based application. All QR code generation, customization, scanning, and processing happens entirely within your web browser. We do <strong className="text-foreground">not</strong> collect, store, transmit, or process any of your QR code data on our servers.</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li>We do not collect personal information (names, emails, phone numbers)</li>
-          <li>We do not collect QR code content or data you enter</li>
-          <li>We do not track your usage patterns or behavior</li>
+          <li>We do not collect QR code content or data you enter into the tools</li>
+          <li>We do not track your usage patterns or behavior beyond privacy-first Cloudflare Analytics (see Section 5)</li>
           <li>We use essential local storage for site functionality, and with your consent, we may use advertising cookies to support our free service</li>
-          <li>We may share anonymized data with advertising partners as described in our Privacy Policy</li>
+          <li>We may share anonymized data with advertising partners as described in Section 6</li>
         </ul>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">2a. Contact Form Data</h3>
+        <p>If you choose to contact us through our Contact Form, we collect the following information voluntarily provided by you:</p>
+        <ul className="list-disc pl-5 mt-3 space-y-2">
+          <li><strong className="text-foreground">Name:</strong> To address you in our response</li>
+          <li><strong className="text-foreground">Email address:</strong> To reply to your inquiry</li>
+          <li><strong className="text-foreground">Message:</strong> Your question, feedback, or support request</li>
+        </ul>
+        <p className="mt-3">This data is stored securely in our Cloudflare D1 database and is used solely to respond to your inquiry. We retain contact submissions for up to 90 days, after which they are automatically deleted. We do not use contact form data for marketing, profiling, or any purpose other than responding to your message. Submission is entirely voluntary — if you prefer not to share this data, you may email us directly at <strong className="text-foreground">hello@qrendless.pro</strong> instead.</p>
       </section>
 
       <section>
@@ -127,7 +137,7 @@ export function PrivacyPolicyContent() {
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">9. Data Retention &amp; Transfers</h3>
         <p>Google services may store data on servers located outside your country of residence. Google adheres to appropriate data transfer frameworks (such as EU-US Data Privacy Framework). For details on how Google handles data transfers, see <a href="https://policies.google.com/privacy/frameworks" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google&apos;s Data Transfer Frameworks</a>.</p>
-        <p className="mt-2">We do not maintain any server-side database. All data is processed in your browser and never transmitted to our servers.</p>
+        <p className="mt-2">We do not maintain any server-side database for QR code data — all QR processing happens in your browser. Contact form submissions are stored in Cloudflare D1 as described in Section 2a.</p>
       </section>
 
       <section>
@@ -152,7 +162,7 @@ export function PrivacyPolicyContent() {
 export function TermsOfServiceContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-      <p className="text-foreground font-semibold">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+      <p className="text-foreground font-semibold">Last updated: March 5, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. Acceptance of Terms</h3>
@@ -227,7 +237,7 @@ export function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">11. Governing Law</h3>
-        <p>These Terms shall be governed by and construed in accordance with applicable laws. Any disputes arising from these Terms or the Service shall be resolved through appropriate legal channels.</p>
+        <p>These Terms shall be governed by and construed in accordance with the laws of India, without regard to its conflict of law principles. Any disputes arising from these Terms or the Service shall be resolved through appropriate legal channels in the courts of India.</p>
       </section>
 
       <section>
@@ -306,7 +316,7 @@ export function AboutUsContent() {
 export function DisclaimerContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-      <p className="text-foreground font-semibold">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+      <p className="text-foreground font-semibold">Last updated: March 5, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. General Disclaimer</h3>
