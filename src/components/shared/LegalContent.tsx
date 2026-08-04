@@ -5,6 +5,7 @@ import {
   Shield,
   Lock,
   Mail,
+  Cookie,
 } from 'lucide-react';
 
 // ─── Types & Constants ───────────────────────────────────────────────────
@@ -14,7 +15,8 @@ export type LegalPage =
   | 'terms'
   | 'about'
   | 'disclaimer'
-  | 'contact';
+  | 'contact'
+  | 'cookies';
 
 export const LEGAL_TITLES: Record<LegalPage, string> = {
   privacy: 'Privacy Policy',
@@ -22,6 +24,7 @@ export const LEGAL_TITLES: Record<LegalPage, string> = {
   about: 'About Us',
   disclaimer: 'Disclaimer',
   contact: 'Contact Us',
+  cookies: 'Cookie Policy',
 };
 
 export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
@@ -30,6 +33,7 @@ export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
   about: QrCode,
   disclaimer: Shield,
   contact: Mail,
+  cookies: Cookie,
 };
 
 // ─── Legal Page Content Components ───────────────────────────────────────
@@ -78,7 +82,7 @@ export function PrivacyPolicyContent() {
         <div className="mt-3 space-y-3">
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-xs">Cloudflare Analytics</p>
-            <p className="text-xs mt-1">We use this to check site traffic and performance. It does not use tracking cookies — it uses privacy-safe server-side analytics that do not follow you across websites. <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy →</a></p>
+            <p className="text-xs mt-1">We use this to check site traffic and performance. It uses privacy-safe server-side analytics that do not follow you across websites. Cloudflare may set a <code className="text-[11px] bg-muted/50 px-1 rounded">__cf_bm</code> cookie for bot protection (30 minutes). <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy →</a></p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-xs">Google Search Console</p>
@@ -114,7 +118,7 @@ export function PrivacyPolicyContent() {
           </div>
         </div>
 
-        <p className="mt-4">This is fully compliant with GDPR and ePrivacy laws. <a href="https://support.google.com/adsense/answer/7670384" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
+        <p className="mt-4">This is fully compliant with GDPR and ePrivacy laws. For full details on each cookie we use, see our <a href="/cookies" className="text-primary underline">Cookie Policy</a>. <a href="https://support.google.com/adsense/answer/7670384" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
 
         <p className="mt-3">You can opt out of personalized ads anytime through these links:</p>
         <ul className="list-disc pl-5 mt-2 space-y-1">
@@ -224,7 +228,7 @@ export function TermsOfServiceContent() {
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><strong className="text-foreground">Cloudflare Analytics</strong> — privacy-safe analytics (no tracking cookies)</li>
           <li><strong className="text-foreground">Google Search Console</strong> — helps us understand how Google sees our site</li>
-          <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Personalized for non-EU visitors, non-personalized for EU visitors who reject cookies</li>
+          <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Non-EU visitors see personalized ads. EU visitors who accept cookies see personalized ads; those who reject see non-personalized ads only. See our <a href="/cookies" className="text-primary underline">Cookie Policy</a> for details</li>
         </ul>
         <p className="mt-3">By using our site, you also agree to these services&apos; terms: <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare</a> and <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google</a>.</p>
       </section>
@@ -380,6 +384,212 @@ export function DisclaimerContent() {
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">9. Questions?</h3>
         <p>Email us at <strong className="text-foreground">hello@qrendless.pro</strong></p>
+      </section>
+    </div>
+  );
+}
+
+// ─── Cookie Policy Content ──────────────────────────────────────────────────
+
+export function CookiePolicyContent() {
+  return (
+    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+      <p className="text-foreground font-semibold">Last updated: March 5, 2026</p>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">1. What Are Cookies?</h3>
+        <p>Cookies are small text files that websites store on your device (computer, phone, or tablet) when you visit. They help the site remember your preferences, keep you safe, and show you relevant content. Some cookies are set by us (first-party), and some are set by other services we use (third-party).</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">2. How We Use Cookies — Location-Based</h3>
+        <p>We follow a <strong className="text-foreground">location-based cookie consent</strong> method — the same approach used by popular sites like iLovePDF and Smallpdf:</p>
+
+        <div className="mt-4 space-y-3">
+          <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/50 dark:border-emerald-800/50">
+            <p className="text-foreground font-semibold text-xs">🌍 Outside EU/EEA/UK/Switzerland</p>
+            <p className="text-xs mt-1">We set all cookies automatically because your region does not require consent by law. You see personalized ads. No cookie banner is shown.</p>
+          </div>
+          <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200/50 dark:border-blue-800/50">
+            <p className="text-foreground font-semibold text-xs">🇪🇺 Inside EU/EEA/UK/Switzerland</p>
+            <p className="text-xs mt-1">We show a cookie banner and wait for your choice. Only essential cookies are set before you choose. If you accept, we set all cookies. If you reject, we only set essential and non-personalized ad cookies.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">3. Types of Cookies We Use</h3>
+
+        {/* ── Essential Cookies ── */}
+        <div className="mt-4">
+          <h4 className="text-foreground font-semibold text-sm mb-2">Essential Cookies (Always Active)</h4>
+          <p className="text-xs mb-2">These are required for the site to work. You cannot turn them off.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs border border-border/30 rounded-lg overflow-hidden">
+              <thead>
+                <tr className="bg-muted/50">
+                  <th className="text-left p-2 text-foreground font-semibold">Cookie</th>
+                  <th className="text-left p-2 text-foreground font-semibold">Purpose</th>
+                  <th className="text-left p-2 text-foreground font-semibold">Duration</th>
+                  <th className="text-left p-2 text-foreground font-semibold">Type</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/20">
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">qrendless-cookie-consent</td>
+                  <td className="p-2">Stores your cookie consent choice</td>
+                  <td className="p-2">6 months</td>
+                  <td className="p-2">First-party</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">qrendless-geo-is-eu</td>
+                  <td className="p-2">Caches your region (EU or not) to avoid re-detection</td>
+                  <td className="p-2">24 hours</td>
+                  <td className="p-2">First-party</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">Local Storage keys</td>
+                  <td className="p-2">Theme choice, QR settings, app mode</td>
+                  <td className="p-2">Until cleared</td>
+                  <td className="p-2">First-party</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">__cf_bm</td>
+                  <td className="p-2">Cloudflare bot protection — keeps the site safe from attacks</td>
+                  <td className="p-2">30 minutes</td>
+                  <td className="p-2">Third-party (Cloudflare)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* ── Performance / Analytics Cookies ── */}
+        <div className="mt-5">
+          <h4 className="text-foreground font-semibold text-sm mb-2">Performance Cookies (Optional)</h4>
+          <p className="text-xs mb-2">These help us understand how the site is used so we can improve it. They are off by default for EU visitors until you accept.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs border border-border/30 rounded-lg overflow-hidden">
+              <thead>
+                <tr className="bg-muted/50">
+                  <th className="text-left p-2 text-foreground font-semibold">Cookie</th>
+                  <th className="text-left p-2 text-foreground font-semibold">Purpose</th>
+                  <th className="text-left p-2 text-foreground font-semibold">Duration</th>
+                  <th className="text-left p-2 text-foreground font-semibold">Type</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/20">
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">Cloudflare Analytics</td>
+                  <td className="p-2">Privacy-safe, server-side analytics. No tracking cookies — uses aggregated, non-personal data only</td>
+                  <td className="p-2">Session</td>
+                  <td className="p-2">Third-party (Cloudflare)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* ── Advertising Cookies ── */}
+        <div className="mt-5">
+          <h4 className="text-foreground font-semibold text-sm mb-2">Advertising Cookies (Optional)</h4>
+          <p className="text-xs mb-2">These are used by Google AdSense to show ads. They are off by default for EU visitors until you accept. For non-EU visitors, they are set automatically.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs border border-border/30 rounded-lg overflow-hidden">
+              <thead>
+                <tr className="bg-muted/50">
+                  <th className="text-left p-2 text-foreground font-semibold">Cookie</th>
+                  <th className="text-left p-2 text-foreground font-semibold">Purpose</th>
+                  <th className="text-left p-2 text-foreground font-semibold">Duration</th>
+                  <th className="text-left p-2 text-foreground font-semibold">Type</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/20">
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">__gads</td>
+                  <td className="p-2">Google AdSense — identifies your browser for ad delivery</td>
+                  <td className="p-2">13 months</td>
+                  <td className="p-2">Third-party (Google)</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">__gpi</td>
+                  <td className="p-2">Google AdSense — stores ad personalization info</td>
+                  <td className="p-2">13 months</td>
+                  <td className="p-2">Third-party (Google)</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">__eoi</td>
+                  <td className="p-2">Google AdSense — cookie opt-in status for EU consent</td>
+                  <td className="p-2">13 months</td>
+                  <td className="p-2">Third-party (Google)</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">IDE, DSID</td>
+                  <td className="p-2">Google DoubleClick — used for ad targeting and measurement</td>
+                  <td className="p-2">1–2 years</td>
+                  <td className="p-2">Third-party (Google)</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">NID</td>
+                  <td className="p-2">Google — stores user preferences for ad serving</td>
+                  <td className="p-2">6 months</td>
+                  <td className="p-2">Third-party (Google)</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">1P_JAR</td>
+                  <td className="p-2">Google — rolls cookies into monthly buckets for analytics</td>
+                  <td className="p-2">1 month</td>
+                  <td className="p-2">Third-party (Google)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs mt-2">For a full list of Google ad cookies, see <a href="https://policies.google.com/technologies/cookies" className="text-primary underline" target="_blank" rel="noopener noreferrer">How Google Uses Cookies →</a>.</p>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">4. Non-Personalized Ads (NPA)</h3>
+        <p>If you are in the EU/EEA/UK/CH and you reject advertising cookies, we serve <strong className="text-foreground">non-personalized ads</strong> instead. These ads are based on the content of the page you are viewing, not on your browsing history or personal profile. No tracking cookies are used for NPA ads. <a href="https://support.google.com/adsense/answer/7670384" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google NPA →</a></p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">5. How to Control Cookies</h3>
+        <p>You have several options to control or delete cookies:</p>
+        <ul className="list-disc pl-5 mt-3 space-y-2">
+          <li><strong className="text-foreground">Our cookie banner:</strong> Accept or reject non-essential cookies when you visit from the EU</li>
+          <li><strong className="text-foreground">Cookie settings icon:</strong> Click the cookie icon in the footer anytime to change your preferences</li>
+          <li><strong className="text-foreground">Browser settings:</strong> Most browsers let you block or delete cookies in their settings</li>
+          <li><strong className="text-foreground">Google Ads Settings:</strong> <a href="https://www.google.com/settings/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Control your ad personalization</a></li>
+          <li><strong className="text-foreground">Network Advertising Initiative:</strong> <a href="http://www.networkadvertising.org/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Opt out of interest-based ads</a></li>
+          <li><strong className="text-foreground">Digital Advertising Alliance:</strong> <a href="http://www.aboutads.info/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Another opt-out option</a></li>
+        </ul>
+        <p className="mt-3">Note: Blocking all cookies may affect how some parts of the site work.</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">6. Consent Withdrawal</h3>
+        <p>Under GDPR, you can withdraw your cookie consent at any time — it should be as easy as giving it. To change your cookie preferences after your initial choice:</p>
+        <ul className="list-disc pl-5 mt-3 space-y-2">
+          <li>Click the <strong className="text-foreground">cookie icon</strong> in the page footer</li>
+          <li>Or clear your browser&apos;s local storage for this site and reload the page</li>
+        </ul>
+        <p className="mt-3">When you withdraw consent, we will stop setting new advertising cookies and switch to non-personalized ads (NPA) for the rest of your session.</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">7. Do Not Track</h3>
+        <p>If your browser sends a Do Not Track (DNT) signal, we respect it for our own cookies. However, third-party services like Google AdSense may not recognize DNT signals — you should use their opt-out tools listed above for full control.</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">8. Changes to This Policy</h3>
+        <p>We may update this Cookie Policy from time to time. We will always show the latest date at the top. If we add new cookies, we will ask for your consent again (if you are in the EU).</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">9. Questions?</h3>
+        <p>Email us at <strong className="text-foreground">hello@qrendless.pro</strong> or visit our <a href="/privacy" className="text-primary underline">Privacy Policy</a> for more details.</p>
       </section>
     </div>
   );

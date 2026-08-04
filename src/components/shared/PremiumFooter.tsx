@@ -41,10 +41,12 @@ import {
   Lightbulb,
   Zap,
   Heart,
+  Settings2,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
 import LegalPageOverlay from '@/components/qr/LegalPageDialog';
+import { useCookieConsent } from '@/components/shared/CookieConsentProvider';
 
 // ─── Footer Data ───────────────────────────────────────────────────────────
 
@@ -77,6 +79,7 @@ const BLOG_POSTS = [
 export default function PremiumFooter() {
   const { page: legalPage, open: legalOpen, openPage: openLegalPage, close: closeLegalPage } = useLegalDialog();
   const setMode = useModeStore((s) => s.setMode);
+  const { resetConsent, isEU } = useCookieConsent();
 
   const handleCategoryClick = useCallback((categoryId: number) => {
     setMode('single');
@@ -311,6 +314,28 @@ export default function PremiumFooter() {
                     Disclaimer
                   </button>
                 </li>
+                <li>
+                  <button
+                    onClick={() => openLegalPage('cookies')}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                  >
+                    <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    Cookie Policy
+                  </button>
+                </li>
+                {/* Cookie Settings — GDPR Art. 7(3): withdrawal must be as easy as giving */}
+                {isEU && (
+                  <li>
+                    <button
+                      onClick={resetConsent}
+                      className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                      aria-label="Change cookie preferences"
+                    >
+                      <Settings2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                      Cookie Settings
+                    </button>
+                  </li>
+                )}
               </ul>
 
 
@@ -361,6 +386,26 @@ export default function PremiumFooter() {
               >
                 Disclaimer
               </button>
+              <span className="text-muted-foreground/30">|</span>
+              <button
+                onClick={() => openLegalPage('cookies')}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+              >
+                Cookies
+              </button>
+              {isEU && (
+                <>
+                  <span className="text-muted-foreground/30">|</span>
+                  <button
+                    onClick={resetConsent}
+                    className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 flex items-center gap-1"
+                    aria-label="Change cookie preferences"
+                  >
+                    <Settings2 className="h-3 w-3" />
+                    Cookie Settings
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

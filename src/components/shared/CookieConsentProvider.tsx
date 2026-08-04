@@ -43,6 +43,8 @@ interface CookieConsentContextValue {
   rejectAll: () => void;
   /** Save custom preferences */
   savePreferences: (prefs: Omit<CookieConsentData, 'essential' | 'timestamp'>) => void;
+  /** Reset consent — clears stored consent and re-shows banner for EU users */
+  resetConsent: () => void;
   /** Current stored consent data (null if no consent given yet) */
   consentData: CookieConsentData | null;
   /** Whether the visitor is in a GDPR region (EU/EEA/UK/CH) */
@@ -54,6 +56,7 @@ interface CookieConsentContextValue {
 // ─── Constants ─────────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = 'qrendless-cookie-consent';
+const CONSENT_TTL = 6 * 30 * 24 * 60 * 60 * 1000; // 6 months — re-prompt after this (iLovePDF approach)
 
 // ─── Context ───────────────────────────────────────────────────────────────────
 
@@ -72,6 +75,11 @@ function readConsentFromStorage(): CookieConsentData | null {
         typeof parsed.advertising === 'boolean' &&
         typeof parsed.essential === 'boolean' &&
         typeof parsed.timestamp === 'number') {
+      // Check consent expiry — re-prompt after 6 months (iLovePDF approach)
+      if (Date.now() - parsed.timestamp > CONSENT_TTL) {
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+      }
       return parsed;
     }
     return null;
@@ -166,6 +174,34 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
     setConsentData(data);
   }, []);
 
+  const resetConsent = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // localStorage unavailable
+    }
+    setConsentData(null);
+    // Re-trigger geo-detection so banner shows for EU users
+    setIsEU(null);
+    setIsGeoLoading(true);
+    detectIsEU().then((eu) => {
+      setIsEU(eu);
+      setIsGeoLoading(false);
+      // Non-EU: auto-accept again
+      if (!eu) {
+        const autoAcceptData: CookieConsentData = {
+          analytics: true,
+          advertising: true,
+          essential: true,
+          timestamp: Date.now(),
+        };
+        writeConsentToStorage(autoAcceptData);
+        setConsentData(autoAcceptData);
+      }
+    });
+  }, []);
+
   const value: CookieConsentContextValue = {
     hasConsent: consentData !== null,
     advertisingConsent: consentData?.advertising ?? false,
@@ -173,6 +209,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
     acceptAll,
     rejectAll,
     savePreferences,
+    resetConsent,
     consentData,
     isEU,
     isGeoLoading,
