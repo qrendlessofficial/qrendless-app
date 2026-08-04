@@ -1,7 +1,21 @@
+import type { Metadata } from 'next';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { AboutUsContent } from '@/components/shared/LegalContent';
+
+export const metadata: Metadata = {
+  title: 'About Us — Free QR Code Tools for Everyone | QREndlessPro',
+  description: 'QREndlessPro offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder, and enhancer. 100% browser-based, no sign-up, no data collection.',
+  alternates: { canonical: 'https://qrendless.pro/about' },
+  openGraph: {
+    title: 'About Us — Free QR Code Tools for Everyone | QREndlessPro',
+    description: '6 free QR code tools — generate, customize, scan, decode, enhance, and bulk create. 100% browser-based.',
+    url: 'https://qrendless.pro/about',
+    siteName: 'QREndlessPro',
+    type: 'website',
+  },
+};
 
 export default function AboutPage() {
   return (

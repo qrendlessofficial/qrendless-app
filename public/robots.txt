@@ -1,16 +1,16 @@
 # ═══════════════════════════════════════════════════════════════════════════
 # QREndlessPro — robots.txt
 # ═══════════════════════════════════════════════════════════════════════════
-# CURRENTLY BLOCKING ALL CRAWLERS — site is under construction.
-# When ready to go live, change "Disallow: /" to "Allow: /" below.
+# Site is LIVE — all crawlers allowed for Google indexing and AdSense approval.
 # ═══════════════════════════════════════════════════════════════════════════
 
-# ─── Block ALL search engines while site is under construction ────────────
+# ─── Allow ALL search engines ─────────────────────────────────────────────
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /api/
+Disallow: /_next/
 
 # ─── Social media crawlers (allowed for link previews) ────────────────────
-# Twitter, Facebook, LinkedIn need to see the page for link previews
 User-agent: Twitterbot
 Allow: /
 
@@ -20,5 +20,5 @@ Allow: /
 User-agent: LinkedInBot
 Allow: /
 
-# ─── Sitemap (uncomment when ready to go live) ───────────────────────────
-# Sitemap: https://qrendless.pro/sitemap.xml
+# ─── Sitemap ─────────────────────────────────────────────────────────────
+Sitemap: https://qrendless.pro/sitemap.xml

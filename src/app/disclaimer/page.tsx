@@ -1,9 +1,17 @@
+import type { Metadata } from 'next';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { DisclaimerContent } from '@/components/shared/LegalContent';
 import { CookieConsentProvider } from '@/components/shared/CookieConsentProvider';
 import CookieConsentBanner from '@/components/shared/CookieConsentBanner';
+
+export const metadata: Metadata = {
+  title: 'Disclaimer | QREndlessPro',
+  description: 'Disclaimer for QREndlessPro free QR code tools. Important information about QR code scannability, third-party services, and content responsibility.',
+  alternates: { canonical: 'https://qrendless.pro/disclaimer' },
+  robots: { index: true, follow: true },
+};
 
 export default function DisclaimerPage() {
   return (
