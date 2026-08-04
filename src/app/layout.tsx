@@ -197,14 +197,15 @@ export default async function RootLayout({
         />
         <link rel="manifest" href="/manifest.json" />
         {/* Cloudflare Web Analytics — privacy-first, no cookies, GDPR compliant.
-            Token is set via NEXT_PUBLIC_CF_BEACON_TOKEN env variable.
-            Get your token from Cloudflare Dashboard → Traffic → Analytics → Web Analytics.
-            CSP allows static.cloudflareinsights.com in _headers. */}
+            Uses type="module" + async as required by Cloudflare's official docs.
+            Token from Cloudflare Dashboard → Analytics & Logs → Web Analytics → Manage site.
+            Cloudflare Pages also auto-injects this when Web Analytics is enabled.
+            CSP in _headers allows static.cloudflareinsights.com + cloudflareinsights.com. */}
         {process.env.NEXT_PUBLIC_CF_BEACON_TOKEN && (
           <script
-            defer
-            src="https://static.cloudflareinsights.com/beacon.min.js"
-            data-cf-beacon={JSON.stringify({ token: process.env.NEXT_PUBLIC_CF_BEACON_TOKEN })}
+            async
+            type="module"
+            src={`https://static.cloudflareinsights.com/beacon.min.js?token=${process.env.NEXT_PUBLIC_CF_BEACON_TOKEN}`}
           />
         )}
         <script
