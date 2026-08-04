@@ -541,6 +541,9 @@ export default function CustomizeDownloadPage() {
         const store = useCustomizeStore.getState();
         const state: Record<string, unknown> = {};
         const keys = [
+          // ── QR content & type (required to render the QR code) ──
+          'encodedContent', 'selectedTypeId', 'selectedCategoryId', 'step',
+          // ── Visual customization settings ──
           'dotStyle', 'dotSizeRatio', 'dotGapSize', 'dotCornerRadius',
           'dotColorEnabled', 'dotColor',
           'finderStyle', 'finderInnerStyle', 'finderScale',
