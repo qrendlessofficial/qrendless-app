@@ -109,6 +109,9 @@ const withPWA = withPWAInit({
   dest: "public",
   register: true,
   disable: isDev,
+  // Precache the start URL (the home page) so offline works immediately
+  // after the PWA is installed — no first-visit requirement.
+  dynamicStartUrl: false,
   // Offline fallback: when a navigation request fails AND there's no cached
   // page, serve /offline.html instead of the browser's default error page.
   // The fallbacks.document option generates a fallback-*.js helper that
@@ -120,7 +123,7 @@ const withPWA = withPWAInit({
     skipWaiting: true,
     clientsClaim: true,
 
-    // ── navigateFallback: REMOVED ─────────────────────────────────────────
+    // ── navigateFallback: NOT SET (explicitly) ───────────────────────────
     // navigateFallback creates a NavigationRoute that ALWAYS serves the
     // fallback URL from precache — even when online. For multi-page static
     // exports (Next.js output: 'export'), this hijacks ALL navigation requests
@@ -138,12 +141,24 @@ const withPWA = withPWAInit({
     // file, font, and static asset is intercepted by these URL patterns.
     runtimeCaching: [
       // ── 0. SPA Navigation: cache HTML pages on first visit ──────────────
-      // Matches same-origin paths that look like page navigations (no file
-      // extension, not /_next/ or /api/). Uses NetworkFirst so pages are
-      // fetched from the network when online, but cached for offline use.
-      // If the network fails, handlerDidError → self.fallback() → /offline.html.
+      // Uses a callback function instead of a RegExp because Workbox tests
+      // urlPattern regexes against FULL URLs (e.g. "https://qrendless.pro/"),
+      // not pathnames. A regex like /^\/…$/ anchored to "/" would never match
+      // a full URL starting with "https://". The callback checks sameOrigin,
+      // request.mode === 'navigate' (only HTML page loads, not subresources),
+      // and excludes internal paths (/_next/, /api/).
+      // Strategy: NetworkFirst — fetches from network when online (caches the
+      // response), serves from cache when offline. If both fail, handlerDidError
+      // (auto-added by fallbacks.document) → self.fallback() → /offline.html.
       {
-        urlPattern: /^\/(?!_next\/|api\/)[^.]*$/,
+        urlPattern: ({ url, sameOrigin, request }: { url: URL; sameOrigin: boolean; request: Request }) => {
+          if (!sameOrigin) return false;
+          // Only match navigation requests (address bar, link clicks, form GET).
+          // This excludes subresource fetches (JS, CSS, images, XHR).
+          if (request.mode !== 'navigate') return false;
+          const { pathname } = url;
+          return !pathname.startsWith('/_next/') && !pathname.startsWith('/api/');
+        },
         handler: "NetworkFirst",
         options: {
           cacheName: "spa-navigation",
