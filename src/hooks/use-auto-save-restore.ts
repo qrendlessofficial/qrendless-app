@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * useAutoSaveRestore — Universal Persistence Hook
+ * useAutoSaveRestore — Universal Persistence Hook (v2 — Async IndexedDB)
  * ─────────────────────────────────────────────────────────────────────────────
  * Upgraded from a void toast-firing hook to a rich API that the
  * `ToolPersistenceUI` wrapper consumes. On mount it PEEKS at the saved draft
@@ -9,15 +9,22 @@
  * Also checks for a shared design in the URL (`?d=...`) and applies it if
  * present (takes precedence over the draft).
  *
+ * v2 CHANGES (IndexedDB migration):
+ *   • peekAutoSave and restoreAutoSave are now async (IndexedDB reads).
+ *   • The mount-effect awaits the async peek before setting draftAge.
+ *   • restoreDraft now returns Promise<boolean> (callers may fire-and-forget).
+ *   • clearDraft is fire-and-forget (async delete is non-blocking).
+ *   • No UI changes — the hook still returns the same PersistenceApi shape.
+ *
  * Usage (inside the `PersistentTool` wrapper in the router):
  *
  *   const persistence = useAutoSaveRestore(useMyStore, 'qrendless-autosave-mytool', {
  *     toolKey: 'single',
  *   });
  *   // persistence.draftAge           → "2 hours ago" | null
- *   // persistence.restoreDraft()     → boolean (applies state + arms)
+ *   // persistence.restoreDraft()     → Promise<boolean> (applies state + arms)
  *   // persistence.dismissDraft()     → void  (arms, hides banner)
- *   // persistence.clearDraft()       → void  (deletes localStorage + arms)
+ *   // persistence.clearDraft()       → void  (deletes storage + arms)
  *   // persistence.sharedDesignLoaded → boolean
  *   // persistence.dismissSharedDesign() → void
  *   // persistence.triggerReset()     → void  (dispatches TOOL_RESET_TRIGGER)
@@ -42,11 +49,13 @@ import { logger } from '@/lib/logger';
 export interface PersistenceApi {
   /** Human-readable age of the saved draft, or null if no draft. */
   draftAge: string | null;
-  /** Apply the saved draft to the store + arm future saves. Returns true if applied. */
-  restoreDraft: () => boolean;
+  /** Apply the saved draft to the store + arm future saves. Returns Promise<boolean> —
+   *  true if applied. Callers may fire-and-forget if they don't need the result. */
+  restoreDraft: () => Promise<boolean>;
   /** Arm future saves + hide the draft banner (state NOT applied). */
   dismissDraft: () => void;
-  /** Delete the saved draft from localStorage + arm + hide banner. */
+  /** Delete the saved draft from storage (IDB + localStorage) + arm + hide banner.
+   *  Fire-and-forget — the async delete is non-blocking. */
   clearDraft: () => void;
   /** True if a shared design was loaded from the URL on mount. */
   sharedDesignLoaded: boolean;
@@ -132,25 +141,32 @@ export function useAutoSaveRestore(
     // ── 2. Peek at saved draft (read metadata, DON'T apply, DON'T arm) ──
     // The user must click "Restore" to apply. We don't arm yet so the initial
     // empty state can't overwrite the draft before the user decides.
-    try {
-      const peek = peekAutoSave(key);
-      if (peek.hasData && peek.timestamp) {
-        setDraftAge(getRelativeTime(peek.timestamp));
-        // Intentionally NOT arming — restoreDraft/dismissDraft/clearDraft arm.
-      } else {
-        // No draft — arm immediately so new work saves.
-        armAutoSave(key);
+    //
+    // ASYNC: peekAutoSave now reads from IndexedDB first (async), then
+    // falls back to localStorage. We await the result in this effect.
+    const peekDraft = async () => {
+      try {
+        const peek = await peekAutoSave(key);
+        if (peek.hasData && peek.timestamp) {
+          setDraftAge(getRelativeTime(peek.timestamp));
+          // Intentionally NOT arming — restoreDraft/dismissDraft/clearDraft arm.
+        } else {
+          // No draft — arm immediately so new work saves.
+          armAutoSave(key);
+        }
+      } catch (err) {
+        logger.warn('state-restore', 'Failed to peek at saved draft', err);
+        armAutoSave(key); // arm on error to be safe
       }
-    } catch (err) {
-      logger.warn('state-restore', 'Failed to peek at saved draft', err);
-      armAutoSave(key); // arm on error to be safe
-    }
+    };
+
+    peekDraft();
   }, []);
 
-  // ── restoreDraft: apply state + arm ──
-  const restoreDraft = useCallback((): boolean => {
+  // ── restoreDraft: apply state + arm (async) ──
+  const restoreDraft = useCallback(async (): Promise<boolean> => {
     try {
-      const result = restoreAutoSave(store, key, optionsRef.current);
+      const result = await restoreAutoSave(store, key, optionsRef.current);
       setDraftAge(null); // banner dismissed — draft is now applied
       return result.restored;
     } catch (err) {
@@ -167,9 +183,12 @@ export function useAutoSaveRestore(
     setDraftAge(null);
   }, [key]);
 
-  // ── clearDraft: delete localStorage + arm + hide banner ──
+  // ── clearDraft: delete storage (IDB + localStorage) + arm + hide banner ──
+  // Fire-and-forget — the async clearAutoSave is non-blocking.
   const clearDraft = useCallback(() => {
-    clearAutoSave(key);
+    clearAutoSave(key).catch((err) => {
+      logger.warn('state-restore', 'Failed to clear draft', err);
+    });
     armAutoSave(key); // arm so future changes save as a NEW draft
     setDraftAge(null);
   }, [key]);

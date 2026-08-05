@@ -114,8 +114,9 @@ export function ToolPersistenceUI({
   }, [store, defaultState]);
 
   // ── Draft banner: Restore ──
-  const handleRestoreDraft = useCallback(() => {
-    const ok = persistence.restoreDraft();
+  // restoreDraft() is async (reads from IndexedDB), so we await the result.
+  const handleRestoreDraft = useCallback(async () => {
+    const ok = await persistence.restoreDraft();
     if (ok) {
       toast.success('Draft restored', {
         description: 'Your previous session was recovered.',
