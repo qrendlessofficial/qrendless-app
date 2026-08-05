@@ -17,11 +17,38 @@
   Access-Control-Allow-Origin: https://qrendless.pro
   X-Content-Type-Options: nosniff
 
-# ─── Service Worker ───────────────────────────────────────────────────────
+# ─── Service Worker (NEVER cache at the edge) ─────────────────────────────
+# CRITICAL: Cloudflare's edge cache must NEVER serve a stale sw.js.
+# If it does, the browser gets an outdated SW that can't install because
+# its precache revisions don't match deployed assets → PWA breaks silently.
+#
+# no-store     → Cloudflare edge does NOT cache the response at all
+# no-cache     → Browser must revalidate before using cached copy
+# must-revalidate → Cached copy must be revalidated (stale not allowed)
+# proxy-revalidate → Same for shared/CDN caches (Cloudflare edge)
+#
+# ALSO: Create a Cache Rule in the Cloudflare Dashboard:
+#   If: URI Path equals "/sw.js" OR matches "/workbox-*.js"
+#   Then: Cache Level = Bypass, Edge Cache TTL = 0
+# The _headers file alone is NOT sufficient — Cloudflare's edge cache
+# layer is separate from origin response headers.
 /sw.js
   Content-Type: application/javascript
   Service-Worker-Allowed: /
-  Cache-Control: no-cache
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
+  X-Content-Type-Options: nosniff
+
+# Workbox runtime library (hashed filename, but still must not be edge-cached
+# because the SW imports it and a stale copy = broken offline)
+/workbox-*
+  Content-Type: application/javascript
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
+  X-Content-Type-Options: nosniff
+
+# SW fallback helper (also must not be edge-cached)
+/fallback-*
+  Content-Type: application/javascript
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
   X-Content-Type-Options: nosniff
 
 # ─── Static JS/CSS/Fonts ──────────────────────────────────────────────────
