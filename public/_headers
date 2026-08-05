@@ -27,27 +27,19 @@
 # must-revalidate → Cached copy must be revalidated (stale not allowed)
 # proxy-revalidate → Same for shared/CDN caches (Cloudflare edge)
 #
-# ALSO: Create a Cache Rule in the Cloudflare Dashboard:
-#   If: URI Path equals "/sw.js" OR matches "/workbox-*.js"
+# NOTE: Workbox files (/workbox-*.js) and fallback helpers (/fallback-*.js)
+# cannot use _headers wildcards like /workbox-* because Cloudflare Pages
+# _headers only supports /path/* and /*.ext glob patterns — patterns with
+# * in the middle of a filename (e.g. /workbox-*) BREAK the entire file
+# parser, causing ALL headers (including security headers) to be dropped.
+# Instead, use a Cloudflare Cache Rule in the Dashboard:
+#   If: URI Path equals "/sw.js" OR URI Path contains "workbox" OR "fallback"
 #   Then: Cache Level = Bypass, Edge Cache TTL = 0
 # The _headers file alone is NOT sufficient — Cloudflare's edge cache
 # layer is separate from origin response headers.
 /sw.js
   Content-Type: application/javascript
   Service-Worker-Allowed: /
-  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
-  X-Content-Type-Options: nosniff
-
-# Workbox runtime library (hashed filename, but still must not be edge-cached
-# because the SW imports it and a stale copy = broken offline)
-/workbox-*
-  Content-Type: application/javascript
-  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
-  X-Content-Type-Options: nosniff
-
-# SW fallback helper (also must not be edge-cached)
-/fallback-*
-  Content-Type: application/javascript
   Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
   X-Content-Type-Options: nosniff
 
