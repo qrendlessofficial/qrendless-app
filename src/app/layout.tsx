@@ -7,6 +7,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineBanner";
 import { PWAInstallBanner } from "@/components/shared/PWAInstallBanner";
+import { SWUpdateNotifier } from "@/components/shared/SWUpdateNotifier";
 import { CookieConsentProvider } from "@/components/shared/CookieConsentProvider";
 import CookieConsentBanner from "@/components/shared/CookieConsentBanner";
 import { StoragePersistenceInit } from "@/components/shared/StoragePersistenceProvider";
@@ -461,6 +462,7 @@ export default async function RootLayout({
             <StoragePersistenceInit />
             <OfflineBanner />
             <BrowserCompatBanner />
+            <SWUpdateNotifier />
             {children}
             <CookieConsentBanner />
             <Toaster richColors position="bottom-right" />
