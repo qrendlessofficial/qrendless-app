@@ -14,4 +14,7 @@ bun install
 echo "🏗️  Building Next.js static export..."
 bun run build
 
+echo "📦 Injecting HTML pages into SW precache..."
+node scripts/inject-html-precache.mjs
+
 echo "✅ Build complete — output in out/"

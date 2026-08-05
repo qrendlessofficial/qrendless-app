@@ -139,12 +139,13 @@ const withPWA = withPWAInit({
     // exports (Next.js output: 'export'), this hijacks ALL navigation requests
     // and shows the offline page instead of the real page.
     //
-    // Instead, offline is handled by the SPA Navigation route (below) which
-    // uses NetworkFirst strategy with handlerDidError → self.fallback().
-    // This correctly:
-    //   1. Serves from network when online (and caches the response)
-    //   2. Serves from cache when offline (if previously visited)
-    //   3. Serves /offline.html when offline AND page not in cache
+    // Instead, offline is handled by:
+    //   1. Precache: All HTML pages are injected into precache via
+    //      scripts/inject-html-precache.mjs (post-build script). This means
+    //      Workbox's precacheAndRoute() serves them instantly from cache.
+    //   2. Runtime fallback: The SPA Navigation route (below) uses NetworkFirst
+    //      with handlerDidError → self.fallback() → /offline.html for any
+    //      navigation that's NOT in precache (e.g. dynamic blog routes).
 
     // Runtime caching (CacheFirst with 365-day expiry) covers ALL current and
     // future tools automatically — the app is single-page, every JS chunk, CSS
@@ -172,7 +173,7 @@ const withPWA = withPWAInit({
         handler: "NetworkFirst",
         options: {
           cacheName: "spa-navigation",
-          networkTimeoutSeconds: 3,
+          networkTimeoutSeconds: 1,
           expiration: {
             maxEntries: 50,
             maxAgeSeconds: ONE_YEAR,
