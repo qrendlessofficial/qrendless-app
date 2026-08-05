@@ -73,7 +73,7 @@ server.log
 /test-bulk-*.png
 /homepage-*.png
 
-# Upload directory (root-owned, causes permission issues)
-/upload/tool-results/
+# Upload directory (user screenshots, pasted images — never deploy these)
+/upload/
 .gh_token
 tool-results/
