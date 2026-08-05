@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://qrendless.pro/</loc><lastmod>2026-08-04</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://qrendless.pro/qr-generator/</loc><lastmod>2026-08-04</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://qrendless.pro/qr-customize/</loc><lastmod>2026-08-04</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://qrendless.pro/bulk-qr/</loc><lastmod>2026-08-04</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://qrendless.pro/qr-scanner/</loc><lastmod>2026-08-04</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://qrendless.pro/qr-enhancer/</loc><lastmod>2026-08-04</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://qrendless.pro/qr-decoder/</loc><lastmod>2026-08-04</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://qrendless.pro/blog/</loc><lastmod>2026-08-04</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://qrendless.pro/</loc><lastmod>2026-08-05</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://qrendless.pro/qr-generator/</loc><lastmod>2026-08-05</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://qrendless.pro/qr-customize/</loc><lastmod>2026-08-05</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://qrendless.pro/bulk-qr/</loc><lastmod>2026-08-05</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://qrendless.pro/qr-scanner/</loc><lastmod>2026-08-05</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://qrendless.pro/qr-enhancer/</loc><lastmod>2026-08-05</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://qrendless.pro/qr-decoder/</loc><lastmod>2026-08-05</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://qrendless.pro/blog/</loc><lastmod>2026-08-05</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://qrendless.pro/blog/how-qr-codes-work/</loc><lastmod>2026-01-15</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://qrendless.pro/blog/10-ways-qr-for-business/</loc><lastmod>2026-02-10</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://qrendless.pro/blog/qr-code-error-correction/</loc><lastmod>2026-03-05</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -25,10 +25,10 @@
   <url><loc>https://qrendless.pro/blog/free-online-qr-barcode-scanner/</loc><lastmod>2026-08-03</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://qrendless.pro/blog/free-qr-barcode-decoder/</loc><lastmod>2026-08-04</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://qrendless.pro/blog/free-qr-code-enhancer/</loc><lastmod>2026-08-04</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://qrendless.pro/about/</loc><lastmod>2026-08-04</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://qrendless.pro/contact/</loc><lastmod>2026-08-04</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://qrendless.pro/privacy/</loc><lastmod>2026-08-04</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://qrendless.pro/terms/</loc><lastmod>2026-08-04</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://qrendless.pro/disclaimer/</loc><lastmod>2026-08-04</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://qrendless.pro/cookies/</loc><lastmod>2026-08-04</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://qrendless.pro/about/</loc><lastmod>2026-08-05</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://qrendless.pro/contact/</loc><lastmod>2026-08-05</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://qrendless.pro/privacy/</loc><lastmod>2026-08-05</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://qrendless.pro/terms/</loc><lastmod>2026-08-05</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://qrendless.pro/disclaimer/</loc><lastmod>2026-08-05</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://qrendless.pro/cookies/</loc><lastmod>2026-08-05</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
 </urlset>
