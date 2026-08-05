@@ -46,6 +46,7 @@ import { ScrollRootProvider } from '@/lib/scroll-root-context';
 
 const PremiumHomePage = dynamic(() => import('@/components/qr/PremiumHomePage'));
 const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
+const SEOContent = dynamic(() => import('@/components/shared/SEOContent'));
 const QRGeneratorLandingPage = dynamic(() => import('@/components/qr/QRGeneratorLandingPage'));
 const BulkQRLandingPage = dynamic(() => import('@/components/qr/BulkQRLandingPage'));
 const CustomizeLandingPage = dynamic(() => import('@/components/qr/CustomizeLandingPage'));
@@ -69,14 +70,16 @@ import type { AutoSaveStoreApi } from '@/lib/auto-save';
 
 // ─── Tool Meta ────────────────────────────────────────────────────────────────
 
-const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color: string; gradient: string }> = {
-  home: { label: 'Home', icon: HomeIcon, color: 'text-foreground', gradient: '' },
-  single: { label: 'QR Generator', icon: QrCode, color: 'text-primary', gradient: '' },
-  bulk: { label: 'Bulk QR', icon: Layers, color: 'text-primary', gradient: '' },
-  customize: { label: 'Customize', icon: Palette, color: 'text-primary', gradient: '' },
-  scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: '' },
-  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: '' },
-  decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: '' },
+// ─── Tool metadata with SEO-rich labels and title attributes ───────────────
+// ilovepdf uses title attributes on every tool link for double keyword reinforcement
+const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color: string; gradient: string; title: string }> = {
+  home: { label: 'Home', icon: HomeIcon, color: 'text-foreground', gradient: '', title: 'QREndlessPro — Free QR Code Toolkit Home' },
+  single: { label: 'QR Generator', icon: QrCode, color: 'text-primary', gradient: '', title: 'Free QR Code Generator — 1,469+ Types' },
+  bulk: { label: 'Bulk QR', icon: Layers, color: 'text-primary', gradient: '', title: 'Free Bulk QR Code Generator — Print-Ready Grids' },
+  customize: { label: 'Customize', icon: Palette, color: 'text-primary', gradient: '', title: 'Free QR Code Customizer — Logo, Colors, Frames' },
+  scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: '', title: 'Free QR Code & Barcode Scanner — 13+ Formats' },
+  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: '', title: 'Free QR Code Enhancer — Fix Blurry, Upscale to 8K' },
+  decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: '', title: 'Free QR Code & Barcode Decoder — 9 Code Formats' },
 };
 
 // ─── Theme Toggle ─────────────────────────────────────────────────────────────
@@ -333,6 +336,7 @@ function MobileNavDrawer({
               <button
                 key={toolMode}
                 onClick={() => handleNavClick(toolMode)}
+                title={toolMeta.title}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -541,6 +545,7 @@ function AppHeader() {
               <button
                 key={toolMode}
                 onClick={() => handleDesktopNavClick(toolMode)}
+                title={toolMeta.title}
                 className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
                   isActive
                     ? `bg-primary text-primary-foreground shadow-sm`
@@ -577,6 +582,7 @@ function AppHeader() {
                   <DropdownMenuItem
                     key={toolMode}
                     onClick={() => handleDesktopNavClick(toolMode)}
+                    title={toolMeta.title}
                     className="gap-2 cursor-pointer"
                   >
                     <ToolIcon className="h-4 w-4 shrink-0" />
@@ -843,41 +849,44 @@ const PATH_TO_MODE: Record<string, AppMode> = Object.fromEntries(
   Object.entries(MODE_PATH).filter(([k]) => k !== 'home').map(([mode, path]) => [path, mode as AppMode])
 ) as Record<string, AppMode>;
 
+// ─── Tool-specific SEO configs ──────────────────────────────────────────────
+// Strategy: ilovepdf uses action-verb titles + tool names in description + use-case keywords
+// Each mode gets a rich title, long description (150-160 chars), and comprehensive keywords
 const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: string }> = {
   home: {
-    title: 'Free QR Code Generator, Scanner & Decoder — All-in-One Toolkit | QREndlessPro',
-    description: 'Free QR code toolkit: Generate 1,469+ QR types, scan barcodes, decode QR to 9 code formats, enhance quality. 100% browser-based, no sign-up.',
-    keywords: 'free QR code generator, QR code scanner, QR code decoder, barcode scanner, QR code maker, QREndlessPro',
+    title: 'Free QR Code Generator, Scanner, Decoder & Bulk Toolkit | QREndlessPro',
+    description: 'Generate, scan, decode, enhance & bulk-create QR codes free. 1,469+ types — WiFi, vCard, UPI. 7 export formats. No sign-up, no watermarks, browser-based.',
+    keywords: 'free QR code generator, QR code scanner, QR code decoder, bulk QR code generator, QR code maker, QR code customizer, QR code enhancer, barcode scanner online, create QR code free, QREndlessPro, QR code toolkit, QR code no watermark, QR code no sign up, QR code browser-based, QR code offline',
   },
   single: {
-    title: 'Free QR Code Generator — 1,469+ Types, No Watermarks | QREndlessPro',
-    description: 'Generate QR codes for URLs, WiFi, vCard, UPI, email, phone, SMS, geo, and 1,469+ types. PNG, SVG, PDF export. 100% free, no watermarks, no sign-up.',
-    keywords: 'QR code generator, free QR code maker, URL QR code, WiFi QR code, vCard QR code, UPI QR code',
+    title: 'Free QR Code Generator — 1,469+ Types (URL, WiFi, vCard, UPI) | QREndlessPro',
+    description: 'Generate free QR codes for URLs, WiFi, vCard, UPI payments, email, SMS, phone & 1,469+ types. PNG, SVG, PDF, EPS export. No watermarks, no sign-up.',
+    keywords: 'QR code generator, free QR code maker, URL QR code, WiFi QR code, vCard QR code, UPI QR code, email QR code, SMS QR code, phone QR code, geo QR code, QR code creator, make QR code, create QR code free, QR code no watermark, QR code PNG, QR code SVG, QR code PDF, QR code for business card, QR code for restaurant menu, QR code for real estate, QR code for marketing, QR code for event ticket, QR code for payment, 1469 QR types',
   },
   bulk: {
-    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro',
-    description: 'Generate 5,000+ QR codes instantly. Print Grid PDFs, custom labels, UTM sequencer, CSV import. 100% free, no watermarks, browser-based.',
-    keywords: 'bulk QR code generator, batch QR maker, QR code grid PDF, print QR codes, QR code labels',
+    title: 'Free Bulk QR Code Generator — 5,000+ Codes, Grid PDFs, Labels | QREndlessPro',
+    description: 'Generate 5,000+ QR codes in seconds. Print-ready Grid PDFs, custom labels, UTM sequencer, CSV import, ZIP download. Free, no watermarks, browser-based.',
+    keywords: 'bulk QR code generator, batch QR code maker, multiple QR code generator, QR code grid PDF, print QR codes with labels, QR code sticker printer, CSV QR code generator, UTM QR generator, QR code sequencer, batch QR code download, QR code ZIP download, bulk QR codes for restaurants, bulk QR codes for marketing, bulk QR codes for real estate, bulk QR codes for hotels, bulk QR codes for healthcare, bulk QR codes for education, bulk WiFi QR codes, bulk UPI QR codes, bulk vCard QR codes, 5000 QR codes, QR code batch generator',
   },
   customize: {
-    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndlessPro',
-    description: 'Customize QR codes with brand colors, logo embedding, gradient fills, custom frames, and 35+ fonts. PNG, SVG, PDF export. Free, no sign-up.',
-    keywords: 'QR code customizer, custom QR code design, QR code with logo, colored QR code, branded QR code',
+    title: 'Free QR Code Customizer — Logo, Colors, Gradients, Frames & Fonts | QREndlessPro',
+    description: 'Customize QR codes with brand colors, logo embedding, gradients, custom frames & 35+ fonts. PNG, SVG, PDF export. Free, no sign-up, no watermarks.',
+    keywords: 'QR code customizer, custom QR code design, QR code with logo, colored QR code, branded QR code, QR code with gradient, QR code with frame, QR code designer, QR code branding, QR code colors, QR code dot style, QR code finder pattern, QR code with image, QR code maker with logo, branded QR code generator, QR code marketing, QR code for business, custom QR code free, QR code personalization',
   },
   scanner: {
-    title: 'Free QR Code & Barcode Scanner — 13+ Formats, Camera & Bulk | QREndlessPro',
-    description: 'Scan QR codes and barcodes from images or camera. 13+ formats, bulk scanning, CSV export, PII masking. 100% browser-based, free, no sign-up.',
-    keywords: 'QR code scanner, barcode scanner, scan QR code from image, camera QR scanner, bulk barcode scanner',
+    title: 'Free QR Code+Barcode Scanner — 13+ Formats, Camera, Bulk Scan | QREndlessPro',
+    description: 'Scan QR codes & barcodes from images or camera. 13+ formats — EAN, UPC, Code 128, Data Matrix. Bulk scan, CSV export, PII masking. Free, no sign-up.',
+    keywords: 'QR code scanner, barcode scanner, scan QR code from image, camera QR scanner, bulk barcode scanner, QR code reader, barcode reader online, scan QR code free, QR code scanner camera, image QR scanner, EAN scanner, UPC scanner, Code 128 scanner, Data Matrix scanner, Aztec scanner, PDF417 scanner, bulk QR scanner, QR code scanner no sign up, QR code scanner browser, mobile QR scanner, online barcode reader free',
   },
   converter: {
-    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
+    title: 'Free QR Code Enhancer — Fix Blurry, Upscale to 8K, Boost Scanning | QREndlessPro',
     description: 'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
-    keywords: 'QR code enhancer, fix blurry QR code, upscale QR code, QR code quality, improve QR code',
+    keywords: 'QR code enhancer, fix blurry QR code, upscale QR code, QR code quality improver, QR code repair, enhance QR code resolution, QR code 4K, QR code 8K, QR code error correction, QR code quiet zone, QR code print quality, improve QR code scanning, QR code sharpness, QR code super resolution, blurry QR fix, QR code enhancer free, QR code enhancer online, QR code quality checker',
   },
   decoder: {
-    title: 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro',
-    description: 'Decode any QR code or barcode for free, unlimited. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads all types of QR codes and barcodes: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and 8 more. 100% free, no sign up, unlimited use, works offline.',
-    keywords: 'free QR code decoder, barcode reader online free, decode QR code free unlimited, all types of QR barcode decoder, QR code to JSON free, online barcode decoder no sign up, QR to Python, QR to JavaScript, vCard QR decoder, WiFi QR decoder, read all barcode types free, decode any QR code free, free unlimited QR code reader',
+    title: 'Free QR Code+Barcode Decoder — Read All Types, 9 Code Formats | QREndlessPro',
+    description: 'Decode any QR or barcode free, unlimited. Upload image → JSON, Python, JS, SVG, HTML, CSS, Markdown, Base64, raw. All barcode types. No sign-up, offline.',
+    keywords: 'free QR code decoder, barcode decoder online free, decode QR code from image, QR code to JSON, QR code to Python, QR code to JavaScript, QR code to SVG, QR code to HTML, QR code to CSS, QR code to Markdown, QR code to Base64, vCard QR decoder, WiFi QR decoder, URL parser from QR code, decode Data Matrix online, decode Aztec code online, decode PDF417 online, EAN-13 decoder, Code 128 decoder, Code 39 decoder, UPC-A decoder, barcode to code converter, read all barcode types free, decode any QR code free, free unlimited QR code reader, QR code content extractor, vCard parser online, WiFi password from QR code',
   },
 };
 
@@ -891,44 +900,41 @@ function DynamicSEO() {
       document.title = seo.title;
     }
 
-    // Update or create <meta name="description">
-    let metaDesc = document.querySelector('meta[name="description"]');
-    if (!metaDesc) {
-      metaDesc = document.createElement('meta');
-      metaDesc.setAttribute('name', 'description');
-      document.head.appendChild(metaDesc);
-    }
-    metaDesc.setAttribute('content', seo.description);
-
-    // Update or create <meta name="keywords">
-    let metaKeywords = document.querySelector('meta[name="keywords"]');
-    if (!metaKeywords) {
-      metaKeywords = document.createElement('meta');
-      metaKeywords.setAttribute('name', 'keywords');
-      document.head.appendChild(metaKeywords);
-    }
-    metaKeywords.setAttribute('content', seo.keywords);
-
-    // Update OG tags
-    const ogTags: Record<string, string> = {
-      'og:title': seo.title,
-      'og:description': seo.description,
-      'og:url': 'https://qrendless.pro',
-      'twitter:title': seo.title,
-      'twitter:description': seo.description,
-    };
-    for (const [prop, content] of Object.entries(ogTags)) {
-      let el = document.querySelector(`meta[property="${prop}"]`) || document.querySelector(`meta[name="${prop}"]`);
+    // Helper: set or create a meta tag
+    const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      let el = document.querySelector(`meta[${attr}="${key}"]`);
       if (!el) {
         el = document.createElement('meta');
-        el.setAttribute(prop.startsWith('twitter:') ? 'name' : 'property', prop);
+        el.setAttribute(attr, key);
         document.head.appendChild(el);
       }
       el.setAttribute('content', content);
-    }
+    };
 
-    // Update canonical link — unique per tool mode for SEO
+    // Update core meta tags
+    setMeta('name', 'description', seo.description);
+    setMeta('name', 'keywords', seo.keywords);
+
+    // ─── Dublin Core meta — updated per mode for Bing/Yahoo ───
+    setMeta('name', 'dcterms.title', seo.title);
+    setMeta('name', 'dcterms.description', seo.description);
+
+    // ─── OpenGraph tags (full set like ilovepdf) ───
     const canonicalUrl = MODE_CANONICAL[mode];
+    setMeta('property', 'og:title', seo.title);
+    setMeta('property', 'og:description', seo.description);
+    setMeta('property', 'og:url', canonicalUrl);
+    setMeta('property', 'og:type', 'website');
+    setMeta('property', 'og:site_name', 'QREndlessPro');
+    setMeta('property', 'og:locale', 'en_US');
+
+    // ─── Twitter Card tags (full set like ilovepdf) ───
+    setMeta('name', 'twitter:card', 'summary_large_image');
+    setMeta('name', 'twitter:title', seo.title);
+    setMeta('name', 'twitter:description', seo.description);
+    setMeta('name', 'twitter:site', '@QREndlessPro');
+
+    // ─── Update canonical link — unique per tool mode ───
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');
@@ -936,6 +942,16 @@ function DynamicSEO() {
       document.head.appendChild(canonical);
     }
     canonical.setAttribute('href', canonicalUrl);
+
+    // ─── hreflang — self-referencing for en (helps Google understand language) ───
+    let hreflang = document.querySelector('link[rel="alternate"][hreflang="en"]');
+    if (!hreflang) {
+      hreflang = document.createElement('link');
+      hreflang.setAttribute('rel', 'alternate');
+      hreflang.setAttribute('hreflang', 'en');
+      document.head.appendChild(hreflang);
+    }
+    hreflang.setAttribute('href', canonicalUrl);
   }, [mode, seo.title, seo.description, seo.keywords]);
 
   return null; // No visual output
@@ -1008,6 +1024,9 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
           <GlobalPersistenceUI />
           {/* AdSense ad unit — consent-gated (personalized for non-EU, NPA for EU reject) */}
           <AdSenseFooter />
+          {/* SEO-rich visible content section — keyword use cases & features
+              Like ilovepdf's tool description sections: visible, muted, keyword-rich */}
+          <SEOContent />
         </div>
       </TooltipProvider>
   );

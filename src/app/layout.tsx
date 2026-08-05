@@ -28,54 +28,82 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://qrendless.pro"),
-  title: "Free QR Code Generator, Scanner & Toolkit | QREndlessPro",
+  // ─── Title: Action keyword first → brand → differentiator (ilovepdf pattern) ───
+  title: "Free QR Code Generator, Scanner, Decoder & Bulk Toolkit | QREndlessPro",
+  // ─── Description: 155 chars, action-oriented, lists top tools, CTA (ilovepdf pattern) ───
   description:
-    "Free QR code generator with 1,469+ types. Create, customize, scan, enhance, and decode QR codes. 100% browser-based, no sign-up, no watermarks.",
+    "Generate, scan, decode, enhance & bulk-create QR codes free. 1,469+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
+  // ─── Keywords: Organized by search intent (Bing/Yahoo still use these) ───
+  // Group 1: Core tool names (highest search volume)
+  // Group 2: Use-case & industry keywords (long-tail)
+  // Group 3: Format & technical keywords
+  // Group 4: Competitor & alternative keywords
+  // Group 5: Feature & trust keywords
   keywords: [
-    "bulk qr code generator",
-    "free bulk qr generator",
-    "qr code grid pdf",
-    "print qr codes with labels",
-    "qr code sequencer",
-    "bulk qr code download",
-    "multiple qr code generator",
-    "batch qr code maker",
-    "utm qr generator",
-    "bulk qr codes for restaurants",
-    "bulk qr codes for marketing",
-    "bulk qr codes for real estate",
-    "bulk qr codes for healthcare",
-    "bulk qr codes for education",
-    "bulk qr codes for retail",
-    "bulk wifi qr codes",
-    "bulk upi qr codes",
-    "bulk vcard qr codes",
-    "qr code sticker printer",
-    "csv qr code generator",
-    "qr code batch generator",
+    // ── Core tool names ──
     "QR code generator",
-    "free QR code",
+    "free QR code generator",
+    "QR code maker",
     "QR code scanner",
-    "QR code enhancer",
-    "QR code customization",
+    "QR code reader",
     "QR code decoder",
-    "barcode to code converter",
+    "QR code enhancer",
+    "QR code customizer",
+    "bulk QR code generator",
+    "batch QR code generator",
+    "multiple QR code generator",
+    "barcode scanner online",
+    "barcode decoder online",
+    "QR code creator",
+    "make QR code",
+    "create QR code",
+    "scan QR code",
+    "read QR code",
+    // ── Use-case & industry keywords ──
+    "QR code for business card",
+    "QR code for WiFi",
+    "QR code for restaurant menu",
+    "QR code for real estate",
+    "QR code for marketing",
+    "QR code for event ticket",
+    "QR code for healthcare",
+    "QR code for education",
+    "QR code for retail",
+    "QR code for packaging",
+    "QR code for payment",
+    "QR code for URL",
+    "QR code for vCard",
+    "QR code for UPI payment",
+    "QR code for email",
+    "QR code for SMS",
+    "QR code for phone",
+    "QR code for geo location",
+    "bulk QR codes for restaurants",
+    "bulk QR codes for marketing",
+    "bulk QR codes for real estate",
+    "bulk QR codes for hotels",
+    "bulk QR codes for healthcare",
+    "bulk QR codes for education",
+    "bulk QR codes for retail",
+    "bulk WiFi QR codes",
+    "bulk UPI QR codes",
+    "bulk vCard QR codes",
+    // ── Format & technical keywords ──
     "QR code to JSON",
     "QR code to Python",
     "QR code to JavaScript",
     "QR code to SVG",
     "QR code to HTML",
-    "QR code to Base64",
     "QR code to CSS",
     "QR code to Markdown",
-    "QREndlessPro",
+    "QR code to Base64",
+    "QR code grid PDF",
+    "QR code sticker printer",
+    "print QR codes with labels",
+    "QR code PNG download",
+    "QR code PDF download",
+    "QR code SVG download",
     "decode QR code from image",
-    "free online QR decoder",
-    "online barcode decoder",
-    "vCard QR code parser",
-    "WiFi QR code password extractor",
-    "QR code content extractor",
-    "QR code security checker",
     "decode Data Matrix online",
     "decode Aztec code online",
     "decode PDF417 online",
@@ -83,21 +111,38 @@ export const metadata: Metadata = {
     "Code 128 barcode decoder",
     "Code 39 barcode decoder",
     "UPC-A barcode decoder",
-    "WASM QR code decoder",
-    "browser-based QR decoder",
-    "offline QR code decoder",
-    "mobile QR code decoder",
-    "XSS safe QR decoder",
-    "no signup QR decoder",
-    "free barcode to code",
-    "QR code to Python script",
-    "QR code to JavaScript code",
-    "QR code to structured data",
-    "vCard decoder online free",
-    "WiFi password from QR code",
+    "barcode to code converter",
+    "vCard QR code parser",
+    "WiFi QR code password extractor",
     "URL parser from QR code",
+    "utm QR generator",
+    "csv QR code generator",
+    "QR code sequencer",
+    // ── Feature & trust keywords ──
+    "free QR code no watermark",
+    "QR code no sign up",
+    "QR code no watermark",
+    "QR code browser-based",
+    "QR code offline",
+    "QR code privacy",
+    "QR code no data collection",
+    "QR code WASM",
+    "QR code error correction",
+    "fix blurry QR code",
+    "upscale QR code",
+    "QR code with logo",
+    "QR code with colors",
+    "QR code with gradient",
+    "QR code with frame",
+    "branded QR code",
+    "custom QR code design",
+    "QR code security checker",
+    "QREndlessPro",
+    "qrendless",
   ],
-  authors: [{ name: "QREndlessPro" }],
+  authors: [{ name: "QREndlessPro", url: "https://qrendless.pro" }],
+  creator: "QREndlessPro",
+  publisher: "QREndlessPro",
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -126,28 +171,32 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Free QR Code Generator, Scanner & Toolkit | QREndlessPro",
+    title: "Free QR Code Generator, Scanner, Decoder & Bulk Toolkit | QREndlessPro",
     description:
-      "Create QR codes for free — 1,469+ types, 6 tools, 7 export formats. Generate, customize, scan, enhance, decode, and bulk generate. 100% browser-based.",
+      "Generate, scan, decode & bulk-create QR codes free — 1,469+ types, WiFi vCard UPI, 7 formats. No sign-up, no watermarks, 100% browser-based.",
     url: "https://qrendless.pro",
     siteName: "QREndlessPro",
     type: "website",
+    locale: "en_US",
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro",
+        alt: "Free QR Code Generator, Scanner, Decoder & Bulk Toolkit — QREndlessPro",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free QR Code Generator & Toolkit — QREndlessPro",
+    title: "Free QR Code Generator & Bulk Toolkit — QREndlessPro",
     description:
-      "Create QR codes for free — 1,469+ types, 30 color presets, 7 formats. 100% browser-based, no sign-up.",
+      "Generate, scan, decode & bulk-create QR codes free. 1,469+ types, 7 formats. No sign-up, no watermarks.",
     images: ["/og-image.png"],
+    site: "@QREndlessPro",
   },
+  // ─── Category for app directories (Bing/Google Discover) ───
+  category: "Utilities",
 };
 
 // PWA theme color — Next.js 16 requires this in the viewport export (not metadata).
@@ -181,6 +230,24 @@ export default async function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="QREndlessPro" />
         <meta name="mobile-web-app-capable" content="yes" />
+        {/* Dublin Core metadata — used by Bing, Yahoo, academic indexers */}
+        <meta name="dcterms.title" content="Free QR Code Generator, Scanner, Decoder & Bulk Toolkit" />
+        <meta name="dcterms.creator" content="QREndlessPro" />
+        <meta name="dcterms.subject" content="QR code generator, QR code scanner, QR code decoder, bulk QR code, QR code customizer" />
+        <meta name="dcterms.description" content="Free QR code generator with 1,469+ types. Generate, scan, decode, enhance, customize, and bulk-create QR codes. 100% browser-based, no sign-up, no watermarks." />
+        <meta name="dcterms.format" content="text/html" />
+        <meta name="dcterms.language" content="en" />
+        <meta name="dcterms.type" content="SoftwareApplication" />
+        {/* Classification meta — helps Bing categorize the site */}
+        <meta name="classification" content="Utilities, Productivity, Developer Tools" />
+        <meta name="subject" content="QR Code Generator, Barcode Scanner, QR Code Decoder" />
+        {/* Geo meta — helps local search ranking */}
+        <meta name="geo.region" content="GLOBAL" />
+        <meta name="geo.placename" content="Online" />
+        {/* Rating claim — shown in some search snippets (Bing) */}
+        <meta name="rating" content="General" />
+        {/* Verify with Google — placeholder for Search Console verification */}
+        {/* <meta name="google-site-verification" content="YOUR_VERIFICATION_CODE" /> */}
         {/* CSP nonce — exposed via meta tag so client components (ThemeProvider)
             can read it and pass it to their inline <script> tags. The nonce is
             unique per request and validated by the CSP header, so exposing it
@@ -198,6 +265,32 @@ export default async function RootLayout({
           crossOrigin="anonymous"
         />
         <link rel="manifest" href="/manifest.json" />
+        {/* ─── WebSite JSON-LD + SearchAction — Google Sitelinks Searchbox ─── */}
+        {/* This is THE #1 missing schema ilovepdf and smallpdf both have. */}
+        {/* It enables the search box in Google sitelinks, massively improving CTR. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "QREndlessPro",
+              alternateName: "Free QR Code Generator & Toolkit",
+              url: "https://qrendless.pro",
+              description: "Free QR code generator, scanner, decoder, enhancer, customizer & bulk toolkit. 1,469+ QR types, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
+              inLanguage: "en",
+              isAccessibleForFree: true,
+              potentialAction: {
+                "@type": "SearchAction",
+                target: {
+                  "@type": "EntryPoint",
+                  urlTemplate: "https://qrendless.pro/?q={search_term_string}",
+                },
+                "query-input": "required name=search_term_string",
+              },
+            }),
+          }}
+        />
         {/* Cloudflare Web Analytics — NO manual script needed.
             Cloudflare Pages auto-injects beacon.min.js at the CDN edge when
             Web Analytics is enabled in the dashboard:
@@ -351,7 +444,7 @@ export default async function RootLayout({
             }),
           }}
         />
-        {/* Organization schema — Google Knowledge Panel eligibility */}
+        {/* Organization schema — Google Knowledge Panel eligibility (enhanced like smallpdf) */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -359,20 +452,31 @@ export default async function RootLayout({
               "@context": "https://schema.org",
               "@type": "Organization",
               name: "QREndlessPro",
+              alternateName: "QREndless",
               url: "https://qrendless.pro",
               logo: "https://qrendless.pro/icon-512.png",
               description:
-                "Free QR code generator, scanner, and toolkit. 1,469+ QR types, 6 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
+                "Free QR code generator, scanner, decoder, enhancer, customizer & bulk toolkit. 1,469+ QR types, 6 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
               sameAs: [],
               contactPoint: {
                 "@type": "ContactPoint",
                 contactType: "customer support",
-                url: "https://qrendless.pro",
+                url: "https://qrendless.pro/contact/",
               },
+              // Awards/trust signals (like smallpdf's awards field)
+              knowsAbout: [
+                "QR Code Generation",
+                "Barcode Scanning",
+                "QR Code Customization",
+                "Bulk QR Code Production",
+                "QR Code Decoding",
+                "QR Code Enhancement",
+              ],
             }),
           }}
         />
-        {/* FAQPage schema — Google Rich Snippets (FAQs in search results) */}
+        {/* FAQPage schema — Google Rich Snippets (7 FAQs for max snippet coverage) */}
+        {/* ilovepdf & smallpdf both heavily invest in FAQ snippets for CTR */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -403,6 +507,78 @@ export default async function RootLayout({
                     "@type": "Answer",
                     text: "QREndlessPro supports 7 export formats: PNG, SVG, PDF, EPS, JPEG, WebP, and Base64. QR codes can be generated in any size from 100px to 4096px, with custom colors, logos, and error correction levels (L, M, Q, H). Bulk QR codes can be exported as print-ready Grid PDFs or ZIP archives.",
                   },
+                },
+                {
+                  "@type": "Question",
+                  name: "How do I create a QR code for WiFi?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "Select 'WiFi' as the QR type in QREndlessPro, enter your network name (SSID), password, and encryption type (WPA/WEP). Click Generate — your WiFi QR code is ready instantly. Guests can scan it to connect without typing the password. You can also bulk-generate WiFi QR codes for hotels, offices, or events.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "Can I add my logo to a QR code?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "Yes! QREndlessPro's Customizer tool lets you embed a logo in the center of your QR code. It automatically upgrades error correction to Level H so the QR code remains scannable even with 30% of the code covered. You can also add custom colors, gradients, dot styles, and branded frames.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "How do I scan a QR code from an image?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "Use QREndlessPro's Scanner tool — either drag & drop an image file or use your device camera. It reads QR codes and 13+ barcode formats (EAN-13, Code 128, UPC-A, Data Matrix, Aztec, PDF417, etc.). Bulk scanning is supported — upload multiple images and export results as CSV.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "Is my data safe? Does QREndlessPro collect my information?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "QREndlessPro is 100% browser-based — all QR code generation, scanning, and decoding happens on your device. Your data is never uploaded to any server. There are no accounts, no tracking, no data collection. The tool even works offline after the first load as a PWA (Progressive Web App).",
+                  },
+                },
+              ],
+            }),
+          }}
+        />
+        {/* ─── HowTo schema — Rich snippet with step-by-step instructions ─── */}
+        {/* HowTo snippets get special visual treatment in Google SERPs */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "HowTo",
+              name: "How to Create a Free QR Code",
+              description: "Generate a free QR code for any URL, WiFi, vCard, UPI payment, email, or text in seconds using QREndlessPro.",
+              totalTime: "PT30S",
+              step: [
+                {
+                  "@type": "HowToStep",
+                  position: 1,
+                  name: "Choose QR Type",
+                  text: "Select the type of QR code you need — URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, or plain text.",
+                },
+                {
+                  "@type": "HowToStep",
+                  position: 2,
+                  name: "Enter Your Data",
+                  text: "Type or paste the content for your QR code. For WiFi, enter SSID and password. For vCard, enter contact details.",
+                },
+                {
+                  "@type": "HowToStep",
+                  position: 3,
+                  name: "Customize Appearance",
+                  text: "Optionally change colors, add a logo, adjust error correction, or choose a dot style and frame.",
+                },
+                {
+                  "@type": "HowToStep",
+                  position: 4,
+                  name: "Download QR Code",
+                  text: "Click Download to save your QR code as PNG, SVG, PDF, or EPS. No sign-up required, no watermarks added.",
                 },
               ],
             }),
