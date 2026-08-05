@@ -10,34 +10,43 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
+  title: 'Free QR Code Enhancer — Fix Blurry, Upscale to 8K, Boost Scanning | QREndlessPro',
   description:
     'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
   keywords: [
     'QR code enhancer',
     'fix blurry QR code',
     'upscale QR code',
-    'QR code quality',
-    'improve QR code',
+    'QR code quality improver',
     'QR code repair',
     'enhance QR code resolution',
+    'QR code 4K',
+    'QR code 8K',
+    'QR code error correction',
+    'QR code quiet zone',
+    'QR code print quality',
+    'improve QR code scanning',
+    'QR code enhancer free',
+    'QR code enhancer online',
   ],
+  creator: 'QREndlessPro',
+  publisher: 'QREndlessPro',
   alternates: {
     canonical: 'https://qrendless.pro/qr-enhancer',
   },
   openGraph: {
-    title: 'Free QR Code Enhancer — Fix Blurry Codes, Upscale to 8K | QREndlessPro',
+    title: 'Free QR Code Enhancer — Fix Blurry, Upscale to 8K, Boost Scanning | QREndlessPro',
     description:
-      'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Free, no sign-up.',
+      'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
     url: 'https://qrendless.pro/qr-enhancer',
     siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Enhancer — Fix Blurry Codes | QREndlessPro',
+    title: 'Free QR Code Enhancer — Fix Blurry, Upscale to 8K, Boost Scanning | QREndlessPro',
     description:
-      'Fix blurry QR codes, upscale to 4K/8K. Print-ready export. Free, no sign-up.',
+      'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
   },
 };
 

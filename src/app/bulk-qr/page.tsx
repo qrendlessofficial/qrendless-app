@@ -10,35 +10,47 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro',
+  title: 'Free Bulk QR Code Generator — 5,000+ Codes, Grid PDFs, Labels | QREndlessPro',
   description:
-    'Generate 5,000+ QR codes instantly. Print Grid PDFs, custom labels, UTM sequencer, CSV import. 100% free, no watermarks, browser-based.',
+    'Generate 5,000+ QR codes in seconds. Print-ready Grid PDFs, custom labels, UTM sequencer, CSV import, ZIP download. Free, no watermarks, browser-based.',
   keywords: [
     'bulk QR code generator',
-    'batch QR maker',
-    'QR code grid PDF',
-    'print QR codes',
-    'QR code labels',
+    'batch QR code maker',
     'multiple QR code generator',
+    'QR code grid PDF',
+    'print QR codes with labels',
+    'QR code sticker printer',
     'CSV QR code generator',
-    'mass QR code creator',
+    'UTM QR generator',
+    'QR code sequencer',
+    'batch QR code download',
+    'bulk QR codes for restaurants',
+    'bulk QR codes for marketing',
+    'bulk QR codes for real estate',
+    'bulk QR codes for hotels',
+    'bulk WiFi QR codes',
+    'bulk UPI QR codes',
+    'bulk vCard QR codes',
+    '5000 QR codes',
   ],
+  creator: 'QREndlessPro',
+  publisher: 'QREndlessPro',
   alternates: {
     canonical: 'https://qrendless.pro/bulk-qr',
   },
   openGraph: {
-    title: 'Free Bulk QR Code Generator — Print-Ready Grids & Labels | QREndlessPro',
+    title: 'Free Bulk QR Code Generator — 5,000+ Codes, Grid PDFs, Labels | QREndlessPro',
     description:
-      'Generate 5,000+ QR codes instantly. Print Grid PDFs, custom labels, CSV import. Free, no watermarks.',
+      'Generate 5,000+ QR codes in seconds. Print-ready Grid PDFs, custom labels, UTM sequencer, CSV import, ZIP download. Free, no watermarks, browser-based.',
     url: 'https://qrendless.pro/bulk-qr',
     siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Bulk QR Code Generator | QREndlessPro',
+    title: 'Free Bulk QR Code Generator — 5,000+ Codes, Grid PDFs, Labels | QREndlessPro',
     description:
-      'Generate 5,000+ QR codes instantly. Print Grid PDFs, custom labels. Free, no watermarks.',
+      'Generate 5,000+ QR codes in seconds. Print-ready Grid PDFs, custom labels, UTM sequencer, CSV import, ZIP download. Free, no watermarks, browser-based.',
   },
 };
 

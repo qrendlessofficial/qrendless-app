@@ -10,35 +10,45 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndlessPro',
+  title: 'Free QR Code Customizer — Logo, Colors, Gradients, Frames & Fonts | QREndlessPro',
   description:
-    'Customize QR codes with brand colors, logo embedding, gradient fills, custom frames, and 35+ fonts. PNG, SVG, PDF export. Free, no sign-up.',
+    'Customize QR codes with brand colors, logo embedding, gradients, custom frames & 35+ fonts. PNG, SVG, PDF export. Free, no sign-up, no watermarks.',
   keywords: [
     'QR code customizer',
     'custom QR code design',
     'QR code with logo',
     'colored QR code',
     'branded QR code',
-    'QR code gradient',
-    'QR code frame',
-    'design QR code',
+    'QR code with gradient',
+    'QR code with frame',
+    'QR code designer',
+    'QR code branding',
+    'QR code colors',
+    'QR code dot style',
+    'QR code with image',
+    'QR code maker with logo',
+    'branded QR code generator',
+    'QR code marketing',
+    'custom QR code free',
   ],
+  creator: 'QREndlessPro',
+  publisher: 'QREndlessPro',
   alternates: {
     canonical: 'https://qrendless.pro/qr-customize',
   },
   openGraph: {
-    title: 'Free QR Code Customizer — Colors, Logos, Gradients & Frames | QREndlessPro',
+    title: 'Free QR Code Customizer — Logo, Colors, Gradients, Frames & Fonts | QREndlessPro',
     description:
-      'Customize QR codes with brand colors, logo embedding, gradient fills, custom frames. PNG, SVG, PDF export. Free, no sign-up.',
+      'Customize QR codes with brand colors, logo embedding, gradients, custom frames & 35+ fonts. PNG, SVG, PDF export. Free, no sign-up, no watermarks.',
     url: 'https://qrendless.pro/qr-customize',
     siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Customizer | QREndlessPro',
+    title: 'Free QR Code Customizer — Logo, Colors, Gradients, Frames & Fonts | QREndlessPro',
     description:
-      'Customize QR codes with colors, logos, gradients, frames. Free, no sign-up.',
+      'Customize QR codes with brand colors, logo embedding, gradients, custom frames & 35+ fonts. PNG, SVG, PDF export. Free, no sign-up, no watermarks.',
   },
 };
 

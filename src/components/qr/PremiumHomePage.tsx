@@ -492,15 +492,15 @@ const DOWNLOAD_FORMATS = [
 const FEATURE_CARDS = [
   {
     icon: QrCode,
-    title: 'Create QR Code',
-    description: 'Generate any QR code instantly — URL, WiFi, UPI, vCard, email & 1,469+ more types.',
+    title: 'Generate QR Code',
+    description: 'Create any QR code for free — URL, WiFi, UPI, vCard, email, SMS & 1,469+ more types. No watermark.',
     color: 'from-primary-gradient-from to-primary-gradient-to',
     mode: 'single' as const,
   },
   {
     icon: Palette,
-    title: 'Customize Design',
-    description: 'Change colors, add logos, pick dot styles, add frames & glow. Make it uniquely yours.',
+    title: 'Customize QR Design',
+    description: 'Add logo, change colors, pick dot styles, add frames & gradients. Branded QR codes for business.',
     color: 'from-fuchsia-600 to-fuchsia-500',
     mode: 'customize' as const,
   },
@@ -520,15 +520,15 @@ const FEATURE_CARDS = [
   },
   {
     icon: Zap,
-    title: '6 Power Tools',
-    description: 'Generate, customize, scan, enhance, decode, and bulk create — all in one free toolkit.',
+    title: '6 Free QR Tools',
+    description: 'Generate, customize, scan, enhance, decode & bulk create QR codes — all free, no sign-up, no watermark.',
     color: 'from-rose-600 to-rose-500',
     mode: 'home' as const,
   },
   {
     icon: Shield,
-    title: '100% Browser-Based',
-    description: 'Zero server processing. Your data never leaves your device. No signup, no tracking, no ads.',
+    title: 'Browser-Based & Private',
+    description: 'Zero server processing. Your QR data never leaves your device. No sign-up, no tracking, no watermark.',
     color: 'from-emerald-600 to-emerald-500',
     mode: 'home' as const,
   },
@@ -761,7 +761,7 @@ export default function PremiumHomePage() {
                 className="mb-1 sm:mb-2"
               >
                 <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight text-white leading-[1.1]">
-                  Free QR Code{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">Generator</span>
+                  Free QR Code{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">Generator, Scanner & Decoder</span>
                 </h1>
               </motion.div>
 
@@ -772,7 +772,7 @@ export default function PremiumHomePage() {
                 transition={{ duration: 0.5, delay: 0.2 }}
                 className="text-xs sm:text-sm text-white/70 max-w-md mx-auto lg:mx-0 leading-snug"
               >
-                {TOTAL_TYPES.toLocaleString()}+ QR types · URL, WiFi, payment, contact &amp; more
+                {TOTAL_TYPES.toLocaleString()}+ QR types · Generate, scan, decode, customize & bulk-create — URL, WiFi, vCard, UPI & more
               </motion.p>
 
               {/* ── CTA Buttons (desktop only — on mobile, shown in separate section below) ── */}
@@ -1098,8 +1098,8 @@ export default function PremiumHomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <SectionHeader
             badge="Why QREndlessPro"
-            title="Everything You Need"
-            subtitle="Professional features, completely free. No hidden costs, no data collection, no sign-up required."
+            title="Everything You Need to Create QR Codes"
+            subtitle="Professional QR code features, completely free. No hidden costs, no data collection, no sign-up, no watermarks."
           />
 
           <motion.div
@@ -1142,8 +1142,8 @@ export default function PremiumHomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <SectionHeader
             badge={`${TOTAL_CATEGORIES} Categories`}
-            title="Choose Your Category"
-            subtitle="From payments to packaging, social media to smart cities — we've got it all."
+            title="Choose Your QR Code Category"
+            subtitle="QR codes for payments, packaging, social media, business cards, WiFi, restaurants, healthcare, and more."
           />
 
           <motion.div
@@ -1207,8 +1207,8 @@ export default function PremiumHomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <SectionHeader
             badge="Popular Types"
-            title="Most Used QR Types"
-            subtitle="Start with the most popular QR code types — click any to create instantly."
+            title="Most Used QR Code Types"
+            subtitle="The most popular QR code types people search for — URL, WiFi, vCard, UPI, email, and more. Click any to create instantly."
           />
 
           <motion.div
@@ -1244,8 +1244,8 @@ export default function PremiumHomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <SectionHeader
             badge="Browse All"
-            title="All Categories"
-            subtitle="Explore every category — from everyday essentials to niche industries."
+            title="All QR Code Categories"
+            subtitle="Browse all 38 QR code categories — from payments and WiFi to healthcare and smart cities."
           />
 
           <motion.div
@@ -1285,8 +1285,8 @@ export default function PremiumHomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <SectionHeader
             badge="Privacy First"
-            title="Your Data Stays Yours"
-            subtitle="Zero server processing. Everything runs in your browser. No tracking, no ads, no data collection."
+            title="Your Data Stays Yours — 100% Browser-Based Privacy"
+            subtitle="Zero server processing. Everything runs in your browser — no tracking, no data collection, no sign-up, no watermarks."
           />
 
           <motion.div
