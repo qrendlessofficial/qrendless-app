@@ -53,8 +53,8 @@
       "label": "QREndlessPro — Free QR Code Generator"
     },
     {
-      "src": "/og-image.png",
-      "sizes": "750x1334",
+      "src": "/icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "QREndlessPro — Free QR Code Generator"

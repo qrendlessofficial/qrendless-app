@@ -9,6 +9,7 @@ import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineB
 import { PWAInstallBanner } from "@/components/shared/PWAInstallBanner";
 import { CookieConsentProvider } from "@/components/shared/CookieConsentProvider";
 import CookieConsentBanner from "@/components/shared/CookieConsentBanner";
+import { StoragePersistenceInit } from "@/components/shared/StoragePersistenceProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -457,6 +458,7 @@ export default async function RootLayout({
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <CookieConsentProvider>
+            <StoragePersistenceInit />
             <OfflineBanner />
             <BrowserCompatBanner />
             {children}

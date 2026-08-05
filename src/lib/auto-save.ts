@@ -2,7 +2,19 @@
  * Auto-Save Utility — Universal Draft Persistence for Every Tool
  * ─────────────────────────────────────────────────────────────────────────────
  * A tiny, framework-agnostic helper that gives ANY Zustand store automatic
- * draft saving to localStorage + one-click restore on next visit.
+ * draft saving via IndexedDB (primary) + localStorage (fallback) with
+ * one-click restore on next visit.
+ *
+ * Storage Architecture (v2 — Enterprise Grade):
+ * ────────────────────────────────────────────
+ *   PRIMARY:   IndexedDB (via idb-keyval) — unlimited quota, survives
+ *              eviction when paired with navigator.storage.persist().
+ *   FALLBACK:  localStorage — 5-10 MB limit, but synchronous reads
+ *              provide instant fallback if IndexedDB is unavailable.
+ *   WRITE:     Dual-write on every save — both storages are kept in sync.
+ *   READ:      IndexedDB first → localStorage fallback → null.
+ *   MIGRATION: On first IDB read, if IDB is empty but localStorage has
+ *              data, it's automatically migrated to IDB.
  *
  * Usage in a store file (ONE LINE):
  *
@@ -22,37 +34,46 @@
  *                     debounces 500ms, then JSON-serializes the state (skipping
  *                     functions + any keys in `exclude`), wraps it in a metadata
  *                     ENVELOPE `{ v: 1, ts: Date.now(), state: {...} }`, and
- *                     writes it to localStorage. QuotaExceededError / oversize /
- *                     stringify failures are swallowed SILENTLY. Saving stays
- *                     DISARMED until `armAutoSave` / `restoreAutoSave` is called
- *                     for that key — this prevents the initial empty state from
- *                     overwriting a saved draft before the tool's component has
- *                     had a chance to decide whether to restore it.
+ *                     writes it to BOTH IndexedDB and localStorage.
+ *                     QuotaExceededError / oversize / stringify failures are
+ *                     swallowed SILENTLY. Saving stays DISARMED until
+ *                     `armAutoSave` / `restoreAutoSave` is called — this
+ *                     prevents the initial empty state from overwriting a
+ *                     saved draft before the tool's component has had a
+ *                     chance to decide whether to restore it.
  *
- *   restoreAutoSave → reads localStorage for the key, parses the envelope (or
- *                     legacy raw-state format for backward compat), applies the
- *                     saved fields through `store.setState(merged, false)` (the
- *                     `false` flag means "do not replace" — it merges, so
- *                     setters + functions defined by `create()` are preserved).
- *                     Then ARMS future saves. Returns `{ restored, timestamp }`
- *                     so the caller can show "Draft from X ago" and toast.
+ *   restoreAutoSave → async. Reads IndexedDB for the key (falls back to
+ *                     localStorage for migration/compat), parses the
+ *                     envelope (or legacy raw-state format for backward
+ *                     compat), applies the saved fields through
+ *                     `store.setState(merged, false)` (the `false` flag
+ *                     means "do not replace" — it merges, so setters +
+ *                     functions defined by `create()` are preserved).
+ *                     Then ARMS future saves. Returns
+ *                     `{ restored, timestamp }` so the caller can show
+ *                     "Draft from X ago" and toast.
  *
- *   peekAutoSave    → reads localStorage metadata ONLY (timestamp + hasData)
- *                     WITHOUT applying state or arming. Used by the hook to
- *                     decide whether to show the "Draft from X ago" banner.
+ *   peekAutoSave    → async. Reads storage metadata ONLY (timestamp +
+ *                     hasData) WITHOUT applying state or arming. Used by
+ *                     the hook to decide whether to show the "Draft from
+ *                     X ago" banner before the user chooses to restore.
  *
- *   armAutoSave     → arms future saves for a key WITHOUT applying state. Used
- *                     when the user dismisses/clears the draft banner (so new
- *                     work still auto-saves) or when no draft exists.
+ *   armAutoSave     → arms future saves for a key WITHOUT applying
+ *                     state. Used when the user dismisses/clears the
+ *                     draft banner (so new work still auto-saves) or
+ *                     when no draft exists.
  *
  * Offline + zero-server
  * ─────────────────────
- *   100% browser-based. Works offline (localStorage survives tab close /
- *   reload). Zero network calls. Silent fail on private mode / quota / full
- *   disk — the tool keeps working, it just won't persist.
+ *   100% browser-based. Works offline (IndexedDB and localStorage survive
+ *   tab close / reload). Zero network calls. Silent fail on private mode /
+ *   quota / full disk — the tool keeps working, it just won't persist.
  */
 
 import { logger } from '@/lib/logger';
+import { getItemAsync, setItemAsync, removeItemAsync } from '@/lib/idb-storage';
+
+const LOG_CTX = 'auto-save';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 export interface AutoSaveStoreApi<T = unknown> {
@@ -93,8 +114,8 @@ interface Envelope {
 }
 
 /**
- * Parse raw localStorage JSON into an envelope. Handles both the new envelope
- * format and the legacy raw-state format (treats legacy ts as Date.now() per
+ * Parse raw JSON into an envelope. Handles both the new envelope format
+ * and the legacy raw-state format (treats legacy ts as Date.now() per
  * the backward-compat spec).
  */
 function parseEnvelope(raw: unknown): Envelope | null {
@@ -109,15 +130,98 @@ function parseEnvelope(raw: unknown): Envelope | null {
   return { v: ENVELOPE_VERSION, ts: Date.now(), state: data };
 }
 
+// ─── Dual-Storage Read Helper ───────────────────────────────────────────────
+//
+// Reads from IndexedDB first. If IDB returns null, falls back to localStorage
+// (for migration from older versions that only used localStorage).
+// If localStorage has data but IDB doesn't, migrates the data to IDB.
+
+async function dualRead(key: string): Promise<string | null> {
+  // Try IndexedDB first (primary storage)
+  try {
+    const idbData = await getItemAsync(key);
+    if (idbData !== null) return idbData;
+  } catch (err) {
+    logger.warn(LOG_CTX, 'IndexedDB read failed, falling back to localStorage', err);
+  }
+
+  // Fallback: try localStorage (migration / compat / IDB unavailable)
+  try {
+    const lsData = localStorage.getItem(key);
+    if (lsData !== null) {
+      // Migrate: write to IndexedDB for future reads, then remove from
+      // localStorage to free space. We do NOT await the migration — it
+      // can complete in the background. The data is already available.
+      setItemAsync(key, lsData).then(() => {
+        try { localStorage.removeItem(key); } catch { /* ignore */ }
+        logger.info(LOG_CTX, `Migrated "${key}" from localStorage → IndexedDB on read`);
+      }).catch(() => { /* migration failed — localStorage data still works this session */ });
+      return lsData;
+    }
+  } catch (err) {
+    logger.warn(LOG_CTX, 'localStorage fallback read failed', err);
+  }
+
+  return null;
+}
+
+// ─── Dual-Storage Write Helper ──────────────────────────────────────────────
+//
+// Writes to BOTH IndexedDB (primary) and localStorage (fallback).
+// If IndexedDB fails, localStorage still has a copy (and vice versa).
+// Neither failure blocks the other.
+
+async function dualWrite(key: string, json: string): Promise<void> {
+  // Write to IndexedDB (primary)
+  let idbOk = false;
+  try {
+    await setItemAsync(key, json);
+    idbOk = true;
+  } catch (err) {
+    logger.warn(LOG_CTX, 'IndexedDB write failed', err);
+  }
+
+  // Write to localStorage (fallback) — always attempt, even if IDB succeeded
+  // This ensures localStorage stays in sync as a safety net.
+  try {
+    localStorage.setItem(key, json);
+  } catch (err) {
+    // QuotaExceededError — if IDB succeeded, this is non-critical.
+    // If IDB also failed, the save is lost (but we already logged warnings).
+    if (!idbOk) {
+      logger.warn(LOG_CTX, 'Both IDB and localStorage writes failed — draft may be lost', err);
+    }
+  }
+}
+
+// ─── Dual-Storage Delete Helper ─────────────────────────────────────────────
+
+async function dualDelete(key: string): Promise<void> {
+  // Delete from IndexedDB
+  try {
+    await removeItemAsync(key);
+  } catch (err) {
+    logger.warn(LOG_CTX, 'IndexedDB delete failed', err);
+  }
+
+  // Delete from localStorage
+  try {
+    localStorage.removeItem(key);
+  } catch (err) {
+    logger.warn(LOG_CTX, 'localStorage delete failed', err);
+  }
+}
+
 // ─── Per-key registry: tracks whether save is "armed" yet ───────────────────
 const registry = new Map<string, { armed: boolean }>();
 
 // ─── createAutoSave ─────────────────────────────────────────────────────────
 /**
- * Subscribe to a Zustand store and auto-persist its state to localStorage as a
- * metadata envelope `{ v, ts, state }`. Returns a cleanup function. Safe to
- * call during SSR (no-ops on the server). Saves are SUPPRESSED until the key
- * is armed via `armAutoSave` or `restoreAutoSave`.
+ * Subscribe to a Zustand store and auto-persist its state to IndexedDB
+ * (primary) + localStorage (fallback) as a metadata envelope
+ * `{ v, ts, state }`. Returns a cleanup function. Safe to call during SSR
+ * (no-ops on the server). Saves are SUPPRESSED until the key is armed
+ * via `armAutoSave` or `restoreAutoSave`.
  */
 export function createAutoSave<T>(
   store: unknown,
@@ -154,10 +258,16 @@ export function createAutoSave<T>(
       const envelope: Envelope = { v: ENVELOPE_VERSION, ts: Date.now(), state: serializable };
       const json = JSON.stringify(envelope);
       if (json.length > maxBytes) return; // silent skip if too big
-      localStorage.setItem(key, json);
+
+      // Dual-write: IndexedDB (primary) + localStorage (fallback).
+      // Fire-and-forget — the save is best-effort and we don't want to
+      // block the debounced timer callback with awaits.
+      dualWrite(key, json).catch((err) => {
+        logger.warn(LOG_CTX, 'Dual-write save failed', err);
+      });
     } catch (err) {
-      // QuotaExceededError, private mode, circular ref — swallowed silently.
-      logger.warn('auto-save', 'Failed to save draft to localStorage', err);
+      // Stringify failure, circular ref — swallowed silently.
+      logger.warn(LOG_CTX, 'Failed to serialize draft for save', err);
     }
   };
 
@@ -168,7 +278,7 @@ export function createAutoSave<T>(
 
   return () => {
     if (timer) clearTimeout(timer);
-    try { unsub(); } catch (err) { /* already unsubscribed */ logger.warn('auto-save', 'Unsubscribe failed', err); }
+    try { unsub(); } catch (err) { /* already unsubscribed */ logger.warn(LOG_CTX, 'Unsubscribe failed', err); }
   };
 }
 
@@ -181,17 +291,23 @@ export interface RestoreResult {
 }
 
 /**
- * Read a saved draft from localStorage, apply it to the store (merge mode),
- * and arm future saves. Returns `{ restored, timestamp }`.
+ * Read a saved draft from IndexedDB (primary) / localStorage (fallback),
+ * apply it to the store (merge mode), and arm future saves.
+ * Returns `{ restored, timestamp }`.
+ *
+ * ASYNC: This function is now async because IndexedDB reads are asynchronous.
+ * Callers must `await` the result.
  *
  * Backward compatible: legacy raw-state JSON (no envelope wrapper) is parsed
  * with `ts = Date.now()` (per spec — legacy data has no timestamp).
+ * Also backward compatible: if IndexedDB is empty but localStorage has data
+ * (from a previous version), the data is automatically migrated to IDB.
  */
-export function restoreAutoSave<T>(
+export async function restoreAutoSave<T>(
   store: AutoSaveStoreApi<T>,
   key: string,
   options?: AutoSaveOptions
-): RestoreResult {
+): Promise<RestoreResult> {
   if (typeof window === 'undefined') return { restored: false, timestamp: null };
 
   const entry = registry.get(key) ?? { armed: false };
@@ -199,7 +315,7 @@ export function restoreAutoSave<T>(
   let timestamp: number | null = null;
 
   try {
-    const json = localStorage.getItem(key);
+    const json = await dualRead(key);
     if (json) {
       const parsed = JSON.parse(json);
       const envelope = parseEnvelope(parsed);
@@ -225,7 +341,7 @@ export function restoreAutoSave<T>(
       }
     }
   } catch (err) {
-    logger.warn('auto-save', 'Failed to restore draft from localStorage', err);
+    logger.warn(LOG_CTX, 'Failed to restore draft', err);
     restored = false;
     timestamp = null;
   } finally {
@@ -244,21 +360,24 @@ export interface PeekResult {
 }
 
 /**
- * Read localStorage metadata (timestamp + hasData) WITHOUT applying state or
- * arming saves. Used by the hook to decide whether to show the "Draft from X
- * ago" banner before the user chooses to restore.
+ * Read storage metadata (timestamp + hasData) WITHOUT applying state or
+ * arming saves. Used by the hook to decide whether to show the "Draft from
+ * X ago" banner before the user chooses to restore.
+ *
+ * ASYNC: This function is now async because IndexedDB reads are asynchronous.
+ * Callers must `await` the result.
  */
-export function peekAutoSave(key: string): PeekResult {
+export async function peekAutoSave(key: string): Promise<PeekResult> {
   if (typeof window === 'undefined') return { hasData: false, timestamp: null };
   try {
-    const json = localStorage.getItem(key);
+    const json = await dualRead(key);
     if (!json) return { hasData: false, timestamp: null };
     const parsed = JSON.parse(json);
     const envelope = parseEnvelope(parsed);
     if (envelope) return { hasData: true, timestamp: envelope.ts };
     return { hasData: false, timestamp: null };
   } catch (err) {
-    logger.warn('auto-save', 'Failed to peek at saved draft', err);
+    logger.warn(LOG_CTX, 'Failed to peek at saved draft', err);
     return { hasData: false, timestamp: null };
   }
 }
@@ -266,8 +385,8 @@ export function peekAutoSave(key: string): PeekResult {
 // ─── armAutoSave ────────────────────────────────────────────────────────────
 /**
  * Arm future auto-saves for a key WITHOUT applying any stored state. Used when
- * the user dismisses or clears the draft banner (so new work still saves) or
- * when no draft exists on mount.
+ * the user dismisses or clears the draft banner (so new work still auto-saves)
+ * or when no draft exists on mount.
  */
 export function armAutoSave(key: string): void {
   const entry = registry.get(key) ?? { armed: false };
@@ -276,15 +395,18 @@ export function armAutoSave(key: string): void {
 }
 
 // ─── clearAutoSave ──────────────────────────────────────────────────────────
-/** Remove a saved draft from localStorage (e.g. on "Start Fresh"). */
-export function clearAutoSave(key: string): void {
+/**
+ * Remove a saved draft from both IndexedDB and localStorage (e.g. on
+ * "Start Fresh").
+ *
+ * ASYNC: This function is now async because IndexedDB deletes are asynchronous.
+ * However, callers that don't need to await can fire-and-forget.
+ */
+export async function clearAutoSave(key: string): Promise<void> {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.removeItem(key);
+    await dualDelete(key);
   } catch (err) {
-    /* ignore */
-    logger.warn('auto-save', 'Failed to clear draft from localStorage', err);
+    logger.warn(LOG_CTX, 'Failed to clear draft', err);
   }
 }
-
-
