@@ -120,24 +120,18 @@ const withPWA = withPWAInit({
     skipWaiting: true,
     clientsClaim: true,
 
-    // ── navigateFallback: offline SPA navigation ──────────────────────────
-    // When a navigation request (request.mode === "navigate") doesn't match
-    // any cached route, serve /offline.html as a fallback. This is the
-    // workbox-native way to handle SPA offline support — it creates a
-    // NavigationRoute that intercepts all navigation requests.
+    // ── navigateFallback: REMOVED ─────────────────────────────────────────
+    // navigateFallback creates a NavigationRoute that ALWAYS serves the
+    // fallback URL from precache — even when online. For multi-page static
+    // exports (Next.js output: 'export'), this hijacks ALL navigation requests
+    // and shows the offline page instead of the real page.
     //
-    // CRITICAL: The previous approach used a function-based urlPattern:
-    //   urlPattern: ({ request }) => request.mode === "navigate"
-    // This does NOT work because workbox-webpack-plugin serializes the
-    // runtimeCaching config to JSON — functions can't be serialized, so the
-    // entire navigation route was silently dropped from the generated SW.
-    navigateFallback: "/offline.html",
-    // Don't apply navigateFallback to non-navigation URLs (static assets, API)
-    navigateFallbackDenylist: [
-      /\/_next\//,          // Next.js static chunks
-      /\/api\//,            // API routes
-      /\.(?:png|jpg|jpeg|gif|webp|svg|ico|avif|woff2?|ttf|eot|css|js|json|xml|txt|html)$/i,
-    ],
+    // Instead, offline is handled by the SPA Navigation route (below) which
+    // uses NetworkFirst strategy with handlerDidError → self.fallback().
+    // This correctly:
+    //   1. Serves from network when online (and caches the response)
+    //   2. Serves from cache when offline (if previously visited)
+    //   3. Serves /offline.html when offline AND page not in cache
 
     // Runtime caching (CacheFirst with 365-day expiry) covers ALL current and
     // future tools automatically — the app is single-page, every JS chunk, CSS
@@ -147,7 +141,7 @@ const withPWA = withPWAInit({
       // Matches same-origin paths that look like page navigations (no file
       // extension, not /_next/ or /api/). Uses NetworkFirst so pages are
       // fetched from the network when online, but cached for offline use.
-      // If the network fails, navigateFallback serves /offline.html.
+      // If the network fails, handlerDidError → self.fallback() → /offline.html.
       {
         urlPattern: /^\/(?!_next\/|api\/)[^.]*$/,
         handler: "NetworkFirst",
@@ -213,6 +207,16 @@ const withPWA = withPWAInit({
           cacheableResponse: { statuses: [0, 200] },
         },
       },
+    ],
+    // ── manifestTransforms: filter out sensitive/unnecessary files ────────
+    // /_headers is a Cloudflare Pages config file — it should NOT be:
+    //   1. Served to users (information disclosure — contains full CSP)
+    //   2. Precached by the SW (if it 403s/404s, SW install fails)
+    manifestTransforms: [
+      (manifest: { url: string }[]) => ({
+        manifest: manifest.filter((entry) => entry.url !== "/_headers"),
+        warnings: [],
+      }),
     ],
   },
 });
