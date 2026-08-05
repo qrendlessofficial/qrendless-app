@@ -27,6 +27,17 @@ const SW_PATHS = [
   join(ROOT, 'public', 'sw.js'),
 ];
 
+// ── Pages to EXCLUDE from precache ─────────────────────────────────────────
+// These Next.js internal/error pages can cause SW install to fail:
+//   /404/       → Next.js 404 page, may return non-200 status during SW install
+//   /_not-found/ → Next.js internal not-found route, not user-navigable
+// If ANY precache entry fails to fetch during install, the ENTIRE SW install
+// fails — so we must only precache pages that reliably return 200.
+const EXCLUDE_PATHS = new Set([
+  '/404/',
+  '/_not-found/',
+]);
+
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 function md5(content) {
@@ -83,6 +94,13 @@ const existingUrls = new Set();
 
 for (const { filePath, relDir } of htmlFiles) {
   const urlPath = dirToUrlPath(relDir);
+
+  // Skip excluded paths that could block SW install
+  if (EXCLUDE_PATHS.has(urlPath)) {
+    console.log(`   ⊘ ${urlPath} (excluded — could block SW install)`);
+    continue;
+  }
+
   const content = readFileSync(filePath, 'utf-8');
   const revision = md5(content);
 
