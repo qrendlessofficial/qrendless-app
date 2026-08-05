@@ -118,17 +118,15 @@ const withPWA = withPWAInit({
   // self.fallback() can use when handlerDidError fires on a matched route.
   fallbacks: { document: "/offline.html" },
   // ── publicExcludes: prevent Cloudflare config files from being precached ──
-  // /_headers is a Cloudflare Pages config file — it should NOT be:
-  //   1. Served to users (information disclosure — contains full CSP)
-  //   2. Precached by the SW (if it 403s/404s, SW install fails)
-  // publicExcludes prevents the file from being scanned into the precache
-  // manifest at all. The file still gets deployed (Cloudflare reads it at
-  // the edge), but the service worker won't try to cache it.
+  // Cloudflare Pages config files (_headers, _routes.json, _redirects) should
+  // NOT be precached by the SW:
+  //   1. _headers contains the full CSP — serving it to users is info disclosure
+  //   2. If these files 403/404 on the deployed site, SW install fails
+  //   3. _routes.json controls Pages Functions routing — not user content
   // publicExcludes uses fast-glob syntax: "!" prefix = exclusion pattern.
-  // "!_headers" means "exclude _headers from the precache scan".
-  // The file still deploys to Cloudflare (they read it at the edge),
-  // but the service worker won't try to precache it.
-  publicExcludes: ["!_headers"],
+  // The files still deploy to Cloudflare (they read them at the edge),
+  // but the service worker won't try to precache them.
+  publicExcludes: ["!_headers", "!_routes.json", "!_redirects"],
   // workboxOptions contains all GenerateSW-specific configuration.
   // In @ducanh2912/next-pwa v10, these MUST be nested here — not at top level.
   workboxOptions: {
