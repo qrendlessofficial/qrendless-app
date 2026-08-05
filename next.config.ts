@@ -117,6 +117,18 @@ const withPWA = withPWAInit({
   // The fallbacks.document option generates a fallback-*.js helper that
   // self.fallback() can use when handlerDidError fires on a matched route.
   fallbacks: { document: "/offline.html" },
+  // ── publicExcludes: prevent Cloudflare config files from being precached ──
+  // /_headers is a Cloudflare Pages config file — it should NOT be:
+  //   1. Served to users (information disclosure — contains full CSP)
+  //   2. Precached by the SW (if it 403s/404s, SW install fails)
+  // publicExcludes prevents the file from being scanned into the precache
+  // manifest at all. The file still gets deployed (Cloudflare reads it at
+  // the edge), but the service worker won't try to cache it.
+  // publicExcludes uses fast-glob syntax: "!" prefix = exclusion pattern.
+  // "!_headers" means "exclude _headers from the precache scan".
+  // The file still deploys to Cloudflare (they read it at the edge),
+  // but the service worker won't try to precache it.
+  publicExcludes: ["!_headers"],
   // workboxOptions contains all GenerateSW-specific configuration.
   // In @ducanh2912/next-pwa v10, these MUST be nested here — not at top level.
   workboxOptions: {
@@ -223,13 +235,21 @@ const withPWA = withPWAInit({
         },
       },
     ],
-    // ── manifestTransforms: filter out sensitive/unnecessary files ────────
-    // /_headers is a Cloudflare Pages config file — it should NOT be:
-    //   1. Served to users (information disclosure — contains full CSP)
-    //   2. Precached by the SW (if it 403s/404s, SW install fails)
+    // ── manifestTransforms: belt-and-suspenders filter for /_headers ───────
+    // Even though publicExcludes prevents /_headers from being scanned,
+    // we keep this transform as a safety net in case the file gets added
+    // by another path (e.g. additionalManifestEntries, globImports).
+    // Also filters /_redirects and /_routes.json (other Cloudflare config).
     manifestTransforms: [
       (manifest: { url: string }[]) => ({
-        manifest: manifest.filter((entry) => entry.url !== "/_headers"),
+        manifest: manifest.filter(
+          (entry) =>
+            ![
+              "/_headers",
+              "/_redirects",
+              "/_routes.json",
+            ].includes(entry.url)
+        ),
         warnings: [],
       }),
     ],
