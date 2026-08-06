@@ -919,46 +919,51 @@ export default function PremiumHomePage() {
                     )}
                   </div>
 
-                  {/* Input field - switch between Input and Textarea */}
-                  <div className="relative">
-                    {effectiveType.multiline ? (
-                      <textarea
-                        ref={inputRef as React.RefObject<HTMLTextAreaElement>}
-                        value={inputValue}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setInputValue(val);
-                          if (debounceRef.current) clearTimeout(debounceRef.current);
-                          debounceRef.current = setTimeout(() => generateQR(val), 300);
-                        }}
-                        onPaste={handlePaste}
-                        placeholder={effectiveType.placeholder}
-                        rows={3}
-                        className="w-full text-sm bg-white/[0.06] border border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none max-h-28 sm:max-h-32 overflow-y-auto"
-                        style={{ touchAction: 'manipulation' }}
-                        aria-label="Enter data to generate QR code"
-                      />
-                    ) : (
-                      <Input
-                        ref={inputRef as React.RefObject<HTMLInputElement>}
-                        value={inputValue}
-                        onChange={handleInputChange}
-                        onPaste={handlePaste}
-                        placeholder={effectiveType.placeholder}
-                        className="h-11 sm:h-12 text-sm bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
-                        style={{ touchAction: 'manipulation' }}
-                        aria-label="Enter data to generate QR code"
-                      />
-                    )}
-                    {inputValue && (
-                      <button
-                        onClick={handleClear}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white/80 transition-colors p-1"
-                        aria-label="Clear input"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    )}
+                  {/* Input field - FIXED HEIGHT container prevents layout shift with large data (vCard etc.) */}
+                  <div className="h-[80px] sm:h-[96px]">
+                    <div className="relative h-full">
+                      {effectiveType.multiline ? (
+                        <textarea
+                          ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+                          value={inputValue}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setInputValue(val);
+                            if (debounceRef.current) clearTimeout(debounceRef.current);
+                            debounceRef.current = setTimeout(() => generateQR(val), 300);
+                          }}
+                          onPaste={handlePaste}
+                          placeholder={effectiveType.placeholder}
+                          className="w-full h-full text-sm bg-white/[0.06] border border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto"
+                          style={{ touchAction: 'manipulation' }}
+                          aria-label="Enter data to generate QR code"
+                        />
+                      ) : (
+                        <Input
+                          ref={inputRef as React.RefObject<HTMLInputElement>}
+                          value={inputValue}
+                          onChange={handleInputChange}
+                          onPaste={handlePaste}
+                          placeholder={effectiveType.placeholder}
+                          className="h-11 sm:h-12 text-sm bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
+                          style={{ touchAction: 'manipulation' }}
+                          aria-label="Enter data to generate QR code"
+                        />
+                      )}
+                      {inputValue && (
+                        <button
+                          onClick={handleClear}
+                          className={`absolute right-3 text-white/50 hover:text-white/80 transition-colors p-1 ${
+                            effectiveType.multiline
+                              ? 'top-1/2 -translate-y-1/2'
+                              : 'top-[22px] sm:top-[24px]'
+                          }`}
+                          aria-label="Clear input"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Format hint */}
