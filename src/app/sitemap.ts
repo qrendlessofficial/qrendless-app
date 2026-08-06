@@ -1,40 +1,17 @@
 /**
  * Dynamic Sitemap — Next.js App Router auto-generates /sitemap.xml
  *
- * This replaces the static /public/sitemap.xml. Next.js automatically
- * serves this at /sitemap.xml when this file exists in src/app/.
+ * Everything is AUTO-DISCOVERED from shared configs:
+ * - Tool routes → from route-config.ts (add new tool there → appears here)
+ * - Blog posts → from blog-data.ts (add new post there → appears here)
+ * - Utility pages → from route-config.ts
  *
- * Benefits over static sitemap:
- * - Blog posts are sourced from blog-data.ts — always up-to-date
- * - Tool routes are defined once — no manual sync needed
- * - lastmod uses current date for tool pages
- * - Add new routes here and they appear immediately
+ * No manual XML editing needed. Ever.
  */
 
 import type { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '@/lib/blog-data';
-
-const BASE_URL = 'https://qrendless.pro';
-
-// Tool routes with high priority (the 6 QR tools)
-const TOOL_ROUTES = [
-  { path: '/qr-generator', priority: 0.9 as const },
-  { path: '/bulk-qr', priority: 0.9 as const },
-  { path: '/qr-customize', priority: 0.9 as const },
-  { path: '/qr-scanner', priority: 0.9 as const },
-  { path: '/qr-enhancer', priority: 0.9 as const },
-  { path: '/qr-decoder', priority: 0.9 as const },
-];
-
-// Static utility pages with lower priority
-const UTILITY_ROUTES = [
-  { path: '/about', priority: 0.5 as const },
-  { path: '/contact', priority: 0.5 as const },
-  { path: '/privacy', priority: 0.4 as const },
-  { path: '/terms', priority: 0.4 as const },
-  { path: '/disclaimer', priority: 0.4 as const },
-  { path: '/cookies', priority: 0.4 as const },
-];
+import { BASE_URL, TOOL_ROUTES, UTILITY_ROUTES } from '@/lib/route-config';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const today = new Date().toISOString().split('T')[0];
@@ -49,13 +26,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  // Tool routes
+  // Tool routes — AUTO from route-config.ts
   for (const tool of TOOL_ROUTES) {
     entries.push({
       url: `${BASE_URL}${tool.path}`,
       lastModified: today,
       changeFrequency: 'weekly',
-      priority: tool.priority,
+      priority: tool.priority as 0.9,
     });
   }
 
@@ -67,7 +44,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   });
 
-  // Blog posts — sourced from blog-data.ts so they're always current
+  // Blog posts — AUTO from blog-data.ts
   for (const post of BLOG_POSTS) {
     entries.push({
       url: `${BASE_URL}/blog/${post.slug}`,
@@ -77,13 +54,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
-  // Utility pages
+  // Utility pages — AUTO from route-config.ts
   for (const util of UTILITY_ROUTES) {
     entries.push({
       url: `${BASE_URL}${util.path}`,
       lastModified: today,
       changeFrequency: 'monthly',
-      priority: util.priority,
+      priority: util.priority as 0.5,
     });
   }
 
