@@ -25,10 +25,14 @@ import {
   ABSOLUTE_MAX_DIM,
   MAX_CANVAS_BYTES,
   MAX_BULK_FILES,
+  maskSensitiveData,
+  sanitizeContent,
+  getSafeUrl,
   type BulkJob,
   type ScanResult,
   type BarcodeFormat,
 } from '@/lib/scanner-store';
+import { type QRContentType, detectQRType, getBarcodeFormatLabel } from '@/lib/barcode-types';
 import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@/lib/worker-pool';
 import { downloadString } from '@/lib/download-utils';
 import { Button } from '@/components/ui/button';
@@ -50,6 +54,16 @@ import {
   Image as ImageLucide,
   StopCircle,
   Layers,
+  Link2,
+  Mail,
+  Phone,
+  Wifi,
+  User,
+  MessageSquare,
+  MapPin,
+  ExternalLink,
+  Copy,
+  Globe,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -270,6 +284,86 @@ function formatLabel(fmt: BarcodeFormat): string {
   return labels[fmt] || fmt;
 }
 
+// ─── Type Helpers (shared with ScannerApp for consistent result display) ────
+
+function getTypeIcon(type: QRContentType, size = 14) {
+  const s = size;
+  switch (type) {
+    case 'url': return <Link2 style={{ width: s, height: s }} />;
+    case 'email': return <Mail style={{ width: s, height: s }} />;
+    case 'phone': return <Phone style={{ width: s, height: s }} />;
+    case 'wifi': return <Wifi style={{ width: s, height: s }} />;
+    case 'vcard': return <User style={{ width: s, height: s }} />;
+    case 'sms': return <MessageSquare style={{ width: s, height: s }} />;
+    case 'geo': return <MapPin style={{ width: s, height: s }} />;
+    default: return <FileText style={{ width: s, height: s }} />;
+  }
+}
+
+function getTypeLabel(type: QRContentType): string {
+  switch (type) {
+    case 'url': return 'URL';
+    case 'email': return 'Email';
+    case 'phone': return 'Phone';
+    case 'wifi': return 'WiFi';
+    case 'vcard': return 'vCard';
+    case 'sms': return 'SMS';
+    case 'geo': return 'Location';
+    case 'other': return 'Calendar';
+    default: return 'Text';
+  }
+}
+
+function getTypeColor(type: QRContentType): string {
+  switch (type) {
+    case 'url': return 'bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400';
+    case 'email': return 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400';
+    case 'phone': return 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400';
+    case 'wifi': return 'bg-cyan-500/10 text-cyan-600 dark:bg-cyan-500/20 dark:text-cyan-400';
+    case 'vcard': return 'bg-violet-500/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400';
+    case 'sms': return 'bg-pink-500/10 text-pink-600 dark:bg-pink-500/20 dark:text-pink-400';
+    case 'geo': return 'bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400';
+    default: return 'bg-muted text-muted-foreground';
+  }
+}
+
+function parseContent(content: string, type: QRContentType): { label: string; link?: string } {
+  switch (type) {
+    case 'url': {
+      const safeUrl = getSafeUrl(content);
+      if (safeUrl) {
+        try {
+          const url = new URL(safeUrl);
+          return { label: url.hostname + url.pathname, link: safeUrl };
+        } catch { return { label: content }; }
+      }
+      return { label: content };
+    }
+    case 'email':
+      return { label: content.replace(/^mailto:/i, '').split('?')[0] };
+    case 'phone':
+      return { label: content.replace(/^tel:/i, '') };
+    case 'wifi': {
+      const ssid = content.match(/S:([^;]*)/)?.[1] || 'WiFi Network';
+      return { label: ssid };
+    }
+    case 'vcard': {
+      const name = content.match(/^FN:(.+)/m)?.[1] || 'Contact';
+      return { label: name };
+    }
+    case 'sms': {
+      const num = content.replace(/^smsto:/i, '').split(',')[0];
+      return { label: num };
+    }
+    case 'geo': {
+      const coords = content.replace(/^geo:/i, '').split(',')[0];
+      return { label: coords };
+    }
+    default:
+      return { label: content.length > 80 ? content.slice(0, 80) + '…' : content };
+  }
+}
+
 // ─── Status Badge Component ─────────────────────────────────────────────────
 
 function JobStatusBadge({ status, resultCount }: { status: BulkJob['status']; resultCount: number }) {
@@ -369,27 +463,63 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: 
           <JobStatusBadge status={job.status} resultCount={job.results.length} />
         </div>
 
-        {/* Decoded results */}
+        {/* Decoded results — rich display with type icon, label, PII masking, actions */}
         {job.results.length > 0 && (
-          <div className="space-y-1 max-h-24 overflow-y-auto">
-            {job.results.map((result, idx) => (
-              <div
-                key={result.id}
-                className="flex items-center gap-1 px-1.5 py-1 rounded-md bg-white/60 dark:bg-black/20"
-              >
-                <span className="text-[9px] font-mono text-muted-foreground shrink-0">{idx + 1}.</span>
-                <p className="text-[10px] text-foreground truncate min-w-0 flex-1" title={result.content}>
-                  {result.content}
-                </p>
-                <button
-                  onClick={() => onCopy(result.content)}
-                  className="shrink-0 h-4 w-4 rounded flex items-center justify-center hover:bg-muted transition-colors"
-                  aria-label={`Copy result ${idx + 1}`}
+          <div className="space-y-1.5 max-h-40 overflow-y-auto scrollbar-thin">
+            {job.results.map((result, idx) => {
+              const detectedType = detectQRType(result.content);
+              const parsed = parseContent(result.content, detectedType);
+              return (
+                <div
+                  key={result.id}
+                  className="px-2 py-1.5 rounded-lg bg-white/60 dark:bg-black/20 space-y-1"
                 >
-                  <FileText className="h-2.5 w-2.5 text-muted-foreground" />
-                </button>
-              </div>
-            ))}
+                  {/* Type icon + label + format badge */}
+                  <div className="flex items-center gap-1.5">
+                    <div className={`shrink-0 h-5 w-5 rounded flex items-center justify-center ${getTypeColor(detectedType)}`}>
+                      {getTypeIcon(detectedType, 11)}
+                    </div>
+                    <Badge variant="secondary" className="text-[8px] px-1 py-0 h-4">{getTypeLabel(detectedType)}</Badge>
+                    {result.format && result.format !== 'UNKNOWN' && (
+                      <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 gap-0.5 border-primary/30 text-primary">
+                        <Layers className="h-2 w-2" />
+                        {getBarcodeFormatLabel(result.format)}
+                      </Badge>
+                    )}
+                    <span className="ml-auto text-[8px] text-muted-foreground font-mono">#{idx + 1}</span>
+                  </div>
+                  {/* Parsed human-readable label */}
+                  <p className="text-[10px] font-semibold text-foreground truncate min-w-0" title={parsed.label}>
+                    {parsed.label}
+                  </p>
+                  {/* PII-masked content preview */}
+                  {result.content.length > 40 && (
+                    <p className="text-[8px] text-muted-foreground break-all leading-tight line-clamp-2 font-mono" title={result.content}>
+                      {maskSensitiveData(sanitizeContent(result.content))}
+                    </p>
+                  )}
+                  {/* Actions */}
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => onCopy(result.content)}
+                      className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                      aria-label={`Copy result ${idx + 1}`}
+                    >
+                      <Copy className="h-2.5 w-2.5" /> Copy
+                    </button>
+                    {parsed.link && (
+                      <button
+                        onClick={() => { const u = getSafeUrl(parsed.link!); if (u) window.open(u, '_blank', 'noopener,noreferrer'); }}
+                        className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 transition-colors"
+                        aria-label={`Open link ${idx + 1}`}
+                      >
+                        <ExternalLink className="h-2.5 w-2.5" /> Open
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
