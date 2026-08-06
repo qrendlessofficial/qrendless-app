@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { useQRStore } from '@/lib/qr-store';
@@ -55,6 +56,26 @@ const QUICK_CATEGORIES = [
   { id: 10, icon: '📦', name: 'Smart Packaging', types: 107 },
   { id: 13, icon: '🚗', name: 'Automotive', types: 102 },
 ] as const;
+
+// ─── Category Demo Images — static QR demos for SEO + UX ─────────────────────
+// Maps category id → demo image path + descriptive alt text (SEO-critical)
+const CATEGORY_DEMO_IMAGES: Record<number, { src: string; alt: string; label: string }> = {
+  1:  { src: '/images/category-demos/communication.png', alt: 'QR code for email communication — scan to send email instantly', label: 'Email QR Code' },
+  33: { src: '/images/category-demos/url-website.png', alt: 'QR code for website URL — scan to open qrendless.pro', label: 'Website URL QR Code' },
+  3:  { src: '/images/category-demos/payment.png', alt: 'QR code for UPI payment — scan to pay ₹100 via UPI', label: 'UPI Payment QR Code' },
+  9:  { src: '/images/category-demos/food-restaurant.png', alt: 'QR code for restaurant menu — scan to view digital menu', label: 'Restaurant Menu QR Code' },
+  4:  { src: '/images/category-demos/business.png', alt: 'QR code for business vCard — scan to save contact details', label: 'Business vCard QR Code' },
+  2:  { src: '/images/category-demos/social-media.png', alt: 'QR code for Instagram social media — scan to follow profile', label: 'Social Media QR Code' },
+  5:  { src: '/images/category-demos/networking.png', alt: 'QR code for networking contact — scan to connect on LinkedIn', label: 'Networking QR Code' },
+  28: { src: '/images/category-demos/ai-automation.png', alt: 'QR code for AI automation API — scan to trigger smart action', label: 'AI Automation QR Code' },
+  12: { src: '/images/category-demos/real-estate.png', alt: 'QR code for real estate virtual tour — scan to view property', label: 'Real Estate QR Code' },
+  29: { src: '/images/category-demos/marketing.png', alt: 'QR code for marketing campaign — scan to claim special offer', label: 'Marketing QR Code' },
+  10: { src: '/images/category-demos/smart-packaging.png', alt: 'QR code for smart packaging — scan to track shipment', label: 'Packaging QR Code' },
+  13: { src: '/images/category-demos/automotive.png', alt: 'QR code for automotive service — scan to view vehicle info', label: 'Automotive QR Code' },
+};
+
+// Default demo shown when no category is hovered
+const DEFAULT_CATEGORY_DEMO = CATEGORY_DEMO_IMAGES[33]; // URL — most universal
 
 const POPULAR_TYPES = getActivePopularTypes();
 
@@ -561,6 +582,7 @@ export default function PremiumHomePage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
   const [selectedInputType, setSelectedInputType] = useState<string | null>(null);
+  const [hoveredCategoryId, setHoveredCategoryId] = useState<number | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
 
@@ -1169,7 +1191,7 @@ export default function PremiumHomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 4: CATEGORIES
+          SECTION 4: CATEGORIES — Split layout: grid left + demo QR right
           ═══════════════════════════════════════════════════════════════════ */}
       <section id="categories-section" className="relative bg-background scroll-mt-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
@@ -1179,37 +1201,78 @@ export default function PremiumHomePage() {
             subtitle="QR codes for payments, packaging, social media, business cards, WiFi, restaurants, healthcare, and more."
           />
 
-          <motion.div
-            variants={staggerContainer}
-            initial="visible"
-            whileInView="visible"
-            viewport={vp30}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 mt-5 sm:mt-8"
-          >
-            {QUICK_CATEGORIES.map((cat, i) => (
-              <motion.button
-                key={cat.id}
-                variants={fadeUp}
-                custom={i}
-                onClick={() => handleCategoryClick(cat.id)}
-                className="group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border border-border/40 bg-card hover:bg-accent/40 hover:border-border/80 transition-all text-left active:scale-[0.98] min-h-[52px] sm:min-h-[60px]"
-                style={{ touchAction: 'manipulation' }}
-              >
-                <span className="text-lg sm:text-2xl shrink-0 mt-0.5">{cat.icon}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] sm:text-xs font-semibold text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
-                      {cat.name}
+          <div className="mt-5 sm:mt-8 flex flex-col lg:flex-row gap-5 sm:gap-6">
+            {/* Left: Category grid */}
+            <motion.div
+              variants={staggerContainer}
+              initial="visible"
+              whileInView="visible"
+              viewport={vp30}
+              className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-2 sm:gap-3"
+            >
+              {QUICK_CATEGORIES.map((cat, i) => (
+                <motion.button
+                  key={cat.id}
+                  variants={fadeUp}
+                  custom={i}
+                  onClick={() => handleCategoryClick(cat.id)}
+                  onMouseEnter={() => setHoveredCategoryId(cat.id)}
+                  onMouseLeave={() => setHoveredCategoryId(null)}
+                  onFocus={() => setHoveredCategoryId(cat.id)}
+                  onBlur={() => setHoveredCategoryId(null)}
+                  className="group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border border-border/40 bg-card hover:bg-accent/40 hover:border-border/80 transition-all text-left active:scale-[0.98] min-h-[52px] sm:min-h-[60px]"
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  <span className="text-lg sm:text-2xl shrink-0 mt-0.5">{cat.icon}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] sm:text-xs font-semibold text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
+                        {cat.name}
+                      </span>
+                      <ChevronRight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </div>
+                    <span className="text-[9px] sm:text-[10px] text-muted-foreground/60 tabular-nums">
+                      {cat.types} types
                     </span>
-                    <ChevronRight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
                   </div>
-                  <span className="text-[9px] sm:text-[10px] text-muted-foreground/60 tabular-nums">
-                    {cat.types} types
-                  </span>
+                </motion.button>
+              ))}
+            </motion.div>
+
+            {/* Right: Demo QR image — changes on hover, static for SEO */}
+            <div className="lg:w-[280px] xl:w-[300px] shrink-0">
+              <div className="sticky top-20 rounded-xl border border-border/40 bg-card p-4 sm:p-5 text-center">
+                {/* QR demo image with SEO alt text */}
+                <figure className="relative">
+                  <div className="relative w-full aspect-square rounded-lg overflow-hidden bg-muted/20 border border-border/20">
+                    <Image
+                      src={(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).src}
+                      alt={(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).alt}
+                      fill
+                      sizes="280px"
+                      className="object-contain p-3 transition-all duration-300"
+                      priority
+                    />
+                  </div>
+                  <figcaption className="mt-3 text-xs sm:text-sm font-semibold text-foreground">
+                    {(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).label}
+                  </figcaption>
+                  <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
+                    Hover a category to preview its QR code type
+                  </p>
+                </figure>
+                {/* Hidden SEO images — all category demos rendered for crawler discovery */}
+                <div className="sr-only" aria-hidden="true">
+                  {QUICK_CATEGORIES.map((cat) => {
+                    const demo = CATEGORY_DEMO_IMAGES[cat.id];
+                    return demo ? (
+                      <Image key={cat.id} src={demo.src} alt={demo.alt} width={400} height={400} />
+                    ) : null;
+                  })}
                 </div>
-              </motion.button>
-            ))}
-          </motion.div>
+              </div>
+            </div>
+          </div>
 
           {/* View all categories button */}
           <motion.div
