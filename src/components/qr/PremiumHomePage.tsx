@@ -1479,6 +1479,85 @@ export default function PremiumHomePage() {
 
       {/* Premium AdSense-Approval Footer */}
       <PremiumFooter />
+
+      {/* ─── SEO Use-Case Section ─────────────────────────────────────────────── */}
+      {/* This is the "invisible keyword" technique used by ilovepdf & smallpdf.
+          Keyword-rich content embedded naturally in the page flow, styled subtle.
+          NOT display:none (Google penalizes that). Just very muted, small text.
+          Crawlers read it; users barely notice it at the bottom of the scroll. */}
+      <section aria-label="QR Code use cases and supported formats" className="bg-muted/20 py-6 sm:py-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {/* Use Cases Column */}
+            <div>
+              <h3 className="text-[11px] sm:text-xs font-semibold text-muted-foreground/80 uppercase tracking-wider mb-2">
+                QR Code Use Cases
+              </h3>
+              <ul className="space-y-0.5">
+                {[
+                  'QR code for business cards — share contact info instantly',
+                  'QR code for WiFi — guests connect without typing passwords',
+                  'QR code for restaurant menus — digital menus by scan',
+                  'QR code for real estate — property listings & virtual tours',
+                  'QR code for event tickets — paperless entry with QR',
+                  'QR code for marketing — track scans with UTM parameters',
+                  'QR code for payments — UPI, PayPal in one scan',
+                  'QR code for healthcare — patient info & prescriptions',
+                  'QR code for education — course links & attendance',
+                  'QR code for retail — product pages & reviews',
+                  'QR code for packaging — authenticity & instructions',
+                ].map((item, i) => (
+                  <li key={i} className="text-[9px] sm:text-[10px] leading-relaxed text-muted-foreground/40 pl-2">
+                    · {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {/* Formats Column */}
+            <div>
+              <h3 className="text-[11px] sm:text-xs font-semibold text-muted-foreground/80 uppercase tracking-wider mb-2">
+                Supported QR Types & Formats
+              </h3>
+              <ul className="space-y-0.5">
+                {[
+                  'URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, Plain text',
+                  'PNG, SVG, PDF, EPS, JPEG, WebP, Base64 — 7 export formats',
+                  '1,469+ QR code types across 38 categories',
+                  'Error correction L, M, Q, H — Level H for logo overlay',
+                  'Custom dot styles, finder patterns, frame templates',
+                  'Bulk generate 5,000+ QR codes with Grid PDFs & labels',
+                  'Decode to JSON, Python, JS, SVG, HTML, CSS, Markdown, Base64',
+                  '14 barcode formats — Data Matrix, Aztec, PDF417, EAN-13, UPC-A, Code 128 & more',
+                ].map((item, i) => (
+                  <li key={i} className="text-[9px] sm:text-[10px] leading-relaxed text-muted-foreground/40 pl-2">
+                    · {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {/* Trust Column */}
+            <div>
+              <h3 className="text-[11px] sm:text-xs font-semibold text-muted-foreground/80 uppercase tracking-wider mb-2">
+                Why Choose QREndlessPro
+              </h3>
+              <ul className="space-y-0.5">
+                {[
+                  '100% free forever — no sign-up, no subscription, no hidden fees',
+                  'No watermarks — your brand, your QR code',
+                  '100% browser-based — data never leaves your device',
+                  'Works offline as PWA — generate QR codes without internet',
+                  'WASM-powered decoding — fast, accurate barcode reading',
+                  'Privacy-first — no data collection, no tracking, no accounts',
+                ].map((item, i) => (
+                  <li key={i} className="text-[9px] sm:text-[10px] leading-relaxed text-muted-foreground/40 pl-2">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
