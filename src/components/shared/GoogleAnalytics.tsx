@@ -38,7 +38,7 @@ const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function GoogleAnalytics() {
-  const { analyticsConsent, hasConsent } = useCookieConsent();
+  const { analyticsConsent, advertisingConsent, hasConsent } = useCookieConsent();
   const [gaLoaded, setGaLoaded] = useState(false);
   const pathname = usePathname();
 
@@ -49,6 +49,24 @@ export function GoogleAnalytics() {
       trackPageView();
     }
   }, [pathname, gaLoaded]);
+
+  // ── Update ad consent when advertising consent changes ────────────────────
+  useEffect(() => {
+    if (!gaLoaded) return;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const gtag = (window as any).gtag;
+      if (typeof gtag === 'function') {
+        gtag('consent', 'update', {
+          ad_storage: advertisingConsent ? 'granted' : 'denied',
+          ad_user_data: advertisingConsent ? 'granted' : 'denied',
+          ad_personalization: advertisingConsent ? 'granted' : 'denied',
+        });
+      }
+    } catch {
+      // gtag not available — skip
+    }
+  }, [advertisingConsent, gaLoaded]);
 
   // ── Don't render anything if no GA ID configured ──────────────────────────
   if (!GA_MEASUREMENT_ID) return null;
@@ -77,7 +95,9 @@ export function GoogleAnalytics() {
           // Initialize GA4 with the measurement ID
           w.gtag('js', new Date());
           w.gtag('config', GA_MEASUREMENT_ID, {
-            send_page_view: true,
+            // Disable auto page_view — we track manually via useEffect + trackPageView()
+            // to avoid double-counting (auto + manual both firing on initial load)
+            send_page_view: false,
             app_name: 'QREndlessPro',
             site_version: '1.0.0',
           });
