@@ -413,7 +413,7 @@ export const BLOG_POSTS: BlogPost[] = [
     icon: Shield,
     title: 'Is Your QR Code Secure? — How to Avoid QR Phishing, Malicious Codes, and Data Theft',
     description: 'How to identify and avoid malicious QR codes — quishing attacks, URL safety checks, and best practices for secure QR code scanning and sharing.',
-    category: 'Security',
+    category: 'Technical',
     readTime: '9 min read',
     publishedAt: '2025-04-20',
     coverImage: '/blog/is-your-qr-code-secure-hero.png',
@@ -711,7 +711,7 @@ export const BLOG_POSTS: BlogPost[] = [
     icon: QrCode,
     title: 'How to Pick the Right QR Code Generator — Free vs Paid, Privacy Traps, and What to Look For',
     description: 'Generate free QR codes for URLs, vCards, WiFi, UPI payments, and 1,469+ data types. No sign-up, no watermarks, 100% browser-based with 7 export formats.',
-    category: 'Generators',
+    category: 'Tools',
     readTime: '12 min read',
     publishedAt: '2025-06-01',
     coverImage: '/blog/free-qr-code-generator-hero.png',
@@ -906,7 +906,7 @@ export const BLOG_POSTS: BlogPost[] = [
     icon: Layers,
     title: 'Bulk QR Code Generator — Sequential Numbering, Column Merge, and Split-ZIP Downloads',
     description: 'Generate up to 5,000 QR codes at once from CSV data. Bulk QR code generator for events, inventory, marketing, and multi-location businesses.',
-    category: 'Generators',
+    category: 'Tools',
     readTime: '11 min read',
     publishedAt: '2025-06-08',
     coverImage: '/blog/bulk-qr-code-generator-hero.png',
@@ -1843,7 +1843,7 @@ export const BLOG_POSTS: BlogPost[] = [
     icon: QrCode,
     title: 'Free QR Code Generator — 1,469+ Types, 38 Categories, Auto-Detect Smart Input',
     description: 'Generate free QR codes for URLs, WiFi, vCard, UPI payments, and 1,469+ data types. No sign-up, 100% browser-based, 7 export formats including 4K PNG, SVG, and PDF.',
-    category: 'Generators',
+    category: 'Tools',
     readTime: '10 min read',
     publishedAt: '2025-07-13',
     coverImage: '/images/blog/qr-generator-hero.png',
@@ -1990,7 +1990,7 @@ export const BLOG_POSTS: BlogPost[] = [
     icon: Layers,
     title: 'Free Bulk QR Code Generator — CSV, Excel, or Paste — Up to 5,000 Codes per Batch',
     description: 'Generate up to 5,000 QR codes at once from CSV data. Free bulk QR code generator with sequential numbering, column merge, and split-ZIP downloads. No sign-up required.',
-    category: 'Generators',
+    category: 'Tools',
     readTime: '9 min read',
     publishedAt: '2025-07-20',
     coverImage: '/images/blog/bulk-qr-generator-hero.png',
@@ -2328,7 +2328,7 @@ export const BLOG_POSTS: BlogPost[] = [
     icon: ScanLine,
     title: 'Free Online QR & Barcode Scanner — No App Download, Works on Any Device',
     description: 'Scan QR codes and barcodes instantly with your camera — no app needed. Free online scanner with single camera scan and bulk scan for up to 100 images on any device.',
-    category: 'Scanners',
+    category: 'Tools',
     readTime: '10 min read',
     publishedAt: '2025-08-03',
     coverImage: '/images/blog/qr-scanner-hero.png',
@@ -2491,7 +2491,7 @@ export const BLOG_POSTS: BlogPost[] = [
     icon: Code2,
     title: 'Free QR & Barcode Decoder — 9 Developer Output Formats Including JSON, Python, and JavaScript',
     description: 'Decode QR codes and barcodes from images and extract data in 9 formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, and JavaScript. Free unlimited decoder, no sign-up.',
-    category: 'Developers',
+    category: 'Technical',
     readTime: '10 min read',
     publishedAt: '2025-08-10',
     coverImage: '/images/blog/qr-decoder-hero.png',
@@ -2619,7 +2619,7 @@ export const BLOG_POSTS: BlogPost[] = [
     icon: Sparkles,
     title: 'Free QR Code Enhancer — Fix Blurry QR Codes, Upscale to 4K, and Restore Scannability',
     description: 'Fix blurry QR codes and upscale to 4K resolution for reliable scanning. Free QR code enhancer with B&W contrast forcing, quiet zone repair, and 4K upscaling. No sign-up required.',
-    category: 'Enhancement',
+    category: 'Tools',
     readTime: '10 min read',
     publishedAt: '2025-08-17',
     coverImage: '/images/blog/qr-enhancer-hero.png',
@@ -2724,7 +2724,10 @@ export const BLOG_POSTS: BlogPost[] = [
   },
 ];
 
-export const BLOG_CATEGORIES = [...new Set(BLOG_POSTS.map((p) => p.category))];
+// Fixed category list — keeps the filter bar clean and professional.
+// New posts should use one of these 5 categories. Adding a new category
+// here is intentional, not accidental.
+export const BLOG_CATEGORIES = ['Fundamentals', 'Business', 'Technical', 'Design', 'Tools'] as const;
 
 export function getBlogPost(slug: string): BlogPost | undefined {
   return BLOG_POSTS.find((p) => p.slug === slug);
