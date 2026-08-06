@@ -16,16 +16,16 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Contact Us — QREndlessPro Support',
-    description: 'Contact QREndlessPro for questions, feedback or support about our free QR code tools.',
+    title: 'Contact Us — QREndlessPro Support & Feedback',
+    description: 'Contact QREndlessPro for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
     url: 'https://qrendless.pro/contact',
     siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Contact Us — QREndlessPro',
-    description: 'Contact QREndlessPro for questions, feedback or support.',
+    title: 'Contact Us — QREndlessPro Support & Feedback',
+    description: 'Contact QREndlessPro for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
   },
 };
 

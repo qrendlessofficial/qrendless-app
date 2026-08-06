@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   openGraph: {
     title: 'Disclaimer | QREndlessPro',
-    description: 'Important info about QR scannability, third-party services & content responsibility.',
+    description: 'Disclaimer for QREndlessPro. Important info about QR scannability, third-party services & content responsibility.',
     url: 'https://qrendless.pro/disclaimer',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Disclaimer | QREndlessPro',
-    description: 'Important info about QR scannability & third-party services.',
+    description: 'Disclaimer for QREndlessPro. Important info about QR scannability, third-party services & content responsibility.',
   },
 };
 

@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
     description:
-      'Generate up to 5,000 QR codes at once. Grid PDFs, CSV import, ZIP download. Free & browser-based.',
+      'Generate up to 5,000 QR codes at once. Print-ready Grid PDFs, CSV import, sequential numbering, ZIP download. Free & browser-based.',
     url: 'https://qrendless.pro/bulk-qr',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
     description:
-      'Generate up to 5,000 QR codes at once. Grid PDFs, CSV import, ZIP download. Free & browser-based.',
+      'Generate up to 5,000 QR codes at once. Print-ready Grid PDFs, CSV import, sequential numbering, ZIP download. Free & browser-based.',
   },
 };
 

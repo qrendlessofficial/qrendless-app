@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'QR Code Generator: Create Free QR Codes for URL, WiFi & vCard',
     description:
-      'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks.',
+      'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
     url: 'https://qrendless.pro/qr-generator',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'QR Code Generator: Create Free QR Codes for URL, WiFi & vCard',
     description:
-      'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks.',
+      'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
   },
 };
 

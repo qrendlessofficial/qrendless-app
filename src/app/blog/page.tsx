@@ -29,9 +29,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'QR Code Guides & Tutorials | QREndlessPro',
+    title: 'QR Code Guides, Tutorials & Best Practices | QREndlessPro',
     description:
-      'Free QR code guides & tutorials. Learn how they work, business strategies, security & design.',
+      'Free QR code guides & tutorials. Learn how QR codes work, business strategies, error correction & design best practices.',
     url: 'https://qrendless.pro/blog',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -46,9 +46,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'QR Code Guides | QREndlessPro',
+    title: 'QR Code Guides, Tutorials & Best Practices | QREndlessPro',
     description:
-      'Free QR code guides, tutorials & best practices.',
+      'Free QR code guides & tutorials. Learn how QR codes work, business strategies, error correction & design best practices.',
     images: ['https://qrendless.pro/og-image.png'],
   },
 };

@@ -47,7 +47,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
     description:
-      'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited.',
+      'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up.',
     url: 'https://qrendless.pro/qr-decoder',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
     description:
-      'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited.',
+      'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up.',
   },
 };
 

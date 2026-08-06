@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   openGraph: {
     title: 'Cookie Policy | QREndlessPro',
-    description: 'Learn about cookies we use, consent handling & how to control your preferences.',
+    description: 'Cookie policy for QREndlessPro. Learn about cookies we use, consent handling & how to control your preferences.',
     url: 'https://qrendless.pro/cookies',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Cookie Policy | QREndlessPro',
-    description: 'Learn about cookies, consent handling & preferences.',
+    description: 'Cookie policy for QREndlessPro. Learn about cookies we use, consent handling & how to control your preferences.',
   },
 };
 
