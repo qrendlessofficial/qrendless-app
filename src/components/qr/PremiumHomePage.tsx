@@ -1404,9 +1404,27 @@ export default function PremiumHomePage() {
                 ))}
               </ul>
 
-              <p className="pt-2">
-                QREndlessPro lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
-              </p>
+              <div className="pt-3 space-y-2">
+                <p>
+                  QREndlessPro lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+                </p>
+                <h3 className="text-sm sm:text-lg font-bold text-foreground pt-1">Why Choose QREndlessPro</h3>
+                <ul className="space-y-1.5 sm:space-y-2">
+                  {[
+                    '100% free forever — no sign-up, no subscription, no hidden fees',
+                    'No watermarks — your brand, your QR code',
+                    '100% browser-based — data never leaves your device',
+                    'Works offline as PWA — generate QR codes without internet',
+                    'WASM-powered decoding — fast, accurate barcode reading',
+                    'Privacy-first — no data collection, no tracking, no accounts',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
+                      <span className="text-[11px] sm:text-sm">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
         </div>
@@ -1497,50 +1515,25 @@ export default function PremiumHomePage() {
           "extra layer" after the footer. */}
       <section aria-label="QR Code supported formats and features" className="bg-muted/20 py-6 sm:py-8">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-            {/* Formats Column */}
-            <div>
-              <h3 className="text-[11px] sm:text-xs font-semibold text-muted-foreground/80 uppercase tracking-wider mb-2">
-                Supported QR Types & Formats
-              </h3>
-              <ul className="space-y-0.5">
-                {[
-                  'URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, Plain text',
-                  'PNG, SVG, PDF, EPS, JPEG, WebP, Base64 — 7 export formats',
-                  '1,469+ QR code types across 38 categories',
-                  'Error correction L, M, Q, H — Level H for logo overlay',
-                  'Custom dot styles, finder patterns, frame templates',
-                  'Bulk generate 5,000+ QR codes with Grid PDFs & labels',
-                  'Decode to JSON, Python, JS, SVG, HTML, CSS, Markdown, Base64',
-                  '14 barcode formats — Data Matrix, Aztec, PDF417, EAN-13, UPC-A, Code 128 & more',
-                ].map((item, i) => (
-                  <li key={i} className="text-[9px] sm:text-[10px] leading-relaxed text-muted-foreground/40 pl-2">
-                    · {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            {/* Trust Column */}
-            <div>
-              <h3 className="text-[11px] sm:text-xs font-semibold text-muted-foreground/80 uppercase tracking-wider mb-2">
-                Why Choose QREndlessPro
-              </h3>
-              <ul className="space-y-0.5">
-                {[
-                  '100% free forever — no sign-up, no subscription, no hidden fees',
-                  'No watermarks — your brand, your QR code',
-                  '100% browser-based — data never leaves your device',
-                  'Works offline as PWA — generate QR codes without internet',
-                  'WASM-powered decoding — fast, accurate barcode reading',
-                  'Privacy-first — no data collection, no tracking, no accounts',
-                ].map((item, i) => (
-                  <li key={i} className="text-[9px] sm:text-[10px] leading-relaxed text-muted-foreground/40 pl-2">
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          <h3 className="text-[11px] sm:text-xs font-semibold text-muted-foreground/80 uppercase tracking-wider mb-3">
+            Supported QR Types & Formats
+          </h3>
+          <ul className="space-y-0.5">
+            {[
+              'URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, Plain text',
+              'PNG, SVG, PDF, EPS, JPEG, WebP, Base64 — 7 export formats',
+              '1,469+ QR code types across 38 categories',
+              'Error correction L, M, Q, H — Level H for logo overlay',
+              'Custom dot styles, finder patterns, frame templates',
+              'Bulk generate 5,000+ QR codes with Grid PDFs & labels',
+              'Decode to JSON, Python, JS, SVG, HTML, CSS, Markdown, Base64',
+              '14 barcode formats — Data Matrix, Aztec, PDF417, EAN-13, UPC-A, Code 128 & more',
+            ].map((item, i) => (
+              <li key={i} className="text-[9px] sm:text-[10px] leading-relaxed text-muted-foreground/40 pl-2">
+                · {item}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
