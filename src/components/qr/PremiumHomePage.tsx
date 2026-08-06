@@ -18,6 +18,8 @@ import {
   Palette,
   Layers,
   ScanLine,
+  Sparkles,
+  Code2,
   ArrowRight,
   Globe,
   Lock,
@@ -489,6 +491,7 @@ const DOWNLOAD_FORMATS = [
 
 // ─── Feature Cards ──────────────────────────────────────────────────────────
 
+// ─── Tool Cards — each maps to a real tool the user can open ────────────────
 const FEATURE_CARDS = [
   {
     icon: QrCode,
@@ -506,32 +509,40 @@ const FEATURE_CARDS = [
   },
   {
     icon: Layers,
-    title: '1,469+ QR Types',
-    description: 'The biggest free QR type library online. From payments to packaging, we\'ve got it all.',
+    title: 'Bulk QR Generator',
+    description: 'Create up to 5,000 QR codes at once from CSV data. Sequential numbering, split-ZIP downloads.',
     color: 'from-amber-600 to-amber-500',
-    mode: 'single' as const,
+    mode: 'bulk' as const,
   },
   {
     icon: ScanLine,
-    title: '38 Categories',
-    description: 'Organized into 38 categories — Communication, Payment, Business, AI, Real Estate & more.',
+    title: 'QR Code Scanner',
+    description: 'Scan QR codes & barcodes with camera or image upload. URL validation, PII masking & bulk scan.',
     color: 'from-teal-600 to-teal-500',
-    mode: 'single' as const,
+    mode: 'scanner' as const,
   },
   {
-    icon: Zap,
-    title: '6 Free QR Tools',
-    description: 'Generate, customize, scan, enhance, decode & bulk create QR codes — all free, no sign-up, no watermark.',
+    icon: Code2,
+    title: 'QR Code Decoder',
+    description: 'Decode QR codes from images — extract data, analyze encoding, export to 9 formats including JSON & SVG.',
     color: 'from-rose-600 to-rose-500',
-    mode: 'home' as const,
+    mode: 'decoder' as const,
   },
   {
-    icon: Shield,
-    title: 'Browser-Based & Private',
-    description: 'Zero server processing. Your QR data never leaves your device. No sign-up, no tracking, no watermark.',
-    color: 'from-emerald-600 to-emerald-500',
-    mode: 'home' as const,
+    icon: Sparkles,
+    title: 'QR Code Enhancer',
+    description: 'Fix blurry QR codes, upscale to 4K, force B&W contrast, repair quiet zones. Restore scannability.',
+    color: 'from-violet-600 to-violet-500',
+    mode: 'converter' as const,
   },
+] as const;
+
+// ─── Marketing Stats — non-clickable, informational only ────────────────────
+const MARKETING_STATS = [
+  { icon: Zap, label: '1,469+ QR Types', detail: 'Biggest free type library online' },
+  { icon: Layers, label: '38 Categories', detail: 'Payment, Business, AI, Real Estate & more' },
+  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing. Your data stays on device' },
+  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever. No watermarks, no tracking' },
 ] as const;
 
 // ─── Main PremiumHomePage Component ─────────────────────────────────────────
@@ -1092,16 +1103,17 @@ export default function PremiumHomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 3: FEATURE CARDS — Mobile-First
+          SECTION 3: TOOL CARDS + MARKETING STATS — Mobile-First
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <SectionHeader
-            badge="Why QREndlessPro"
+            badge="6 Free Tools"
             title="Everything You Need to Create QR Codes"
-            subtitle="Professional QR code features, completely free. No hidden costs, no data collection, no sign-up, no watermarks."
+            subtitle="Professional QR code tools, completely free. Click any tool to get started — no sign-up, no watermarks."
           />
 
+          {/* Tool cards — all clickable, open real tools */}
           <motion.div
             variants={staggerContainer}
             initial="visible"
@@ -1132,6 +1144,27 @@ export default function PremiumHomePage() {
               );
             })}
           </motion.div>
+
+          {/* Marketing stats — non-clickable, informational only */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-5 sm:mt-6">
+            {MARKETING_STATS.map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div
+                  key={stat.label}
+                  className="flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-lg bg-card/60 border border-border/20"
+                >
+                  <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{stat.label}</span>
+                    <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{stat.detail}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
