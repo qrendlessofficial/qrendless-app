@@ -25,6 +25,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Download, X, QrCode } from 'lucide-react';
+import { trackPWAInstall, trackPWAInstallPromptShown, trackPWAInstallChoice } from '@/lib/pwa-analytics';
 
 const DISMISS_KEY = 'qrendless-pwa-install-dismissed';
 
@@ -71,6 +72,8 @@ export function PWAInstallBanner() {
       installedRef.current = true;
       setVisible(false);
       setDeferredPrompt(null);
+      // Track the successful install
+      trackPWAInstall();
     };
 
     window.addEventListener(
@@ -90,9 +93,13 @@ export function PWAInstallBanner() {
 
   const handleInstall = useCallback(async () => {
     if (!deferredPrompt) return;
+    // Track that the prompt was shown to the user
+    trackPWAInstallPromptShown();
     try {
       await deferredPrompt.prompt();
       const choice = await deferredPrompt.userChoice;
+      // Track the user's choice (accepted / dismissed)
+      trackPWAInstallChoice(choice.outcome);
       if (choice.outcome === 'accepted') {
         installedRef.current = true;
       }
