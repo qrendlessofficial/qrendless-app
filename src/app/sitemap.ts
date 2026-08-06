@@ -13,6 +13,9 @@ import type { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '@/lib/blog-data';
 import { BASE_URL, TOOL_ROUTES, UTILITY_ROUTES } from '@/lib/route-config';
 
+// Required for static export (output: 'export') — evaluated at build time only
+export const dynamic = 'force-static';
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const today = new Date().toISOString().split('T')[0];
 

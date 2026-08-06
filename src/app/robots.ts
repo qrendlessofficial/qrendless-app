@@ -9,6 +9,9 @@
 
 import type { MetadataRoute } from 'next';
 
+// Required for static export (output: 'export') — evaluated at build time only
+export const dynamic = 'force-static';
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
