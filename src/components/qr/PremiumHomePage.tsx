@@ -744,7 +744,7 @@ export default function PremiumHomePage() {
       <motion.section
         ref={heroRef}
         style={{ opacity: heroOpacity }}
-        className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-primary-gradient-via to-primary-gradient-to dark:from-slate-950 dark:via-primary-gradient-via/80 dark:to-primary-gradient-to"
+        className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
       >
         {/* Decorative glow */}
         <div className="absolute top-0 right-0 w-64 h-64 sm:w-96 sm:h-96 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
