@@ -11,8 +11,13 @@
  *   2. If no ID → do nothing (dev/staging without GA)
  *   3. Wait for cookie consent (analyticsConsent === true)
  *   4. Load gtag.js via next/script (afterInteractive)
- *   5. Initialize gtag with the measurement ID
- *   6. Set consent mode (gtag 'consent' API)
+ *   5. Call gtag('js'), gtag('config') — uses the REAL gtag from gtag.js
+ *   6. Update consent mode to 'granted'
+ *
+ * IMPORTANT: The consent-default script (gtag consent = denied) is set
+ * in layout.tsx <head> as a plain <script> tag, NOT here. This ensures
+ * it runs BEFORE any Google tags, on every page load, regardless of
+ * consent status. See layout.tsx → "GA4 Consent Default" comment.
  *
  * Non-EU visitors: Auto-accepted by CookieConsentProvider → GA loads immediately
  * EU visitors: GA waits until user clicks "Accept All" or enables "Performance"
@@ -24,6 +29,7 @@
 
 import { useEffect, useState } from 'react';
 import Script from 'next/script';
+import { usePathname } from 'next/navigation';
 import { useCookieConsent } from '@/components/shared/CookieConsentProvider';
 
 // ─── Env var for the GA4 Measurement ID (G-XXXXXXXXXX) ──────────────────────
@@ -34,43 +40,50 @@ const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 export function GoogleAnalytics() {
   const { analyticsConsent, hasConsent } = useCookieConsent();
   const [gaLoaded, setGaLoaded] = useState(false);
+  const pathname = usePathname();
+
+  // ── Track SPA page views on route change ──────────────────────────────────
+  // GA4 auto-sends page_view on initial load, but SPA navigation needs manual tracking
+  useEffect(() => {
+    if (gaLoaded) {
+      trackPageView();
+    }
+  }, [pathname, gaLoaded]);
 
   // ── Don't render anything if no GA ID configured ──────────────────────────
   if (!GA_MEASUREMENT_ID) return null;
 
   // ── Don't load GA until analytics consent is given ────────────────────────
-  // hasConsent check: for non-EU users who auto-accepted, analyticsConsent is true
-  // For EU users who haven't chosen yet, hasConsent is false → wait
-  // For EU users who rejected, analyticsConsent is false → never load
   const shouldLoadGA = hasConsent && analyticsConsent;
 
   if (!shouldLoadGA) return null;
 
   return (
     <>
-      {/* Google Tag Manager / gtag.js script */}
+      {/* Google Tag Manager / gtag.js script
+          IMPORTANT: We do NOT re-define window.gtag or window.dataLayer here.
+          The consent-default script in layout.tsx <head> already defined them.
+          gtag.js will take over the existing dataLayer and replace the shim
+          gtag with its real implementation. In onLoad, we just configure it. */}
       <Script
         src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
         strategy="afterInteractive"
         onLoad={() => {
-          // Initialize the gtag function and set config
+          // gtag.js has loaded — window.gtag is now the REAL GTM implementation.
+          // Just configure it. Do NOT re-define gtag or dataLayer.
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const w = window as any;
-          w.dataLayer = w.dataLayer || [];
-          w.gtag = function gtag(...args: unknown[]) {
-            w.dataLayer.push(args);
-          };
+
+          // Initialize GA4 with the measurement ID
           w.gtag('js', new Date());
           w.gtag('config', GA_MEASUREMENT_ID, {
-            // Send page views automatically (for SPA navigation)
             send_page_view: true,
-            // App name for GA4 event labeling
             app_name: 'QREndlessPro',
-            // Custom parameter: site version
             site_version: '1.0.0',
           });
 
           // Grant consent for analytics (GDPR consent mode v2)
+          // This updates from 'denied' (set in layout.tsx) to 'granted'
           w.gtag('consent', 'update', {
             analytics_storage: 'granted',
           });
@@ -83,25 +96,6 @@ export function GoogleAnalytics() {
               `[GA4] Loaded with measurement ID: ${GA_MEASUREMENT_ID}`
             );
           }
-        }}
-      />
-
-      {/* Initial consent default = denied (GDPR-safe until user consents) */}
-      <Script
-        id="ga4-consent-default"
-        strategy="beforeInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('consent', 'default', {
-              'analytics_storage': 'denied',
-              'ad_storage': 'denied',
-              'ad_user_data': 'denied',
-              'ad_personalization': 'denied',
-              'wait_for_update': 500
-            });
-          `,
         }}
       />
 
