@@ -6,7 +6,7 @@ import { PrivacyPolicyContent } from '@/components/shared/LegalContent';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy | QREndlessPro',
-  description: 'Privacy policy for QREndlessPro. Learn how we handle your data — zero server processing, no tracking, no data collection. Your privacy comes first.',
+  description: 'Privacy policy for QREndlessPro. Zero server processing, no tracking, no data collection. Your privacy comes first.',
   alternates: {
     canonical: 'https://qrendless.pro/privacy',
     languages: {
@@ -15,6 +15,18 @@ export const metadata: Metadata = {
     },
   },
   robots: { index: true, follow: true },
+  openGraph: {
+    title: 'Privacy Policy | QREndlessPro',
+    description: 'Zero server processing, no tracking, no data collection. Your privacy comes first.',
+    url: 'https://qrendless.pro/privacy',
+    siteName: 'QREndlessPro',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Privacy Policy | QREndlessPro',
+    description: 'Zero server processing, no tracking, no data collection.',
+  },
 };
 
 export default function PrivacyPage() {

@@ -10,9 +10,9 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Generator — 1,469+ Types (URL, WiFi, vCard, UPI) | QREndlessPro',
+  title: 'QR Code Generator: Create Free QR Codes for URL, WiFi & vCard',
   description:
-    'Generate free QR codes for URLs, WiFi, vCard, UPI payments, email, SMS, phone & 1,469+ types. PNG, SVG, PDF, EPS export. No watermarks, no sign-up.',
+    'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
   keywords: [
     'QR code generator',
     'free QR code maker',
@@ -47,18 +47,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free QR Code Generator — 1,469+ Types (URL, WiFi, vCard, UPI) | QREndlessPro',
+    title: 'QR Code Generator: Create Free QR Codes for URL, WiFi & vCard',
     description:
-      'Generate free QR codes for URLs, WiFi, vCard, UPI payments, email, SMS, phone & 1,469+ types. PNG, SVG, PDF, EPS export. No watermarks, no sign-up.',
+      'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks.',
     url: 'https://qrendless.pro/qr-generator',
     siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Generator — 1,469+ Types (URL, WiFi, vCard, UPI) | QREndlessPro',
+    title: 'QR Code Generator: Create Free QR Codes for URL, WiFi & vCard',
     description:
-      'Generate free QR codes for URLs, WiFi, vCard, UPI payments, email, SMS, phone & 1,469+ types. PNG, SVG, PDF, EPS export. No watermarks, no sign-up.',
+      'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks.',
   },
 };
 

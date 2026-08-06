@@ -6,8 +6,8 @@ import { ContactUsContent } from '@/components/shared/LegalContent';
 import { ContactForm } from '@/components/shared/ContactForm';
 
 export const metadata: Metadata = {
-  title: 'Contact Us — Get in Touch | QREndlessPro',
-  description: 'Contact the QREndlessPro team for questions, feedback, or support about our free QR code tools. We respond within 24 hours.',
+  title: 'Contact Us — QREndlessPro Support & Feedback',
+  description: 'Contact QREndlessPro for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
   alternates: {
     canonical: 'https://qrendless.pro/contact',
     languages: {
@@ -16,11 +16,16 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Contact Us — Get in Touch | QREndlessPro',
-    description: 'Contact the QREndlessPro team for questions, feedback, or support about our free QR code tools.',
+    title: 'Contact Us — QREndlessPro Support',
+    description: 'Contact QREndlessPro for questions, feedback or support about our free QR code tools.',
     url: 'https://qrendless.pro/contact',
     siteName: 'QREndlessPro',
     type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Contact Us — QREndlessPro',
+    description: 'Contact QREndlessPro for questions, feedback or support.',
   },
 };
 

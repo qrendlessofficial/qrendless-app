@@ -10,9 +10,9 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code+Barcode Scanner — 13+ Formats, Camera, Bulk Scan | QREndlessPro',
+  title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
   description:
-    'Scan QR codes & barcodes from images or camera. 13+ formats — EAN, UPC, Code 128, Data Matrix. Bulk scan, CSV export, PII masking. Free, no sign-up.',
+    'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed.',
   keywords: [
     'QR code scanner',
     'barcode scanner',
@@ -41,18 +41,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free QR Code+Barcode Scanner — 13+ Formats, Camera, Bulk Scan | QREndlessPro',
+    title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
     description:
-      'Scan QR codes & barcodes from images or camera. 13+ formats — EAN, UPC, Code 128, Data Matrix. Bulk scan, CSV export, PII masking. Free, no sign-up.',
+      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export. Free, no app needed.',
     url: 'https://qrendless.pro/qr-scanner',
     siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code+Barcode Scanner — 13+ Formats, Camera, Bulk Scan | QREndlessPro',
+    title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
     description:
-      'Scan QR codes & barcodes from images or camera. 13+ formats — EAN, UPC, Code 128, Data Matrix. Bulk scan, CSV export, PII masking. Free, no sign-up.',
+      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export. Free, no app needed.',
   },
 };
 
