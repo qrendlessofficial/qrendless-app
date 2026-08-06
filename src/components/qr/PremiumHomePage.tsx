@@ -1215,12 +1215,31 @@ export default function PremiumHomePage() {
                   key={cat.id}
                   variants={fadeUp}
                   custom={i}
-                  onClick={() => handleCategoryClick(cat.id)}
-                  onMouseEnter={() => setHoveredCategoryId(cat.id)}
-                  onMouseLeave={() => setHoveredCategoryId(null)}
-                  onFocus={() => setHoveredCategoryId(cat.id)}
-                  onBlur={() => setHoveredCategoryId(null)}
-                  className="group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border border-border/40 bg-card hover:bg-accent/40 hover:border-border/80 transition-all text-left active:scale-[0.98] min-h-[52px] sm:min-h-[60px]"
+                  onClick={() => {
+                    // Mobile: first tap = preview, second tap on same = open tool
+                    // Desktop: always open tool (hover handles preview)
+                    if (isMobile) {
+                      if (hoveredCategoryId === cat.id) {
+                        // Second tap on same category → open the tool
+                        setHoveredCategoryId(null);
+                        handleCategoryClick(cat.id);
+                      } else {
+                        // First tap → show preview
+                        setHoveredCategoryId(cat.id);
+                      }
+                    } else {
+                      handleCategoryClick(cat.id);
+                    }
+                  }}
+                  onMouseEnter={() => !isMobile && setHoveredCategoryId(cat.id)}
+                  onMouseLeave={() => !isMobile && setHoveredCategoryId(null)}
+                  onFocus={() => !isMobile && setHoveredCategoryId(cat.id)}
+                  onBlur={() => !isMobile && setHoveredCategoryId(null)}
+                  className={`group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border transition-all text-left active:scale-[0.98] min-h-[52px] sm:min-h-[60px] ${
+                    hoveredCategoryId === cat.id
+                      ? 'border-primary/60 bg-primary/5 shadow-sm'
+                      : 'border-border/40 bg-card hover:bg-accent/40 hover:border-border/80'
+                  }`}
                   style={{ touchAction: 'manipulation' }}
                 >
                   <span className="text-lg sm:text-2xl shrink-0 mt-0.5">{cat.icon}</span>
@@ -1258,7 +1277,7 @@ export default function PremiumHomePage() {
                     {(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).label}
                   </figcaption>
                   <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
-                    Hover a category to preview its QR code type
+                    {isMobile ? 'Tap a category to preview, tap again to open' : 'Hover a category to preview its QR code type'}
                   </p>
                 </figure>
                 {/* Hidden SEO images — all category demos rendered for crawler discovery */}
