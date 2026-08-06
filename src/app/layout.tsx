@@ -269,6 +269,33 @@ export default async function RootLayout({
           crossOrigin="anonymous"
         />
         <link rel="manifest" href="/manifest.json" />
+        {/* ─── GA4 Consent Default (GDPR Consent Mode v2) ───
+            MUST be the FIRST Google tag on the page — sets default consent
+            to 'denied' before any Google scripts load. This ensures no
+            analytics data is collected until the user explicitly consents.
+
+            This is a plain <script> in <head> (not next/script) to guarantee
+            it executes synchronously BEFORE any async/defer Google scripts.
+            It runs on EVERY page load, regardless of cookie consent status.
+
+            When GoogleAnalytics component loads gtag.js (after consent is
+            given), it calls gtag('consent', 'update', { analytics_storage: 'granted' })
+            to enable tracking. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('consent', 'default', {
+                'analytics_storage': 'denied',
+                'ad_storage': 'denied',
+                'ad_user_data': 'denied',
+                'ad_personalization': 'denied',
+                'wait_for_update': 500
+              });
+            `,
+          }}
+        />
         {/* ─── WebSite JSON-LD + SearchAction — Google Sitelinks Searchbox ─── */}
         {/* This is THE #1 missing schema ilovepdf and smallpdf both have. */}
         {/* It enables the search box in Google sitelinks, massively improving CTR. */}
