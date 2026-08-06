@@ -39,6 +39,10 @@ export const metadata: Metadata = {
   publisher: 'QREndlessPro',
   alternates: {
     canonical: 'https://qrendless.pro/qr-decoder',
+    languages: {
+      'en': 'https://qrendless.pro/qr-decoder',
+      'x-default': 'https://qrendless.pro/qr-decoder',
+    },
   },
   openGraph: {
     title: 'Free QR Code+Barcode Decoder — Read All Types, 9 Code Formats | QREndlessPro',

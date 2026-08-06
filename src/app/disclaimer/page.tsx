@@ -8,7 +8,13 @@ import { DisclaimerContent } from '@/components/shared/LegalContent';
 export const metadata: Metadata = {
   title: 'Disclaimer | QREndlessPro',
   description: 'Disclaimer for QREndlessPro free QR code tools. Important information about QR code scannability, third-party services, and content responsibility.',
-  alternates: { canonical: 'https://qrendless.pro/disclaimer' },
+  alternates: {
+    canonical: 'https://qrendless.pro/disclaimer',
+    languages: {
+      'en': 'https://qrendless.pro/disclaimer',
+      'x-default': 'https://qrendless.pro/disclaimer',
+    },
+  },
   robots: { index: true, follow: true },
 };
 

@@ -35,6 +35,10 @@ export const metadata: Metadata = {
   publisher: 'QREndlessPro',
   alternates: {
     canonical: 'https://qrendless.pro/qr-customize',
+    languages: {
+      'en': 'https://qrendless.pro/qr-customize',
+      'x-default': 'https://qrendless.pro/qr-customize',
+    },
   },
   openGraph: {
     title: 'Free QR Code Customizer — Logo, Colors, Gradients, Frames & Fonts | QREndlessPro',

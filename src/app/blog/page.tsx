@@ -23,6 +23,10 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: 'https://qrendless.pro/blog',
+    languages: {
+      'en': 'https://qrendless.pro/blog',
+      'x-default': 'https://qrendless.pro/blog',
+    },
   },
   openGraph: {
     title: 'Blog & Resources — QR Code Guides & Tutorials | QREndlessPro',

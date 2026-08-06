@@ -7,7 +7,13 @@ import { PrivacyPolicyContent } from '@/components/shared/LegalContent';
 export const metadata: Metadata = {
   title: 'Privacy Policy | QREndlessPro',
   description: 'Privacy policy for QREndlessPro. Learn how we handle your data — zero server processing, no tracking, no data collection. Your privacy comes first.',
-  alternates: { canonical: 'https://qrendless.pro/privacy' },
+  alternates: {
+    canonical: 'https://qrendless.pro/privacy',
+    languages: {
+      'en': 'https://qrendless.pro/privacy',
+      'x-default': 'https://qrendless.pro/privacy',
+    },
+  },
   robots: { index: true, follow: true },
 };
 

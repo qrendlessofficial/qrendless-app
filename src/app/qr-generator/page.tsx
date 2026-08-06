@@ -41,6 +41,10 @@ export const metadata: Metadata = {
   publisher: 'QREndlessPro',
   alternates: {
     canonical: 'https://qrendless.pro/qr-generator',
+    languages: {
+      'en': 'https://qrendless.pro/qr-generator',
+      'x-default': 'https://qrendless.pro/qr-generator',
+    },
   },
   openGraph: {
     title: 'Free QR Code Generator — 1,469+ Types (URL, WiFi, vCard, UPI) | QREndlessPro',

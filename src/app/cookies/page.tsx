@@ -7,7 +7,13 @@ import { CookiePolicyContent } from '@/components/shared/LegalContent';
 export const metadata: Metadata = {
   title: 'Cookie Policy | QREndlessPro',
   description: 'Cookie policy for QREndlessPro. Learn about the cookies we use, how we handle consent based on your location (EU vs non-EU), and how to control your cookie preferences.',
-  alternates: { canonical: 'https://qrendless.pro/cookies' },
+  alternates: {
+    canonical: 'https://qrendless.pro/cookies',
+    languages: {
+      'en': 'https://qrendless.pro/cookies',
+      'x-default': 'https://qrendless.pro/cookies',
+    },
+  },
   robots: { index: true, follow: true },
 };
 
