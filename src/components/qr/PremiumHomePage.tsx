@@ -752,7 +752,7 @@ export default function PremiumHomePage() {
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-3 sm:py-6 md:py-8 lg:py-10">
           {/* ── Two-column layout on desktop ── */}
-          <div className="flex flex-col lg:flex-row items-center lg:items-center justify-center gap-4 lg:gap-8">
+          <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-8">
 
             {/* ═══ LEFT SIDE: Marketing Text ═══ */}
             <motion.div
@@ -864,7 +864,7 @@ export default function PremiumHomePage() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="w-full lg:w-[440px] xl:w-[480px] shrink-0"
+              className="w-full lg:w-[440px] xl:w-[480px] shrink-0 lg:sticky lg:top-20"
             >
               <div className="bg-white/[0.08] backdrop-blur-md border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl">
                 {/* Input area */}
@@ -934,7 +934,7 @@ export default function PremiumHomePage() {
                         onPaste={handlePaste}
                         placeholder={effectiveType.placeholder}
                         rows={3}
-                        className="w-full text-sm bg-white/[0.06] border border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none"
+                        className="w-full text-sm bg-white/[0.06] border border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none max-h-28 sm:max-h-32 overflow-y-auto"
                         style={{ touchAction: 'manipulation' }}
                         aria-label="Enter data to generate QR code"
                       />
