@@ -7,7 +7,13 @@ import { TermsOfServiceContent } from '@/components/shared/LegalContent';
 export const metadata: Metadata = {
   title: 'Terms of Service | QREndlessPro',
   description: 'Terms of service for QREndlessPro free QR code tools. Understand the terms governing your use of our generator, scanner, and customization tools.',
-  alternates: { canonical: 'https://qrendless.pro/terms' },
+  alternates: {
+    canonical: 'https://qrendless.pro/terms',
+    languages: {
+      'en': 'https://qrendless.pro/terms',
+      'x-default': 'https://qrendless.pro/terms',
+    },
+  },
   robots: { index: true, follow: true },
 };
 

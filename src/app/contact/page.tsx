@@ -8,7 +8,13 @@ import { ContactForm } from '@/components/shared/ContactForm';
 export const metadata: Metadata = {
   title: 'Contact Us — Get in Touch | QREndlessPro',
   description: 'Contact the QREndlessPro team for questions, feedback, or support about our free QR code tools. We respond within 24 hours.',
-  alternates: { canonical: 'https://qrendless.pro/contact' },
+  alternates: {
+    canonical: 'https://qrendless.pro/contact',
+    languages: {
+      'en': 'https://qrendless.pro/contact',
+      'x-default': 'https://qrendless.pro/contact',
+    },
+  },
   openGraph: {
     title: 'Contact Us — Get in Touch | QREndlessPro',
     description: 'Contact the QREndlessPro team for questions, feedback, or support about our free QR code tools.',

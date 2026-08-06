@@ -37,6 +37,10 @@ export const metadata: Metadata = {
   publisher: 'QREndlessPro',
   alternates: {
     canonical: 'https://qrendless.pro/bulk-qr',
+    languages: {
+      'en': 'https://qrendless.pro/bulk-qr',
+      'x-default': 'https://qrendless.pro/bulk-qr',
+    },
   },
   openGraph: {
     title: 'Free Bulk QR Code Generator — 5,000+ Codes, Grid PDFs, Labels | QREndlessPro',

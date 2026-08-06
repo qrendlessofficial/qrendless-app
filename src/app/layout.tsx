@@ -158,6 +158,10 @@ export const metadata: Metadata = {
   },
   alternates: {
     canonical: "https://qrendless.pro",
+    languages: {
+      "en": "https://qrendless.pro",
+      "x-default": "https://qrendless.pro",
+    },
   },
   robots: {
     index: true,

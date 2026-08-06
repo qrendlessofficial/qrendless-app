@@ -35,6 +35,10 @@ export const metadata: Metadata = {
   publisher: 'QREndlessPro',
   alternates: {
     canonical: 'https://qrendless.pro/qr-scanner',
+    languages: {
+      'en': 'https://qrendless.pro/qr-scanner',
+      'x-default': 'https://qrendless.pro/qr-scanner',
+    },
   },
   openGraph: {
     title: 'Free QR Code+Barcode Scanner — 13+ Formats, Camera, Bulk Scan | QREndlessPro',
