@@ -1477,35 +1477,34 @@ export default function PremiumHomePage() {
         </div>
       </section>
 
-      {/* Premium AdSense-Approval Footer */}
-      <PremiumFooter />
-
       {/* ─── SEO Use-Case Section ─────────────────────────────────────────────── */}
       {/* This is the "invisible keyword" technique used by ilovepdf & smallpdf.
           Keyword-rich content embedded naturally in the page flow, styled subtle.
           NOT display:none (Google penalizes that). Just very muted, small text.
-          Crawlers read it; users barely notice it at the bottom of the scroll. */}
+          Crawlers read it; users barely notice it at the bottom of the scroll.
+          IMPORTANT: Must render BEFORE PremiumFooter so it doesn't appear as an
+          "extra layer" after the footer. */}
       <section aria-label="QR Code use cases and supported formats" className="bg-muted/20 py-6 sm:py-8">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {/* Use Cases Column */}
+            {/* Use Cases Column — items NOT duplicated from Learn section's Common QR Code Uses */}
             <div>
               <h3 className="text-[11px] sm:text-xs font-semibold text-muted-foreground/80 uppercase tracking-wider mb-2">
                 QR Code Use Cases
               </h3>
               <ul className="space-y-0.5">
                 {[
-                  'QR code for business cards — share contact info instantly',
-                  'QR code for WiFi — guests connect without typing passwords',
-                  'QR code for restaurant menus — digital menus by scan',
                   'QR code for real estate — property listings & virtual tours',
-                  'QR code for event tickets — paperless entry with QR',
                   'QR code for marketing — track scans with UTM parameters',
-                  'QR code for payments — UPI, PayPal in one scan',
                   'QR code for healthcare — patient info & prescriptions',
                   'QR code for education — course links & attendance',
                   'QR code for retail — product pages & reviews',
                   'QR code for packaging — authenticity & instructions',
+                  'QR code for logistics — shipment tracking & delivery updates',
+                  'QR code for tourism — attraction info & audio guides',
+                  'QR code for construction — safety data & inspection reports',
+                  'QR code for government — ID verification & document access',
+                  'QR code for automotive — vehicle history & VIN lookup',
                 ].map((item, i) => (
                   <li key={i} className="text-[9px] sm:text-[10px] leading-relaxed text-muted-foreground/40 pl-2">
                     · {item}
@@ -1558,6 +1557,9 @@ export default function PremiumHomePage() {
           </div>
         </div>
       </section>
+
+      {/* Premium AdSense-Approval Footer */}
+      <PremiumFooter />
     </div>
   );
 }
