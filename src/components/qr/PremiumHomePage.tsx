@@ -1282,7 +1282,8 @@ export default function PremiumHomePage() {
                     {(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).label}
                   </figcaption>
                   <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
-                    {isMobile ? 'Tap a category to preview, tap again to open' : 'Hover a category to preview its QR code type'}
+                    <span className="md:hidden">Tap a category to preview, tap again to open</span>
+                    <span className="hidden md:inline">Hover a category to preview its QR code type</span>
                   </p>
                 </figure>
                 {/* Hidden SEO images — all category demos rendered for crawler discovery */}
@@ -1583,12 +1584,10 @@ export default function PremiumHomePage() {
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
         {/* Decorative elements */}
-        {!isMobile && (
-          <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-white/5 blur-3xl" />
-            <div className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-primary/5 blur-3xl" />
-          </div>
-        )}
+        <div className="hidden md:block absolute inset-0 pointer-events-none">
+          <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-white/5 blur-3xl" />
+          <div className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-primary/5 blur-3xl" />
+        </div>
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
           <div className="flex flex-col items-center text-center">
