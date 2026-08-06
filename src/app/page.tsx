@@ -46,7 +46,6 @@ import { ScrollRootProvider } from '@/lib/scroll-root-context';
 
 const PremiumHomePage = dynamic(() => import('@/components/qr/PremiumHomePage'));
 const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
-const SEOContent = dynamic(() => import('@/components/shared/SEOContent'));
 const QRGeneratorLandingPage = dynamic(() => import('@/components/qr/QRGeneratorLandingPage'));
 const BulkQRLandingPage = dynamic(() => import('@/components/qr/BulkQRLandingPage'));
 const CustomizeLandingPage = dynamic(() => import('@/components/qr/CustomizeLandingPage'));
@@ -1024,9 +1023,6 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
           <GlobalPersistenceUI />
           {/* AdSense ad unit — consent-gated (personalized for non-EU, NPA for EU reject) */}
           <AdSenseFooter />
-          {/* SEO-rich visible content section — keyword use cases & features
-              Like ilovepdf's tool description sections: visible, muted, keyword-rich */}
-          <SEOContent />
         </div>
       </TooltipProvider>
   );
