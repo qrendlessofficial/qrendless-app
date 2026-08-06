@@ -1,7 +1,7 @@
 {
-  "name": "QREndlessPro — Free QR Code Generator",
+  "name": "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
   "short_name": "QREndlessPro",
-  "description": "Free QR code generator with 1,469+ types. Create URL, WiFi, UPI, vCard QR codes instantly. Bulk generation, customization, scanning, and encryption. 100% browser-based, no sign-up.",
+  "description": "Generate, scan, decode & customize QR codes free. 1,469+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

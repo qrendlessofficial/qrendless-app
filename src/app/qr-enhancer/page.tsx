@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'QR Code Enhancer: Fix Blurry, Upscale to 8K Free',
     description:
-      'Fix blurry QR codes, upscale to 4K/8K, boost error correction. Print-ready export. Free & browser-based.',
+      'Fix blurry QR codes, upscale to 4K/8K, boost error correction & add quiet zones. Print-ready export. Free & browser-based.',
     url: 'https://qrendless.pro/qr-enhancer',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'QR Code Enhancer: Fix Blurry, Upscale to 8K Free',
     description:
-      'Fix blurry QR codes, upscale to 4K/8K, boost error correction. Print-ready export. Free & browser-based.',
+      'Fix blurry QR codes, upscale to 4K/8K, boost error correction & add quiet zones. Print-ready export. Free & browser-based.',
   },
 };
 

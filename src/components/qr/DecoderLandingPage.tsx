@@ -57,9 +57,9 @@ import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
 
 function DecoderMetaTags() {
   useEffect(() => {
-    const title = 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited | QREndlessPro';
+    const title = 'QR Code Decoder: Read Any QR, Export to 9 Formats Free';
     const description =
-      'Decode any QR code or barcode for free, unlimited. Upload an image and get the data in 9 formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and raw text. Reads all types of QR codes and barcodes: QR Code, Data Matrix, Aztec, PDF417, Code 128, EAN-13, UPC-A, and 8 more formats. 100% free, no sign up, unlimited use, works offline in your browser. Extract WiFi passwords, vCard contacts, and web links from QR codes instantly.';
+      'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up.';
     const canonical = 'https://qrendless.pro/qr-decoder';
     const keywords =
       'free QR code decoder, barcode reader online free, decode QR code free unlimited, all types of QR barcode decoder, QR code to JSON free, online barcode decoder no sign up, QR to Python, QR to JavaScript, QR to SVG, QR to HTML, QR to CSS, QR to Markdown, QR to Base64, decode QR code from image, free QR decoder, online barcode decoder, vCard QR parser, WiFi QR password, QR code to code converter, barcode reader online, decode Data Matrix, decode Aztec, decode PDF417, EAN-13 decoder, Code 128 decoder, free barcode scanner online, read QR code online free, unlimited QR decoder, decode barcode free, QR code content reader, barcode to code converter, read all barcode types free, free unlimited QR code reader, decode any QR code free';
@@ -117,7 +117,7 @@ function DecoderMetaTags() {
 
     // Twitter Card
     setMeta('name', 'twitter:card', 'summary_large_image');
-    setMeta('name', 'twitter:title', 'Free QR Code & Barcode Decoder — Read All Types Free & Unlimited');
+    setMeta('name', 'twitter:title', title);
     setMeta('name', 'twitter:description', description);
     setMeta('name', 'twitter:image', 'https://qrendless.pro/og-decoder.png');
     setMeta('name', 'twitter:image:alt', 'QREndlessPro QR Code Decoder — Convert Any Barcode to 9 Code Formats');

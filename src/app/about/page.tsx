@@ -16,15 +16,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'About QREndlessPro — Free Online QR Code Tools',
-    description: '6 free QR code tools — generate, customize, scan, decode, enhance & bulk create. 100% browser-based.',
+    description: 'QREndlessPro offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
     url: 'https://qrendless.pro/about',
     siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'About QREndlessPro — Free QR Code Tools',
-    description: '6 free QR code tools — generate, customize, scan, decode, enhance & bulk create.',
+    title: 'About QREndlessPro — Free Online QR Code Tools',
+    description: 'QREndlessPro offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
   },
 };
 

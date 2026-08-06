@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'QR Code Customizer: Add Logo, Colors, Gradients & Frames',
     description:
-      'Customize QR codes with brand colors, logo, gradients & frames. Export PNG, SVG, PDF. Free, no sign-up.',
+      'Customize QR codes with brand colors, logo, gradients, frames & 35+ fonts. Export PNG, SVG, PDF. Free, no sign-up, no watermarks.',
     url: 'https://qrendless.pro/qr-customize',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'QR Code Customizer: Add Logo, Colors, Gradients & Frames',
     description:
-      'Customize QR codes with brand colors, logo, gradients & frames. Export PNG, SVG, PDF. Free, no sign-up.',
+      'Customize QR codes with brand colors, logo, gradients, frames & 35+ fonts. Export PNG, SVG, PDF. Free, no sign-up, no watermarks.',
   },
 };
 

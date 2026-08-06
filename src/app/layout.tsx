@@ -29,6 +29,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://qrendless.pro"),
   // ─── Title: Brand in home only (ilovepdf/smallpdf pattern). Tool pages omit brand for max keyword space. ───
+  // ─── Rule: title = og:title = twitter:title on every page (ilovepdf/smallpdf standard) ───
   title: "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
   // ─── Description: 155 chars, action-oriented, lists top tools, CTA (ilovepdf pattern) ───
   description:
@@ -193,7 +194,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free QR Code Generator & Bulk Tools | QREndlessPro",
+    title: "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
     description:
       "Generate, scan, decode & bulk-create QR codes free. 1,469+ types, 7 formats. No sign-up, no watermarks.",
     images: ["/og-image.png"],
@@ -232,16 +233,9 @@ export default async function RootLayout({
         <meta name="application-name" content="QREndlessPro" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="QREndlessPro" />
+        {/* apple-mobile-web-app-title removed from layout — set per-page in metadata (smallpdf pattern) */}
         <meta name="mobile-web-app-capable" content="yes" />
-        {/* Dublin Core metadata — used by Bing, Yahoo, academic indexers */}
-        <meta name="dcterms.title" content="Free QR Code Generator, Scanner, Decoder & Bulk Toolkit" />
-        <meta name="dcterms.creator" content="QREndlessPro" />
-        <meta name="dcterms.subject" content="QR code generator, QR code scanner, QR code decoder, bulk QR code, QR code customizer" />
-        <meta name="dcterms.description" content="Free QR code generator with 1,469+ types. Generate, scan, decode, enhance, customize, and bulk-create QR codes. 100% browser-based, no sign-up, no watermarks." />
-        <meta name="dcterms.format" content="text/html" />
-        <meta name="dcterms.language" content="en" />
-        <meta name="dcterms.type" content="SoftwareApplication" />
+        {/* Dublin Core removed — ilovepdf/smallpdf don't use them. Bing uses og: tags now. */}
         {/* Classification meta — helps Bing categorize the site */}
         <meta name="classification" content="Utilities, Productivity, Developer Tools" />
         <meta name="subject" content="QR Code Generator, Barcode Scanner, QR Code Decoder" />

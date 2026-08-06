@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
     description:
-      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export. Free, no app needed.',
+      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed.',
     url: 'https://qrendless.pro/qr-scanner',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
     description:
-      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export. Free, no app needed.',
+      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed.',
   },
 };
 

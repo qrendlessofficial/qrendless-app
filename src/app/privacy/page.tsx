@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   openGraph: {
     title: 'Privacy Policy | QREndlessPro',
-    description: 'Zero server processing, no tracking, no data collection. Your privacy comes first.',
+    description: 'Privacy policy for QREndlessPro. Zero server processing, no tracking, no data collection. Your privacy comes first.',
     url: 'https://qrendless.pro/privacy',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Privacy Policy | QREndlessPro',
-    description: 'Zero server processing, no tracking, no data collection.',
+    description: 'Privacy policy for QREndlessPro. Zero server processing, no tracking, no data collection. Your privacy comes first.',
   },
 };
 
