@@ -1413,6 +1413,8 @@ export default function PremiumHomePage() {
                   {[
                     '100% free forever — no sign-up, no subscription, no hidden fees',
                     'No watermarks — your brand, your QR code',
+                    'No expiry — QR codes work forever, no subscription renewal',
+                    'High scannability — error correction Level H for reliable scans',
                     '100% browser-based — data never leaves your device',
                     'Works offline as PWA — generate QR codes without internet',
                     'WASM-powered decoding — fast, accurate barcode reading',
