@@ -246,8 +246,11 @@ export default async function RootLayout({
         <meta name="geo.placename" content="Online" />
         {/* Rating claim — shown in some search snippets (Bing) */}
         <meta name="rating" content="General" />
-        {/* Verify with Google — placeholder for Search Console verification */}
-        {/* <meta name="google-site-verification" content="YOUR_VERIFICATION_CODE" /> */}
+        {/* ─── Google Search Console Verification ─── */}
+        {/* STEP: Go to https://search.google.com/search-console → Add property → qrendless.pro
+            → Choose HTML tag method → Copy the content value → Replace below */}
+        {/* After verifying, you can remove this comment and the meta stays forever */}
+        <meta name="google-site-verification" content="PENDING_VERIFICATION_FROM_SEARCH_CONSOLE" />
         {/* CSP nonce — exposed via meta tag so client components (ThemeProvider)
             can read it and pass it to their inline <script> tags. The nonce is
             unique per request and validated by the CSP header, so exposing it
