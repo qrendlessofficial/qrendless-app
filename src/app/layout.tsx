@@ -11,6 +11,8 @@ import { SWUpdateNotifier } from "@/components/shared/SWUpdateNotifier";
 import { CookieConsentProvider } from "@/components/shared/CookieConsentProvider";
 import CookieConsentBanner from "@/components/shared/CookieConsentBanner";
 import { StoragePersistenceInit } from "@/components/shared/StoragePersistenceProvider";
+import { initPWAAnalytics } from "@/lib/pwa-analytics";
+import { PWAAnalyticsInit } from "@/components/shared/PWAAnalyticsInit";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -640,6 +642,7 @@ export default async function RootLayout({
             <OfflineBanner />
             <BrowserCompatBanner />
             <SWUpdateNotifier />
+            <PWAAnalyticsInit />
             {children}
             <CookieConsentBanner />
             <Toaster richColors position="bottom-right" />
