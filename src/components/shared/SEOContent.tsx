@@ -45,17 +45,6 @@ const MODE_SECTIONS: Record<AppMode, SEOSection[]> = {
         '14 barcode formats — Data Matrix, Aztec, PDF417, EAN-13, UPC-A, Code 128 & more',
       ],
     },
-    {
-      heading: 'Why Choose QREndlessPro',
-      items: [
-        '100% free forever — no sign-up, no subscription, no hidden fees',
-        'No watermarks — your brand, your QR code',
-        '100% browser-based — data never leaves your device',
-        'Works offline as PWA — generate QR codes without internet',
-        'WASM-powered decoding — fast, accurate barcode reading',
-        'Privacy-first — no data collection, no tracking, no accounts',
-      ],
-    },
   ],
   single: [
     {
