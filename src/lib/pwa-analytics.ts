@@ -8,6 +8,12 @@
  *   automatically — no extra wiring needed.
  * • All operations are wrapped in try/catch to never break the app.
  *
+ * GA4 Custom Events (visible in Google Analytics → Events):
+ *   pwa_install              → Fires when user completes PWA install
+ *   pwa_session              → Fires each time app opens in standalone mode
+ *   pwa_install_prompt_shown → Fires when install button is clicked
+ *   pwa_install_choice       → Fires with outcome: accepted | dismissed
+ *
  * Storage keys:
  *   `qrendless-pwa-installs`  → JSON array of { timestamp, source }
  *   `qrendless-pwa-sessions`  → number (total sessions in standalone mode)
@@ -52,6 +58,14 @@ function emitEvent(eventName: string, params: Record<string, unknown> = {}): voi
     const gtag = (window as any).gtag;
     if (typeof gtag === 'function') {
       gtag('event', eventName, params);
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`[PWA Analytics → GA4] Event sent: ${eventName}`, params);
+      }
+    } else if (process.env.NODE_ENV === 'development') {
+      console.warn(
+        `[PWA Analytics] Event "${eventName}" NOT sent to GA4 — gtag not loaded. ` +
+        'Set NEXT_PUBLIC_GA_MEASUREMENT_ID in .env to enable GA4 tracking.'
+      );
     }
   } catch {
     // GA4 not loaded — silently skip
