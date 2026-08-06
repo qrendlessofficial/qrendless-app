@@ -1374,7 +1374,7 @@ export default function PremiumHomePage() {
                 </Card>
               </div>
 
-              <h3 className="text-sm sm:text-lg font-bold text-foreground pt-2">Common QR Code Uses</h3>
+              <h3 className="text-sm sm:text-lg font-bold text-foreground pt-2">QR Code Use Cases</h3>
               <ul className="space-y-1.5 sm:space-y-2">
                 {[
                   'Website links — Scan to open a webpage without typing',
@@ -1385,6 +1385,17 @@ export default function PremiumHomePage() {
                   'Event tickets — Scan to enter events and venues',
                   'Product info — Show details, reviews, and origin',
                   'App downloads — Link directly to app stores',
+                  'Real estate — Property listings & virtual tours',
+                  'Marketing — Track scans with UTM parameters',
+                  'Healthcare — Patient info & prescriptions',
+                  'Education — Course links & attendance',
+                  'Retail — Product pages & reviews',
+                  'Packaging — Authenticity & instructions',
+                  'Logistics — Shipment tracking & delivery updates',
+                  'Tourism — Attraction info & audio guides',
+                  'Construction — Safety data & inspection reports',
+                  'Government — ID verification & document access',
+                  'Automotive — Vehicle history & VIN lookup',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2">
                     <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
@@ -1484,34 +1495,9 @@ export default function PremiumHomePage() {
           Crawlers read it; users barely notice it at the bottom of the scroll.
           IMPORTANT: Must render BEFORE PremiumFooter so it doesn't appear as an
           "extra layer" after the footer. */}
-      <section aria-label="QR Code use cases and supported formats" className="bg-muted/20 py-6 sm:py-8">
+      <section aria-label="QR Code supported formats and features" className="bg-muted/20 py-6 sm:py-8">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {/* Use Cases Column — items NOT duplicated from Learn section's Common QR Code Uses */}
-            <div>
-              <h3 className="text-[11px] sm:text-xs font-semibold text-muted-foreground/80 uppercase tracking-wider mb-2">
-                QR Code Use Cases
-              </h3>
-              <ul className="space-y-0.5">
-                {[
-                  'QR code for real estate — property listings & virtual tours',
-                  'QR code for marketing — track scans with UTM parameters',
-                  'QR code for healthcare — patient info & prescriptions',
-                  'QR code for education — course links & attendance',
-                  'QR code for retail — product pages & reviews',
-                  'QR code for packaging — authenticity & instructions',
-                  'QR code for logistics — shipment tracking & delivery updates',
-                  'QR code for tourism — attraction info & audio guides',
-                  'QR code for construction — safety data & inspection reports',
-                  'QR code for government — ID verification & document access',
-                  'QR code for automotive — vehicle history & VIN lookup',
-                ].map((item, i) => (
-                  <li key={i} className="text-[9px] sm:text-[10px] leading-relaxed text-muted-foreground/40 pl-2">
-                    · {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             {/* Formats Column */}
             <div>
               <h3 className="text-[11px] sm:text-xs font-semibold text-muted-foreground/80 uppercase tracking-wider mb-2">

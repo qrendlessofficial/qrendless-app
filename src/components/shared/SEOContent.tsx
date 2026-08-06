@@ -33,24 +33,6 @@ interface SEOSection {
 const MODE_SECTIONS: Record<AppMode, SEOSection[]> = {
   home: [
     {
-      heading: 'QR Code Use Cases',
-      // Items here are NOT duplicated from the Learn section's "Common QR Code Uses"
-      // to avoid duplicate lines on the home page
-      items: [
-        'QR code for real estate — property listings & virtual tours',
-        'QR code for marketing — track scans with UTM parameters',
-        'QR code for healthcare — patient info & prescriptions',
-        'QR code for education — course links & attendance',
-        'QR code for retail — product pages & reviews',
-        'QR code for packaging — authenticity & instructions',
-        'QR code for logistics — shipment tracking & delivery updates',
-        'QR code for tourism — attraction info & audio guides',
-        'QR code for construction — safety data & inspection reports',
-        'QR code for government — ID verification & document access',
-        'QR code for automotive — vehicle history & VIN lookup',
-      ],
-    },
-    {
       heading: 'Supported QR Types & Formats',
       items: [
         'URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, Plain text',
