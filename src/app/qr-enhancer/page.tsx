@@ -10,9 +10,9 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Enhancer — Fix Blurry, Upscale to 8K, Boost Scanning | QREndlessPro',
+  title: 'QR Code Enhancer: Fix Blurry, Upscale to 8K Free',
   description:
-    'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
+    'Fix blurry QR codes, upscale to 4K/8K, boost error correction & add quiet zones. Print-ready export. Free & browser-based.',
   keywords: [
     'QR code enhancer',
     'fix blurry QR code',
@@ -39,18 +39,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free QR Code Enhancer — Fix Blurry, Upscale to 8K, Boost Scanning | QREndlessPro',
+    title: 'QR Code Enhancer: Fix Blurry, Upscale to 8K Free',
     description:
-      'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
+      'Fix blurry QR codes, upscale to 4K/8K, boost error correction. Print-ready export. Free & browser-based.',
     url: 'https://qrendless.pro/qr-enhancer',
     siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Enhancer — Fix Blurry, Upscale to 8K, Boost Scanning | QREndlessPro',
+    title: 'QR Code Enhancer: Fix Blurry, Upscale to 8K Free',
     description:
-      'Fix blurry QR codes, upscale to 4K/8K, increase error correction, add quiet zones. Print-ready export. 100% browser-based, free, no sign-up.',
+      'Fix blurry QR codes, upscale to 4K/8K, boost error correction. Print-ready export. Free & browser-based.',
   },
 };
 

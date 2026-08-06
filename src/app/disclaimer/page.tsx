@@ -7,7 +7,7 @@ import { DisclaimerContent } from '@/components/shared/LegalContent';
 
 export const metadata: Metadata = {
   title: 'Disclaimer | QREndlessPro',
-  description: 'Disclaimer for QREndlessPro free QR code tools. Important information about QR code scannability, third-party services, and content responsibility.',
+  description: 'Disclaimer for QREndlessPro. Important info about QR scannability, third-party services & content responsibility.',
   alternates: {
     canonical: 'https://qrendless.pro/disclaimer',
     languages: {
@@ -16,6 +16,18 @@ export const metadata: Metadata = {
     },
   },
   robots: { index: true, follow: true },
+  openGraph: {
+    title: 'Disclaimer | QREndlessPro',
+    description: 'Important info about QR scannability, third-party services & content responsibility.',
+    url: 'https://qrendless.pro/disclaimer',
+    siteName: 'QREndlessPro',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Disclaimer | QREndlessPro',
+    description: 'Important info about QR scannability & third-party services.',
+  },
 };
 
 export default function DisclaimerPage() {

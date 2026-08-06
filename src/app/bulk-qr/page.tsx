@@ -10,9 +10,9 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free Bulk QR Code Generator — 5,000+ Codes, Grid PDFs, Labels | QREndlessPro',
+  title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
   description:
-    'Generate 5,000+ QR codes in seconds. Print-ready Grid PDFs, custom labels, UTM sequencer, CSV import, ZIP download. Free, no watermarks, browser-based.',
+    'Generate up to 5,000 QR codes at once. Print-ready Grid PDFs, CSV import, sequential numbering, ZIP download. Free & browser-based.',
   keywords: [
     'bulk QR code generator',
     'batch QR code maker',
@@ -43,18 +43,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Bulk QR Code Generator — 5,000+ Codes, Grid PDFs, Labels | QREndlessPro',
+    title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
     description:
-      'Generate 5,000+ QR codes in seconds. Print-ready Grid PDFs, custom labels, UTM sequencer, CSV import, ZIP download. Free, no watermarks, browser-based.',
+      'Generate up to 5,000 QR codes at once. Grid PDFs, CSV import, ZIP download. Free & browser-based.',
     url: 'https://qrendless.pro/bulk-qr',
     siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Bulk QR Code Generator — 5,000+ Codes, Grid PDFs, Labels | QREndlessPro',
+    title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
     description:
-      'Generate 5,000+ QR codes in seconds. Print-ready Grid PDFs, custom labels, UTM sequencer, CSV import, ZIP download. Free, no watermarks, browser-based.',
+      'Generate up to 5,000 QR codes at once. Grid PDFs, CSV import, ZIP download. Free & browser-based.',
   },
 };
 

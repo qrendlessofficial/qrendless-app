@@ -10,9 +10,9 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code+Barcode Decoder — Read All Types, 9 Code Formats | QREndlessPro',
+  title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
   description:
-    'Decode any QR or barcode free, unlimited. Upload image → JSON, Python, JS, SVG, HTML, CSS, Markdown, Base64, raw. All barcode types. No sign-up, offline.',
+    'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up.',
   keywords: [
     'free QR code decoder',
     'barcode decoder online free',
@@ -45,18 +45,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free QR Code+Barcode Decoder — Read All Types, 9 Code Formats | QREndlessPro',
+    title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
     description:
-      'Decode any QR or barcode free, unlimited. Upload image → JSON, Python, JS, SVG, HTML, CSS, Markdown, Base64, raw. All barcode types. No sign-up, offline.',
+      'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited.',
     url: 'https://qrendless.pro/qr-decoder',
     siteName: 'QREndlessPro',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code+Barcode Decoder — Read All Types, 9 Code Formats | QREndlessPro',
+    title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
     description:
-      'Decode any QR or barcode free, unlimited. Upload image → JSON, Python, JS, SVG, HTML, CSS, Markdown, Base64, raw. All barcode types. No sign-up, offline.',
+      'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited.',
   },
 };
 
