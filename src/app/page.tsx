@@ -1004,7 +1004,7 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
 
   return (
     <TooltipProvider delayDuration={300}>
-        <div className="h-[100dvh] overflow-hidden flex flex-col bg-background text-foreground">
+        <div className="h-full flex flex-col bg-background text-foreground">
           <a
             href="#main-content"
             className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-semibold focus:shadow-lg"
