@@ -31,6 +31,7 @@ async function getQRCode() {
   return _qrcode as QRCodeModule;
 }
 import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
+import { downloadBlob } from '@/lib/download-utils';
 import { getTypeById } from '@/lib/qr-types';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { ShareButton } from '@/components/shared/ShareButton';
@@ -1340,17 +1341,11 @@ export default function BulkDownloadPanel() {
         setDownloading(false);
         throw new Error('ZIP generation failed');
       }
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = sanitizeFilename(zipFname) + '.zip';
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      setTimeout(() => {
-        URL.revokeObjectURL(url);
-        document.body.removeChild(link);
-      }, 100);
+      // ✅ FIX: Use shared downloadBlob utility for Safari compat + robust cleanup.
+      // Previously used inline blob URL + anchor.click() which fails on iOS Safari
+      // and lacks requestAnimationFrame guard — URL.revokeObjectURL could fire
+      // before the browser initiates the download on slow devices.
+      await downloadBlob(blob, sanitizeFilename(zipFname) + '.zip');
 
       // ✅ Enterprise: Differentiated toast — warning if errors found, success if clean
       if (errorRowsForReport.length > 0) {
@@ -1386,11 +1381,13 @@ export default function BulkDownloadPanel() {
         if (includeLabel) {
           canvas = addLabelToCanvas(canvas, getLabelText(row, idx), fg, bg);
         }
-        const dataUrl = canvas.toDataURL('image/png');
-        const link = document.createElement('a');
-        link.href = dataUrl;
-        link.download = `${fileName}.png`;
-        link.click();
+        // ✅ FIX: Use canvas.toBlob + downloadBlob for Safari compat.
+        // Previously used toDataURL + anchor.click() without appending to DOM —
+        // this silently fails on iOS Safari.
+        const pngBlob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((b: Blob | null) => b ? resolve(b) : reject(new Error('PNG blob failed')), 'image/png', 1.0);
+        });
+        await downloadBlob(pngBlob, `${fileName}.png`);
       } else if (downloadFormat === 'jpg') {
         const fg = useBulkStore.getState().foregroundColor;
         let canvas = await QRCode.toCanvas(row.encodedContent, {
@@ -1405,12 +1402,8 @@ export default function BulkDownloadPanel() {
         const blob = await new Promise<Blob>((resolve, reject) => {
           canvas.toBlob((b: Blob | null) => b ? resolve(b) : reject(new Error('JPG blob failed')), 'image/jpeg', 0.92);
         });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${fileName}.jpg`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 100);
+        // ✅ FIX: Use downloadBlob for Safari compat + robust cleanup
+        await downloadBlob(blob, `${fileName}.jpg`);
       } else if (downloadFormat === 'webp') {
         const fg = useBulkStore.getState().foregroundColor;
         const bg = useBulkStore.getState().backgroundColor;
@@ -1426,12 +1419,8 @@ export default function BulkDownloadPanel() {
         const blob = await new Promise<Blob>((resolve, reject) => {
           canvas.toBlob((b: Blob | null) => b ? resolve(b) : reject(new Error('WebP blob failed')), 'image/webp', 0.90);
         });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${fileName}.webp`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 100);
+        // ✅ FIX: Use downloadBlob for Safari compat + robust cleanup
+        await downloadBlob(blob, `${fileName}.webp`);
       } else if (downloadFormat === 'png-transparent') {
         const fg = useBulkStore.getState().foregroundColor;
         // CRITICAL: Render with white background first, then strip white pixels.
@@ -1476,12 +1465,8 @@ export default function BulkDownloadPanel() {
         const blob = await new Promise<Blob>((resolve, reject) => {
           finalCanvas.toBlob((b) => b ? resolve(b) : reject(new Error('Transparent PNG blob failed')), 'image/png', 1.0);
         });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${fileName}.png`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 100);
+        // ✅ FIX: Use downloadBlob for Safari compat + robust cleanup
+        await downloadBlob(blob, `${fileName}.png`);
       } else if (downloadFormat === 'svg') {
         let svgString = await QRCode.toString(row.encodedContent, { errorCorrectionLevel, type: 'svg', margin: qrMargin });
         // Label Mode: Add text element below QR in SVG
@@ -1500,30 +1485,18 @@ export default function BulkDownloadPanel() {
             }
           }
         }
-        const blob = new Blob([svgString], { type: 'image/svg+xml' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${fileName}.svg`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 100);
+        // ✅ FIX: Use downloadBlob for Safari compat + robust cleanup
+        const blob: Blob = new Blob([svgString], { type: 'image/svg+xml' });
+        await downloadBlob(blob, `${fileName}.svg`);
       } else if (downloadFormat === 'pdf') {
         const pdfBlob = await generatePdfBlob(row.encodedContent, idx, includeLabel ? getLabelText(row, idx) : undefined);
-        const url = URL.createObjectURL(pdfBlob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${fileName}.pdf`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 100);
+        // ✅ FIX: Use downloadBlob for Safari compat + robust cleanup
+        await downloadBlob(pdfBlob, `${fileName}.pdf`);
       } else if (downloadFormat === 'eps') {
         const epsString = await generateEpsString(row.encodedContent, idx);
-        const blob = new Blob([epsString], { type: 'application/postscript' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${fileName}.eps`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 100);
+        // ✅ FIX: Use downloadBlob for Safari compat + robust cleanup
+        const blob: Blob = new Blob([epsString], { type: 'application/postscript' });
+        await downloadBlob(blob, `${fileName}.eps`);
       }
       toast.success(`Downloaded QR #${idx + 1}`);
     } catch (err) {
@@ -1911,17 +1884,8 @@ export default function BulkDownloadPanel() {
         setDownloadingAllFormats(false);
         return;
       }
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = sanitizeFilename(`${fname}-all-formats`) + '.zip';
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      setTimeout(() => {
-        URL.revokeObjectURL(url);
-        document.body.removeChild(link);
-      }, 100);
+      // ✅ FIX: Use shared downloadBlob utility for Safari compat + robust cleanup.
+      await downloadBlob(blob, sanitizeFilename(`${fname}-all-formats`) + '.zip');
 
       // ✅ Enterprise: Differentiated toast — warning if errors found, success if clean
       if (errorRowsForAllFormatsReport.length > 0) {
