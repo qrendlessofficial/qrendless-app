@@ -13,6 +13,9 @@
  *   pwa_session              → Fires each time app opens in standalone mode
  *   pwa_install_prompt_shown → Fires when install button is clicked
  *   pwa_install_choice       → Fires with outcome: accepted | dismissed
+ *   pwa_update_available     → New SW version detected, notification shown
+ *   pwa_update_applied       → User clicked "Update Now" and page reloaded
+ *   pwa_update_dismissed     → User dismissed the update notification
  *
  * Storage keys:
  *   `qrendless-pwa-installs`  → JSON array of { timestamp, source }
@@ -180,4 +183,36 @@ export function initPWAAnalytics(): void {
   if (isRunningAsPWA()) {
     trackPWASession();
   }
+}
+
+// ─── SW Update Tracking ──────────────────────────────────────────────────────
+
+/**
+ * Track when a new SW version is detected and notification is shown.
+ */
+export function trackPWAUpdateAvailable(): void {
+  emitEvent('pwa_update_available', {
+    event_category: 'PWA',
+    event_label: 'update_available',
+  });
+}
+
+/**
+ * Track when the user clicks "Update Now" to apply the update.
+ */
+export function trackPWAUpdateApplied(): void {
+  emitEvent('pwa_update_applied', {
+    event_category: 'PWA',
+    event_label: 'update_applied',
+  });
+}
+
+/**
+ * Track when the user dismisses the update notification.
+ */
+export function trackPWAUpdateDismissed(): void {
+  emitEvent('pwa_update_dismissed', {
+    event_category: 'PWA',
+    event_label: 'update_dismissed',
+  });
 }
