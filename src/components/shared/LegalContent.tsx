@@ -41,7 +41,7 @@ export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
 export function PrivacyPolicyContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-      <p className="text-foreground font-semibold">Last updated: March 5, 2026</p>
+      <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. What This Page Is About</h3>
@@ -87,6 +87,10 @@ export function PrivacyPolicyContent() {
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-xs">Cloudflare Analytics</p>
             <p className="text-xs mt-1">We use this to check site traffic and performance. It uses privacy-safe server-side analytics that do not follow you across websites. Cloudflare may set a <code className="text-[11px] bg-muted/50 px-1 rounded">__cf_bm</code> cookie for bot protection (30 minutes). <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy →</a></p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Google Analytics 4</p>
+            <p className="text-xs mt-1">We use Google Analytics to understand how visitors use our site — which pages are popular, how people find us, and what devices they use. It uses cookies to collect this data. For EU/EEA/UK/CH visitors, analytics cookies are only activated after you accept them in the cookie banner. For visitors outside those regions, analytics are enabled automatically. We use Google Consent Mode v2 so no data is collected until you consent. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy →</a></p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-xs">Google Search Console</p>
@@ -136,7 +140,7 @@ export function PrivacyPolicyContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">7. Your Rights (GDPR)</h3>
         <p>If you are in the EU/EEA/UK/CH, you have these rights under data protection laws:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li><strong className="text-foreground">See your data:</strong> You can ask what data Google or Cloudflare has about you</li>
+          <li><strong className="text-foreground">See your data:</strong> You can ask what data Google or Cloudflare has about you. For Google Analytics, you can use the <a href="https://tools.google.com/dlpage/gaoptout" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Analytics opt-out browser add-on</a> to disable tracking</li>
           <li><strong className="text-foreground">Delete your data:</strong> You can ask for your data to be removed</li>
           <li><strong className="text-foreground">Say no to ads:</strong> You can object to your data being used for ads</li>
           <li><strong className="text-foreground">Get a copy:</strong> You can ask for a copy of your data in a readable format</li>
@@ -181,7 +185,7 @@ export function PrivacyPolicyContent() {
 export function TermsOfServiceContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-      <p className="text-foreground font-semibold">Last updated: March 5, 2026</p>
+      <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. Using Our Site</h3>
@@ -235,6 +239,7 @@ export function TermsOfServiceContent() {
         <p>We use these services to run and improve our site:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><strong className="text-foreground">Cloudflare Analytics</strong> — privacy-safe analytics (no tracking cookies)</li>
+          <li><strong className="text-foreground">Google Analytics 4</strong> — helps us understand site usage, traffic sources, and popular pages. Gated by cookie consent for EU visitors</li>
           <li><strong className="text-foreground">Google Search Console</strong> — helps us understand how Google sees our site</li>
           <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Non-EU visitors see personalized ads. EU visitors who accept cookies see personalized ads; those who reject see non-personalized ads only. See our <a href="/cookies" className="text-primary underline">Cookie Policy</a> for details</li>
         </ul>
@@ -332,7 +337,7 @@ export function AboutUsContent() {
 export function DisclaimerContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-      <p className="text-foreground font-semibold">Last updated: March 5, 2026</p>
+      <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. General Disclaimer</h3>
@@ -364,7 +369,7 @@ export function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Services</h3>
-        <p>We use third-party services (Cloudflare Analytics, Google Search Console, Google AdSense) to run and improve the site. We do not control these services. Check their policies for details:</p>
+        <p>We use third-party services (Cloudflare Analytics, Google Analytics 4, Google Search Console, Google AdSense) to run and improve the site. We do not control these services. Check their policies for details:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a></li>
           <li><a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li>
@@ -402,7 +407,7 @@ export function DisclaimerContent() {
 export function CookiePolicyContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-      <p className="text-foreground font-semibold">Last updated: March 5, 2026</p>
+      <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. What Are Cookies?</h3>
@@ -498,6 +503,18 @@ export function CookiePolicyContent() {
                   <td className="p-2">Privacy-safe, server-side analytics. No tracking cookies — uses aggregated, non-personal data only</td>
                   <td className="p-2">Session</td>
                   <td className="p-2">Third-party (Cloudflare)</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">_ga</td>
+                  <td className="p-2">Google Analytics 4 — distinguishes unique visitors for traffic analytics</td>
+                  <td className="p-2">2 years</td>
+                  <td className="p-2">Third-party (Google)</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-mono text-[11px]">_ga_*</td>
+                  <td className="p-2">Google Analytics 4 — maintains session state and collects engagement metrics (page views, scrolls, downloads, etc.)</td>
+                  <td className="p-2">2 years</td>
+                  <td className="p-2">Third-party (Google)</td>
                 </tr>
               </tbody>
             </table>
