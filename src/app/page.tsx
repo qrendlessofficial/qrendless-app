@@ -1013,9 +1013,9 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
           </a>
           <DynamicSEO />
           <AppHeaderMemo />
-          <div id="main-content" className="flex-1 min-h-0 flex flex-col">
+          <main id="main-content" className="flex-1 min-h-0 flex flex-col">
             <ToolContentRouter />
-          </div>
+          </main>
           {/* Global persistence drawers (My Designs / History) — always mounted
               so any page can open them via window CustomEvents. */}
           <GlobalPersistenceUI />

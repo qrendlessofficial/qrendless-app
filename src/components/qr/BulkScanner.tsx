@@ -759,7 +759,7 @@ export default function BulkScanner() {
       useScannerStore.getState().updateBulkJob(job.id, { status: 'processing' });
 
       // Load image
-      const img = new Image();
+      const img = document.createElement('img');
       const objectUrl = job.previewUrl || URL.createObjectURL(job.file);
 
       await new Promise<void>((resolve, reject) => {

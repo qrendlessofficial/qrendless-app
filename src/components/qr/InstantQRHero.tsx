@@ -107,7 +107,7 @@ async function downloadAsSVG(text: string, filename: string) {
 }
 
 async function downloadAsJPG(dataUrl: string, filename: string) {
-  const img = new Image();
+  const img = document.createElement('img');
   img.src = dataUrl;
   await new Promise<void>((resolve) => { img.onload = () => resolve(); });
   const canvas = document.createElement('canvas');
@@ -126,8 +126,9 @@ async function downloadAsJPG(dataUrl: string, filename: string) {
 }
 
 async function downloadAsPDF(dataUrl: string, filename: string) {
-  const jsPDF = (await import('jspdf')).default;
-  const img = new Image();
+  const jsPDFMod = await import('jspdf');
+  const jsPDF = jsPDFMod.default ?? jsPDFMod;
+  const img = document.createElement('img');
   img.src = dataUrl;
   await new Promise<void>((resolve) => { img.onload = () => resolve(); });
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
