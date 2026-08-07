@@ -690,7 +690,7 @@ export default function CustomizeDynamicForm() {
             const template = QR_FRAME_TEMPLATES.find(t => t.id === store.frameStyle);
             if (template) {
               // Convert the raw QR data URL to a canvas
-              const qrImg = new Image();
+              const qrImg = document.createElement('img');
               qrImg.crossOrigin = 'anonymous';
               qrImg.src = result.dataUrl;
               await new Promise<void>((resolve, reject) => {

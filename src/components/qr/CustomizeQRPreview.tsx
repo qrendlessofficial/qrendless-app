@@ -638,7 +638,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     if (!qrDataUrl || !qrGenerated) return;
 
     const timer = setTimeout(async () => {
-      const img = new Image();
+      const img = document.createElement('img');
       img.onload = async () => {
         try {
           // Downscale to max 400px for jsQR — much faster than full-res scan

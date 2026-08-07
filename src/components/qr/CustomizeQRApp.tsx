@@ -1226,7 +1226,7 @@ function useLiveQRRegeneration() {
 
             // Load the freshly rendered QR dataURL into a canvas so we can pass
             // it to generateFramedQR later (if framing is active).
-            const qrImg = new Image();
+            const qrImg = document.createElement('img');
             qrImg.crossOrigin = 'anonymous';
             qrImg.src = qrDataUrl;
             await new Promise<void>((resolve, reject) => {

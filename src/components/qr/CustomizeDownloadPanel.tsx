@@ -713,7 +713,7 @@ export default function CustomizeDownloadPanel() {
       // syntactically valid base64 data URL that FileReader happily emits, but
       // the browser's image decoder will reject it. We must catch that here so
       // the user gets visible feedback instead of a silent render-skip later.
-      const probe = new Image();
+      const probe = document.createElement('img');
       probe.onload = () => {
         setLogoDataUrl(dataUrl);
         setLogoPresetKey(null);
@@ -739,7 +739,7 @@ export default function CustomizeDownloadPanel() {
     // Raster image > 800KB — downscale on a canvas before storing.
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const img = new Image();
+      const img = document.createElement('img');
       img.onload = () => {
         try {
           const scale = Math.min(1, MAX_LOGO_DIM / Math.max(img.naturalWidth, img.naturalHeight));

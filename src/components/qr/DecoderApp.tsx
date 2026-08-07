@@ -329,7 +329,7 @@ function UploadZone() {
     let objectUrl: string | null = null;
 
     try {
-      const img = new Image();
+      const img = document.createElement('img');
       objectUrl = URL.createObjectURL(file);
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
@@ -640,7 +640,7 @@ function QRPreviewShowcase() {
 
     requestAnimationFrame(async () => {
       try {
-        const img = new Image();
+        const img = document.createElement('img');
         img.onload = async () => {
           const canvas = document.createElement('canvas');
           canvas.width = img.naturalWidth;

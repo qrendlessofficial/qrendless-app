@@ -1255,7 +1255,7 @@ function UploadScanner() {
     let objectUrl: string = '';
 
     try {
-      const img = new Image();
+      const img = document.createElement('img');
       objectUrl = URL.createObjectURL(file);
 
       await new Promise<void>((resolve, reject) => {
