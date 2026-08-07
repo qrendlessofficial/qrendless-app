@@ -1,40 +1,109 @@
 'use client';
 
 /**
- * SWUpdateNotifier — Professional PWA Auto-Update System
+ * SWUpdateNotifier — Professional PWA Update Notification System
  * ─────────────────────────────────────────────────────────────────────────────
  * Detects when a new Service Worker has been installed and activated,
  * then shows a toast notification prompting the user to refresh.
  *
- * This is how professional offline apps (Twitter, Instagram, Spotify) work:
+ * This follows the same pattern used by major offline-capable apps:
+ *
+ *   Facebook, Twitter, Instagram, WhatsApp Web, Spotify, Pinterest:
+ *     1. Detect new version available
+ *     2. Show a non-intrusive notification: "A new version is available"
+ *     3. User clicks "Update" or "Refresh" on THEIR terms
+ *     4. NO auto-refresh — user stays in control
+ *
+ * Why NO auto-refresh?
+ *   • User might be filling a QR code form → auto-refresh LOSES their data
+ *   • User might be scanning with camera → auto-refresh kills the scan
+ *   • User might be generating bulk QR codes → auto-refresh loses everything
+ *   • Big sites NEVER force-refresh — it breaks trust and loses user work
+ *
+ * Update flow:
  *   1. Developer pushes new code → Cloudflare builds → new sw.js deployed
  *   2. User's browser detects new sw.js (Cache Rule = Bypass, always fresh)
  *   3. New SW installs (skipWaiting) and activates (clientsClaim)
  *   4. This component detects the controller change → shows toast
- *   5. User clicks "Refresh" → page reloads with new code + new SW
- *   6. If user ignores, auto-refreshes after 15 seconds
+ *   5. User clicks "Update Now" → page reloads with new code + new SW
+ *   6. If user dismisses, a small update badge appears — they can update later
  *
- * Also checks for updates every 60 minutes while the tab is active,
- * so even background tabs discover new versions.
+ * Update discovery triggers:
+ *   • Every 60 minutes while tab is active (periodic check)
+ *   • When user switches back to this tab (visibility change)
+ *   • When user comes back online (online event — was offline, now connected)
+ *   • Browser's built-in check on navigation (~24h intervals)
  *
- * Flow:
- *   Push code → Build → Deploy → Browser detects → SW updates → Toast → Reload
- *   ─────────────────────────────────────────────────────────────────────
- *   Fully automatic. No manual steps needed by anyone.
+ * GA4 Events (tracked automatically when GA4 is available):
+ *   pwa_update_available  → New version detected, notification shown
+ *   pwa_update_applied    → User clicked "Update Now" and page reloaded
+ *   pwa_update_dismissed  → User dismissed the update notification
  */
 
-import { useEffect, useRef } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { RefreshCw, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import { trackPWAUpdateAvailable, trackPWAUpdateApplied, trackPWAUpdateDismissed } from '@/lib/pwa-analytics';
 
 // How often to check for SW updates (ms)
 const UPDATE_CHECK_INTERVAL = 60 * 60 * 1000; // 60 minutes
-// Auto-refresh delay after showing toast (ms) — 0 = disabled
-const AUTO_REFRESH_DELAY = 15_000;
+
+// localStorage key for tracking dismissed updates (so we can show badge)
+const UPDATE_DISMISSED_KEY = 'qrendless-sw-update-dismissed';
+
+// ─── Main Component ────────────────────────────────────────────────────────
+
+// ─── Helper: check if a previously dismissed update exists ────────────────
+function hasDismissedUpdate(): boolean {
+  try {
+    return !!localStorage.getItem(UPDATE_DISMISSED_KEY);
+  } catch {
+    return false;
+  }
+}
 
 export function SWUpdateNotifier() {
   const toastIdRef = useRef<string | number | null>(null);
-  const autoRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  // Initialize badge from localStorage (lazy initializer — no synchronous setState)
+  const [showBadge, setShowBadge] = useState(hasDismissedUpdate);
+
+  const handleUpdateNow = useCallback(() => {
+    // Track that user applied the update
+    trackPWAUpdateApplied();
+
+    // Clear the dismissed flag
+    try {
+      localStorage.removeItem(UPDATE_DISMISSED_KEY);
+    } catch {
+      // Ignore
+    }
+
+    // Reload to apply the new SW
+    window.location.reload();
+  }, []);
+
+  const handleDismiss = useCallback(() => {
+    // Track that user dismissed the update
+    trackPWAUpdateDismissed();
+
+    // Save dismissal so we can show a subtle badge later
+    try {
+      localStorage.setItem(UPDATE_DISMISSED_KEY, Date.now().toString());
+    } catch {
+      // Ignore
+    }
+
+    // Dismiss the toast
+    if (toastIdRef.current) {
+      toast.dismiss(toastIdRef.current);
+      toastIdRef.current = null;
+    }
+
+    // Show a small badge instead
+    setUpdateAvailable(false);
+    setShowBadge(true);
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -50,36 +119,51 @@ export function SWUpdateNotifier() {
       // (the page just loaded for the first time — no "update" to report)
       if (!sw.controller) return;
 
-      // Clear any existing auto-refresh timer
-      if (autoRefreshTimerRef.current) {
-        clearTimeout(autoRefreshTimerRef.current);
-        autoRefreshTimerRef.current = null;
-      }
+      // Track that an update was detected
+      trackPWAUpdateAvailable();
 
-      // Show a persistent toast with a Refresh button
+      setUpdateAvailable(true);
+      setShowBadge(false);
+
+      // Dismiss any existing toast
       if (toastIdRef.current) {
         toast.dismiss(toastIdRef.current);
       }
 
-      toastIdRef.current = toast('App updated!', {
-        description: 'A new version is available. Refresh to get the latest features.',
-        duration: Infinity, // Stay until user acts
-        icon: <RefreshCw className="h-4 w-4 animate-spin" />,
-        action: {
-          label: 'Refresh',
-          onClick: () => {
-            window.location.reload();
+      // Show a persistent toast with Update and Dismiss buttons
+      // This is the same pattern as Facebook, Twitter, Instagram:
+      //   - Non-intrusive notification
+      //   - User chooses when to update
+      //   - NO auto-refresh (preserves user's in-progress work)
+      toastIdRef.current = toast(
+        <div className="flex items-center gap-2.5">
+          <div className="shrink-0 h-8 w-8 rounded-lg bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+            <Sparkles className="h-4 w-4 text-primary" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-foreground leading-tight">
+              Update available
+            </p>
+            <p className="text-xs text-muted-foreground leading-tight mt-0.5">
+              A new version of QREndlessPro is ready
+            </p>
+          </div>
+        </div>,
+        {
+          duration: Infinity, // Stay until user acts (no auto-refresh!)
+          action: {
+            label: 'Update Now',
+            onClick: handleUpdateNow,
           },
-        },
-        dismissible: true,
-      });
-
-      // Auto-refresh after delay if user doesn't act
-      if (AUTO_REFRESH_DELAY > 0) {
-        autoRefreshTimerRef.current = setTimeout(() => {
-          window.location.reload();
-        }, AUTO_REFRESH_DELAY);
-      }
+          cancel: {
+            label: 'Later',
+            onClick: handleDismiss,
+          },
+          dismissible: true,
+          onDismiss: handleDismiss,
+          className: 'sw-update-toast',
+        }
+      );
     };
 
     sw.addEventListener('controllerchange', handleControllerChange);
@@ -103,7 +187,8 @@ export function SWUpdateNotifier() {
     // Start periodic checks
     updateInterval = setInterval(checkForUpdate, UPDATE_CHECK_INTERVAL);
 
-    // Also check on visibility change (when user switches back to this tab)
+    // ── 3. Check on visibility change (tab switch back) ────────────────
+    // Big sites do this: when user returns to the tab, check for updates
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         checkForUpdate();
@@ -112,15 +197,51 @@ export function SWUpdateNotifier() {
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    // ── 3. Cleanup ──────────────────────────────────────────────────────
+    // ── 4. Check when coming back online ────────────────────────────────
+    // When a user was offline (e.g., subway, airplane) and comes back
+    // online, this is the perfect time to check for SW updates.
+    // The new version was deployed while they were offline.
+    const handleOnline = () => {
+      checkForUpdate();
+    };
+
+    window.addEventListener('online', handleOnline);
+
+    // ── 5. Cleanup ──────────────────────────────────────────────────────
     return () => {
       sw.removeEventListener('controllerchange', handleControllerChange);
       if (updateInterval) clearInterval(updateInterval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (autoRefreshTimerRef.current) clearTimeout(autoRefreshTimerRef.current);
+      window.removeEventListener('online', handleOnline);
     };
-  }, []);
+  }, [handleUpdateNow, handleDismiss]);
 
-  // This component renders nothing — it only sets up listeners
+  // ── Render: Subtle update badge when notification was dismissed ───────
+  // This is the "reminder" pattern used by Twitter and Pinterest:
+  //   - User dismissed the toast → they'll see a small update indicator
+  //   - Clicking it triggers the update (reload)
+  //   - It's unobtrusive but always visible until the user updates
+  if (showBadge && !updateAvailable) {
+    return (
+      <button
+        type="button"
+        onClick={handleUpdateNow}
+        className="fixed bottom-4 right-4 z-[60] h-10 w-10 rounded-full
+                   bg-primary text-primary-foreground shadow-lg shadow-primary/30
+                   flex items-center justify-center
+                   hover:scale-110 active:scale-95
+                   transition-all duration-200
+                   animate-[bounce-in_0.4s_ease-out]"
+        aria-label="Update available — click to refresh"
+        title="A new version is available. Click to update."
+      >
+        <RefreshCw className="h-4 w-4" />
+        {/* Pulse ring to draw attention */}
+        <span className="absolute inset-0 rounded-full animate-ping bg-primary/30" />
+      </button>
+    );
+  }
+
+  // This component renders nothing when no update is pending
   return null;
 }
