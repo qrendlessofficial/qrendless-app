@@ -69,7 +69,7 @@ import { logger } from '@/lib/logger';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 let _jszip: unknown = null;
-async function getJSZip() { if (!_jszip) { const mod = await import('jszip'); _jszip = mod.default; } return _jszip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } }; }
+async function getJSZip() { if (!_jszip) { const mod = await import('jszip'); _jszip = mod.default ?? mod; } return _jszip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } }; }
 let _qrcode: unknown = null;
 async function getQRCode() { if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; } return _qrcode as unknown as typeof import('qrcode'); }
 
