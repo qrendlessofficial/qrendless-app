@@ -21,8 +21,8 @@ interface QRCodeModule {
 
 let _jszip: unknown = null;
 async function getJSZip() {
-  if (!_jszip) { const mod = await import('jszip'); _jszip = mod.default; }
-  // jszip uses export = JSZip; in ESM interop the constructor is on .default.
+  if (!_jszip) { const mod = await import('jszip'); _jszip = mod.default ?? mod; }
+  // jszip uses export = JSZip; fallback ensures interop works across Turbopack, webpack, and Cloudflare.
   return _jszip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } };
 }
 let _qrcode: unknown = null;
