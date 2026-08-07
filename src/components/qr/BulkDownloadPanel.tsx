@@ -21,13 +21,13 @@ interface QRCodeModule {
 
 let _jszip: unknown = null;
 async function getJSZip() {
-  if (!_jszip) _jszip = await import('jszip');
-  // jszip uses export = JSZip, so the module namespace IS the constructor.
-  return _jszip as typeof import('jszip');
+  if (!_jszip) { const mod = await import('jszip'); _jszip = mod.default; }
+  // jszip uses export = JSZip; in ESM interop the constructor is on .default.
+  return _jszip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } };
 }
 let _qrcode: unknown = null;
 async function getQRCode() {
-  if (!_qrcode) _qrcode = await import('qrcode');
+  if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; }
   return _qrcode as QRCodeModule;
 }
 import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
