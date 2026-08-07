@@ -37,6 +37,8 @@ import {
 } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
+const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
 
 interface BlogArticlePageProps {
   slug: string;
@@ -312,6 +314,7 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
           </section>
         )}
       </div>
+      <AdSenseFooter />
     </div>
   );
 }

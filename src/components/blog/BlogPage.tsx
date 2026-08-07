@@ -14,6 +14,8 @@ import { BLOG_POSTS, BLOG_CATEGORIES } from '@/lib/blog-data';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Clock, Calendar, Tag } from 'lucide-react';
 import PremiumFooter from '@/components/shared/PremiumFooter';
+import dynamic from 'next/dynamic';
+const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
 
 export default function BlogPage() {
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
@@ -136,6 +138,7 @@ export default function BlogPage() {
           </div>
         )}
       </div>
+      <AdSenseFooter />
       <PremiumFooter />
     </div>
   );
