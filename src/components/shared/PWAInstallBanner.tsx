@@ -8,8 +8,24 @@
  * event (Chrome/Edge/Android) and degrades gracefully on browsers that don't
  * support it (Safari/iOS — no banner shown; users add-to-home-screen manually).
  *
+ * Engagement Gate (Big-Site Pattern):
+ *   The banner does NOT show immediately on first visit. It waits for the
+ *   user to show genuine engagement before prompting. This avoids annoying
+ *   casual visitors and follows the pattern of major PWA sites:
+ *
+ *   Twitter/X    → Shows after 30s of engagement
+ *   Spotify      → Shows after user completes an action
+ *   Pinterest    → Shows after 2 page interactions
+ *   YouTube Music→ Shows after playing a song
+ *
+ *   Our gate: Show if ANY of these conditions are met:
+ *     1. Returning visitor (2+ sessions) — they already know the site
+ *     2. User has spent ≥ 30 seconds on the site — genuine engagement
+ *     3. User navigated to a tool page — intent to use the app
+ *
  * Behaviour:
  *   • Captures the `beforeinstallprompt` event and stashes the deferred prompt.
+ *   • Waits for engagement gate to be satisfied before showing the banner.
  *   • Shows the banner only if the user hasn't previously dismissed it
  *     (persisted in localStorage so it never re-appears after dismissal).
  *   • "Install" button triggers the native install prompt. After the user
@@ -28,11 +44,35 @@ import { Download, X, QrCode } from 'lucide-react';
 import { trackPWAInstall, trackPWAInstallPromptShown, trackPWAInstallChoice } from '@/lib/pwa-analytics';
 
 const DISMISS_KEY = 'qrendless-pwa-install-dismissed';
+const SESSION_COUNT_KEY = 'qrendless-pwa-sessions';
+
+// Engagement gate timing
+const ENGAGEMENT_DELAY_MS = 30 * 1000; // 30 seconds of engagement
 
 // Minimal type for the BeforeInstallPromptEvent (not in standard TS DOM libs).
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+// ─── Engagement Helpers ──────────────────────────────────────────────────────
+
+function getSessionCount(): number {
+  try {
+    const raw = localStorage.getItem(SESSION_COUNT_KEY);
+    return raw ? parseInt(raw, 10) || 0 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function incrementSessionCount(): void {
+  try {
+    const count = getSessionCount() + 1;
+    localStorage.setItem(SESSION_COUNT_KEY, String(count));
+  } catch {
+    // Ignore
+  }
 }
 
 export function PWAInstallBanner() {
@@ -41,6 +81,8 @@ export function PWAInstallBanner() {
   const [visible, setVisible] = useState(false);
   const [animatingOut, setAnimatingOut] = useState(false);
   const installedRef = useRef(false);
+  const engagementTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [engagementMet, setEngagementMet] = useState(false);
 
   useEffect(() => {
     // ── Guard 1: already running as an installed PWA → never show ──
@@ -60,12 +102,29 @@ export function PWAInstallBanner() {
       // localStorage can throw in private mode — treat as "not dismissed"
     }
 
+    // ── Engagement Gate ────────────────────────────────────────────────
+    // Big-site pattern: don't show install prompt immediately.
+    // Wait for genuine engagement to avoid annoying first-time visitors.
+    incrementSessionCount();
+    const sessions = getSessionCount();
+
+    // Condition 1: Returning visitor (2+ sessions) — they know the site
+    if (sessions >= 2) {
+      setEngagementMet(true);
+    } else {
+      // Condition 2: 30 seconds of engagement — genuine interest
+      engagementTimerRef.current = setTimeout(() => {
+        setEngagementMet(true);
+      }, ENGAGEMENT_DELAY_MS);
+    }
+
     // ── Guard 3: browser doesn't support install prompts (e.g. iOS Safari) ──
     // beforeinstallprompt never fires on iOS; the banner simply won't appear.
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault(); // stop the browser's default mini-infobar
       setDeferredPrompt(e as BeforeInstallPromptEvent);
-      setVisible(true);
+      // Don't show immediately — wait for engagement gate
+      // The visibility check happens in a separate useEffect below
     };
 
     const handleAppInstalled = () => {
@@ -82,14 +141,48 @@ export function PWAInstallBanner() {
     );
     window.addEventListener('appinstalled', handleAppInstalled);
 
+    // ── Condition 3: user navigated to a tool page ────────────────────
+    // If they clicked on a tool, they're engaging with the app
+    const handleToolNavigation = () => {
+      const path = window.location.pathname;
+      // Tool pages indicate engagement
+      const isToolPage = [
+        '/qr-generator/', '/bulk-qr/', '/qr-customize/', '/qr-scanner/',
+        '/qr-enhancer/', '/qr-decoder/', '/qr-business-card/',
+      ].some(tool => path.startsWith(tool));
+
+      if (isToolPage && !engagementMet) {
+        setEngagementMet(true);
+        // Clear the timer — no need to wait anymore
+        if (engagementTimerRef.current) {
+          clearTimeout(engagementTimerRef.current);
+          engagementTimerRef.current = null;
+        }
+      }
+    };
+
+    // Check on popstate (SPA navigation)
+    window.addEventListener('popstate', handleToolNavigation);
+
     return () => {
       window.removeEventListener(
         'beforeinstallprompt',
         handleBeforeInstallPrompt as EventListener
       );
       window.removeEventListener('appinstalled', handleAppInstalled);
+      window.removeEventListener('popstate', handleToolNavigation);
+      if (engagementTimerRef.current) {
+        clearTimeout(engagementTimerRef.current);
+      }
     };
   }, []);
+
+  // ── Show banner when both prompt AND engagement are ready ────────────
+  useEffect(() => {
+    if (deferredPrompt && engagementMet && !installedRef.current) {
+      setVisible(true);
+    }
+  }, [deferredPrompt, engagementMet]);
 
   const handleInstall = useCallback(async () => {
     if (!deferredPrompt) return;

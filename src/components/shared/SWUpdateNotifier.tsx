@@ -6,6 +6,10 @@
  * Detects when a new Service Worker has been installed and activated,
  * then shows a toast notification prompting the user to refresh.
  *
+ * IMPORTANT: Update notifications ONLY appear for installed PWA users
+ * (display-mode: standalone). Regular browser visitors always get the
+ * latest version on page refresh — they don't need update notifications.
+ *
  * This follows the same pattern used by major offline-capable apps:
  *
  *   Facebook, Twitter, Instagram, WhatsApp Web, Spotify, Pinterest:
@@ -13,6 +17,7 @@
  *     2. Show a non-intrusive notification: "A new version is available"
  *     3. User clicks "Update" or "Refresh" on THEIR terms
  *     4. NO auto-refresh — user stays in control
+ *     5. ONLY shown to installed PWA users — never to casual browser visitors
  *
  * Why NO auto-refresh?
  *   • User might be filling a QR code form → auto-refresh LOSES their data
@@ -20,13 +25,20 @@
  *   • User might be generating bulk QR codes → auto-refresh loses everything
  *   • Big sites NEVER force-refresh — it breaks trust and loses user work
  *
+ * Why ONLY for installed PWA users?
+ *   • Browser visitors always get the latest HTML/JS on page refresh
+ *   • Installed PWA users have cached versions — they need to know about updates
+ *   • Showing update notifications to casual visitors is confusing and annoying
+ *   • Twitter/Spotify/Facebook all follow this same pattern
+ *
  * Update flow:
  *   1. Developer pushes new code → Cloudflare builds → new sw.js deployed
- *   2. User's browser detects new sw.js (Cache Rule = Bypass, always fresh)
+ *   2. Installed PWA user's browser detects new sw.js (Cache Rule = Bypass)
  *   3. New SW installs (skipWaiting) and activates (clientsClaim)
- *   4. This component detects the controller change → shows toast
- *   5. User clicks "Update Now" → page reloads with new code + new SW
- *   6. If user dismisses, a small update badge appears — they can update later
+ *   4. This component detects the controller change → checks standalone mode
+ *   5. If standalone → shows toast. If browser → silently applies (no toast)
+ *   6. User clicks "Update Now" → page reloads with new code + new SW
+ *   7. If user dismisses, a small update badge appears — they can update later
  *
  * Update discovery triggers:
  *   • Every 60 minutes while tab is active (periodic check)
@@ -51,7 +63,16 @@ const UPDATE_CHECK_INTERVAL = 60 * 60 * 1000; // 60 minutes
 // localStorage key for tracking dismissed updates (so we can show badge)
 const UPDATE_DISMISSED_KEY = 'qrendless-sw-update-dismissed';
 
-// ─── Main Component ────────────────────────────────────────────────────────
+// ─── Helper: is app running as installed PWA? ────────────────────────────────
+// This is the key guard — update notifications should ONLY show to
+// installed PWA users, not casual browser visitors.
+function isRunningAsInstalledPWA(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
 
 // ─── Helper: check if a previously dismissed update exists ────────────────
 function hasDismissedUpdate(): boolean {
@@ -66,7 +87,8 @@ export function SWUpdateNotifier() {
   const toastIdRef = useRef<string | number | null>(null);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   // Initialize badge from localStorage (lazy initializer — no synchronous setState)
-  const [showBadge, setShowBadge] = useState(hasDismissedUpdate);
+  // Badge should also only show for installed PWA users
+  const [showBadge, setShowBadge] = useState(() => isRunningAsInstalledPWA() && hasDismissedUpdate());
 
   const handleUpdateNow = useCallback(() => {
     // Track that user applied the update
@@ -119,6 +141,16 @@ export function SWUpdateNotifier() {
       // (the page just loaded for the first time — no "update" to report)
       if (!sw.controller) return;
 
+      // ── CRITICAL GUARD: Only show update notifications to installed PWA users
+      // Regular browser visitors always get the latest version on page refresh.
+      // They don't need update notifications — it's confusing and annoying.
+      // This is the same pattern as Twitter, Spotify, Facebook, Notion.
+      if (!isRunningAsInstalledPWA()) {
+        // Browser visitor — new SW will apply silently on next page load.
+        // No notification needed.
+        return;
+      }
+
       // Track that an update was detected
       trackPWAUpdateAvailable();
 
@@ -168,12 +200,16 @@ export function SWUpdateNotifier() {
 
     sw.addEventListener('controllerchange', handleControllerChange);
 
-    // ── 2. Periodic update check ────────────────────────────────────────
+    // ── 2. Periodic update check (only for installed PWA users) ─────────
     // The browser checks for SW updates on navigation and ~24h intervals.
     // We add more frequent checks so background tabs discover updates faster.
+    // Only run periodic checks for installed PWA users — browser visitors
+    // get fresh content on every page load anyway.
     let updateInterval: ReturnType<typeof setInterval> | null = null;
 
     const checkForUpdate = async () => {
+      // Skip for browser visitors — they don't need proactive update checks
+      if (!isRunningAsInstalledPWA()) return;
       try {
         const registration = await sw.getRegistration();
         if (registration) {
@@ -184,11 +220,12 @@ export function SWUpdateNotifier() {
       }
     };
 
-    // Start periodic checks
+    // Start periodic checks (only fires for installed PWA users)
     updateInterval = setInterval(checkForUpdate, UPDATE_CHECK_INTERVAL);
 
     // ── 3. Check on visibility change (tab switch back) ────────────────
     // Big sites do this: when user returns to the tab, check for updates
+    // Only for installed PWA users
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         checkForUpdate();
@@ -200,7 +237,7 @@ export function SWUpdateNotifier() {
     // ── 4. Check when coming back online ────────────────────────────────
     // When a user was offline (e.g., subway, airplane) and comes back
     // online, this is the perfect time to check for SW updates.
-    // The new version was deployed while they were offline.
+    // Only for installed PWA users
     const handleOnline = () => {
       checkForUpdate();
     };
@@ -221,6 +258,7 @@ export function SWUpdateNotifier() {
   //   - User dismissed the toast → they'll see a small update indicator
   //   - Clicking it triggers the update (reload)
   //   - It's unobtrusive but always visible until the user updates
+  //   - ONLY shown for installed PWA users (showBadge is gated above)
   if (showBadge && !updateAvailable) {
     return (
       <button
