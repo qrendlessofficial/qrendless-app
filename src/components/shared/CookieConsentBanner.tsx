@@ -56,7 +56,7 @@ export default function CookieConsentBanner() {
               <Cookie className="h-4 w-4 text-primary shrink-0" />
               <p className="text-[11px] text-muted-foreground flex-1 min-w-0">
                 We use cookies.{' '}
-                <Link href="/cookies" className="text-primary underline underline-offset-2">Learn more</Link>
+                <Link href="/cookies/" className="text-primary underline underline-offset-2">Learn more</Link>
               </p>
               <Button
                 variant="default"
@@ -148,7 +148,7 @@ export default function CookieConsentBanner() {
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                     We use cookies to enhance your experience and serve relevant ads. By clicking Accept All, you consent to our use of cookies.{' '}
                     <Link
-                      href="/cookies"
+                      href="/cookies/"
                       className="text-primary underline underline-offset-2 hover:text-primary/80 transition-colors"
                     >
                       Cookie Policy

@@ -80,7 +80,7 @@ export default function BlogPage() {
             return (
               <Link
                 key={post.slug}
-                href={`/blog/${post.slug}`}
+                href={`/blog/${post.slug}/`}
                 className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 hover:border-primary/20 hover:shadow-md transition-all overflow-hidden"
               >
                 {/* Cover image */}

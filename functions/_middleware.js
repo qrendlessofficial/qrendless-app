@@ -2,7 +2,7 @@
  * Cloudflare Pages Function — Domain Redirect Middleware
  *
  * This runs at the Cloudflare edge (as a Worker) BEFORE static files are served.
- * It redirects any non-canonical domain (pages.dev, etc.) to qrendless.pro.
+ * It redirects any non-canonical domain (www, pages.dev, etc.) to qrendless.pro.
  *
  * This is the ONLY reliable way to redirect pages.dev → qrendless.pro
  * because:
@@ -17,12 +17,10 @@ export async function onRequest(context) {
   const { request } = context;
   const url = new URL(request.url);
 
-  // Allow canonical domains
-  if (url.hostname === 'qrendless.pro' || url.hostname === 'www.qrendless.pro') {
+  if (url.hostname === 'qrendless.pro') {
     return context.next();
   }
 
-  // Redirect all other domains (pages.dev, etc.) to qrendless.pro
   const canonicalUrl = new URL(url.pathname + url.search, 'https://qrendless.pro');
   return Response.redirect(canonicalUrl.toString(), 301);
 }

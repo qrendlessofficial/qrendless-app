@@ -22,17 +22,17 @@ export const metadata: Metadata = {
     'QR code design',
   ],
   alternates: {
-    canonical: 'https://qrendless.pro/blog',
+    canonical: 'https://qrendless.pro/blog/',
     languages: {
-      'en': 'https://qrendless.pro/blog',
-      'x-default': 'https://qrendless.pro/blog',
+      'en': 'https://qrendless.pro/blog/',
+      'x-default': 'https://qrendless.pro/blog/',
     },
   },
   openGraph: {
     title: 'QR Code Guides, Tutorials & Best Practices | QREndlessPro',
     description:
       'Free QR code guides & tutorials. Learn how QR codes work, business strategies, error correction & design best practices.',
-    url: 'https://qrendless.pro/blog',
+    url: 'https://qrendless.pro/blog/',
     siteName: 'QREndlessPro',
     type: 'website',
     images: [

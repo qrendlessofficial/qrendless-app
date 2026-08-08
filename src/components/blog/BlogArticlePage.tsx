@@ -48,7 +48,7 @@ interface BlogArticlePageProps {
 
 function ShareButtons({ title, slug }: { title: string; slug: string }) {
   const [copied, setCopied] = useState(false);
-  const url = `https://qrendless.pro/blog/${slug}`;
+  const url = `https://qrendless.pro/blog/${slug}/`;
   const encodedUrl = encodeURIComponent(url);
   const encodedTitle = encodeURIComponent(title);
 
@@ -187,7 +187,7 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
             Home
           </Link>
           <ChevronRight className="h-3 w-3" />
-          <Link href="/blog" className="hover:text-foreground transition-colors">
+          <Link href="/blog/" className="hover:text-foreground transition-colors">
             Blog
           </Link>
           <ChevronRight className="h-3 w-3" />
@@ -259,7 +259,7 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
 
         {/* Back link */}
         <Link
-          href="/blog"
+          href="/blog/"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -278,7 +278,7 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
                 return (
                   <Link
                     key={relPost.slug}
-                    href={`/blog/${relPost.slug}`}
+                    href={`/blog/${relPost.slug}/`}
                     className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 hover:border-primary/20 transition-all overflow-hidden"
                   >
                     {/* Related post cover image */}

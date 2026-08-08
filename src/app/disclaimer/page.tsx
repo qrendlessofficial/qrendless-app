@@ -9,17 +9,17 @@ export const metadata: Metadata = {
   title: 'Disclaimer | QREndlessPro',
   description: 'Disclaimer for QREndlessPro. Important info about QR scannability, third-party services & content responsibility.',
   alternates: {
-    canonical: 'https://qrendless.pro/disclaimer',
+    canonical: 'https://qrendless.pro/disclaimer/',
     languages: {
-      'en': 'https://qrendless.pro/disclaimer',
-      'x-default': 'https://qrendless.pro/disclaimer',
+      'en': 'https://qrendless.pro/disclaimer/',
+      'x-default': 'https://qrendless.pro/disclaimer/',
     },
   },
   robots: { index: true, follow: true },
   openGraph: {
     title: 'Disclaimer | QREndlessPro',
     description: 'Disclaimer for QREndlessPro. Important info about QR scannability, third-party services & content responsibility.',
-    url: 'https://qrendless.pro/disclaimer',
+    url: 'https://qrendless.pro/disclaimer/',
     siteName: 'QREndlessPro',
     type: 'website',
   },

@@ -378,7 +378,7 @@ function MobileNavDrawer({
         {/* Blog & About links */}
         <div style={{ padding: '4px 12px 12px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
           <a
-            href="/blog"
+            href="/blog/"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -410,7 +410,7 @@ function MobileNavDrawer({
             <span>Blog</span>
           </a>
           <a
-            href="/about"
+            href="/about/"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -595,14 +595,14 @@ function AppHeader() {
 
           {/* Blog & About — simple text links for AdSense reviewers */}
           <a
-            href="/blog"
+            href="/blog/"
             className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
           >
             <BookOpen className="h-3.5 w-3.5" />
             <span className="whitespace-nowrap">Blog</span>
           </a>
           <a
-            href="/about"
+            href="/about/"
             className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
           >
             <Info className="h-3.5 w-3.5" />
@@ -820,12 +820,12 @@ function ToolContentRouter() {
 // Map each mode to its canonical URL path — used by DynamicSEO and route pages
 const MODE_CANONICAL: Record<AppMode, string> = {
   home: 'https://qrendless.pro',
-  single: 'https://qrendless.pro/qr-generator',
-  bulk: 'https://qrendless.pro/bulk-qr',
-  customize: 'https://qrendless.pro/qr-customize',
-  scanner: 'https://qrendless.pro/qr-scanner',
-  converter: 'https://qrendless.pro/qr-enhancer',
-  decoder: 'https://qrendless.pro/qr-decoder',
+  single: 'https://qrendless.pro/qr-generator/',
+  bulk: 'https://qrendless.pro/bulk-qr/',
+  customize: 'https://qrendless.pro/qr-customize/',
+  scanner: 'https://qrendless.pro/qr-scanner/',
+  converter: 'https://qrendless.pro/qr-enhancer/',
+  decoder: 'https://qrendless.pro/qr-decoder/',
 };
 
 // Map each mode to its URL path — used for browser URL bar updates on tool switch
@@ -835,12 +835,12 @@ const MODE_CANONICAL: Record<AppMode, string> = {
 //   • SEO: each tool has a unique crawlable URL
 const MODE_PATH: Record<AppMode, string> = {
   home: '/',
-  single: '/qr-generator',
-  bulk: '/bulk-qr',
-  customize: '/qr-customize',
-  scanner: '/qr-scanner',
-  converter: '/qr-enhancer',
-  decoder: '/qr-decoder',
+  single: '/qr-generator/',
+  bulk: '/bulk-qr/',
+  customize: '/qr-customize/',
+  scanner: '/qr-scanner/',
+  converter: '/qr-enhancer/',
+  decoder: '/qr-decoder/',
 };
 
 // Reverse mapping: URL path → mode (for popstate/back-button sync)

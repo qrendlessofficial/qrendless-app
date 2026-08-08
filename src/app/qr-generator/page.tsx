@@ -40,17 +40,17 @@ export const metadata: Metadata = {
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
   alternates: {
-    canonical: 'https://qrendless.pro/qr-generator',
+    canonical: 'https://qrendless.pro/qr-generator/',
     languages: {
-      'en': 'https://qrendless.pro/qr-generator',
-      'x-default': 'https://qrendless.pro/qr-generator',
+      'en': 'https://qrendless.pro/qr-generator/',
+      'x-default': 'https://qrendless.pro/qr-generator/',
     },
   },
   openGraph: {
     title: 'QR Code Generator: Create Free QR Codes for URL, WiFi & vCard',
     description:
       'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
-    url: 'https://qrendless.pro/qr-generator',
+    url: 'https://qrendless.pro/qr-generator/',
     siteName: 'QREndlessPro',
     type: 'website',
   },

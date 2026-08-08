@@ -36,17 +36,17 @@ export const metadata: Metadata = {
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
   alternates: {
-    canonical: 'https://qrendless.pro/bulk-qr',
+    canonical: 'https://qrendless.pro/bulk-qr/',
     languages: {
-      'en': 'https://qrendless.pro/bulk-qr',
-      'x-default': 'https://qrendless.pro/bulk-qr',
+      'en': 'https://qrendless.pro/bulk-qr/',
+      'x-default': 'https://qrendless.pro/bulk-qr/',
     },
   },
   openGraph: {
     title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
     description:
       'Generate up to 5,000 QR codes at once. Print-ready Grid PDFs, CSV import, sequential numbering, ZIP download. Free & browser-based.',
-    url: 'https://qrendless.pro/bulk-qr',
+    url: 'https://qrendless.pro/bulk-qr/',
     siteName: 'QREndlessPro',
     type: 'website',
   },

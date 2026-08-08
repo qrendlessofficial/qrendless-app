@@ -241,7 +241,7 @@ export default function PremiumFooter() {
                 {BLOG_POSTS.map((post) => (
                   <li key={post.slug}>
                     <a
-                      href={`/blog/${post.slug}`}
+                      href={`/blog/${post.slug}/`}
                       className="group block"
                     >
                       <div className="flex items-start gap-2">

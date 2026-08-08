@@ -8,16 +8,16 @@ export const metadata: Metadata = {
   title: 'About QREndlessPro — Free Online QR Code Tools',
   description: 'QREndlessPro offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
   alternates: {
-    canonical: 'https://qrendless.pro/about',
+    canonical: 'https://qrendless.pro/about/',
     languages: {
-      'en': 'https://qrendless.pro/about',
-      'x-default': 'https://qrendless.pro/about',
+      'en': 'https://qrendless.pro/about/',
+      'x-default': 'https://qrendless.pro/about/',
     },
   },
   openGraph: {
     title: 'About QREndlessPro — Free Online QR Code Tools',
     description: 'QREndlessPro offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
-    url: 'https://qrendless.pro/about',
+    url: 'https://qrendless.pro/about/',
     siteName: 'QREndlessPro',
     type: 'website',
   },
