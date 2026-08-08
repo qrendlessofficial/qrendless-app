@@ -278,6 +278,12 @@ export default async function RootLayout({
             it executes synchronously BEFORE any async/defer Google scripts.
             It runs on EVERY page load, regardless of cookie consent status.
 
+            Production optimizations (matching Vercel/Spotify/Notion pattern):
+            • url_passthrough: true — passes UTM/gclid params to GA4 even
+              before consent, enabling proper ad click attribution
+            • cookie_flags: 'SameSite=None;Secure' — ensures GA cookies
+              work correctly across all environments (cross-origin embeds, etc.)
+
             When GoogleAnalytics component loads gtag.js (after consent is
             given), it calls gtag('consent', 'update', { analytics_storage: 'granted' })
             to enable tracking. */}
@@ -291,7 +297,9 @@ export default async function RootLayout({
                 'ad_storage': 'denied',
                 'ad_user_data': 'denied',
                 'ad_personalization': 'denied',
-                'wait_for_update': 500
+                'wait_for_update': 500,
+                'url_passthrough': true,
+                'cookie_flags': 'SameSite=None;Secure'
               });
             `,
           }}
