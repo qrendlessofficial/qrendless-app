@@ -32,8 +32,11 @@ import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { useCookieConsent } from '@/components/shared/CookieConsentProvider';
 
-// ─── Env var for the GA4 Measurement ID (G-XXXXXXXXXX) ──────────────────────
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+// ─── GA4 Measurement ID ──────────────────────────────────────────────────────
+// Priority: NEXT_PUBLIC_GA_MEASUREMENT_ID env var → hardcoded fallback
+// The ID is public (visible in page source via gtag.js URL), so a fallback
+// is safe. This ensures GA works on Cloudflare Pages without env var setup.
+const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-QS7J65TD6G';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
