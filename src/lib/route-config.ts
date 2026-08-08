@@ -28,24 +28,24 @@ export interface ToolRoute {
  * - Dynamic SEO canonical/hreflang automatically
  */
 export const TOOL_ROUTES: ToolRoute[] = [
-  { mode: 'single', path: '/qr-generator', priority: 0.9 },
-  { mode: 'bulk', path: '/bulk-qr', priority: 0.9 },
-  { mode: 'customize', path: '/qr-customize', priority: 0.9 },
-  { mode: 'scanner', path: '/qr-scanner', priority: 0.9 },
-  { mode: 'converter', path: '/qr-enhancer', priority: 0.9 },
-  { mode: 'decoder', path: '/qr-decoder', priority: 0.9 },
+  { mode: 'single', path: '/qr-generator/', priority: 0.9 },
+  { mode: 'bulk', path: '/bulk-qr/', priority: 0.9 },
+  { mode: 'customize', path: '/qr-customize/', priority: 0.9 },
+  { mode: 'scanner', path: '/qr-scanner/', priority: 0.9 },
+  { mode: 'converter', path: '/qr-enhancer/', priority: 0.9 },
+  { mode: 'decoder', path: '/qr-decoder/', priority: 0.9 },
 ];
 
 /**
  * Utility pages — rarely change, lower priority
  */
 export const UTILITY_ROUTES: ToolRoute[] = [
-  { mode: 'about', path: '/about', priority: 0.5 },
-  { mode: 'contact', path: '/contact', priority: 0.5 },
-  { mode: 'privacy', path: '/privacy', priority: 0.4 },
-  { mode: 'terms', path: '/terms', priority: 0.4 },
-  { mode: 'disclaimer', path: '/disclaimer', priority: 0.4 },
-  { mode: 'cookies', path: '/cookies', priority: 0.4 },
+  { mode: 'about', path: '/about/', priority: 0.5 },
+  { mode: 'contact', path: '/contact/', priority: 0.5 },
+  { mode: 'privacy', path: '/privacy/', priority: 0.4 },
+  { mode: 'terms', path: '/terms/', priority: 0.4 },
+  { mode: 'disclaimer', path: '/disclaimer/', priority: 0.4 },
+  { mode: 'cookies', path: '/cookies/', priority: 0.4 },
 ];
 
 /**

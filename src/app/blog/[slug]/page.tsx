@@ -40,12 +40,12 @@ export async function generateMetadata({
       post.title.toLowerCase().split(' ').slice(0, 5).join(' '),
     ],
     alternates: {
-      canonical: `https://qrendless.pro/blog/${post.slug}`,
+      canonical: `https://qrendless.pro/blog/${post.slug}/`,
     },
     openGraph: {
       title: `${post.title} | QREndlessPro Blog`,
       description: post.description,
-      url: `https://qrendless.pro/blog/${post.slug}`,
+      url: `https://qrendless.pro/blog/${post.slug}/`,
       siteName: 'QREndlessPro',
       type: 'article',
       publishedTime: post.publishedAt,
@@ -107,7 +107,7 @@ export default async function BlogArticleRoutePage({
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `https://qrendless.pro/blog/${post.slug}`,
+      '@id': `https://qrendless.pro/blog/${post.slug}/`,
     },
     articleSection: post.category,
     wordCount: post.content.split(/\s+/).length,

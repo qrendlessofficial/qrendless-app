@@ -38,17 +38,17 @@ export const metadata: Metadata = {
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
   alternates: {
-    canonical: 'https://qrendless.pro/qr-decoder',
+    canonical: 'https://qrendless.pro/qr-decoder/',
     languages: {
-      'en': 'https://qrendless.pro/qr-decoder',
-      'x-default': 'https://qrendless.pro/qr-decoder',
+      'en': 'https://qrendless.pro/qr-decoder/',
+      'x-default': 'https://qrendless.pro/qr-decoder/',
     },
   },
   openGraph: {
     title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
     description:
       'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up.',
-    url: 'https://qrendless.pro/qr-decoder',
+    url: 'https://qrendless.pro/qr-decoder/',
     siteName: 'QREndlessPro',
     type: 'website',
   },

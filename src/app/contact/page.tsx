@@ -9,16 +9,16 @@ export const metadata: Metadata = {
   title: 'Contact Us — QREndlessPro Support & Feedback',
   description: 'Contact QREndlessPro for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
   alternates: {
-    canonical: 'https://qrendless.pro/contact',
+    canonical: 'https://qrendless.pro/contact/',
     languages: {
-      'en': 'https://qrendless.pro/contact',
-      'x-default': 'https://qrendless.pro/contact',
+      'en': 'https://qrendless.pro/contact/',
+      'x-default': 'https://qrendless.pro/contact/',
     },
   },
   openGraph: {
     title: 'Contact Us — QREndlessPro Support & Feedback',
     description: 'Contact QREndlessPro for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
-    url: 'https://qrendless.pro/contact',
+    url: 'https://qrendless.pro/contact/',
     siteName: 'QREndlessPro',
     type: 'website',
   },

@@ -8,17 +8,17 @@ export const metadata: Metadata = {
   title: 'Privacy Policy | QREndlessPro',
   description: 'Privacy policy for QREndlessPro. Zero server processing, no tracking, no data collection. Your privacy comes first.',
   alternates: {
-    canonical: 'https://qrendless.pro/privacy',
+    canonical: 'https://qrendless.pro/privacy/',
     languages: {
-      'en': 'https://qrendless.pro/privacy',
-      'x-default': 'https://qrendless.pro/privacy',
+      'en': 'https://qrendless.pro/privacy/',
+      'x-default': 'https://qrendless.pro/privacy/',
     },
   },
   robots: { index: true, follow: true },
   openGraph: {
     title: 'Privacy Policy | QREndlessPro',
     description: 'Privacy policy for QREndlessPro. Zero server processing, no tracking, no data collection. Your privacy comes first.',
-    url: 'https://qrendless.pro/privacy',
+    url: 'https://qrendless.pro/privacy/',
     siteName: 'QREndlessPro',
     type: 'website',
   },

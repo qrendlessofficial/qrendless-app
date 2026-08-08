@@ -41,7 +41,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // Blog index
   entries.push({
-    url: `${BASE_URL}/blog`,
+    url: `${BASE_URL}/blog/`,
     lastModified: today,
     changeFrequency: 'daily',
     priority: 0.8,
@@ -50,7 +50,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Blog posts — AUTO from blog-data.ts
   for (const post of BLOG_POSTS) {
     entries.push({
-      url: `${BASE_URL}/blog/${post.slug}`,
+      url: `${BASE_URL}/blog/${post.slug}/`,
       lastModified: today,
       changeFrequency: 'monthly',
       priority: 0.7,

@@ -8,17 +8,17 @@ export const metadata: Metadata = {
   title: 'Terms of Service | QREndlessPro',
   description: 'Terms of service for QREndlessPro free QR code tools. Understand the terms governing use of our tools.',
   alternates: {
-    canonical: 'https://qrendless.pro/terms',
+    canonical: 'https://qrendless.pro/terms/',
     languages: {
-      'en': 'https://qrendless.pro/terms',
-      'x-default': 'https://qrendless.pro/terms',
+      'en': 'https://qrendless.pro/terms/',
+      'x-default': 'https://qrendless.pro/terms/',
     },
   },
   robots: { index: true, follow: true },
   openGraph: {
     title: 'Terms of Service | QREndlessPro',
     description: 'Terms of service for QREndlessPro free QR code tools. Understand the terms governing use of our tools.',
-    url: 'https://qrendless.pro/terms',
+    url: 'https://qrendless.pro/terms/',
     siteName: 'QREndlessPro',
     type: 'website',
   },

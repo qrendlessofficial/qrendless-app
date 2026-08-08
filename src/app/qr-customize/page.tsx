@@ -34,17 +34,17 @@ export const metadata: Metadata = {
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
   alternates: {
-    canonical: 'https://qrendless.pro/qr-customize',
+    canonical: 'https://qrendless.pro/qr-customize/',
     languages: {
-      'en': 'https://qrendless.pro/qr-customize',
-      'x-default': 'https://qrendless.pro/qr-customize',
+      'en': 'https://qrendless.pro/qr-customize/',
+      'x-default': 'https://qrendless.pro/qr-customize/',
     },
   },
   openGraph: {
     title: 'QR Code Customizer: Add Logo, Colors, Gradients & Frames',
     description:
       'Customize QR codes with brand colors, logo, gradients, frames & 35+ fonts. Export PNG, SVG, PDF. Free, no sign-up, no watermarks.',
-    url: 'https://qrendless.pro/qr-customize',
+    url: 'https://qrendless.pro/qr-customize/',
     siteName: 'QREndlessPro',
     type: 'website',
   },

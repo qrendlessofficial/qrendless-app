@@ -126,7 +126,7 @@ export function PrivacyPolicyContent() {
           </div>
         </div>
 
-        <p className="mt-4">This is fully compliant with GDPR and ePrivacy laws. For full details on each cookie we use, see our <a href="/cookies" className="text-primary underline">Cookie Policy</a>. <a href="https://support.google.com/adsense/answer/7670384" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
+        <p className="mt-4">This is fully compliant with GDPR and ePrivacy laws. For full details on each cookie we use, see our <a href="/cookies/" className="text-primary underline">Cookie Policy</a>. <a href="https://support.google.com/adsense/answer/7670384" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
 
         <p className="mt-3">You can opt out of personalized ads anytime through these links:</p>
         <ul className="list-disc pl-5 mt-2 space-y-1">
@@ -241,7 +241,7 @@ export function TermsOfServiceContent() {
           <li><strong className="text-foreground">Cloudflare Analytics</strong> — privacy-safe analytics (no tracking cookies)</li>
           <li><strong className="text-foreground">Google Analytics 4</strong> — helps us understand site usage, traffic sources, and popular pages. Gated by cookie consent for EU visitors</li>
           <li><strong className="text-foreground">Google Search Console</strong> — helps us understand how Google sees our site</li>
-          <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Non-EU visitors see personalized ads. EU visitors who accept cookies see personalized ads; those who reject see non-personalized ads only. See our <a href="/cookies" className="text-primary underline">Cookie Policy</a> for details</li>
+          <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Non-EU visitors see personalized ads. EU visitors who accept cookies see personalized ads; those who reject see non-personalized ads only. See our <a href="/cookies/" className="text-primary underline">Cookie Policy</a> for details</li>
         </ul>
         <p className="mt-3">By using our site, you also agree to these services&apos; terms: <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare</a> and <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google</a>.</p>
       </section>
@@ -620,7 +620,7 @@ export function CookiePolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">9. Questions?</h3>
-        <p>Email us at <strong className="text-foreground">hello@qrendless.pro</strong> or visit our <a href="/privacy" className="text-primary underline">Privacy Policy</a> for more details.</p>
+        <p>Email us at <strong className="text-foreground">hello@qrendless.pro</strong> or visit our <a href="/privacy/" className="text-primary underline">Privacy Policy</a> for more details.</p>
       </section>
     </div>
   );

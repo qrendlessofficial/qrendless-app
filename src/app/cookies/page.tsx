@@ -8,17 +8,17 @@ export const metadata: Metadata = {
   title: 'Cookie Policy | QREndlessPro',
   description: 'Cookie policy for QREndlessPro. Learn about cookies we use, consent handling & how to control your preferences.',
   alternates: {
-    canonical: 'https://qrendless.pro/cookies',
+    canonical: 'https://qrendless.pro/cookies/',
     languages: {
-      'en': 'https://qrendless.pro/cookies',
-      'x-default': 'https://qrendless.pro/cookies',
+      'en': 'https://qrendless.pro/cookies/',
+      'x-default': 'https://qrendless.pro/cookies/',
     },
   },
   robots: { index: true, follow: true },
   openGraph: {
     title: 'Cookie Policy | QREndlessPro',
     description: 'Cookie policy for QREndlessPro. Learn about cookies we use, consent handling & how to control your preferences.',
-    url: 'https://qrendless.pro/cookies',
+    url: 'https://qrendless.pro/cookies/',
     siteName: 'QREndlessPro',
     type: 'website',
   },

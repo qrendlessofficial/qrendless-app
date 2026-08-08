@@ -34,17 +34,17 @@ export const metadata: Metadata = {
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
   alternates: {
-    canonical: 'https://qrendless.pro/qr-scanner',
+    canonical: 'https://qrendless.pro/qr-scanner/',
     languages: {
-      'en': 'https://qrendless.pro/qr-scanner',
-      'x-default': 'https://qrendless.pro/qr-scanner',
+      'en': 'https://qrendless.pro/qr-scanner/',
+      'x-default': 'https://qrendless.pro/qr-scanner/',
     },
   },
   openGraph: {
     title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
     description:
       'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed.',
-    url: 'https://qrendless.pro/qr-scanner',
+    url: 'https://qrendless.pro/qr-scanner/',
     siteName: 'QREndlessPro',
     type: 'website',
   },

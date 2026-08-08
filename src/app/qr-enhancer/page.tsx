@@ -32,17 +32,17 @@ export const metadata: Metadata = {
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
   alternates: {
-    canonical: 'https://qrendless.pro/qr-enhancer',
+    canonical: 'https://qrendless.pro/qr-enhancer/',
     languages: {
-      'en': 'https://qrendless.pro/qr-enhancer',
-      'x-default': 'https://qrendless.pro/qr-enhancer',
+      'en': 'https://qrendless.pro/qr-enhancer/',
+      'x-default': 'https://qrendless.pro/qr-enhancer/',
     },
   },
   openGraph: {
     title: 'QR Code Enhancer: Fix Blurry, Upscale to 8K Free',
     description:
       'Fix blurry QR codes, upscale to 4K/8K, boost error correction & add quiet zones. Print-ready export. Free & browser-based.',
-    url: 'https://qrendless.pro/qr-enhancer',
+    url: 'https://qrendless.pro/qr-enhancer/',
     siteName: 'QREndlessPro',
     type: 'website',
   },
