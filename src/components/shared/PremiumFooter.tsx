@@ -64,6 +64,24 @@ const TOOLS_LIST = [
 // Top 8 popular categories for footer (excluding Customize QR id=39)
 const FOOTER_CATEGORIES = CATEGORIES.filter((c) => c.id !== 39 && c.active).slice(0, 8);
 
+const TOOL_HREF: Record<string, string> = {
+  single: '/qr-generator/',
+  bulk: '/bulk-qr/',
+  customize: '/qr-customize/',
+  scanner: '/qr-scanner/',
+  converter: '/qr-enhancer/',
+  decoder: '/qr-decoder/',
+};
+
+const LEGAL_HREF: Record<string, string> = {
+  about: '/about/',
+  contact: '/contact/',
+  privacy: '/privacy/',
+  terms: '/terms/',
+  disclaimer: '/disclaimer/',
+  cookies: '/cookies/',
+};
+
 const BLOG_POSTS = [
   { icon: Lightbulb, title: 'How QR Codes Work', desc: 'Learn the science behind QR code scanning and generation', slug: 'how-qr-codes-work' },
   { icon: Zap, title: '10 Ways to Use QR for Business', desc: 'Boost engagement with smart QR strategies', slug: '10-ways-qr-for-business' },
@@ -160,7 +178,7 @@ export default function PremiumFooter() {
                 {TOOLS_LIST.map((tool) => (
                   <li key={tool.mode}>
                     <a
-                      href="#"
+                      href={TOOL_HREF[tool.mode]}
                       onClick={(e) => {
                         e.preventDefault();
                         if (tool.mode === 'single') {
@@ -194,7 +212,7 @@ export default function PremiumFooter() {
                 {FOOTER_CATEGORIES.map((cat) => (
                   <li key={cat.id}>
                     <a
-                      href="#"
+                      href="/qr-generator/"
                       onClick={(e) => {
                         e.preventDefault();
                         handleCategoryClick(cat.id);
@@ -208,7 +226,7 @@ export default function PremiumFooter() {
                 ))}
                 <li>
                   <a
-                    href="#"
+                    href="/qr-generator/"
                     onClick={(e) => {
                       e.preventDefault();
                       setMode('single');
@@ -270,58 +288,64 @@ export default function PremiumFooter() {
               </h4>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
-                  <button
-                    onClick={() => openLegalPage('about')}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                  <a
+                    href={LEGAL_HREF.about}
+                    onClick={(e) => { e.preventDefault(); openLegalPage('about'); }}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     About Us
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button
-                    onClick={() => openLegalPage('contact')}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                  <a
+                    href={LEGAL_HREF.contact}
+                    onClick={(e) => { e.preventDefault(); openLegalPage('contact'); }}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Contact Us
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button
-                    onClick={() => openLegalPage('privacy')}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                  <a
+                    href={LEGAL_HREF.privacy}
+                    onClick={(e) => { e.preventDefault(); openLegalPage('privacy'); }}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Privacy Policy
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button
-                    onClick={() => openLegalPage('terms')}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                  <a
+                    href={LEGAL_HREF.terms}
+                    onClick={(e) => { e.preventDefault(); openLegalPage('terms'); }}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Terms of Service
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button
-                    onClick={() => openLegalPage('disclaimer')}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                  <a
+                    href={LEGAL_HREF.disclaimer}
+                    onClick={(e) => { e.preventDefault(); openLegalPage('disclaimer'); }}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <AlertCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Disclaimer
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button
-                    onClick={() => openLegalPage('cookies')}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                  <a
+                    href={LEGAL_HREF.cookies}
+                    onClick={(e) => { e.preventDefault(); openLegalPage('cookies'); }}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Cookie Policy
-                  </button>
+                  </a>
                 </li>
                 {/* Cookie Settings — GDPR Art. 7(3): withdrawal must be as easy as giving */}
                 {isEU && (
@@ -352,47 +376,60 @@ export default function PremiumFooter() {
               &copy; {new Date().getFullYear()} QREndlessPro. All rights reserved. Free, open-source QR code toolkit. 100% browser-based. qrendless.pro
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
-              <button
-                onClick={() => openLegalPage('about')}
-                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+              <a
+                href={LEGAL_HREF.about}
+                onClick={(e) => { e.preventDefault(); openLegalPage('about'); }}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 About
-              </button>
+              </a>
               <span className="text-muted-foreground/30">|</span>
-              <button
-                onClick={() => openLegalPage('contact')}
-                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+              <a
+                href={LEGAL_HREF.contact}
+                onClick={(e) => { e.preventDefault(); openLegalPage('contact'); }}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Contact Us
-              </button>
+              </a>
               <span className="text-muted-foreground/30">|</span>
-              <button
-                onClick={() => openLegalPage('privacy')}
-                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+              <a
+                href={LEGAL_HREF.privacy}
+                onClick={(e) => { e.preventDefault(); openLegalPage('privacy'); }}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Privacy
-              </button>
+              </a>
               <span className="text-muted-foreground/30">|</span>
-              <button
-                onClick={() => openLegalPage('terms')}
-                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+              <a
+                href={LEGAL_HREF.terms}
+                onClick={(e) => { e.preventDefault(); openLegalPage('terms'); }}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Terms
-              </button>
+              </a>
               <span className="text-muted-foreground/30">|</span>
-              <button
-                onClick={() => openLegalPage('disclaimer')}
-                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+              <a
+                href={LEGAL_HREF.disclaimer}
+                onClick={(e) => { e.preventDefault(); openLegalPage('disclaimer'); }}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Disclaimer
-              </button>
+              </a>
               <span className="text-muted-foreground/30">|</span>
-              <button
-                onClick={() => openLegalPage('cookies')}
-                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0"
+              <a
+                href={LEGAL_HREF.cookies}
+                onClick={(e) => { e.preventDefault(); openLegalPage('cookies'); }}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Cookies
-              </button>
+              </a>
+              <span className="text-muted-foreground/30">|</span>
+              <a
+                href="/sitemap-page/"
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
+              >
+                Sitemap
+              </a>
               {isEU && (
                 <>
                   <span className="text-muted-foreground/30">|</span>

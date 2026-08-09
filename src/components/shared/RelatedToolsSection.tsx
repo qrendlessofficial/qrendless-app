@@ -26,6 +26,15 @@ interface ToolEntry {
   mode: AppMode;
 }
 
+const TOOL_HREF: Record<string, string> = {
+  single: '/qr-generator/',
+  bulk: '/bulk-qr/',
+  customize: '/qr-customize/',
+  scanner: '/qr-scanner/',
+  converter: '/qr-enhancer/',
+  decoder: '/qr-decoder/',
+};
+
 const ALL_TOOLS: ToolEntry[] = [
   {
     icon: QrCode,
@@ -136,15 +145,17 @@ export function RelatedToolsSection({ currentMode }: RelatedToolsSectionProps) {
           return (
             <motion.div key={tool.mode} variants={staggerChild}>
               <Card
-                className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card cursor-pointer group"
-                onClick={() => setMode(tool.mode)}
-                role="link"
-                tabIndex={0}
-                aria-label={`Open ${tool.name}`}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') setMode(tool.mode);
-                }}
+                className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card group"
               >
+                <a
+                  href={TOOL_HREF[tool.mode]}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setMode(tool.mode);
+                  }}
+                  className="block h-full cursor-pointer"
+                  aria-label={`Open ${tool.name}`}
+                >
                 <CardContent className="p-6 space-y-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 shrink-0 group-hover:from-primary/15 group-hover:to-primary/10 transition-colors">
@@ -165,6 +176,7 @@ export function RelatedToolsSection({ currentMode }: RelatedToolsSectionProps) {
                     />
                   </div>
                 </CardContent>
+                </a>
               </Card>
             </motion.div>
           );
