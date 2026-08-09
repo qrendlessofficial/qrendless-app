@@ -10,7 +10,7 @@ import type { Metadata } from 'next';
 import AppPage from '../page';
 
 export const metadata: Metadata = {
-  title: 'QR Code Generator: Create Free QR Codes for URL, WiFi & vCard',
+  title: 'Free QR Code Generator — URL, WiFi, vCard & 1,469+ Types',
   description:
     'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
   keywords: [
@@ -47,18 +47,28 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'QR Code Generator: Create Free QR Codes for URL, WiFi & vCard',
+    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,469+ Types',
     description:
       'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
     url: 'https://qrendless.pro/qr-generator/',
     siteName: 'QREndlessPro',
     type: 'website',
+    locale: 'en_US',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Free QR Code Generator — QREndlessPro',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'QR Code Generator: Create Free QR Codes for URL, WiFi & vCard',
+    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,469+ Types',
     description:
       'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
+    images: ['/og-image.png'],
   },
 };
 

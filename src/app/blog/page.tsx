@@ -35,6 +35,7 @@ export const metadata: Metadata = {
     url: 'https://qrendless.pro/blog/',
     siteName: 'QREndlessPro',
     type: 'website',
+    locale: 'en_US',
     images: [
       {
         url: 'https://qrendless.pro/og-image.png',

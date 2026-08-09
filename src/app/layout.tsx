@@ -161,10 +161,10 @@ export const metadata: Metadata = {
     ],
   },
   alternates: {
-    canonical: "https://qrendless.pro",
+    canonical: "https://qrendless.pro/",
     languages: {
-      "en": "https://qrendless.pro",
-      "x-default": "https://qrendless.pro",
+      "en": "https://qrendless.pro/",
+      "x-default": "https://qrendless.pro/",
     },
   },
   robots: {
@@ -182,7 +182,7 @@ export const metadata: Metadata = {
     title: "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
     description:
       "Generate, scan, decode & customize QR codes free. 1,469+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
-    url: "https://qrendless.pro",
+    url: "https://qrendless.pro/",
     siteName: "QREndlessPro",
     type: "website",
     locale: "en_US",

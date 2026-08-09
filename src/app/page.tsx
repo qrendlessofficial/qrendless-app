@@ -825,7 +825,7 @@ function ToolContentRouter() {
 
 // Map each mode to its canonical URL path — used by DynamicSEO and route pages
 const MODE_CANONICAL: Record<AppMode, string> = {
-  home: 'https://qrendless.pro',
+  home: 'https://qrendless.pro/',
   single: 'https://qrendless.pro/qr-generator/',
   bulk: 'https://qrendless.pro/bulk-qr/',
   customize: 'https://qrendless.pro/qr-customize/',
@@ -864,7 +864,7 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
     keywords: 'free QR code generator, QR code scanner, QR code decoder, bulk QR code generator, QR code maker, QR code customizer, QR code enhancer, barcode scanner online, create QR code free, QREndlessPro, QR code toolkit, QR code no watermark, QR code no sign up, QR code browser-based, QR code offline',
   },
   single: {
-    title: 'QR Code Generator: Create Free QR Codes for URL, WiFi & vCard',
+    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,469+ Types',
     description: 'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
     keywords: 'QR code generator, free QR code maker, URL QR code, WiFi QR code, vCard QR code, UPI QR code, email QR code, SMS QR code, phone QR code, geo QR code, QR code creator, make QR code, create QR code free, QR code no watermark, QR code PNG, QR code SVG, QR code PDF, QR code for business card, QR code for restaurant menu, QR code for real estate, QR code for marketing, QR code for event ticket, QR code for payment, 1469 QR types',
   },
@@ -880,7 +880,7 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
   },
   scanner: {
     title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
-    description: 'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed.',
+    description: 'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed, 100% browser-based.',
     keywords: 'QR code scanner, barcode scanner, scan QR code from image, camera QR scanner, bulk barcode scanner, QR code reader, barcode reader online, scan QR code free, QR code scanner camera, image QR scanner, EAN scanner, UPC scanner, Code 128 scanner, Data Matrix scanner, Aztec scanner, PDF417 scanner, bulk QR scanner, QR code scanner no sign up, QR code scanner browser, mobile QR scanner, online barcode reader free',
   },
   converter: {
@@ -890,7 +890,7 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
   },
   decoder: {
     title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
-    description: 'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up.',
+    description: 'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up, 100% browser-based.',
     keywords: 'free QR code decoder, barcode decoder online free, decode QR code from image, QR code to JSON, QR code to Python, QR code to JavaScript, QR code to SVG, QR code to HTML, QR code to CSS, QR code to Markdown, QR code to Base64, vCard QR decoder, WiFi QR decoder, URL parser from QR code, decode Data Matrix online, decode Aztec code online, decode PDF417 online, EAN-13 decoder, Code 128 decoder, Code 39 decoder, UPC-A decoder, barcode to code converter, read all barcode types free, decode any QR code free, free unlimited QR code reader, QR code content extractor, vCard parser online, WiFi password from QR code',
   },
 };
@@ -930,12 +930,14 @@ function DynamicSEO() {
     setMeta('property', 'og:type', 'website');
     setMeta('property', 'og:site_name', 'QREndlessPro');
     setMeta('property', 'og:locale', 'en_US');
+    setMeta('property', 'og:image', 'https://qrendless.pro/og-image.png');
 
     // ─── Twitter Card tags (full set like ilovepdf) ───
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', seo.title);
     setMeta('name', 'twitter:description', seo.description);
     setMeta('name', 'twitter:site', '@QREndlessPro');
+    setMeta('name', 'twitter:image', 'https://qrendless.pro/og-image.png');
 
     // ─── Update canonical link — unique per tool mode ───
     let canonical = document.querySelector('link[rel="canonical"]');
