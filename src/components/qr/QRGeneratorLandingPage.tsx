@@ -314,6 +314,7 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: 'QREndlessPro QR Code Generator',
+    url: 'https://qrendless.pro/qr-generator/',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     offers: {
@@ -345,6 +346,25 @@ function JsonLdSchemas() {
     ],
   };
 
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: 'https://qrendless.pro/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'QR Code Generator',
+        item: 'https://qrendless.pro/qr-generator/',
+      },
+    ],
+  };
+
   return (
     <>
       <script
@@ -354,6 +374,10 @@ function JsonLdSchemas() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
     </>
   );
