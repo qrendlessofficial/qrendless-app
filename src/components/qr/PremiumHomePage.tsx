@@ -42,6 +42,16 @@ import PremiumFooter from '@/components/shared/PremiumFooter';
 const TOTAL_TYPES = QR_TYPES.length;
 const TOTAL_CATEGORIES = CATEGORIES.filter((c) => c.id !== 39).length;
 
+// ─── Tool href mapping for Googlebot crawlability ────────────────────────────
+const TOOL_HREF: Record<string, string> = {
+  single: '/qr-generator/',
+  bulk: '/bulk-qr/',
+  customize: '/qr-customize/',
+  scanner: '/qr-scanner/',
+  converter: '/qr-enhancer/',
+  decoder: '/qr-decoder/',
+};
+
 const QUICK_CATEGORIES = [
   { id: 1, icon: '💬', name: 'Communication', types: 24 },
   { id: 33, icon: '🌐', name: 'URL & Website', types: 20 },
@@ -817,23 +827,25 @@ export default function PremiumHomePage() {
                 className="hidden lg:flex mt-4 flex-row items-center lg:justify-start justify-center gap-2.5"
               >
                 <Button
+                  asChild
                   size="lg"
-                  onClick={handleGetStarted}
                   className="h-11 px-6 text-sm font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform"
-                  aria-label="Create QR Code"
                 >
-                  <QrCode className="h-4.5 w-4.5 mr-2" />
-                  Create QR Code
-                  <ArrowRight className="h-4 w-4 ml-1.5" />
+                  <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
+                    <QrCode className="h-4.5 w-4.5 mr-2" />
+                    Create QR Code
+                    <ArrowRight className="h-4 w-4 ml-1.5" />
+                  </a>
                 </Button>
                 <Button
+                  asChild
                   size="lg"
-                  onClick={() => setMode('customize')}
                   className="h-11 px-6 text-sm font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all backdrop-blur-sm"
-                  aria-label="Customize Design"
                 >
-                  <Palette className="h-4 w-4 mr-2" />
-                  Customize Design
+                  <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); setMode('customize'); }} aria-label="Customize Design">
+                    <Palette className="h-4 w-4 mr-2" />
+                    Customize Design
+                  </a>
                 </Button>
               </motion.div>
 
@@ -1048,17 +1060,17 @@ export default function PremiumHomePage() {
                         );
                       })}
                     </div>
-                    <button
-                      onClick={handleGetStarted}
-                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium disabled:opacity-30"
+                    <a
+                      href={TOOL_HREF.customize}
+                      onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
+                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
                       style={{ touchAction: 'manipulation', minHeight: '36px' }}
-                      disabled={!qrDataUrl}
                       aria-label="Customize and more options"
                     >
                       <Palette className="h-3 w-3" />
                       Customize &amp; more options
                       <ArrowRight className="h-2.5 w-2.5" />
-                    </button>
+                    </a>
                   </div>
                 </div>
 
@@ -1084,23 +1096,25 @@ export default function PremiumHomePage() {
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-2.5 mb-4 sm:mb-6">
               <Button
+                asChild
                 size="lg"
-                onClick={handleGetStarted}
                 className="h-11 px-6 text-sm font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
-                aria-label="Create QR Code"
               >
-                <QrCode className="h-4.5 w-4.5 mr-2" />
-                Create QR Code
-                <ArrowRight className="h-4 w-4 ml-1.5" />
+                <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
+                  <QrCode className="h-4.5 w-4.5 mr-2" />
+                  Create QR Code
+                  <ArrowRight className="h-4 w-4 ml-1.5" />
+                </a>
               </Button>
               <Button
+                asChild
                 size="lg"
-                onClick={() => setMode('customize')}
                 className="h-11 px-6 text-sm font-semibold bg-muted border-2 border-border text-foreground hover:bg-accent hover:border-border/80 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
-                aria-label="Customize Design"
               >
-                <Palette className="h-4 w-4 mr-2" />
-                Customize Design
+                <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); setMode('customize'); }} aria-label="Customize Design">
+                  <Palette className="h-4 w-4 mr-2" />
+                  Customize Design
+                </a>
               </Button>
             </div>
 
@@ -1152,12 +1166,13 @@ export default function PremiumHomePage() {
             {FEATURE_CARDS.map((feature, i) => {
               const Icon = feature.icon;
               return (
-                <motion.button
+                <motion.a
                   key={feature.title}
+                  href={TOOL_HREF[feature.mode]}
                   variants={fadeUp}
                   custom={i}
-                  onClick={() => handleFeatureClick(feature.mode)}
-                  className="group flex flex-col items-center sm:items-start gap-2 sm:gap-3 p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:bg-accent/50 hover:border-border/80 transition-all text-center sm:text-left active:scale-[0.98]"
+                  onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
+                  className="group flex flex-col items-center sm:items-start gap-2 sm:gap-3 p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:bg-accent/50 hover:border-border/80 transition-all text-center sm:text-left active:scale-[0.98] no-underline"
                   style={{ touchAction: 'manipulation' }}
                 >
                   <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${feature.color} text-white shadow-sm`}>
@@ -1168,7 +1183,7 @@ export default function PremiumHomePage() {
                     <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-relaxed hidden sm:block">{feature.description}</p>
                     <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-snug sm:hidden line-clamp-2">{feature.description}</p>
                   </div>
-                </motion.button>
+                </motion.a>
               );
             })}
           </motion.div>
@@ -1260,6 +1275,8 @@ export default function PremiumHomePage() {
                       {cat.types} types
                     </span>
                   </div>
+                  {/* Hidden crawlable link for Googlebot */}
+                  <a href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
                 </motion.button>
               ))}
             </motion.div>
@@ -1353,6 +1370,8 @@ export default function PremiumHomePage() {
                 <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
                   {type.name}
                 </span>
+                {/* Hidden crawlable link for Googlebot */}
+                <a href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</a>
               </motion.button>
             ))}
           </motion.div>
@@ -1394,6 +1413,8 @@ export default function PremiumHomePage() {
                     {cat.typeCount} types
                   </span>
                 </div>
+                {/* Hidden crawlable link for Googlebot */}
+                <a href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
               </motion.button>
             ))}
           </motion.div>
@@ -1612,20 +1633,24 @@ export default function PremiumHomePage() {
 
               <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
                 <Button
+                  asChild
                   size="lg"
-                  onClick={handleGetStarted}
                   className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
                 >
-                  <QrCode className="h-5 w-5 mr-2" />
-                  Create QR Code Now
+                  <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
+                    <QrCode className="h-5 w-5 mr-2" />
+                    Create QR Code Now
+                  </a>
                 </Button>
                 <Button
+                  asChild
                   size="lg"
-                  onClick={() => setMode('bulk')}
                   className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
                 >
-                  <Layers className="h-4.5 w-4.5 mr-2" />
-                  Try Bulk Mode
+                  <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); setMode('bulk'); }}>
+                    <Layers className="h-4.5 w-4.5 mr-2" />
+                    Try Bulk Mode
+                  </a>
                 </Button>
               </div>
 
@@ -1646,10 +1671,50 @@ export default function PremiumHomePage() {
                   </span>
                 </div>
                 <p className="text-[10px] sm:text-[11px] text-white/60">
-                  Need many codes at once? Try our <button onClick={() => setMode('bulk')} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</button>
+                  Need many codes at once? Try our <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); setMode('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</a>
                 </p>
               </div>
             </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          HIDDEN SEO NAV — crawlable <a href> links for Googlebot
+          Visible section with crawlable links to all tools + popular categories.
+          Googlebot can follow these real <a href> links to discover all pages.
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section className="relative bg-muted/20" aria-label="QR code tools and categories">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8">
+          <h2 className="text-sm sm:text-base font-bold text-foreground mb-3 sm:mb-4">QR Code Tools &amp; Categories</h2>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs sm:text-sm text-muted-foreground">
+            {FEATURE_CARDS.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <a
+                  key={feature.mode}
+                  href={TOOL_HREF[feature.mode]}
+                  onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
+                  className="inline-flex items-center gap-1 hover:text-primary transition-colors no-underline text-muted-foreground"
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {feature.title}
+                </a>
+              );
+            })}
+          </div>
+          <div className="mt-3 sm:mt-4 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-muted-foreground/70">
+            {QUICK_CATEGORIES.map((cat) => (
+              <a
+                key={cat.id}
+                href={TOOL_HREF.single}
+                onClick={(e) => { e.preventDefault(); handleCategoryClick(cat.id); }}
+                className="inline-flex items-center gap-1 hover:text-primary transition-colors no-underline text-muted-foreground/70"
+              >
+                <span>{cat.icon}</span>
+                {cat.name} QR Codes
+              </a>
+            ))}
           </div>
         </div>
       </section>

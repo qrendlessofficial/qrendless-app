@@ -297,8 +297,9 @@ function MobileNavDrawer({
 
         {/* Home link */}
         <div style={{ padding: '12px' }}>
-          <button
-            onClick={() => handleNavClick('home')}
+          <a
+            href="/"
+            onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleNavClick('home'); }}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -315,11 +316,12 @@ function MobileNavDrawer({
               touchAction: 'manipulation',
               WebkitTapHighlightColor: 'transparent',
               transition: 'background-color 100ms ease',
+              textDecoration: 'none',
             }}
           >
             <HomeIcon style={{ height: '20px', width: '20px' }} />
             <span>Home</span>
-          </button>
+          </a>
         </div>
 
         {/* Tools section */}
@@ -332,9 +334,10 @@ function MobileNavDrawer({
             const ToolIcon = toolMeta.icon;
             const isActive = mode === toolMode;
             return (
-              <button
+              <a
                 key={toolMode}
-                onClick={() => handleNavClick(toolMode)}
+                href={MODE_PATH[toolMode]}
+                onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleNavClick(toolMode); }}
                 title={toolMeta.title}
                 style={{
                   display: 'flex',
@@ -352,6 +355,7 @@ function MobileNavDrawer({
                   touchAction: 'manipulation',
                   WebkitTapHighlightColor: 'transparent',
                   transition: 'background-color 100ms ease',
+                  textDecoration: 'none',
                 }}
               >
                 <div style={{
@@ -367,7 +371,7 @@ function MobileNavDrawer({
                   <ToolIcon style={{ height: '16px', width: '16px' }} />
                 </div>
                 <span>{toolMeta.label}</span>
-              </button>
+              </a>
             );
           })}
         </div>
@@ -515,9 +519,10 @@ function AppHeader() {
     <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50" style={{ contain: 'layout style paint' }}>
       <div className="mx-auto flex h-14 sm:h-14 max-w-7xl items-center px-2 sm:px-4 gap-1 sm:gap-3">
         {/* Brand / Home link — always visible */}
-        <button
-          onClick={() => handleDesktopNavClick('home')}
-          className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px]"
+        <a
+          href="/"
+          onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleDesktopNavClick('home'); }}
+          className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px] no-underline"
         >
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
             <QrCode className="h-4 w-4 text-primary-foreground" />
@@ -530,7 +535,7 @@ function AppHeader() {
               qrendless.pro
             </span>
           </div>
-        </button>
+        </a>
 
         {/* ── Desktop navigation: 3 quick tools + Tools dropdown ── */}
         <nav className="hidden lg:flex items-center gap-1 ml-4" role="navigation" aria-label="Tool navigation">
@@ -541,11 +546,12 @@ function AppHeader() {
             const isActive = mode === toolMode;
 
             return (
-              <button
+              <a
                 key={toolMode}
-                onClick={() => handleDesktopNavClick(toolMode)}
+                href={MODE_PATH[toolMode]}
+                onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleDesktopNavClick(toolMode); }}
                 title={toolMeta.title}
-                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
+                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] no-underline ${
                   isActive
                     ? `bg-primary text-primary-foreground shadow-sm`
                     : 'text-muted-foreground hover:text-foreground hover:bg-accent'
@@ -553,7 +559,7 @@ function AppHeader() {
               >
                 <ToolIcon className="h-3.5 w-3.5" />
                 <span className="whitespace-nowrap">{toolMeta.label}</span>
-              </button>
+              </a>
             );
           })}
 

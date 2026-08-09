@@ -42,6 +42,7 @@ export const TOOL_ROUTES: ToolRoute[] = [
 export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'about', path: '/about/', priority: 0.5 },
   { mode: 'contact', path: '/contact/', priority: 0.5 },
+  { mode: 'sitemap-page', path: '/sitemap-page/', priority: 0.5 },
   { mode: 'privacy', path: '/privacy/', priority: 0.4 },
   { mode: 'terms', path: '/terms/', priority: 0.4 },
   { mode: 'disclaimer', path: '/disclaimer/', priority: 0.4 },
