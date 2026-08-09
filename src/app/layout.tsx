@@ -199,7 +199,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
     description:
-      "Generate, scan, decode & bulk-create QR codes free. 1,469+ types, 7 formats. No sign-up, no watermarks.",
+      "Generate, scan, decode & customize QR codes free. 1,469+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
     images: ["/og-image.png"],
     site: "@QREndlessPro",
   },
