@@ -49,12 +49,22 @@ export const metadata: Metadata = {
     url: 'https://qrendless.pro/bulk-qr/',
     siteName: 'QREndlessPro',
     type: 'website',
+    locale: 'en_US',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Bulk QR Code Generator — QREndlessPro',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
     description:
       'Generate up to 5,000 QR codes at once. Print-ready Grid PDFs, CSV import, sequential numbering, ZIP download. Free & browser-based.',
+    images: ['/og-image.png'],
   },
 };
 

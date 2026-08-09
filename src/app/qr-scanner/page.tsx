@@ -12,7 +12,7 @@ import AppPage from '../page';
 export const metadata: Metadata = {
   title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
   description:
-    'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed.',
+    'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed, 100% browser-based.',
   keywords: [
     'QR code scanner',
     'barcode scanner',
@@ -43,16 +43,26 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
     description:
-      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed.',
+      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed, 100% browser-based.',
     url: 'https://qrendless.pro/qr-scanner/',
     siteName: 'QREndlessPro',
     type: 'website',
+    locale: 'en_US',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'QR Code Scanner — QREndlessPro',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
     description:
-      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed.',
+      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed, 100% browser-based.',
+    images: ['/og-image.png'],
   },
 };
 

@@ -19,10 +19,10 @@ export const dynamic = 'force-static';
 export default function sitemap(): MetadataRoute.Sitemap {
   const today = new Date().toISOString().split('T')[0];
 
-  // Home page — highest priority
+  // Home page — highest priority (trailing slash for consistency with canonical)
   const entries: MetadataRoute.Sitemap = [
     {
-      url: BASE_URL,
+      url: `${BASE_URL}/`,
       lastModified: today,
       changeFrequency: 'weekly',
       priority: 1.0,

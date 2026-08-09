@@ -47,12 +47,22 @@ export const metadata: Metadata = {
     url: 'https://qrendless.pro/qr-customize/',
     siteName: 'QREndlessPro',
     type: 'website',
+    locale: 'en_US',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'QR Code Customizer — QREndlessPro',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'QR Code Customizer: Add Logo, Colors, Gradients & Frames',
     description:
       'Customize QR codes with brand colors, logo, gradients, frames & 35+ fonts. Export PNG, SVG, PDF. Free, no sign-up, no watermarks.',
+    images: ['/og-image.png'],
   },
 };
 

@@ -45,12 +45,22 @@ export const metadata: Metadata = {
     url: 'https://qrendless.pro/qr-enhancer/',
     siteName: 'QREndlessPro',
     type: 'website',
+    locale: 'en_US',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'QR Code Enhancer — QREndlessPro',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'QR Code Enhancer: Fix Blurry, Upscale to 8K Free',
     description:
       'Fix blurry QR codes, upscale to 4K/8K, boost error correction & add quiet zones. Print-ready export. Free & browser-based.',
+    images: ['/og-image.png'],
   },
 };
 
