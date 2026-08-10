@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: 'https://qrendless.pro/og-image.png',
+        url: '/og-image.png',
         width: 1200,
         height: 630,
         alt: 'QREndlessPro Blog — QR Code Guides & Tutorials',
