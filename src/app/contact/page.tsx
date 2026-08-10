@@ -8,6 +8,7 @@ import { ContactForm } from '@/components/shared/ContactForm';
 export const metadata: Metadata = {
   title: 'Contact Us — QREndlessPro Support & Feedback',
   description: 'Contact QREndlessPro for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
+  robots: { index: true, follow: true },
   alternates: {
     canonical: 'https://qrendless.pro/contact/',
     languages: {
