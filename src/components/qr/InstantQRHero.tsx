@@ -410,7 +410,7 @@ export default function InstantQRHero() {
                 onChange={handleInputChange}
                 onPaste={handlePaste}
                 placeholder="Paste anything — URL, email, phone, WiFi, text..."
-                className="h-12 sm:h-13 text-sm sm:text-base bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
+                className="h-12 sm:h-13 text-sm sm:text-base bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
                 style={{ touchAction: 'manipulation' }}
                 aria-label="Enter data to generate QR code"
               />

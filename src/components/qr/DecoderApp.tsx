@@ -555,11 +555,11 @@ function UploadZone() {
               </p>
               <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
                 <span>or paste</span>
-                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
+                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
                 <span className="text-muted-foreground/60">/</span>
-                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">⌘</kbd>
+                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">⌘</kbd>
                 <span className="text-muted-foreground/60">+</span>
-                <kbd className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
+                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
               </div>
               <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
                 QR codes, barcodes & screenshots
@@ -700,7 +700,7 @@ function QRPreviewShowcase() {
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
           <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-primary/10 blur-3xl" />
-          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-primary/6 blur-3xl" />
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] sm:w-[500px] h-[300px] sm:h-[500px] rounded-full bg-primary/6 blur-3xl" />
         </div>
       )}
 
@@ -764,8 +764,8 @@ function QRPreviewShowcase() {
               QR codes hold max ~2,953 bytes. Raw, JSON, Python, and other text formats are still available below.
             </p>
             <div className="flex items-center gap-1 mt-1">
-              <Code2 className="h-2.5 w-2.5 text-white/30" />
-              <span className="text-[8px] sm:text-[9px] text-white/30 font-medium">9 code formats still work</span>
+              <Code2 className="h-2.5 w-2.5 text-white/60" />
+              <span className="text-[8px] sm:text-[9px] text-white/60 font-medium">9 code formats still work</span>
             </div>
           </div>
         ) : (
@@ -817,18 +817,18 @@ function QRPreviewShowcase() {
               <Code2 className="h-2 w-2 text-white/40" />
               <span>{typeLabel}</span>
             </span>
-            <span className="text-white/20">|</span>
+            <span className="text-white/50">|</span>
             <span className="flex items-center gap-0.5">
               <QrCode className="h-2 w-2 text-white/40" />
               <span>{formatLabel}</span>
             </span>
-            <span className="text-white/20">|</span>
+            <span className="text-white/50">|</span>
             <span className="uppercase font-medium">{content?.length ?? 0} chars</span>
           </div>
           {/* Privacy */}
           <div className="flex items-center gap-0.5">
             <Shield className="h-2 w-2 text-emerald-400/50" />
-            <span className="text-[7px] text-white/30">100% browser-based · Zero server processing</span>
+            <span className="text-[7px] text-white/60">100% browser-based · Zero server processing</span>
           </div>
         </div>
       ) : (
@@ -839,18 +839,18 @@ function QRPreviewShowcase() {
               <Code2 className="h-2.5 w-2.5 text-white/40" />
               <span>{typeLabel}</span>
             </span>
-            <span className="text-white/20">|</span>
+            <span className="text-white/50">|</span>
             <span className="flex items-center gap-0.5">
               <QrCode className="h-2.5 w-2.5 text-white/40" />
               <span>{formatLabel}</span>
             </span>
-            <span className="text-white/20">|</span>
+            <span className="text-white/50">|</span>
             <span className="uppercase font-medium">{content?.length ?? 0} chars</span>
           </div>
           {/* Privacy footer */}
           <div className="flex items-center gap-0.5 sm:gap-1">
             <Shield className="h-2.5 w-2.5 text-emerald-400/50" />
-            <span className="text-[9px] text-white/30">100% browser-based · Zero server processing</span>
+            <span className="text-[9px] text-white/60">100% browser-based · Zero server processing</span>
           </div>
         </div>
       )}
@@ -1004,7 +1004,7 @@ function CodeOutputPanel() {
               </>
             )}
           </div>
-          <span className="text-[8px] text-white/30 font-mono">{lineCount} lines</span>
+          <span className="text-[8px] text-white/60 font-mono">{lineCount} lines</span>
         </div>
         {/* Code content — scrolls internally, never the page */}
         <div className="flex-1 min-h-0 overflow-auto p-3 custom-scrollbar">

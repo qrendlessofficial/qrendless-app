@@ -721,7 +721,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
             <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-teal-400/10 blur-3xl" />
-            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-emerald-300/6 blur-3xl" />
+            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] sm:w-[500px] h-[300px] sm:h-[500px] rounded-full bg-emerald-300/6 blur-3xl" />
           </div>
         )}
 
@@ -933,7 +933,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     draggable={false}
                   />
                 ) : (
-                  <div className="flex flex-col items-center justify-center gap-1.5 text-white/30 h-full p-2">
+                  <div className="flex flex-col items-center justify-center gap-1.5 text-white/60 h-full p-2">
                     <QrCode className="h-8 w-8" />
                     <span className="text-[9px] text-center">{t('preview.empty.qr')}</span>
                   </div>
@@ -1017,22 +1017,22 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     <span>{selectedType?.icon}</span>
                     <span>{selectedType?.name}</span>
                   </span>
-                  <span className="text-white/20">|</span>
+                  <span className="text-white/50">|</span>
                   <span className="flex items-center gap-0.5">
                     <ScanLine className="h-2 w-2 text-white/40" />
                     {scanDist}
                   </span>
-                  <span className="text-white/20">|</span>
+                  <span className="text-white/50">|</span>
                   <span className="tabular-nums">{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
-                  <span className="text-white/20">|</span>
+                  <span className="text-white/50">|</span>
                   <span>ECC {errorCorrectionLevel}</span>
-                  <span className="text-white/20">|</span>
+                  <span className="text-white/50">|</span>
                   <span className="uppercase font-medium">{downloadFormat}</span>
                 </div>
                 {/* Privacy */}
                 <div className="flex items-center gap-0.5">
                   <Shield className="h-2 w-2 text-emerald-400/50" />
-                  <span className="text-[7px] text-white/30">100% browser-based &middot; Zero server processing</span>
+                  <span className="text-[7px] text-white/60">100% browser-based &middot; Zero server processing</span>
                 </div>
               </div>
             )}
@@ -1064,23 +1064,23 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     <span>{selectedType?.icon}</span>
                     <span>{selectedType?.name}</span>
                   </span>
-                  <span className="text-white/20">|</span>
+                  <span className="text-white/50">|</span>
                   <span className="flex items-center gap-0.5 2xl:gap-1">
                     <ScanLine className="h-2.5 w-2.5 2xl:h-3.5 2xl:w-3.5 text-white/40" />
                     {scanDist}
                   </span>
-                  <span className="text-white/20">|</span>
+                  <span className="text-white/50">|</span>
                   <span>{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
-                  <span className="text-white/20">|</span>
+                  <span className="text-white/50">|</span>
                   <span>ECC {errorCorrectionLevel}</span>
-                  <span className="text-white/20">|</span>
+                  <span className="text-white/50">|</span>
                   <span className="uppercase font-medium">{downloadFormat}</span>
                 </div>
 
                 {/* Privacy footer */}
                 <div className="flex items-center gap-0.5 sm:gap-1 2xl:gap-1.5">
                   <Shield className="h-2.5 w-2.5 2xl:h-3.5 2xl:w-3.5 text-emerald-400/50" />
-                  <span className="text-[9px] sm:text-[9px] 2xl:text-xs text-white/30">100% browser-based &middot; Zero server processing</span>
+                  <span className="text-[9px] sm:text-[9px] 2xl:text-xs text-white/60">100% browser-based &middot; Zero server processing</span>
                 </div>
               </div>
             )}

@@ -947,7 +947,7 @@ export default function PremiumHomePage() {
                           }}
                           onPaste={handlePaste}
                           placeholder={effectiveType.placeholder}
-                          className="w-full h-full text-sm bg-white/[0.06] border border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto"
+                          className="w-full h-full text-sm bg-white/[0.06] border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto"
                           style={{ touchAction: 'manipulation' }}
                           aria-label="Enter data to generate QR code"
                         />
@@ -958,7 +958,7 @@ export default function PremiumHomePage() {
                           onChange={handleInputChange}
                           onPaste={handlePaste}
                           placeholder={effectiveType.placeholder}
-                          className="h-11 sm:h-12 text-sm bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/50 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
+                          className="h-11 sm:h-12 text-sm bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
                           style={{ touchAction: 'manipulation' }}
                           aria-label="Enter data to generate QR code"
                         />
@@ -1002,7 +1002,7 @@ export default function PremiumHomePage() {
                             className="w-full h-full object-contain p-1.5"
                           />
                         ) : (
-                          <div className="flex flex-col items-center gap-1 text-white/30">
+                          <div className="flex flex-col items-center gap-1 text-white/60">
                             <QrCode className="h-7 w-7" />
                             <span className="text-[9px] font-medium">QR Preview</span>
                           </div>
