@@ -966,14 +966,14 @@ export default function PremiumHomePage() {
                       {inputValue && (
                         <button
                           onClick={handleClear}
-                          className={`absolute right-2 z-10 flex items-center justify-center w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-all active:scale-90 ${
+                          className={`absolute right-2 z-10 flex items-center justify-center w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white ring-1 ring-inset ring-white/25 hover:ring-white/40 transition-all active:scale-90 ${
                             effectiveType.multiline
                               ? 'top-1/2 -translate-y-1/2'
                               : 'top-[22px] sm:top-[24px] -translate-y-1/2'
                           }`}
                           aria-label="Clear input"
                         >
-                          <X className="h-3.5 w-3.5" />
+                          <X className="h-4 w-4" />
                         </button>
                       )}
                     </div>
