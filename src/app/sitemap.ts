@@ -11,7 +11,7 @@
 
 import type { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '@/lib/blog-data';
-import { BASE_URL, TOOL_ROUTES, UTILITY_ROUTES } from '@/lib/route-config';
+import { BASE_URL, TOOL_ROUTES } from '@/lib/route-config';
 
 // Required for static export (output: 'export') — evaluated at build time only
 export const dynamic = 'force-static';
@@ -57,15 +57,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
-  // Utility pages — AUTO from route-config.ts
-  for (const util of UTILITY_ROUTES) {
-    entries.push({
-      url: `${BASE_URL}${util.path}`,
-      lastModified: today,
-      changeFrequency: 'monthly',
-      priority: util.priority as 0.5,
-    });
-  }
+  // NOTE: Utility/legal pages (about, contact, privacy, terms, disclaimer,
+  // cookies, sitemap-page) are excluded from sitemap.xml because they are
+  // set to noindex — including noindex URLs in sitemap.xml sends conflicting
+  // signals to Google. Users discover them via footer links instead.
 
   return entries;
 }

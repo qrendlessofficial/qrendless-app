@@ -14,7 +14,7 @@ export const metadata: Metadata = {
       'x-default': 'https://qrendless.pro/terms/',
     },
   },
-  robots: { index: true, follow: true },
+  robots: { index: false, follow: true },
   openGraph: {
     title: 'Terms of Service | QREndlessPro',
     description: 'Terms of service for QREndlessPro free QR code tools. Understand the terms governing use of our tools.',
