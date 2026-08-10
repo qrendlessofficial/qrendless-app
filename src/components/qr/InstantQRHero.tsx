@@ -417,10 +417,11 @@ export default function InstantQRHero() {
               {inputValue && (
                 <button
                   onClick={handleClear}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center w-8 h-8 rounded-full bg-white/30 hover:bg-white/40 text-white ring-1 ring-inset ring-white/40 hover:ring-white/50 transition-all active:scale-90"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center w-8 h-8 rounded-full bg-white/30 hover:bg-white/40 ring-1 ring-inset ring-white/40 hover:ring-white/50 transition-all active:scale-90"
+                  style={{ color: '#fff' }}
                   aria-label="Clear input"
                 >
-                  <X className="h-4 w-4" strokeWidth={2.5} />
+                  <X className="h-4 w-4" strokeWidth={2.5} style={{ color: '#fff' }} />
                 </button>
               )}
             </div>
