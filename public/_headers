@@ -52,7 +52,8 @@
 
 # ─── External JS Scripts (e.g., GA consent default) ─────────────────────
 # Static JS files served from /js/ directory (not bundled by Next.js).
-# These are covered by CSP script-src 'self' — no 'unsafe-inline' needed.
+# Covered by CSP script-src 'self'. Using external file instead of inline
+# <script> keeps the GA consent code clean and separately cacheable.
 /js/*
   Cache-Control: public, max-age=86400
   Content-Type: application/javascript
@@ -116,13 +117,17 @@
 # Cache-Control headers (which would break 1-year immutable caching).
 #
 # CSP for static export (HARDENED — ImmuniWeb Grade A+ compliant):
-#   • 'unsafe-inline' REMOVED from script-src — GA consent default moved to
-#     external /js/ga-consent-default.js (covered by 'self'). JSON-LD schemas
-#     use type="application/ld+json" which CSP ignores. Next.js __NEXT_DATA__
-#     uses type="application/json" which CSP also ignores. Zero inline JS scripts.
+#   • 'unsafe-inline' KEPT in script-src — REQUIRED by Next.js App Router.
+#     React Server Components deliver hydration data via inline <script> tags
+#     (self.__next_f.push() flight data). Without 'unsafe-inline', the browser
+#     blocks these → React cannot hydrate → page is completely dead/static.
+#     GA consent default is still external (/js/ga-consent-default.js) for
+#     clean architecture; JSON-LD uses type="application/ld+json" (CSP ignores).
 #   • 'unsafe-eval' REMOVED from script-src — Modern Next.js 16 + React 19 +
-#     SWC compiler never use eval(). No library in this project requires it.
+#     SWC compiler never use eval() in production. No library requires it.
 #     Removing eval() eliminates arbitrary code execution attack vector.
+#     This is the primary CSP hardening gain — eval() is far more dangerous
+#     than inline scripts because it allows dynamic code from any source.
 #   • style-src 'unsafe-inline' KEPT — React/Next.js requires inline styles
 #     (style="" attributes on JSX elements). This is standard for all React apps.
 #   • blob: required for QR code generation (canvas → blob URLs)
@@ -148,4 +153,4 @@
   Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   X-Permitted-Cross-Domain-Policies: none
-  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://www.googletagmanager.com https://www.google-analytics.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://www.googletagmanager.com https://www.google-analytics.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'; upgrade-insecure-requests
