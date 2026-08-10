@@ -62,8 +62,9 @@ import { resolve, join } from 'path';
 const SITE_URL = 'https://qrendless.pro';
 const SITEMAP_URL = `${SITE_URL}/sitemap.xml`;
 
-// All pages to push to Google (keep in sync with route-config.ts)
+// All pages to push to Google (keep in sync with route-config.ts + blog-data.ts)
 const ALL_PAGES = [
+  // ── Core pages ──
   '/',
   '/qr-generator/',
   '/bulk-qr/',
@@ -79,6 +80,24 @@ const ALL_PAGES = [
   '/terms/',
   '/disclaimer/',
   '/cookies/',
+  // ── Blog posts (17 articles) ──
+  '/blog/how-qr-codes-work/',
+  '/blog/10-ways-qr-for-business/',
+  '/blog/qr-code-error-correction/',
+  '/blog/is-your-qr-code-secure/',
+  '/blog/creative-qr-code-designs/',
+  '/blog/free-qr-code-generator/',
+  '/blog/bulk-qr-code-generator/',
+  '/blog/qr-code-customizer/',
+  '/blog/qr-code-scanner/',
+  '/blog/qr-code-decoder/',
+  '/blog/qr-code-converter/',
+  '/blog/unlimited-free-qr-code-generator/',
+  '/blog/unlimited-free-bulk-qr-code-generator/',
+  '/blog/free-custom-qr-code-maker/',
+  '/blog/free-online-qr-barcode-scanner/',
+  '/blog/free-qr-barcode-decoder/',
+  '/blog/free-qr-code-enhancer/',
 ];
 
 // ─── Parse CLI args ──────────────────────────────────────────────────────────
