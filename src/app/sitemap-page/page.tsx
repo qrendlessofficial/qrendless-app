@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     canonical: `${BASE_URL}/sitemap-page/`,
   },
   robots: {
-    index: true,
+    index: false,
     follow: true,
   },
 };
