@@ -224,7 +224,7 @@ export function ToolPersistenceUI({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-7 w-7 p-0 text-white hover:bg-white/20"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 h-10 w-10 sm:h-7 sm:w-7 p-0 text-white hover:bg-white/20"
                   onClick={persistence.dismissSharedDesign}
                   aria-label="Dismiss"
                 >

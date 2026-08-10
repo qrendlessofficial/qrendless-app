@@ -416,7 +416,7 @@ export default function CustomizeDownloadPage() {
       if (!result.success || !result.dataUrl) return;
       const printWindow = window.open('', '_blank');
       if (!printWindow) return;
-      printWindow.document.write(`<html><head><title>Print QR</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;"><img src="${result.dataUrl}" style="max-width:80vh;max-height:80vh;" /></body></html>`);
+      printWindow.document.write(`<html><head><title>Print QR</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;"><img src="${result.dataUrl}" alt="QR Code" style="max-width:80vh;max-height:80vh;" /></body></html>`);
       printWindow.document.close();
       printWindow.focus();
       printWindow.print();

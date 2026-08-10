@@ -366,7 +366,7 @@ function SingleQRCarousel({
           {showNavigation && total > 1 && activeIdx > 0 && (
             <button
               onClick={goPrev}
-              className="absolute left-0 z-10 h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 transition-all shadow-md"
+              className="absolute left-0 z-10 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 h-10 w-10 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 active:scale-90 transition-all shadow-md"
               aria-label="Previous QR"
             >
               <ChevronLeft className="h-3 w-3 sm:h-4 sm:w-4" />
@@ -419,7 +419,7 @@ function SingleQRCarousel({
           {showNavigation && total > 1 && activeIdx < total - 1 && (
             <button
               onClick={goNext}
-              className="absolute right-0 z-10 h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 transition-all shadow-md"
+              className="absolute right-0 z-10 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 h-10 w-10 sm:h-8 sm:w-8 rounded-full bg-black/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white/80 hover:bg-black/30 dark:hover:bg-white/20 active:scale-90 transition-all shadow-md"
               aria-label="Next QR"
             >
               <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4" />
@@ -817,9 +817,9 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                 {/* Size + dimensions */}
                 <div className="flex items-center justify-center gap-1.5 text-[9px] text-white/80 flex-wrap">
                   <span className="font-semibold uppercase tracking-wider">{sizeDescription}</span>
-                  <span className="text-white/30">·</span>
+                  <span className="text-white/60">·</span>
                   <span className="tabular-nums">{downloadSize}px</span>
-                  <span className="text-white/30">·</span>
+                  <span className="text-white/60">·</span>
                   <span className="tabular-nums">{mmSize}mm</span>
                 </div>
                 {/* Detail pills row */}

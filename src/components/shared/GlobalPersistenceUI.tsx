@@ -426,7 +426,7 @@ function CollectionItem({
             <Button
               size="sm"
               variant="ghost"
-              className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+              className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 h-10 w-10 sm:h-7 sm:w-7 p-0 text-muted-foreground hover:text-destructive"
               onClick={onDelete}
               aria-label="Delete"
             >

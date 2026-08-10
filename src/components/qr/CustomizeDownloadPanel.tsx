@@ -2586,7 +2586,7 @@ export default function CustomizeDownloadPanel() {
         ].map(shortcut => (
           <div key={shortcut.keys} className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">{shortcut.action}</span>
-            <kbd className="px-2 py-0.5 rounded bg-muted text-xs font-mono border border-border">{shortcut.keys}</kbd>
+            <kbd aria-hidden="true" className="px-2 py-0.5 rounded bg-muted text-xs font-mono border border-border">{shortcut.keys}</kbd>
           </div>
         ))}
       </div>

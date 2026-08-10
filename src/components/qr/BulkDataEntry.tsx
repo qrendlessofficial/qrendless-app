@@ -2561,35 +2561,35 @@ export default function BulkDataEntry() {
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Undo</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+Z</kbd>
+                  <kbd aria-hidden="true" className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+Z</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Redo</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+Shift+Z</kbd>
+                  <kbd aria-hidden="true" className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+Shift+Z</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Select All</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+A</kbd>
+                  <kbd aria-hidden="true" className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+A</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Delete Selected</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Delete</kbd>
+                  <kbd aria-hidden="true" className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Delete</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Clear All</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+Shift+Del</kbd>
+                  <kbd aria-hidden="true" className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Ctrl+Shift+Del</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Next Row</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Enter</kbd>
+                  <kbd aria-hidden="true" className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Enter</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Shortcuts</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">?</kbd>
+                  <kbd aria-hidden="true" className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">?</kbd>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Close/Cancel</span>
-                  <kbd className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Esc</kbd>
+                  <kbd aria-hidden="true" className="px-1 py-0.5 bg-background rounded text-[11px] font-mono border border-border">Esc</kbd>
                 </div>
               </div>
             </div>

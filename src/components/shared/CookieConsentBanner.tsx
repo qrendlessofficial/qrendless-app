@@ -62,7 +62,7 @@ export default function CookieConsentBanner() {
                 variant="default"
                 size="sm"
                 onClick={handleAcceptAll}
-                className="text-[11px] h-8 px-3 shrink-0"
+                className="text-[11px] h-10 px-3 shrink-0"
               >
                 Accept
               </Button>
@@ -70,7 +70,7 @@ export default function CookieConsentBanner() {
                 variant="outline"
                 size="sm"
                 onClick={handleRejectAll}
-                className="text-[11px] h-8 px-3 shrink-0"
+                className="text-[11px] h-10 px-3 shrink-0"
               >
                 Essential Only
               </Button>
