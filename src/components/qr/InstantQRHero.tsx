@@ -388,7 +388,7 @@ export default function InstantQRHero() {
         transition={{ duration: 0.5, delay: 0.2 }}
         className="w-full lg:w-[480px] xl:w-[520px] shrink-0"
       >
-        <div className="bg-white/[0.08] backdrop-blur-md border border-white/[0.15] rounded-2xl p-5 sm:p-6 shadow-2xl">
+        <div className="backdrop-blur-md border border-white/[0.15] rounded-2xl p-5 sm:p-6 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
           {/* Input area */}
           <div className="relative">
             <div className="flex items-center gap-2 mb-2.5">
@@ -410,8 +410,8 @@ export default function InstantQRHero() {
                 onChange={handleInputChange}
                 onPaste={handlePaste}
                 placeholder="Paste anything — URL, email, phone, WiFi, text..."
-                className="h-12 sm:h-13 text-sm sm:text-base bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
-                style={{ touchAction: 'manipulation' }}
+                className="h-12 sm:h-13 text-sm sm:text-base border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
+                style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
                 aria-label="Enter data to generate QR code"
               />
               {inputValue && (

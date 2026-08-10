@@ -779,7 +779,7 @@ export default function PremiumHomePage() {
                 transition={{ duration: 0.4 }}
                 className="flex justify-center lg:justify-start mb-2 sm:mb-3"
               >
-                <div className="flex items-center gap-1.5 sm:gap-2 bg-white/[0.08] backdrop-blur-sm rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]">
+                <div className="flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
                     <Users className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-indigo-300" />
                     50K+
@@ -879,7 +879,7 @@ export default function PremiumHomePage() {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="w-full lg:w-[440px] xl:w-[480px] shrink-0 lg:sticky lg:top-20"
             >
-              <div className="bg-white/[0.08] backdrop-blur-md border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl">
+              <div className="backdrop-blur-md border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                 {/* Input area */}
                 <div className="relative">
                   {/* Type selector chips - scrollable */}
@@ -947,8 +947,8 @@ export default function PremiumHomePage() {
                           }}
                           onPaste={handlePaste}
                           placeholder={effectiveType.placeholder}
-                          className="w-full h-full text-sm bg-white/[0.06] border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto"
-                          style={{ touchAction: 'manipulation' }}
+                          className="w-full h-full text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto"
+                          style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
                           aria-label="Enter data to generate QR code"
                         />
                       ) : (
@@ -958,8 +958,8 @@ export default function PremiumHomePage() {
                           onChange={handleInputChange}
                           onPaste={handlePaste}
                           placeholder={effectiveType.placeholder}
-                          className="h-11 sm:h-12 text-sm bg-white/[0.06] border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
-                          style={{ touchAction: 'manipulation' }}
+                          className="h-11 sm:h-12 text-sm border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
+                          style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
                           aria-label="Enter data to generate QR code"
                         />
                       )}
