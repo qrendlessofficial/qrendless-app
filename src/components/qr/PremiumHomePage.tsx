@@ -889,7 +889,7 @@ export default function PremiumHomePage() {
                       className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${
                         !selectedInputType
                           ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
-                          : 'bg-white/[0.06] border border-white/[0.1] text-white/50 hover:text-white/70 hover:bg-white/[0.1]'
+                          : 'bg-white/[0.08] border border-white/[0.12] text-white/60 hover:text-white/80 hover:bg-white/[0.12]'
                       }`}
                     >
                       <span className="text-[10px]">🔍</span>
@@ -902,7 +902,7 @@ export default function PremiumHomePage() {
                         className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${
                           selectedInputType === chip.type
                             ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
-                            : 'bg-white/[0.06] border border-white/[0.1] text-white/50 hover:text-white/70 hover:bg-white/[0.1]'
+                            : 'bg-white/[0.08] border border-white/[0.12] text-white/60 hover:text-white/80 hover:bg-white/[0.12]'
                         }`}
                         style={{ touchAction: 'manipulation' }}
                       >
@@ -915,7 +915,7 @@ export default function PremiumHomePage() {
                   {/* Type indicator + auto-detect badge */}
                   <div className="flex items-center gap-2 mb-1.5">
                     <span className="text-sm sm:text-base" aria-hidden="true">{effectiveType.icon}</span>
-                    <span className="text-[9px] sm:text-[10px] font-semibold text-white/70 uppercase tracking-wider">
+                    <span className="text-[9px] sm:text-[10px] font-semibold text-white/80 uppercase tracking-wider">
                       {effectiveType.label}
                     </span>
                     {inputValue && detectedType.type !== 'text' && detectedType.type !== 'empty' && !selectedInputType && (
@@ -966,14 +966,14 @@ export default function PremiumHomePage() {
                       {inputValue && (
                         <button
                           onClick={handleClear}
-                          className={`absolute right-2 z-10 flex items-center justify-center w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white ring-1 ring-inset ring-white/25 hover:ring-white/40 transition-all active:scale-90 ${
+                          className={`absolute right-2 z-10 flex items-center justify-center w-8 h-8 rounded-full bg-white/30 hover:bg-white/40 text-white ring-1 ring-inset ring-white/40 hover:ring-white/50 transition-all active:scale-90 ${
                             effectiveType.multiline
                               ? 'top-1/2 -translate-y-1/2'
                               : 'top-[22px] sm:top-[24px] -translate-y-1/2'
                           }`}
                           aria-label="Clear input"
                         >
-                          <X className="h-4 w-4" />
+                          <X className="h-4 w-4" strokeWidth={2.5} />
                         </button>
                       )}
                     </div>
@@ -981,7 +981,7 @@ export default function PremiumHomePage() {
 
                   {/* Format hint */}
                   {effectiveType.hint && (
-                    <p className="mt-1 text-[8px] sm:text-[9px] text-white/40 font-medium leading-tight">
+                    <p className="mt-1 text-[8px] sm:text-[9px] text-white/55 font-medium leading-tight">
                       {effectiveType.hint}
                     </p>
                   )}
@@ -994,7 +994,7 @@ export default function PremiumHomePage() {
                     <div className="relative shrink-0">
                       <div className="w-24 h-24 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden" style={{ aspectRatio: '1/1' }}>
                         {isGenerating ? (
-                          <Loader2 className="h-7 w-7 text-white/40 animate-spin" />
+                          <Loader2 className="h-7 w-7 text-white/55 animate-spin" />
                         ) : qrDataUrl ? (
                           <img
                             src={qrDataUrl}
