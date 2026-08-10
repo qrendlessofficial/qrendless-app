@@ -87,20 +87,36 @@ const pingOnly = args.includes('--ping-only');
 const urlsArg = args.find(a => a.startsWith('--urls='));
 const specificUrls = urlsArg ? urlsArg.split('=')[1].split(',') : null;
 
-// ─── Step 1: Ping Sitemap (no API key needed) ───────────────────────────────
-async function pingSitemap(): Promise<void> {
-  console.log('📡 Pinging Google with sitemap URL...');
-  const pingUrl = `https://www.google.com/ping?sitemap=${encodeURIComponent(SITEMAP_URL)}`;
+// ─── Step 1: Verify sitemap is accessible (no API key needed) ────────────────
+async function verifySitemap(): Promise<boolean> {
+  console.log('📡 Verifying sitemap is accessible to Google...');
   
   try {
-    const res = await fetch(pingUrl);
-    if (res.ok) {
-      console.log('✅ Sitemap pinged successfully! Google will re-crawl your sitemap.');
+    // Use curl to avoid Cloudflare bot detection on Node.js fetch
+    const proc = Bun.spawnSync(['curl', '-s', '-o', '/dev/null', '-w', '%{http_code}',
+      '-H', 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+      SITEMAP_URL
+    ]);
+    const statusCode = parseInt(proc.stdout.toString().trim(), 10);
+
+    if (statusCode >= 200 && statusCode < 300) {
+      // Count URLs in sitemap
+      const contentProc = Bun.spawnSync(['curl', '-s',
+        '-H', 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+        SITEMAP_URL
+      ]);
+      const text = contentProc.stdout.toString();
+      const urlCount = (text.match(/<url>/g) || []).length;
+      console.log(`✅ Sitemap accessible! Contains ${urlCount} URLs.`);
+      console.log(`   URL: ${SITEMAP_URL}`);
+      return true;
     } else {
-      console.log(`⚠️  Sitemap ping returned status ${res.status}`);
+      console.log(`⚠️  Sitemap returned status ${statusCode}`);
+      return false;
     }
   } catch (err) {
-    console.error('❌ Failed to ping sitemap:', err);
+    console.error('❌ Failed to access sitemap:', err);
+    return false;
   }
 }
 
@@ -164,13 +180,18 @@ async function pushUrlToIndexingApi(
 async function main() {
   console.log('🚀 Google Indexing API for QREndlessPro\n');
 
-  // Always ping sitemap first (lightweight, no auth needed)
-  await pingSitemap();
+  // Always verify sitemap is accessible first
+  const sitemapOk = await verifySitemap();
   console.log('');
 
   if (pingOnly) {
-    console.log('📌 --ping-only mode: skipping Indexing API push.');
-    console.log('   Sitemap ping is enough for most updates.\n');
+    if (sitemapOk) {
+      console.log('✅ Sitemap is live and accessible to Google.');
+      console.log('   Google re-crawls submitted sitemaps automatically (~every few hours).');
+      console.log('   No manual ping needed — just keep sitemap submitted in Search Console.\n');
+    } else {
+      console.log('❌ Sitemap not accessible! Check Cloudflare settings.\n');
+    }
     return;
   }
 
