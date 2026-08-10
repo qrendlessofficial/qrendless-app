@@ -278,9 +278,13 @@ export default async function RootLayout({
             to 'denied' before any Google scripts load. This ensures no
             analytics data is collected until the user explicitly consents.
 
-            This is a plain <script> in <head> (not next/script) to guarantee
-            it executes synchronously BEFORE any async/defer Google scripts.
-            It runs on EVERY page load, regardless of cookie consent status.
+            EXTERNAL SCRIPT (not inline) — allows CSP script-src WITHOUT
+            'unsafe-inline', which is a major XSS defense improvement.
+            The script is covered by 'self' in the CSP script-src directive.
+
+            Loaded synchronously (no async/defer) to guarantee it executes
+            BEFORE any async/defer Google scripts. It runs on EVERY page
+            load, regardless of cookie consent status.
 
             Production optimizations (matching Vercel/Spotify/Notion pattern):
             • url_passthrough: true — passes UTM/gclid params to GA4 even
@@ -291,23 +295,10 @@ export default async function RootLayout({
             When GoogleAnalytics component loads gtag.js (after consent is
             given), it calls gtag('consent', 'update', { analytics_storage: 'granted' })
             to enable tracking. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('consent', 'default', {
-                'analytics_storage': 'denied',
-                'ad_storage': 'denied',
-                'ad_user_data': 'denied',
-                'ad_personalization': 'denied',
-                'wait_for_update': 500,
-                'url_passthrough': true,
-                'cookie_flags': 'SameSite=None;Secure'
-              });
-            `,
-          }}
-        />
+        {/* GA consent default MUST execute synchronously BEFORE any Google scripts.
+            This is the Google-recommended pattern (https://developers.google.com/tag-platform/security/guides/consent). */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/js/ga-consent-default.js" />
         {/* ─── WebSite JSON-LD + SearchAction — Google Sitelinks Searchbox ─── */}
         {/* This is THE #1 missing schema ilovepdf and smallpdf both have. */}
         {/* It enables the search box in Google sitelinks, massively improving CTR. */}

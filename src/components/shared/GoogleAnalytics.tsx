@@ -110,6 +110,13 @@ export function GoogleAnalytics() {
     }
   }, [advertisingConsent, gaLoaded]);
 
+  // ── Dev debug log (CSP-safe: useEffect instead of inline <script>) ────────
+  useEffect(() => {
+    if (gaLoaded && process.env.NODE_ENV === 'development') {
+      console.log('[GA4] Active — PWA events will flow to Google Analytics');
+    }
+  }, [gaLoaded]);
+
   // ── Don't render anything if no GA ID configured ──────────────────────────
   if (!GA_MEASUREMENT_ID) return null;
 
@@ -168,14 +175,7 @@ export function GoogleAnalytics() {
         }}
       />
 
-      {/* Debug: log when GA is active in dev mode */}
-      {gaLoaded && process.env.NODE_ENV === 'development' && (
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `console.log('[GA4] Active — PWA events will flow to Google Analytics');`,
-          }}
-        />
-      )}
+      {/* Debug: logged via useEffect below — no inline <script> needed (CSP-safe) */}
     </>
   );
 }
