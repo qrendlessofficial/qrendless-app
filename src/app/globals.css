@@ -204,19 +204,13 @@
   }
 }
 
-/* CRITICAL for Cloudflare Pages: Prevent document-level scrolling.
-   AdSense injects <INS> elements outside the app's outer div, causing the
-   document to be taller than the viewport. The <body> already has
-   overflow-hidden via Tailwind utility class (h-dvh overflow-hidden),
-   which is sufficient to prevent page-level scrolling. We keep height:100%
-   on <html> to constrain the viewport. Removed overflow:hidden from <html>
-   to fix iOS Safari touch scroll delegation failure — having overflow:hidden
-   on BOTH <html> AND <body> prevents scroll events from reaching nested
-   overflow-y-auto containers on mobile. This rule is OUTSIDE @layer base
-   so it has higher cascade priority than Tailwind's preflight reset. */
-html {
-  height: 100%;
-}
+/* Scroll architecture: The main tool app (page.tsx) uses its own
+   h-dvh overflow-hidden wrapper to lock the viewport. Utility pages
+   (about, privacy, blog, etc.) use normal document flow and scroll
+   naturally via <body>. Removed html { height: 100% } and body
+   overflow-hidden from layout.tsx to allow content pages to scroll.
+   AdSense <INS> elements are handled by the tool app's own
+   overflow-hidden wrapper, not by body-level constraints. */
 
 /* Prevent double-tap zoom on interactive elements — mobile only */
 @media (max-width: 767px) {
