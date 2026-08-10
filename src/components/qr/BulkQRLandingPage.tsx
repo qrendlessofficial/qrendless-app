@@ -402,6 +402,23 @@ function JsonLdSchemas() {
     ],
   };
 
+  const webAppSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Bulk QR Code Generator',
+    description:
+      'Generate up to 5,000 QR codes at once. Export as ZIP, Grid PDF or individual images. Free.',
+    url: 'https://qrendless.pro/bulk-qr/',
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    browserRequirements: 'Requires JavaScript. Works in all modern browsers.',
+  };
+
   return (
     <>
       <script
@@ -419,6 +436,10 @@ function JsonLdSchemas() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema) }}
       />
     </>
   );
