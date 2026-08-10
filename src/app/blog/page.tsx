@@ -21,6 +21,7 @@ export const metadata: Metadata = {
     'QR code security',
     'QR code design',
   ],
+  robots: { index: true, follow: true },
   alternates: {
     canonical: 'https://qrendless.pro/blog/',
     languages: {

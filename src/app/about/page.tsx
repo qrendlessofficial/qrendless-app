@@ -7,6 +7,7 @@ import { AboutUsContent } from '@/components/shared/LegalContent';
 export const metadata: Metadata = {
   title: 'About QREndlessPro — Free Online QR Code Tools',
   description: 'QREndlessPro offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
+  robots: { index: true, follow: true },
   alternates: {
     canonical: 'https://qrendless.pro/about/',
     languages: {

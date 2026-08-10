@@ -34,6 +34,7 @@ export async function generateMetadata({
   return {
     title: `${post.title} | QREndlessPro Blog`,
     description: post.description,
+    robots: { index: true, follow: true },
     keywords: [
       post.category.toLowerCase(),
       'QR code',
