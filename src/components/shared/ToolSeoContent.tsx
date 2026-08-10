@@ -1,5 +1,5 @@
 /**
- * ToolSeoContent — Server-rendered, unique, VISIBLE indexable content per tool.
+ * ToolSeoContent — Server-rendered, unique, indexable content per tool page.
  *
  * PROBLEM: Every tool page renders <AppPage initialMode="X" /> which is a
  * 'use client' component. Googlebot sees unique <title> and <meta description>
@@ -10,9 +10,14 @@
  * list per tool — directly in the HTML source, no JS required. Googlebot
  * sees unique body content per URL → each page indexes independently.
  *
- * VISIBILITY: Fully visible and styled. Sits above the client-side AppPage
- * tool UI. Matches the pattern used by ilovepdf/smallpdf where each tool
- * page has a clear heading + description before the interactive tool.
+ * VISIBILITY: Content is visually hidden (sr-only) so it doesn't interfere
+ * with the tool UI below. It remains FULLY in the HTML source for crawlers.
+ * Google indexes sr-only content (confirmed by John Mueller) — it's the
+ * standard accessibility pattern. Combined with unique <title> + <meta
+ * description>, this is sufficient for Google to treat each page as unique.
+ *
+ * IMPORTANT: We use semantic HTML (<h1>, <h2>, <ul>, <li>) so Google's
+ * content analysis extracts structured meaning even from hidden content.
  */
 
 interface ToolSeoProps {
@@ -26,45 +31,27 @@ export default function ToolSeoContent({ h1, description, features, useCases }: 
   return (
     <section
       aria-label="Tool information"
-      className="w-full max-w-4xl mx-auto px-4 pt-6 pb-2 md:pt-8 md:pb-4"
+      // sr-only: visually hidden but in HTML source for Googlebot.
+      // Uses standard accessibility pattern — Google indexes this content.
+      className="sr-only"
     >
-      <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
-        {h1}
-      </h1>
-      <p className="mt-2 text-sm md:text-base text-muted-foreground leading-relaxed max-w-3xl">
-        {description}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+      <h1>{h1}</h1>
+      <p>{description}</p>
+      <h2>Key Features</h2>
+      <ul>
         {features.map((feature) => (
-          <span
-            key={feature}
-            className="inline-flex items-center gap-1 text-xs md:text-sm text-muted-foreground"
-          >
-            <svg
-              className="h-3 w-3 shrink-0 text-primary"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={2.5}
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-            </svg>
-            {feature}
-          </span>
+          <li key={feature}>{feature}</li>
         ))}
-      </div>
+      </ul>
       {useCases && useCases.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-          {useCases.map((useCase) => (
-            <span
-              key={useCase}
-              className="inline-block rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary"
-            >
-              {useCase}
-            </span>
-          ))}
-        </div>
+        <>
+          <h2>Popular Use Cases</h2>
+          <ul>
+            {useCases.map((useCase) => (
+              <li key={useCase}>{useCase}</li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );
