@@ -687,6 +687,47 @@ const AppHeaderMemo = memo(AppHeader);
 // Framer Motion `whileInView` animations work correctly.
 function HomeScrollContainer() {
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // Wheel event forwarder: ensures mouse-wheel scrolling works even when
+  // the root container has overflow:hidden/clip which can swallow wheel
+  // events before they reach the inner scroll container.
+  useEffect(() => {
+    const scrollEl = scrollRef.current;
+    if (!scrollEl) return;
+
+    const root = scrollEl.closest('.h-dvh') as HTMLElement | null;
+    if (!root) return;
+
+    const onWheel = (e: WheelEvent) => {
+      // Only forward if the scroll container can actually scroll
+      const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
+      if (maxScroll <= 0) return;
+
+      // Check if the event target is inside the scroll container or main area
+      const target = e.target as HTMLElement;
+      if (scrollEl.contains(target) || target === scrollEl) {
+        // Target is already inside — browser should handle it natively.
+        // Only intervene if the browser didn't scroll (edge case).
+        return;
+      }
+
+      // Target is outside the scroll container (e.g. header, root div).
+      // Forward the scroll to the scroll container.
+      const atTop = scrollEl.scrollTop <= 0;
+      const atBottom = scrollEl.scrollTop >= maxScroll - 1;
+
+      // Don't forward if we're at the boundary and scrolling further that way
+      if (e.deltaY < 0 && atTop) return;
+      if (e.deltaY > 0 && atBottom) return;
+
+      scrollEl.scrollTop += e.deltaY;
+      e.preventDefault();
+    };
+
+    root.addEventListener('wheel', onWheel, { passive: false });
+    return () => root.removeEventListener('wheel', onWheel);
+  }, []);
+
   return (
     <ScrollRootProvider scrollRef={scrollRef}>
       <div ref={scrollRef} className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth">
