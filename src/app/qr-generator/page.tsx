@@ -4,10 +4,14 @@
  * Server Component that exports unique SEO metadata for the QR Generator tool.
  * Renders the shared AppPage shell with initialMode="single" so the correct
  * tool activates immediately on direct URL access.
+ *
+ * SEO: Includes server-rendered <h1> + unique content so Googlebot sees
+ * unique body content per URL (not just an empty SPA shell).
  */
 
 import type { Metadata } from 'next';
 import AppPage from '../page';
+import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
   title: 'Free QR Code Generator — URL, WiFi, vCard & 1,469+ Types',
@@ -73,5 +77,30 @@ export const metadata: Metadata = {
 };
 
 export default function QRGeneratorPage() {
-  return <AppPage initialMode="single" />;
+  return (
+    <>
+      <ToolSeoContent
+        h1="Free QR Code Generator — URL, WiFi, vCard & 1,469+ Types"
+        description="Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,469+ types. 7 export formats (PNG, SVG, PDF, JPEG, EPS, TXT, Base64). No sign-up, no watermarks, 100% browser-based — your data never leaves your device."
+        features={[
+          '1,469+ QR types',
+          '7 export formats',
+          'No watermarks',
+          'No sign-up required',
+          '100% browser-based',
+          'Offline capable',
+        ]}
+        useCases={[
+          'Business cards',
+          'Restaurant menus',
+          'WiFi sharing',
+          'UPI payments',
+          'Real estate',
+          'Event tickets',
+          'Marketing campaigns',
+        ]}
+      />
+      <AppPage initialMode="single" />
+    </>
+  );
 }

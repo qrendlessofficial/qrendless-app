@@ -4,10 +4,14 @@
  * Server Component that exports unique SEO metadata for the QR Scanner tool.
  * Renders the shared AppPage shell with initialMode="scanner" so the correct
  * tool activates immediately on direct URL access.
+ *
+ * SEO: Includes server-rendered <h1> + unique content so Googlebot sees
+ * unique body content per URL (not just an empty SPA shell).
  */
 
 import type { Metadata } from 'next';
 import AppPage from '../page';
+import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
   title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
@@ -67,5 +71,29 @@ export const metadata: Metadata = {
 };
 
 export default function QRScannerPage() {
-  return <AppPage initialMode="scanner" />;
+  return (
+    <>
+      <ToolSeoContent
+        h1="QR Code Scanner: Scan QR & Barcodes Free from Camera"
+        description="Scan QR codes & barcodes directly from your camera or upload images. Supports 13+ barcode formats including QR, EAN-13, UPC-A, Code 128, Data Matrix & Aztec. Bulk scan, CSV export, PII masking — all free, no app needed, 100% browser-based."
+        features={[
+          'Camera scanning',
+          'Image upload',
+          '13+ barcode formats',
+          'Bulk scan',
+          'CSV export',
+          'PII masking',
+        ]}
+        useCases={[
+          'Retail inventory',
+          'Event check-in',
+          'Product verification',
+          'Warehouse scanning',
+          'Ticket validation',
+          'Asset tracking',
+        ]}
+      />
+      <AppPage initialMode="scanner" />
+    </>
+  );
 }
