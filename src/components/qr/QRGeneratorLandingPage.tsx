@@ -365,6 +365,23 @@ function JsonLdSchemas() {
     ],
   };
 
+  const webAppSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'QR Code Generator',
+    description:
+      'Create free QR codes for URL, WiFi, vCard, UPI payment and more. No sign-up, no watermarks.',
+    url: 'https://qrendless.pro/qr-generator/',
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    browserRequirements: 'Requires JavaScript. Works in all modern browsers.',
+  };
+
   return (
     <>
       <script
@@ -378,6 +395,10 @@ function JsonLdSchemas() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema) }}
       />
     </>
   );

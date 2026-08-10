@@ -352,7 +352,13 @@ export default async function RootLayout({
               logo: "https://qrendless.pro/icon-512.png",
               description:
                 "Free QR code generator, scanner, decoder, enhancer, customizer & bulk toolkit. 1,469+ QR types, 6 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
-              sameAs: [],
+              sameAs: [
+                "https://twitter.com/QREndlessPro",
+                "https://github.com/qrendlesspro",
+                "https://www.linkedin.com/company/qrendlesspro",
+                "https://www.youtube.com/@QREndlessPro",
+                "https://www.producthunt.com/products/qrendlesspro",
+              ],
               contactPoint: {
                 "@type": "ContactPoint",
                 contactType: "customer support",

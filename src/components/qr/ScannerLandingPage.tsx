@@ -327,6 +327,42 @@ function JsonLdSchemas() {
     ],
   };
 
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: 'https://qrendless.pro',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'QR Code Scanner',
+        item: 'https://qrendless.pro/qr-scanner/',
+      },
+    ],
+  };
+
+  const webAppSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'QR Code Scanner',
+    description:
+      'Scan QR codes and barcodes from camera or images. Free, no app needed.',
+    url: 'https://qrendless.pro/qr-scanner/',
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    browserRequirements: 'Requires JavaScript. Works in all modern browsers.',
+  };
+
   return (
     <>
       <script
@@ -336,6 +372,14 @@ function JsonLdSchemas() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema) }}
       />
     </>
   );
