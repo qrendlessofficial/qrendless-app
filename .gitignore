@@ -88,3 +88,7 @@ tool-results/
 
 # Dev-only files
 /worklog.md
+
+# Google service account keys (NEVER commit)
+google-indexing-key.json
+*-indexing-key.json
