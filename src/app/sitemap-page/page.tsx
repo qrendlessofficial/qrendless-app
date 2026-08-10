@@ -12,6 +12,7 @@
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { BLOG_POSTS } from '@/lib/blog-data';
 import { TOOL_ROUTES, UTILITY_ROUTES, BASE_URL } from '@/lib/route-config';
 import {
@@ -22,6 +23,7 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Button } from '@/components/ui/button';
 
 // ─── Metadata ────────────────────────────────────────────────────────────────
 
@@ -81,7 +83,19 @@ export default function SitemapPage() {
     1; // Sitemap page itself
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen flex flex-col bg-background">
+      {/* ── Header with Back Button ── */}
+      <header className="shrink-0 border-b border-border/40 bg-background/95 backdrop-blur-md">
+        <div className="mx-auto max-w-4xl flex items-center gap-3 px-4 sm:px-6 h-14 sm:h-16">
+          <Button variant="ghost" size="sm" asChild className="gap-1.5 text-muted-foreground hover:text-foreground shrink-0 -ml-1">
+            <Link href="/">
+              <ArrowLeft className="h-4 w-4" />
+              <span className="text-sm font-medium">Back to Home</span>
+            </Link>
+          </Button>
+        </div>
+      </header>
+      <main className="flex-1">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         {/* ── Header ── */}
         <div className="mb-10 sm:mb-12">
@@ -324,23 +338,13 @@ export default function SitemapPage() {
 
         <Separator className="my-8 bg-border/30" />
 
-        {/* ── Back to Home ── */}
+        {/* ── Back to Home (bottom) ── */}
         <div className="flex items-center justify-between">
           <Link
             href="/"
             className="group inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
-            <svg
-              className="h-4 w-4 group-hover:-translate-x-0.5 transition-transform"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
+            <ArrowLeft className="h-4 w-4 group-hover:-translate-x-0.5 transition-transform" />
             Back to Home
           </Link>
           <p className="text-xs text-muted-foreground">
@@ -348,6 +352,7 @@ export default function SitemapPage() {
           </p>
         </div>
       </div>
+      </main>
     </div>
   );
 }
