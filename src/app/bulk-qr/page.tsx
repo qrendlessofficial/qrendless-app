@@ -4,10 +4,14 @@
  * Server Component that exports unique SEO metadata for the Bulk QR Generator.
  * Renders the shared AppPage shell with initialMode="bulk" so the correct
  * tool activates immediately on direct URL access.
+ *
+ * SEO: Includes server-rendered <h1> + unique content so Googlebot sees
+ * unique body content per URL (not just an empty SPA shell).
  */
 
 import type { Metadata } from 'next';
 import AppPage from '../page';
+import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
   title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
@@ -69,5 +73,29 @@ export const metadata: Metadata = {
 };
 
 export default function BulkQRPage() {
-  return <AppPage initialMode="bulk" />;
+  return (
+    <>
+      <ToolSeoContent
+        h1="Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs"
+        description="Generate up to 5,000 QR codes at once from CSV data or sequential numbering. Print-ready Grid PDFs with labels, sticker layouts, and ZIP download. Perfect for restaurants, hotels, real estate & marketing — free & browser-based."
+        features={[
+          '5,000+ codes at once',
+          'CSV import',
+          'Sequential numbering',
+          'Grid PDF layout',
+          'Sticker labels',
+          'ZIP download',
+        ]}
+        useCases={[
+          'Restaurant tables',
+          'Hotel rooms',
+          'Real estate listings',
+          'Marketing campaigns',
+          'Event tickets',
+          'Product packaging',
+        ]}
+      />
+      <AppPage initialMode="bulk" />
+    </>
+  );
 }

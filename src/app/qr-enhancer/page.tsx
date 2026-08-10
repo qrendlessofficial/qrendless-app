@@ -4,10 +4,14 @@
  * Server Component that exports unique SEO metadata for the QR Enhancer tool.
  * Renders the shared AppPage shell with initialMode="converter" so the correct
  * tool activates immediately on direct URL access.
+ *
+ * SEO: Includes server-rendered <h1> + unique content so Googlebot sees
+ * unique body content per URL (not just an empty SPA shell).
  */
 
 import type { Metadata } from 'next';
 import AppPage from '../page';
+import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
   title: 'QR Code Enhancer: Fix Blurry, Upscale to 8K Free',
@@ -65,5 +69,29 @@ export const metadata: Metadata = {
 };
 
 export default function QREnhancerPage() {
-  return <AppPage initialMode="converter" />;
+  return (
+    <>
+      <ToolSeoContent
+        h1="QR Code Enhancer: Fix Blurry, Upscale to 8K Free"
+        description="Fix blurry, damaged or low-quality QR codes. Upscale to 4K or 8K resolution, boost error correction level (L→M→Q→H), add quiet zones for print reliability. Print-ready PNG, SVG, PDF export — free & browser-based."
+        features={[
+          'Blur fix & sharpen',
+          '4K/8K upscale',
+          'Error correction boost',
+          'Quiet zone addition',
+          'Print-ready export',
+          'PNG, SVG, PDF output',
+        ]}
+        useCases={[
+          'Print production',
+          'Large format printing',
+          'Product labels',
+          'Billboard QR codes',
+          'Packaging',
+          'Outdoor signage',
+        ]}
+      />
+      <AppPage initialMode="converter" />
+    </>
+  );
 }

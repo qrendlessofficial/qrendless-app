@@ -4,10 +4,14 @@
  * Server Component that exports unique SEO metadata for the QR Customize tool.
  * Renders the shared AppPage shell with initialMode="customize" so the correct
  * tool activates immediately on direct URL access.
+ *
+ * SEO: Includes server-rendered <h1> + unique content so Googlebot sees
+ * unique body content per URL (not just an empty SPA shell).
  */
 
 import type { Metadata } from 'next';
 import AppPage from '../page';
+import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
   title: 'QR Code Customizer: Add Logo, Colors, Gradients & Frames',
@@ -67,5 +71,29 @@ export const metadata: Metadata = {
 };
 
 export default function QRCustomizePage() {
-  return <AppPage initialMode="customize" />;
+  return (
+    <>
+      <ToolSeoContent
+        h1="QR Code Customizer: Add Logo, Colors, Gradients & Frames"
+        description="Customize QR codes with your brand colors, logo, gradients, frames & 35+ fonts. Choose dot styles, corner shapes, and eye patterns. Export PNG, SVG, PDF. Free, no sign-up, no watermarks — professional QR codes in seconds."
+        features={[
+          'Logo embedding',
+          'Brand colors & gradients',
+          '35+ fonts',
+          'Custom dot styles',
+          'Frames & borders',
+          'PNG, SVG, PDF export',
+        ]}
+        useCases={[
+          'Brand identity',
+          'Marketing materials',
+          'Business cards',
+          'Product packaging',
+          'Event badges',
+          'Restaurant menus',
+        ]}
+      />
+      <AppPage initialMode="customize" />
+    </>
+  );
 }
