@@ -12,7 +12,10 @@
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:reset": "prisma migrate reset"
+    "db:reset": "prisma migrate reset",
+    "index:ping": "bun run scripts/google-indexing.ts --ping-only",
+    "index:push": "bun run scripts/google-indexing.ts",
+    "index:urls": "bun run scripts/google-indexing.ts --urls"
   },
   "dependencies": {
     "@cf-wasm/photon": "^0.3.7",
