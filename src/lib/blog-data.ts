@@ -2726,9 +2726,9 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: 'wifi-qr-code-generator',
     icon: Zap,
     title: 'WiFi QR Code Generator — How to Create a WiFi QR Code for Guests, Cafes, Hotels & Offices',
-    description: 'Learn how to create a free WiFi QR code that lets guests connect instantly without typing passwords. Step-by-step guide for cafes, hotels, offices, and homes with WPA2/WPA3 support. No sign-up needed.',
+    description: 'Create a free WiFi QR code that lets guests connect instantly — no password typing. Complete guide with step-by-step tutorial, screenshots, troubleshooting, guest network setup, and security tips for cafes, hotels, offices, and homes.',
     category: 'Business',
-    readTime: '14 min read',
+    readTime: '18 min read',
     publishedAt: '2025-08-24',
     coverImage: '/blog/wifi-qr-code-hero.png',
     coverImageAlt: 'WiFi QR code on a cafe table tent — scan with your phone camera to connect to WiFi instantly',
@@ -3062,6 +3062,91 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h3>Mistake 5: Using a Generator That Sends Your Password to a Server</h3>
 <p>Many free QR code generators are server-based — they send your data to their server to create the QR code image. When you type your WiFi password, it travels across the internet to their server. You have no way to know if they are storing it. <strong>Always use a client-side generator</strong> like <a href="/qr-generator/">QREndlessPro</a> where your password never leaves your browser.</p>
+
+<h2>How to Share WiFi From Your Phone Without a Generator</h2>
+<p>You do not always need a QR code generator to share your WiFi. Both iPhone and Android have built-in ways to share WiFi using QR codes directly from your phone settings:</p>
+
+<h3>Share WiFi From iPhone</h3>
+<p>iOS does not let you create a WiFi QR code directly, but you can share your WiFi password with another Apple device nearby:</p>
+<ol>
+<li>Make sure both iPhones are signed into iCloud and have each other in their contacts.</li>
+<li>Connect your iPhone to the WiFi network.</li>
+<li>Have the other person tap the WiFi network name on their iPhone.</li>
+<li>Your iPhone will show a "Share Password" prompt — tap <strong>Share</strong> and their phone connects instantly.</li>
+</ol>
+<p><strong>Limitation:</strong> This only works between Apple devices. For Android guests or non-Apple users, you need a WiFi QR code created with a generator like <a href="/qr-generator/">QREndlessPro</a>.</p>
+
+<h3>Share WiFi From Android (Built-In QR Code)</h3>
+<p>Android 10 and later can generate a WiFi QR code right from your phone settings:</p>
+<ol>
+<li>Open <strong>Settings</strong> → <strong>Network and Internet</strong> (or <strong>Connections</strong>) → <strong>WiFi</strong>.</li>
+<li>Tap the gear icon next to your connected network.</li>
+<li>Tap <strong>Share</strong> — you may need to verify with your fingerprint, face, or PIN.</li>
+<li>A QR code appears on screen. Another phone can scan it to connect.</li>
+</ol>
+<p><strong>When to use a generator instead:</strong> The Android sharing QR code disappears when you close the screen — you cannot print it or save it. For a permanent QR code that you can print and display, use the <a href="/qr-generator/">QREndlessPro WiFi QR Code Generator</a> to create a downloadable version.</p>
+
+<h2>How to Set Up a Guest Network on Your Router</h2>
+<p>If you are going to use a WiFi QR code for guests, you should put it on a separate guest network. Here is how to set one up on the most common router brands:</p>
+<ol>
+<li><strong>Log in to your router</strong> — Open a web browser and go to your router's admin page (usually 192.168.1.1 or 192.168.0.1). Enter your admin username and password.</li>
+<li><strong>Find the Guest Network setting</strong> — Look for a section called "Guest Network", "Guest WiFi", "Visitor Network", or similar. It is usually under Wireless settings.</li>
+<li><strong>Enable the guest network</strong> — Turn it on, set a network name (like "MyBusiness-Guest"), and set a password.</li>
+<li><strong>Isolate the guest network</strong> — Make sure "Allow guests to access my local network" is turned <strong>OFF</strong>. This prevents guests from reaching your printers, computers, and smart devices.</li>
+<li><strong>Create the WiFi QR code</strong> — Use the <a href="/qr-generator/">QR Code Generator</a> to create a QR code for the guest network. Print it and put it where guests can see it.</li>
+</ol>
+<p><strong>Common router admin pages:</strong></p>
+<ul>
+<li><strong>TP-Link:</strong> 192.168.0.1 or tplinkwifi.net</li>
+<li><strong>Netgear:</strong> 192.168.1.1 or routerlogin.net</li>
+<li><strong>ASUS:</strong> 192.168.1.1 or router.asus.com</li>
+<li><strong>Linksys:</strong> 192.168.1.1</li>
+<li><strong>Google/Nest:</strong> Use the Google Home app</li>
+<li><strong>Eero:</strong> Use the Eero app</li>
+</ul>
+<p>Most modern routers support guest networks. If your router does not have this feature, consider upgrading — a guest network is essential for securely sharing WiFi with visitors.</p>
+
+<h2>Test Your WiFi QR Code Before Printing</h2>
+<p>Always test your WiFi QR code before you print copies or put it on display. Here is how to make sure it works:</p>
+<ol>
+<li><strong>Scan it with your own phone first</strong> — Open your camera app, point it at the QR code on your computer screen, and try to connect. If it works on your screen, it will work when printed.</li>
+<li><strong>Test with both iPhone and Android</strong> — Have someone with a different phone type test it. This catches issues like wrong encryption type or special characters in the password that one OS handles differently.</li>
+<li><strong>Check the network name matches</strong> — After scanning, check that the network name shown on the phone matches your actual WiFi name exactly. If it shows a different name, the SSID in the QR code is wrong.</li>
+<li><strong>Print a test copy</strong> — Print one copy at the size you plan to use. Scan the printed version — printed QR codes can sometimes be too small, blurry, or have low contrast. If it does not scan, increase the print size or use a higher resolution.</li>
+<li><strong>Test from the expected distance</strong> — If guests will scan from 2 meters away, test from 2 meters away. If the QR code is on a table tent, test from a seated position.</li>
+</ol>
+<p><strong>Quick check:</strong> If you used the <a href="/qr-generator/">QREndlessPro generator</a>, look at the "Encoded Content Preview" section below the form before generating. It shows the exact WIFI: string that will be encoded. Verify the SSID and encryption type look correct.</p>
+
+<h2>WiFi QR Code Not Working? — Troubleshooting Guide</h2>
+<p>Sometimes a WiFi QR code does not work as expected. Here are the most common problems and how to fix each one:</p>
+
+<h3>Problem: Phone says "No network found" or "Unable to join"</h3>
+<p><strong>Cause:</strong> The SSID in the QR code does not match your actual WiFi name.</p>
+<p><strong>Fix:</strong> Check that you typed the network name exactly right in the generator. WiFi names are case-sensitive and spaces matter. "My WiFi" and "MyWiFi" are different networks. Copy the name directly from your router settings or your phone's WiFi list.</p>
+
+<h3>Problem: Phone connects but has no internet</h3>
+<p><strong>Cause:</strong> You connected to the right network, but there is a router or internet issue.</p>
+<p><strong>Fix:</strong> This is not a QR code problem. Check that your router is online and working. Try connecting manually with the password — if manual connection also has no internet, the issue is with your router or internet service, not the QR code.</p>
+
+<h3>Problem: QR code does not scan at all</h3>
+<p><strong>Cause:</strong> The QR code is too small, too blurry, or has low contrast.</p>
+<p><strong>Fix:</strong> Make the QR code larger. Follow the size guide: business card = 2cm minimum, table tent = 3cm minimum, poster = 10cm minimum. If the print is blurry, use a higher-resolution image (choose XL or 2K size in the generator). Make sure the QR code has dark dots on a light background — avoid light colors on dark backgrounds.</p>
+
+<h3>Problem: iPhone shows QR code notification but does not join WiFi</h3>
+<p><strong>Cause:</strong> iOS requires you to tap the notification to join. It does not auto-connect.</p>
+<p><strong>Fix:</strong> This is normal iPhone behavior. The camera detects the QR code and shows a notification — the user must tap it. This is a security feature, not a bug. Just tap the notification to join.</p>
+
+<h3>Problem: Android phone does not recognize the QR code as WiFi</h3>
+<p><strong>Cause:</strong> The QR code format might be wrong, or the phone's camera app does not support WiFi QR codes.</p>
+<p><strong>Fix:</strong> Make sure you used the WiFi QR code format (WIFI:T:...;S:...;P:...;H:...;;). Some generic QR code generators just encode the WiFi details as plain text instead of using the standard WiFi format. The <a href="/qr-generator/">QREndlessPro generator</a> always uses the correct format. On older Android phones (before Android 10), try using Google Lens instead of the camera app.</p>
+
+<h3>Problem: Special characters in WiFi password cause issues</h3>
+<p><strong>Cause:</strong> Some special characters like semicolons (;), backslashes (\\), or colons (:) in the password need to be escaped in the QR code format.</p>
+<p><strong>Fix:</strong> The <a href="/qr-generator/">QREndlessPro generator</a> handles special character escaping automatically. If you are using a different generator or creating the QR code string manually, make sure special characters are properly escaped with backslashes.</p>
+
+<h3>Problem: Printed QR code got damaged and will not scan</h3>
+<p><strong>Cause:</strong> Physical damage (spills, tears, scratches, sun fading) has destroyed part of the QR code.</p>
+<p><strong>Fix:</strong> If you used error correction level H (30%), the QR code can survive up to 30% damage and still scan. If the damage is too severe, print a new copy. For future prevention, use error correction level H and consider laminating the QR code or using a protective frame. Learn more in our <a href="/blog/qr-code-error-correction">QR code error correction guide</a>.</p>
 
 <h2>Frequently Asked Questions</h2>
 
