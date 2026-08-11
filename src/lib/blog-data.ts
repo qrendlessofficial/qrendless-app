@@ -6,7 +6,7 @@
  */
 
 import type { LucideIcon } from 'lucide-react';
-import { Lightbulb, Zap, BookOpen, Shield, Heart, QrCode, Layers, Palette, ScanLine, Sparkles, Code2 } from 'lucide-react';
+import { Lightbulb, Zap, BookOpen, Shield, Heart, QrCode, Layers, Palette, ScanLine, Sparkles, Code2, Calendar, Clock, Mail, GitCompareArrows, Contact } from 'lucide-react';
 
 export interface BlogPost {
   slug: string;
