@@ -2725,8 +2725,8 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'wifi-qr-code-generator',
     icon: Zap,
-    title: 'WiFi QR Code Generator — How to Create a WiFi QR Code for Guests, Cafes, Hotels & Offices (2025 Guide)',
-    description: 'Create a free WiFi QR code that lets guests connect instantly — no password typing. Complete 2025 guide with step-by-step tutorial, screenshots, static vs dynamic QR codes, WPA3 support, 2.4 vs 5 GHz, troubleshooting, guest network setup, and security tips for cafes, hotels, offices, and homes.',
+    title: 'WiFi QR Code Generator — How to Create a WiFi QR Code for Guests, Cafes, Hotels & Offices',
+    description: 'Create a free WiFi QR code that lets guests connect instantly — no password typing. Complete guide with step-by-step tutorial, screenshots, static vs dynamic QR codes, WPA3 support, 2.4 vs 5 GHz, troubleshooting, guest network setup, and security tips for cafes, hotels, offices, and homes.',
     category: 'Business',
     readTime: '25 min read',
     publishedAt: '2025-08-24',
@@ -2944,7 +2944,7 @@ export const BLOG_POSTS: BlogPost[] = [
 </tr>
 </tbody>
 </table>
-<p>WiFi QR codes give you the best mix of speed, reliability, and compatibility across all phones. WPS is no longer recommended because of known security weaknesses in its PIN-based authentication. WiFi Easy Connect (DPP) is a newer protocol that uses public key cryptography instead of passwords — making it more secure — but adoption is very limited with only about 32 certified devices from 12 vendors as of mid-2025. For most businesses and homes today, WiFi QR codes are the most practical choice.</p>
+<p>WiFi QR codes give you the best mix of speed, reliability, and compatibility across all phones. WPS is no longer recommended because of known security weaknesses in its PIN-based authentication. WiFi Easy Connect (DPP) is a newer protocol that uses public key cryptography instead of passwords — making it more secure — but adoption is very limited with only about 32 certified devices from 12 vendors as of 2025. For most businesses and homes today, WiFi QR codes are the most practical choice.</p>
 
 <h2>Real-World Use Cases — How Businesses Use WiFi QR Codes</h2>
 
