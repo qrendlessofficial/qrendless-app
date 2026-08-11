@@ -2728,7 +2728,7 @@ export const BLOG_POSTS: BlogPost[] = [
     title: 'WiFi QR Code Generator — How to Create a WiFi QR Code for Guests, Cafes, Hotels & Offices',
     description: 'Learn how to create a free WiFi QR code that lets guests connect instantly without typing passwords. Step-by-step guide for cafes, hotels, offices, and homes with WPA2/WPA3 support. No sign-up needed.',
     category: 'Business',
-    readTime: '12 min read',
+    readTime: '14 min read',
     publishedAt: '2025-08-24',
     coverImage: '/blog/wifi-qr-code-hero.png',
     coverImageAlt: 'WiFi QR code on a cafe table tent — scan with your phone camera to connect to WiFi instantly',
@@ -2771,34 +2771,76 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>The whole thing takes about 2 seconds from scan to connected. Compare that to the 30 to 60 seconds it takes to find the network name, type the password, fix a typo, and try again.</p>
 
 <h2>How to Create a WiFi QR Code — Step by Step</h2>
-<p>You can create a WiFi QR code in under 30 seconds. Here is exactly how to do it:</p>
+<p>You can create a WiFi QR code in under 30 seconds using the free QREndlessPro generator. Here is exactly how to do it, with screenshots of every step:</p>
 
 <h3>Step 1: Open the QR Code Generator</h3>
-<p>Go to the <a href="/qr-generator/">Free QR Code Generator</a> at QREndlessPro. This tool runs entirely in your browser — your WiFi password is never sent to any server.</p>
+<p>Go to the <a href="/qr-generator/">Free QR Code Generator</a> at QREndlessPro. When the page loads, you will see the main screen with a search bar, a row of Popular Types, and a grid of categories. The tool runs entirely in your browser — your WiFi password is never sent to any server.</p>
 
-<h3>Step 2: Pick "WiFi" as the QR Code Type</h3>
-<p>In the type selector, choose <strong>"WiFi"</strong>. The form will switch to show WiFi-specific fields: Network Name (SSID), Password, Security Type, and a Hidden Network toggle.</p>
+<figure style="margin:1.5rem 0;text-align:center">
+<img src="/blog/wifi-step1-popular-types.png" alt="QREndlessPro QR Code Generator main screen showing Popular Types row with WiFi Network option and category grid" style="width:100%;max-width:800px;border-radius:12px;border:1px solid #e5e7eb" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Step 1 — The QR Code Generator main screen. Click "WiFi Network" in the Popular Types row, or search "wifi" in the search bar.</figcaption>
+</figure>
+
+<h3>Step 2: Select "WiFi Network" as the QR Type</h3>
+<p>There are two easy ways to find the WiFi option:</p>
+<ul>
+<li><strong>Click "WiFi Network"</strong> in the <strong>Popular Types</strong> row near the top of the page — this is the fastest way.</li>
+<li><strong>Or type "wifi"</strong> in the search bar — the WiFi Network type will appear in the results. Click it to select.</li>
+</ul>
+<p>Once you click it, the tool switches to the WiFi form where you enter your network details.</p>
+
+<figure style="margin:1.5rem 0;text-align:center">
+<img src="/blog/wifi-step2-wifi-form.png" alt="WiFi Network form in QREndlessPro showing Network Name SSID field, Password field, Encryption dropdown, and Hidden Network checkbox" style="width:100%;max-width:800px;border-radius:12px;border:1px solid #e5e7eb" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Step 2 — The WiFi Network form appears after selecting "WiFi Network". Fill in your network details here.</figcaption>
+</figure>
 
 <h3>Step 3: Enter Your WiFi Details</h3>
+<p>The form has four fields. Here is what to put in each one:</p>
 <ul>
-<li><strong>Network Name (SSID):</strong> Type your WiFi network name exactly as it shows up on your phone. This is case-sensitive — "MyWiFi" and "mywifi" are treated as different networks.</li>
-<li><strong>Security Type:</strong> Pick WPA/WPA2/WPA3 for most modern routers. Pick WEP only if you have a very old router. Pick "None" for open networks that have no password.</li>
-<li><strong>Password:</strong> Type your WiFi password. It gets encoded inside the QR code.</li>
-<li><strong>Hidden Network:</strong> Turn this on only if you have hidden your network name from the WiFi list. Most people leave this off.</li>
+<li><strong>Network Name (SSID) *</strong> — This is the required field. Type your WiFi network name <em>exactly</em> as it appears on your phone's WiFi list. It is case-sensitive — "MyWiFi" and "mywifi" are different networks. A green checkmark appears when the field is valid.</li>
+<li><strong>Password</strong> — Type your WiFi password. It will be encoded inside the QR code. Click the eye icon next to the field to show or hide the password as you type.</li>
+<li><strong>Encryption</strong> — Click the dropdown (it defaults to "WPA/WPA2"). Pick <strong>WPA/WPA2</strong> for most modern routers. Pick <strong>WEP</strong> only if you have a very old router. Pick <strong>None</strong> for open networks that have no password.</li>
+<li><strong>Hidden Network</strong> — Check this box only if you have intentionally hidden your network name from the WiFi list. Most people leave this unchecked.</li>
 </ul>
 
-<h3>Step 4: Make It Look Good (Optional)</h3>
-<p>Use the <a href="/qr-customize/">QR Code Customizer</a> to add your brand colors, put your logo in the center, round the dots, or add a frame. Branded QR codes with a logo tend to get more scans because people recognize them as official and trustworthy. For a cafe, putting your logo in the center of the WiFi QR code also reminds guests of your brand every time they connect. Learn more in our <a href="/blog/creative-qr-code-designs">creative QR code designs guide</a>.</p>
+<figure style="margin:1.5rem 0;text-align:center">
+<img src="/blog/wifi-step2-form-filled.png" alt="WiFi Network form filled with example data — Network Name CafeLuna-Guest, Password masked, Encryption WPA/WPA2 selected, Generate QR Code button ready" style="width:100%;max-width:800px;border-radius:12px;border:1px solid #e5e7eb" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Step 3 — Fill in your WiFi details. The "Generate QR Code" button becomes clickable once the required field is filled.</figcaption>
+</figure>
 
-<h3>Step 5: Download and Print</h3>
-<p>Download your QR code in the format that works best for you:</p>
+<h3>Step 4: Click "Generate QR Code"</h3>
+<p>Once you have filled in your network name (and password if needed), the <strong>"Generate QR Code"</strong> button at the bottom of the form becomes active. Click it to create your WiFi QR code. The tool generates the QR code instantly in your browser — no waiting, no server processing.</p>
+
+<figure style="margin:1.5rem 0;text-align:center">
+<img src="/blog/wifi-step3-qr-ready.png" alt="Generated WiFi QR code displayed in QREndlessPro with download options and size controls visible" style="width:100%;max-width:800px;border-radius:12px;border:1px solid #e5e7eb" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Step 4 — Your WiFi QR code is generated instantly. You can see a live preview and customize it before downloading.</figcaption>
+</figure>
+
+<h3>Step 5: Customize the Design (Optional)</h3>
+<p>Before downloading, you can customize your QR code using the controls on the screen:</p>
 <ul>
-<li><strong>PNG</strong> — Best for digital screens and regular printing</li>
-<li><strong>SVG</strong> — Best for large prints like posters and banners — stays sharp at any size</li>
-<li><strong>PDF</strong> — Best for sending to a print shop</li>
-<li><strong>EPS</strong> — Best for professional design work</li>
+<li><strong>Size</strong> — Pick from S (256px) up to 4K (3840px), or choose a print preset like Flyer, Card, Badge, or Sticker.</li>
+<li><strong>Error Correction</strong> — Choose M (~15%) for normal use, or H (~30%) if you plan to add a logo or the QR code might get damaged (spills, scratches).</li>
+<li><strong>Colors</strong> — Change the foreground (dot color) and background color. Use your brand colors for a professional look.</li>
+<li><strong>Logo</strong> — Add your cafe or hotel logo to the center of the QR code. Use error correction level H when adding a logo so the code still scans reliably.</li>
 </ul>
-<p>For table tents and small prints, PNG at high resolution works great. For posters or wall displays, use SVG so the QR code stays crisp no matter how big you print it.</p>
+<p>Branded QR codes with a logo tend to get more scans because people recognize them as official and trustworthy. For more design ideas, see our <a href="/blog/creative-qr-code-designs">creative QR code designs guide</a>. You can also use the <a href="/qr-customize/">QR Code Customizer</a> for even more design options.</p>
+
+<h3>Step 6: Download and Print</h3>
+<p>Click the format tab you need, then click the <strong>Download</strong> button:</p>
+
+<figure style="margin:1.5rem 0;text-align:center">
+<img src="/blog/wifi-step3-download-formats.png" alt="Download format options in QREndlessPro — PNG Raster, SVG Vector, PDF Print, EPS Pro tabs with Download PNG button" style="width:100%;max-width:800px;border-radius:12px;border:1px solid #e5e7eb" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Step 6 — Choose your download format (PNG, SVG, PDF, or EPS) and click the Download button.</figcaption>
+</figure>
+
+<ul>
+<li><strong>PNG</strong> — Best for digital screens, table tents, and regular printing. Most common choice.</li>
+<li><strong>SVG</strong> — Best for large prints like posters and banners. Stays perfectly sharp at any size because it is a vector format.</li>
+<li><strong>PDF</strong> — Best for sending to a print shop or including in printed materials.</li>
+<li><strong>EPS</strong> — Best for professional graphic design workflows (Adobe Illustrator, etc.).</li>
+</ul>
+<p>For table tents and small prints, PNG at high resolution (XL or 2K) works great. For posters or wall displays, use SVG so the QR code stays crisp no matter how big you print it.</p>
 
 <h2>Where to Put Your WiFi QR Code — 7 Best Locations</h2>
 <p>A WiFi QR code only works if people can see it. Here are the 7 best places to put it, based on how real businesses use them:</p>
