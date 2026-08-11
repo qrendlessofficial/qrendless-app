@@ -3435,6 +3435,12 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>So, <strong>do QR codes expire?</strong> Static ones do not. Dynamic ones might. The rest of this guide explains exactly why, which platforms expire codes and when, how to diagnose a broken code, how to fix an expired QR code, and most importantly, how to make QR codes that never expire.</p>
 <p>If you are wondering <strong>do QR codes expire</strong> because one of your codes just stopped working, you are in the right place. We will walk through every possible cause and give you concrete steps to fix the problem.</p>
 
+<h2>Video: Do QR Codes Expire? Watch This First</h2>
+<p>Watch this quick video to see whether QR codes expire — it covers the key concepts visually and complements the written guide below.</p>
+<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;margin:1.5rem 0">
+<iframe src="https://www.youtube.com/embed/_qfH6vR1vaI" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" title="How To Create A QR Code That Never Expires"></iframe>
+</div>
+
 <h2>Why Static QR Codes Never Expire</h2>
 <p>A static QR code encodes data directly into its visual pattern. When a phone scans a static QR code, it reads the black and white modules and decodes the data right there — no server, no redirect, no internet connection required beyond what the encoded URL itself demands. The data is literally baked into the image.</p>
 <p>This means a static QR code is self-contained. It does not depend on any external service, subscription, or server to function. Whether you generated it yesterday or ten years ago, the pattern has not changed, and any standard QR scanner will decode it the same way. A static QR code encoding the URL <code>https://example.com</code> will still decode to that exact URL in 2035, 2040, or whenever someone scans it — as long as the destination website itself is still online.</p>
@@ -3757,6 +3763,12 @@ export const BLOG_POSTS: BlogPost[] = [
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code event workflow — from registration to entry, every step is faster with QR codes</figcaption>
 </figure>
 
+<h2>Video: QR Code Event Check-In in Action</h2>
+<p>Watch this quick video to see QR code event check-in in action — it covers the key concepts visually and complements the written guide below.</p>
+<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;margin:1.5rem 0">
+<iframe src="https://www.youtube.com/embed/u7_jHnQas2o" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" title="Check-in Guests at Your Event: QR Code Scanner"></iframe>
+</div>
+
 <h2>How QR Code Event Check-In Works (Step-by-Step)</h2>
 <p>Understanding the full lifecycle of a <strong>QR code event check-in</strong> helps you implement it correctly and troubleshoot when something goes wrong. Here is the complete step-by-step flow, from ticket creation to the moment an attendee walks through the door:</p>
 <ol>
@@ -4063,6 +4075,12 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>The <strong>static vs dynamic QR code</strong> debate is not just technical — it is a business decision with real cost implications. Static codes are free, permanent, and simple. Dynamic codes offer editability, tracking, and flexibility — but come with subscription costs and a dependency on the provider's servers. Neither is universally better. The right choice depends on what you are encoding, how long the code will live, and whether you need analytics.</p>
 <p>This guide breaks down every difference between static and dynamic QR codes with a detailed comparison table, real 2025 pricing across six platforms, a decision flowchart, a migration guide for converting static to dynamic, and an honest look at what happens when each type fails. By the end, you will know exactly which type to use for every scenario.</p>
 <p>If you need a refresher on QR code fundamentals first, read <a href="/blog/how-qr-codes-work/">How QR Codes Work</a> for the encoding and scanning mechanics, and <a href="/blog/qr-code-error-correction/">QR Code Error Correction</a> for how codes survive damage.</p>
+
+<h2>Video: Static vs Dynamic QR Codes Explained</h2>
+<p>Watch this quick video to see static vs dynamic QR codes explained — it covers the key concepts visually and complements the written guide below.</p>
+<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;margin:1.5rem 0">
+<iframe src="https://www.youtube.com/embed/cms4CY5kn8M" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" title="Static vs Dynamic QR Codes"></iframe>
+</div>
 
 <h2>What Is a Static QR Code?</h2>
 <p>A <strong>static QR code</strong> encodes data directly into the QR code pattern. The URL, text, phone number, or WiFi credentials you enter are converted into the black-and-white modules of the code itself. When someone scans the code, their device reads the data straight from the pattern — no server, no redirect, no middleman.</p>
@@ -4550,6 +4568,12 @@ High volume, costly to reprint (product packaging, signage) — Use DYNAMIC. The
 <p>The underlying format is the same <code>mailto:</code> protocol that has been part of the HTML and URI specifications since RFC 2368 (1998) and updated in RFC 6068 (2010). Every smartphone operating system — iOS, Android, HarmonyOS — recognizes <code>mailto:</code> URIs and routes them to the default email client. That universal support is what makes an email QR code reliable across devices without any special app.</p>
 <p><strong>Try it now:</strong> Create a free email QR code at the <a href="/qr-generator/">QREndlessPro email QR code generator</a> — select "Email" as the type, enter the recipient and subject, and download. No sign-up, no watermark, and your data stays in your browser.</p>
 
+<h2>Video: How Email QR Codes Work</h2>
+<p>Watch this quick video to see how email QR codes work — it covers the key concepts visually and complements the written guide below.</p>
+<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;margin:1.5rem 0">
+<iframe src="https://www.youtube.com/embed/4Dc9AEcnTGE" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" title="Want Better QR Codes? Try This Personalized Approach"></iframe>
+</div>
+
 <h2>How Email QR Codes Work (The mailto: Format)</h2>
 <p>At its core, a <strong>QR code for email</strong> stores a single string: a <code>mailto:</code> URI. This is the same format used in HTML email links like <code>&lt;a href="mailto:support@example.com"&gt;</code>. The QR code simply encodes that full URI string. When a phone scans the code, the operating system recognizes the <code>mailto:</code> scheme and hands it to the registered email application.</p>
 <p>The simplest mailto string contains only the recipient address:</p>
@@ -4897,6 +4921,12 @@ High volume, costly to reprint (product packaging, signage) — Use DYNAMIC. The
 <p>There are dozens of 1D barcode symbologies: UPC-A/E, EAN-13, Code 39, Code 128, ITF-14, and Codabar, each optimized for different use cases. Code 39 is popular in automotive and defense. Code 128 is the workhorse of logistics. EAN-13 is the global retail standard outside North America. But they all share the same fundamental limit: one dimension, one data string, low capacity.</p>
 <p>For a deeper look at how 2D codes encode data differently, see our guide on <a href="/blog/how-qr-codes-work/">how QR codes work</a>.</p>
 
+<h2>Video: QR Code vs Barcode — Key Differences</h2>
+<p>Watch this quick video to see the key differences between QR codes and barcodes — it covers the key concepts visually and complements the written guide below.</p>
+<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;margin:1.5rem 0">
+<iframe src="https://www.youtube.com/embed/vBM-OR5u35s" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" title="What's a QR Code And How Is It Different From A Barcode?"></iframe>
+</div>
+
 <h2>What Is a QR Code? (2D Matrix Code)</h2>
 <p>A QR code (Quick Response code) is a <strong>two-dimensional (2D) matrix barcode</strong> that encodes data in a grid of black and white modules arranged in a square pattern. Unlike the single-row bars of a 1D barcode, a QR code packs data both horizontally and vertically, which is why it can hold dramatically more information in the same physical space.</p>
 <p>Invented in 1994 by Masahiro Hara at Denso Wave (a Japanese automotive supplier), the QR code was designed to track vehicle parts through manufacturing. The original barcode used at Denso could only hold 20 characters, forcing workers to scan multiple codes per component. Hara's team built a code that could hold hundreds of characters and be read at high speed, hence "Quick Response."</p>
@@ -5157,6 +5187,12 @@ High volume, costly to reprint (product packaging, signage) — Use DYNAMIC. The
 <p>The vCard format — officially <em>versitcard</em> — was developed in 1995 by the Versit Consortium (Apple, AT&amp;T, IBM, Siemens) and is now standardized as RFC 6350 (vCard 4.0). It is the universal format for electronic business cards, supported by every major operating system, email client, and contact application. A <strong>QR code business card</strong> that uses vCard works on iPhones, Android phones, Windows, macOS, and every platform that recognizes the VCF standard.</p>
 <p>Think of it this way: a paper business card requires the recipient to type every field by hand. A <strong>vCard QR code</strong> eliminates that step entirely. The QR code carries the structured data; the phone reads it and creates the contact record automatically. This is why vCard QR codes have become the standard for digital business cards, conference badges, and networking events.</p>
 <p><strong>Try it now:</strong> Create a free vCard QR code at the <a href="/qr-generator/">QREndlessPro vCard QR code generator</a> — select "vCard" as the type, fill in your contact fields, and download. No sign-up, no watermark, and your data stays in your browser.</p>
+
+<h2>Video: Create a vCard QR Code Business Card</h2>
+<p>Watch this quick video to see how to create a vCard QR code business card — it covers the key concepts visually and complements the written guide below.</p>
+<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;margin:1.5rem 0">
+<iframe src="https://www.youtube.com/embed/sY1fWz3oH7g" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" title="Best Digital Business Card & vCard QR Code Maker"></iframe>
+</div>
 
 <h2>How vCard QR Codes Work (Format Explained)</h2>
 <p>When you create a <strong>vCard QR code</strong>, the generator takes your contact information, formats it as a vCard text block, and encodes that entire text block into a QR code. Here is what the vCard format looks like:</p>

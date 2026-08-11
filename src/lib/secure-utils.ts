@@ -99,23 +99,68 @@ const DOMPURIFY_ALLOWED_TAGS = [
   'p', 'br', 'strong', 'em', 'a', 'ul', 'ol', 'li',
   'h1', 'h2', 'h3', 'h4', 'blockquote', 'code', 'pre',
   'img', 'table', 'thead', 'tbody', 'tr', 'td', 'th',
+  'figure', 'figcaption', 'div', 'span', 'sup', 'sub', 'hr', 'dl', 'dt', 'dd',
+  'iframe',
 ];
 
-const DOMPURIFY_ALLOWED_ATTR = ['href', 'src', 'alt', 'title', 'class'];
+const DOMPURIFY_ALLOWED_ATTR = [
+  'href', 'src', 'alt', 'title', 'class', 'style',
+  'loading', 'allow', 'allowfullscreen', 'frameborder',
+  'colspan', 'rowspan', 'width', 'height', 'id',
+];
+
+// Allowed iframe source patterns — only trusted video embeds
+const ALLOWED_IFRAME_SRC_PATTERNS = [
+  /^https:\/\/www\.youtube\.com\/embed\//,
+  /^https:\/\/youtube\.com\/embed\//,
+  /^https:\/\/www\.youtube-nocookie\.com\/embed\//,
+  /^https:\/\/player\.vimeo\.com\/video\//,
+];
+
+/**
+ * Register a DOMPurify hook that restricts iframe src to allowed patterns.
+ * This prevents arbitrary iframe injection (e.g. malicious sites, ads)
+ * while permitting trusted YouTube/Vimeo video embeds.
+ */
+let hookRegistered = false;
+function registerIframeSecurityHook(): void {
+  if (hookRegistered) return;
+  try {
+    DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
+      if (data.attrName === 'src' && node.nodeName === 'IFRAME') {
+        const src = data.attrValue || '';
+        const isAllowed = ALLOWED_IFRAME_SRC_PATTERNS.some((p) => p.test(src));
+        if (!isAllowed) {
+          // Strip the src attribute if it doesn't match allowed patterns
+          data.attrValue = '';
+          data.keepAttr = false;
+        }
+      }
+    });
+    hookRegistered = true;
+  } catch {
+    // Hook registration failed (unlikely) — iframe still allowed but
+    // DOMPurify's other protections remain active.
+  }
+}
 
 /**
  * HTML sanitization using DOMPurify with an explicit allowlist.
- * Strips all dangerous elements (script, iframe, object, etc.) and
+ * Strips all dangerous elements (script, object, etc.) and
  * attributes (on* event handlers, javascript: URLs) while preserving
- * safe prose content (paragraphs, links, images, code blocks, tables).
+ * safe prose content (paragraphs, links, images, code blocks, tables,
+ * figures, YouTube/Vimeo video embeds).
  *
- * Uses dompurify for client-side HTML sanitization.
+ * Iframes are allowed ONLY from youtube.com and vimeo.com embed URLs
+ * — all other iframe sources are stripped to prevent clickjacking/XSS.
+ *
  * Falls back to regex-based stripping ONLY if DOMPurify fails to initialize
  * (e.g. edge runtime without a DOM implementation) — never silently
  * returns unsanitized HTML.
  */
 export function sanitizeHtmlSync(html: string): string {
   try {
+    registerIframeSecurityHook();
     return DOMPurify.sanitize(html, {
       ALLOWED_TAGS: DOMPURIFY_ALLOWED_TAGS,
       ALLOWED_ATTR: DOMPURIFY_ALLOWED_ATTR,
@@ -136,13 +181,23 @@ export function sanitizeHtmlSync(html: string): string {
  * Regex-based HTML sanitization — fallback only when DOMPurify is unavailable.
  * Covers the critical XSS vectors but is less thorough than DOMPurify's
  * full HTML parser. Never used as the primary sanitizer.
+ *
+ * Iframes are allowed ONLY from youtube.com / youtube-nocookie.com / vimeo.com
+ * embed URLs — all other iframe sources are stripped to prevent clickjacking.
  */
 function sanitizeHtmlRegexFallback(html: string): string {
   return html
     // Remove <script> tags and content
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    // Remove dangerous tags entirely
-    .replace(/<(?:object|embed|applet|iframe|form|input|button|meta|link|base)[^>]*>/gi, '')
+    // Remove dangerous tags (but NOT iframe — handled separately below)
+    .replace(/<(?:object|embed|applet|form|input|button|meta|link|base)[^>]*>/gi, '')
+    // Iframe safety: strip iframes that don't match allowed embed patterns
+    .replace(/<iframe\b[^>]*>/gi, (match) => {
+      const srcMatch = match.match(/src\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+      const src = srcMatch ? (srcMatch[1] || srcMatch[2]) : '';
+      const isAllowed = ALLOWED_IFRAME_SRC_PATTERNS.some((p) => p.test(src));
+      return isAllowed ? match : '';
+    })
     // Remove on* event handlers
     .replace(/\bon\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     // Remove javascript: URLs
