@@ -3433,33 +3433,6 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Here is the one thing you need to know: <strong>static QR codes do not expire</strong>. The data is built right into the code pattern. That pattern is permanent. <strong>Dynamic QR codes can expire</strong> if the service behind them shuts down or your subscription ends.</p>
 <p>This difference matters more than you might think. If you print a dynamic QR code on 5,000 menus and the service goes away, every code stops working. That is a costly mistake. Understanding which type you are using saves you time, money, and stress.</p>
 
-<h2>Quick Visual Guide</h2>
-<div style="background:linear-gradient(135deg,#f0f9ff,#ecfdf5);border-radius:16px;padding:2rem;margin:2rem 0;border:1px solid #e0f2fe">
-<h3 style="color:#0369a1;margin-top:0">How It Works — In 4 Simple Steps</h3>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;margin-top:1.5rem">
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">1</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Check Your QR Type</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Is your code static or dynamic?</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">2</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Static = Forever</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Data is in the code itself — it does not expire</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">3</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Dynamic = Check Subscription</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Expires if your service plan ends</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">4</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Test Your Code</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Scan it to make sure it still works</p>
-</div>
-</div>
-</div>
-
 <h2>Why This Difference Matters</h2>
 <p>Think of it this way. A static QR code is like a printed sign. The message is right there on the surface. It does not need anything else to work. It just works, always.</p>
 <p>A dynamic QR code is like a phone number that forwards calls. It sends scanners to a web address, and that web address sends them to the final destination. If the forwarding service stops, the call does not go through. The QR code itself looks fine — but it leads nowhere.</p>
@@ -3633,33 +3606,6 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>QR code check-in takes under 3 seconds per person. Those same 500 guests process in under 25 minutes. The math speaks for itself. Fast entry means happy attendees and less stress for your team.</p>
 <p>Here is the key point: QR codes do not just speed up check-in. They also track who showed up, who did not, and when each person arrived. That data helps you plan better events next time.</p>
 
-<h2>Quick Visual Guide</h2>
-<div style="background:linear-gradient(135deg,#f0f9ff,#ecfdf5);border-radius:16px;padding:2rem;margin:2rem 0;border:1px solid #e0f2fe">
-<h3 style="color:#0369a1;margin-top:0">How It Works — In 4 Simple Steps</h3>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;margin-top:1.5rem">
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">1</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Create QR Tickets</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Generate a unique QR code for each attendee</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">2</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Send to Attendees</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Email or text the QR code as a digital ticket</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">3</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Scan at the Door</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Staff scans the code with any phone or tablet</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">4</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Confirm Entry</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">System verifies the ticket and logs the check-in</p>
-</div>
-</div>
-</div>
-
 <h2>How QR Code Event Check-In Works</h2>
 <p>Here is the step-by-step process. Each attendee gets a unique QR code. You can send it by email, text message, or a ticketing app. The QR code holds the attendee's name, ticket type, and a unique ID number.</p>
 <p>At the entrance, your staff points a phone or tablet at the QR code. The scanning app reads the code instantly. It checks the ID against your guest list. If the ticket is valid, the screen shows a green check mark. If not, it shows a red alert.</p>
@@ -3813,33 +3759,6 @@ export const BLOG_POSTS: BlogPost[] = [
 <h2>Static vs Dynamic QR Codes: Which One Should You Choose?</h2>
 <p>By the end of this guide, you will know exactly when to use a static QR code and when to use a dynamic one. The choice affects your costs, your flexibility, and how long your QR codes keep working. Get it right, and your QR codes serve you well for years. Get it wrong, and you may face costly reprints.</p>
 <p>The core difference is simple. <strong>Static QR codes</strong> store data directly in the code. They never change and do not expire. <strong>Dynamic QR codes</strong> store a short link that redirects to your content. You can change where that link points anytime.</p>
-
-<h2>Quick Visual Guide</h2>
-<div style="background:linear-gradient(135deg,#f0f9ff,#ecfdf5);border-radius:16px;padding:2rem;margin:2rem 0;border:1px solid #e0f2fe">
-<h3 style="color:#0369a1;margin-top:0">How It Works — In 4 Simple Steps</h3>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;margin-top:1.5rem">
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">1</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">What Data Are You Encoding?</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">A URL, text, contact info, or Wi-Fi credentials?</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">2</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Will It Change?</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">If the destination might change, go dynamic</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">3</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Need Tracking?</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Dynamic codes give you scan analytics</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">4</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Choose Static or Dynamic</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Pick the type that fits your needs and budget</p>
-</div>
-</div>
-</div>
 
 <h2>Why This Choice Matters</h2>
 <p>Here is a real scenario. You print QR codes on 10,000 business cards. Six months later, your company rebrands and your website URL changes. If you used static QR codes, you reprint all 10,000 cards. If you used dynamic QR codes, you update the destination in your dashboard. Every printed code still works.</p>
@@ -4074,33 +3993,6 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>By the end of this guide, you will know how to create an email QR code that opens a ready-to-send email on anyone's phone. The recipient, subject, and even the message body are all pre-filled. The person just taps Send.</p>
 <p>Email QR codes make it easy for people to reach you. No copying email addresses. No searching for a contact form. Just scan and send. It is the fastest way to turn a QR code into a conversation.</p>
 
-<h2>Quick Visual Guide</h2>
-<div style="background:linear-gradient(135deg,#f0f9ff,#ecfdf5);border-radius:16px;padding:2rem;margin:2rem 0;border:1px solid #e0f2fe">
-<h3 style="color:#0369a1;margin-top:0">How It Works — In 4 Simple Steps</h3>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;margin-top:1.5rem">
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">1</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Choose Email Type</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Select "Email" in the QR code generator</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">2</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Enter Recipient + Subject</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Fill in the email address and subject line</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">3</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Download QR Code</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Save as PNG or SVG for printing or sharing</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">4</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Recipient Scans and Sends</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Their email app opens with fields pre-filled</p>
-</div>
-</div>
-</div>
-
 <h2>What Is an Email QR Code?</h2>
 <p>An email QR code stores a special link called a <code>mailto:</code> URI. When someone scans it, their phone opens the email app with a new message already started. The recipient address, subject line, and body text are all filled in.</p>
 <p>Think of it like a pre-addressed envelope. The return path is set. The recipient just adds their message and drops it in the mail. No extra steps needed.</p>
@@ -4279,38 +4171,11 @@ export const BLOG_POSTS: BlogPost[] = [
     coverImage: '/blog/qr-code-vs-barcode-hero.png',
     coverImageAlt: 'QR code vs barcode comparison — 2D QR code matrix next to 1D linear barcode with scanning and capacity differences',
     contentImage: '/blog/qr-code-vs-barcode-content.png',
-    contentImageAlt: 'QR code vs barcode technical comparison — data capacity, error correction, scanning speed, and industry recommendations',
+    contentImageAlt: 'QR code versus barcode side-by-side comparison showing key differences in data capacity, error correction, scan direction, and best use cases for each format',
     content: `
 <h2>QR Code vs Barcode: Which One Should You Use?</h2>
 <p>By the end of this guide, you will know exactly when to use a QR code and when a barcode is the better choice. They look different, they work differently, and they serve different purposes. Picking the right one saves you time, money, and frustration.</p>
 <p>The short version: barcodes are simple and fast for identifying products. QR codes hold more data, work with phones, and survive damage. Each has a clear sweet spot.</p>
-
-<h2>Quick Visual Guide</h2>
-<div style="background:linear-gradient(135deg,#f0f9ff,#ecfdf5);border-radius:16px;padding:2rem;margin:2rem 0;border:1px solid #e0f2fe">
-<h3 style="color:#0369a1;margin-top:0">How It Works — In 4 Simple Steps</h3>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;margin-top:1.5rem">
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">1</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">What Are You Storing?</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">A product ID or a URL with rich content?</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">2</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">How Much Data?</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">20 characters or 4,000+ characters?</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">3</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Scan Speed Needed?</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">High-speed checkout or flexible phone scanning?</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">4</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Pick the Right Format</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Barcode for speed, QR for flexibility</p>
-</div>
-</div>
-</div>
 
 <h2>What Is a Barcode?</h2>
 <p>A barcode is a row of parallel black lines and white spaces. A laser scanner reads the pattern from left to right. The most common type, UPC-A, stores a 12-digit number. That number identifies a product in a database.</p>
@@ -4323,8 +4188,8 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Today, QR codes are everywhere — restaurant menus, payment terminals, event tickets, business cards. Any smartphone can scan them. No special hardware needed.</p>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-vs-barcode-content.png" alt="QR code vs barcode technical comparison — data capacity, error correction, scanning speed, and industry recommendations" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
-<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR codes hold more data and survive damage. Barcodes scan faster at checkout.</figcaption>
+<img src="/blog/qr-code-vs-barcode-content.png" alt="QR code versus barcode side-by-side comparison showing key differences in data capacity, error correction, scan direction, and best use cases for each format" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR codes store up to 4,296 characters, scan from any angle, and survive up to 30% damage. Barcodes hold about 20 characters, scan faster at checkout, and need laser scanners.</figcaption>
 </figure>
 
 <h2>Key Differences: QR Code vs Barcode</h2>
@@ -4555,33 +4420,6 @@ export const BLOG_POSTS: BlogPost[] = [
 <h2>vCard QR Codes: The Simple Way to Share Your Contact Info</h2>
 <p>By the end of this guide, you will know how to create a vCard QR code that shares your contact info with one scan. No typing. No lost business cards. Just scan, save, and connect.</p>
 <p>A vCard QR code turns your business card into a digital contact. When someone scans it, their phone opens a "save to contacts" screen with all your info pre-filled. Name, phone, email, company — everything. One tap and they have your details for good.</p>
-
-<h2>Quick Visual Guide</h2>
-<div style="background:linear-gradient(135deg,#f0f9ff,#ecfdf5);border-radius:16px;padding:2rem;margin:2rem 0;border:1px solid #e0f2fe">
-<h3 style="color:#0369a1;margin-top:0">How It Works — In 4 Simple Steps</h3>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;margin-top:1.5rem">
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">1</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Enter Your Contact Info</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Name, phone, email, company, title</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">2</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Choose Fields Wisely</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Keep it lean — too many fields make the code dense</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">3</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Generate QR Code</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Download as PNG or SVG for print or digital</p>
-</div>
-<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">4</div>
-<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Share Your Digital Card</p>
-<p style="font-size:0.875rem;color:#64748b;margin:0">Print on cards, add to emails, show on badges</p>
-</div>
-</div>
-</div>
 
 <h2>Why vCard QR Codes Matter</h2>
 <p>Think about the last time you got a paper business card. You probably set it aside, meaning to type the info later. But did you? Most people do not. Paper cards get lost, forgotten, or recycled.</p>
