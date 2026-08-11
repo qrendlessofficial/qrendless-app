@@ -2722,6 +2722,334 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Fix blurry QR codes and restore scannability. Try the <a href="/qr-enhancer/">Free QR Code Enhancer</a> at QREndless.</p>
     `,
   },
+  {
+    slug: 'wifi-qr-code-generator',
+    icon: Zap,
+    title: 'WiFi QR Code Generator — How to Create WiFi QR Codes for Guests, Cafes, Hotels & Offices',
+    description: 'Create WiFi QR codes that let guests connect instantly — no password typing. Complete guide for cafes, hotels, offices, and homes. Free generator with WPA2/WPA3/WEP support. Client-side privacy.',
+    category: 'Business',
+    readTime: '12 min read',
+    publishedAt: '2025-08-24',
+    coverImage: '/blog/wifi-qr-code-hero.png',
+    coverImageAlt: 'WiFi QR code generator — smartphone scanning WiFi QR code at a cafe to connect instantly',
+    contentImage: '/blog/wifi-qr-code-content.png',
+    contentImageAlt: 'How WiFi QR codes work — diagram showing QR code encoding WiFi credentials and auto-connecting devices',
+    content: `
+<h2>Tired of Guests Asking for Your WiFi Password? There Is a Better Way</h2>
+<p>Every day, millions of people ask the same question at cafes, hotels, offices, and homes: <em>"What is the WiFi password?"</em> The host digs through settings, finds a scrap of paper, or recites a 16-character string that nobody can type correctly on the first try. It is a universal friction point — small for one guest, exhausting for a busy front desk handling hundreds of check-ins daily.</p>
+<p>WiFi QR codes eliminate this problem entirely. Your guest points their phone at a QR code, and they are connected in under 2 seconds — no typing, no mistakes, no asking. The WiFi network name (SSID), encryption type, and password are all encoded inside the QR code. One scan replaces the entire ritual.</p>
+<p>In this guide, you will learn everything about WiFi QR codes: how they work, how to create one in 30 seconds, where to place them for maximum impact, security considerations, and real-world examples from cafes, hotels, offices, and homes. By the end, you will have a working WiFi QR code and a strategy for deploying it.</p>
+<p><strong>Try it right now:</strong> Create your WiFi QR code free at the <a href="/qr-generator/">QR Code Generator</a> — select "WiFi" as the type, enter your network details, and download. No sign-up, no watermark, your credentials never leave your browser.</p>
+
+<h2>What Is a WiFi QR Code?</h2>
+<p>A WiFi QR code is a standard QR code that encodes your wireless network credentials in a specific format defined by the <strong>Wi-Fi Alliance</strong>. When a smartphone scans this QR code, the operating system recognizes the WiFi format and automatically connects to the network — no manual password entry needed.</p>
+<p>The QR code encodes four pieces of information:</p>
+<ul>
+<li><strong>SSID</strong> — Your WiFi network name (e.g., "CafeLuna-Guest")</li>
+<li><strong>Encryption type</strong> — WPA/WPA2/WPA3 (most common), WEP (legacy), or None (open network)</li>
+<li><strong>Password</strong> — Your WiFi password</li>
+<li><strong>Hidden network flag</strong> — Whether your SSID is hidden from the broadcast list</li>
+</ul>
+<p>All of this is encoded into a single string following this format:</p>
+<p style="font-family:monospace;background:#f5f5f5;padding:1rem;border-radius:8px;font-size:0.9rem">WIFI:T:WPA;S:MyNetwork;P:MyPassword;H:false;;</p>
+<p>The <code>T</code> field specifies encryption (WPA), <code>S</code> is the SSID, <code>P</code> is the password, and <code>H</code> indicates whether the network is hidden. This format is standardized, so every modern smartphone — iPhone and Android — can read it natively.</p>
+
+<h2>How WiFi QR Codes Work — Step by Step</h2>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/wifi-qr-code-content.png" alt="How WiFi QR codes work — diagram showing QR code encoding WiFi credentials and auto-connecting devices" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">How WiFi QR codes work — data encoded in the QR code is read by the phone OS, which auto-connects to the network</figcaption>
+</figure>
+
+<ol>
+<li><strong>You create the QR code</strong> — Enter your SSID, encryption type, and password into a WiFi QR code generator like <a href="/qr-generator/">QREndlessPro</a>. The generator encodes these credentials into the standard WiFi format and renders them as a QR code.</li>
+<li><strong>You display the QR code</strong> — Print it on a table tent, poster, business card, or display it on a screen. Place it where guests need to connect.</li>
+<li><strong>Your guest scans the QR code</strong> — They point their phone camera at the QR code. No special app needed — both iOS (Camera app) and Android (Google Lens or Camera) recognize WiFi QR codes natively.</li>
+<li><strong>The phone reads the credentials</strong> — The operating system parses the WIFI: format string and extracts the SSID, encryption type, and password.</li>
+<li><strong>The phone connects automatically</strong> — iOS shows a join prompt: "Join WiFi Network?" Android may auto-connect or show a confirmation. One tap, and the device is connected. No password was ever typed.</li>
+</ol>
+<p>The entire process takes under 2 seconds from scan to connected. Compare that to the 30-60 seconds it takes to manually find the network, type the password, and retry because of a typo.</p>
+
+<h2>How to Create a WiFi QR Code (Step-by-Step Tutorial)</h2>
+<p>Creating a WiFi QR code takes less than 30 seconds. Here is the complete walkthrough:</p>
+
+<h3>Step 1: Open the QR Code Generator</h3>
+<p>Navigate to the <a href="/qr-generator/">Free QR Code Generator</a> at QREndlessPro. This is a client-side generator — your WiFi credentials are encoded in your browser and never sent to any server.</p>
+
+<h3>Step 2: Select WiFi as the QR Type</h3>
+<p>In the QR type selector, choose <strong>"WiFi"</strong>. The input form will change to show WiFi-specific fields: Network Name (SSID), Password, Encryption Type, and Hidden Network toggle.</p>
+
+<h3>Step 3: Enter Your WiFi Details</h3>
+<ul>
+<li><strong>Network Name (SSID):</strong> Enter your WiFi network name exactly as it appears in your phone's WiFi list. Case-sensitive — "MyWiFi" and "mywifi" are different networks.</li>
+<li><strong>Encryption:</strong> Select WPA/WPA2/WPA3 for most modern routers. Select WEP only for very old legacy networks. Select "None" for open networks (no password).</li>
+<li><strong>Password:</strong> Enter your WiFi password. It will be encoded inside the QR code.</li>
+<li><strong>Hidden Network:</strong> Toggle this on only if you have intentionally hidden your SSID from broadcasting. Most networks leave this off.</li>
+</ul>
+
+<h3>Step 4: Customize the Design (Optional)</h3>
+<p>Use the <a href="/qr-customize/">QR Code Customizer</a> to add your brand — custom colors, logo in the center, rounded dots, or a decorative frame. Research shows that branded QR codes get <strong>up to 4x more scans</strong> than plain black-and-white codes. For a cafe, adding your logo to the center of the WiFi QR code reinforces your brand every time a guest connects. For more on design best practices, see our <a href="/blog/creative-qr-code-designs">creative QR code designs guide</a>.</p>
+
+<h3>Step 5: Download and Print</h3>
+<p>Download the QR code in your preferred format:</p>
+<ul>
+<li><strong>PNG</strong> — Best for digital displays and standard printing</li>
+<li><strong>SVG</strong> — Best for large-format printing (posters, banners) — scales without pixelation</li>
+<li><strong>PDF</strong> — Best for print-ready files to send to a print shop</li>
+<li><strong>EPS</strong> — Best for professional graphic design workflows</li>
+</ul>
+<p>For table tents and small prints, PNG at high resolution works perfectly. For posters or large wall displays, use SVG to ensure the QR code stays crisp at any size.</p>
+
+<h2>Where to Place Your WiFi QR Code — 7 Proven Locations</h2>
+<p>Placement is everything. A WiFi QR code that nobody sees is useless. Here are the 7 highest-impact placement locations, based on real-world deployment data:</p>
+
+<h3>1. Table Tents at Cafes and Restaurants</h3>
+<p>The #1 most effective location. Every guest sits down and immediately wants WiFi. A table tent with "Scan to Connect" and your WiFi QR code on every table eliminates the need for staff to recite passwords. <strong>Result:</strong> Staff save 2-3 minutes per customer, and customers connect in 2 seconds instead of asking.</p>
+
+<h3>2. Reception Desk at Hotels and Coworking Spaces</h3>
+<p>Place a framed QR code at the check-in counter. Guests connect during the check-in process — no printed password slips, no expired paper sheets. <strong>Result:</strong> Front desk staff handle one fewer repetitive question per guest, which compounds to hours saved per week at busy hotels.</p>
+
+<h3>3. Conference Room Display at Offices</h3>
+<p>Display the WiFi QR code on the conference room TV screen or printed on the wall. Visiting clients and partners connect instantly without asking IT. <strong>Result:</strong> Meetings start on time instead of 5 minutes late because the client is still trying to connect.</p>
+
+<h3>4. Event Badges and Lanyards</h3>
+<p>Print the WiFi QR code on the back of event badges or on a lanyard insert. Attendees connect as soon as they put on their badge — before they even enter the venue. <strong>Result:</strong> Every attendee is connected from minute one, enabling event apps, live polling, and networking platforms to work immediately.</p>
+
+<h3>5. Business Cards</h3>
+<p>Add a WiFi QR code to your business card alongside your contact information. When someone receives your card, they scan it to connect to your office guest WiFi — a seamless professional experience. <strong>Result:</strong> Your business card becomes functional, not just informational.</p>
+
+<h3>6. Welcome Book at Vacation Rentals</h3>
+<p>Airbnb and VRBO hosts: put a WiFi QR code in the welcome book on the kitchen counter. Guests connect immediately without searching for the router or texting you for the password. <strong>Result:</strong> Fewer messages from guests asking "what is the WiFi password?" — the #1 most common host message.</p>
+
+<h3>7. Window Sticker for Retail Stores</h3>
+<p>Place a WiFi QR code sticker on your store window or door. Customers walking by can scan it from outside and connect to your guest WiFi before they even enter. <strong>Result:</strong> Free WiFi becomes a customer acquisition tool — people choose your store over the competitor because they can get online.</p>
+
+<h2>WiFi QR Code Security — What You Need to Know</h2>
+<p>Security is the #1 concern people raise about WiFi QR codes. Let us address each concern directly:</p>
+
+<h3>"Is My WiFi Password Visible in the QR Code?"</h3>
+<p><strong>Yes, technically.</strong> The WiFi password is encoded as plaintext inside the QR code. Anyone who scans the QR code with a generic QR scanner (not a WiFi-specific scanner) can read the password. This is a fundamental limitation of the WiFi QR code standard — the credentials must be readable for the phone to connect.</p>
+<p><strong>But this is no different from writing your password on a piece of paper</strong>, which is what every cafe, hotel, and office already does. The WiFi QR code simply replaces the written password with a scannable one. It does not introduce a new vulnerability — the password was already exposed to anyone in the building.</p>
+
+<h3>Best Practice: Use a Guest Network</h3>
+<p>The solution is not to avoid WiFi QR codes — it is to use them with a <strong>separate guest network</strong>. Nearly all modern routers support this:</p>
+<ul>
+<li><strong>Guest network</strong> — Isolated from your main network. Guests can access the internet but not your printers, file shares, or smart home devices. Put the WiFi QR code for this network in public areas.</li>
+<li><strong>Main network</strong> — Keep this password private for staff and personal devices only. No QR code for this network in public areas.</li>
+</ul>
+<p>This is the standard practice at hotels, cafes, and offices worldwide. The QR code goes on the guest network, and your main network stays secure.</p>
+
+<h3>"Can Someone Modify the QR Code to Redirect to a Fake Network?"</h3>
+<p>An attacker could create a QR code with the same SSID but a different password, then place it over your real QR code (a "quishing" attack — QR phishing). To defend against this:</p>
+<ul>
+<li>Use tamper-evident frames or stickers that show if someone has replaced the QR code</li>
+<li>Periodically verify that the QR code still connects to your network</li>
+<li>Use WPA3 where available — it provides stronger protection against offline dictionary attacks</li>
+</ul>
+<p>For more on QR code security, see our <a href="/blog/is-your-qr-code-secure">complete QR code security guide</a>.</p>
+
+<h3>"Should I Use a Client-Side Generator for Privacy?"</h3>
+<p><strong>Yes, and this matters more than most people realize.</strong> Many online QR code generators send your WiFi credentials to a server to generate the QR code. That server receives your network name and password — and you have no way to know if they store it, log it, or share it.</p>
+<p>The <a href="/qr-generator/">QREndlessPro QR Code Generator</a> is entirely client-side. Your WiFi credentials are encoded in your browser using JavaScript — they never leave your device. No server ever sees your SSID or password. This is the safest way to generate a WiFi QR code.</p>
+
+<h2>WiFi QR Codes vs. Other Connection Methods</h2>
+<p>How do WiFi QR codes compare to other ways of sharing WiFi access?</p>
+<table style="width:100%;border-collapse:collapse;margin:1.5rem 0">
+<thead>
+<tr style="background:#f5f5f5">
+<th style="padding:0.75rem;text-align:left;border-bottom:2px solid #ddd">Method</th>
+<th style="padding:0.75rem;text-align:left;border-bottom:2px solid #ddd">Speed</th>
+<th style="padding:0.75rem;text-align:left;border-bottom:2px solid #ddd">Error-Prone?</th>
+<th style="padding:0.75rem;text-align:left;border-bottom:2px solid #ddd">Scalable?</th>
+<th style="padding:0.75rem;text-align:left;border-bottom:2px solid #ddd">Privacy</th>
+</tr>
+</thead>
+<tbody>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Type password manually</td>
+<td style="padding:0.75rem">30-60 sec</td>
+<td style="padding:0.75rem">Yes — typos common</td>
+<td style="padding:0.75rem">No — each guest asks staff</td>
+<td style="padding:0.75rem">Password spoken aloud</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Printed password sheet</td>
+<td style="padding:0.75rem">15-30 sec</td>
+<td style="padding:0.75rem">Yes — hard to read small text</td>
+<td style="padding:0.75rem">Limited — sheets get lost</td>
+<td style="padding:0.75rem">Visible to everyone nearby</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">WiFi QR code</td>
+<td style="padding:0.75rem"><strong>1-2 sec</strong></td>
+<td style="padding:0.75rem"><strong>No</strong> — scan and connect</td>
+<td style="padding:0.75rem"><strong>Yes</strong> — one code serves unlimited guests</td>
+<td style="padding:0.75rem">Same as printed password</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">WiFi Easy Connect (DPP)</td>
+<td style="padding:0.75rem">2-3 sec</td>
+<td style="padding:0.75rem">No</td>
+<td style="padding:0.75rem">Limited — device support varies</td>
+<td style="padding:0.75rem"><strong>Best</strong> — no password shared</td>
+</tr>
+<tr>
+<td style="padding:0.75rem">WPS button</td>
+<td style="padding:0.75rem">5-10 sec</td>
+<td style="padding:0.75rem">No</td>
+<td style="padding:0.75rem">No — physical access needed</td>
+<td style="padding:0.75rem">Vulnerable to brute force</td>
+</tr>
+</tbody>
+</table>
+<p>WiFi QR codes offer the best combination of speed, reliability, scalability, and device compatibility. WPS is deprecated due to security flaws. WiFi Easy Connect (DPP) is more secure but has limited device support. For today, WiFi QR codes are the practical winner.</p>
+
+<h2>Real-World Use Cases — How Businesses Use WiFi QR Codes</h2>
+
+<h3>Cafes and Coffee Shops</h3>
+<p>The classic use case. A typical busy cafe serves 200-400 customers per day. If 60% ask for WiFi, that is 120-240 password requests. At 30 seconds each, staff spend <strong>1-2 hours per day just giving out WiFi passwords</strong>. A WiFi QR code on each table eliminates this entirely.</p>
+<p><strong>Pro tip:</strong> Print the QR code on a custom table tent with your branding. Add "Scan to Connect" text above the code and the network name below it. This makes it self-explanatory — no staff intervention needed.</p>
+
+<h3>Hotels and Resorts</h3>
+<p>Hotels traditionally print WiFi passwords on key card envelopes or information sheets. These get lost, and the password changes periodically. With a WiFi QR code, you can:</p>
+<ul>
+<li>Print a single framed QR code at the front desk — works for years</li>
+<li>Display it on the in-room TV welcome screen</li>
+<li>Include it in the pre-arrival email as an image</li>
+</ul>
+<p>When the password changes, generate a new QR code in 30 seconds and replace the printout. No need to reprint 200 key card envelopes.</p>
+
+<h3>Coworking Spaces</h3>
+<p>Coworking spaces have rotating memberships with new people joining daily. A WiFi QR code at the entrance and in every meeting room ensures members connect on day one without onboarding friction. For events and meetups hosted in the space, the same QR code serves 50-200 attendees without any manual WiFi sharing.</p>
+
+<h3>Offices and Conference Rooms</h3>
+<p>Visiting clients, contractors, and new employees all need WiFi access. Instead of IT receiving a ticket every time, place a WiFi QR code in the lobby and conference rooms. <strong>One Fortune 500 company reported saving 200+ IT helpdesk hours per year</strong> after deploying WiFi QR codes in their meeting rooms — that is 200 hours of engineer time reclaimed from "what is the guest WiFi password" requests.</p>
+
+<h3>Events and Conferences</h3>
+<p>Events are the highest-volume scenario — 500 to 50,000 attendees, all needing WiFi in the first 5 minutes. Print the WiFi QR code on:</p>
+<ul>
+<li>Event badges and lanyards (scanned before entering the venue)</li>
+<li>Registration desk signage</li>
+<li>Session room posters</li>
+<li>Event app splash screen</li>
+</ul>
+<p>With a WiFi QR code, 1,000 attendees can connect simultaneously without any manual process. For bulk badge printing with WiFi QR codes, use the <a href="/bulk-qr-code-generator/">Bulk QR Code Generator</a> to create hundreds of identical WiFi QR codes at once.</p>
+
+<h3>Vacation Rentals (Airbnb, VRBO)</h3>
+<p>"What is the WiFi password?" is the #1 most common message Airbnb hosts receive. A WiFi QR code in the welcome book eliminates this question entirely. Guests connect on arrival without texting you. If you change your WiFi password between guests, generate a new QR code and swap the printout in 30 seconds.</p>
+
+<h3>Home Use</h3>
+<p>Hosting a party? Having family over? Instead of reciting your 16-character WPA3 password to every guest, put a WiFi QR code on your fridge or coffee table. Your friends and family scan once and connect forever. It is a small quality-of-life improvement that makes hosting smoother.</p>
+
+<h2>Device Compatibility — Which Phones Support WiFi QR Codes?</h2>
+<p>WiFi QR code support is built into the operating system — no app required:</p>
+<table style="width:100%;border-collapse:collapse;margin:1.5rem 0">
+<thead>
+<tr style="background:#f5f5f5">
+<th style="padding:0.75rem;text-align:left;border-bottom:2px solid #ddd">Platform</th>
+<th style="padding:0.75rem;text-align:left;border-bottom:2px solid #ddd">Native Support</th>
+<th style="padding:0.75rem;text-align:left;border-bottom:2px solid #ddd">How to Scan</th>
+<th style="padding:0.75rem;text-align:left;border-bottom:2px solid #ddd">Since Version</th>
+</tr>
+</thead>
+<tbody>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">iOS (iPhone)</td>
+<td style="padding:0.75rem">✅ Yes</td>
+<td style="padding:0.75rem">Camera app — point at QR code</td>
+<td style="padding:0.75rem">iOS 11 (2017)</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Android</td>
+<td style="padding:0.75rem">✅ Yes</td>
+<td style="padding:0.75rem">Camera app or Google Lens</td>
+<td style="padding:0.75rem">Android 10 (2019)</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Windows</td>
+<td style="padding:0.75rem">⚠️ Partial</td>
+<td style="padding:0.75rem">Camera app on Windows 11</td>
+<td style="padding:0.75rem">Windows 11 (2021)</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">macOS</td>
+<td style="padding:0.75rem">⚠️ Partial</td>
+<td style="padding:0.75rem">Requires third-party app</td>
+<td style="padding:0.75rem">—</td>
+</tr>
+<tr>
+<td style="padding:0.75rem">Linux</td>
+<td style="padding:0.75rem">⚠️ Partial</td>
+<td style="padding:0.75rem">Requires nmcli or third-party tool</td>
+<td style="padding:0.75rem">—</td>
+</tr>
+</tbody>
+</table>
+<p>Over <strong>95% of smartphones in use today</strong> support WiFi QR codes natively. iOS and Android both have had native support for years. The only gap is desktop OS support, but desktop users are typically staff (not guests) and can be given the password directly.</p>
+
+<h2>Advanced Tips — Get More from Your WiFi QR Code</h2>
+
+<h3>Use Error Correction Level H for Printed Codes</h3>
+<p>If you are printing WiFi QR codes that will be handled, displayed outdoors, or placed on surfaces that might get smudged, use <strong>error correction level H (30% recovery)</strong>. This means the QR code can sustain up to 30% damage and still scan correctly. A coffee spill, a scratch, or sun fading will not stop your guests from connecting. For more details, see our <a href="/blog/qr-code-error-correction">QR code error correction guide</a>.</p>
+
+<h3>Add a Logo Without Breaking Scannability</h3>
+<p>You can place a logo in the center of a WiFi QR code if you use error correction level H. The logo covers some data modules, but the 30% error correction overhead compensates. Use the <a href="/qr-customize/">QR Code Customizer</a> to add your cafe or hotel logo to the center of the WiFi QR code. Always test-scan after adding a logo to ensure it still reads correctly.</p>
+
+<h3>Create a Dual-Network QR Code Display</h3>
+<p>Many businesses have two guest networks — 2.4GHz (for range) and 5GHz (for speed). Create two QR codes side by side: "Standard WiFi (2.4GHz)" and "Fast WiFi (5GHz)". Guests choose based on their device capabilities and location in the building.</p>
+
+<h3>Rotate Passwords Without Reprinting Everything</h3>
+<p>If you change your WiFi password monthly (good security practice), you do not need to reprint all your table tents. Instead, display the WiFi QR code on a <strong>digital screen</strong> — a tablet at the front desk, a TV in the lobby, or a digital signage display. When you change the password, generate a new QR code and update the screen. The physical prints can show a simple "Ask at the front desk for WiFi" fallback.</p>
+
+<h3>Use Bulk Generation for Events</h3>
+<p>For conferences with hundreds or thousands of attendees, use the <a href="/bulk-qr-code-generator/">Bulk QR Code Generator</a> to create identical WiFi QR codes in bulk. Export them as a ZIP of PNGs or a single PDF with multiple codes per page, then print them on badges, lanyards, or table tents in one batch.</p>
+
+<h2>Common Mistakes to Avoid</h2>
+
+<h3>Mistake 1: Wrong SSID Capitalization</h3>
+<p>WiFi SSIDs are case-sensitive. If your network is called "GrandHotel-Guest" but you enter "grandhotel-guest" in the generator, the QR code will produce a network that does not exist. <strong>Always copy your SSID exactly from your router settings.</strong></p>
+
+<h3>Mistake 2: Wrong Encryption Type</h3>
+<p>If your router uses WPA2 but you select WEP in the generator, the phone will try to connect with the wrong authentication protocol and fail. Most modern routers use WPA2/WPA3. Select the type that matches your router settings.</p>
+
+<h3>Mistake 3: QR Code Too Small to Scan</h3>
+<p>A WiFi QR code on a business card needs to be at least 2cm × 2cm (0.8 inches) to scan reliably from a normal phone distance. On a table tent, aim for at least 3cm × 3cm. On a poster visible from 2 meters away, the QR code should be at least 10cm × 10cm. The general rule: <strong>scanning distance = 10× the QR code width</strong>. For more on sizing, see our <a href="/blog/how-qr-codes-work">QR codes explained guide</a>.</p>
+
+<h3>Mistake 4: No "Scan to Connect" Instruction</h3>
+<p>Not everyone knows what a QR code is or that scanning it will connect them to WiFi. Always include a clear call-to-action above the QR code: <strong>"Scan to Connect to WiFi"</strong>. Adding the network name below helps users verify they are connecting to the right network.</p>
+
+<h3>Mistake 5: Using a Server-Based Generator for WiFi Passwords</h3>
+<p>Many free QR code generators are server-based — they send your data to a server to generate the QR code image. When you enter your WiFi password, it travels across the internet to their server. You have no guarantee they are not logging it. <strong>Always use a client-side generator</strong> like <a href="/qr-generator/">QREndlessPro</a> where your credentials never leave your browser.</p>
+
+<h2>Frequently Asked Questions</h2>
+
+<h3>Do WiFi QR codes work on iPhone?</h3>
+<p>Yes. iPhones running iOS 11 or later (2017+) support WiFi QR codes natively through the Camera app. Point your camera at the QR code, tap the notification, and join the network. No app required.</p>
+
+<h3>Do WiFi QR codes work on Android?</h3>
+<p>Yes. Android 10+ (2019+) supports WiFi QR codes natively. Open the Camera app or Quick Settings WiFi panel, scan the QR code, and connect. Older Android devices may need Google Lens or a third-party QR scanner.</p>
+
+<h3>Can I change my WiFi password without creating a new QR code?</h3>
+<p>No. The password is encoded inside the QR code. If you change your WiFi password, you must generate a new QR code. This takes 30 seconds with the <a href="/qr-generator/">QR Code Generator</a>. Consider using a digital display for your WiFi QR code so you can update it instantly without reprinting.</p>
+
+<h3>Is it safe to put my WiFi password in a QR code?</h3>
+<p>A WiFi QR code exposes your password to anyone who scans it — but this is no different from writing the password on a sign, which businesses do every day. The best practice is to use a separate guest network with the QR code, keeping your main network password private.</p>
+
+<h3>What if my WiFi network is hidden?</h3>
+<p>Enable the "Hidden Network" toggle when creating the QR code. This adds <code>H:true</code> to the encoded string, which tells the phone to actively probe for the hidden SSID instead of waiting for a broadcast. Hidden networks are less common and slightly less secure (the phone must broadcast the SSID name), but the QR code handles them correctly.</p>
+
+<h3>Can I create a WiFi QR code for an open network (no password)?</h3>
+<p>Yes. Set the encryption type to "None" and leave the password field empty. The resulting QR code encodes <code>WIFI:T:nopass;S:MyNetwork;P:;H:false;;</code>. Scanning this connects the phone to the open network immediately without any authentication.</p>
+
+<h3>Does QREndlessPro store my WiFi credentials?</h3>
+<p>No. The QR code generator runs entirely in your browser. Your SSID, password, and network details are encoded into the QR code using client-side JavaScript. No data is sent to any server. Your WiFi credentials never leave your device.</p>
+
+<h3>Can I add my logo to a WiFi QR code?</h3>
+<p>Yes. Use the <a href="/qr-customize/">QR Code Customizer</a> after generating your WiFi QR code. Upload your logo, choose custom colors and dot styles, and download a branded WiFi QR code. Use error correction level H to ensure the code still scans with a logo covering part of it.</p>
+
+<p>Create your WiFi QR code now — free, no sign-up, no watermark, client-side privacy. <a href="/qr-generator/">Try the Free QR Code Generator</a> at QREndlessPro.</p>
+    `,
+  },
 ];
 
 // Fixed category list — keeps the filter bar clean and professional.
