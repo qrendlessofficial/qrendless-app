@@ -1,0 +1,195 @@
+<h2>Email QR Codes: Scan to Send a Pre-Filled Email Instantly</h2>
+<p>By the end of this guide, you will know how to create an email QR code that opens a ready-to-send email on anyone's phone. The recipient, subject, and even the message body are all pre-filled. The person just taps Send.</p>
+<p>Email QR codes make it easy for people to reach you. No copying email addresses. No searching for a contact form. Just scan and send. It is the fastest way to turn a QR code into a conversation.</p>
+
+<h2>Quick Visual Guide</h2>
+<div style="background:linear-gradient(135deg,#f0f9ff,#ecfdf5);border-radius:16px;padding:2rem;margin:2rem 0;border:1px solid #e0f2fe">
+<h3 style="color:#0369a1;margin-top:0">How It Works — In 4 Simple Steps</h3>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;margin-top:1.5rem">
+<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
+<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">1</div>
+<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Choose Email Type</p>
+<p style="font-size:0.875rem;color:#64748b;margin:0">Select "Email" in the QR code generator</p>
+</div>
+<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
+<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">2</div>
+<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Enter Recipient + Subject</p>
+<p style="font-size:0.875rem;color:#64748b;margin:0">Fill in the email address and subject line</p>
+</div>
+<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
+<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">3</div>
+<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Download QR Code</p>
+<p style="font-size:0.875rem;color:#64748b;margin:0">Save as PNG or SVG for printing or sharing</p>
+</div>
+<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
+<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">4</div>
+<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Recipient Scans and Sends</p>
+<p style="font-size:0.875rem;color:#64748b;margin:0">Their email app opens with fields pre-filled</p>
+</div>
+</div>
+</div>
+
+<h2>What Is an Email QR Code?</h2>
+<p>An email QR code stores a special link called a <code>mailto:</code> URI. When someone scans it, their phone opens the email app with a new message already started. The recipient address, subject line, and body text are all filled in.</p>
+<p>Think of it like a pre-addressed envelope. The return path is set. The recipient just adds their message and drops it in the mail. No extra steps needed.</p>
+<p>Every smartphone recognizes the <code>mailto:</code> format. iPhone, Android, and all major email apps handle it. No special app required. This makes email QR codes reliable across all devices.</p>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/email-qr-code-content.png" alt="How email QR codes work — create mailto QR code, scan with phone camera, email app opens with pre-filled fields" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Scan the QR code, and the email app opens with everything filled in</figcaption>
+</figure>
+
+<h2>Why Email QR Codes Are Useful</h2>
+<p>Here is the key point: email QR codes remove friction. Every extra step between "interested" and "sent" costs you responses. An email QR code cuts those steps to the minimum.</p>
+<p>Without a QR code, the process is: find your email address, open their email app, type your address, type a subject, type a message, hit send. That is six steps.</p>
+<p>With an email QR code: scan, add their message, hit send. Three steps. That difference matters. Fewer steps mean more people follow through.</p>
+
+<h2>How to Create an Email QR Code</h2>
+<p>Creating one is simple. Here is the step-by-step process.</p>
+
+<h3>Step 1: Open the QR Generator</h3>
+<p>Go to <a href="/qr-generator/">QREndlessPro's free QR code generator</a>. Select "Email" as the QR code type. The tool is 100% browser-based — your email address never leaves your device.</p>
+
+<h3>Step 2: Fill In the Email Fields</h3>
+<p>Enter the details you want pre-filled when someone scans the code:</p>
+<ul>
+<li><strong>To:</strong> Your email address (the one people should write to)</li>
+<li><strong>Subject:</strong> A default subject line (e.g., "Product Inquiry" or "Support Request")</li>
+<li><strong>Body:</strong> Optional — a template or instructions for the email</li>
+<li><strong>CC / BCC:</strong> Optional — add a team member or backup address</li>
+</ul>
+<p>Keep the subject short and clear. Long subjects make the QR code denser and harder to scan.</p>
+
+<h3>Step 3: Generate and Download</h3>
+<p>Click generate. Download the QR code as PNG for digital use or SVG for print. Test it by scanning with your own phone before you share it.</p>
+
+<h2>Understanding the Mailto Format</h2>
+<p>Under the hood, an email QR code uses this format:</p>
+<pre><code>mailto:support@example.com?subject=Help%20Request&body=Hi%2C%20I%20need%20help%20with...</code></pre>
+<p>You do not need to write this yourself. The QR generator builds it for you. But it helps to understand what is happening:</p>
+<ul>
+<li><code>mailto:</code> tells the phone to open the email app</li>
+<li>The email address comes right after <code>mailto:</code></li>
+<li><code>?subject=</code> adds the subject line</li>
+<li><code>&body=</code> adds the message body</li>
+<li>Spaces become <code>%20</code> — this is URL encoding</li>
+</ul>
+
+<h2>Best Uses for Email QR Codes</h2>
+<p>Here are the most practical ways to use email QR codes:</p>
+
+<h3>Customer Support</h3>
+<p>Put an email QR code on your product packaging or receipt. Pre-fill the subject as "Support Request." Customers scan and send — you get a support email with consistent formatting.</p>
+
+<h3>Feedback and Reviews</h3>
+<p>Add an email QR code to a store display or restaurant table tent. Subject: "Feedback." The body can say: "Tell us about your experience today." This makes leaving feedback effortless.</p>
+
+<h3>Business Cards</h3>
+<p>Include an email QR code on your business card alongside a vCard QR code. One scan opens a new email to you. No need to type your address.</p>
+
+<h3>Real Estate Listings</h3>
+<p>Place an email QR code on a yard sign or brochure. Subject: "Property Inquiry — 123 Main St." Interested buyers scan and send a message instantly.</p>
+
+<h3>Job Postings</h3>
+<p>Put an email QR code on a job fair poster. Subject: "Job Application — Marketing Role." Candidates scan and send their interest right from the fair.</p>
+
+<h2>Common Mistakes to Avoid</h2>
+<ul>
+<li><strong>Too much text in the body:</strong> Long body text makes the QR code dense and hard to scan. Keep the body under 200 characters. If you need more, link to a web page instead.</li>
+<li><strong>No subject line:</strong> Without a subject, the sender has to type one. That adds friction. Always include a default subject.</li>
+<li><strong>Special characters not encoded:</strong> Ampersands, question marks, and spaces need URL encoding. The QR generator handles this, but if you build the mailto string manually, encode special characters.</li>
+<li><strong>Not testing on both platforms:</strong> Test your email QR code on both iPhone and Android. Different email apps handle mailto links slightly differently.</li>
+<li><strong>Using for large attachments:</strong> Email QR codes cannot attach files. They only open a new email draft. If you need to collect files, link to a web form instead.</li>
+</ul>
+
+<h2>Do QR Codes Work Without Internet?</h2>
+<p>Email QR codes work without internet for the initial scan. The QR code stores the mailto data locally. The phone reads it and opens the email app — no connection needed for that part.</p>
+<p>However, the person needs internet to actually send the email. So while scanning works offline, sending does not. This is true for any email action — you always need a connection to send.</p>
+
+<h2>Can QR Codes Be Tracked?</h2>
+<p>Static email QR codes do not have built-in tracking. No server is involved, so no data is collected on scans. If you need to know how many people scan your email QR code, you have two options.</p>
+<p>First, use a dynamic QR code service that tracks scans before redirecting to the mailto link. Second, use a unique subject line or email address for each QR code placement. Then you can track responses by subject or recipient.</p>
+
+<h2>How Many Times Can a QR Code Be Scanned?</h2>
+<p>A static email QR code has no scan limit. It can be scanned thousands of times. The pattern does not change or wear out from scanning. Each scan opens a new email draft on that person's phone.</p>
+
+<h2>Are QR Codes Free to Use?</h2>
+<p>Yes. Creating a static email QR code is free. Use <a href="/qr-generator/">QREndlessPro's free QR code generator</a> — no sign-up, no watermark, no limits. The tool runs in your browser, so your email address stays private.</p>
+
+<h2>Decision Guide: Email QR vs Other Options</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Best Option</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Collect simple messages</td>
+<td>Email QR code</td>
+<td>Lowest friction — scan and send</td>
+</tr>
+<tr>
+<td>Collect detailed info or files</td>
+<td>Web form QR code</td>
+<td>Forms handle longer input and attachments</td>
+</tr>
+<tr>
+<td>Let people call you</td>
+<td>Phone QR code (tel: URI)</td>
+<td>Opens the phone dialer instead</td>
+</tr>
+<tr>
+<td>Share your contact info</td>
+<td>vCard QR code</td>
+<td>Adds you to their contacts — see our <a href="/blog/vcard-qr-code/">vCard guide</a></td>
+</tr>
+<tr>
+<td>Track scan data</td>
+<td>Dynamic email QR code</td>
+<td>Counts scans before opening email</td>
+</tr>
+</tbody>
+</table>
+
+<h2>Action Steps</h2>
+<ol>
+<li><strong>Create your email QR code now:</strong> Go to <a href="/qr-generator/">QREndlessPro's free QR generator</a>. Select "Email" type. Enter your address and a default subject.</li>
+<li><strong>Test it:</strong> Scan the code with your phone. Make sure the email app opens with the right fields filled in. Test on both iPhone and Android.</li>
+<li><strong>Download and place it:</strong> Save as PNG or SVG. Put it on your business card, product packaging, or store display. Add a label: "Scan to email us."</li>
+<li><strong>Consider a custom design:</strong> Use <a href="/qr-customize/">QREndlessPro's QR customizer</a> to match your brand colors while keeping the code scannable.</li>
+</ol>
+
+<h2>FAQ</h2>
+
+<h3>What is an email QR code?</h3>
+<p>It is a QR code that opens the phone's email app with a pre-filled message. The recipient address, subject, and body are already entered. The person just adds their message and taps Send.</p>
+
+<h3>How do I create an email QR code?</h3>
+<p>Use <a href="/qr-generator/">QREndlessPro's free QR generator</a>. Select "Email" as the type, enter your email address and subject line, then download. No sign-up required.</p>
+
+<h3>Can I add CC and BCC to an email QR code?</h3>
+<p>Yes. The mailto format supports CC and BCC fields. Enter them in the QR generator form, and they will be included in the code.</p>
+
+<h3>Do email QR codes work on all phones?</h3>
+<p>Yes. Every modern smartphone recognizes the mailto format and opens the default email app. Test on both iPhone and Android to be sure.</p>
+
+<h3>Do email QR codes work without internet?</h3>
+<p>Scanning works offline — the phone reads the QR code and opens the email app. But you need internet to actually send the email.</p>
+
+<h3>Can QR codes be tracked?</h3>
+<p>Static email QR codes have no built-in tracking. Dynamic email QR codes can track scans. You can also track by using a unique subject line for each QR code placement.</p>
+
+<h3>How many times can a QR code be scanned?</h3>
+<p>There is no limit. A static QR code can be scanned unlimited times. Some dynamic services may have scan limits on free plans.</p>
+
+<h3>Are QR codes free to use?</h3>
+<p>Yes. Static email QR codes are free to create and scan. No subscription or per-scan fee. Create one at <a href="/qr-generator/">QREndlessPro</a> — it is free and runs in your browser.</p>
+
+<h3>Can I put a long email body in a QR code?</h3>
+<p>Keep it short — under 200 characters. Long text makes the QR code dense and hard to scan. If you need more content, link to a web form instead.</p>
+
+<h3>What is the difference between an email QR code and a vCard QR code?</h3>
+<p>An email QR code opens a new email draft. A vCard QR code saves your contact info to their phone. They serve different purposes. See our <a href="/blog/vcard-qr-code/">vCard QR code guide</a> for details.</p>

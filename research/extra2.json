@@ -1,0 +1,83 @@
+[
+  {
+    "url": "https://www.qrcode.com/en/about/error_correction.html",
+    "name": "Error correction feature | QRcode.com | DENSO WAVE",
+    "snippet": "QR Code has error correction capability to restore data if the code is dirty or damaged. Four error correction levels are available for users to choose ... Read more",
+    "host_name": "www.qrcode.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://qrforever.com/blog/qr-code-error-correction-levels-explained-2026",
+    "name": "QR Code Error Correction Levels Explained: L, M, Q, H",
+    "snippet": "Jul 3, 2026 — QR codes have four error correction levels (L, M, Q, and H) that decide how much damage a code can survive and still scan.",
+    "host_name": "qrforever.com",
+    "rank": 1,
+    "date": "Jul 3, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/explainlikeimfive/comments/1p1vxql/eli5_how_is_qr_code_so_durable_and_usable",
+    "name": "ELI5: how is QR code so durable and usable?",
+    "snippet": "I just scanned multiple coupons in the form of scratch tickets with a qr code underneath. On one of the codes, I accidentally scraped hard enough to ...",
+    "host_name": "www.reddit.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.youtube.com/watch?v=Qb4wq2auXXk",
+    "name": "How do QR Codes Work? Features, Format, Error Correction",
+    "snippet": "A QR code stores data in the pattern both horizontally and vertically uh and it includes error correction data which we're going to talk more about.",
+    "host_name": "www.youtube.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://inventivehq.com/blog/what-are-qr-code-error-correction-levels-and-which-should-i-use",
+    "name": "QR Code Error Correction Levels (L, M, Q, H)",
+    "snippet": "Sep 30, 2024 — This redundancy allows the scanning algorithm to detect and correct errors automatically, even if portions of the QR code are damaged. Read more",
+    "host_name": "inventivehq.com",
+    "rank": 4,
+    "date": "Sep 30, 2024",
+    "favicon": ""
+  },
+  {
+    "url": "https://richard.science/blog/2026-02-21-se-how-to-estimate-a-qr-code-redunduncy-level.html",
+    "name": "How to estimate a QR code redunduncy level? - Richard Barnes",
+    "snippet": "Feb 21, 2026 — QR codes contain specific bits that encode their error correction level , and reading those bits is the most direct way to determine how much ...",
+    "host_name": "richard.science",
+    "rank": 5,
+    "date": "Feb 21, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://schlafenderhase.com/articles/what-is-qr-code-error-correction-how-ecc-keeps-codes-scannable-and-reliable",
+    "name": "What is QR code error correction? How ECC keeps",
+    "snippet": "In short, higher levels of error correction increase reliability but decrease storage capacity, while lower levels maximize storage but allow better code ... Read more",
+    "host_name": "schlafenderhase.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://stackoverflow.com/questions/49287574/how-to-estimate-a-qr-code-redunduncy-level",
+    "name": "redundancy - How to estimate a QR code redunduncy level?",
+    "snippet": "I'm not a specialist, but as far as I know, a bit of information in a QR-code is coded more than once, and it is defined as the redundancy level How ...",
+    "host_name": "stackoverflow.com",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://qrlynx.com/blog/qr-code-error-correction-levels-explained",
+    "name": "QR Code Error Correction Levels: L, M, Q and H Explained",
+    "snippet": "Apr 11, 2026 — The four levels restore approximately L 7%, M 15%, Q 25%, and H 30% of total codewords. Those figures are recovery rates, not guaranteed ... Read more",
+    "host_name": "qrlynx.com",
+    "rank": 8,
+    "date": "Apr 11, 2026",
+    "favicon": ""
+  }
+]

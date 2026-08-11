@@ -1,0 +1,241 @@
+<h2>vCard QR Codes: The Simple Way to Share Your Contact Info</h2>
+<p>By the end of this guide, you will know how to create a vCard QR code that shares your contact info with one scan. No typing. No lost business cards. Just scan, save, and connect.</p>
+<p>A vCard QR code turns your business card into a digital contact. When someone scans it, their phone opens a "save to contacts" screen with all your info pre-filled. Name, phone, email, company — everything. One tap and they have your details forever.</p>
+
+<h2>Quick Visual Guide</h2>
+<div style="background:linear-gradient(135deg,#f0f9ff,#ecfdf5);border-radius:16px;padding:2rem;margin:2rem 0;border:1px solid #e0f2fe">
+<h3 style="color:#0369a1;margin-top:0">How It Works — In 4 Simple Steps</h3>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;margin-top:1.5rem">
+<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
+<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">1</div>
+<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Enter Your Contact Info</p>
+<p style="font-size:0.875rem;color:#64748b;margin:0">Name, phone, email, company, title</p>
+</div>
+<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
+<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">2</div>
+<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Choose Fields Wisely</p>
+<p style="font-size:0.875rem;color:#64748b;margin:0">Keep it lean — too many fields make the code dense</p>
+</div>
+<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,1px 3px rgba(0,0,0,0.1)">
+<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">3</div>
+<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Generate QR Code</p>
+<p style="font-size:0.875rem;color:#64748b;margin:0">Download as PNG or SVG for print or digital</p>
+</div>
+<div style="text-align:center;padding:1rem;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
+<div style="width:48px;height:48px;border-radius:50%;background:#0284c7;color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;font-size:1.25rem;font-weight:700">4</div>
+<p style="font-weight:600;margin:0 0 0.5rem;color:#0c4a6e">Share Your Digital Card</p>
+<p style="font-size:0.875rem;color:#64748b;margin:0">Print on cards, add to emails, show on badges</p>
+</div>
+</div>
+</div>
+
+<h2>Why vCard QR Codes Matter</h2>
+<p>Think about the last time you got a paper business card. You probably set it aside, meaning to type the info later. But did you? Most people do not. Paper cards get lost, forgotten, or recycled.</p>
+<p>A vCard QR code fixes this. The other person scans your code and your info is in their phone instantly. No typing. No delay. No lost contact. The connection happens right there, in the moment.</p>
+<p>This is why vCard QR codes have become the standard at conferences, networking events, and business meetings. They just work better than paper cards.</p>
+
+<h2>What Is a vCard?</h2>
+<p>A vCard is a standard format for electronic contact information. It has been around since 1995 and works on every phone and computer. Think of it as a digital business card in a format every device can read.</p>
+<p>When you create a vCard QR code, your contact info gets formatted as a vCard text block. Then that text block gets encoded into the QR code. Here is what the format looks like:</p>
+<pre><code>BEGIN:VCARD
+VERSION:3.0
+N:Doe;John;;;
+FN:John Doe
+ORG:Acme Corporation
+TITLE:Marketing Director
+TEL;TYPE=WORK,VOICE:+1-555-123-4567
+EMAIL;TYPE=WORK:john.doe@acme.com
+URL:https://acme.com
+END:VCARD</code></pre>
+<p>Each line is one piece of your contact info. The QR code stores this whole block. When someone scans it, their phone reads the block and opens the "add contact" screen.</p>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/vcard-qr-code-content.png" alt="vCard QR code format breakdown — vCard vs meCard fields, how to create and scan digital business card QR codes" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">vCard QR code format: each field becomes a line in the vCard text block</figcaption>
+</figure>
+
+<h2>How to Create a vCard QR Code</h2>
+<p>Creating one is easy. Here is the step-by-step process.</p>
+
+<h3>Step 1: Open the Generator</h3>
+<p>Go to <a href="/qr-generator/">QREndlessPro's free QR code generator</a>. Select "vCard" as the type. The tool is 100% browser-based — your contact info stays on your device.</p>
+
+<h3>Step 2: Enter Your Contact Details</h3>
+<p>Fill in the fields you want to share. Start with the essentials: your full name, company, job title, work phone, and work email. Add your website URL if you have one.</p>
+<p>Keep it focused. Every extra field adds characters to the vCard. More characters mean a denser QR code. Dense codes are harder to scan. We cover field limits in detail below.</p>
+
+<h3>Step 3: Choose Error Correction</h3>
+<p>Set error correction to <strong>M (15%)</strong> for business cards. This gives good resilience against scratches and folds without making the code too dense. Use <strong>Q (25%)</strong> if the card will be handled roughly.</p>
+
+<h3>Step 4: Generate and Test</h3>
+<p>Click generate. Download the QR code as PNG or SVG. Now test it. Scan with an iPhone and an Android phone. Check that every field shows up correctly in the "new contact" screen. Fix any issues before printing.</p>
+
+<h3>Step 5: Place on Your Business Card</h3>
+<p>Put the QR code on the back of your card or in the lower-right corner of the front. Make it at least 2 cm x 2 cm (0.8 in x 0.8 in). Add a label: "Scan to save contact" or "Scan to connect."</p>
+
+<h2>Which Fields to Include (And Which to Skip)</h2>
+<p>This is the most important part. Too many fields make the QR code too dense to scan. Too few fields make it useless. Here is the right balance.</p>
+
+<h3>Include These (Essential)</h3>
+<ul>
+<li><strong>Full name</strong> — always required</li>
+<li><strong>Company</strong> — helps people remember you</li>
+<li><strong>Job title</strong> — adds context</li>
+<li><strong>Work phone</strong> — one phone number is enough</li>
+<li><strong>Work email</strong> — one email is enough</li>
+<li><strong>Website</strong> — one URL is enough</li>
+</ul>
+<p>These six fields create a vCard of about 150 to 250 characters. That makes a QR code that scans fast on any phone.</p>
+
+<h3>Include These (Optional)</h3>
+<ul>
+<li>Mobile phone number — only if different from work phone</li>
+<li>Work address — adds 60 to 100 characters</li>
+</ul>
+
+<h3>Skip These (For QR Codes)</h3>
+<ul>
+<li><strong>Photo</strong> — adds 1,000+ characters and makes the code unscannable</li>
+<li><strong>Long notes</strong> — bloat the data, save for your email signature</li>
+<li><strong>Company logo</strong> — even larger than a photo</li>
+<li><strong>Multiple URLs</strong> — one URL is enough. Link to a page that lists all your profiles.</li>
+</ul>
+<p>The rule of thumb: if your vCard goes over 400 characters, you are including too much. Trim it back and your QR code will scan fast and reliably.</p>
+
+<h2>vCard 3.0 vs vCard 4.0</h2>
+<p>There are two versions of the vCard format. Version 3.0 has been the standard for over 25 years. Every phone supports it. Version 4.0 adds some nice features but is not as widely supported.</p>
+<p><strong>Use vCard 3.0 for QR codes.</strong> It works on every device. vCard 4.0 may cause issues on older phones. For a business card you hand to strangers, universal compatibility is more important than new features.</p>
+
+<h2>meCard vs vCard</h2>
+<p>meCard is a simpler format from Japan. It uses fewer characters, so the QR code is smaller and scans faster. But it has big limits — no job title, no typed phone numbers, no address structure.</p>
+<p><strong>Use meCard</strong> only if you need just a name, one phone, and one email — and you want the smallest possible QR code.</p>
+<p><strong>Use vCard</strong> for everything else. The extra characters are worth it. The recipient gets a richer contact record, which is the whole point of sharing your info.</p>
+
+<h2>Design Best Practices for QR Business Cards</h2>
+<p>Do not just drop a QR code on your card. Design it properly or it will not scan. Here are the rules:</p>
+<ul>
+<li><strong>Size:</strong> At least 2 cm x 2 cm. Larger is better for scanning speed.</li>
+<li><strong>Quiet zone:</strong> Leave white space equal to 4 modules around all four sides. No text or lines in this zone.</li>
+<li><strong>Contrast:</strong> Dark QR code on light background. Black on white is safest. Dark blue or dark gray on white also works.</li>
+<li><strong>Avoid:</strong> Light QR on dark background, red/green combos, gradients, and inverted codes. They look good in mockups but fail in real scanning.</li>
+<li><strong>Call to action:</strong> Always add text near the code: "Scan to save contact." Without this, people may not know what the code does.</li>
+<li><strong>Print quality:</strong> At least 300 DPI. Use SVG or high-res PNG. Never use a low-res screenshot.</li>
+<li><strong>Paper:</strong> Matte or uncoated paper. Glossy paper reflects light and confuses cameras.</li>
+</ul>
+
+<h2>vCard QR Code vs NFC Business Card</h2>
+<p>NFC business cards are the other popular option. Instead of scanning, the recipient taps their phone against your card. Here is how they compare:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>vCard QR Code</th>
+<th>NFC Business Card</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How it works</td>
+<td>Scan with camera</td>
+<td>Tap phone against card</td>
+</tr>
+<tr>
+<td>Device compatibility</td>
+<td>Every phone with a camera</td>
+<td>Only NFC-enabled phones</td>
+</tr>
+<tr>
+<td>Cost per card</td>
+<td>Same as regular business card</td>
+<td>$2-8 per card (NFC chip inside)</td>
+</tr>
+<tr>
+<td>Works at a distance</td>
+<td>Yes — scan from a few feet away</td>
+<td>No — must tap physically</td>
+</tr>
+<tr>
+<td>Visual design</td>
+<td>QR code visible on card</td>
+<td>No visible element needed</td>
+</tr>
+<tr>
+<td>Updatable after printing</td>
+<td>Static: no. Dynamic: yes.</td>
+<td>Some NFC chips: yes.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>For most professionals, vCard QR codes are the better choice.</strong> They reach more people, cost less, and work in more situations. NFC is nice but not necessary.</p>
+
+<h2>Do QR Codes Work Without Internet?</h2>
+<p>Yes. A static vCard QR code works without internet. All your contact data is encoded in the QR pattern. The phone reads it directly. No connection needed. This is a big advantage over NFC cards that use URL redirects — those need internet to fetch the vCard from a server.</p>
+
+<h2>Can QR Codes Be Tracked?</h2>
+<p>Static vCard QR codes have no built-in tracking. No server is involved, so no scan data is collected. Dynamic vCard QR codes can be tracked. But for business cards, most people do not need tracking. You know someone scanned your code when they reach out to you.</p>
+
+<h2>How Many Times Can a QR Code Be Scanned?</h2>
+<p>A vCard QR code has no scan limit. You can scan it thousands of times. The pattern does not wear out. Each scan opens a new "add contact" prompt on that person's phone.</p>
+
+<h2>Are QR Codes Free to Use?</h2>
+<p>Yes. Creating a static vCard QR code is free. Use <a href="/qr-generator/">QREndlessPro's free QR code generator</a> — no sign-up, no watermark, no limits. Your data stays in your browser.</p>
+
+<h2>Using vCard QR Codes at Events</h2>
+<p>Conferences and networking events are where vCard QR codes shine. Here are practical strategies:</p>
+<ul>
+<li><strong>On your name badge:</strong> Print a vCard QR code on your event badge. People you meet can scan it and save your info in seconds.</li>
+<li><strong>On a table tent:</strong> Display a large vCard QR code (10 cm x 10 cm) at your table. People walking by can scan without interrupting your conversation.</li>
+<li><strong>In your slides:</strong> Put your vCard QR code on the last slide of your presentation. People can save your contact while it is still on screen.</li>
+<li><strong>Follow-up:</strong> After the event, your new contacts are already in your phone. No stack of cards to type in. Export to your CRM and follow up the same day.</li>
+</ul>
+
+<h2>Troubleshooting: When vCard QR Codes Do Not Save</h2>
+<p>If someone scans your vCard QR code and it does not save to contacts, check these common issues:</p>
+<ul>
+<li><strong>Missing BEGIN:VCARD or END:VCARD:</strong> Every vCard must start and end with these lines. Without them, the phone does not recognize the format.</li>
+<li><strong>Missing VERSION:</strong> Include VERSION:3.0. Some phones reject vCards without it.</li>
+<li><strong>Wrong line endings:</strong> The vCard spec requires CRLF line breaks. Most generators handle this, but if you write the vCard manually, use CRLF.</li>
+<li><strong>Special characters:</strong> Names with accents or non-Latin characters need proper UTF-8 encoding. If the phone cannot read the characters, the save may fail.</li>
+<li><strong>QR code too dense:</strong> Too many fields make the code unscannable. Reduce to essential fields and test again.</li>
+<li><strong>Wrong scanner app:</strong> Some third-party QR apps only handle URLs. Use the phone's built-in camera app instead.</li>
+</ul>
+
+<h2>Action Steps</h2>
+<ol>
+<li><strong>Create your vCard QR code now:</strong> Go to <a href="/qr-generator/">QREndlessPro's free QR generator</a>. Select "vCard," enter your essential fields, and download.</li>
+<li><strong>Test on both platforms:</strong> Scan with iPhone and Android. Verify every field appears correctly. Fix any issues before printing.</li>
+<li><strong>Design your card:</strong> Place the QR code on the back or lower-right corner. At least 2 cm x 2 cm. Add "Scan to save contact" text. Use <a href="/qr-customize/">QREndlessPro's QR customizer</a> to match your brand.</li>
+<li><strong>Print and share:</strong> Use matte paper at 300 DPI. Take your cards to your next networking event and watch how much faster you connect.</li>
+</ol>
+
+<h2>FAQ</h2>
+
+<h3>What is a vCard QR code?</h3>
+<p>It is a QR code that stores your contact info in the vCard format. When scanned, it opens a "save to contacts" screen with your info pre-filled. One tap saves everything.</p>
+
+<h3>Is vCard better than meCard?</h3>
+<p>For most uses, yes. vCard supports job titles, typed phone numbers, addresses, and multiple values. meCard is simpler and smaller but lacks these features. Use meCard only for minimal contact info.</p>
+
+<h3>Can a vCard QR code include a photo?</h3>
+<p>Technically yes, but do not do it. A photo adds 1,000+ characters, making the QR code too dense to scan. Link to a photo URL instead or skip it.</p>
+
+<h3>What error correction level should I use?</h3>
+<p>Use level M (15%) for most business cards. Use Q (25%) if the card will be handled roughly. Avoid L (7%) for anything you print and distribute.</p>
+
+<h3>How do I test before printing?</h3>
+<p>Scan with both iPhone and Android. Check every field in the "new contact" screen. Also test with a budget Android phone if possible — they tend to have slower cameras.</p>
+
+<h3>Why does my vCard QR code open as text instead of saving?</h3>
+<p>This usually happens when a third-party QR scanner app is used. These apps may not handle vCard data. Use the phone's built-in camera app instead.</p>
+
+<h3>Can I update a vCard QR code after printing?</h3>
+<p>Not a static one — the data is fixed in the pattern. You would need a dynamic QR code to update the destination. For most business cards, static is fine because your core info rarely changes.</p>
+
+<h3>How big should a vCard QR code be?</h3>
+<p>At least 2 cm x 2 cm (0.8 in x 0.8 in) with white space around all sides. Larger is better. Go to 2.5 cm x 2.5 cm (1 in x 1 in) if you have room.</p>
+
+<h3>Does a vCard QR code work without internet?</h3>
+<p>Yes. A static vCard QR code contains all your contact data in the pattern. No internet needed. This is a big advantage over NFC cards that use URL redirects.</p>
+
+<h3>Are vCard QR codes free?</h3>
+<p>Yes. Create one at <a href="/qr-generator/">QREndlessPro</a> for free. No sign-up, no watermark, no limits. Your data stays in your browser.</p>
