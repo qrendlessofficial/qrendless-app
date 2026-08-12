@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useCallback, memo } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useQRStore } from '@/lib/qr-store';
 import { searchResultVariants } from '@/lib/animation-variants';
+import { getCategorySlugById } from '@/lib/category-seo-config';
 import {
   CATEGORIES,
   getActivePopularTypes,
@@ -170,11 +172,21 @@ export default function SingleCategoryGrid() {
     );
   }, [searchQuery]);
 
+  const router = useRouter();
+
   const handleCategoryClick = useCallback(
     (id: number) => {
-      setSelectedCategory(id);
+      // For pilot categories, navigate to the SEO route /qr-generator/[category]/
+      // This creates a unique URL for each category that search engines can index.
+      // For non-pilot categories, fall back to the existing Zustand-only behavior.
+      const slug = getCategorySlugById(id);
+      if (slug) {
+        router.push(`/qr-generator/${slug}/`);
+      } else {
+        setSelectedCategory(id);
+      }
     },
-    [setSelectedCategory]
+    [setSelectedCategory, router]
   );
 
   // Recently used types — read from localStorage on every mount

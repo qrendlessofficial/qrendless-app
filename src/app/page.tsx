@@ -1005,7 +1005,7 @@ function DynamicSEO() {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
+export default function AppPage({ initialMode, initialCategory }: { initialMode?: AppMode; initialCategory?: number }) {
   // Initialize mode from prop SYNCHRONOUSLY before first render.
   // This avoids the flash-of-wrong-content that useEffect causes,
   // because useEffect runs after the browser paint. Zustand's setState
@@ -1017,6 +1017,20 @@ export default function AppPage({ initialMode }: { initialMode?: AppMode }) {
       useModeStore.setState({ mode: initialMode });
     }
   }
+
+  // Initialize category from prop on mount.
+  // When a user lands on /qr-generator/[category]/, the category must be
+  // pre-selected in Zustand so the type list shows instead of the category grid.
+  // We use useEffect (not synchronous like initialMode) because setSelectedCategory
+  // triggers re-renders in child components, which React forbids during render phase.
+  useEffect(() => {
+    if (initialCategory != null) {
+      const currentCategoryId = useQRStore.getState().selectedCategoryId;
+      if (currentCategoryId !== initialCategory) {
+        useQRStore.getState().setSelectedCategory(initialCategory);
+      }
+    }
+  }, [initialCategory]);
 
   // ── Auto-redirect to Customize mode when a share link is detected ──
   // Two formats:
