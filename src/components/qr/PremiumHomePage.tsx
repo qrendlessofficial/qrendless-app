@@ -879,11 +879,11 @@ export default function PremiumHomePage() {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="w-full lg:w-[440px] xl:w-[480px] shrink-0 lg:sticky lg:top-20"
             >
-              <div className="backdrop-blur-md border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+              <div className="backdrop-blur-sm border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)', WebkitBackdropFilter: 'blur(4px)' }}>
                 {/* Input area */}
                 <div className="relative">
                   {/* Type selector chips - scrollable */}
-                  <div className="flex items-center gap-1 overflow-x-auto pb-1.5 scrollbar-hide mb-2">
+                  <div className="flex items-center gap-1 overflow-x-auto pb-1.5 scrollbar-hide mb-2 overscroll-x-contain" style={{ overscrollBehaviorY: 'none' }}>
                     <button
                       onClick={() => setSelectedInputType(null)}
                       className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${
@@ -947,7 +947,7 @@ export default function PremiumHomePage() {
                           }}
                           onPaste={handlePaste}
                           placeholder={effectiveType.placeholder}
-                          className="w-full h-full text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto"
+                          className="w-full h-full text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto overscroll-y-contain"
                           style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
                           aria-label="Enter data to generate QR code"
                         />
@@ -993,7 +993,7 @@ export default function PremiumHomePage() {
                   {/* QR Code Preview - FIXED SIZE, never changes */}
                   <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
-                      <div className="w-24 h-24 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden" style={{ aspectRatio: '1/1' }}>
+                      <div className="w-24 h-24 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center scroll-clip" style={{ aspectRatio: '1/1' }}>
                         {isGenerating ? (
                           <Loader2 className="h-7 w-7 text-white/55 animate-spin" />
                         ) : qrDataUrl ? (
@@ -1287,7 +1287,7 @@ export default function PremiumHomePage() {
               <div className="sticky top-20 rounded-xl border border-border/40 bg-card p-4 sm:p-5 text-center">
                 {/* QR demo image with SEO alt text */}
                 <figure className="relative">
-                  <div className="relative w-full aspect-square rounded-lg overflow-hidden bg-muted/20 border border-border/20">
+                  <div className="relative w-full aspect-square rounded-lg scroll-clip bg-muted/20 border border-border/20">
                     <Image
                       src={(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).src}
                       alt={(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).alt}
