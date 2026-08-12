@@ -1,7 +1,7 @@
 /**
  * QR Generator Category Route — /qr-generator/[category]
  * ─────────────────────────────────────────────────────────────────────────────
- * Server Component that exports dynamic SEO metadata for each pilot category.
+ * Server Component that exports dynamic SEO metadata for each category.
  * Renders the shared AppPage shell with initialMode="single" and
  * initialCategory pre-selected in Zustand.
  *
@@ -11,7 +11,7 @@
  *   - notFound() for invalid slugs
  *   - JSON-LD structured data
  *
- * Phase 1 pilot categories: payment, wifi, business
+ * Covers all 38 real QR code categories (ids 1-38).
  */
 
 import type { Metadata } from 'next';
@@ -19,7 +19,7 @@ import { notFound } from 'next/navigation';
 import AppPage from '../../page';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
 import {
-  PILOT_CATEGORY_SLUGS,
+  SEO_CATEGORY_SLUGS,
   getCategorySeoBySlug,
 } from '@/lib/category-seo-config';
 
@@ -28,7 +28,7 @@ const BASE_URL = 'https://qrendless.pro';
 // ─── Static Params (SSG) ────────────────────────────────────────────────────────
 
 export function generateStaticParams() {
-  return PILOT_CATEGORY_SLUGS.map((slug) => ({
+  return SEO_CATEGORY_SLUGS.map((slug) => ({
     category: slug,
   }));
 }
