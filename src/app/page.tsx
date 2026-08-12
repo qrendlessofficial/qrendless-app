@@ -103,8 +103,8 @@ function ThemeToggle() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-10 sm:w-10 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent">
-          <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-          <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+          <Sun className="h-4 w-4 rotate-0 scale-100 transition-[transform,opacity] dark:-rotate-90 dark:scale-0" />
+          <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-[transform,opacity] dark:rotate-0 dark:scale-100" />
           <span className="sr-only">Toggle theme</span>
         </Button>
       </DropdownMenuTrigger>
@@ -516,7 +516,7 @@ function AppHeader() {
 
   return (
     <Fragment>
-    <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50" style={{ contain: 'layout style paint' }}>
+    <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50" style={{ contain: 'style paint' }}>
       <div className="mx-auto flex h-14 sm:h-14 max-w-7xl items-center px-2 sm:px-4 gap-1 sm:gap-3">
         {/* Brand / Home link — always visible */}
         <a
@@ -688,35 +688,27 @@ const AppHeaderMemo = memo(AppHeader);
 function HomeScrollContainer() {
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  // Wheel event forwarder: ensures mouse-wheel scrolling works even when
-  // the root container has overflow:hidden/clip which can swallow wheel
-  // events before they reach the inner scroll container.
+  // Scroll event forwarder: ensures both mouse-wheel AND touch scrolling work
+  // even when the root container has overflow:hidden which can swallow events
+  // before they reach the inner scroll container.
   useEffect(() => {
     const scrollEl = scrollRef.current;
     if (!scrollEl) return;
 
-    const root = scrollEl.closest('.h-dvh') as HTMLElement | null;
+    const root = scrollEl.closest('[data-scroll-root]') as HTMLElement | null;
     if (!root) return;
 
+    // --- Wheel event forwarding (desktop mouse scroll) ---
     const onWheel = (e: WheelEvent) => {
-      // Only forward if the scroll container can actually scroll
       const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
       if (maxScroll <= 0) return;
 
-      // Check if the event target is inside the scroll container or main area
       const target = e.target as HTMLElement;
-      if (scrollEl.contains(target) || target === scrollEl) {
-        // Target is already inside — browser should handle it natively.
-        // Only intervene if the browser didn't scroll (edge case).
-        return;
-      }
+      if (scrollEl.contains(target) || target === scrollEl) return;
 
-      // Target is outside the scroll container (e.g. header, root div).
-      // Forward the scroll to the scroll container.
       const atTop = scrollEl.scrollTop <= 0;
       const atBottom = scrollEl.scrollTop >= maxScroll - 1;
 
-      // Don't forward if we're at the boundary and scrolling further that way
       if (e.deltaY < 0 && atTop) return;
       if (e.deltaY > 0 && atBottom) return;
 
@@ -724,13 +716,64 @@ function HomeScrollContainer() {
       e.preventDefault();
     };
 
+    // --- Touch event forwarding (mobile touch scroll) ---
+    // Mobile Safari/Chrome use touch events for scrolling, not wheel events.
+    // Without this, overflow-hidden on the root kills touch scroll.
+    let touchStartY = 0;
+    let isTouchDragging = false;
+
+    const onTouchStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement;
+      // Only intercept touches outside the scroll container (e.g. header)
+      if (!scrollEl.contains(target) && target !== scrollEl) {
+        touchStartY = e.touches[0].clientY;
+        isTouchDragging = true;
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!isTouchDragging) return;
+      const touchY = e.touches[0].clientY;
+      const deltaY = touchStartY - touchY;
+      touchStartY = touchY;
+
+      const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
+      if (maxScroll <= 0) return;
+
+      const atTop = scrollEl.scrollTop <= 0;
+      const atBottom = scrollEl.scrollTop >= maxScroll - 1;
+
+      // Prevent overscroll: don't scroll past boundaries
+      if (deltaY < 0 && atTop) return;
+      if (deltaY > 0 && atBottom) return;
+
+      scrollEl.scrollTop += deltaY;
+    };
+
+    const onTouchEnd = () => {
+      isTouchDragging = false;
+    };
+
     root.addEventListener('wheel', onWheel, { passive: false });
-    return () => root.removeEventListener('wheel', onWheel);
+    root.addEventListener('touchstart', onTouchStart, { passive: true });
+    root.addEventListener('touchmove', onTouchMove, { passive: true });
+    root.addEventListener('touchend', onTouchEnd, { passive: true });
+
+    return () => {
+      root.removeEventListener('wheel', onWheel);
+      root.removeEventListener('touchstart', onTouchStart);
+      root.removeEventListener('touchmove', onTouchMove);
+      root.removeEventListener('touchend', onTouchEnd);
+    };
   }, []);
 
   return (
     <ScrollRootProvider scrollRef={scrollRef}>
-      <div ref={scrollRef} className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth">
+      <div
+        ref={scrollRef}
+        className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-y-contain"
+        style={{ WebkitOverflowScrolling: 'touch' }}
+      >
         <PremiumHomePage />
       </div>
     </ScrollRootProvider>
@@ -1067,7 +1110,7 @@ export default function AppPage({ initialMode, initialCategory }: { initialMode?
 
   return (
     <TooltipProvider delayDuration={300}>
-        <div className="h-dvh overflow-hidden flex flex-col bg-background text-foreground">
+        <div className="h-dvh overflow-hidden flex flex-col bg-background text-foreground" data-scroll-root>
           <a
             href="#main-content"
             className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-semibold focus:shadow-lg"
