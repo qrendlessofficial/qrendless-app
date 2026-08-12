@@ -532,7 +532,7 @@ export default async function RootLayout({
         >
           Skip to content
         </a>
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <CookieConsentProvider>
             <StoragePersistenceInit />
             <OfflineBanner />
