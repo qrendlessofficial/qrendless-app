@@ -37,7 +37,7 @@ const MODE_SECTIONS: Record<AppMode, SEOSection[]> = {
       items: [
         'URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, Plain text',
         'PNG, SVG, PDF, EPS, JPEG, WebP, Base64 — 7 export formats',
-        '1,469+ QR code types across 38 categories',
+        '1,468+ QR code types across 38 categories',
         'Error correction L, M, Q, H — Level H for logo overlay',
         'Custom dot styles, finder patterns, frame templates',
         'Bulk generate 5,000+ QR codes with Grid PDFs & labels',

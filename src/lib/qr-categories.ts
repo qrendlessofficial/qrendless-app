@@ -4,7 +4,7 @@
  * This file contains ONLY the types, categories array, and helper functions
  * that do NOT depend on the massive QR_TYPES array.
  * Import this when you only need category metadata or types — avoids loading
- * the full 1469-type dataset.
+ * the full 1468-type dataset.
  */
 
 // ─── TYPES ──────────────────────────────────────────────────────────────────
@@ -60,7 +60,7 @@ interface QRCategory {
 export const CATEGORIES: QRCategory[] = [
   { id: 1, name: 'Communication', icon: '💬', description: 'SMS, Call, Email, Contact, vCard, WhatsApp, Telegram, Zoom, Calendly, Meeting Invite', typeCount: 24, color: 'blue', active: true},
   { id: 2, name: 'Social Media', icon: '📱', description: 'Instagram, Facebook, YouTube, LinkedIn, TikTok', typeCount: 22, color: 'pink', active: true},
-  { id: 3, name: 'Payment', icon: '💳', description: 'UPI, PayPal, Razorpay, Bank Transfer', typeCount: 25, color: 'green', active: true},
+  { id: 3, name: 'Payment', icon: '💳', description: 'UPI, PayPal, Razorpay, Bank Transfer', typeCount: 24, color: 'green', active: true},
   { id: 4, name: 'Business & Marketing', icon: '🏢', description: 'Google Maps, Reviews, App Links, Shopify, Menu, Booking', typeCount: 28, color: 'violet', active: true},
   { id: 5, name: 'Networking & Identity', icon: '👤', description: 'vCard, Business Card, Employee Badge, Student ID, Pet ID, Link in Bio', typeCount: 25, color: 'amber', active: true},
   { id: 6, name: 'Events & Venues', icon: '📅', description: 'Calendar, Tickets, RSVP, Venue Maps, Museum', typeCount: 17, color: 'orange', active: true},
