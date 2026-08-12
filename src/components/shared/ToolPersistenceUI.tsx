@@ -83,6 +83,110 @@ export function ToolPersistenceUI({
   // so that Framer Motion `whileInView` works inside the custom scroll container.
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
+  // ── Scroll event forwarding (wheel + touch) ──
+  // When the root container has overflow:hidden, native wheel/touch events
+  // that hit the root are swallowed before reaching this inner overflow-y-auto
+  // container. This effect forwards those events so scrolling works on both
+  // desktop (wheel) and mobile (touch) — identical to HomeScrollContainer.
+  useEffect(() => {
+    if (!scrollable) return;
+    const scrollEl = scrollContainerRef.current;
+    if (!scrollEl) return;
+
+    const root = scrollEl.closest('[data-scroll-root]') as HTMLElement | null;
+    if (!root) return;
+
+    // Check if an element is a nested scroll container that could steal vertical scroll
+    const isNestedScrollBlocker = (el: HTMLElement): boolean => {
+      let current: HTMLElement | null = el;
+      while (current && current !== scrollEl) {
+        const style = window.getComputedStyle(current);
+        const overflowX = style.overflowX;
+        const overflowY = style.overflowY;
+        // overflow-x: auto/scroll on non-scrollable elements steals vertical touch
+        if ((overflowX === 'auto' || overflowX === 'scroll') && current.scrollWidth <= current.clientWidth) {
+          return true;
+        }
+        // overflow: hidden (not clip) on non-interactive elements blocks touch pass-through
+        if (overflowY === 'hidden' && overflowX === 'hidden' && current !== root) {
+          if (current.offsetWidth > 100 && current.offsetHeight > 100) {
+            return true;
+          }
+        }
+        current = current.parentElement;
+      }
+      return false;
+    };
+
+    // --- Wheel event forwarding (desktop mouse scroll) ---
+    const onWheel = (e: WheelEvent) => {
+      const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
+      if (maxScroll <= 0) return;
+
+      const target = e.target as HTMLElement;
+      const isOutside = !scrollEl.contains(target) && target !== scrollEl;
+      const isBlocker = !isOutside && isNestedScrollBlocker(target);
+      if (!isOutside && !isBlocker) return;
+
+      const atTop = scrollEl.scrollTop <= 0;
+      const atBottom = scrollEl.scrollTop >= maxScroll - 1;
+
+      if (e.deltaY < 0 && atTop) return;
+      if (e.deltaY > 0 && atBottom) return;
+
+      scrollEl.scrollTop += e.deltaY;
+      e.preventDefault();
+    };
+
+    // --- Touch event forwarding (mobile touch scroll) ---
+    let touchStartY = 0;
+    let isTouchDragging = false;
+
+    const onTouchStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement;
+      const isOutside = !scrollEl.contains(target) && target !== scrollEl;
+      const isBlocker = !isOutside && isNestedScrollBlocker(target);
+      if (isOutside || isBlocker) {
+        touchStartY = e.touches[0].clientY;
+        isTouchDragging = true;
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!isTouchDragging) return;
+      const touchY = e.touches[0].clientY;
+      const deltaY = touchStartY - touchY;
+      touchStartY = touchY;
+
+      const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
+      if (maxScroll <= 0) return;
+
+      const atTop = scrollEl.scrollTop <= 0;
+      const atBottom = scrollEl.scrollTop >= maxScroll - 1;
+
+      if (deltaY < 0 && atTop) return;
+      if (deltaY > 0 && atBottom) return;
+
+      scrollEl.scrollTop += deltaY;
+    };
+
+    const onTouchEnd = () => {
+      isTouchDragging = false;
+    };
+
+    root.addEventListener('wheel', onWheel, { passive: false });
+    root.addEventListener('touchstart', onTouchStart, { passive: true });
+    root.addEventListener('touchmove', onTouchMove, { passive: true });
+    root.addEventListener('touchend', onTouchEnd, { passive: true });
+
+    return () => {
+      root.removeEventListener('wheel', onWheel);
+      root.removeEventListener('touchstart', onTouchStart);
+      root.removeEventListener('touchmove', onTouchMove);
+      root.removeEventListener('touchend', onTouchEnd);
+    };
+  }, [scrollable]);
+
   // ── Listen for TOOL_RESET_TRIGGER window events ──
   useEffect(() => {
     const handler = () => setShowResetModal(true);
@@ -141,7 +245,8 @@ export function ToolPersistenceUI({
     <ScrollRootProvider scrollRef={scrollContainerRef}>
       <div
         ref={scrollContainerRef}
-        className="flex-1 min-h-0 overflow-y-auto scroll-smooth"
+        className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-y-contain"
+        style={{ WebkitOverflowScrolling: 'touch' }}
       >
         {children}
       </div>
