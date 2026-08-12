@@ -4,7 +4,7 @@
  * This file contains ONLY the types, categories array, and helper functions
  * that do NOT depend on the massive QR_TYPES array.
  * Import this when you only need category metadata or types — avoids loading
- * the full 1468-type dataset.
+ * the full 1459-type dataset.
  */
 
 // ─── TYPES ──────────────────────────────────────────────────────────────────
@@ -65,10 +65,10 @@ export const CATEGORIES: QRCategory[] = [
   { id: 5, name: 'Networking & Identity', icon: '👤', description: 'vCard, Business Card, Employee Badge, Student ID, Pet ID, Link in Bio', typeCount: 25, color: 'amber', active: true},
   { id: 6, name: 'Events & Venues', icon: '📅', description: 'Calendar, Tickets, RSVP, Venue Maps, Museum', typeCount: 17, color: 'orange', active: true},
   { id: 7, name: 'Education', icon: '🎓', description: 'Courses, Assignments, Attendance, Library, Exams', typeCount: 25, color: 'teal', active: true},
-  { id: 8, name: 'Healthcare & Wellness', icon: '🏥', description: 'Appointments, Telemedicine, Fitness, Mental Health, Organ Donor', typeCount: 25, color: 'red', active: true},
+  { id: 8, name: 'Healthcare & Wellness', icon: '🏥', description: 'Appointments, Telemedicine, Fitness, Mental Health, Organ Donor', typeCount: 23, color: 'red', active: true},
   { id: 9, name: 'Food & Restaurant QR', icon: '🍽️', description: 'Menu, Ordering, Delivery, Kitchen, Reviews, Loyalty, Marketing, Staff, Cloud Kitchen, Franchise, Food Packaging, Analytics', typeCount: 162, color: 'yellow', active: true},
-  { id: 10, name: 'Smart Packaging & Product QR', icon: '📦', description: 'Electronics, Product Lifecycle, Packaging, FMCG, Fashion, Cosmetics, Warranty, Authenticity, GS1, Size Guide', typeCount: 107, color: 'indigo', active: true},
-  { id: 11, name: 'Government & Public Services', icon: '🏛️', description: 'Forms, Transport, Emergency, Recycling, Community', typeCount: 24, color: 'slate', active: true},
+  { id: 10, name: 'Smart Packaging & Product QR', icon: '📦', description: 'Electronics, Product Lifecycle, Packaging, FMCG, Fashion, Cosmetics, Warranty, Authenticity, GS1, Size Guide', typeCount: 106, color: 'indigo', active: true},
+  { id: 11, name: 'Government & Public Services', icon: '🏛️', description: 'Forms, Transport, Emergency, Recycling, Community', typeCount: 18, color: 'slate', active: true},
   { id: 12, name: 'Real Estate QR', icon: '🏠', description: 'Property, Rental, Smart Home, Building Access, Navigation, Property Management, Marketing, Documents, Virtual Tour, Floor Plan', typeCount: 96, color: 'emerald', active: true},
   { id: 13, name: 'Automotive QR', icon: '🚗', description: 'Vehicle, EV Charging, Parking, Fleet, Service, Insurance, Logistics, Transport, Dealership, Tracking', typeCount: 102, color: 'sky', active: true},
   { id: 14, name: 'Legal & Compliance', icon: '⚖️', description: 'Contracts, NDA, Compliance, Copyright, GDPR', typeCount: 22, color: 'stone', active: true},

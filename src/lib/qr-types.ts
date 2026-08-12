@@ -1,6 +1,6 @@
 /**
  * QREndless - QR Type Definitions
- * 39 Categories · 1468 Types · Complete Form Specifications
+ * 39 Categories · 1459 Types · Complete Form Specifications
  *
  * Types, CATEGORIES, POPULAR_TYPE_IDS, buildUrl, escapeVCard,
  * isCategoryActive, and getActiveCategories are imported from
@@ -27,7 +27,7 @@ import {
 } from './qr-categories';
 import type { QRType } from './qr-categories';
 
-// ─── ALL 1468 QR TYPES ───────────────────────────────────────────────────────
+// ─── ALL 1459 QR TYPES ───────────────────────────────────────────────────────
 // Lazy-loaded: The 14,000+ line array is wrapped in a getter function so it is
 // NOT parsed on initial page load. Only when a component actually needs the
 // full type list does the array get allocated. This cuts initial bundle parse
@@ -2362,15 +2362,6 @@ export function getQRTypes(): QRType[] {
       { name: 'instructions_text', label: 'Instructions', type: 'textarea', required: true },
     ],
     encodeData: (d) => d.instructions_text,
-  },
-{
-    id: 137, name: 'Authenticity Check', description: 'Product authenticity verification', icon: '✅',
-    categoryId: 10, filenamePrefix: 'authenticity-check', subcategory: 'Retail',
-    formFields: [
-      { name: 'product_id', label: 'Product ID', type: 'text', required: true },
-      { name: 'verification_url', label: 'Verify URL', type: 'url' },
-    ],
-    encodeData: (d) => ['Authenticity Check', d.product_id ? 'Product ID: ' + d.product_id : '', d.verification_url || ''].filter(Boolean).join(' | '),
   },
 {
     id: 138, name: 'Nutritional Info', description: 'Nutritional information', icon: '🥗',
@@ -12292,42 +12283,6 @@ export function getQRTypes(): QRType[] {
   },
 
 {
-    id: 1463, name: 'Birth Certificate QR', description: 'Apply for or verify birth certificate', icon: '👶',
-    categoryId: 11, filenamePrefix: 'birth-certificate-qr', subcategory: 'Civic Services',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'serviceType', label: 'Service Type', type: 'select', defaultValue: 'New Application', options: [{ label: 'New Application', value: 'New Application' }, { label: 'Verification', value: 'Verification' }, { label: 'Correction', value: 'Correction' }, { label: 'Copy', value: 'Copy' }] },
-    ],
-    encodeData: (d) => ['Birth Certificate QR', (d.serviceType ? 'Service Type: ' + d.serviceType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1464, name: 'Marriage Certificate QR', description: 'Apply for or verify marriage certificate', icon: '💍',
-    categoryId: 11, filenamePrefix: 'marriage-certificate-qr', subcategory: 'Civic Services',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'serviceType', label: 'Service Type', type: 'select', defaultValue: 'New Application', options: [{ label: 'New Application', value: 'New Application' }, { label: 'Verification', value: 'Verification' }, { label: 'Copy', value: 'Copy' }] },
-    ],
-    encodeData: (d) => ['Marriage Certificate QR', (d.serviceType ? 'Service Type: ' + d.serviceType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1465, name: 'Voter Registration QR', description: 'Register to vote or check registration', icon: '🗳️',
-    categoryId: 11, filenamePrefix: 'voter-registration-qr', subcategory: 'Civic Services',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'actionType', label: 'Action Type', type: 'select', defaultValue: 'Register', options: [{ label: 'Register', value: 'Register' }, { label: 'Check Status', value: 'Check Status' }, { label: 'Find Polling Station', value: 'Find Polling Station' }] },
-    ],
-    encodeData: (d) => ['Voter Registration QR', (d.actionType ? 'Action Type: ' + d.actionType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1466, name: 'Passport Renewal QR', description: 'Apply for passport renewal', icon: '📘',
-    categoryId: 11, filenamePrefix: 'passport-renewal-qr', subcategory: 'Civic Services',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'renewalType', label: 'Renewal Type', type: 'select', defaultValue: 'Standard', options: [{ label: 'Standard', value: 'Standard' }, { label: 'Expedited', value: 'Expedited' }, { label: 'Emergency', value: 'Emergency' }] },
-    ],
-    encodeData: (d) => ['Passport Renewal QR', (d.renewalType ? 'Renewal Type: ' + d.renewalType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
     id: 1467, name: 'Social Security QR', description: 'Access social security services', icon: '🏛️',
     categoryId: 11, filenamePrefix: 'social-security-qr', subcategory: 'Civic Services',
     formFields: [
@@ -12335,16 +12290,6 @@ export function getQRTypes(): QRType[] {
       { name: 'serviceType', label: 'Service Type', type: 'select', defaultValue: 'Benefits', options: [{ label: 'Benefits', value: 'Benefits' }, { label: 'Statement', value: 'Statement' }, { label: 'Card Replacement', value: 'Card Replacement' }, { label: 'Application Status', value: 'Application Status' }] },
     ],
     encodeData: (d) => ['Social Security QR', (d.serviceType ? 'Service Type: ' + d.serviceType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-
-{
-    id: 1468, name: 'Police Report QR', description: 'File or check a police report', icon: '👮',
-    categoryId: 11, filenamePrefix: 'police-report-qr', subcategory: 'Public Safety & Infrastructure',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'reportType', label: 'Report Type', type: 'select', defaultValue: 'Crime', options: [{ label: 'Crime', value: 'Crime' }, { label: 'Accident', value: 'Accident' }, { label: 'Theft', value: 'Theft' }, { label: 'Noise Complaint', value: 'Noise Complaint' }, { label: 'Lost Property', value: 'Lost Property' }] },
-    ],
-    encodeData: (d) => ['Police Report QR', (d.reportType ? 'Report Type: ' + d.reportType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
 {
     id: 1469, name: 'Parking Fine Payment QR', description: 'Pay a parking citation', icon: '🅿️',
@@ -12410,15 +12355,6 @@ export function getQRTypes(): QRType[] {
       { name: 'serviceType', label: 'Service Type', type: 'select', defaultValue: 'Inspections', options: [{ label: 'Inspections', value: 'Inspections' }, { label: 'Permits', value: 'Permits' }, { label: 'Vaccinations', value: 'Vaccinations' }, { label: 'Complaints', value: 'Complaints' }, { label: 'Restaurant Ratings', value: 'Restaurant Ratings' }] },
     ],
     encodeData: (d) => ['Health Department QR', (d.serviceType ? 'Service Type: ' + d.serviceType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1476, name: 'Census Participation QR', description: 'Participate in census survey', icon: '📊',
-    categoryId: 11, filenamePrefix: 'census-participation-qr', subcategory: 'Community Services',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'surveyType', label: 'Survey Type', type: 'select', defaultValue: 'Population', options: [{ label: 'Population', value: 'Population' }, { label: 'Housing', value: 'Housing' }, { label: 'Economic', value: 'Economic' }, { label: 'Agriculture', value: 'Agriculture' }] },
-    ],
-    encodeData: (d) => ['Census Participation QR', (d.surveyType ? 'Survey Type: ' + d.surveyType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
 
 {
@@ -12642,15 +12578,6 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => ['Rehabilitation QR', (d.rehabType ? 'Rehab Type: ' + d.rehabType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
 {
-    id: 1501, name: 'Mental Health Helpline QR', description: 'Access mental health crisis support', icon: '💚',
-    categoryId: 8, filenamePrefix: 'mental-health-helpline-qr', subcategory: 'Wellness & Prevention',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'supportType', label: 'Support Type', type: 'select', defaultValue: 'Crisis Hotline', options: [{ label: 'Crisis Hotline', value: 'Crisis Hotline' }, { label: 'Chat Support', value: 'Chat Support' }, { label: 'Therapist Directory', value: 'Therapist Directory' }, { label: 'Self-Help Resources', value: 'Self-Help Resources' }] },
-    ],
-    encodeData: (d) => ['Mental Health Helpline QR', (d.supportType ? 'Support Type: ' + d.supportType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
     id: 1502, name: 'Appointment Reminder QR', description: 'Set up medical appointment reminder', icon: '🔔',
     categoryId: 8, filenamePrefix: 'appointment-reminder-qr', subcategory: 'Wellness & Prevention',
     formFields: [
@@ -12658,15 +12585,6 @@ export function getQRTypes(): QRType[] {
       { name: 'reminderType', label: 'Reminder Type', type: 'select', defaultValue: 'SMS', options: [{ label: 'SMS', value: 'SMS' }, { label: 'Email', value: 'Email' }, { label: 'Push', value: 'Push' }, { label: 'Calendar', value: 'Calendar' }] },
     ],
     encodeData: (d) => ['Appointment Reminder QR', (d.reminderType ? 'Reminder Type: ' + d.reminderType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1503, name: 'BMI Calculator QR', description: 'Access BMI and health metrics calculator', icon: '📊',
-    categoryId: 8, filenamePrefix: 'bmi-calculator-qr', subcategory: 'Wellness & Prevention',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'metricType', label: 'Metric Type', type: 'select', defaultValue: 'BMI', options: [{ label: 'BMI', value: 'BMI' }, { label: 'Body Fat', value: 'Body Fat' }, { label: 'Calorie', value: 'Calorie' }, { label: 'Ideal Weight', value: 'Ideal Weight' }, { label: 'Heart Rate Zone', value: 'Heart Rate Zone' }] },
-    ],
-    encodeData: (d) => ['BMI Calculator QR', (d.metricType ? 'Metric Type: ' + d.metricType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
 
 {

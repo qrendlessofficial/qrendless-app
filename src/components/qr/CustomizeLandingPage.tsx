@@ -372,9 +372,9 @@ function HowItWorksSection() {
     {
       num: '01',
       title: 'Choose QR Type',
-      description: 'Pick from 1,468+ QR types across 38 categories. Search by keyword or browse by industry to find the exact type you need.',
+      description: 'Pick from 1,459+ QR types across 38 categories. Search by keyword or browse by industry to find the exact type you need.',
       icon: Search,
-      details: ['1,468+ QR types', '38 industry categories', 'Instant keyword search', 'Popular type shortcuts'],
+      details: ['1,459+ QR types', '38 industry categories', 'Instant keyword search', 'Popular type shortcuts'],
     },
     {
       num: '02',

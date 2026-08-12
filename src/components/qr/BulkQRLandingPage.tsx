@@ -343,7 +343,7 @@ function JsonLdSchemas() {
       'UPI payment QR codes in bulk',
       'Phone/SMS bulk QR codes',
       'App Store link QR codes',
-      '1,468+ QR code types across 38 categories',
+      '1,459+ QR code types across 38 categories',
       '100% free with no watermarks',
       '100% browser-based, no server processing',
     ],
@@ -359,7 +359,7 @@ function JsonLdSchemas() {
       {
         '@type': 'HowToStep',
         name: 'Choose Your QR Code Type',
-        text: 'Select from 1,468+ QR code types across 38 categories. Popular options include URL, WiFi, UPI Payment, vCard, Email, and Maps. Each type has dedicated form fields.',
+        text: 'Select from 1,459+ QR code types across 38 categories. Popular options include URL, WiFi, UPI Payment, vCard, Email, and Maps. Each type has dedicated form fields.',
         position: 1,
       },
       {
@@ -453,9 +453,9 @@ function HowItWorksSection() {
     {
       num: '01',
       title: 'Choose Your QR Code Type',
-      description: 'Pick from 1,468+ QR code types across 38 categories. URL, WiFi, vCard, UPI, and more — every type is available for bulk generation.',
+      description: 'Pick from 1,459+ QR code types across 38 categories. URL, WiFi, vCard, UPI, and more — every type is available for bulk generation.',
       icon: Search,
-      details: ['1,468+ QR types', '38 industry categories', 'Mixed Mode support', 'Popular type shortcuts'],
+      details: ['1,459+ QR types', '38 industry categories', 'Mixed Mode support', 'Popular type shortcuts'],
     },
     {
       num: '02',
@@ -1001,7 +1001,7 @@ function IndustryCategoriesSection() {
       <SectionHeader
         badge="38 Categories"
         title="Bulk QR Codes for Every Industry"
-        description="1,468+ specialized QR code types organized across 38 industry-specific categories — all available for bulk generation."
+        description="1,459+ specialized QR code types organized across 38 industry-specific categories — all available for bulk generation."
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div

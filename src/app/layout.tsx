@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   title: "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
   // ─── Description: 155 chars, action-oriented, lists top tools, CTA (ilovepdf pattern) ───
   description:
-    "Generate, scan, decode, enhance & bulk-create QR codes free. 1,468+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
+    "Generate, scan, decode, enhance & bulk-create QR codes free. 1,459+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
   // ─── Keywords: Organized by search intent (Bing/Yahoo still use these) ───
   // Group 1: Core tool names (highest search volume)
   // Group 2: Use-case & industry keywords (long-tail)
@@ -181,7 +181,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
     description:
-      "Generate, scan, decode & customize QR codes free. 1,468+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
+      "Generate, scan, decode & customize QR codes free. 1,459+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
     url: "https://qrendless.pro/",
     siteName: "QREndlessPro",
     type: "website",
@@ -199,7 +199,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
     description:
-      "Generate, scan, decode & customize QR codes free. 1,468+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
+      "Generate, scan, decode & customize QR codes free. 1,459+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
     images: ["/og-image.png"],
     site: "@QREndlessPro",
   },
@@ -311,7 +311,7 @@ export default async function RootLayout({
               name: "QREndlessPro",
               alternateName: "Free QR Code Generator & Toolkit",
               url: "https://qrendless.pro",
-              description: "Free QR code generator, scanner, decoder, enhancer, customizer & bulk toolkit. 1,468+ QR types, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
+              description: "Free QR code generator, scanner, decoder, enhancer, customizer & bulk toolkit. 1,459+ QR types, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
               inLanguage: "en",
               isAccessibleForFree: true,
               potentialAction: {
@@ -342,7 +342,7 @@ export default async function RootLayout({
               url: "https://qrendless.pro",
               logo: "https://qrendless.pro/icon-512.png",
               description:
-                "Free QR code generator, scanner, decoder, enhancer, customizer & bulk toolkit. 1,468+ QR types, 6 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
+                "Free QR code generator, scanner, decoder, enhancer, customizer & bulk toolkit. 1,459+ QR types, 6 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
               sameAs: [
                 "https://twitter.com/QREndlessPro",
                 "https://github.com/qrendlesspro",
@@ -381,7 +381,7 @@ export default async function RootLayout({
                   name: "What is a QR code?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "A QR code (Quick Response code) is a two-dimensional barcode that stores data — URLs, text, WiFi credentials, contact info (vCard), payment details (UPI), and more. When scanned with a smartphone camera or QR reader app, it instantly opens the encoded information. QREndlessPro supports 1,468+ QR code types across 38 categories.",
+                    text: "A QR code (Quick Response code) is a two-dimensional barcode that stores data — URLs, text, WiFi credentials, contact info (vCard), payment details (UPI), and more. When scanned with a smartphone camera or QR reader app, it instantly opens the encoded information. QREndlessPro supports 1,459+ QR code types across 38 categories.",
                   },
                 },
                 {
@@ -484,7 +484,7 @@ export default async function RootLayout({
               "@context": "https://schema.org",
               "@type": "ImageObject",
               name: "Free QR Code Generator online platform by QREndlessPro",
-              description: "Free QR Code Generator online platform by QREndlessPro — create QR codes for 1,468+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K 8K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool",
+              description: "Free QR Code Generator online platform by QREndlessPro — create QR codes for 1,459+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K 8K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool",
               url: "https://qrendless.pro/demo-images/home-demo.png",
               contentUrl: "https://qrendless.pro/demo-images/home-demo.png",
               width: 864,
