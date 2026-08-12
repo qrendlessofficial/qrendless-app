@@ -3581,6 +3581,18 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h3>Should I use static or dynamic QR codes for business cards?</h3>
 <p>Static is usually better for business cards. They last as long as the card does, with no subscription needed. Use dynamic only if you need to update your info or track scans.</p>
+
+<h3>Do QR codes from free generators expire?</h3>
+<p>It depends on the generator. If the free generator creates static QR codes, they never expire. The data is in the code pattern itself. If the free generator creates dynamic QR codes (trackable, editable), they often expire when the free trial or free plan limit is reached. Always check whether the tool creates static or dynamic codes before printing.</p>
+
+<h3>Can a QR code expire if the destination website goes down?</h3>
+<p>A static QR code that contains plain text or a direct URL does not technically expire. But if the URL it points to goes offline, scanning the code leads to a dead page. The code itself still works — it still reads the URL — but the destination is unreachable. This is why you should only point static QR codes to URLs you control and plan to keep online.</p>
+
+<h3>How long does a printed QR code last physically?</h3>
+<p>A printed QR code lasts as long as the material it is printed on. On durable plastic or metal, it can last decades. On paper or cardstock, it lasts until the material fades, tears, or gets wet. UV exposure can fade printed codes over time. For outdoor use, use UV-resistant printing materials. The QR code pattern itself never degrades — only the physical medium does.</p>
+
+<h3>Do QR codes from Adobe Express or Canva expire?</h3>
+<p>QR codes created in design tools like Adobe Express or Canva are usually static. That means they do not expire. The data is embedded in the code pattern when you generate it. However, if the tool creates a dynamic QR code through their service, it could stop working if your account or subscription changes. Test your code by scanning it after creation to confirm it works independently of the tool.</p>
     
     `,
   },
@@ -3740,6 +3752,15 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h3>How big should a QR code be on an event ticket?</h3>
 <p>At least 2 cm x 2 cm (0.8 in x 0.8 in). Larger codes scan faster and from farther away. For tickets that people show on their phone screen, 3 cm x 3 cm is even better.</p>
+
+<h3>Can someone use a screenshot of a QR ticket to enter twice?</h3>
+<p>Yes, unless your scanning system prevents it. Good event check-in apps mark each ticket as "used" after the first scan. If someone scans the same code again, the system shows an alert like "Already checked in." This prevents duplicate entry. Always use a check-in system that tracks scan status, not just a basic QR reader app.</p>
+
+<h3>Which event platforms support QR code check-ins?</h3>
+<p>Most major event platforms now support QR code check-ins. Eventbrite, Ticket Tailor, Cvent, and Splash all generate unique QR codes per ticket and provide scanning apps. For a free option, generate QR codes with <a href="/bulk-qr/">QREndlessPro's bulk QR generator</a> and scan with <a href="/qr-scanner/">QREndlessPro's QR scanner</a> on any phone. No platform fee required.</p>
+
+<h3>How many scanners do I need for my event?</h3>
+<p>For events under 100 guests, one scanner is usually enough. For 100 to 500 guests, use two scanners at separate entry points. For 500 to 2,000 guests, use three to five scanners. For large conferences, assign one scanner per entrance lane. The rule of thumb: one scanner per 200 expected guests, minimum two for redundancy.</p>
     
     `,
   },
@@ -3973,6 +3994,18 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h3>Can I convert a static QR code to dynamic?</h3>
 <p>Not the same code. You would need to create a new dynamic QR code and replace the static one. Any printed materials with the old static code would need reprinting.</p>
+
+<h3>How much do dynamic QR codes cost?</h3>
+<p>Dynamic QR code services typically charge $5 to $50 per month depending on features. Basic plans with limited scans and a few codes start around $5 per month. Business plans with unlimited scans, custom domains, and analytics run $20 to $50 per month. Static QR codes from <a href="/qr-generator/">QREndlessPro</a> are free forever with no scan limits.</p>
+
+<h3>Do dynamic QR codes work without internet?</h3>
+<p>No. Dynamic QR codes store a short redirect URL. When someone scans one, their phone connects to the redirect server first, then gets sent to the final destination. Without internet, the redirect cannot happen. Static QR codes work without internet because the data is in the code pattern itself.</p>
+
+<h3>Can I use both static and dynamic QR codes?</h3>
+<p>Yes. Many businesses use both. Use static QR codes for permanent content like Wi-Fi credentials, product IDs, and fixed URLs. Use dynamic QR codes for marketing campaigns, seasonal promotions, and content that changes. Choose the type based on each specific use case.</p>
+
+<h3>What happens if my dynamic QR code service shuts down?</h3>
+<p>All your dynamic QR codes stop working. They all point to the service's redirect server, and if that server goes offline, scans lead nowhere. This is the biggest risk of dynamic QR codes. To reduce this risk, choose a well-established provider, and always have a plan to recreate the codes as static codes if needed.</p>
     
     `,
   },
@@ -4157,6 +4190,18 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h3>What is the difference between an email QR code and a vCard QR code?</h3>
 <p>An email QR code opens a new email draft. A vCard QR code saves your contact info to their phone. They serve different purposes. See our <a href="/blog/vcard-qr-code/">vCard QR code guide</a> for details.</p>
+
+<h3>How do I add a QR code to my email signature?</h3>
+<p>Generate your email QR code and download it as a PNG image. In your email app settings, find the signature editor and insert the image. Most email clients like Gmail, Outlook, and Apple Mail support image signatures. Keep the QR code image small — about 100 to 150 pixels wide works well in signatures without looking overwhelming.</p>
+
+<h3>Why is my email QR code body text showing line breaks incorrectly?</h3>
+<p>This happens when line breaks are encoded as literal text instead of URL-encoded characters. In a mailto link, use %0D%0A for a line break, not actual newline characters. For example: <code>mailto:you@example.com?body=Hello%0D%0AThis is line two</code>. Avoid using HTML tags like &lt;br&gt; in the body — mailto links are plain text, not HTML.</p>
+
+<h3>Email QR code or contact form — which gets more responses?</h3>
+<p>Email QR codes work better for quick, mobile-first interactions. Scanning a code and hitting send is faster than loading a web form, scrolling, filling fields, and submitting. Contact forms work better when you need structured data (dropdowns, checkboxes, file uploads) or spam protection. For simple inquiries and feedback, email QR codes typically get higher response rates because they remove friction.</p>
+
+<h3>Can I track who scans my email QR code?</h3>
+<p>Static email QR codes have no built-in tracking. However, you can track indirectly by using a unique subject line for each placement. When emails arrive with that subject, you know which QR code they came from. For full scan analytics (scan count, time, location), use a dynamic QR code service that tracks before redirecting to the mailto link.</p>
     
     `,
   },
@@ -4401,6 +4446,18 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h3>Can QR codes replace barcodes entirely?</h3>
 <p>Not in retail checkout. Barcodes are deeply integrated into POS systems and optimized for speed. QR codes complement barcodes for customer-facing uses — menus, marketing, info sharing.</p>
+
+<h3>Can QR codes be smaller than barcodes?</h3>
+<p>Yes. QR codes can be up to 10 times smaller than barcodes and still remain scannable. Because QR codes store data in two dimensions (both horizontal and vertical), they pack more information into less space. A QR code at 1 cm x 1 cm can hold the same data that would require a barcode several centimeters wide. This makes QR codes better for small product labels and tight spaces.</p>
+
+<h3>Which is better for warehouse inventory: QR code or barcode?</h3>
+<p>It depends on your scanning equipment. If your warehouse uses laser scanners mounted on conveyor belts, barcodes are faster and more reliable. If workers scan with phones or handheld cameras, QR codes are better because they scan from any angle and survive warehouse conditions (dust, scratches, partial tears). QR codes also let you encode more data — like batch number, expiry date, and storage location — all in one code.</p>
+
+<h3>Are QR codes replacing barcodes?</h3>
+<p>QR codes are growing fast in marketing, payments, and customer-facing uses. But barcodes still dominate retail checkout, shipping, and inventory — industries where speed, simplicity, and existing scanner infrastructure matter most. The two formats coexist because they solve different problems. Expect barcodes to stay in retail and logistics, while QR codes expand into everything customer-facing.</p>
+
+<h3>Can I put both a barcode and a QR code on the same label?</h3>
+<p>Yes. Many product labels now include both. The barcode handles POS checkout scanning at the register. The QR code lets customers scan with their phone to access product pages, reviews, or promotions. Place them side by side with clear labels so people know which one to scan for what purpose.</p>
     
     `,
   },
@@ -4631,6 +4688,18 @@ END:VCARD</code></pre>
 
 <h3>Are vCard QR codes free?</h3>
 <p>Yes. Create one at <a href="/qr-generator/">QREndlessPro</a> for free. No sign-up, no watermark, no limits. Your data stays in your browser.</p>
+
+<h3>Should I put a QR code on my business card?</h3>
+<p>Yes. A QR code on your business card makes it easy for people to save your contact info instantly. Instead of typing your name, phone, and email by hand, they scan once and tap save. It saves time at networking events and makes sure your info is saved accurately. Place the QR code on the back of the card or in a corner of the front, at least 2 cm x 2 cm in size.</p>
+
+<h3>QR code business card vs NFC card — which is better?</h3>
+<p>QR code business cards are more practical for most people. They work on every phone with a camera — no special hardware needed. NFC cards require the other person's phone to support NFC and have it turned on. QR codes also cost nothing to add to an existing card design. NFC cards cost more to produce. NFC does have one advantage: the person just taps their phone on the card without opening a camera app. But for reliability and cost, QR codes win.</p>
+
+<h3>Are digital business cards replacing paper cards?</h3>
+<p>Digital business cards are growing fast, but paper cards are not going away. Many professionals use both — paper cards for formal settings and digital QR codes for quick sharing at events. The advantage of digital: instant sharing, always up to date, no printing cost. The advantage of paper: works without technology, feels more personal, and people still expect them at formal meetings. The best approach is a paper card with a QR code that bridges both worlds.</p>
+
+<h3>What information should I include in my vCard?</h3>
+<p>Include the essentials: full name, phone number, email, company, and job title. Optionally add your website URL, LinkedIn profile, and office address. Skip less critical fields like fax, assistant name, or birthday — each extra field makes the QR code denser and harder to scan. Keep it to 5 to 7 fields for the best balance of completeness and scannability.</p>
     
     `,
   },
