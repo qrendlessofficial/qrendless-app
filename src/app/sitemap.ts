@@ -12,6 +12,7 @@
 import type { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '@/lib/blog-data';
 import { BASE_URL, TOOL_ROUTES } from '@/lib/route-config';
+import { CATEGORY_SEO_DATA } from '@/lib/category-seo-config';
 
 // Required for static export (output: 'export') — evaluated at build time only
 export const dynamic = 'force-static';
@@ -54,6 +55,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: today,
       changeFrequency: 'monthly',
       priority: 0.7,
+    });
+  }
+
+  // QR Generator category routes — AUTO from category-seo-config.ts
+  // Phase 1 pilot: payment, wifi, business (3 URLs)
+  // Phase 3 will extend to all 38 categories × 3 tools (114 URLs)
+  for (const cat of CATEGORY_SEO_DATA) {
+    entries.push({
+      url: `${BASE_URL}/qr-generator/${cat.slug}/`,
+      lastModified: today,
+      changeFrequency: 'weekly',
+      priority: 0.8,
     });
   }
 
