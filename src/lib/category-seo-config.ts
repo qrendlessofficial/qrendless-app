@@ -558,7 +558,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
     ],
     seoParagraph: `Resume and career QR codes help job seekers stand out in a competitive market. An interactive resume QR code on your CV opens the web version with projects and animations. A video resume QR code lets hiring managers watch your pitch instantly. A certifications QR code links to verified credential pages. Create QR codes for interactive resumes, video resumes, cover letters, skills showcases, certifications, and 17+ career types. These codes are perfect for networking events, career fairs, LinkedIn profiles, and printed resumes. They are static, never expire, and have no recurring cost. Build resume QR codes free with QREndlessPro — three clicks, no sign-up, and your information never leaves your device.`,
     features: ['17+ career types', 'Interactive & video resume QR', 'Cover letter & skills QR', 'Static QR (never expires)', 'No sign-up required', '100% browser-based'],
-    useCases: ['Interactive resume QR code', 'Video resume QR code', 'Career fair badge QR', 'LinkedIn profile QR code', 'Certification showcase QR', 'Job application QR code'],
+    useCases: ['Interactive resume QR code', 'Video resume QR code', 'Career fair badge QR', 'LinkedIn profile QR code', 'Certification link QR', 'Job application QR code'],
     applicableModes: ['single', 'bulk', 'customize'],
   },
 
