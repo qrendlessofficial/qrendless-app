@@ -124,7 +124,7 @@ export default function PremiumFooter() {
   return (
     <>
       <footer className="bg-muted/80 border-t border-border/50 mt-auto" role="contentinfo">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
 
           {/* ═══════════════════════════════════════════════════════════════════
               TOP SECTION: Brand + 5 columns

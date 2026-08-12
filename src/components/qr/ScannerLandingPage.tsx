@@ -1156,7 +1156,7 @@ function UseCasesSection() {
 
   return (
     <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
-      <div className="mx-auto max-w-7xl">
+      <div className="lg:px-8 xl:px-12 2xl:px-16">
         <div className="text-center mb-12 sm:mb-16">
           <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
             Use Cases
@@ -1518,7 +1518,7 @@ function FinalCTASection() {
 
   return (
     <section id="cta" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
-      <div className="mx-auto max-w-4xl text-center space-y-8">
+      <div className="lg:px-8 xl:px-12 2xl:px-16 text-center space-y-8">
         <div className="space-y-4">
           <Badge variant="outline" className="mb-2 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
             Start Now
@@ -1578,7 +1578,7 @@ export default function ScannerLandingPage() {
           <JsonLdSchemas />
           {/* ─── SEO Hero H1 ─── Must be the first heading on the page for Google */}
           <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
-            <div className="mx-auto max-w-7xl text-center">
+            <div className="lg:px-8 xl:px-12 2xl:px-16 text-center">
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
                 QR Code Scanner
               </h1>

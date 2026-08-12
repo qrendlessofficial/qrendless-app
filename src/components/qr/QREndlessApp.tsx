@@ -97,7 +97,7 @@ function HeroHeader() {
   if (!effectiveShowCategoryGrid) return null;
 
   return (
-    <div className="mx-auto max-w-7xl px-3 sm:px-6 pt-3 sm:pt-5 pb-1.5 sm:pb-1.5 shrink-0">
+    <div className="px-3 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-3 sm:pt-5 pb-1.5 sm:pb-1.5 shrink-0">
       <motion.div
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -145,7 +145,7 @@ function StepContent() {
   return (
     <div className="flex-1 min-h-0">
       {step === 'choose-type' && selectedCategoryId === null && effectiveShowCategoryGrid && (
-        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
+        <div className="px-3 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-5">
           <div className="mb-2 sm:mb-4 flex justify-center">
             <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-foreground">
               <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
@@ -156,7 +156,7 @@ function StepContent() {
         </div>
       )}
       {step === 'choose-type' && selectedCategoryId !== null && (
-        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 sm:py-5">
+        <div className="px-3 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-5">
           <TypeList />
         </div>
       )}
@@ -228,7 +228,7 @@ function Footer() {
   if (step === 'enter-data') {
     return (
       <footer aria-label="Security notice" className="border-t border-border/40 bg-background/80 backdrop-blur-sm">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-2.5 sm:py-2">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2.5 sm:py-2">
           <div className="flex items-center justify-center gap-1.5 sm:gap-2">
             <Shield className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-emerald-500/70" />
             <p className="text-[10px] sm:text-[10px] text-muted-foreground/50">
@@ -242,7 +242,7 @@ function Footer() {
 
   return (
     <footer aria-label="Privacy information" className="border-t border-border/40 bg-background/50 backdrop-blur-sm">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 sm:py-4">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-4">
         <div className="flex flex-col items-center gap-2 sm:gap-2.5 text-center">
           <Badge
             variant="outline"
