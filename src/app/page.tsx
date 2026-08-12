@@ -73,7 +73,7 @@ import type { AutoSaveStoreApi } from '@/lib/auto-save';
 // ilovepdf uses title attributes on every tool link for double keyword reinforcement
 const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color: string; gradient: string; title: string }> = {
   home: { label: 'Home', icon: HomeIcon, color: 'text-foreground', gradient: '', title: 'QREndlessPro — Free QR Code Toolkit Home' },
-  single: { label: 'QR Generator', icon: QrCode, color: 'text-primary', gradient: '', title: 'Free QR Code Generator — 1,468+ Types' },
+  single: { label: 'QR Generator', icon: QrCode, color: 'text-primary', gradient: '', title: 'Free QR Code Generator — 1,459+ Types' },
   bulk: { label: 'Bulk QR', icon: Layers, color: 'text-primary', gradient: '', title: 'Free Bulk QR Code Generator — Print-Ready Grids' },
   customize: { label: 'Customize', icon: Palette, color: 'text-primary', gradient: '', title: 'Free QR Code Customizer — Logo, Colors, Frames' },
   scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: '', title: 'Free QR Code & Barcode Scanner — 13+ Formats' },
@@ -901,13 +901,13 @@ const PATH_TO_MODE: Record<string, AppMode> = Object.fromEntries(
 const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: string }> = {
   home: {
     title: 'Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro',
-    description: 'Generate, scan, decode, enhance & bulk-create QR codes free. 1,468+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.',
+    description: 'Generate, scan, decode, enhance & bulk-create QR codes free. 1,459+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.',
     keywords: 'free QR code generator, QR code scanner, QR code decoder, bulk QR code generator, QR code maker, QR code customizer, QR code enhancer, barcode scanner online, create QR code free, QREndlessPro, QR code toolkit, QR code no watermark, QR code no sign up, QR code browser-based, QR code offline',
   },
   single: {
-    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,468+ Types',
-    description: 'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,468+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
-    keywords: 'QR code generator, free QR code maker, URL QR code, WiFi QR code, vCard QR code, UPI QR code, email QR code, SMS QR code, phone QR code, geo QR code, QR code creator, make QR code, create QR code free, QR code no watermark, QR code PNG, QR code SVG, QR code PDF, QR code for business card, QR code for restaurant menu, QR code for real estate, QR code for marketing, QR code for event ticket, QR code for payment, 1468 QR types',
+    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,459+ Types',
+    description: 'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,459+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
+    keywords: 'QR code generator, free QR code maker, URL QR code, WiFi QR code, vCard QR code, UPI QR code, email QR code, SMS QR code, phone QR code, geo QR code, QR code creator, make QR code, create QR code free, QR code no watermark, QR code PNG, QR code SVG, QR code PDF, QR code for business card, QR code for restaurant menu, QR code for real estate, QR code for marketing, QR code for event ticket, QR code for payment, 1459 QR types',
   },
   bulk: {
     title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
