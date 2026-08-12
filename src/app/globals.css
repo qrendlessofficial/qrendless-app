@@ -208,6 +208,23 @@
    AdSense <INS> elements are handled by the tool app's own
    overflow-hidden wrapper, not by body-level constraints. */
 
+/* overflow: clip — clips visual overflow like overflow:hidden but does NOT
+   create a scroll container, so touch/wheel scroll events pass through to
+   the parent scrollable ancestor. Used on hero/CTA sections with decorative
+   absolute-positioned elements that need clipping but must not block scroll.
+   Fallback: overflow:hidden for browsers that don't support overflow:clip. */
+@supports (overflow: clip) {
+  .scroll-clip {
+    overflow: clip;
+  }
+}
+@supports not (overflow: clip) {
+  .scroll-clip {
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+}
+
 /* Prevent double-tap zoom on interactive elements — mobile only */
 @media (max-width: 767px) {
   button, a, input, select, textarea, [role="button"] {
