@@ -194,7 +194,7 @@ export function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">2. What We Offer</h3>
-        <p>QREndlessPro is a free QR code toolkit that works in your browser. You can create, customize, scan, decode, and enhance QR codes — all without signing up or paying anything. We support 1,469+ QR types across 38 categories, 6 tools, and 7 download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
+        <p>QREndlessPro is a free QR code toolkit that works in your browser. You can create, customize, scan, decode, and enhance QR codes — all without signing up or paying anything. We support 1,468+ QR types across 38 categories, 6 tools, and 7 download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
       </section>
 
       <section>
@@ -279,13 +279,13 @@ export function AboutUsContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Our Mission</h3>
-        <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code platform on the web — 1,469+ QR types, 6 free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
+        <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code platform on the web — 1,468+ QR types, 6 free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">What Makes Us Different</h3>
         <ul className="list-disc pl-5 space-y-2">
-          <li><strong className="text-foreground">1,469+ QR Types:</strong> The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 38 specialized categories.</li>
+          <li><strong className="text-foreground">1,468+ QR Types:</strong> The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 38 specialized categories.</li>
           <li><strong className="text-foreground">6 Free Tools:</strong> Generator, Bulk QR (up to 5,000 codes), Customize, Scanner, Decoder (9 code formats), and Enhancer (4K/8K upscale) — all in one platform.</li>
           <li><strong className="text-foreground">Premium Customization:</strong> 61 dot styles, 46 finder/eye patterns, 25 frame templates, gradient colors (linear, radial, conic), logo overlay with Smart ECC H, and Scannability Score (0–100%).</li>
           <li><strong className="text-foreground">7 Export Formats:</strong> PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG. Download all formats as ZIP in one click.</li>
@@ -299,7 +299,7 @@ export function AboutUsContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">Our 6 Free Tools</h3>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { name: 'QR Generator', desc: 'Create any of 1,469+ QR code types across 38 categories with real-time preview and smart forms' },
+            { name: 'QR Generator', desc: 'Create any of 1,468+ QR code types across 38 categories with real-time preview and smart forms' },
             { name: 'Bulk QR', desc: 'Generate up to 5,000 QR codes at once from CSV import, Power Paste, and UTM Sequencer' },
             { name: 'Customize', desc: 'Design with 61 dot styles, 46 finder patterns, 25 frames, gradient colors, and logo overlay' },
             { name: 'Scanner', desc: 'Scan QR codes & barcodes from camera or images with triple-engine decoding (13+ formats)' },

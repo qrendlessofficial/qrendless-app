@@ -40,7 +40,7 @@ const ALL_TOOLS: ToolEntry[] = [
     icon: QrCode,
     name: 'QR Code Generator',
     description:
-      'Make QR codes for 1,469+ types: web links, WiFi, contacts, payments, email, phone, and more. Free.',
+      'Make QR codes for 1,468+ types: web links, WiFi, contacts, payments, email, phone, and more. Free.',
     mode: 'single',
   },
   {

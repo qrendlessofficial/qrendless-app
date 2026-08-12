@@ -150,7 +150,7 @@ const DOWNLOAD_FORMATS = [
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
-const TOTAL_TYPES = 1469;
+const TOTAL_TYPES = 1468;
 const TOTAL_CATEGORIES = CATEGORIES.filter((c) => c.id !== 39).length;
 
 // ─── Main Component ─────────────────────────────────────────────────────────

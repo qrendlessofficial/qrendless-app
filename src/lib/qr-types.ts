@@ -1,6 +1,6 @@
 /**
  * QREndless - QR Type Definitions
- * 39 Categories · 1469 Types · Complete Form Specifications
+ * 39 Categories · 1468 Types · Complete Form Specifications
  *
  * Types, CATEGORIES, POPULAR_TYPE_IDS, buildUrl, escapeVCard,
  * isCategoryActive, and getActiveCategories are imported from
@@ -27,7 +27,7 @@ import {
 } from './qr-categories';
 import type { QRType } from './qr-categories';
 
-// ─── ALL 1469 QR TYPES ───────────────────────────────────────────────────────
+// ─── ALL 1468 QR TYPES ───────────────────────────────────────────────────────
 // Lazy-loaded: The 14,000+ line array is wrapped in a getter function so it is
 // NOT parsed on initial page load. Only when a component actually needs the
 // full type list does the array get allocated. This cuts initial bundle parse
@@ -387,15 +387,6 @@ export function getQRTypes(): QRType[] {
       { name: 'amount', label: 'Amount (₱)', type: 'number', placeholder: '500.00', min: 0 },
     ],
     encodeData: (d) => buildUrl('https://gcash.app/' + d.phone?.replace(/[^0-9]/g, ''), { amount: d.amount }),
-  },
-{
-    id: 42, name: 'bKash', description: 'bKash payment (Bangladesh)', icon: '🇧🇩',
-    categoryId: 3, filenamePrefix: 'bkash',
-    formFields: [
-      { name: 'phone', label: 'bKash Number', type: 'tel', placeholder: '+880 1712 345678', required: true },
-      { name: 'amount', label: 'Amount (৳)', type: 'number', placeholder: '500.00', min: 0 },
-    ],
-    encodeData: (d) => buildUrl('https://bkash.com/pay/' + d.phone?.replace(/[^0-9]/g, ''), { amount: d.amount }),
   },
 {
     id: 43, name: 'M-Pesa', description: 'M-Pesa payment (Kenya/Africa)', icon: '🇰🇪',
