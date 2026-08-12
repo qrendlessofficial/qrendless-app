@@ -10,7 +10,7 @@ interface SectionWrapperProps {
   id?: string;
   /** HTML element to render — defaults to 'section' */
   as?: 'section' | 'div';
-  /** Tailwind max-width class for inner container — defaults to 'max-w-7xl' */
+  /** Tailwind max-width class for inner container — defaults to 'w-full' (fluid layout) */
   maxWidth?: string;
 }
 
@@ -19,7 +19,7 @@ export function SectionWrapper({
   className = '',
   id,
   as = 'section',
-  maxWidth = 'max-w-7xl',
+  maxWidth = 'w-full',
 }: SectionWrapperProps) {
   const vp = useInViewViewport({ once: true, margin: '-60px' });
   const MotionTag = as === 'div' ? motion.div : motion.section;

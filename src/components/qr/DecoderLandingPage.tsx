@@ -587,7 +587,7 @@ function TableOfContents() {
 
   return (
     <nav aria-label="Table of Contents" className="py-8 sm:py-12 px-4 sm:px-6 bg-muted/20 border-b border-border/20">
-      <div className="mx-auto max-w-7xl">
+      <div className="lg:px-8 xl:px-12 2xl:px-16">
         <div className="flex items-center gap-2 mb-4">
           <List className="h-5 w-5 text-primary" />
           <span className="text-sm font-semibold text-foreground">Jump to Section</span>
@@ -615,7 +615,7 @@ function TableOfContents() {
 function HeroSection() {
   return (
     <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
-      <div className="mx-auto max-w-7xl text-center">
+      <div className="lg:px-8 xl:px-12 2xl:px-16 text-center">
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
           QR Code & Barcode Decoder
         </h1>
@@ -1301,7 +1301,7 @@ function UseCasesSection() {
 
   return (
     <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
-      <div className="mx-auto max-w-7xl">
+      <div className="lg:px-8 xl:px-12 2xl:px-16">
         <div className="text-center mb-12 sm:mb-16">
           <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
             Use Cases

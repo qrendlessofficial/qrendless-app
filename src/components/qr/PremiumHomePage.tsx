@@ -761,7 +761,7 @@ export default function PremiumHomePage() {
         <div className="absolute top-0 right-0 w-64 h-64 sm:w-96 sm:h-96 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-48 h-48 sm:w-72 sm:h-72 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-3 sm:py-6 md:py-8 lg:py-10">
+        <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-6 md:py-8 lg:py-10">
           {/* ── Two-column layout on desktop ── */}
           <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-8">
 
@@ -1092,7 +1092,7 @@ export default function PremiumHomePage() {
           SECTION 2: CTA + STATS (mobile only — on desktop, these are in the hero)
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-background lg:hidden">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-4 sm:py-6">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
           <div className="flex flex-col items-center">
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-2.5 mb-4 sm:mb-6">
@@ -1149,7 +1149,7 @@ export default function PremiumHomePage() {
           SECTION 3: TOOL CARDS + MARKETING STATS — Mobile-First
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-muted/30">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <SectionHeader
             badge="6 Free Tools"
             title="Everything You Need to Create QR Codes"
@@ -1216,7 +1216,7 @@ export default function PremiumHomePage() {
           SECTION 4: CATEGORIES — Split layout: grid left + demo QR right
           ═══════════════════════════════════════════════════════════════════ */}
       <section id="categories-section" className="relative bg-background scroll-mt-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <SectionHeader
             badge={`${TOTAL_CATEGORIES} Categories`}
             title="Choose Your QR Code Category"
@@ -1344,7 +1344,7 @@ export default function PremiumHomePage() {
           SECTION 5: POPULAR QR TYPES
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-muted/20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <SectionHeader
             badge="Popular Types"
             title="Most Used QR Code Types"
@@ -1383,7 +1383,7 @@ export default function PremiumHomePage() {
           SECTION 6: ALL CATEGORIES GRID (Expanded)
           ═══════════════════════════════════════════════════════════════════ */}
       <section id="all-categories" className="relative bg-background scroll-mt-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <SectionHeader
             badge="Browse All"
             title="All QR Code Categories"
@@ -1426,7 +1426,7 @@ export default function PremiumHomePage() {
           SECTION 7: TRUST & PRIVACY
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-muted/30">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <SectionHeader
             badge="Privacy First"
             title="Your Data Stays Yours — 100% Browser-Based Privacy"
@@ -1483,7 +1483,7 @@ export default function PremiumHomePage() {
           SECTION 8: WHAT IS A QR CODE? (Educational)
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-background">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <div className="max-w-3xl mx-auto">
             <SectionHeader
               badge="Learn"
@@ -1612,7 +1612,7 @@ export default function PremiumHomePage() {
           <div className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-primary/5 blur-3xl" />
         </div>
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
+        <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <div className="flex flex-col items-center text-center">
             <motion.div
               initial={{ opacity: 0, y: 16 }}
@@ -1686,7 +1686,7 @@ export default function PremiumHomePage() {
           Googlebot can follow these real <a href> links to discover all pages.
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-muted/20" aria-label="QR code tools and categories">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
           <h2 className="text-sm sm:text-base font-bold text-foreground mb-3 sm:mb-4">QR Code Tools &amp; Categories</h2>
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs sm:text-sm text-muted-foreground">
             {FEATURE_CARDS.map((feature) => {
