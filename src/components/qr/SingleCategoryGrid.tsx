@@ -176,9 +176,9 @@ export default function SingleCategoryGrid() {
 
   const handleCategoryClick = useCallback(
     (id: number) => {
-      // For pilot categories, navigate to the SEO route /qr-generator/[category]/
-      // This creates a unique URL for each category that search engines can index.
-      // For non-pilot categories, fall back to the existing Zustand-only behavior.
+      // Navigate to the SEO route /qr-generator/[category]/ for all 38 categories.
+      // This creates unique indexable URLs for every category.
+      // Category 39 (Customize QR) has no slug — it falls back to Zustand state.
       const slug = getCategorySlugById(id);
       if (slug) {
         router.push(`/qr-generator/${slug}/`);

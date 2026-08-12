@@ -59,8 +59,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }
 
   // QR Generator category routes — AUTO from category-seo-config.ts
-  // Phase 1 pilot: payment, wifi, business (3 URLs)
-  // Phase 3 will extend to all 38 categories × 3 tools (114 URLs)
+  // All 38 real categories (ids 1-38) get their own indexable URL
   for (const cat of CATEGORY_SEO_DATA) {
     entries.push({
       url: `${BASE_URL}/qr-generator/${cat.slug}/`,
