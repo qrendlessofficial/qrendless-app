@@ -192,6 +192,12 @@
       overscroll-behavior-y: contain;
     }
 
+    /* Prevent horizontal scroll containers from stealing vertical touch scroll */
+    .overflow-x-auto {
+      overscroll-behavior-x: contain;
+      touch-action: pan-y;
+    }
+
     /* Prevent pull-to-refresh on the main container */
     .overflow-hidden {
       overscroll-behavior-y: contain;
