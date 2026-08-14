@@ -142,6 +142,7 @@ async function verifySitemap(): Promise<boolean> {
 // ─── Step 2: Get Google OAuth2 Access Token ──────────────────────────────────
 async function getAccessToken(keyPath: string): Promise<string> {
   // Dynamic import to avoid requiring google-auth-library if not needed
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let auth: any;
   try {
     const { GoogleAuth } = await import('google-auth-library');

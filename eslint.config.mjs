@@ -90,7 +90,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
 }, {
   // ─── Allow raw Radix imports ONLY inside shadcn/ui wrapper files ───
   // These files are the "escape hatch" — they set correct modal defaults.
-  files: ["src/components/ui/dropdown-menu.tsx", "src/components/ui/select.tsx", "src/components/ui/dialog.tsx", "src/components/ui/sheet.tsx", "src/components/ui/alert-dialog.tsx", "src/components/ui/popover.tsx"],
+  files: ["src/components/ui/dropdown-menu.tsx", "src/components/ui/select.tsx", "src/components/ui/dialog.tsx", "src/components/ui/sheet.tsx", "src/components/ui/alert-dialog.tsx", "src/components/ui/popover.tsx", "src/components/ui/overlays/*.tsx"],
   rules: {
     "no-restricted-imports": "off",
   },

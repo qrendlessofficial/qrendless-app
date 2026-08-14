@@ -49,13 +49,13 @@ defaults**:
 ### For overlay components:
 
 ```tsx
-// ✅ CORRECT — import from shadcn/ui wrappers
+// ✅ PREFERRED — import from the overlays barrel (App* wrappers enforce modal defaults)
+import { AppDropdownMenu, AppSelect, AppDialog } from '@/components/ui/overlays';
+
+// ✅ ALSO CORRECT — import from shadcn/ui wrappers (modal defaults already set)
 import { DropdownMenu } from '@/components/ui/dropdown-menu';
 import { Select } from '@/components/ui/select';
 import { Dialog } from '@/components/ui/dialog';
-
-// ✅ ALSO CORRECT — import from the overlays barrel
-import { DropdownMenu, Select, Dialog } from '@/components/ui/overlays';
 
 // ❌ BLOCKED — ESLint will error
 import * as DM from '@radix-ui/react-dropdown-menu';
@@ -150,7 +150,13 @@ This targets the inner scroll container, not `window.scrollY`.
 | `src/lib/scroll/scroll-container-context.tsx` | `ScrollContainerProvider`, `useScrollContainer`, `useResolveScrollEl` |
 | `src/lib/scroll/use-scroll-lock.ts` | `useScrollLock`, `useScrollLockOn` (reference-counted) |
 | `src/lib/scroll/use-scroll-restoration.ts` | `useScrollRestoration` (route-change scroll position) |
-| `src/components/ui/overlays/index.ts` | Barrel re-export of all overlay primitives |
+| `src/components/ui/overlays/index.ts` | Barrel re-export of all App* overlay primitives |
+| `src/components/ui/overlays/app-dropdown-menu.tsx` | AppDropdownMenu — enforces modal={false} |
+| `src/components/ui/overlays/app-select.tsx` | AppSelect — enforces modal={false} |
+| `src/components/ui/overlays/app-popover.tsx` | AppPopover — enforces modal={false} |
+| `src/components/ui/overlays/app-dialog.tsx` | AppDialog — Dialog with scroll-lock integration |
+| `src/components/ui/overlays/app-sheet.tsx` | AppSheet — Sheet with scroll-lock integration |
+| `src/components/ui/overlays/app-alert-dialog.tsx` | AppAlertDialog — AlertDialog with scroll-lock integration |
 | `src/components/ui/dropdown-menu.tsx` | DropdownMenu with `modal=false` default |
 | `src/components/ui/select.tsx` | Select with `modal=false` default |
 | `src/components/ui/popover.tsx` | Popover with `modal=false` default |
