@@ -11,7 +11,7 @@
 
 import type { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '@/lib/blog-data';
-import { BASE_URL, TOOL_ROUTES } from '@/lib/route-config';
+import { BASE_URL, TOOL_ROUTES, UTILITY_ROUTES } from '@/lib/route-config';
 import { CATEGORY_SEO_DATA } from '@/lib/category-seo-config';
 
 // Required for static export (output: 'export') — evaluated at build time only
@@ -69,10 +69,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
-  // NOTE: Utility/legal pages (about, contact, privacy, terms, disclaimer,
-  // cookies, sitemap-page) are excluded from sitemap.xml because they are
-  // set to noindex — including noindex URLs in sitemap.xml sends conflicting
-  // signals to Google. Users discover them via footer links instead.
+  // Utility/legal pages — included for AdSense policy compliance.
+  // Although these pages are noindex, Google still needs to discover them
+  // via sitemap.xml to verify policy pages exist for AdSense approval.
+  // The noindex directive prevents them from appearing in search results,
+  // but inclusion in sitemap.xml helps Google find and validate them.
+  for (const route of UTILITY_ROUTES) {
+    entries.push({
+      url: `${BASE_URL}${route.path}`,
+      lastModified: today,
+      changeFrequency: 'monthly',
+      priority: route.priority as 0.4,
+    });
+  }
 
   return entries;
 }
