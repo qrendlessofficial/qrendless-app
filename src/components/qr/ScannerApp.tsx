@@ -1079,7 +1079,7 @@ function CameraScanner() {
 
             {/* Status indicator — top left */}
             <div className="absolute top-3 left-3 z-20">
-              <div className="flex items-center gap-1.5 bg-black/70 backdrop-blur-md rounded-full px-3 py-1.5">
+              <div data-mobile-solid-bg className="flex items-center gap-1.5 bg-black/70 backdrop-blur-md rounded-full px-3 py-1.5">
                 <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
                 <span className="text-[11px] text-white font-medium">Scanning...</span>
               </div>
@@ -1087,7 +1087,7 @@ function CameraScanner() {
 
             {/* Scan count — top right */}
             <div className="absolute top-3 right-3 z-20">
-              <div className="flex items-center gap-1.5 bg-black/70 backdrop-blur-md rounded-full px-3 py-1.5">
+              <div data-mobile-solid-bg className="flex items-center gap-1.5 bg-black/70 backdrop-blur-md rounded-full px-3 py-1.5">
                 <QrCode className="h-3 w-3 text-primary" />
                 <span className="text-[11px] text-white font-medium tabular-nums">
                   {scanCount} scans
@@ -1100,7 +1100,7 @@ function CameraScanner() {
           <div className="absolute bottom-4 left-0 right-0 flex flex-col items-center gap-2 z-20 pointer-events-auto">
             {/* Zoom slider */}
             {zoomRange && (
-              <div className="flex items-center gap-2 bg-black/60 backdrop-blur-md rounded-full px-3 py-1.5">
+              <div data-mobile-solid-bg className="flex items-center gap-2 bg-black/60 backdrop-blur-md rounded-full px-3 py-1.5">
                 <button
                   onClick={() => handleZoomChange(Math.max(zoomRange.min, zoomLevel - 0.5))}
                   className="h-7 w-7 rounded-full text-white flex items-center justify-center hover:bg-white/10 transition-all"
@@ -1137,6 +1137,7 @@ function CameraScanner() {
               {torchCapable && (
                 <button
                   onClick={handleToggleTorch}
+                  data-mobile-solid-bg
                   className={`h-12 w-12 rounded-full backdrop-blur-md text-white flex items-center justify-center transition-all border ${
                     torchActive
                       ? 'bg-primary/60 border-primary/40 hover:bg-primary/80'
@@ -1151,6 +1152,7 @@ function CameraScanner() {
               {/* Flip camera */}
               <button
                 onClick={handleFlipCamera}
+                data-mobile-solid-bg
                 className="h-12 w-12 rounded-full bg-black/60 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/80 active:scale-90 transition-all border border-white/10"
                 aria-label="Switch camera"
               >
@@ -1160,6 +1162,7 @@ function CameraScanner() {
               {/* Stop scanning */}
               <button
                 onClick={handleStopScanning}
+                data-mobile-solid-bg
                 className="h-12 w-12 rounded-full bg-red-500/70 backdrop-blur-md text-white flex items-center justify-center hover:bg-red-500/90 active:scale-90 transition-all border border-red-400/30"
                 aria-label="Stop scanning"
               >

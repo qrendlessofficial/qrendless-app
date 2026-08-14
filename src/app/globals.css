@@ -328,6 +328,71 @@
   line-gap-override: 0%;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════════
+   SCROLL PERFORMANCE — CSS Scroll-Driven Animations + Containment
+   ═══════════════════════════════════════════════════════════════════════════════
+   These rules enable compositor-thread scroll animations (no JS per frame)
+   and CSS containment to limit layout/paint scope during scroll. */
+
+/* Hero fade-on-scroll: CSS scroll-driven animation (Chrome 115+).
+   Runs entirely on the compositor thread — zero JS per scroll frame.
+   Falls back to Framer Motion useScroll/useTransform on unsupported browsers. */
+@keyframes scroll-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+[data-scroll-fade="hero"] {
+  animation: scroll-fade-out linear both;
+  animation-timeline: scroll();
+  animation-range: entry 0% entry 50%;
+}
+
+/* ─── CSS Containment for scroll sections ───────────────────────────────────
+   content-visibility: auto lets the browser skip rendering off-screen sections.
+   contain-intrinsic-size gives an estimated size so the scrollbar is accurate.
+   This is the single biggest scroll perf win for long pages. */
+[data-scroll-section] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
+/* ─── GPU Compositing Hints ─────────────────────────────────────────────────
+   Elements that animate during scroll should be promoted to their own
+   compositor layer. will-change is removed after animation completes
+   by Framer Motion, so this only applies during the animation. */
+[data-scroll-fade],
+[data-scroll-section] {
+  will-change: auto; /* Let the browser decide — don't force layer promotion */
+}
+
+/* ─── Mobile: Disable backdrop-filter for scroll performance ────────────────
+   backdrop-filter: blur() requires GPU read-back of composited content behind
+   the element, then blur + re-composite. On mobile GPUs, this costs 5-10ms
+   per frame. Since these elements are visible during scroll, they cause jank.
+   On mobile, replace with solid backgrounds. */
+@media (max-width: 767px) {
+  [data-mobile-solid-bg] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   REDUCE MOTION — Disable all scroll-linked animations for accessibility
+   ═══════════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  [data-scroll-fade="hero"] {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  [data-scroll-section] {
+    content-visibility: visible !important;
+    contain-intrinsic-size: none !important;
+  }
+}
+
 /* ─── Premium Blog Prose Styling (Cloudflare / Google / Vercel-inspired) ─── */
 .blog-prose {
   /* Headings — bold, visually layered, with subtle accent underline */

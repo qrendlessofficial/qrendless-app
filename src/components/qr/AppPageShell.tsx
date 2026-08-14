@@ -38,7 +38,7 @@ import {
 import { useState, useCallback, useEffect, memo, useRef, Fragment, startTransition } from 'react';
 import dynamic from 'next/dynamic';
 import { ScrollRootProvider } from '@/lib/scroll-root-context';
-import { useScrollLock, ScrollContainerProvider, useScrollRestoration, saveScrollPosition } from '@/lib/scroll';
+import { useScrollLock, ScrollContainerProvider, useScrollRestoration, saveScrollPosition, isNestedScrollBlocker as cachedIsNestedScrollBlocker, setupBlockerCacheInvalidation } from '@/lib/scroll';
 
 // ─── Lazy-loaded tool components ────────────────────────────────────────────
 // Each tool is loaded on-demand when its mode is activated. This dramatically
@@ -705,46 +705,15 @@ function HomeScrollContainer() {
     const root = scrollEl.closest('[data-scroll-root]') as HTMLElement | null;
     if (!root) return;
 
-    // Check if an element is a nested scroll container that could steal vertical scroll
-    const isNestedScrollBlocker = (el: HTMLElement): boolean => {
-      // Walk up from the target to the scroll container, checking for blockers
-      let current: HTMLElement | null = el;
-      while (current && current !== scrollEl) {
-        // Skip elements explicitly marked as scroll-pass-through
-        if (current.dataset.scrollPass !== undefined) {
-          current = current.parentElement;
-          continue;
-        }
-        const style = window.getComputedStyle(current);
-        const overflowX = style.overflowX;
-        const overflowY = style.overflowY;
-        const touchAction = style.touchAction;
-        // touch-action: none blocks all touch — treat as blocker if element is large
-        if (touchAction === 'none' && current.offsetWidth > 80 && current.offsetHeight > 80) {
-          return true;
-        }
-        // overflow-x: auto/scroll on non-scrollable elements steals vertical touch
-        if ((overflowX === 'auto' || overflowX === 'scroll') && current.scrollWidth <= current.clientWidth) {
-          return true;
-        }
-        // overflow-y: auto on nested max-h containers creates scroll islands that steal touch
-        if (overflowY === 'auto' && overflowX !== 'auto' && overflowX !== 'scroll') {
-          const maxHeight = style.maxHeight;
-          if (maxHeight && maxHeight !== 'none' && current.offsetHeight < 400) {
-            return true;
-          }
-        }
-        // overflow: hidden (not clip) on non-interactive elements blocks touch pass-through
-        if (overflowY === 'hidden' && overflowX === 'hidden' && current !== root) {
-          // Skip tiny elements (< 100px) — they won't meaningfully block scroll
-          if (current.offsetWidth > 100 && current.offsetHeight > 100) {
-            return true;
-          }
-        }
-        current = current.parentElement;
-      }
-      return false;
-    };
+    // ─── Cached blocker check ─────────────────────────────────────────────
+    // Uses WeakMap cache to avoid getComputedStyle + layout reads on every
+    // scroll frame. After the first touch per unique element, all subsequent
+    // frames are zero-layout-read O(1) lookups.
+    const isBlocker = (el: HTMLElement) =>
+      cachedIsNestedScrollBlocker(el, scrollEl, root, Date.now());
+
+    // Set up MutationObserver to invalidate cache on DOM changes
+    const cleanupCacheObserver = setupBlockerCacheInvalidation(scrollEl);
 
     // --- Wheel event forwarding (desktop mouse scroll) ---
     const onWheel = (e: WheelEvent) => {
@@ -754,8 +723,8 @@ function HomeScrollContainer() {
       const target = e.target as HTMLElement;
       // Forward if target is outside scroll container OR on a nested scroll blocker
       const isOutside = !scrollEl.contains(target) && target !== scrollEl;
-      const isBlocker = !isOutside && isNestedScrollBlocker(target);
-      if (!isOutside && !isBlocker) return;
+      const isBlocked = !isOutside && isBlocker(target);
+      if (!isOutside && !isBlocked) return;
 
       const atTop = scrollEl.scrollTop <= 0;
       const atBottom = scrollEl.scrollTop >= maxScroll - 1;
@@ -776,9 +745,9 @@ function HomeScrollContainer() {
     const onTouchStart = (e: TouchEvent) => {
       const target = e.target as HTMLElement;
       const isOutside = !scrollEl.contains(target) && target !== scrollEl;
-      const isBlocker = !isOutside && isNestedScrollBlocker(target);
+      const isBlocked = !isOutside && isBlocker(target);
       // Intercept touches from outside the scroll container OR on nested blockers
-      if (isOutside || isBlocker) {
+      if (isOutside || isBlocked) {
         touchStartY = e.touches[0].clientY;
         isTouchDragging = true;
       }
@@ -817,6 +786,7 @@ function HomeScrollContainer() {
       root.removeEventListener('touchstart', onTouchStart);
       root.removeEventListener('touchmove', onTouchMove);
       root.removeEventListener('touchend', onTouchEnd);
+      cleanupCacheObserver();
     };
   }, []);
 

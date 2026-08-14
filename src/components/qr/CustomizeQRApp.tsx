@@ -325,7 +325,10 @@ function BottomActionBar() {
 
       const observer = new IntersectionObserver(
         ([entry]) => {
-          setVisible(!entry.isIntersecting);
+          // Batch state update via RAF to avoid sync re-render inside observer callback
+          requestAnimationFrame(() => {
+            setVisible(!entry.isIntersecting);
+          });
         },
         { threshold: 0.1 }
       );

@@ -16,6 +16,7 @@
  */
 
 import React, { useRef, useState, useCallback, useEffect, useMemo, memo, Component } from 'react';
+import Image from 'next/image';
 import { useShallow } from 'zustand/react/shallow';
 import {
   useConverterStore,
@@ -608,7 +609,7 @@ const ZoomModal = memo(function ZoomModal({ dataUrl, onClose }: { dataUrl: strin
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
       >
-        <img src={dataUrl} alt="Enhanced QR Zoom" width={512} height={512} className="max-w-none" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: 'center center', transition: dragging ? 'none' : 'transform 0.1s ease-out' }} draggable={false} />
+        <Image src={dataUrl} alt="Enhanced QR Zoom" width={512} height={512} className="max-w-none" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: 'center center', transition: dragging ? 'none' : 'transform 0.1s ease-out' }} draggable={false} />
       </div>
       <p className="absolute bottom-4 text-white/60 text-[10px]">Scroll to zoom · Drag to pan · ESC to close</p>
     </motion.div>
@@ -639,9 +640,9 @@ const ComparisonSlider = memo(function ComparisonSlider({ originalUrl, enhancedU
       onTouchMove={(e) => { if (dragging && e.touches.length === 1) updatePosition(e.touches[0].clientX); }}
       onTouchEnd={() => setDragging(false)}
     >
-      <img src={enhancedUrl} alt="Enhanced" width={512} height={512} className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+      <Image src={enhancedUrl} alt="Enhanced" width={512} height={512} className="absolute inset-0 w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>
-        <img src={originalUrl} alt="Original" width={512} height={512} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+        <Image src={originalUrl} alt="Original" width={512} height={512} className="w-full h-full object-contain p-1.5 sm:p-2.5" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
       </div>
       <div className="absolute top-0 bottom-0 w-0.5 bg-white/80 z-10 pointer-events-none" style={{ left: `${position}%` }} />
       <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 pointer-events-none flex items-center justify-center" style={{ left: `${position}%` }}>
@@ -920,7 +921,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
                         >
                           <QuietZoneWrapper qrMargin={margin}>
                             {src ? (
-                              <img src={src} alt={`Enhanced QR ${idx + 1}`} width={512} height={512} className="w-full h-full object-contain p-0.5 sm:p-1" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
+                              <Image src={src} alt={`Enhanced QR ${idx + 1}`} width={512} height={512} className="w-full h-full object-contain p-0.5 sm:p-1" style={{ imageRendering: 'crisp-edges' }} draggable={false} />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
                                 <QrCode className="h-12 w-12 text-muted-foreground/20" />
@@ -960,7 +961,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
                   <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20" style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}>
                     <QuietZoneWrapper qrMargin={margin}>
                       {displayImageUrl ? (
-                        <img key={item.id} src={displayImageUrl} alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'} width={512} height={512} className="w-full h-full object-contain p-0.5 sm:p-1" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
+                        <Image key={item.id} src={displayImageUrl} alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'} width={512} height={512} className="w-full h-full object-contain p-0.5 sm:p-1" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
                       ) : item.status === 'error' ? (
                         <div className="w-full h-full flex items-center justify-center gap-2"><AlertCircle className="h-8 w-8 text-red-300" /><span className="text-xs text-red-300">Failed</span></div>
                       ) : (
