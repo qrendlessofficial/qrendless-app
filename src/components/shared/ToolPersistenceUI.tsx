@@ -33,7 +33,7 @@
 
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { ScrollRootProvider } from '@/lib/scroll-root-context';
-import { ScrollContainerProvider } from '@/lib/scroll';
+import { ScrollContainerProvider, isNestedScrollBlocker as cachedIsNestedScrollBlocker, setupBlockerCacheInvalidation } from '@/lib/scroll';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Clock,
@@ -98,44 +98,12 @@ export function ToolPersistenceUI({
     if (!root) return;
 
     // Check if an element is a nested scroll container that could steal vertical scroll
-    const isNestedScrollBlocker = (el: HTMLElement): boolean => {
-      let current: HTMLElement | null = el;
-      while (current && current !== scrollEl) {
-        // Skip elements explicitly marked as scroll-pass-through
-        if (current.dataset.scrollPass !== undefined) {
-          current = current.parentElement;
-          continue;
-        }
-        const style = window.getComputedStyle(current);
-        const overflowX = style.overflowX;
-        const overflowY = style.overflowY;
-        const touchAction = style.touchAction;
-        // touch-action: none blocks all touch — treat as blocker if element is large
-        if (touchAction === 'none' && current.offsetWidth > 80 && current.offsetHeight > 80) {
-          return true;
-        }
-        // overflow-x: auto/scroll steals vertical touch when content doesn't overflow
-        if ((overflowX === 'auto' || overflowX === 'scroll') && current.scrollWidth <= current.clientWidth) {
-          return true;
-        }
-        // overflow-y: auto on nested max-h containers creates scroll islands that steal touch
-        if (overflowY === 'auto' && overflowX !== 'auto' && overflowX !== 'scroll') {
-          const maxHeight = style.maxHeight;
-          // Small max-height scroll islands (max-h-20 to max-h-80) steal touch
-          if (maxHeight && maxHeight !== 'none' && current.offsetHeight < 400) {
-            return true;
-          }
-        }
-        // overflow: hidden (not clip) on non-interactive elements blocks touch pass-through
-        if (overflowY === 'hidden' && overflowX === 'hidden' && current !== root) {
-          if (current.offsetWidth > 100 && current.offsetHeight > 100) {
-            return true;
-          }
-        }
-        current = current.parentElement;
-      }
-      return false;
-    };
+    // ─── Cached blocker check (zero-layout-thrash after first touch per element) ───
+    const isBlocker = (el: HTMLElement) =>
+      cachedIsNestedScrollBlocker(el, scrollEl, root, Date.now());
+
+    // Set up MutationObserver to invalidate cache on DOM changes
+    const cleanupCacheObserver = setupBlockerCacheInvalidation(scrollEl);
 
     // --- Wheel event forwarding (desktop mouse scroll) ---
     const onWheel = (e: WheelEvent) => {
@@ -144,8 +112,8 @@ export function ToolPersistenceUI({
 
       const target = e.target as HTMLElement;
       const isOutside = !scrollEl.contains(target) && target !== scrollEl;
-      const isBlocker = !isOutside && isNestedScrollBlocker(target);
-      if (!isOutside && !isBlocker) return;
+      const isBlocked = !isOutside && isBlocker(target);
+      if (!isOutside && !isBlocked) return;
 
       const atTop = scrollEl.scrollTop <= 0;
       const atBottom = scrollEl.scrollTop >= maxScroll - 1;
@@ -164,8 +132,8 @@ export function ToolPersistenceUI({
     const onTouchStart = (e: TouchEvent) => {
       const target = e.target as HTMLElement;
       const isOutside = !scrollEl.contains(target) && target !== scrollEl;
-      const isBlocker = !isOutside && isNestedScrollBlocker(target);
-      if (isOutside || isBlocker) {
+      const isBlocked = !isOutside && isBlocker(target);
+      if (isOutside || isBlocked) {
         touchStartY = e.touches[0].clientY;
         isTouchDragging = true;
       }
@@ -203,6 +171,7 @@ export function ToolPersistenceUI({
       root.removeEventListener('touchstart', onTouchStart);
       root.removeEventListener('touchmove', onTouchMove);
       root.removeEventListener('touchend', onTouchEnd);
+      cleanupCacheObserver();
     };
   }, [scrollable]);
 

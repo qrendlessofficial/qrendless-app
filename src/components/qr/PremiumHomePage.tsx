@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
+import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
 import { CATEGORIES, QR_TYPES, getActivePopularTypes } from '@/lib/qr-types';
@@ -617,13 +618,9 @@ export default function PremiumHomePage() {
   const vp30 = useInViewViewport({ once: true, margin: '-30px' });
   const vpSimple = useInViewViewport({ once: true });
 
-  // Scroll progress for hero parallax
-  const heroRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
+  // Hero parallax fade: handled by ScrollFadeSection (CSS scroll-driven
+  // animation on Chrome 115+, Framer Motion fallback on other browsers).
+  // No JS runs per scroll frame on supported browsers.
 
   const generateQR = useCallback(async (text: string) => {
     if (!text.trim()) {
@@ -752,9 +749,7 @@ export default function PremiumHomePage() {
           Mobile: stacked (hero text → QR generator → CTA + stats)
           Desktop: side-by-side (hero text left | QR generator right) + CTA + stats below
           ═══════════════════════════════════════════════════════════════════ */}
-      <motion.section
-        ref={heroRef}
-        style={{ opacity: heroOpacity }}
+      <ScrollFadeSection
         className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
       >
         {/* Decorative glow — radial-gradient instead of blur-3xl to avoid GPU compositing layers during scroll */}
@@ -1086,12 +1081,12 @@ export default function PremiumHomePage() {
 
         {/* Bottom gradient fade */}
         <div className="absolute bottom-0 left-0 right-0 h-12 sm:h-16 bg-gradient-to-t from-background to-transparent" />
-      </motion.section>
+      </ScrollFadeSection>
 
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 2: CTA + STATS (mobile only — on desktop, these are in the hero)
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative bg-background lg:hidden">
+      <section data-scroll-section className="relative bg-background lg:hidden">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
           <div className="flex flex-col items-center">
             {/* CTA Buttons */}
@@ -1148,7 +1143,7 @@ export default function PremiumHomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 3: TOOL CARDS + MARKETING STATS — Mobile-First
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative bg-muted/30">
+      <section data-scroll-section className="relative bg-muted/30">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <SectionHeader
             badge="6 Free Tools"
@@ -1215,7 +1210,7 @@ export default function PremiumHomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 4: CATEGORIES — Split layout: grid left + demo QR right
           ═══════════════════════════════════════════════════════════════════ */}
-      <section id="categories-section" className="relative bg-background scroll-mt-14">
+      <section data-scroll-section id="categories-section" className="relative bg-background scroll-mt-14">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <SectionHeader
             badge={`${TOTAL_CATEGORIES} Categories`}
@@ -1343,7 +1338,7 @@ export default function PremiumHomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 5: POPULAR QR TYPES
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative bg-muted/20">
+      <section data-scroll-section className="relative bg-muted/20">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <SectionHeader
             badge="Popular Types"
@@ -1382,7 +1377,7 @@ export default function PremiumHomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 6: ALL CATEGORIES GRID (Expanded)
           ═══════════════════════════════════════════════════════════════════ */}
-      <section id="all-categories" className="relative bg-background scroll-mt-14">
+      <section data-scroll-section id="all-categories" className="relative bg-background scroll-mt-14">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <SectionHeader
             badge="Browse All"
@@ -1425,7 +1420,7 @@ export default function PremiumHomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 7: TRUST & PRIVACY
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative bg-muted/30">
+      <section data-scroll-section className="relative bg-muted/30">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <SectionHeader
             badge="Privacy First"
@@ -1482,7 +1477,7 @@ export default function PremiumHomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 8: WHAT IS A QR CODE? (Educational)
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative bg-background">
+      <section data-scroll-section className="relative bg-background">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <div className="max-w-3xl mx-auto">
             <SectionHeader
@@ -1605,7 +1600,7 @@ export default function PremiumHomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 9: FINAL CTA
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+      <section data-scroll-section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
         {/* Decorative elements — radial-gradient instead of blur-3xl */}
         <div className="hidden md:block absolute inset-0 pointer-events-none">
           <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%)' }} />
@@ -1685,7 +1680,7 @@ export default function PremiumHomePage() {
           Visible section with crawlable links to all tools + popular categories.
           Googlebot can follow these real <a href> links to discover all pages.
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative bg-muted/20" aria-label="QR code tools and categories">
+      <section data-scroll-section className="relative bg-muted/20" aria-label="QR code tools and categories">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
           <h2 className="text-sm sm:text-base font-bold text-foreground mb-3 sm:mb-4">QR Code Tools &amp; Categories</h2>
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs sm:text-sm text-muted-foreground">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useCallback, useMemo, useState, useEffect } from 'react';
+import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 let _qrcode: typeof import('qrcode') | null = null;
 async function getQRCode() { if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; } return _qrcode; }
@@ -402,7 +403,7 @@ function SingleQRCarousel({
                     >
                       <QuietZoneWrapper qrMargin={qrMargin}>
                         {src ? (
-                          <img src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} loading="lazy" className={qrClassName} />
+                          <Image src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} loading="lazy" className={qrClassName} />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
                             <QrCode className="h-12 w-12 text-muted-foreground/20" />
@@ -512,7 +513,7 @@ function SingleQRCarousel({
                   >
                     <QuietZoneWrapper qrMargin={qrMargin}>
                       {src ? (
-                        <img src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} loading="lazy" className={qrClassName} />
+                        <Image src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} loading="lazy" className={qrClassName} />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
                           <QrCode className="h-12 w-12 text-muted-foreground/20" />
@@ -908,7 +909,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
           {isGenerating ? (
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           ) : hasGenerated && firstImage ? (
-            <img src={firstImage} alt="QR Code 1" width={68} height={68} loading="lazy" className="w-full h-full object-contain p-0.5" />
+            <Image src={firstImage} alt="QR Code 1" width={68} height={68} loading="lazy" className="w-full h-full object-contain p-0.5" />
           ) : hasGenerated ? (
             <QrCode className="h-5 w-5 text-primary/60" />
           ) : (
@@ -1173,7 +1174,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                       {(() => {
                         const src = getImage(row.id);
                         return src ? (
-                          <img src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} loading="lazy" className="w-full h-full object-contain p-1" />
+                          <Image src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} loading="lazy" className="w-full h-full object-contain p-1" />
                         ) : (
                           <QrCode className="w-full h-full text-muted-foreground/20 p-3" />
                         );
@@ -1246,7 +1247,7 @@ function ExpandedQROverlay({
           {imageSrc ? (
             <div className="w-full max-w-[280px] rounded-lg border border-border/30 bg-white dark:bg-slate-900 overflow-hidden">
               <QuietZoneWrapper qrMargin={qrMargin}>
-                <img
+                <Image
                   src={imageSrc}
                   alt={`QR Code ${idx + 1}: ${row.encodedContent?.slice(0, 50)}`}
                   width={512}
