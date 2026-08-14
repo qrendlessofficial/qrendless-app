@@ -719,9 +719,9 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
         {/* Decorative glow orbs — hidden on mobile to save GPU */}
         {!isMobile && (
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
-            <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-teal-400/10 blur-3xl" />
-            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] sm:w-[500px] h-[300px] sm:h-[500px] rounded-full bg-emerald-300/6 blur-3xl" />
+            <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%)' }} />
+            <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full" style={{ background: 'radial-gradient(circle, rgba(45,212,191,0.10) 0%, transparent 70%)' }} />
+            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] sm:w-[500px] h-[300px] sm:h-[500px] rounded-full" style={{ background: 'radial-gradient(circle, rgba(110,231,183,0.06) 0%, transparent 70%)' }} />
           </div>
         )}
 

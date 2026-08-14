@@ -705,12 +705,29 @@ function HomeScrollContainer() {
       // Walk up from the target to the scroll container, checking for blockers
       let current: HTMLElement | null = el;
       while (current && current !== scrollEl) {
+        // Skip elements explicitly marked as scroll-pass-through
+        if (current.dataset.scrollPass !== undefined) {
+          current = current.parentElement;
+          continue;
+        }
         const style = window.getComputedStyle(current);
         const overflowX = style.overflowX;
         const overflowY = style.overflowY;
+        const touchAction = style.touchAction;
+        // touch-action: none blocks all touch — treat as blocker if element is large
+        if (touchAction === 'none' && current.offsetWidth > 80 && current.offsetHeight > 80) {
+          return true;
+        }
         // overflow-x: auto/scroll on non-scrollable elements steals vertical touch
         if ((overflowX === 'auto' || overflowX === 'scroll') && current.scrollWidth <= current.clientWidth) {
           return true;
+        }
+        // overflow-y: auto on nested max-h containers creates scroll islands that steal touch
+        if (overflowY === 'auto' && overflowX !== 'auto' && overflowX !== 'scroll') {
+          const maxHeight = style.maxHeight;
+          if (maxHeight && maxHeight !== 'none' && current.offsetHeight < 400) {
+            return true;
+          }
         }
         // overflow: hidden (not clip) on non-interactive elements blocks touch pass-through
         if (overflowY === 'hidden' && overflowX === 'hidden' && current !== root) {
@@ -803,7 +820,6 @@ function HomeScrollContainer() {
       <div
         ref={scrollRef}
         className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-y-contain"
-        style={{ WebkitOverflowScrolling: 'touch' }}
       >
         <PremiumHomePage />
       </div>

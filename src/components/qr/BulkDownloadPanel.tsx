@@ -2689,7 +2689,7 @@ export default function BulkDownloadPanel() {
               </span>
             )}
           </Label>
-          <div className="max-h-44 overflow-y-auto scroll-smooth rounded-lg border border-border/50 bg-muted/20 p-1.5">
+          <div className="max-h-44 overflow-y-auto overscroll-y-contain scroll-smooth rounded-lg border border-border/50 bg-muted/20 p-1.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
               {validRows.map((row, idx) => {
                 // Get a meaningful preview of the row data

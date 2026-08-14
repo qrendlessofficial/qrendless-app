@@ -180,27 +180,37 @@
       font-size: 16px !important;
     }
 
-    /* Smooth momentum scrolling on iOS */
-    .scroll-smooth {
-      -webkit-overflow-scrolling: touch;
-    }
-
-    /* Enable touch scroll delegation to nested overflow-y-auto containers */
+    /* Enable touch scroll delegation to nested overflow-y-auto containers.
+       NOTE: -webkit-overflow-scrolling: touch is REMOVED — modern iOS 13+ uses
+       momentum scroll by default, and this property causes scroll nesting conflicts
+       when multiple scroll containers are nested (rubber-band clashes, scroll chaining). */
     .overflow-y-auto {
       touch-action: pan-y;
-      -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
     }
 
-    /* Prevent horizontal scroll containers from stealing vertical touch scroll */
+    /* Prevent horizontal scroll containers from stealing vertical touch scroll.
+       Add overscroll-behavior-y: none to prevent vertical scroll chaining
+       from non-overflowing horizontal containers. */
     .overflow-x-auto {
       overscroll-behavior-x: contain;
+      overscroll-behavior-y: none;
       touch-action: pan-y;
     }
 
     /* Prevent pull-to-refresh on the main container */
     .overflow-hidden {
       overscroll-behavior-y: contain;
+      touch-action: pan-y;
+    }
+
+    /* overflow: clip containers pass scroll through — ensure touch-action allows it */
+    .scroll-clip {
+      touch-action: pan-y;
+    }
+
+    /* Elements marked with data-scroll-pass should never block touch scroll passthrough */
+    [data-scroll-pass] {
       touch-action: pan-y;
     }
   }

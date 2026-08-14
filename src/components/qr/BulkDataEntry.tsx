@@ -413,7 +413,7 @@ function CSVImportSection({
             <p className="text-xs text-muted-foreground">
               Some CSV columns don&apos;t match form fields. Map them below:
             </p>
-            <div className="space-y-1.5 max-h-48 overflow-y-auto">
+            <div className="space-y-1.5 max-h-48 overflow-y-auto overscroll-y-contain">
               {csvHeaders.map(header => (
                 <div key={header} className="flex items-center gap-2">
                   <span className="text-xs font-mono text-foreground min-w-[100px] truncate" title={header}>
@@ -553,7 +553,7 @@ function DesktopVirtualizedTable({
   return (
     <div className="hidden sm:block rounded-lg border border-border/60 overflow-hidden">
       {/* Fixed header */}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto overscroll-x-contain" style={{ overscrollBehaviorY: 'none' }}>
         <table className="w-full text-xs" role="grid" aria-label="Bulk QR data entry table">
           <thead>
             <tr className="border-b border-border/50 bg-muted/30">
@@ -608,7 +608,7 @@ function DesktopVirtualizedTable({
       <div
         ref={parentRef}
         className="overflow-auto scroll-smooth overscroll-contain"
-        style={{ maxHeight: displayRows.length > 20 ? '480px' : 'auto', WebkitOverflowScrolling: 'touch' }}
+        style={{ maxHeight: displayRows.length > 20 ? '480px' : 'auto' }}
       >
         <div
           style={{

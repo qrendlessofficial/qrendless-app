@@ -757,9 +757,9 @@ export default function PremiumHomePage() {
         style={{ opacity: heroOpacity }}
         className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
       >
-        {/* Decorative glow */}
-        <div className="absolute top-0 right-0 w-64 h-64 sm:w-96 sm:h-96 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-48 h-48 sm:w-72 sm:h-72 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
+        {/* Decorative glow — radial-gradient instead of blur-3xl to avoid GPU compositing layers during scroll */}
+        <div className="absolute top-0 right-0 w-64 h-64 sm:w-96 sm:h-96 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
+        <div className="absolute bottom-0 left-0 w-48 h-48 sm:w-72 sm:h-72 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
 
         <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-6 md:py-8 lg:py-10">
           {/* ── Two-column layout on desktop ── */}
@@ -779,7 +779,7 @@ export default function PremiumHomePage() {
                 transition={{ duration: 0.4 }}
                 className="flex justify-center lg:justify-start mb-2 sm:mb-3"
               >
-                <div className="flex items-center gap-1.5 sm:gap-2 backdrop-blur-sm rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+                <div className="flex items-center gap-1.5 sm:gap-2 sm:backdrop-blur-sm rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
                     <Users className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-indigo-300" />
                     50K+
@@ -840,7 +840,7 @@ export default function PremiumHomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-11 px-6 text-sm font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all backdrop-blur-sm"
+                  className="h-11 px-6 text-sm font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all sm:backdrop-blur-sm"
                 >
                   <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); setMode('customize'); }} aria-label="Customize Design">
                     <Palette className="h-4 w-4 mr-2" />
@@ -879,7 +879,7 @@ export default function PremiumHomePage() {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="w-full lg:w-[440px] xl:w-[480px] shrink-0 lg:sticky lg:top-20"
             >
-              <div className="backdrop-blur-sm border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)', WebkitBackdropFilter: 'blur(4px)' }}>
+              <div className="sm:backdrop-blur-sm bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                 {/* Input area */}
                 <div className="relative">
                   {/* Type selector chips - scrollable */}
@@ -1310,7 +1310,7 @@ export default function PremiumHomePage() {
                   {QUICK_CATEGORIES.map((cat) => {
                     const demo = CATEGORY_DEMO_IMAGES[cat.id];
                     return demo ? (
-                      <Image key={cat.id} src={demo.src} alt={demo.alt} width={400} height={400} />
+                      <Image key={cat.id} src={demo.src} alt={demo.alt} width={400} height={400} loading="lazy" />
                     ) : null;
                   })}
                 </div>
@@ -1606,10 +1606,10 @@ export default function PremiumHomePage() {
           SECTION 9: FINAL CTA
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-        {/* Decorative elements */}
+        {/* Decorative elements — radial-gradient instead of blur-3xl */}
         <div className="hidden md:block absolute inset-0 pointer-events-none">
-          <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-white/5 blur-3xl" />
-          <div className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-primary/5 blur-3xl" />
+          <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%)' }} />
+          <div className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
         </div>
 
         <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
@@ -1620,7 +1620,7 @@ export default function PremiumHomePage() {
               viewport={vpSimple}
               transition={{ duration: 0.5 }}
             >
-              <Badge className="bg-white/15 text-white/90 border-white/20 gap-1.5 mb-3 sm:mb-4 backdrop-blur-sm text-[10px] sm:text-[11px] min-h-[32px]">
+              <Badge className="bg-white/15 text-white/90 border-white/20 gap-1.5 mb-3 sm:mb-4 sm:backdrop-blur-sm text-[10px] sm:text-[11px] min-h-[32px]">
                 <Zap className="h-3 w-3" />
                 Start Creating — It&apos;s Free
               </Badge>

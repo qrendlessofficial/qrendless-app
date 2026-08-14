@@ -401,7 +401,7 @@ function SingleQRCarousel({
                     >
                       <QuietZoneWrapper qrMargin={qrMargin}>
                         {src ? (
-                          <img src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} className={qrClassName} />
+                          <img src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} loading="lazy" className={qrClassName} />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
                             <QrCode className="h-12 w-12 text-muted-foreground/20" />
@@ -511,7 +511,7 @@ function SingleQRCarousel({
                   >
                     <QuietZoneWrapper qrMargin={qrMargin}>
                       {src ? (
-                        <img src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} className={qrClassName} />
+                        <img src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} loading="lazy" className={qrClassName} />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
                           <QrCode className="h-12 w-12 text-muted-foreground/20" />
@@ -725,9 +725,9 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
       <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-2 sm:py-5">
         {/* Decorative glow orbs */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-16 -left-16 w-48 sm:w-72 h-48 sm:h-72 rounded-full bg-white/8 blur-3xl" />
-          <div className="absolute -bottom-12 -right-12 w-40 sm:w-64 h-40 sm:h-64 rounded-full bg-primary/5 blur-3xl" />
-          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] sm:w-[500px] h-[280px] sm:h-[500px] rounded-full bg-primary/5 blur-3xl" />
+          <div className="absolute -top-16 -left-16 w-48 sm:w-72 h-48 sm:h-72 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%)' }} />
+          <div className="absolute -bottom-12 -right-12 w-40 sm:w-64 h-40 sm:h-64 rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] sm:w-[500px] h-[280px] sm:h-[500px] rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
         </div>
 
         {/* Status badges — top (mirrors QRPreview.tsx badge styling) */}
@@ -899,7 +899,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
           {isGenerating ? (
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           ) : hasGenerated && firstImage ? (
-            <img src={firstImage} alt="QR Code 1" width={68} height={68} className="w-full h-full object-contain p-0.5" />
+            <img src={firstImage} alt="QR Code 1" width={68} height={68} loading="lazy" className="w-full h-full object-contain p-0.5" />
           ) : hasGenerated ? (
             <QrCode className="h-5 w-5 text-primary/60" />
           ) : (
@@ -1087,7 +1087,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                 {errorRows.length} Error{errorRows.length !== 1 ? 's' : ''}
               </span>
             </div>
-            <div className="max-h-20 overflow-y-auto space-y-0.5">
+            <div className="max-h-20 overflow-y-auto overscroll-y-contain space-y-0.5">
               {errorRows.map((row) => {
                 const idx = rows.indexOf(row);
                 return (
@@ -1150,7 +1150,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto scroll-smooth min-h-0">
+              <div className="flex-1 overflow-y-auto overscroll-y-contain scroll-smooth min-h-0">
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
                   {validRows.map((row, idx) => (
                     <div
@@ -1164,7 +1164,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                       {(() => {
                         const src = getImage(row.id);
                         return src ? (
-                          <img src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} className="w-full h-full object-contain p-1" />
+                          <img src={src} alt={`QR Code ${idx + 1}`} width={512} height={512} loading="lazy" className="w-full h-full object-contain p-1" />
                         ) : (
                           <QrCode className="w-full h-full text-muted-foreground/20 p-3" />
                         );

@@ -832,9 +832,9 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
     <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden py-0 sm:py-4" aria-label="Enhanced QR code showcase preview">
       {!isMobile && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/8 blur-3xl" />
-          <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full bg-primary/5 blur-3xl" />
-          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] sm:w-[500px] h-[300px] sm:h-[500px] rounded-full bg-primary/5 blur-3xl" />
+          <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%)' }} />
+          <div className="absolute -bottom-20 -right-20 w-64 h-64 rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] sm:w-[500px] h-[300px] sm:h-[500px] rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
         </div>
       )}
 
@@ -1778,7 +1778,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             <Badge variant="outline" className="text-[8px] ml-1 px-1 py-0">{enhanceHistory.length}</Badge>
             <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180 ml-auto" />
           </summary>
-          <div className="mt-1.5 space-y-1.5 max-h-40 overflow-y-auto">
+          <div className="mt-1.5 space-y-1.5 max-h-40 overflow-y-auto overscroll-y-contain">
             {enhanceHistory.map((entry, idx) => (
               <div key={idx} className="flex items-center gap-2 bg-muted/30 rounded-lg px-3 py-1.5 text-[10px]">
                 <span className="font-medium text-foreground truncate flex-1">{entry.fileName}</span>
@@ -2036,7 +2036,7 @@ export function QualityConverterApp() {
                   )}
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
-                  style={{ WebkitOverflowScrolling: 'touch' }}>
+>
                   <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
                     <div className="mb-3"><AddMoreBar /></div>
                     {selectedItem && selectedItem.status !== 'error' && (

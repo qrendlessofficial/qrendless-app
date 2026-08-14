@@ -68,7 +68,6 @@ export default function LegalPageOverlay({ page, open, onClose }: LegalPageOverl
 
             {/* Scrollable content area — full screen */}
             <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain"
-              style={{ WebkitOverflowScrolling: 'touch' }}
             >
               <div className="mx-auto max-w-3xl px-4 sm:px-6 py-6 sm:py-10 pb-[max(2rem,env(safe-area-inset-bottom)+2rem)]">
                 {page === 'privacy' && <PrivacyPolicyContent />}

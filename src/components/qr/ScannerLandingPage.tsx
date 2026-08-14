@@ -1570,6 +1570,7 @@ export default function ScannerLandingPage() {
             ? 'shrink-0 flex flex-col'
             : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col'
         }
+        data-scroll-pass
       >
         <ScannerApp />
       </div>

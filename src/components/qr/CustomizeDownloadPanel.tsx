@@ -1686,7 +1686,7 @@ export default function CustomizeDownloadPanel() {
               </Button>
               {logoDataUrl && (
                 <div className="flex items-center gap-2">
-                  <img src={logoDataUrl} alt="Logo" width={32} height={32} className="h-8 w-8 rounded border border-border object-contain" />
+                  <img src={logoDataUrl} alt="Logo" width={32} height={32} loading="lazy" className="h-8 w-8 rounded border border-border object-contain" />
                   <button type="button" aria-label="Remove logo" onClick={() => { pushUndo(); setLogoDataUrl(null); setLogoPresetKey(null); toast.success('Logo removed'); }} className="text-muted-foreground hover:text-destructive transition-colors">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -1717,7 +1717,7 @@ export default function CustomizeDownloadPanel() {
               ))}
             </div>
             {/* Thumbnail grid */}
-            <div className="max-h-56 overflow-y-auto rounded-md border border-border bg-background/50 p-2">
+            <div className="max-h-56 overflow-y-auto overscroll-y-contain rounded-md border border-border bg-background/50 p-2">
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
                 {LOGO_PRESETS
                   .filter((p) => logoPresetCategory === 'all' || p.category === logoPresetCategory)
@@ -1863,7 +1863,7 @@ export default function CustomizeDownloadPanel() {
                 className="w-full mb-1.5 rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
               {/* Scrollable font grid — each button rendered in its own font */}
-              <div className="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto pr-1 qrendless-scroll">
+              <div className="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto overscroll-y-contain pr-1 qrendless-scroll">
                 {LOGO_TEXT_FONTS
                   .filter((f) => textFontCategory === 'all' || f.category === textFontCategory)
                   .filter((f) => !textFontSearch.trim() || f.label.toLowerCase().includes(textFontSearch.trim().toLowerCase()) || f.googleName.toLowerCase().includes(textFontSearch.trim().toLowerCase()))
@@ -2203,7 +2203,7 @@ export default function CustomizeDownloadPanel() {
       {frameEnabled && (
         <>
           {/* Frame selector with SVG previews */}
-          <div className="space-y-3 max-h-80 overflow-y-auto pr-1 custom-scroll">
+          <div className="space-y-3 max-h-80 overflow-y-auto overscroll-y-contain pr-1 custom-scroll">
             {FRAME_CATEGORIES.map((cat) => (
               <div key={cat.label}>
                 <SectionLabel icon={<Frame className="h-3 w-3" />}>{cat.label}</SectionLabel>
@@ -2633,7 +2633,7 @@ export default function CustomizeDownloadPanel() {
       <div className="rounded-xl border border-border bg-card">
         {/* Tab bar — short labels on mobile, full labels on sm+ */}
         <div className="relative">
-          <div className="flex overflow-x-auto border-b border-border px-0.5 sm:px-1 pt-1 gap-0 scrollbar-none flex-nowrap">
+          <div className="flex overflow-x-auto overscroll-x-contain border-b border-border px-0.5 sm:px-1 pt-1 gap-0 scrollbar-none flex-nowrap" style={{ overscrollBehaviorY: 'none' }}>
             {TAB_CONFIG.map((tab) => {
               const isActive = customizeTab === tab.key;
               return (
@@ -2660,7 +2660,7 @@ export default function CustomizeDownloadPanel() {
 
         {/* Tab content — no fixed height on mobile (parent scrolls), large scrollable area on desktop */}
         <div className="p-2 sm:p-3 sm:max-h-[65vh] sm:min-h-[50vh] overflow-y-auto scroll-smooth overscroll-contain qrendless-scroll"
-          style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
+          style={{ touchAction: 'pan-y' }}
         >
           <AnimatePresence mode="wait">
             {tabRenderers[customizeTab]?.()}

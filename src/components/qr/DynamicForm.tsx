@@ -334,7 +334,7 @@ const FormFieldRenderer = React.memo(function FormFieldRenderer({
               value={value || String(field.min || 0)}
               onChange={(e) => onChange(field.name, e.target.value)}
               className="w-full accent-primary h-3"
-              style={{ touchAction: 'none' }}
+              style={{ touchAction: 'pan-y' }}
             />
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>{field.min ?? 0}</span>
@@ -946,7 +946,7 @@ export default function DynamicForm() {
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="mt-2 rounded-lg border bg-muted/50 p-3 max-h-40 overflow-y-auto">
+          <div className="mt-2 rounded-lg border bg-muted/50 p-3 max-h-40 overflow-y-auto overscroll-y-contain">
             <pre className="text-xs text-muted-foreground whitespace-pre-wrap break-all font-mono">
               {encodedContent || '(fill in the form to see encoded content)'}
             </pre>
