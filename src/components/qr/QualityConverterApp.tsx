@@ -101,6 +101,7 @@ import {
   recommendECC,
 } from '@/lib/qr-visual-utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useScrollLock } from '@/lib/scroll';
 
 // ─── Size Presets (same as QR Generator) ──────────────────────────────────────
 
@@ -551,6 +552,13 @@ const ZoomModal = memo(function ZoomModal({ dataUrl, onClose }: { dataUrl: strin
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const dragStart = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
+
+  // Lock scroll on the inner container while zoom modal is open
+  const { lock: lockScroll, unlock: unlockScroll } = useScrollLock();
+  useEffect(() => {
+    lockScroll();
+    return () => unlockScroll();
+  }, [lockScroll, unlockScroll]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };

@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, QrCode } from 'lucide-react';
 import { ContactForm } from '@/components/shared/ContactForm';
+import { useScrollLock } from '@/lib/scroll';
 import {
   type LegalPage,
   LEGAL_TITLES,
@@ -31,6 +32,18 @@ interface LegalPageOverlayProps {
 export default function LegalPageOverlay({ page, open, onClose }: LegalPageOverlayProps) {
   const title = page ? LEGAL_TITLES[page] : '';
   const Icon = page ? LEGAL_ICONS[page] : QrCode;
+
+  // Lock scroll on the inner container while overlay is open
+  const { lock: lockScroll, unlock: unlockScroll } = useScrollLock();
+
+  useEffect(() => {
+    if (open) {
+      lockScroll();
+    }
+    return () => {
+      if (open) unlockScroll();
+    };
+  }, [open, lockScroll, unlockScroll]);
 
   return (
     <AnimatePresence>
