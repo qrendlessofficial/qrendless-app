@@ -1,88 +1,82 @@
-// ─── Sanctioned Overlay Components — Barrel Exports ──────────────────────────
-// This is the recommended import path for all overlay primitives.
-// These components have correct `modal` defaults for this app's scroll architecture:
-//   - DropdownMenu → modal=false (nav menus, theme toggle — should NOT lock scroll)
-//   - Select → modal=false (form fields — should NOT lock scroll)
-//   - Dialog → modal=true (actual modals — SHOULD lock scroll + trap focus)
-//   - AlertDialog → modal=true (confirmation modals — SHOULD lock scroll)
-//   - Sheet → modal=true (drawers — SHOULD lock scroll)
-//   - Popover → modal=false (tooltips/popovers — should NOT lock scroll)
+// ─── App Overlay Primitives — Barrel Exports ──────────────────────────────────
+// This is the ONLY sanctioned import path for Radix overlay components.
+// Raw imports from @/components/ui/dropdown-menu, etc. are blocked by ESLint.
 //
-// IMPORTANT: Do NOT import directly from @radix-ui/react-* in app code.
-// ESLint will block those imports. Use these wrappers or @/components/ui/* instead.
+// These wrappers enforce:
+//   • modal={false} for DropdownMenu, Select, Popover (prevents react-remove-scroll
+//     from freezing the inner scroll container)
+//   • useScrollLock integration for Dialog, Sheet, AlertDialog (locks the real
+//     scroll container, not window/body)
+//   • Reference-counted locking so nested overlays don't accidentally unlock
 
 export {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuCheckboxItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuLabel,
-  DropdownMenuPortal,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+  AppDropdownMenu,
+  AppDropdownMenuTrigger,
+  AppDropdownMenuContent,
+  AppDropdownMenuItem,
+  AppDropdownMenuSeparator,
+  AppDropdownMenuLabel,
+  AppDropdownMenuGroup,
+  AppDropdownMenuCheckboxItem,
+  AppDropdownMenuRadioGroup,
+  AppDropdownMenuRadioItem,
+  AppDropdownMenuShortcut,
+  AppDropdownMenuSub,
+  AppDropdownMenuSubTrigger,
+  AppDropdownMenuSubContent,
+  AppDropdownMenuPortal,
+} from './app-dropdown-menu';
 
 export {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectScrollDownButton,
-  SelectScrollUpButton,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  AppSelect,
+  AppSelectContent,
+  AppSelectGroup,
+  AppSelectItem,
+  AppSelectLabel,
+  AppSelectScrollDownButton,
+  AppSelectScrollUpButton,
+  AppSelectSeparator,
+  AppSelectTrigger,
+  AppSelectValue,
+} from './app-select';
 
 export {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogOverlay,
-  DialogPortal,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+  AppDialog,
+  AppDialogTrigger,
+  AppDialogContent,
+  AppDialogHeader,
+  AppDialogFooter,
+  AppDialogTitle,
+  AppDialogDescription,
+  AppDialogClose,
+} from './app-dialog';
 
 export {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogOverlay,
-  AlertDialogPortal,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+  AppSheet,
+  AppSheetTrigger,
+  AppSheetContent,
+  AppSheetHeader,
+  AppSheetFooter,
+  AppSheetTitle,
+  AppSheetDescription,
+  AppSheetClose,
+} from './app-sheet';
 
 export {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+  AppAlertDialog,
+  AppAlertDialogTrigger,
+  AppAlertDialogContent,
+  AppAlertDialogHeader,
+  AppAlertDialogFooter,
+  AppAlertDialogTitle,
+  AppAlertDialogDescription,
+  AppAlertDialogAction,
+  AppAlertDialogCancel,
+} from './app-alert-dialog';
 
 export {
-  Popover,
-  PopoverAnchor,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+  AppPopover,
+  AppPopoverTrigger,
+  AppPopoverContent,
+  AppPopoverAnchor,
+} from './app-popover';

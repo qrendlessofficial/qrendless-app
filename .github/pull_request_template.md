@@ -1,21 +1,11 @@
-## Description
+## Scroll Architecture Checklist
 
-<!-- What does this PR do? -->
+> **Before merging, confirm ALL of the following for any PR that touches overlays or scroll.**
 
-## Checklist
-
-- [ ] New dropdown/select/modal/drawer? Confirm it's built with `@/components/ui/*` wrappers, not raw Radix (`@radix-ui/react-*`). ESLint should catch this, but double-check.
-- [ ] New custom overlay (motion.div, custom drawer)? Confirm it uses `useScrollLock` from `@/lib/scroll` to lock the inner scroll container.
-- [ ] Touching scroll behavior? Confirm you're targeting the inner `.overflow-y-auto` container (via `useScrollContainer`), not `window` or `document.body`.
-- [ ] Changes to `src/lib/scroll/*` or `src/components/ui/dropdown-menu.tsx`, `select.tsx`, `dialog.tsx`, `sheet.tsx`, `alert-dialog.tsx`, `popover.tsx`? These are **scroll-critical files** — tag the scroll architecture owner for review.
-
-## Screenshots
-
-<!-- If applicable -->
-
-## Testing
-
-- [ ] Desktop: scroll works while dropdowns/selects are open
-- [ ] Mobile (375px): touch scroll works while dropdowns/selects are open
-- [ ] Dialog/Sheet: scroll is locked while open, restored on close
-- [ ] Browser back/forward: scroll position restores correctly
+- [ ] **No raw Radix imports** — I did not import from `@radix-ui/react-*` directly. ESLint `no-restricted-imports` would catch this, but double-check.
+- [ ] **No `document.body.style.overflow` mutations** — I used `useScrollLock()` from `@/lib/scroll` instead. ESLint `no-restricted-syntax` would catch this.
+- [ ] **New overlay uses `useScrollLock()`** — If I added a custom overlay (motion.div, custom drawer), it locks the inner scroll container on open and unlocks on close.
+- [ ] **No `window.scrollTo()` or `window.scrollY`** — These don't work because the root has `overflow:hidden`. I used `useScrollContainer()` or the scroll ref instead.
+- [ ] **Modal overlay `modal` prop is correct** — Dialog/Sheet/AlertDialog use `modal=true` (default). DropdownMenu/Select/Popover use `modal=false` (default).
+- [ ] **Tested on mobile** — Touch scrolling works inside the scroll container while overlays are open.
+- [ ] **Read [docs/scroll-overlay-standard.md](docs/scroll-overlay-standard.md)** — I understand the architecture.

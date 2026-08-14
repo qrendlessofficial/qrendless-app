@@ -15,5 +15,8 @@
 /src/components/ui/alert-dialog.tsx   @scroll-arch
 /src/components/ui/popover.tsx        @scroll-arch
 
+# App* overlay wrappers (enforce modal defaults + scroll-lock integration)
+/src/components/ui/overlays/          @scroll-arch
+
 # ESLint scroll guardrails
 /eslint.config.mjs                    @scroll-arch
