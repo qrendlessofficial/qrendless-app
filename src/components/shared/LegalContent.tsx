@@ -645,18 +645,43 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Quick Answers</h3>
         <div className="space-y-2">
-          <p><strong className="text-foreground">QR Code not generating?</strong> Check that your input data is valid and within the character limit for the selected QR type.</p>
-          <p><strong className="text-foreground">Scanner not detecting codes?</strong> Ensure good lighting and a clear, unobstructed view of the QR code. High-resolution codes scan more reliably.</p>
-          <p><strong className="text-foreground">Bulk download issues?</strong> Large batches (100+) may take a few moments. Each QR is generated individually for quality.</p>
-          <p><strong className="text-foreground">Customize tool not saving?</strong> Your settings are auto-saved locally. If you cleared browser data, they may need to be reconfigured.</p>
+          <p><strong className="text-foreground">QR Code not generating?</strong> Check that your input data is valid and within the character limit for the selected QR type. URL-type QR codes support up to 4,296 characters. If your data is too long, try shortening it or using a URL shortener first.</p>
+          <p><strong className="text-foreground">Scanner not detecting codes?</strong> Ensure good lighting and a clear, unobstructed view of the QR code. High-resolution codes scan more reliably. If scanning from a screen, increase the QR code size and avoid glare. Our scanner supports 13+ barcode formats including QR, EAN-13, UPC-A, Code 128, Data Matrix, Aztec, and PDF417.</p>
+          <p><strong className="text-foreground">Bulk download issues?</strong> Large batches (100+) may take a few moments. Each QR is generated individually for quality. If your download doesn&apos;t start, check your browser&apos;s download settings and popup blocker. Bulk exports are available as Grid PDFs for printing and ZIP archives for digital use.</p>
+          <p><strong className="text-foreground">Customize tool not saving?</strong> Your settings are auto-saved locally using browser storage. If you cleared browser data or are using incognito mode, settings may need to be reconfigured. Customized designs (colors, logos, frames) are saved per session and can be re-applied anytime.</p>
+          <p><strong className="text-foreground">Decoder showing wrong data?</strong> Some QR codes use custom encoding or encryption. Our decoder extracts raw data and attempts to parse common formats (vCard, WiFi, UPI, URL). If parsing fails, you can view the raw byte content in the &ldquo;Raw Text&rdquo; export format.</p>
+          <p><strong className="text-foreground">Enhancer not improving quality?</strong> For best results, the input image should be at least 100×100 pixels. Extremely blurry or damaged QR codes may need error correction boosting before upscaling. Try increasing the error correction level to H (30%) first, then upscale to your target resolution.</p>
         </div>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Other Ways to Reach Us</h3>
-        <div className="space-y-1">
+        <div className="space-y-2">
           <p><strong className="text-foreground">Email:</strong> hello@qrendless.pro</p>
           <p><strong className="text-foreground">Response time:</strong> Within 48 hours (usually much faster)</p>
+          <p><strong className="text-foreground">Languages:</strong> English</p>
+          <p><strong className="text-foreground">Support hours:</strong> Monday–Friday, 9 AM–6 PM IST</p>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">What We Can Help With</h3>
+        <div className="space-y-2">
+          <p><strong className="text-foreground">Technical issues</strong> — If a tool isn&apos;t working as expected, describe the steps you took and what happened. Include your browser name and version if possible.</p>
+          <p><strong className="text-foreground">Feature requests</strong> — We&apos;re always improving QREndlessPro. Let us know what QR code types, export formats, or features you&apos;d like to see added.</p>
+          <p><strong className="text-foreground">Bug reports</strong> — Found something broken? Tell us the page URL, what you expected to happen, and what actually happened. Screenshots help too.</p>
+          <p><strong className="text-foreground">Business inquiries</strong> — Questions about using QREndlessPro for your organization, custom deployments, or partnership opportunities.</p>
+          <p><strong className="text-foreground">Privacy &amp; data</strong> — Questions about how we handle your data. Spoiler: we don&apos;t collect any — everything runs in your browser. See our <a href="/privacy/" className="text-primary underline">Privacy Policy</a> for details.</p>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">Before You Write</h3>
+        <div className="space-y-1">
+          <p>✅ Check the Quick Answers above — your question may already be answered.</p>
+          <p>✅ Try refreshing the page or clearing your browser cache — many issues resolve with a fresh load.</p>
+          <p>✅ Make sure you&apos;re using a modern browser (Chrome, Firefox, Safari, Edge) — QREndlessPro works best on the latest versions.</p>
+          <p>✅ Our tools work offline as a PWA — if you installed QREndlessPro, try updating it from your browser&apos;s app settings.</p>
         </div>
       </section>
 
