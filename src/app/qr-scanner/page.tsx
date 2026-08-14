@@ -10,7 +10,7 @@
  */
 
 import type { Metadata } from 'next';
-import AppPage from '../page';
+import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
@@ -104,7 +104,7 @@ export default function QRScannerPage() {
           'Asset tracking',
         ]}
       />
-      <AppPage initialMode="scanner" />
+      <AppPageShell initialMode="scanner" />
     </>
   );
 }

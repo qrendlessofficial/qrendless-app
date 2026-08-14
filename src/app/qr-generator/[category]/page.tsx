@@ -16,7 +16,7 @@
 
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import AppPage from '../../page';
+import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
 import {
   SEO_CATEGORY_SLUGS,
@@ -148,7 +148,7 @@ export default async function QRGeneratorCategoryPage({
         features={seo.features}
         useCases={seo.useCases}
       />
-      <AppPage initialMode="single" initialCategory={seo.categoryId} />
+      <AppPageShell initialMode="single" initialCategory={seo.categoryId} />
     </>
   );
 }
