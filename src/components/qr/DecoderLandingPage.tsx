@@ -1684,7 +1684,7 @@ export default function DecoderLandingPage() {
     <div className="flex flex-col bg-background text-foreground">
       {/* SEO: Dynamic meta tags override for decoder mode */}
       <DecoderMetaTags />
-      <div className={isInitialState ? 'shrink-0 flex flex-col' : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col overflow-hidden'}>
+      <div className={isInitialState ? 'shrink-0 flex flex-col' : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col overflow-hidden'} data-scroll-pass>
         <DecoderApp />
       </div>
       {isInitialState && (

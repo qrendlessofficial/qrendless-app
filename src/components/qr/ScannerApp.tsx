@@ -1680,7 +1680,7 @@ function ScanResultPanel({ result, onScanAgain }: { result: ScanResult; onScanAg
         </div>
 
         {/* Content — PII-masked for display, original for copy */}
-        <div className="p-3 rounded-xl bg-muted/50 border border-border/30 mb-3 max-h-32 overflow-y-auto overflow-x-auto">
+        <div className="p-3 rounded-xl bg-muted/50 border border-border/30 mb-3 max-h-32 overflow-y-auto overscroll-y-contain overflow-x-auto">
           <p className="text-[11px] text-foreground break-all leading-relaxed font-mono whitespace-pre-wrap select-all">
             {maskSensitiveData(sanitizeContent(result.content))}
           </p>
@@ -1788,7 +1788,7 @@ function ScanHistoryPanel() {
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="space-y-0.5 max-h-40 overflow-y-auto overflow-x-hidden" style={{ scrollbarWidth: 'thin' }}>
+            <div className="space-y-0.5 max-h-40 overflow-y-auto overscroll-y-contain overflow-x-hidden" style={{ scrollbarWidth: 'thin' }}>
               {displayed.map((entry) => {
                 const parsed = parseContent(entry);
                 return (

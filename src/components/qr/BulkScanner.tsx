@@ -465,7 +465,7 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: 
 
         {/* Decoded results — rich display with type icon, label, PII masking, actions */}
         {job.results.length > 0 && (
-          <div className="space-y-1.5 max-h-40 overflow-y-auto scrollbar-thin">
+          <div className="space-y-1.5 max-h-40 overflow-y-auto overscroll-y-contain scrollbar-thin">
             {job.results.map((result, idx) => {
               const detectedType = detectQRType(result.content);
               const parsed = parseContent(result.content, detectedType);

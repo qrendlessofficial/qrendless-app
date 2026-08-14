@@ -189,7 +189,6 @@ function StepContent() {
       {step === 'enter-data' && (
         <div className="h-full flex flex-col md:flex-row gap-0 md:gap-0">
           <div className="flex-1 min-h-0 md:max-w-[55%] xl:max-w-[58%] overflow-y-auto scroll-smooth overscroll-contain"
-            style={{ WebkitOverflowScrolling: 'touch' }}
           >
             <div className="mx-auto max-w-2xl px-4 sm:px-6 py-4 sm:py-5 pb-4 sm:pb-6">
               <CustomizeDynamicForm />
@@ -201,7 +200,7 @@ function StepContent() {
             </div>
           </div>
           {/* Mobile: Inline bottom preview strip — takes real space (like QR Generator) */}
-          <div className="md:hidden shrink-0 border-t border-border/40 bg-background/95 backdrop-blur-md px-3 sm:px-4 py-3 sm:py-3 max-h-[200px] sm:max-h-[180px] overflow-y-auto">
+          <div className="md:hidden shrink-0 border-t border-border/40 bg-background/95 sm:bg-background/80 sm:backdrop-blur-md px-3 sm:px-4 py-3 sm:py-3 max-h-[200px] sm:max-h-[180px] overflow-y-auto">
             <CustomizeQRPreview compact />
           </div>
         </div>
@@ -230,7 +229,6 @@ function StepContent() {
             </div>
             {/* Controls area — scrolls within remaining space (~65vh) */}
             <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
-              style={{ WebkitOverflowScrolling: 'touch' }}
             >
               <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-6">
                 <DownloadViewToggle />
@@ -406,7 +404,7 @@ function BottomActionBar() {
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: '100%', opacity: 0 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 backdrop-blur-sm pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 sm:bg-background/80 sm:backdrop-blur-sm pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
     >
       <div className="mx-auto max-w-lg flex gap-2.5 sm:gap-2 px-4 sm:px-3 py-2.5 sm:py-3">
         <Button
@@ -1417,7 +1415,7 @@ export function CustomizeQRApp() {
 
   return (
     <QRErrorBoundary toolLabel="QR Customizer" logPrefix="[CustomizeQR ErrorBoundary]" onReset={() => useCustomizeStore.getState().resetAll()}>
-      <div className={isChoosingType ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'}>
+      <div className={isChoosingType ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'} data-scroll-pass>
         {step === 'choose-type' && (
           <div>
             <HeroHeader />

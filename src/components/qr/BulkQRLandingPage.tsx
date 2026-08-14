@@ -1185,7 +1185,7 @@ function FeatureComparisonSection() {
         description="See why thousands choose QREndlessPro for bulk QR code generation. Every feature is free — no premium tiers, no hidden costs."
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
-      <div className="overflow-x-auto -mx-4 sm:mx-0">
+      <div className="overflow-x-auto overscroll-x-contain -mx-4 sm:mx-0" style={{ overscrollBehaviorY: 'none' }}>
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-border/60">
@@ -1793,6 +1793,7 @@ export default function BulkQRLandingPage() {
             ? 'shrink-0 flex flex-col'
             : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col'
         }
+        data-scroll-pass
       >
         <BulkQREndlessApp />
       </div>

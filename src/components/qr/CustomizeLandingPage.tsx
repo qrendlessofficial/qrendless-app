@@ -1462,6 +1462,7 @@ export default function CustomizeLandingPage() {
             ? 'shrink-0 flex flex-col'
             : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col'
         }
+        data-scroll-pass
       >
         <CustomizeQRApp />
       </div>
