@@ -38,6 +38,7 @@ import {
 import { useState, useCallback, useEffect, memo, useRef, Fragment, startTransition } from 'react';
 import dynamic from 'next/dynamic';
 import { ScrollRootProvider } from '@/lib/scroll-root-context';
+import { useScrollLock, ScrollContainerProvider, useScrollRestoration, saveScrollPosition } from '@/lib/scroll';
 
 // ─── Lazy-loaded tool components ────────────────────────────────────────────
 // Each tool is loaded on-demand when its mode is activated. This dramatically
@@ -207,22 +208,26 @@ function MobileNavDrawer({
   const [isAnimating, setIsAnimating] = useState(false);
   const prevOpenRef = useRef(false);
 
+  // Lock scroll on the inner container while drawer is open
+  const { lock: lockScroll, unlock: unlockScroll } = useScrollLock();
+
   useEffect(() => {
     const wasOpen = prevOpenRef.current;
     prevOpenRef.current = isOpen;
 
     if (isOpen && !wasOpen) {
-      // Opening: mount immediately, then animate in on next frame
-      // Use startTransition to avoid synchronous setState in effect
+      // Opening: lock scroll, mount immediately, then animate in on next frame
+      lockScroll();
       startTransition(() => setIsVisible(true));
       requestAnimationFrame(() => {
         requestAnimationFrame(() => setIsAnimating(true));
       });
     } else if (!isOpen && wasOpen) {
-      // Closing: animate out, then unmount after animation completes
+      // Closing: unlock scroll, animate out, then unmount after animation completes
+      unlockScroll();
       startTransition(() => setIsAnimating(false));
     }
-  }, [isOpen]);
+  }, [isOpen, lockScroll, unlockScroll]);
 
   // Unmount after close animation finishes
   const handleTransitionEnd = useCallback(() => {
@@ -469,6 +474,9 @@ function AppHeader() {
 
   // Desktop: immediate mode switch (no Sheet to close)
   const handleDesktopNavClick = useCallback((toolMode: AppMode) => {
+    // Save scroll position BEFORE mode change (container unmounts on mode switch)
+    const currentPath = MODE_PATH[useModeStore.getState().mode] || '/';
+    saveScrollPosition(currentPath);
     setMode(toolMode);
     // Update browser URL to reflect the current tool (without page reload)
     const targetPath = MODE_PATH[toolMode];
@@ -484,16 +492,16 @@ function AppHeader() {
         useQRStore.getState().setShowCategoryGrid(true);
       }
     }
-    requestAnimationFrame(() => {
-      const scrollable = document.querySelector('.overflow-y-auto');
-      if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    });
+    // Scroll-to-top on navigation is handled by useScrollRestoration hook
   }, [setMode]);
 
   // Mobile: INSTANT mode switch + close drawer simultaneously.
   // No animation blocking — mode applies on click, drawer slides away in parallel.
   // By the time the 200ms drawer exit finishes, the new tool is already rendered.
   const handleMobileNavClick = useCallback((toolMode: AppMode) => {
+    // Save scroll position BEFORE mode change (container unmounts on mode switch)
+    const currentPath = MODE_PATH[useModeStore.getState().mode] || '/';
+    saveScrollPosition(currentPath);
     setMobileMenuOpen(false);
     setMode(toolMode);
     // Update browser URL to reflect the current tool (without page reload)
@@ -508,10 +516,7 @@ function AppHeader() {
         useQRStore.getState().setShowCategoryGrid(true);
       }
     }
-    requestAnimationFrame(() => {
-      const scrollable = document.querySelector('.overflow-y-auto');
-      if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    });
+    // Scroll-to-top on navigation is handled by useScrollRestoration hook
   }, [setMode]);
 
   return (
@@ -816,14 +821,16 @@ function HomeScrollContainer() {
   }, []);
 
   return (
-    <ScrollRootProvider scrollRef={scrollRef}>
-      <div
-        ref={scrollRef}
-        className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-y-contain"
-      >
-        <PremiumHomePage />
-      </div>
-    </ScrollRootProvider>
+    <ScrollContainerProvider scrollRef={scrollRef}>
+      <ScrollRootProvider scrollRef={scrollRef}>
+        <div
+          ref={scrollRef}
+          className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-y-contain"
+        >
+          <PremiumHomePage />
+        </div>
+      </ScrollRootProvider>
+    </ScrollContainerProvider>
   );
 }
 
@@ -1140,20 +1147,45 @@ export default function AppPageShell({ initialMode, initialCategory }: { initial
     }
   }, []);
 
+  // ── Scroll position save/restore on route change ──
+  // Saves scrollTop of the inner scroll container before forward navigation,
+  // restores on browser back/forward (popstate).
+  const mode = useModeStore((s) => s.mode);
+  const currentPath = MODE_PATH[mode] || '/';
+  const [pendingScrollRestore, setPendingScrollRestore] = useState(false);
+
   // Sync mode store with browser URL when user presses back/forward.
   // Without this, the URL would change but the displayed tool wouldn't.
+  // IMPORTANT: We save scroll position BEFORE calling setState,
+  // because Zustand's useSyncExternalStore can trigger a synchronous
+  // re-render that unmounts the scroll container before later handlers run.
   useEffect(() => {
     function onPopState() {
       const pathname = window.location.pathname;
       const modeFromUrl = PATH_TO_MODE[pathname] || 'home';
       const currentMode = useModeStore.getState().mode;
       if (currentMode !== modeFromUrl) {
+        // Save scroll position for the CURRENT page BEFORE mode change
+        const currentPathNow = MODE_PATH[currentMode] || '/';
+        saveScrollPosition(currentPathNow);
         useModeStore.setState({ mode: modeFromUrl });
+        // Signal the scroll restoration hook to restore after render
+        setPendingScrollRestore(true);
       }
     }
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Clear the pending restore flag after it's been consumed
+  useEffect(() => {
+    if (pendingScrollRestore) {
+      // The flag will be consumed by useScrollRestoration on this render
+      requestAnimationFrame(() => setPendingScrollRestore(false));
+    }
+  }, [pendingScrollRestore]);
+
+  useScrollRestoration(currentPath, pendingScrollRestore);
 
   return (
     <TooltipProvider delayDuration={300}>

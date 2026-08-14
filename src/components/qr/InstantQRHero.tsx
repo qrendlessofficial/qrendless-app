@@ -30,12 +30,6 @@ import {
 import {
   Badge,
 } from '@/components/ui/badge';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { useModeStore } from '@/lib/mode-store';
 import { useQRStore } from '@/lib/qr-store';
 import { CATEGORIES } from '@/lib/qr-types';

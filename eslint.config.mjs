@@ -40,6 +40,59 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "no-undef": "off",                                      // TypeScript handles this
     "no-unreachable": "error",                              // Dead code after return/throw
     "no-useless-escape": "warn",                            // Unnecessary escape characters
+
+    // ─── Scroll Architecture Guardrails (PHASE C) ──────────────────────────────
+    // These rules permanently prevent the scroll-lock bug class from re-entering.
+    // See docs/scroll-overlay-standard.md for the full standard.
+
+    // C.1: Block direct @radix-ui/react-* imports for overlay components.
+    // App code MUST import from @/components/ui/* or @/components/ui/overlays/* instead.
+    // The shadcn/ui wrappers set correct `modal` defaults per component type.
+    "no-restricted-imports": ["error", {
+      paths: [
+        {
+          name: "@radix-ui/react-dropdown-menu",
+          message: "BLOCKED: Import from '@/components/ui/dropdown-menu' instead. Direct Radix DropdownMenu imports bypass scroll-safe modal=false default. See docs/scroll-overlay-standard.md",
+        },
+        {
+          name: "@radix-ui/react-select",
+          message: "BLOCKED: Import from '@/components/ui/select' instead. Direct Radix Select imports bypass scroll-safe modal=false default. See docs/scroll-overlay-standard.md",
+        },
+        {
+          name: "@radix-ui/react-dialog",
+          message: "BLOCKED: Import from '@/components/ui/dialog' or '@/components/ui/sheet' instead. Direct Radix Dialog imports bypass scroll-safe defaults. See docs/scroll-overlay-standard.md",
+        },
+        {
+          name: "@radix-ui/react-alert-dialog",
+          message: "BLOCKED: Import from '@/components/ui/alert-dialog' instead. Direct Radix AlertDialog imports bypass scroll-safe defaults. See docs/scroll-overlay-standard.md",
+        },
+        {
+          name: "@radix-ui/react-popover",
+          message: "BLOCKED: Import from '@/components/ui/popover' instead. Direct Radix Popover imports bypass scroll-safe modal=false default. See docs/scroll-overlay-standard.md",
+        },
+      ],
+    }],
+    // C.2: Block document.body.style.overflow / document.documentElement.style.overflow mutations
+    // These mutations conflict with the app's scroll architecture (inner .overflow-y-auto div).
+    // react-remove-scroll (used by Radix overlays) is the only thing that should touch body overflow,
+    // and our shadcn/ui wrappers control its behavior via the `modal` prop.
+    // Note: We only block overflow/position assignments (not userSelect/cursor which are safe).
+    "no-restricted-syntax": ["error", {
+      // document.body.style.overflow = '...'
+      selector: "AssignmentExpression[left.object.object.object.name=document][left.object.object.property.name=body][left.object.property.name=style][left.property.name=/^(overflow|overflowX|overflowY|position)$/]",
+      message: "BLOCKED: Do not assign overflow/position to document.body.style directly. Use useScrollLock() from '@/lib/scroll' instead. See docs/scroll-overlay-standard.md",
+    }, {
+      // document.documentElement.style.overflow = '...'
+      selector: "AssignmentExpression[left.object.object.object.name=document][left.object.object.property.name=documentElement][left.object.property.name=style][left.property.name=/^(overflow|overflowX|overflowY|position)$/]",
+      message: "BLOCKED: Do not assign overflow/position to document.documentElement.style directly. Use useScrollLock() from '@/lib/scroll' instead. See docs/scroll-overlay-standard.md",
+    }],
+  },
+}, {
+  // ─── Allow raw Radix imports ONLY inside shadcn/ui wrapper files ───
+  // These files are the "escape hatch" — they set correct modal defaults.
+  files: ["src/components/ui/dropdown-menu.tsx", "src/components/ui/select.tsx", "src/components/ui/dialog.tsx", "src/components/ui/sheet.tsx", "src/components/ui/alert-dialog.tsx", "src/components/ui/popover.tsx"],
+  rules: {
+    "no-restricted-imports": "off",
   },
 }, {
   ignores: [

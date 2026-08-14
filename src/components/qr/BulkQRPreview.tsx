@@ -17,6 +17,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useScrollLock } from '@/lib/scroll';
 
 // ─── Enterprise: Just-in-time preview image generation ────────────────────────
 
@@ -580,6 +581,14 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
   const pulseRef = useRef<HTMLDivElement>(null);
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [showViewAll, setShowViewAll] = useState(false);
+
+  // Lock scroll on inner container while any custom overlay is open
+  const { lock: lockScroll, unlock: unlockScroll } = useScrollLock();
+  const isAnyOverlayOpen = showViewAll || expandedIdx !== null;
+  useEffect(() => {
+    if (isAnyOverlayOpen) lockScroll();
+    return () => { if (isAnyOverlayOpen) unlockScroll(); };
+  }, [isAnyOverlayOpen, lockScroll, unlockScroll]);
 
   // Close view-all modal on Escape
   useEffect(() => {

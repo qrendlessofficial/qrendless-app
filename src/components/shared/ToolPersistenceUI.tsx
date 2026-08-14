@@ -33,6 +33,7 @@
 
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { ScrollRootProvider } from '@/lib/scroll-root-context';
+import { ScrollContainerProvider } from '@/lib/scroll';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Clock,
@@ -260,14 +261,16 @@ export function ToolPersistenceUI({
   // sections can use `viewport={{ root: useScrollRoot() }}` for proper
   // whileInView animations inside the custom scroll container.
   const contentElement = scrollable ? (
-    <ScrollRootProvider scrollRef={scrollContainerRef}>
-      <div
-        ref={scrollContainerRef}
-        className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-y-contain"
-      >
-        {children}
-      </div>
-    </ScrollRootProvider>
+    <ScrollContainerProvider scrollRef={scrollContainerRef}>
+      <ScrollRootProvider scrollRef={scrollContainerRef}>
+        <div
+          ref={scrollContainerRef}
+          className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-y-contain"
+        >
+          {children}
+        </div>
+      </ScrollRootProvider>
+    </ScrollContainerProvider>
   ) : (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       {children}

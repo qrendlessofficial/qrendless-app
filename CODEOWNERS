@@ -1,0 +1,19 @@
+# CODEOWNERS — Scroll & Overlay Architecture
+#
+# Changes to these files require review from the scroll architecture owner.
+# These are the "crown jewels" — incorrect changes here can reintroduce
+# scroll-freeze bugs across every page.
+
+# Scroll system (the canonical scroll lock, context, and restoration)
+/src/lib/scroll/            @scroll-arch
+
+# Overlay component wrappers (they set the modal= defaults that prevent scroll freeze)
+/src/components/ui/dropdown-menu.tsx  @scroll-arch
+/src/components/ui/select.tsx         @scroll-arch
+/src/components/ui/dialog.tsx         @scroll-arch
+/src/components/ui/sheet.tsx          @scroll-arch
+/src/components/ui/alert-dialog.tsx   @scroll-arch
+/src/components/ui/popover.tsx        @scroll-arch
+
+# ESLint scroll guardrails
+/eslint.config.mjs                    @scroll-arch
