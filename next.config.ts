@@ -46,6 +46,13 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
 
+  // ─── Disable Next.js Dev Indicators ──────────────────────────────────────
+  // Removes the floating "N" icon + "1 Issue" toast that appears in the
+  // bottom-left corner during development. This overlay is a built-in
+  // Next.js dev mode feature but is visually intrusive and not needed
+  // in our sandbox preview. Production builds never show it anyway.
+  devIndicators: false,
+
   // ─── ESM-only packages that break webpack ──────────────────────────────────
   // lru-cache@11+ is ESM-only and webpack's require() interop fails with
   // "_lruCache is not a constructor". These packages are only needed at runtime
