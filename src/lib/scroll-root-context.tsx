@@ -43,7 +43,7 @@ export function useInViewViewport(
       get current() {
         if (_cached !== undefined) return _cached;
         // Find the scrollable container in the DOM
-        const scrollEl = document.querySelector('.overflow-y-auto');
+        const scrollEl = document.querySelector('[data-scroll-root] .overflow-y-auto');
         _cached = scrollEl || null;
         return _cached;
       },

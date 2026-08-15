@@ -137,7 +137,7 @@ function BulkStepContent() {
 
       {step === 'bulk-data' && (
         <div className="h-full flex flex-col md:flex-row gap-0 md:gap-0">
-          <div className="flex-1 min-h-0 md:max-w-[60%] overflow-y-auto scroll-smooth overscroll-contain"
+          <div className="flex-1 min-h-0 md:max-w-[60%] overflow-y-auto overscroll-contain"
           >
             <div className="mx-auto max-w-4xl px-3 sm:px-6 py-3 sm:py-5">
               <BulkDataEntry />
@@ -148,7 +148,7 @@ function BulkStepContent() {
               <BulkQRPreview />
             </div>
           </div>
-          <div className="md:hidden shrink-0 border-t border-border/40 bg-background/95 sm:bg-background/80 sm:backdrop-blur-md px-3 sm:px-4 py-2.5 sm:py-3 max-h-[180px] sm:max-h-[160px] overflow-y-auto">
+          <div className="md:hidden shrink-0 border-t border-border/40 bg-background/95 sm:bg-background/80 sm:backdrop-blur-md px-3 sm:px-4 py-2.5 sm:py-3 max-h-[180px] sm:max-h-[160px] overflow-y-auto" data-mobile-solid-bg>
             <BulkQRPreview compact />
           </div>
         </div>
@@ -159,7 +159,7 @@ function BulkStepContent() {
           <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
             <BulkQRPreview showcase />
           </div>
-          <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+          <div className="hidden md:flex flex-1 flex-col overflow-y-auto bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
             <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
               <BulkDownloadPanel />
             </div>
@@ -171,7 +171,7 @@ function BulkStepContent() {
               <BulkQRPreview showcase />
             </div>
             {/* Controls area — scrolls within remaining space */}
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
             >
               <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
                 <BulkDownloadPanel />
@@ -194,7 +194,7 @@ function BulkFooter() {
 
   if (step === 'bulk-data') {
     return (
-      <footer className="border-t border-border/40 bg-background/80 backdrop-blur-sm">
+      <footer className="border-t border-border/40 bg-background/80 backdrop-blur-sm" data-mobile-solid-bg>
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-1.5 sm:py-2">
           <div className="flex items-center justify-center gap-1.5 sm:gap-2">
             <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-500/70" />
@@ -208,7 +208,7 @@ function BulkFooter() {
   }
 
   return (
-    <footer className="border-t border-border/40 bg-background/50 backdrop-blur-sm">
+    <footer className="border-t border-border/40 bg-background/50 backdrop-blur-sm" data-mobile-solid-bg>
       <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
         <div className="flex flex-col items-center gap-1.5 sm:gap-2.5 text-center">
           <Badge
@@ -302,6 +302,7 @@ function BulkBottomActionBar() {
       exit={{ y: '100%', opacity: 0 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
       className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 sm:bg-background/80 sm:backdrop-blur-sm pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+      data-mobile-solid-bg
     >
       <div className="mx-auto max-w-lg flex gap-2.5 sm:gap-2 px-4 sm:px-3 py-2.5 sm:py-3">
         <Button
@@ -601,7 +602,7 @@ export function BulkQREndlessApp() {
               {/* Footer removed on landing — BulkQRLandingPage has SEO content + CTA footer */}
             </>
           ) : (
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain"
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
             >
               <BulkStepContent />
               <BulkFooter />

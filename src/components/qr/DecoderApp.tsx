@@ -1052,7 +1052,7 @@ export function DecoderApp() {
     <div className={`${content ? 'h-full' : ''} flex flex-col min-h-0 relative`}>
       {!content ? (
         /* ── Empty State — Premium Landing ── */
-        <div className="scroll-smooth">
+        <div>
           <div className="mx-auto max-w-lg px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
 
             {/* Header — Trust & Clarity */}

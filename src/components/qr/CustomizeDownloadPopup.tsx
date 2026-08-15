@@ -453,7 +453,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
           </button>
         </div>
         {/* Content area */}
-        <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth">
+        <div className="flex-1 min-h-0 overflow-y-auto">
           <AnimatePresence mode="wait">
             {pageMode === 'customize' && (
               <motion.div key="customize" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} transition={{ duration: 0.15 }} className="px-6 py-4">
@@ -527,7 +527,7 @@ export default function CustomizeDownloadPage({ onBack }: CustomizeDownloadPageP
           </div>
         </div>
         {/* Controls area — scrolls within remaining space */}
-        <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-3xl sm:rounded-t-3xl -mt-4 relative z-10 shadow-[0_-2px_12px_rgba(0,0,0,0.08)]" style={{ touchAction: 'pan-y' }}>
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background rounded-t-3xl sm:rounded-t-3xl -mt-4 relative z-10 shadow-[0_-2px_12px_rgba(0,0,0,0.08)]" style={{ touchAction: 'pan-y' }}>
           <div className="px-3 sm:px-5 pt-3 sm:pt-5 pb-[max(2rem,env(safe-area-inset-bottom)+1rem)]">
             {/* Mobile Mode Toggle */}
             <div className="flex items-center gap-1.5 mb-3">

@@ -607,7 +607,7 @@ function DesktopVirtualizedTable({
       {/* Virtualized scrollable body */}
       <div
         ref={parentRef}
-        className="overflow-auto scroll-smooth overscroll-contain"
+        className="overflow-auto overscroll-contain"
         style={{ maxHeight: displayRows.length > 20 ? '480px' : 'auto' }}
       >
         <div

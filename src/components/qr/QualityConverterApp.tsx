@@ -2018,7 +2018,7 @@ export function QualityConverterApp() {
                 )}
               </div>
               {/* Desktop: Right — Settings Controls */}
-              <div className="hidden lg:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+              <div className="hidden lg:flex flex-1 flex-col overflow-y-auto bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
                 <div className="shrink-0 px-8 xl:px-12 pt-3">
                   <AddMoreBar />
                 </div>
@@ -2044,7 +2044,7 @@ export function QualityConverterApp() {
                     <QRShowcase item={selectedItem} />
                   )}
                 </div>
-                <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
 >
                   <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
                     <div className="mb-3"><AddMoreBar /></div>

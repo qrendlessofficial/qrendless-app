@@ -164,7 +164,7 @@ function StepContent() {
       {step === 'enter-data' && (
         <div className="h-full flex flex-col md:flex-row gap-0 md:gap-0">
           {/* Form area - scrolls independently */}
-          <div className="flex-1 min-h-0 md:max-w-[55%] xl:max-w-[58%] overflow-y-auto scroll-smooth overscroll-contain"
+          <div className="flex-1 min-h-0 md:max-w-[55%] xl:max-w-[58%] overflow-y-auto overscroll-contain"
           >
             <div className="mx-auto max-w-2xl px-4 sm:px-6 py-4 sm:py-5 pb-4 sm:pb-6">
               <DynamicForm />
@@ -177,7 +177,7 @@ function StepContent() {
             </div>
           </div>
           {/* Mobile: Inline bottom preview strip — takes real space (like Bulk/Customize) */}
-          <div className="md:hidden shrink-0 border-t border-border/40 bg-background/95 sm:bg-background/80 sm:backdrop-blur-md px-3 sm:px-4 py-3 sm:py-3 max-h-[200px] sm:max-h-[180px] overflow-y-auto">
+          <div className="md:hidden shrink-0 border-t border-border/40 bg-background/95 sm:bg-background/80 sm:backdrop-blur-md px-3 sm:px-4 py-3 sm:py-3 max-h-[200px] sm:max-h-[180px] overflow-y-auto" data-mobile-solid-bg>
             <QRPreview compact />
           </div>
         </div>
@@ -190,7 +190,7 @@ function StepContent() {
             <QRPreview showcase />
           </div>
           {/* Desktop/Tablet: Right — Download Controls */}
-          <div className="hidden md:flex flex-1 flex-col overflow-y-auto scroll-smooth bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+          <div className="hidden md:flex flex-1 flex-col overflow-y-auto bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
             <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
               <DownloadPanel />
             </div>
@@ -202,7 +202,7 @@ function StepContent() {
               <QRPreview showcase />
             </div>
             {/* Controls area — scrolls within remaining space */}
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
             >
               <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
                 <DownloadPanel />
@@ -225,7 +225,7 @@ function Footer() {
 
   if (step === 'enter-data') {
     return (
-      <footer aria-label="Security notice" className="border-t border-border/40 bg-background/80 backdrop-blur-sm">
+      <footer aria-label="Security notice" className="border-t border-border/40 bg-background/80 backdrop-blur-sm" data-mobile-solid-bg>
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2.5 sm:py-2">
           <div className="flex items-center justify-center gap-1.5 sm:gap-2">
             <Shield className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-emerald-500/70" />
@@ -239,7 +239,7 @@ function Footer() {
   }
 
   return (
-    <footer aria-label="Privacy information" className="border-t border-border/40 bg-background/50 backdrop-blur-sm">
+    <footer aria-label="Privacy information" className="border-t border-border/40 bg-background/50 backdrop-blur-sm" data-mobile-solid-bg>
       <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-4">
         <div className="flex flex-col items-center gap-2 sm:gap-2.5 text-center">
           <Badge
@@ -376,6 +376,7 @@ function BottomActionBar() {
           exit={{ y: '100%', opacity: 0 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
           className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/40 bg-background/95 sm:bg-background/80 sm:backdrop-blur-sm pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+          data-mobile-solid-bg
         >
           <div className="mx-auto max-w-lg flex gap-2.5 sm:gap-2 px-4 sm:px-3 py-2.5 sm:py-3">
             <Button

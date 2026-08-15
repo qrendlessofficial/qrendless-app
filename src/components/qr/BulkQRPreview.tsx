@@ -1160,7 +1160,7 @@ export default function BulkQRPreview({ compact = false, showcase = false }: { c
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto overscroll-y-contain scroll-smooth min-h-0">
+              <div className="flex-1 overflow-y-auto overscroll-y-contain min-h-0">
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
                   {validRows.map((row, idx) => (
                     <div

@@ -25,7 +25,7 @@ export default function BlogPage() {
     : BLOG_POSTS;
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth bg-background">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-background">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Back link */}
         <Link

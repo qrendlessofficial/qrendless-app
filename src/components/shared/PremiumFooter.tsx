@@ -114,7 +114,7 @@ export default function PremiumFooter() {
       useQRStore.getState().setSelectedCategory(categoryId);
     });
     requestAnimationFrame(() => {
-      const scrollable = document.querySelector('.overflow-y-auto');
+      const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
       if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     });
   }, [setMode]);
@@ -189,7 +189,7 @@ export default function PremiumFooter() {
                         }
                         setMode(tool.mode as AppMode);
                         requestAnimationFrame(() => {
-                          const scrollable = document.querySelector('.overflow-y-auto');
+                          const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
                           if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
                         });
                       }}
@@ -237,7 +237,7 @@ export default function PremiumFooter() {
                       useQRStore.getState().setSelectedCategory(null);
                       useQRStore.getState().setStep('choose-type');
                       requestAnimationFrame(() => {
-                        const scrollable = document.querySelector('.overflow-y-auto');
+                        const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
                         if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
                       });
                     }}
