@@ -73,6 +73,7 @@ import { Badge } from '@/components/ui/badge';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { trackQRScan } from '@/lib/analytics';
 
 // ─── Type helpers ──────────────────────────────────────────────────────────
 
@@ -413,6 +414,9 @@ function UploadZone() {
         const decoded = results[0];
         const barcodeFormat = (decoded.format || 'UNKNOWN') as BarcodeFormat;
         setContent(decoded.content, barcodeFormat);
+
+        // Track decode event in GA4
+        trackQRScan({ method: 'upload', tool: 'decoder' });
 
         // Save original uploaded image for preview (especially for barcodes)
         try {

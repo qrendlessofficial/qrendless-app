@@ -15,6 +15,7 @@ import type { QRFrameTemplate } from './qr-frame-templates';
 import { QR_FRAME_TEMPLATES, resolveFontFamily } from './qr-frame-templates';
 import { logger } from '@/lib/logger';
 import { downloadBlob } from '@/lib/download-utils';
+import { trackQRDownload, trackQRCopy } from '@/lib/analytics';
 
 // ─── SVG Template Frame Detection ─────────────────────────────────────────────
 // SVG template frames (like 'rounded-pill-frame', 'badge-circle-frame') are
@@ -6115,6 +6116,9 @@ export async function copyCustomToClipboard(
       new ClipboardItem({ 'image/png': blob }),
     ]);
 
+    // Track custom QR copy in GA4
+    trackQRCopy({ mode: 'image', tool: 'customize' });
+
     return true;
   } catch (err) {
     logger.warn('qr-custom', 'Failed to copy custom QR to clipboard', err);
@@ -9976,5 +9980,8 @@ export async function downloadCustomFormat(options: CustomQROptions & {
   canvas.toBlob((blob) => {
     if (blob) downloadBlob(blob, `${safeName}.png`);
   }, 'image/png');
+  // Track custom QR download in GA4
+  trackQRDownload({ format: fmt.toLowerCase(), tool: 'customize' });
+
   return warnings;
 }

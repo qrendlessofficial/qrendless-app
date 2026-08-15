@@ -7,6 +7,7 @@
 
 import type * as QRCode from 'qrcode';
 import { logger } from '@/lib/logger';
+import { trackQRGenerate, trackQRDownload, trackQRCopy, trackQRShare, trackQRPrint } from '@/lib/analytics';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -133,6 +134,10 @@ function extractMatrix(qrObj: QRCode.QRCode): boolean[][] {
  * Trigger a file download from a Blob or data URL.
  */
 function triggerDownload(blob: Blob, filename: string): void {
+  // Track download event — extract format from filename extension
+  const ext = filename.split('.').pop()?.toLowerCase() || 'unknown';
+  trackQRDownload({ format: ext });
+
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -159,6 +164,10 @@ function triggerDownload(blob: Blob, filename: string): void {
  * Trigger a file download from a data URL string.
  */
 function triggerDownloadFromDataUrl(dataUrl: string, filename: string): void {
+  // Track download event — extract format from filename extension
+  const ext = filename.split('.').pop()?.toLowerCase() || 'unknown';
+  trackQRDownload({ format: ext });
+
   const link = document.createElement('a');
   link.href = dataUrl;
   link.download = filename;
@@ -262,7 +271,7 @@ export async function generateQR(
     const endTime = performance.now();
     const matrix = extractMatrix(qrObj);
 
-    return {
+    const result = {
       success: true,
       dataUrl,
       svgString,
@@ -272,6 +281,11 @@ export async function generateQR(
       dataLength: new TextEncoder().encode(data).length,
       generationTime: Math.round((endTime - startTime) * 100) / 100,
     };
+
+    // Track successful QR generation in GA4
+    trackQRGenerate({ generationTimeMs: result.generationTime });
+
+    return result;
   } catch (err) {
     const endTime = performance.now();
     return {
@@ -971,6 +985,9 @@ export async function copyToClipboard(
       new ClipboardItem({ 'image/png': blob }),
     ]);
 
+    // Track copy event
+    trackQRCopy({ mode: 'image' });
+
     // Memory Safety: Release canvas GPU memory
     canvas.width = 0;
     canvas.height = 0;
@@ -994,6 +1011,7 @@ export async function copyRawData(data: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(data);
+      trackQRCopy({ mode: 'raw' });
       return true;
     }
     // Fallback for insecure contexts (HTTP) where navigator.clipboard is undefined
@@ -1021,6 +1039,7 @@ export async function copySVGCode(
     });
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(svgString);
+      trackQRCopy({ mode: 'svg' });
       return true;
     }
     // Fallback for insecure contexts
@@ -1044,6 +1063,7 @@ export async function copyBase64(
     const dataUrl = await QRCodeLib.toDataURL(data, rendererOpts);
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(dataUrl);
+      trackQRCopy({ mode: 'base64' });
       return true;
     }
     // Fallback for insecure contexts
@@ -1069,6 +1089,7 @@ export async function copyEmbedCode(
     const embedCode = `<img src="${dataUrl}" alt="QR Code" width="256" height="256" />`;
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(embedCode);
+      trackQRCopy({ mode: 'embed' });
       return true;
     }
     // Fallback for insecure contexts
@@ -1138,6 +1159,9 @@ export async function shareQR(
 
     await navigator.share(shareData);
 
+    // Track share event
+    trackQRShare({ method: 'native' });
+
     // Memory Safety: Release canvas GPU memory
     canvas.width = 0;
     canvas.height = 0;
@@ -1178,6 +1202,9 @@ function sanitizeSVG(svg: string): string {
  * @param sizeMM - Optional physical size in millimeters for print dimensions (default: 80mm)
  */
 export function printQR(dataUrl: string, svgString?: string, sizeMM?: number): void {
+  // Track print event
+  trackQRPrint({});
+
   try {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {

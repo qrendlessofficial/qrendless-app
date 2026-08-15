@@ -14,6 +14,7 @@ import { create } from 'zustand';
 import { createAutoSave } from './auto-save';
 import { downloadString } from '@/lib/download-utils';
 import { logger } from '@/lib/logger';
+import { trackQRScan } from '@/lib/analytics';
 import type { DecodedResult } from '@/lib/worker-pool';
 import { type BarcodeFormat, type QRContentType, detectQRType as sharedDetectQRType } from './barcode-types';
 export type { BarcodeFormat } from './barcode-types';
@@ -383,6 +384,9 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
   // ── History ──
   history: [],
   addResult: (content, method, format = 'UNKNOWN', bounds) => {
+    // Track scan event in GA4
+    trackQRScan({ method, tool: 'scanner' });
+
     const sanitized = sanitizeContent(content);
     const result: ScanResult = {
       id: generateId(),
