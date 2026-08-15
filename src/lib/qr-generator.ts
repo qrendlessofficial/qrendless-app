@@ -136,7 +136,7 @@ function extractMatrix(qrObj: QRCode.QRCode): boolean[][] {
 function triggerDownload(blob: Blob, filename: string): void {
   // Track download event — extract format from filename extension
   const ext = filename.split('.').pop()?.toLowerCase() || 'unknown';
-  trackQRDownload({ format: ext });
+  trackQRDownload({ format: ext, tool: 'single' });
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -166,7 +166,7 @@ function triggerDownload(blob: Blob, filename: string): void {
 function triggerDownloadFromDataUrl(dataUrl: string, filename: string): void {
   // Track download event — extract format from filename extension
   const ext = filename.split('.').pop()?.toLowerCase() || 'unknown';
-  trackQRDownload({ format: ext });
+  trackQRDownload({ format: ext, tool: 'single' });
 
   const link = document.createElement('a');
   link.href = dataUrl;
@@ -283,7 +283,7 @@ export async function generateQR(
     };
 
     // Track successful QR generation in GA4
-    trackQRGenerate({ generationTimeMs: result.generationTime });
+    trackQRGenerate({ tool: 'single', generationTimeMs: result.generationTime });
 
     return result;
   } catch (err) {
