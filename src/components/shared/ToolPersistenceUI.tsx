@@ -107,6 +107,11 @@ export function ToolPersistenceUI({
 
     // --- Wheel event forwarding (desktop mouse scroll) ---
     const onWheel = (e: WheelEvent) => {
+      // ─── Scroll-lock guard ─────────────────────────────────────────────
+      // When the scroll container is locked (overflow:hidden via useScrollLock),
+      // skip ALL event interception. See AppPageShell.tsx for full comment.
+      if (scrollEl.style.overflow === 'hidden') return;
+
       const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
       if (maxScroll <= 0) return;
 
@@ -130,6 +135,10 @@ export function ToolPersistenceUI({
     let isTouchDragging = false;
 
     const onTouchStart = (e: TouchEvent) => {
+      // ─── Scroll-lock guard ─────────────────────────────────────────────
+      // When the scroll container is locked, don't intercept ANY touches.
+      if (scrollEl.style.overflow === 'hidden') return;
+
       const target = e.target as HTMLElement;
       const isOutside = !scrollEl.contains(target) && target !== scrollEl;
       const isBlocked = !isOutside && isBlocker(target);
@@ -141,6 +150,13 @@ export function ToolPersistenceUI({
 
     const onTouchMove = (e: TouchEvent) => {
       if (!isTouchDragging) return;
+      // ─── Scroll-lock guard ─────────────────────────────────────────────
+      // If the container became locked during an active touch, release
+      // the gesture so the browser can route it to the overlay.
+      if (scrollEl.style.overflow === 'hidden') {
+        isTouchDragging = false;
+        return;
+      }
       const touchY = e.touches[0].clientY;
       const deltaY = touchStartY - touchY;
       touchStartY = touchY;
