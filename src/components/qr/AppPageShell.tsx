@@ -474,8 +474,17 @@ function AppHeader() {
 
   // Desktop: immediate mode switch (no Sheet to close)
   const handleDesktopNavClick = useCallback((toolMode: AppMode) => {
+    // ─── Same-mode click: scroll to top ──────────────────────────────────
+    // When clicking the logo/home while already on home (scrolled down),
+    // the mode/path don't change so useScrollRestoration won't fire.
+    // Explicitly scroll the container to top.
+    const currentMode = useModeStore.getState().mode;
+    if (toolMode === currentMode) {
+      const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
+      if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
     // Save scroll position BEFORE mode change (container unmounts on mode switch)
-    const currentPath = MODE_PATH[useModeStore.getState().mode] || '/';
+    const currentPath = MODE_PATH[currentMode] || '/';
     saveScrollPosition(currentPath);
     setMode(toolMode);
     // Update browser URL to reflect the current tool (without page reload)
@@ -499,8 +508,14 @@ function AppHeader() {
   // No animation blocking — mode applies on click, drawer slides away in parallel.
   // By the time the 200ms drawer exit finishes, the new tool is already rendered.
   const handleMobileNavClick = useCallback((toolMode: AppMode) => {
+    // ─── Same-mode click: scroll to top ──────────────────────────────────
+    const currentMode = useModeStore.getState().mode;
+    if (toolMode === currentMode) {
+      const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
+      if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
     // Save scroll position BEFORE mode change (container unmounts on mode switch)
-    const currentPath = MODE_PATH[useModeStore.getState().mode] || '/';
+    const currentPath = MODE_PATH[currentMode] || '/';
     saveScrollPosition(currentPath);
     setMobileMenuOpen(false);
     setMode(toolMode);
