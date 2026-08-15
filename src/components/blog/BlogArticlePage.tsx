@@ -179,7 +179,7 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
   }, [post.category, post.slug]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-background">
+    <div className="min-h-dvh bg-background">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-1.5 text-xs text-muted-foreground mb-6" aria-label="Breadcrumb">
