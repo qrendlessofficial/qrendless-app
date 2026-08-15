@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { trackContactSubmit } from '@/lib/analytics';
 
 export function ContactForm() {
   const [name, setName] = useState('');
@@ -40,6 +41,7 @@ export function ContactForm() {
 
       if (res.ok && data.success) {
         setStatus('success');
+        trackContactSubmit();
         setName('');
         setEmail('');
         setMessage('');
