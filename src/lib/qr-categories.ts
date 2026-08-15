@@ -92,9 +92,9 @@ export const CATEGORIES: QRCategory[] = [
   { id: 32, name: 'Finance & Investment', icon: '💹', description: 'Stock Market, Mutual Fund, SIP, EMI Calculator, Tax, Insurance, FD, Demat', typeCount: 18, color: 'green', active: true},
   { id: 33, name: 'URL & Website', icon: '🌐', description: 'URL QR, Dynamic URL, Deep Link, Geo Redirect, UTM, Campaign, CTA, Retargeting, Conversion QR', typeCount: 20, color: 'sky', active: true},
   { id: 34, name: 'Cloud Kitchen & Delivery QR', icon: '☁️', description: 'Cloud Kitchen, Delivery Platforms, Operations, Marketing, Analytics, Smart Ordering, Delivery Workflow', typeCount: 30, color: 'sky', active: true},
-  { id: 35, name: 'Google Ecosystem QR', icon: '🔍', description: 'Gmail, Drive, Docs, Sheets, Slides, Meet, Calendar, Maps, Forms, Classroom, Photos, Reviews, Business Profile, Play, YouTube, Gemini', typeCount: 21, color: 'blue', active: true},
-  { id: 36, name: 'Microsoft Ecosystem QR', icon: '🪟', description: 'Outlook, Teams, OneDrive, Excel, Word, PowerPoint, Forms, Azure, Xbox', typeCount: 22, color: 'blue', active: true},
-  { id: 37, name: 'Apple Ecosystem QR', icon: '🍎', description: 'Apple Maps, FaceTime, Apple Music, App Store, Apple Wallet, Apple Calendar', typeCount: 20, color: 'gray', active: true},
+  { id: 35, name: 'Google Services QR', icon: '🔍', description: 'Gmail, Drive, Docs, Sheets, Slides, Meet, Calendar, Maps, Forms, Classroom, Photos, Reviews, Business Profile, Play, YouTube, Gemini', typeCount: 21, color: 'blue', active: true},
+  { id: 36, name: 'Microsoft Services QR', icon: '🪟', description: 'Outlook, Teams, OneDrive, Excel, Word, PowerPoint, Forms, Azure, Xbox', typeCount: 22, color: 'blue', active: true},
+  { id: 37, name: 'Apple Services QR', icon: '🍎', description: 'Apple Maps, FaceTime, Apple Music, App Store, Apple Wallet, Apple Calendar', typeCount: 20, color: 'gray', active: true},
   { id: 38, name: 'Productivity App QR', icon: '⚡', description: 'Notion, Trello, Slack, Zoom, Calendly, ClickUp, Asana, Monday, Airtable, Canva, Figma, Todoist, Jira, Basecamp, Linear, Miro, Evernote, Obsidian, Roam Research, Bear Notes, Loom, Grammarly, 1Password, Things, Height', typeCount: 25, color: 'teal', active: true},
   { id: 39, name: 'Customize QR', icon: '🎨', description: 'Custom Colors, Gradients, Shapes, Logos, Frames, Effects, Templates, Styles, Patterns, Sticker, Print, Export Format', typeCount: 50, color: 'fuchsia', active: true},
 ];

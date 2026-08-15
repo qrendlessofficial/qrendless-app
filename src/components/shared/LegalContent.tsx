@@ -390,12 +390,18 @@ export function DisclaimerContent() {
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">8. Changes</h3>
+        <h3 className="text-foreground font-bold text-lg mb-3">8. Trademarks &amp; Non-Affiliation</h3>
+        <p>All product names, service names, logos, and trademarks mentioned on this site (such as WhatsApp, Google, Apple, Microsoft, PayPal, Instagram, Facebook, Zoom, Slack, Shopify, and others) are the property of their respective owners. Their use on this site is for identification purposes only — to describe the type of QR code being generated (e.g., a &ldquo;WhatsApp QR&rdquo; creates a QR code that links to WhatsApp).</p>
+        <p className="mt-3">QREndlessPro is <strong className="text-foreground">not affiliated with, endorsed by, or officially connected to</strong> any of these companies, brands, or services. We are an independent QR code generator tool. No sponsorship, partnership, or approval is implied by the use of these names.</p>
+      </section>
+
+      <section>
+        <h3 className="text-foreground font-bold text-lg mb-3">9. Changes</h3>
         <p>We may update this Disclaimer at any time. Continued use of the Service after changes constitutes acceptance of the updated Disclaimer.</p>
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">9. Questions?</h3>
+        <h3 className="text-foreground font-bold text-lg mb-3">10. Questions?</h3>
         <p>Email us at <strong className="text-foreground">hello@qrendless.pro</strong></p>
       </section>
     </div>
