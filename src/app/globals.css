@@ -349,12 +349,19 @@
 }
 
 /* ─── CSS Containment for scroll sections ───────────────────────────────────
-   content-visibility: auto lets the browser skip rendering off-screen sections.
-   contain-intrinsic-size gives an estimated size so the scrollbar is accurate.
-   This is the single biggest scroll perf win for long pages. */
+   NOTE: content-visibility: auto with contain-intrinsic-size causes
+   WRONG-DIRECTION scroll jumps when the intrinsic size estimate doesn't
+   match the actual rendered height. This happens because the browser
+   adjusts scrollTop to compensate for height changes as sections enter/
+   leave the viewport, but the adjustment can go in the wrong direction
+   when the estimate is inaccurate.
+
+   Instead, we use `contain: content` which provides layout/paint
+   isolation WITHOUT the height estimation problem. This still gives
+   significant performance benefits (isolated layout/paint per section)
+   while keeping scroll position stable. */
 [data-scroll-section] {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 600px;
+  contain: content;
 }
 
 /* ─── GPU Compositing Hints ─────────────────────────────────────────────────
@@ -388,8 +395,7 @@
   }
 
   [data-scroll-section] {
-    content-visibility: visible !important;
-    contain-intrinsic-size: none !important;
+    contain: none !important;
   }
 }
 
