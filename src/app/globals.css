@@ -213,24 +213,26 @@
     [data-scroll-pass] {
       touch-action: pan-y;
     }
-
-    /* ─── Horizontal-only ScrollArea: prevent vertical scroll trap ────────
-       Radix ScrollArea viewport has overflow:scroll in both axes.
-       On mobile, overflow-y:scroll traps vertical touch scroll even when
-       there's no vertical overflow — the browser tries to scroll the
-       viewport vertically (nothing happens) and doesn't propagate the
-       event to the parent scroll container. This makes scroll feel "stuck"
-       when touching inside a horizontal ScrollArea (e.g., popular types row
-       in category grids).
-
-       Fix: Force overflow-y:hidden on viewports inside .scroll-area-x,
-       so vertical scroll events pass through to the parent. The viewport
-       still scrolls horizontally via overflow-x:scroll. */
-    .scroll-area-x [data-slot="scroll-area-viewport"] {
-      overflow-y: hidden !important;
-      overscroll-behavior-y: none !important;
-    }
   }
+}
+
+/* ─── Horizontal-only ScrollArea: prevent vertical scroll trap ────────
+   Radix ScrollArea viewport has overflow:scroll in both axes.
+   On ALL viewports, overflow-y:scroll traps vertical scroll events even
+   when there's no vertical overflow — the browser tries to scroll the
+   viewport vertically (nothing happens) and doesn't propagate the
+   event to the parent scroll container. This makes scroll feel "stuck"
+   when the mouse/finger is inside a horizontal ScrollArea (e.g., popular
+   types row in category grids).
+
+   Fix: Force overflow-y:hidden on viewports inside .scroll-area-x,
+   so vertical scroll events pass through to the parent. The viewport
+   still scrolls horizontally via overflow-x:scroll.
+   NOTE: This rule is OUTSIDE the mobile media query — it's needed on
+   ALL viewports (desktop wheel events get trapped too). */
+.scroll-area-x [data-slot="scroll-area-viewport"] {
+  overflow-y: hidden !important;
+  overscroll-behavior-y: none !important;
 }
 
 /* Scroll architecture: The main tool app (page.tsx) uses its own
