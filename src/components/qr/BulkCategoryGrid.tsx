@@ -265,7 +265,7 @@ export default function BulkCategoryGrid() {
             <h3 className="mb-1.5 sm:mb-2 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Popular Types
             </h3>
-            <ScrollArea className="w-full">
+            <ScrollArea className="w-full scroll-area-x">
               <div className="flex gap-1.5 sm:gap-2 pb-1">
                 {popularTypes.map((type) => (
                   <PopularTypePill
