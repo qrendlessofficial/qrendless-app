@@ -92,6 +92,20 @@ function checkElementIsBlocker(
   ) {
     return true;
   }
+  // Horizontal scroll container (overflow-x: scroll/auto with horizontal overflow)
+  // that also has overflow-y: scroll/auto but NO vertical overflow.
+  // Example: Radix ScrollArea viewport. On mobile, overflow-y:scroll traps
+  // vertical touch scroll even when scrollHeight === clientHeight — the browser
+  // tries to scroll the viewport vertically (nothing happens) and doesn't
+  // propagate to the parent. Flag as blocker so wheel handler forwards scroll.
+  if (
+    (overflowProps.overflowX === 'auto' || overflowProps.overflowX === 'scroll') &&
+    dims.scrollWidth > dims.clientWidth &&
+    (overflowProps.overflowY === 'scroll' || overflowProps.overflowY === 'auto') &&
+    dims.scrollHeight <= dims.clientHeight
+  ) {
+    return true;
+  }
   // overflow-y: auto on nested max-h containers creates scroll islands
   if (
     overflowProps.overflowY === 'auto' &&
@@ -102,10 +116,16 @@ function checkElementIsBlocker(
       return true;
     }
   }
-  // overflow: hidden on large non-interactive elements blocks touch pass-through
+  // overflow: hidden on large non-interactive elements that are clipping
+  // scrollable content (scrollHeight > clientHeight). This catches scroll
+  // islands that use overflow:hidden to clip but have inner scroll containers.
+  // NOTE: We require content overflow to avoid false positives on common
+  // text-truncation patterns (min-w-0 flex-1 overflow-hidden on card text).
   if (overflowProps.overflowY === 'hidden' && overflowProps.overflowX === 'hidden' && el !== root) {
     if (dims.offsetWidth > 100 && dims.offsetHeight > 100) {
-      return true;
+      if (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth) {
+        return true;
+      }
     }
   }
   return false;
