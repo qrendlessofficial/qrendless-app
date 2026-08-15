@@ -702,11 +702,11 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
     applicableModes: ['single', 'bulk', 'customize'],
   },
 
-  // ── 35. Google Ecosystem QR ─────────────────────────────────────────────────
+  // ── 35. Google Services QR ─────────────────────────────────────────────────
   {
-    slug: 'google-ecosystem',
+    slug: 'google-services',
     categoryId: 35,
-    name: 'Google Ecosystem QR',
+    name: 'Google Services QR',
     title: 'Google QR Code Generator — Gmail, Drive, Docs, Meet, Maps & 21+ Types',
     description: 'Create Google QR codes for Gmail, Drive, Docs, Sheets, Meet, Maps, Classroom & 21+ types. Free, no sign-up, 100% browser-based. Scan to open Google apps.',
     keywords: [
@@ -714,19 +714,19 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
       'Google Docs QR code', 'Google Meet QR code', 'Google Maps QR code',
       'Google Classroom QR', 'Google Forms QR code', 'QR code for Google',
       'Google QR generator', 'free Google QR code',
-      'Google Business Profile QR', 'Google ecosystem QR code',
+      'Google Business Profile QR', 'Google services QR code',
     ],
-    seoParagraph: `Google ecosystem QR codes give instant access to any Google service or shared resource. A Google Drive QR code on the handout opens the shared folder. A Google Meet QR code on the conference room door joins the video call. A Google Maps QR code on the invitation opens the location pin. Create QR codes for Gmail, Drive, Docs, Sheets, Slides, Meet, Calendar, Maps, Forms, Classroom, Photos, Reviews, Business Profile, Play, YouTube, Gemini, and 21+ Google types. These codes are perfect for schools, offices, and teams using Google Workspace. They are static, never expire, and cost nothing per scan. Generate unlimited free Google QR codes at QREndlessPro — no caps, no watermarks, and fully browser-based for complete privacy.`,
+    seoParagraph: `Google services QR codes give instant access to any Google service or shared resource. A Google Drive QR code on the handout opens the shared folder. A Google Meet QR code on the conference room door joins the video call. A Google Maps QR code on the invitation opens the location pin. Create QR codes for Gmail, Drive, Docs, Sheets, Slides, Meet, Calendar, Maps, Forms, Classroom, Photos, Reviews, Business Profile, Play, YouTube, Gemini, and 21+ Google types. These codes are perfect for schools, offices, and teams using Google Workspace. They are static, never expire, and cost nothing per scan. Generate unlimited free Google QR codes at QREndlessPro — no caps, no watermarks, and fully browser-based for complete privacy.`,
     features: ['21+ Google types', 'Gmail & Drive QR', 'Meet & Maps QR', 'Static QR (never expires)', 'No sign-up required', '100% browser-based'],
     useCases: ['Shared Drive folder QR', 'Google Meet room QR code', 'Google Maps location QR', 'Google Classroom QR code', 'Google Form survey QR', 'Business Profile review QR'],
     applicableModes: ['single', 'bulk', 'customize'],
   },
 
-  // ── 36. Microsoft Ecosystem QR ──────────────────────────────────────────────
+  // ── 36. Microsoft Services QR ──────────────────────────────────────────────
   {
-    slug: 'microsoft-ecosystem',
+    slug: 'microsoft-services',
     categoryId: 36,
-    name: 'Microsoft Ecosystem QR',
+    name: 'Microsoft Services QR',
     title: 'Microsoft QR Code Generator — Outlook, Teams, OneDrive, Excel & 22+ Types',
     description: 'Create Microsoft QR codes for Outlook, Teams, OneDrive, Excel, Word, Azure & 22+ types. Free, no sign-up, 100% browser-based. Scan to open Microsoft apps.',
     keywords: [
@@ -736,26 +736,26 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
       'Microsoft QR generator', 'free Microsoft QR code',
       'Microsoft Forms QR code', 'Xbox QR code',
     ],
-    seoParagraph: `Microsoft ecosystem QR codes provide quick access to Microsoft 365 services and Azure resources. A Teams QR code on the meeting room display joins the virtual meeting. A OneDrive QR code on the handout opens the shared document. An Excel QR code on the whiteboard links to the team tracker. Create QR codes for Outlook, Teams, OneDrive, Excel, Word, PowerPoint, Forms, Azure, Xbox, and 22+ Microsoft types. These codes are perfect for enterprises, schools, and teams using Microsoft 365. They are static, never expire, and have no per-scan fee. Print them on office signage, handouts, and presentation slides. Generate unlimited free Microsoft QR codes at QREndlessPro — no caps, no watermarks, and fully browser-based for complete privacy.`,
+    seoParagraph: `Microsoft services QR codes provide quick access to Microsoft 365 services and Azure resources. A Teams QR code on the meeting room display joins the virtual meeting. A OneDrive QR code on the handout opens the shared document. An Excel QR code on the whiteboard links to the team tracker. Create QR codes for Outlook, Teams, OneDrive, Excel, Word, PowerPoint, Forms, Azure, Xbox, and 22+ Microsoft types. These codes are perfect for enterprises, schools, and teams using Microsoft 365. They are static, never expire, and have no per-scan fee. Print them on office signage, handouts, and presentation slides. Generate unlimited free Microsoft QR codes at QREndlessPro — no caps, no watermarks, and fully browser-based for complete privacy.`,
     features: ['22+ Microsoft types', 'Outlook & Teams QR', 'OneDrive & Excel QR', 'Static QR (never expires)', 'No sign-up required', '100% browser-based'],
     useCases: ['Teams meeting QR code', 'OneDrive share QR code', 'Excel tracker QR code', 'PowerPoint deck QR code', 'Azure portal QR code', 'Microsoft Form QR code'],
     applicableModes: ['single', 'bulk', 'customize'],
   },
 
-  // ── 37. Apple Ecosystem QR ──────────────────────────────────────────────────
+  // ── 37. Apple Services QR ──────────────────────────────────────────────────
   {
-    slug: 'apple-ecosystem',
+    slug: 'apple-services',
     categoryId: 37,
-    name: 'Apple Ecosystem QR',
+    name: 'Apple Services QR',
     title: 'Apple QR Code Generator — Apple Maps, FaceTime, App Store & 20+ Types',
     description: 'Create Apple QR codes for Apple Maps, FaceTime, Apple Music, App Store, Wallet & 20+ types. Free, no sign-up, 100% browser-based. Scan to open Apple apps.',
     keywords: [
       'Apple QR code', 'Apple Maps QR code', 'FaceTime QR code',
       'Apple Music QR code', 'App Store QR code', 'Apple Wallet QR code',
       'Apple Calendar QR', 'QR code for Apple', 'Apple QR generator',
-      'free Apple QR code', 'iOS QR code', 'Apple ecosystem QR code',
+      'free Apple QR code', 'iOS QR code', 'Apple services QR code',
     ],
-    seoParagraph: `Apple ecosystem QR codes connect users to Apple services and content with a native experience. An Apple Maps QR code on the store window opens directions on iPhone. A FaceTime QR code on the support card starts a video call. An Apple Wallet QR code on the ticket adds the pass to the wallet. Create QR codes for Apple Maps, FaceTime, Apple Music, App Store, Apple Wallet, Apple Calendar, and 20+ Apple types. These codes are perfect for iOS app developers, Apple-focused businesses, and event organizers using Apple Wallet passes. They are static, never expire, and cost nothing per scan. Generate unlimited free Apple QR codes at QREndlessPro — no caps, no watermarks, and fully browser-based for complete privacy.`,
+    seoParagraph: `Apple services QR codes connect users to Apple services and content with a native experience. An Apple Maps QR code on the store window opens directions on iPhone. A FaceTime QR code on the support card starts a video call. An Apple Wallet QR code on the ticket adds the pass to the wallet. Create QR codes for Apple Maps, FaceTime, Apple Music, App Store, Apple Wallet, Apple Calendar, and 20+ Apple types. These codes are perfect for iOS app developers, Apple-focused businesses, and event organizers using Apple Wallet passes. They are static, never expire, and cost nothing per scan. Generate unlimited free Apple QR codes at QREndlessPro — no caps, no watermarks, and fully browser-based for complete privacy.`,
     features: ['20+ Apple types', 'Apple Maps & FaceTime QR', 'App Store & Wallet QR', 'Static QR (never expires)', 'No sign-up required', '100% browser-based'],
     useCases: ['Apple Maps directions QR', 'FaceTime support QR code', 'App Store download QR', 'Apple Wallet ticket QR', 'Apple Music playlist QR', 'Apple Calendar event QR'],
     applicableModes: ['single', 'bulk', 'customize'],

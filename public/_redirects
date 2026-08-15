@@ -28,3 +28,14 @@
 
 # HTML sitemap
 /sitemap-page  /sitemap-page/  301
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SEO slug migrations (301 permanent redirects)
+# Category names changed from "Ecosystem" to "Services" for legal safety
+# ═══════════════════════════════════════════════════════════════════════════
+/qr-generator/google-ecosystem    /qr-generator/google-services/    301
+/qr-generator/google-ecosystem/   /qr-generator/google-services/    301
+/qr-generator/microsoft-ecosystem /qr-generator/microsoft-services/ 301
+/qr-generator/microsoft-ecosystem/ /qr-generator/microsoft-services/ 301
+/qr-generator/apple-ecosystem     /qr-generator/apple-services/     301
+/qr-generator/apple-ecosystem/    /qr-generator/apple-services/     301
