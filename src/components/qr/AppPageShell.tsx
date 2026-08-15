@@ -717,6 +717,19 @@ function HomeScrollContainer() {
 
     // --- Wheel event forwarding (desktop mouse scroll) ---
     const onWheel = (e: WheelEvent) => {
+      // ─── Scroll-lock guard ─────────────────────────────────────────────
+      // When an overlay (legal page, dialog, drawer) locks the scroll container
+      // by setting overflow:hidden via useScrollLock(), skip ALL event
+      // interception. The locked container must not receive forwarded scroll,
+      // and calling e.preventDefault() would block overlays' own scroll.
+      //
+      // Key insight: a position:fixed overlay (e.g. LegalPageOverlay) is a
+      // DOM child of the scroll container even though it visually escapes via
+      // fixed positioning. So isOutside=false for wheel events inside the
+      // overlay. We must check the lock state FIRST, before any other logic.
+      // Checking inline style is O(1) — no layout thrash.
+      if (scrollEl.style.overflow === 'hidden') return;
+
       const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
       if (maxScroll <= 0) return;
 
@@ -743,6 +756,11 @@ function HomeScrollContainer() {
     let isTouchDragging = false;
 
     const onTouchStart = (e: TouchEvent) => {
+      // ─── Scroll-lock guard ─────────────────────────────────────────────
+      // When the scroll container is locked, don't intercept ANY touches.
+      // Let them reach overlays (legal pages, dialogs, drawers).
+      if (scrollEl.style.overflow === 'hidden') return;
+
       const target = e.target as HTMLElement;
       const isOutside = !scrollEl.contains(target) && target !== scrollEl;
       const isBlocked = !isOutside && isBlocker(target);
@@ -755,6 +773,14 @@ function HomeScrollContainer() {
 
     const onTouchMove = (e: TouchEvent) => {
       if (!isTouchDragging) return;
+      // ─── Scroll-lock guard ─────────────────────────────────────────────
+      // If the container became locked during an active touch (e.g. overlay
+      // opened mid-drag), stop intercepting and release the touch gesture
+      // so the browser can route it to the overlay's scroll container.
+      if (scrollEl.style.overflow === 'hidden') {
+        isTouchDragging = false;
+        return;
+      }
       const touchY = e.touches[0].clientY;
       const deltaY = touchStartY - touchY;
       touchStartY = touchY;
