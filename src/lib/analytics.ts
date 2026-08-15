@@ -4,8 +4,16 @@
  * All user-facing conversion events flow through this module.
  * Each event has a typed helper function for consistency and to prevent typos.
  *
- * GA4 → Admin → Data display → Events → "Mark as key event" for:
- *   qr_generate, qr_download, contact_submit
+ * KEY EVENTS (conversions) — Mark these in GA4 → Admin → Data display → Events:
+ *   ★ qr_generate     — Core conversion: user generated a QR code
+ *   ★ qr_download     — Core conversion: user downloaded a QR code
+ *   ★ qr_scan         — Core conversion: user scanned/decoded a QR code
+ *   ★ contact_submit  — Lead conversion: user submitted contact form
+ *
+ * ENGAGEMENT EVENTS (mark as key events for funnel analysis):
+ *   qr_copy, qr_share, qr_print, qr_export
+ *   design_save, category_select, tool_use
+ *   pwa_install (tracked in pwa-analytics.ts)
  *
  * Events are sent via gtag('event', ...) when GA4 is loaded.
  * If GA4 is not loaded (no consent or no ID), calls are no-ops.
@@ -171,5 +179,36 @@ export function trackExport(params: {
     event_category: 'QR',
     event_label: params.format,
     export_format: params.format,
+  });
+}
+
+// ─── Category Selection ──────────────────────────────────────────────────────
+
+/** Track when a user selects a QR category (e.g. "Communication", "Social") */
+export function trackCategorySelect(params: {
+  /** Category name */
+  category: string;
+  /** Category ID */
+  categoryId?: number;
+}): void {
+  emit('category_select', {
+    event_category: 'Navigation',
+    event_label: params.category,
+    category: params.category,
+    category_id: params.categoryId,
+  });
+}
+
+// ─── Tool Usage ──────────────────────────────────────────────────────────────
+
+/** Track when a user opens/uses a specific tool */
+export function trackToolUse(params: {
+  /** Tool name: generator, bulk, customize, scanner, decoder, converter */
+  tool: string;
+}): void {
+  emit('tool_use', {
+    event_category: 'Engagement',
+    event_label: params.tool,
+    tool: params.tool,
   });
 }

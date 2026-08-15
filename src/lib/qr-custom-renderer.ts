@@ -15,7 +15,7 @@ import type { QRFrameTemplate } from './qr-frame-templates';
 import { QR_FRAME_TEMPLATES, resolveFontFamily } from './qr-frame-templates';
 import { logger } from '@/lib/logger';
 import { downloadBlob } from '@/lib/download-utils';
-import { trackQRDownload, trackQRCopy } from '@/lib/analytics';
+import { trackQRDownload, trackQRCopy, trackQRGenerate } from '@/lib/analytics';
 
 // ─── SVG Template Frame Detection ─────────────────────────────────────────────
 // SVG template frames (like 'rounded-pill-frame', 'badge-circle-frame') are
@@ -9980,7 +9980,8 @@ export async function downloadCustomFormat(options: CustomQROptions & {
   canvas.toBlob((blob) => {
     if (blob) downloadBlob(blob, `${safeName}.png`);
   }, 'image/png');
-  // Track custom QR download in GA4
+  // Track custom QR generate + download in GA4
+  trackQRGenerate({ tool: 'customize' });
   trackQRDownload({ format: fmt.toLowerCase(), tool: 'customize' });
 
   return warnings;

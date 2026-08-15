@@ -33,6 +33,7 @@ async function getQRCode() {
 import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
 import { downloadBlob } from '@/lib/download-utils';
 import { getTypeById } from '@/lib/qr-types';
+import { trackQRGenerate, trackQRDownload } from '@/lib/analytics';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { ShareButton } from '@/components/shared/ShareButton';
 import {
@@ -1352,10 +1353,22 @@ export default function BulkDownloadPanel() {
         toast.warning(`Downloaded ${rowsToZip.length} QRs. ${errorRowsForReport.length} errors found in _ERROR_REPORT.csv inside the ZIP.`, {
           description: `${zipFname}.zip`,
         });
+        // GA4: Track bulk QR generation + download (partial success)
+        try {
+          const st = useBulkStore.getState();
+          trackQRGenerate({ tool: 'bulk', qrType: st.selectedTypeId ? getTypeById(st.selectedTypeId)?.name : undefined, generationTimeMs: generationStartTime ? Date.now() - generationStartTime : undefined });
+          trackQRDownload({ format: 'zip', tool: 'bulk', qrType: st.selectedTypeId ? getTypeById(st.selectedTypeId)?.name : undefined });
+        } catch {}
       } else {
         toast.success(`Successfully downloaded ${rowsToZip.length} QR codes!`, {
           description: `${zipFname}.zip`,
         });
+        // GA4: Track bulk QR generation + download
+        try {
+          const st = useBulkStore.getState();
+          trackQRGenerate({ tool: 'bulk', qrType: st.selectedTypeId ? getTypeById(st.selectedTypeId)?.name : undefined, generationTimeMs: generationStartTime ? Date.now() - generationStartTime : undefined });
+          trackQRDownload({ format: 'zip', tool: 'bulk', qrType: st.selectedTypeId ? getTypeById(st.selectedTypeId)?.name : undefined });
+        } catch {}
       }
   }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, selectedType, getFilename, getRowFilename, pdfLayout, pdfGridSize, qrMargin, includeLabel, labelSource, foregroundColor, backgroundColor, forceGCHint]);
 
@@ -1499,6 +1512,8 @@ export default function BulkDownloadPanel() {
         await downloadBlob(blob, `${fileName}.eps`);
       }
       toast.success(`Downloaded QR #${idx + 1}`);
+      // GA4: Track single bulk QR download
+      try { trackQRDownload({ format: downloadFormat, tool: 'bulk' }); } catch {}
     } catch (err) {
       toast.error('Download failed');
       logger.warn('bulk-download', 'Single QR download failed', err);
@@ -1896,6 +1911,12 @@ export default function BulkDownloadPanel() {
         toast.success(`Downloaded All Formats ZIP`, {
           description: `7 formats × ${validRows.length} codes = ${7 * validRows.length} files`,
         });
+        // GA4: Track bulk all-formats generation + download
+        try {
+          const st = useBulkStore.getState();
+          trackQRGenerate({ tool: 'bulk', qrType: st.selectedTypeId ? getTypeById(st.selectedTypeId)?.name : undefined });
+          trackQRDownload({ format: 'zip', tool: 'bulk', qrType: st.selectedTypeId ? getTypeById(st.selectedTypeId)?.name : undefined });
+        } catch {}
       }
     } catch (err) {
       toast.error('Download failed', {
