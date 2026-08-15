@@ -18,9 +18,11 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog"
+import { useScrollLockOn } from "@/lib/scroll"
 
-function AppAlertDialog(props: React.ComponentProps<typeof AlertDialog>) {
-  return <AlertDialog {...props} />
+function AppAlertDialog({ open, ...rest }: React.ComponentProps<typeof AlertDialog>) {
+  useScrollLockOn(!!open);
+  return <AlertDialog open={open} {...rest} />
 }
 
 function AppAlertDialogTrigger(props: React.ComponentProps<typeof AlertDialogTrigger>) {

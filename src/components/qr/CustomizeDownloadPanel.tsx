@@ -2659,7 +2659,7 @@ export default function CustomizeDownloadPanel() {
         </div>
 
         {/* Tab content — no fixed height on mobile (parent scrolls), large scrollable area on desktop */}
-        <div className="p-2 sm:p-3 sm:max-h-[65vh] sm:min-h-[50vh] overflow-y-auto scroll-smooth overscroll-contain qrendless-scroll"
+        <div className="p-2 sm:p-3 sm:max-h-[65vh] sm:min-h-[50vh] overflow-y-auto overscroll-contain qrendless-scroll"
           style={{ touchAction: 'pan-y' }}
         >
           <AnimatePresence mode="wait">

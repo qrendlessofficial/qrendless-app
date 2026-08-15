@@ -216,7 +216,7 @@ export default function CategoryGrid() {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
       {/* ── Sticky Search Bar + Popular Types ─────────────────────────── */}
-      <div className="sticky top-0 z-10 -mx-3 sm:-mx-6 px-3 sm:px-6 pb-2.5 sm:pb-3 bg-background/95 sm:bg-background/80 sm:backdrop-blur-sm border-b border-border/30">
+      <div className="sticky top-0 z-10 -mx-3 sm:-mx-6 px-3 sm:px-6 pb-2.5 sm:pb-3 bg-background/95 sm:bg-background/80 sm:backdrop-blur-sm border-b border-border/30" data-mobile-solid-bg>
         <div className="pt-1">
           {/* Search */}
           <div className="relative">

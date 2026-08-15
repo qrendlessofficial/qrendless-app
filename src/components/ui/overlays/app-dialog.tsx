@@ -20,10 +20,10 @@ import {
 } from "@/components/ui/dialog"
 import { useScrollLockOn } from "@/lib/scroll"
 
-function AppDialog(props: React.ComponentProps<typeof Dialog>) {
+function AppDialog({ open, ...rest }: React.ComponentProps<typeof Dialog>) {
   // Lock the inner scroll container while the dialog is open
-  const Comp = Dialog
-  return <Comp {...props} />
+  useScrollLockOn(!!open);
+  return <Dialog open={open} {...rest} />
 }
 
 function AppDialogTrigger(props: React.ComponentProps<typeof DialogTrigger>) {

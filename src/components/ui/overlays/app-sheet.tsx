@@ -17,9 +17,11 @@ import {
   SheetDescription,
   SheetClose,
 } from "@/components/ui/sheet"
+import { useScrollLockOn } from "@/lib/scroll"
 
-function AppSheet(props: React.ComponentProps<typeof Sheet>) {
-  return <Sheet {...props} />
+function AppSheet({ open, ...rest }: React.ComponentProps<typeof Sheet>) {
+  useScrollLockOn(!!open);
+  return <Sheet open={open} {...rest} />
 }
 
 function AppSheetTrigger(props: React.ComponentProps<typeof SheetTrigger>) {

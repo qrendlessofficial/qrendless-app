@@ -50,7 +50,7 @@ export default function CookieConsentBanner() {
         className="fixed bottom-0 left-0 right-0 sm:bottom-auto sm:top-0 sm:left-auto sm:right-0 z-40"
       >
         {/* Mobile: Compact bottom bar — doesn't push hero content */}
-        <div className="sm:hidden bg-card/95 backdrop-blur-md border-t border-border/40 shadow-lg">
+        <div className="sm:hidden bg-card/95 backdrop-blur-md border-t border-border/40 shadow-lg" data-mobile-solid-bg>
           <div className="px-4 py-2.5">
             <div className="flex items-center gap-2">
               <Cookie className="h-4 w-4 text-primary shrink-0" />

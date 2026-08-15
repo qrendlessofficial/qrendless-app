@@ -58,7 +58,7 @@ export default function LegalPageOverlay({ page, open, onClose }: LegalPageOverl
         >
           <div className="h-full flex flex-col">
             {/* Sticky header with back button */}
-            <header className="shrink-0 border-b border-border/40 bg-background/95 backdrop-blur-md">
+            <header className="shrink-0 border-b border-border/40 bg-background/95 backdrop-blur-md" data-mobile-solid-bg>
               <div className="mx-auto max-w-4xl flex items-center gap-3 px-4 sm:px-6 h-14 sm:h-16">
                 <Button
                   variant="ghost"
@@ -80,7 +80,7 @@ export default function LegalPageOverlay({ page, open, onClose }: LegalPageOverl
             </header>
 
             {/* Scrollable content area — full screen */}
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-smooth overscroll-contain"
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
             >
               <div className="mx-auto max-w-3xl px-4 sm:px-6 py-6 sm:py-10 pb-[max(2rem,env(safe-area-inset-bottom)+2rem)]">
                 {page === 'privacy' && <PrivacyPolicyContent />}
