@@ -24,9 +24,6 @@ export interface SerializableProcessingResult {
   error?: string;
 }
 
-type _WorkerMessageType = 'process' | 'cancel';
-type _WorkerResponseType = 'progress' | 'complete' | 'error';
-
 interface WorkerProcessMessage {
   type: 'process';
   id: string;
