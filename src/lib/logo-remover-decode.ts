@@ -361,6 +361,192 @@ const CENTER_RATIOS = [0.15, 0.25, 0.35, 0.45];
 const THRESHOLDS = [100, 128, 150, 180];
 
 /**
+ * Resize ImageData to target dimensions.
+ * Used by robustQRDecodeFromImageData for upscaling.
+ */
+function resizeImageData(src: ImageData, targetW: number, targetH: number): ImageData | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = src.width;
+  canvas.height = src.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.putImageData(src, 0, 0);
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = targetW;
+  outCanvas.height = targetH;
+  const outCtx = outCanvas.getContext('2d', { willReadFrequently: true });
+  if (!outCtx) return null;
+  outCtx.drawImage(canvas, 0, 0, targetW, targetH);
+  return outCtx.getImageData(0, 0, targetW, targetH);
+}
+
+/**
+ * Internal strategy pipeline runner.
+ * Takes base ImageData and runs all 12 strategies.
+ */
+function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | null {
+  const w = baseImageData.width;
+  const h = baseImageData.height;
+
+  // ─── Strategy 1: Direct decode (no preprocessing) ────────────────────
+  {
+    const cloned = cloneImageData(baseImageData);
+    const result = tryBothEngines(cloned, false);
+    if (result) {
+      result.strategy = `direct@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 2: Grayscale + contrast ──────────────────────────────────
+  {
+    const cloned = cloneImageData(baseImageData);
+    applyGrayscale(cloned.data);
+    applyContrast(cloned.data, 1.5);
+    const result = tryBothEngines(cloned, false);
+    if (result) {
+      result.strategy = `gray+contrast@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 3: Grayscale + threshold (standard) ──────────────────────
+  {
+    const cloned = cloneImageData(baseImageData);
+    applyGrayscale(cloned.data);
+    applyThreshold(cloned.data, 128);
+    const result = tryBothEngines(cloned, false);
+    if (result) {
+      result.strategy = `gray+thresh128@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 4: Center erasure (various sizes) ───────────────────────
+  for (const ratio of CENTER_RATIOS) {
+    const cloned = cloneImageData(baseImageData);
+    eraseCenter(cloned.data, w, h, ratio);
+    const result = tryBothEngines(cloned, false);
+    if (result) {
+      result.strategy = `erase${Math.round(ratio * 100)}%@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 5: Center erasure + grayscale + contrast ────────────────
+  for (const ratio of CENTER_RATIOS) {
+    const cloned = cloneImageData(baseImageData);
+    eraseCenter(cloned.data, w, h, ratio);
+    applyGrayscale(cloned.data);
+    applyContrast(cloned.data, 1.5);
+    const result = tryBothEngines(cloned, false);
+    if (result) {
+      result.strategy = `erase${Math.round(ratio * 100)}%+gray+contrast@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 6: Center erasure + grayscale + threshold ───────────────
+  for (const ratio of CENTER_RATIOS) {
+    for (const thresh of [128, 150]) {
+      const cloned = cloneImageData(baseImageData);
+      eraseCenter(cloned.data, w, h, ratio);
+      applyGrayscale(cloned.data);
+      applyThreshold(cloned.data, thresh);
+      const result = tryBothEngines(cloned, false);
+      if (result) {
+        result.strategy = `erase${Math.round(ratio * 100)}%+gray+thresh${thresh}@${scale}x`;
+        return result;
+      }
+    }
+  }
+
+  // ─── Strategy 7: Morphological close (fill rounded dots) ─────────────
+  {
+    const cloned = cloneImageData(baseImageData);
+    applyGrayscale(cloned.data);
+    applyThreshold(cloned.data, 128);
+    applyMorphClose(cloned.data, w, h, 2);
+    const result = tryBothEngines(cloned, false);
+    if (result) {
+      result.strategy = `morphclose@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 8: Morphological close + center erasure ────────────────
+  for (const ratio of CENTER_RATIOS) {
+    const cloned = cloneImageData(baseImageData);
+    applyGrayscale(cloned.data);
+    applyThreshold(cloned.data, 128);
+    applyMorphClose(cloned.data, w, h, 2);
+    eraseCenter(cloned.data, w, h, ratio);
+    const result = tryBothEngines(cloned, false);
+    if (result) {
+      result.strategy = `morphclose+erase${Math.round(ratio * 100)}%@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 9: Multiple threshold sweeps ────────────────────────────
+  for (const thresh of THRESHOLDS) {
+    const cloned = cloneImageData(baseImageData);
+    applyGrayscale(cloned.data);
+    applyThreshold(cloned.data, thresh);
+    const result = tryBothEngines(cloned, false);
+    if (result) {
+      result.strategy = `gray+thresh${thresh}@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 10: Morph close + center erasure + all thresholds ──────
+  for (const ratio of [0.25, 0.35, 0.45]) {
+    for (const thresh of THRESHOLDS) {
+      const cloned = cloneImageData(baseImageData);
+      applyGrayscale(cloned.data);
+      applyThreshold(cloned.data, thresh);
+      applyMorphClose(cloned.data, w, h, 2);
+      eraseCenter(cloned.data, w, h, ratio);
+      const result = tryBothEngines(cloned, false);
+      if (result) {
+        result.strategy = `morph+erase${Math.round(ratio * 100)}%+thresh${thresh}@${scale}x`;
+        return result;
+      }
+    }
+  }
+
+  // ─── Strategy 11: ZXing TRY_HARDER mode ──────────────────────────────
+  {
+    const cloned = cloneImageData(baseImageData);
+    applyGrayscale(cloned.data);
+    applyContrast(cloned.data, 2.0);
+    const result = tryBothEngines(cloned, true);
+    if (result) {
+      result.strategy = `tryharder@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 12: Morph close + center erasure + TRY_HARDER ──────────
+  {
+    const cloned = cloneImageData(baseImageData);
+    applyGrayscale(cloned.data);
+    applyThreshold(cloned.data, 128);
+    applyMorphClose(cloned.data, w, h, 3);
+    eraseCenter(cloned.data, w, h, 0.35);
+    const result = tryBothEngines(cloned, true);
+    if (result) {
+      result.strategy = `morph3+erase35%+tryharder@${scale}x`;
+      return result;
+    }
+  }
+
+  return null;
+}
+
+/**
  * Main robust decode pipeline for logo remover.
  *
  * @param img - The HTMLImageElement containing the QR code
@@ -380,167 +566,44 @@ export function robustQRDecode(img: HTMLImageElement): DecodeResult | null {
     const baseImageData = renderToCanvas(img, w, h);
     if (!baseImageData) continue;
 
-    // ─── Strategy 1: Direct decode (no preprocessing) ────────────────────
-    {
-      const cloned = cloneImageData(baseImageData);
-      const result = tryBothEngines(cloned, false);
-      if (result) {
-        result.strategy = `direct@${scale}x`;
-        return result;
-      }
+    const result = runStrategies(baseImageData, scale);
+    if (result) return result;
+  }
+
+  // All strategies exhausted
+  return null;
+}
+
+/**
+ * Robust decode pipeline from ImageData (no HTMLImageElement needed).
+ * Used by the modular v8 QRLogoRemover pipeline.
+ *
+ * @param imageData - The ImageData of the QR code
+ * @returns DecodeResult with data + strategy info, or null if all fail
+ */
+export function robustQRDecodeFromImageData(imageData: ImageData): DecodeResult | null {
+  const origW = imageData.width;
+  const origH = imageData.height;
+  const maxDim = 3072;
+
+  // Scale factors to try
+  const scales = [1, 2];
+
+  for (const scale of scales) {
+    const w = Math.min(origW * scale, maxDim);
+    const h = Math.min(origH * scale, maxDim);
+
+    let baseImageData: ImageData;
+    if (scale === 1) {
+      baseImageData = imageData;
+    } else {
+      const resized = resizeImageData(imageData, w, h);
+      if (!resized) continue;
+      baseImageData = resized;
     }
 
-    // ─── Strategy 2: Grayscale + contrast ──────────────────────────────────
-    {
-      const cloned = cloneImageData(baseImageData);
-      applyGrayscale(cloned.data);
-      applyContrast(cloned.data, 1.5);
-      const result = tryBothEngines(cloned, false);
-      if (result) {
-        result.strategy = `gray+contrast@${scale}x`;
-        return result;
-      }
-    }
-
-    // ─── Strategy 3: Grayscale + threshold (standard) ──────────────────────
-    {
-      const cloned = cloneImageData(baseImageData);
-      applyGrayscale(cloned.data);
-      applyThreshold(cloned.data, 128);
-      const result = tryBothEngines(cloned, false);
-      if (result) {
-        result.strategy = `gray+thresh128@${scale}x`;
-        return result;
-      }
-    }
-
-    // ─── Strategy 4: Center erasure (various sizes) ───────────────────────
-    // This is the KEY strategy for QR codes with logos in the center.
-    // We erase the center region where logos typically sit, then try decoding.
-    for (const ratio of CENTER_RATIOS) {
-      const cloned = cloneImageData(baseImageData);
-      eraseCenter(cloned.data, w, h, ratio);
-      const result = tryBothEngines(cloned, false);
-      if (result) {
-        result.strategy = `erase${Math.round(ratio * 100)}%@${scale}x`;
-        return result;
-      }
-    }
-
-    // ─── Strategy 5: Center erasure + grayscale + contrast ────────────────
-    for (const ratio of CENTER_RATIOS) {
-      const cloned = cloneImageData(baseImageData);
-      eraseCenter(cloned.data, w, h, ratio);
-      applyGrayscale(cloned.data);
-      applyContrast(cloned.data, 1.5);
-      const result = tryBothEngines(cloned, false);
-      if (result) {
-        result.strategy = `erase${Math.round(ratio * 100)}%+gray+contrast@${scale}x`;
-        return result;
-      }
-    }
-
-    // ─── Strategy 6: Center erasure + grayscale + threshold ───────────────
-    for (const ratio of CENTER_RATIOS) {
-      for (const thresh of [128, 150]) {
-        const cloned = cloneImageData(baseImageData);
-        eraseCenter(cloned.data, w, h, ratio);
-        applyGrayscale(cloned.data);
-        applyThreshold(cloned.data, thresh);
-        const result = tryBothEngines(cloned, false);
-        if (result) {
-          result.strategy = `erase${Math.round(ratio * 100)}%+gray+thresh${thresh}@${scale}x`;
-          return result;
-        }
-      }
-    }
-
-    // ─── Strategy 7: Morphological close (fill rounded dots) ─────────────
-    // This converts rounded/circular modules into squares that jsQR can read.
-    {
-      const cloned = cloneImageData(baseImageData);
-      applyGrayscale(cloned.data);
-      applyThreshold(cloned.data, 128);
-      applyMorphClose(cloned.data, w, h, 2);
-      const result = tryBothEngines(cloned, false);
-      if (result) {
-        result.strategy = `morphclose@${scale}x`;
-        return result;
-      }
-    }
-
-    // ─── Strategy 8: Morphological close + center erasure ────────────────
-    // The most aggressive: fill rounded dots AND remove logo.
-    for (const ratio of CENTER_RATIOS) {
-      const cloned = cloneImageData(baseImageData);
-      applyGrayscale(cloned.data);
-      applyThreshold(cloned.data, 128);
-      applyMorphClose(cloned.data, w, h, 2);
-      eraseCenter(cloned.data, w, h, ratio);
-      const result = tryBothEngines(cloned, false);
-      if (result) {
-        result.strategy = `morphclose+erase${Math.round(ratio * 100)}%@${scale}x`;
-        return result;
-      }
-    }
-
-    // ─── Strategy 9: Multiple threshold sweeps ────────────────────────────
-    // Try different binarization thresholds — some QR codes need
-    // higher thresholds to separate modules from background.
-    for (const thresh of THRESHOLDS) {
-      const cloned = cloneImageData(baseImageData);
-      applyGrayscale(cloned.data);
-      applyThreshold(cloned.data, thresh);
-      const result = tryBothEngines(cloned, false);
-      if (result) {
-        result.strategy = `gray+thresh${thresh}@${scale}x`;
-        return result;
-      }
-    }
-
-    // ─── Strategy 10: Morph close + center erasure + all thresholds ──────
-    for (const ratio of [0.25, 0.35, 0.45]) {
-      for (const thresh of THRESHOLDS) {
-        const cloned = cloneImageData(baseImageData);
-        applyGrayscale(cloned.data);
-        applyThreshold(cloned.data, thresh);
-        applyMorphClose(cloned.data, w, h, 2);
-        eraseCenter(cloned.data, w, h, ratio);
-        const result = tryBothEngines(cloned, false);
-        if (result) {
-          result.strategy = `morph+erase${Math.round(ratio * 100)}%+thresh${thresh}@${scale}x`;
-          return result;
-        }
-      }
-    }
-
-    // ─── Strategy 11: ZXing TRY_HARDER mode ──────────────────────────────
-    // Last resort: use ZXing's exhaustive search mode.
-    // This is slower but can find QR codes in very difficult images.
-    {
-      const cloned = cloneImageData(baseImageData);
-      applyGrayscale(cloned.data);
-      applyContrast(cloned.data, 2.0);
-      const result = tryBothEngines(cloned, true);
-      if (result) {
-        result.strategy = `tryharder@${scale}x`;
-        return result;
-      }
-    }
-
-    // ─── Strategy 12: Morph close + center erasure + TRY_HARDER ──────────
-    {
-      const cloned = cloneImageData(baseImageData);
-      applyGrayscale(cloned.data);
-      applyThreshold(cloned.data, 128);
-      applyMorphClose(cloned.data, w, h, 3);
-      eraseCenter(cloned.data, w, h, 0.35);
-      const result = tryBothEngines(cloned, true);
-      if (result) {
-        result.strategy = `morph3+erase35%+tryharder@${scale}x`;
-        return result;
-      }
-    }
+    const result = runStrategies(baseImageData, scale);
+    if (result) return result;
   }
 
   // All strategies exhausted

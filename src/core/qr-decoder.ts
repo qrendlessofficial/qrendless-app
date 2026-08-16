@@ -2,11 +2,11 @@
  * QREndless — QR Decoder
  * ────────────────────────
  * Decodes QR codes using the existing robust multi-strategy pipeline
- * (jsQR + ZXing + VLM fallback) from logo-remover-decode.ts
+ * (jsQR + ZXing) from logo-remover-decode.ts
  */
 
 import type { QRDecodedData } from './types';
-import { robustQRDecode } from '@/lib/logo-remover-decode';
+import { robustQRDecodeFromImageData } from '@/lib/logo-remover-decode';
 
 export class QRDecoder {
   /**
@@ -14,11 +14,11 @@ export class QRDecoder {
    */
   static async decode(imageData: ImageData): Promise<QRDecodedData | null> {
     try {
-      // Use the existing robust multi-strategy decoder
-      const result = await robustQRDecode(imageData);
+      // Use the robust multi-strategy decoder (works directly with ImageData)
+      const result = robustQRDecodeFromImageData(imageData);
 
-      if (result && result.text) {
-        const version = this.estimateVersion(result.text.length);
+      if (result && result.data) {
+        const version = this.estimateVersion(result.data.length);
         const moduleCount = this.getModuleCount(version);
 
         // Estimate module size and position from image dimensions
@@ -29,7 +29,7 @@ export class QRDecoder {
         const offset = (qrSize - moduleCount * moduleSize) / 2;
 
         return {
-          text: result.text,
+          text: result.data,
           version,
           ecLevel: 'M', // Default assumption
           moduleSize,
