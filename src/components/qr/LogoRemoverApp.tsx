@@ -98,6 +98,16 @@ export interface ProcessResult {
   fallbackUsed?: string | null;
   /** Logo position classification */
   logoPosition?: 'center' | 'corner' | 'edge' | 'off-center' | 'multi' | null;
+  /** Fix 4: Alpha blending tier counts */
+  alphaTiers?: { full: number; soft: number; readable: number } | null;
+  /** Fix 2: Decoded mask pattern (0-7) */
+  maskPattern?: number | null;
+  /** Fix 1: Whether per-block de-interleaved RS was used */
+  perBlockRSUsed?: boolean;
+  /** Fix 5: Whether enhanced preprocessing retry was used */
+  enhancedRetryUsed?: boolean;
+  /** Fix 6: Measured quiet zone width in modules */
+  quietZoneWidth?: number | null;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -287,6 +297,11 @@ export default function LogoRemoverApp() {
         diagnosticMessage: inpaintResult.diagnosticMessage,
         fallbackUsed: inpaintResult.fallbackUsed,
         logoPosition,
+        alphaTiers: inpaintResult.alphaTiers,
+        maskPattern: inpaintResult.maskPattern,
+        perBlockRSUsed: inpaintResult.perBlockRSUsed,
+        enhancedRetryUsed: inpaintResult.enhancedRetryUsed,
+        quietZoneWidth: inpaintResult.quietZoneWidth,
       });
 
       trackQRGenerate({ tool: 'logo-remover' });
@@ -572,6 +587,34 @@ export default function LogoRemoverApp() {
                 {result.diagnosticMessage && (
                   <p className="text-[10px] text-amber-600/80 dark:text-amber-400/80 mt-1.5">{result.diagnosticMessage}</p>
                 )}
+                {/* Fix badges for v6 gap fixes */}
+                <div className="flex items-center flex-wrap gap-1 mt-1.5">
+                  {result.perBlockRSUsed && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300">
+                      Per-block RS
+                    </span>
+                  )}
+                  {result.maskPattern !== null && result.maskPattern !== undefined && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300">
+                      Mask {result.maskPattern}
+                    </span>
+                  )}
+                  {result.enhancedRetryUsed && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300">
+                      Enhanced retry
+                    </span>
+                  )}
+                  {result.alphaTiers && (result.alphaTiers.soft > 0 || result.alphaTiers.readable > 0) && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300">
+                      α: {result.alphaTiers.full}F/{result.alphaTiers.soft}S/{result.alphaTiers.readable}R
+                    </span>
+                  )}
+                  {result.quietZoneWidth !== null && result.quietZoneWidth !== undefined && result.quietZoneWidth < 4 && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
+                      Quiet zone {result.quietZoneWidth}&lt;4
+                    </span>
+                  )}
+                </div>
                 {/* Strategy info */}
                 {result.strategy && (
                   <div className="flex items-center flex-wrap gap-1.5 mt-2">
