@@ -396,8 +396,8 @@ export default function LogoRemoverApp() {
               </motion.div>
             ) : hasResult ? (
               <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2">
-                <CheckCircle2 className="h-8 w-8 text-emerald-500" />
-                <p className="text-xs font-medium text-foreground">Logo removed!</p>
+                {result?.success ? <CheckCircle2 className="h-8 w-8 text-emerald-500" /> : <XCircle className="h-8 w-8 text-destructive" />}
+                <p className="text-xs font-medium text-foreground">{result?.success ? 'Logo removed!' : 'Processing failed'}</p>
                 <p className="text-[10px] text-muted-foreground">Drop another to process again</p>
               </motion.div>
             ) : (
