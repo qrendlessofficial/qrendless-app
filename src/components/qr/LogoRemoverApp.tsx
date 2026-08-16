@@ -1,17 +1,20 @@
 'use client';
 
 /**
- * QREndless — QR Logo Remover Tool (v2 — Robust)
+ * QREndless — QR Logo Remover Tool (v3 — Pixel-Level Inpaint)
  * ─────────────────────────────────────────────────────────────────────────────
- * Upload a QR code with a logo → decode the data → regenerate a clean QR code
- * without the logo. Output is pixel-perfect, same-to-same, and scans 100%.
+ * Upload a QR code with a logo → remove ONLY the logo → keep original style.
  *
- * v2 ROBUST DECODING:
+ * v3 PIXEL-LEVEL INPAINTING:
+ *   - Does NOT regenerate the entire QR code (that changes pattern/style/colors)
+ *   - Instead: decodes data → detects logo region → fills logo area with
+ *     correct QR module data using original colors and module shape
+ *   - Preserves: module shape (rounded, circle, diamond), colors, layout
+ *   - Only the logo area gets modified — everything else stays pixel-perfect
+ *
+ * Decoding:
  *   - Multi-engine: jsQR (fast) + ZXing (powerful) + VLM (last resort)
- *   - Multi-strategy: direct, preprocessing, center erasure, morphological
- *   - Handles ANY type of QR: standard, rounded dots, circles, diamonds,
- *     custom colors, large logos, stylized patterns
- *   - Shows which strategy/engine succeeded (transparency)
+ *   - 12 preprocessing strategies for any QR style
  *
  * Layout:
  *   - Initial state: natural height, SEO content visible, page scrolls
@@ -45,6 +48,7 @@ import { trackQRGenerate, trackQRDownload } from '@/lib/analytics';
 import { downloadBlob } from '@/lib/download-utils';
 import { useLogoRemoverStore } from '@/lib/logo-remover-store';
 import { robustQRDecode, type DecodeResult } from '@/lib/logo-remover-decode';
+import { inpaintLogo } from '@/lib/logo-remover-inpaint';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -66,6 +70,12 @@ export interface ProcessResult {
   engine?: 'jsqr' | 'zxing' | 'vlm';
   /** Whether VLM fallback was used */
   vlmFallback?: boolean;
+  /** Whether logo was detected and removed */
+  logoDetected?: boolean;
+  /** Logo region bounds */
+  logoBounds?: { x: number; y: number; w: number; h: number } | null;
+  /** Module shape detected */
+  moduleShape?: string;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -183,36 +193,38 @@ export default function LogoRemoverApp() {
 
       const decodedData = decodedResult.data;
 
-      // 4. Regenerate clean QR code with qrcode library
-      setProcessingStage('Regenerating clean QR code...');
-      const QRCode = await import('qrcode');
-      const outputSize = Math.max(w, h, MIN_OUTPUT_SIZE);
+      // 4. Pixel-level logo removal (preserves original style)
+      // Instead of regenerating a new QR code, we:
+      //   - Detect the logo region in the original image
+      //   - Fill only the logo area with correct QR module data
+      //   - Keep everything else (pattern, colors, shape) exactly as-is
+      setProcessingStage('Detecting and removing logo...');
 
-      // Generate with high error correction for maximum scannability
-      const qrDataUrl: string = await QRCode.toDataURL(decodedData, {
-        errorCorrectionLevel: 'M',
-        margin: 2,
-        width: outputSize,
-        color: { dark: '#000000', light: '#FFFFFF' },
-      });
+      // Draw original onto a canvas for inpainting
+      const origCanvas = document.createElement('canvas');
+      origCanvas.width = w;
+      origCanvas.height = h;
+      const origCtx = origCanvas.getContext('2d');
+      if (!origCtx) throw new Error('Canvas context not available');
+      origCtx.drawImage(img, 0, 0, w, h);
 
-      // 5. Render onto hidden canvas for PNG download
+      const inpaintResult = await inpaintLogo(origCanvas, decodedData);
+
+      // 5. Set up download canvas and preview
       const hiddenCanvas = hiddenCanvasRef.current;
       if (hiddenCanvas) {
-        const qrImg = document.createElement('img');
-        qrImg.src = qrDataUrl;
-        await new Promise<void>((resolve) => { qrImg.onload = () => resolve(); });
-
-        hiddenCanvas.width = outputSize;
-        hiddenCanvas.height = outputSize;
+        hiddenCanvas.width = inpaintResult.width;
+        hiddenCanvas.height = inpaintResult.height;
         const hCtx = hiddenCanvas.getContext('2d');
         if (hCtx) {
-          hCtx.clearRect(0, 0, outputSize, outputSize);
-          hCtx.drawImage(qrImg, 0, 0, outputSize, outputSize);
+          hCtx.clearRect(0, 0, inpaintResult.width, inpaintResult.height);
+          hCtx.drawImage(inpaintResult.canvas, 0, 0);
         }
       }
 
-      setPreviewUrl(qrDataUrl);
+      // Generate preview URL from result canvas
+      const previewDataUrl = inpaintResult.canvas.toDataURL('image/png');
+      setPreviewUrl(previewDataUrl);
       setResult({
         success: true,
         data: decodedData,
@@ -221,13 +233,19 @@ export default function LogoRemoverApp() {
         strategy: decodedResult.strategy,
         engine: decodedResult.engine,
         vlmFallback: decodedResult.engine === 'vlm',
+        logoDetected: inpaintResult.logoDetected,
+        logoBounds: inpaintResult.logoBounds,
       });
 
       trackQRGenerate({ tool: 'logo-remover' });
       useLogoRemoverStore.getState().setLastFile(file.name.replace(/\.[^.]+$/, ''), decodedData);
 
       const engineLabel = decodedResult.engine === 'zxing' ? 'ZXing' : decodedResult.engine === 'vlm' ? 'AI Vision' : 'jsQR';
-      toast.success(`Logo removed! Decoded via ${engineLabel} (${decodedResult.strategy})`);
+      if (inpaintResult.logoDetected) {
+        toast.success(`Logo removed! Original style preserved. Decoded via ${engineLabel}`);
+      } else {
+        toast.success(`No logo detected — QR code is already clean. Decoded via ${engineLabel}`);
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'An unexpected error occurred.';
       setResult({ success: false, error: message, originalWidth: 0, originalHeight: 0 });
@@ -438,13 +456,19 @@ export default function LogoRemoverApp() {
               <div className="bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/30 rounded-lg p-3">
                 <div className="flex items-center gap-1.5 mb-1">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">Data decoded successfully</span>
+                  <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                    {result.logoDetected ? 'Logo removed — original style preserved' : 'No logo detected — QR is already clean'}
+                  </span>
                 </div>
                 <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 font-mono truncate">{result.data}</p>
                 <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-1.5 text-[10px] text-emerald-600/60 dark:text-emerald-400/60">
-                  <span>Original: {result.originalWidth}×{result.originalHeight}px</span>
-                  <span>•</span>
-                  <span>Output: {Math.max(result.originalWidth, result.originalHeight, MIN_OUTPUT_SIZE)}px</span>
+                  <span>Size: {result.originalWidth}×{result.originalHeight}px</span>
+                  {result.logoBounds && (
+                    <>
+                      <span>•</span>
+                      <span>Logo: {result.logoBounds.w}×{result.logoBounds.h}px</span>
+                    </>
+                  )}
                 </div>
                 {/* Strategy info */}
                 {result.strategy && (
@@ -485,8 +509,8 @@ export default function LogoRemoverApp() {
         <div className="flex items-start gap-2 text-[10px] text-muted-foreground bg-muted/30 rounded-lg p-3">
           <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/60" />
           <span>
-            <strong>Multi-engine decoder:</strong> jsQR (fast) → ZXing (powerful) → AI Vision (fallback).
-            Handles any QR style: standard squares, rounded dots, circles, diamonds, custom colors, large logos.
+            <strong>Pixel-level removal:</strong> Only the logo area is modified — your QR&apos;s pattern, colors, and style are preserved.
+            Decoded via jsQR → ZXing → AI Vision fallback.
             <strong> 100% browser-based</strong> — nothing uploaded unless AI fallback is needed.
           </span>
         </div>
@@ -591,7 +615,7 @@ export default function LogoRemoverApp() {
 
               <div className="mt-3 flex items-start gap-1.5 text-[10px] text-muted-foreground">
                 <Shield className="h-3 w-3 shrink-0 mt-0.5 text-primary/50" />
-                <span>Multi-engine decode: jsQR + ZXing + AI Vision fallback</span>
+                <span>Pixel-level removal — only logo area modified, original style preserved</span>
               </div>
             </div>
 
