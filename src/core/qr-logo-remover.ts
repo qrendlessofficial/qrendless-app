@@ -9,7 +9,7 @@
  *   STEP 4: Build Module Grid
  *   STEP 5: Learn QR Pattern (from clean modules)
  *   STEP 6: Build Removal Mask (protect structures)
- *   STEP 7: Rebuild with Learned Pattern
+ *   STEP 7: Rebuild with Learned Pattern (using reference QR for correct values)
  *   STEP 8: Self-Verify Output (real scan test)
  *   STEP 9: Generate Output Blob
  *
@@ -18,6 +18,7 @@
  *   - Pattern learned from the SAME QR code → exact style match
  *   - Only logo pixels are modified → everything else pixel-perfect
  *   - Output is self-verified → actually scans with matching payload
+ *   - If style-preserving rebuild fails, falls back to clean regeneration
  */
 
 import { ImageLoader } from './image-loader';
@@ -28,10 +29,12 @@ import { LogoRemover } from './logo-remover';
 import { PatternRebuilder } from './pattern-rebuilder';
 import { SelfVerifier } from './self-verifier';
 import { ModuleGridBuilder } from '../utils/module-grid';
+import { ReferenceQR } from './reference-qr';
 import type {
   ProcessingResult,
   ProcessingStep,
   ProgressCallback,
+  ModuleInfo,
 } from './types';
 
 export class QRLogoRemover {
@@ -121,10 +124,9 @@ export class QRLogoRemover {
       if (!templates) {
         this.updateStep(5, 'Learning QR pattern', 'failed', onProgress,
           'Insufficient clean area to learn pattern');
-        return this.buildFailure(
-          startTime,
-          'Insufficient clean area to learn pattern. Logo may be too large.'
-        );
+
+        // Fallback: generate clean QR from decoded payload
+        return this.fallbackRegenerate(originalPayload, startTime, logos, onProgress);
       }
 
       this.updateStep(5, 'Learning QR pattern', 'success', onProgress,
@@ -144,9 +146,11 @@ export class QRLogoRemover {
       // ═══════════════════════════════════════════
       this.updateStep(7, 'Rebuilding with same pattern', 'running', onProgress);
 
-      // Get correct bit values (from decoded QR grid)
-      const correctBits = new Uint8Array(moduleGrid.length);
-      moduleGrid.forEach((m, i) => correctBits[i] = m.value);
+      // CRITICAL FIX: Get correct bit values from REFERENCE QR
+      // (not from original image, which has wrong values under logo)
+      const correctBits = await this.buildCorrectBitsFromReference(
+        originalPayload, moduleGrid, decoded.moduleSize, decoded.moduleCount
+      );
 
       const rebuiltModules = PatternRebuilder.rebuild(
         imageData,
@@ -169,21 +173,9 @@ export class QRLogoRemover {
         this.updateStep(8, 'Self-verifying output', 'failed', onProgress,
           verification.reason || 'Verification failed');
 
-        // Still return the image but mark as unverified
-        const outputBlob = await ImageLoader.imageDataToBlob(imageData);
-        return {
-          success: false,
-          outputImageData: imageData,
-          outputBlob,
-          logosRemoved: logos.length,
-          logoPositions: logos.map(l => l.position),
-          originalPayload,
-          decodedPayload: verification.decodedPayload,
-          payloadMatch: false,
-          processingTimeMs: performance.now() - startTime,
-          steps: this.steps,
-          error: verification.reason,
-        };
+        // FALLBACK: Try regenerating a clean QR from the decoded payload
+        console.log('Style-preserving rebuild failed verification. Falling back to clean regeneration...');
+        return this.fallbackRegenerate(originalPayload, startTime, logos, onProgress);
       }
 
       this.updateStep(8, 'Self-verifying output', 'success', onProgress,
@@ -221,6 +213,117 @@ export class QRLogoRemover {
       const msg = error instanceof Error ? error.message : 'Unknown error';
       return this.buildFailure(startTime, msg);
     }
+  }
+
+  /**
+   * Build correctBits from a reference QR generated from decoded payload.
+   * This is the KEY fix: original image has wrong module values under logo,
+   * so we generate a clean reference QR and use its correct values.
+   */
+  private async buildCorrectBitsFromReference(
+    payload: string,
+    moduleGrid: ModuleInfo[],
+    moduleSize: number,
+    moduleCount: number,
+  ): Promise<Uint8Array> {
+    // Try to generate reference QR
+    const refSize = Math.max(moduleCount * Math.ceil(moduleSize), 400);
+    const refData = await ReferenceQR.generate(payload, refSize);
+
+    if (refData) {
+      // Calculate reference QR offset and module size
+      // The reference QR has margin=2, so offset = 2 * moduleSize in ref
+      const refModuleSize = refSize / (moduleCount + 4); // +4 for 2-module margin on each side
+      const refOffset = 2 * refModuleSize; // margin offset
+
+      console.log(`Reference QR generated: ${refData.width}x${refData.height}, moduleSize=${refModuleSize.toFixed(1)}`);
+
+      // Build correctBits by sampling reference QR at each module position
+      const correctBits = new Uint8Array(moduleGrid.length);
+      for (let i = 0; i < moduleGrid.length; i++) {
+        const mod = moduleGrid[i];
+        // Map grid position to reference QR position
+        const refX = refOffset + mod.gridX * refModuleSize;
+        const refY = refOffset + mod.gridY * refModuleSize;
+        correctBits[i] = ReferenceQR.sampleModuleValue(
+          refData, refX, refY, refModuleSize, refModuleSize
+        );
+      }
+
+      // Log how many modules differ from original samples
+      let diffCount = 0;
+      for (let i = 0; i < moduleGrid.length; i++) {
+        if (correctBits[i] !== moduleGrid[i].value) diffCount++;
+      }
+      console.log(`Reference vs original: ${diffCount} modules differ (logo-covered modules corrected)`);
+
+      return correctBits;
+    }
+
+    // Fallback: use original sampled values (better than nothing)
+    console.warn('Could not generate reference QR, using original sampled values');
+    const correctBits = new Uint8Array(moduleGrid.length);
+    moduleGrid.forEach((m, i) => correctBits[i] = m.value);
+    return correctBits;
+  }
+
+  /**
+   * FALLBACK: Regenerate a clean QR from the decoded payload.
+   * Used when style-preserving rebuild fails self-verification.
+   * This guarantees a working output but loses the original pattern style.
+   */
+  private async fallbackRegenerate(
+    payload: string,
+    startTime: number,
+    logos: Array<{ position: string }>,
+    onProgress?: ProgressCallback,
+  ): Promise<ProcessingResult> {
+    this.updateStep(7, 'Rebuilding (fallback)', 'running', onProgress);
+
+    try {
+      // Generate a clean QR at a reasonable size
+      const refData = await ReferenceQR.generate(payload, 1024);
+
+      if (refData) {
+        this.updateStep(7, 'Rebuilding (fallback)', 'success', onProgress,
+          'Clean QR regenerated from decoded data');
+
+        // Self-verify the regenerated QR
+        this.updateStep(8, 'Self-verifying output', 'running', onProgress);
+        const verification = await SelfVerifier.verify(refData, payload);
+
+        if (verification.success) {
+          this.updateStep(8, 'Self-verifying output', 'success', onProgress,
+            'Output scans correctly (regenerated)');
+
+          const outputBlob = await ImageLoader.imageDataToBlob(refData);
+          this.updateStep(9, 'Preparing final output', 'running', onProgress);
+          this.updateStep(9, 'Preparing final output', 'success', onProgress,
+            `Ready (${(outputBlob.size / 1024).toFixed(1)} KB, regenerated)`);
+
+          return {
+            success: true,
+            outputImageData: refData,
+            outputBlob,
+            logosRemoved: logos.length,
+            logoPositions: logos.map(l => l.position),
+            originalPayload: payload,
+            decodedPayload: verification.decodedPayload,
+            payloadMatch: true,
+            processingTimeMs: performance.now() - startTime,
+            steps: this.steps,
+          };
+        }
+      }
+    } catch (e) {
+      console.warn('Fallback regeneration failed:', e);
+    }
+
+    // If even fallback fails, return error
+    return this.buildFailure(
+      startTime,
+      'Could not produce a valid clean QR. The logo may be covering too many critical modules.'
+    );
   }
 
   private updateStep(
