@@ -76,6 +76,8 @@ export interface ProcessResult {
   logoBounds?: { x: number; y: number; w: number; h: number } | null;
   /** Module shape detected */
   moduleShape?: string;
+  /** Which logo detection strategy was used */
+  detectionStrategy?: string;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -235,6 +237,7 @@ export default function LogoRemoverApp() {
         vlmFallback: decodedResult.engine === 'vlm',
         logoDetected: inpaintResult.logoDetected,
         logoBounds: inpaintResult.logoBounds,
+        detectionStrategy: inpaintResult.detectionStrategy,
       });
 
       trackQRGenerate({ tool: 'logo-remover' });
@@ -467,6 +470,12 @@ export default function LogoRemoverApp() {
                     <>
                       <span>•</span>
                       <span>Logo: {result.logoBounds.w}×{result.logoBounds.h}px</span>
+                    </>
+                  )}
+                  {result.detectionStrategy && (
+                    <>
+                      <span>•</span>
+                      <span>Detect: {result.detectionStrategy}</span>
                     </>
                   )}
                 </div>
