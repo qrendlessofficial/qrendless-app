@@ -1,16 +1,17 @@
 'use client';
 
 /**
- * QREndless — QR Logo Remover Tool (v3 — Pixel-Level Inpaint)
+ * QREndless — QR Logo Remover Tool (v5 — RS Erasure + Structure Map + Validation)
  * ─────────────────────────────────────────────────────────────────────────────
  * Upload a QR code with a logo → remove ONLY the logo → keep original style.
  *
- * v3 PIXEL-LEVEL INPAINTING:
- *   - Does NOT regenerate the entire QR code (that changes pattern/style/colors)
- *   - Instead: decodes data → detects logo region → fills logo area with
- *     correct QR module data using original colors and module shape
- *   - Preserves: module shape (rounded, circle, diamond), colors, layout
- *   - Only the logo area gets modified — everything else stays pixel-perfect
+ * v5 ENGINE (per PRD §3–§7):
+ *   - QR Structure Map: classify every module (finder/separator/timing/alignment/etc)
+ *   - Full-grid logo detection with color/alpha + structural entropy (§3 Step 2)
+ *   - Fixed-pattern redraw for structural modules (§4.1)
+ *   - RS erasure decoding for exact data module reconstruction (§3 Step 3)
+ *   - Mandatory validation gate: dual-decoder + payload match (§6)
+ *   - Graceful fallbacks: EC capacity check → regenerate clean QR (§7)
  *
  * Decoding:
  *   - Multi-engine: jsQR (fast) + ZXing (powerful) + VLM (last resort)
@@ -35,11 +36,14 @@ import {
   FileImage,
   QrCode,
   Shield,
+  ShieldCheck,
   Info,
   Eraser,
   Zap,
   Brain,
   Cpu,
+  AlertTriangle,
+  Layers,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -78,6 +82,22 @@ export interface ProcessResult {
   moduleShape?: string;
   /** Which logo detection strategy was used */
   detectionStrategy?: string;
+  /** §6: Whether validation gate passed */
+  validationPassed?: boolean;
+  /** §6: Whether decoded payload matches original */
+  payloadMatch?: boolean;
+  /** Detection confidence (0-1) */
+  confidence?: number;
+  /** §7: % of data/EC modules covered by logo */
+  moduleCoverage?: number;
+  /** §7: % of modules that EC can recover */
+  ecCapacity?: number;
+  /** §7: Diagnostic message if any */
+  diagnosticMessage?: string | null;
+  /** Which fallback was used */
+  fallbackUsed?: string | null;
+  /** Logo position classification */
+  logoPosition?: 'center' | 'corner' | 'edge' | 'off-center' | 'multi' | null;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -227,6 +247,27 @@ export default function LogoRemoverApp() {
       // Generate preview URL from result canvas
       const previewDataUrl = inpaintResult.canvas.toDataURL('image/png');
       setPreviewUrl(previewDataUrl);
+
+      // Classify logo position from module coordinates
+      let logoPosition: ProcessResult['logoPosition'] = null;
+      if (inpaintResult.logoPosition && inpaintResult.logoBounds) {
+        const lb = inpaintResult.logoBounds;
+        const cx = lb.x + lb.w / 2;
+        const cy = lb.y + lb.h / 2;
+        const relX = cx / w;
+        const relY = cy / h;
+        const margin = 0.15;
+        if ((relX < margin || relX > 1 - margin) && (relY < margin || relY > 1 - margin)) {
+          logoPosition = 'corner';
+        } else if (relX < margin || relX > 1 - margin || relY < margin || relY > 1 - margin) {
+          logoPosition = 'edge';
+        } else if (Math.abs(relX - 0.5) < 0.12 && Math.abs(relY - 0.5) < 0.12) {
+          logoPosition = 'center';
+        } else {
+          logoPosition = 'off-center';
+        }
+      }
+
       setResult({
         success: true,
         data: decodedData,
@@ -238,6 +279,14 @@ export default function LogoRemoverApp() {
         logoDetected: inpaintResult.logoDetected,
         logoBounds: inpaintResult.logoBounds,
         detectionStrategy: inpaintResult.detectionStrategy,
+        validationPassed: inpaintResult.validationPassed,
+        payloadMatch: inpaintResult.payloadMatch,
+        confidence: inpaintResult.confidence,
+        moduleCoverage: inpaintResult.moduleCoverage,
+        ecCapacity: inpaintResult.ecCapacity,
+        diagnosticMessage: inpaintResult.diagnosticMessage,
+        fallbackUsed: inpaintResult.fallbackUsed,
+        logoPosition,
       });
 
       trackQRGenerate({ tool: 'logo-remover' });
@@ -245,7 +294,13 @@ export default function LogoRemoverApp() {
 
       const engineLabel = decodedResult.engine === 'zxing' ? 'ZXing' : decodedResult.engine === 'vlm' ? 'AI Vision' : 'jsQR';
       if (inpaintResult.logoDetected) {
-        toast.success(`Logo removed! Original style preserved. Decoded via ${engineLabel}`);
+        if (inpaintResult.validationPassed) {
+          toast.success(`Logo removed & validated! Decoded via ${engineLabel}`);
+        } else if (inpaintResult.fallbackUsed) {
+          toast.success(`Logo removed (fallback: ${inpaintResult.fallbackUsed}). Decoded via ${engineLabel}`);
+        } else {
+          toast.success(`Logo removed — validation pending. Decoded via ${engineLabel}`);
+        }
       } else {
         toast.success(`No logo detected — QR code is already clean. Decoded via ${engineLabel}`);
       }
@@ -455,21 +510,55 @@ export default function LogoRemoverApp() {
         <AnimatePresence>
           {result?.success && (
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="space-y-3">
+              {/* Validation badge */}
+              {result.validationPassed !== undefined && result.logoDetected && (
+                <div className={`flex items-center gap-2 rounded-lg p-2.5 ${result.validationPassed ? 'bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/30' : 'bg-amber-50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-800/30'}`}>
+                  {result.validationPassed ? (
+                    <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <p className={`text-[11px] font-medium ${result.validationPassed ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                      {result.validationPassed
+                        ? result.payloadMatch ? 'Validation passed — payload matches exactly' : 'Validated (payload encoding differs)'
+                        : result.fallbackUsed ? `Fallback used: ${result.fallbackUsed}` : 'Validation pending — verify output scans correctly'}
+                    </p>
+                    {result.moduleCoverage !== undefined && result.moduleCoverage > 0 && result.ecCapacity !== undefined && (
+                      <p className={`text-[10px] mt-0.5 ${result.validationPassed ? 'text-emerald-600/60 dark:text-emerald-400/60' : 'text-amber-600/60 dark:text-amber-400/60'}`}>
+                        Logo covers {(result.moduleCoverage * 100).toFixed(1)}% of modules • EC recovery capacity: {(result.ecCapacity * 100).toFixed(0)}%
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Decoded data */}
               <div className="bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/30 rounded-lg p-3">
                 <div className="flex items-center gap-1.5 mb-1">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                    {result.logoDetected ? 'Logo removed — original style preserved' : 'No logo detected — QR is already clean'}
+                    {result.logoDetected
+                      ? 'Logo removed — original style preserved'
+                      : 'No logo detected — QR is already clean'}
                   </span>
                 </div>
                 <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 font-mono truncate">{result.data}</p>
                 <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-1.5 text-[10px] text-emerald-600/60 dark:text-emerald-400/60">
-                  <span>Size: {result.originalWidth}×{result.originalHeight}px</span>
+                  <span>{result.originalWidth}×{result.originalHeight}px</span>
                   {result.logoBounds && (
                     <>
                       <span>•</span>
                       <span>Logo: {result.logoBounds.w}×{result.logoBounds.h}px</span>
+                    </>
+                  )}
+                  {result.logoPosition && (
+                    <>
+                      <span>•</span>
+                      <span className="inline-flex items-center gap-0.5">
+                        <Layers className="h-2.5 w-2.5" />
+                        {result.logoPosition}
+                      </span>
                     </>
                   )}
                   {result.detectionStrategy && (
@@ -479,6 +568,10 @@ export default function LogoRemoverApp() {
                     </>
                   )}
                 </div>
+                {/* Diagnostic message */}
+                {result.diagnosticMessage && (
+                  <p className="text-[10px] text-amber-600/80 dark:text-amber-400/80 mt-1.5">{result.diagnosticMessage}</p>
+                )}
                 {/* Strategy info */}
                 {result.strategy && (
                   <div className="flex items-center flex-wrap gap-1.5 mt-2">
@@ -490,6 +583,11 @@ export default function LogoRemoverApp() {
                       <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
                         <Brain className="h-3 w-3" />
                         AI fallback
+                      </span>
+                    )}
+                    {result.fallbackUsed && (
+                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                        Fallback: {result.fallbackUsed}
                       </span>
                     )}
                   </div>
@@ -518,7 +616,8 @@ export default function LogoRemoverApp() {
         <div className="flex items-start gap-2 text-[10px] text-muted-foreground bg-muted/30 rounded-lg p-3">
           <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/60" />
           <span>
-            <strong>Pixel-level removal:</strong> Only the logo area is modified — your QR&apos;s pattern, colors, and style are preserved.
+            <strong>v5 Engine (PRD §3–§7):</strong> Structure map → full-grid detection → RS erasure decoding → fixed-pattern redraw → validation gate.
+            Only the logo area is modified — your QR&apos;s pattern, colors, and style are preserved.
             Decoded via jsQR → ZXing → AI Vision fallback.
             <strong> 100% browser-based</strong> — nothing uploaded unless AI fallback is needed.
           </span>
@@ -624,7 +723,7 @@ export default function LogoRemoverApp() {
 
               <div className="mt-3 flex items-start gap-1.5 text-[10px] text-muted-foreground">
                 <Shield className="h-3 w-3 shrink-0 mt-0.5 text-primary/50" />
-                <span>Pixel-level removal — only logo area modified, original style preserved</span>
+                <span>RS erasure decoding + validation gate — exact reconstruction, any logo position</span>
               </div>
             </div>
 
@@ -662,8 +761,9 @@ export default function LogoRemoverApp() {
             <span className="px-2 py-0.5 rounded-full bg-muted/50">Circles</span>
             <span className="px-2 py-0.5 rounded-full bg-muted/50">Diamonds</span>
             <span className="px-2 py-0.5 rounded-full bg-muted/50">Custom colors</span>
-            <span className="px-2 py-0.5 rounded-full bg-muted/50">Large logos</span>
-            <span className="px-2 py-0.5 rounded-full bg-muted/50">Stylized</span>
+            <span className="px-2 py-0.5 rounded-full bg-muted/50">Any position</span>
+            <span className="px-2 py-0.5 rounded-full bg-muted/50">Multiple logos</span>
+            <span className="px-2 py-0.5 rounded-full bg-muted/50">Corner/edge logos</span>
           </div>
         </div>
       )}
