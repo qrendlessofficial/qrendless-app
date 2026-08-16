@@ -361,24 +361,32 @@ const CENTER_RATIOS = [0.15, 0.25, 0.35, 0.45];
 const THRESHOLDS = [100, 128, 150, 180];
 
 /**
- * Resize ImageData to target dimensions.
- * Used by robustQRDecodeFromImageData for upscaling.
+ * Resize ImageData using nearest-neighbor interpolation.
+ * Pure JS — no canvas/DOM needed (works in Web Workers).
  */
 function resizeImageData(src: ImageData, targetW: number, targetH: number): ImageData | null {
-  const canvas = document.createElement('canvas');
-  canvas.width = src.width;
-  canvas.height = src.height;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
-  ctx.putImageData(src, 0, 0);
+  const srcW = src.width;
+  const srcH = src.height;
+  const srcData = src.data;
+  const newData = new Uint8ClampedArray(targetW * targetH * 4);
 
-  const outCanvas = document.createElement('canvas');
-  outCanvas.width = targetW;
-  outCanvas.height = targetH;
-  const outCtx = outCanvas.getContext('2d', { willReadFrequently: true });
-  if (!outCtx) return null;
-  outCtx.drawImage(canvas, 0, 0, targetW, targetH);
-  return outCtx.getImageData(0, 0, targetW, targetH);
+  const xRatio = srcW / targetW;
+  const yRatio = srcH / targetH;
+
+  for (let y = 0; y < targetH; y++) {
+    const srcY = Math.min(Math.floor(y * yRatio), srcH - 1);
+    for (let x = 0; x < targetW; x++) {
+      const srcX = Math.min(Math.floor(x * xRatio), srcW - 1);
+      const srcIdx = (srcY * srcW + srcX) * 4;
+      const dstIdx = (y * targetW + x) * 4;
+      newData[dstIdx] = srcData[srcIdx];
+      newData[dstIdx + 1] = srcData[srcIdx + 1];
+      newData[dstIdx + 2] = srcData[srcIdx + 2];
+      newData[dstIdx + 3] = srcData[srcIdx + 3];
+    }
+  }
+
+  return new ImageData(newData, targetW, targetH);
 }
 
 /**

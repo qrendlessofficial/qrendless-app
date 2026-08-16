@@ -1,6 +1,6 @@
 /**
- * QREndless — QR Logo Remover (Modular v8)
- * ─────────────────────────────────────────
+ * QREndless — QR Logo Remover (Modular v8 — Optimized)
+ * ─────────────────────────────────────────────────────
  * Main orchestrator implementing the 9-step pipeline:
  *
  *   STEP 1: Load Image
@@ -12,6 +12,12 @@
  *   STEP 7: Rebuild with Learned Pattern (using reference QR for correct values)
  *   STEP 8: Self-Verify Output (real scan test)
  *   STEP 9: Generate Output Blob
+ *
+ * v8 OPTIMIZATIONS:
+ *   - Yield between steps (keeps UI responsive)
+ *   - Hard timeout (10s max — prevents infinite hangs)
+ *   - Cancel support via AbortSignal
+ *   - All processing can run in Web Worker
  *
  * KEY GUARANTEES:
  *   - Logo can be ANYWHERE (center, corner, edge, multiple)
@@ -37,12 +43,41 @@ import type {
   ModuleInfo,
 } from './types';
 
+// Hard timeout for the entire pipeline (ms)
+const PROCESS_TIMEOUT_MS = 10000;
+
+/**
+ * Yield to the browser/event loop between heavy steps.
+ * This prevents the main thread from freezing during long operations.
+ * In a Web Worker, this allows the worker to respond to messages.
+ */
+function yieldToEventLoop(): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
 export class QRLogoRemover {
   private steps: ProcessingStep[] = [];
+  private abortSignal?: AbortSignal;
+
+  /**
+   * Set abort signal for cancellation support
+   */
+  setAbortSignal(signal: AbortSignal): void {
+    this.abortSignal = signal;
+  }
+
+  /**
+   * Check if processing has been cancelled
+   */
+  private checkAborted(): void {
+    if (this.abortSignal?.aborted) {
+      throw new Error('Processing cancelled by user');
+    }
+  }
 
   /**
    * MAIN ENTRY POINT
-   * Complete 9-step pipeline with self-verification
+   * Complete 9-step pipeline with self-verification, timeout, and cancel.
    */
   async process(
     file: File,
@@ -52,167 +87,211 @@ export class QRLogoRemover {
     this.steps = [];
 
     try {
-      // ═══════════════════════════════════════════
-      // STEP 1: Load Image
-      // ═══════════════════════════════════════════
-      this.updateStep(1, 'Loading image', 'running', onProgress);
-      const imageData = await ImageLoader.loadFromFile(file);
-      this.updateStep(1, 'Loading image', 'success', onProgress,
-        `${imageData.width}x${imageData.height} loaded`);
+      // Run the pipeline with a hard timeout
+      return await Promise.race([
+        this.doProcess(file, onProgress, startTime),
+        new Promise<ProcessingResult>((_, reject) =>
+          setTimeout(
+            () => reject(new Error('Processing timeout — QR code is too complex. Try a simpler or smaller image.')),
+            PROCESS_TIMEOUT_MS
+          )
+        ),
+      ]);
+    } catch (error: unknown) {
+      console.error('Processing error:', error);
+      const msg = error instanceof Error ? error.message : 'Unknown error';
 
-      // ═══════════════════════════════════════════
-      // STEP 2: Decode Original QR
-      // ═══════════════════════════════════════════
-      this.updateStep(2, 'Decoding QR content', 'running', onProgress);
-      const decoded = await QRDecoder.decode(imageData);
-
-      if (!decoded) {
-        return this.buildFailure(
-          startTime,
-          'QR code could not be decoded. Please check the image quality.'
-        );
+      if (msg.includes('timeout')) {
+        return this.buildFailure(startTime, msg);
+      }
+      if (msg.includes('cancelled')) {
+        return this.buildFailure(startTime, 'Processing cancelled');
       }
 
-      const originalPayload = decoded.text;
-      this.updateStep(2, 'Decoding QR content', 'success', onProgress,
-        `Found: ${originalPayload.slice(0, 50)}${originalPayload.length > 50 ? '...' : ''}`);
+      return this.buildFailure(startTime, msg);
+    }
+  }
 
-      // ═══════════════════════════════════════════
-      // STEP 3: Deep Scan for Logos
-      // ═══════════════════════════════════════════
-      this.updateStep(3, 'Deep scanning entire image', 'running', onProgress);
-      const logos = DeepScanner.scan(imageData);
+  /**
+   * Internal pipeline implementation
+   */
+  private async doProcess(
+    file: File,
+    onProgress: ProgressCallback | undefined,
+    startTime: number
+  ): Promise<ProcessingResult> {
+    // ═══════════════════════════════════════════
+    // STEP 1: Load Image
+    // ═══════════════════════════════════════════
+    this.checkAborted();
+    this.updateStep(1, 'Loading image', 'running', onProgress);
+    const imageData = await ImageLoader.loadFromFile(file);
+    this.updateStep(1, 'Loading image', 'success', onProgress,
+      `${imageData.width}x${imageData.height} loaded`);
 
-      if (logos.length === 0) {
-        this.updateStep(3, 'Deep scanning', 'success', onProgress,
-          'No logo detected - QR is already clean');
+    // ═══════════════════════════════════════════
+    // STEP 2: Decode Original QR
+    // ═══════════════════════════════════════════
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(2, 'Decoding QR content', 'running', onProgress);
+    const decoded = await QRDecoder.decode(imageData);
 
-        // Return original unchanged — no logo found
-        const outputBlob = await ImageLoader.imageDataToBlob(imageData);
-        return {
-          success: true,
-          outputImageData: imageData,
-          outputBlob,
-          logosRemoved: 0,
-          logoPositions: [],
-          originalPayload,
-          decodedPayload: originalPayload,
-          payloadMatch: true,
-          processingTimeMs: performance.now() - startTime,
-          steps: this.steps,
-        };
-      }
+    if (!decoded) {
+      return this.buildFailure(
+        startTime,
+        'QR code could not be decoded. Please check the image quality.'
+      );
+    }
 
+    const originalPayload = decoded.text;
+    this.updateStep(2, 'Decoding QR content', 'success', onProgress,
+      `Found: ${originalPayload.slice(0, 50)}${originalPayload.length > 50 ? '...' : ''}`);
+
+    // ═══════════════════════════════════════════
+    // STEP 3: Deep Scan for Logos
+    // ═══════════════════════════════════════════
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(3, 'Deep scanning entire image', 'running', onProgress);
+    const logos = DeepScanner.scan(imageData);
+
+    if (logos.length === 0) {
       this.updateStep(3, 'Deep scanning', 'success', onProgress,
-        `Found ${logos.length} logo(s): ${logos.map(l => l.position).join(', ')}`);
+        'No logo detected - QR is already clean');
 
-      // ═══════════════════════════════════════════
-      // STEP 4: Build Module Grid
-      // ═══════════════════════════════════════════
-      this.updateStep(4, 'Building module grid', 'running', onProgress);
-      const moduleGrid = ModuleGridBuilder.build(decoded);
-      ModuleGridBuilder.sampleValues(moduleGrid, imageData);
-      this.updateStep(4, 'Building module grid', 'success', onProgress,
-        `${moduleGrid.length} modules mapped`);
-
-      // ═══════════════════════════════════════════
-      // STEP 5: Learn QR Pattern
-      // ═══════════════════════════════════════════
-      this.updateStep(5, 'Learning QR pattern', 'running', onProgress);
-      const templates = PatternLearner.learn(imageData, moduleGrid, logos);
-
-      if (!templates) {
-        this.updateStep(5, 'Learning QR pattern', 'failed', onProgress,
-          'Insufficient clean area to learn pattern');
-
-        // Fallback: generate clean QR from decoded payload
-        return this.fallbackRegenerate(originalPayload, startTime, logos, onProgress);
-      }
-
-      this.updateStep(5, 'Learning QR pattern', 'success', onProgress,
-        `Learned from ${templates.sampleCount} clean modules (${(templates.confidence * 100).toFixed(0)}% confidence)`);
-
-      // ═══════════════════════════════════════════
-      // STEP 6: Build Removal Mask + Clear Logo Area
-      // ═══════════════════════════════════════════
-      this.updateStep(6, 'Removing logo pixels', 'running', onProgress);
-      const removalMask = LogoRemover.buildRemovalMask(imageData, logos, moduleGrid);
-      const removedPixelCount = removalMask.reduce((sum, v) => sum + v, 0);
-      this.updateStep(6, 'Removing logo pixels', 'success', onProgress,
-        `${removedPixelCount} pixels marked for removal`);
-
-      // ═══════════════════════════════════════════
-      // STEP 7: Rebuild with Learned Pattern
-      // ═══════════════════════════════════════════
-      this.updateStep(7, 'Rebuilding with same pattern', 'running', onProgress);
-
-      // CRITICAL FIX: Get correct bit values from REFERENCE QR
-      // (not from original image, which has wrong values under logo)
-      const correctBits = await this.buildCorrectBitsFromReference(
-        originalPayload, moduleGrid, decoded.moduleSize, decoded.moduleCount
-      );
-
-      const rebuiltModules = PatternRebuilder.rebuild(
-        imageData,
-        removalMask,
-        moduleGrid,
-        templates,
-        correctBits
-      );
-
-      this.updateStep(7, 'Rebuilding with same pattern', 'success', onProgress,
-        `${rebuiltModules} modules rebuilt`);
-
-      // ═══════════════════════════════════════════
-      // STEP 8: Self-Verify Output
-      // ═══════════════════════════════════════════
-      this.updateStep(8, 'Self-verifying output', 'running', onProgress);
-      const verification = await SelfVerifier.verify(imageData, originalPayload);
-
-      if (!verification.success) {
-        this.updateStep(8, 'Self-verifying output', 'failed', onProgress,
-          verification.reason || 'Verification failed');
-
-        // FALLBACK: Try regenerating a clean QR from the decoded payload
-        console.log('Style-preserving rebuild failed verification. Falling back to clean regeneration...');
-        return this.fallbackRegenerate(originalPayload, startTime, logos, onProgress);
-      }
-
-      this.updateStep(8, 'Self-verifying output', 'success', onProgress,
-        'Output scans correctly, payload preserved');
-
-      // ═══════════════════════════════════════════
-      // STEP 9: Generate Output Blob
-      // ═══════════════════════════════════════════
-      this.updateStep(9, 'Preparing final output', 'running', onProgress);
+      // Return original unchanged — no logo found
       const outputBlob = await ImageLoader.imageDataToBlob(imageData);
-      this.updateStep(9, 'Preparing final output', 'success', onProgress,
-        `Ready (${(outputBlob.size / 1024).toFixed(1)} KB)`);
-
-      // ═══════════════════════════════════════════
-      // SUCCESS!
-      // ═══════════════════════════════════════════
-      const totalTime = performance.now() - startTime;
-      console.log(`Processing complete in ${totalTime.toFixed(0)}ms`);
-
       return {
         success: true,
         outputImageData: imageData,
         outputBlob,
-        logosRemoved: logos.length,
-        logoPositions: logos.map(l => l.position),
+        logosRemoved: 0,
+        logoPositions: [],
         originalPayload,
-        decodedPayload: verification.decodedPayload,
+        decodedPayload: originalPayload,
         payloadMatch: true,
-        processingTimeMs: totalTime,
+        processingTimeMs: performance.now() - startTime,
         steps: this.steps,
       };
-
-    } catch (error: unknown) {
-      console.error('Processing error:', error);
-      const msg = error instanceof Error ? error.message : 'Unknown error';
-      return this.buildFailure(startTime, msg);
     }
+
+    this.updateStep(3, 'Deep scanning', 'success', onProgress,
+      `Found ${logos.length} logo(s): ${logos.map(l => l.position).join(', ')}`);
+
+    // ═══════════════════════════════════════════
+    // STEP 4: Build Module Grid
+    // ═══════════════════════════════════════════
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(4, 'Building module grid', 'running', onProgress);
+    const moduleGrid = ModuleGridBuilder.build(decoded);
+    ModuleGridBuilder.sampleValues(moduleGrid, imageData);
+    this.updateStep(4, 'Building module grid', 'success', onProgress,
+      `${moduleGrid.length} modules mapped`);
+
+    // ═══════════════════════════════════════════
+    // STEP 5: Learn QR Pattern
+    // ═══════════════════════════════════════════
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(5, 'Learning QR pattern', 'running', onProgress);
+    const templates = PatternLearner.learn(imageData, moduleGrid, logos);
+
+    if (!templates) {
+      this.updateStep(5, 'Learning QR pattern', 'failed', onProgress,
+        'Insufficient clean area to learn pattern');
+
+      // Fallback: generate clean QR from decoded payload
+      return this.fallbackRegenerate(originalPayload, startTime, logos, onProgress);
+    }
+
+    this.updateStep(5, 'Learning QR pattern', 'success', onProgress,
+      `Learned from ${templates.sampleCount} clean modules (${(templates.confidence * 100).toFixed(0)}% confidence)`);
+
+    // ═══════════════════════════════════════════
+    // STEP 6: Build Removal Mask + Clear Logo Area
+    // ═══════════════════════════════════════════
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(6, 'Removing logo pixels', 'running', onProgress);
+    const removalMask = LogoRemover.buildRemovalMask(imageData, logos, moduleGrid);
+    const removedPixelCount = removalMask.reduce((sum, v) => sum + v, 0);
+    this.updateStep(6, 'Removing logo pixels', 'success', onProgress,
+      `${removedPixelCount} pixels marked for removal`);
+
+    // ═══════════════════════════════════════════
+    // STEP 7: Rebuild with Learned Pattern
+    // ═══════════════════════════════════════════
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(7, 'Rebuilding with same pattern', 'running', onProgress);
+
+    // CRITICAL FIX: Get correct bit values from REFERENCE QR
+    // (not from original image, which has wrong values under logo)
+    const correctBits = await this.buildCorrectBitsFromReference(
+      originalPayload, moduleGrid, decoded.moduleSize, decoded.moduleCount
+    );
+
+    const rebuiltModules = PatternRebuilder.rebuild(
+      imageData,
+      removalMask,
+      moduleGrid,
+      templates,
+      correctBits
+    );
+
+    this.updateStep(7, 'Rebuilding with same pattern', 'success', onProgress,
+      `${rebuiltModules} modules rebuilt`);
+
+    // ═══════════════════════════════════════════
+    // STEP 8: Self-Verify Output
+    // ═══════════════════════════════════════════
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(8, 'Self-verifying output', 'running', onProgress);
+    const verification = await SelfVerifier.verify(imageData, originalPayload);
+
+    if (!verification.success) {
+      this.updateStep(8, 'Self-verifying output', 'failed', onProgress,
+        verification.reason || 'Verification failed');
+
+      // FALLBACK: Try regenerating a clean QR from the decoded payload
+      console.log('Style-preserving rebuild failed verification. Falling back to clean regeneration...');
+      return this.fallbackRegenerate(originalPayload, startTime, logos, onProgress);
+    }
+
+    this.updateStep(8, 'Self-verifying output', 'success', onProgress,
+      'Output scans correctly, payload preserved');
+
+    // ═══════════════════════════════════════════
+    // STEP 9: Generate Output Blob
+    // ═══════════════════════════════════════════
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(9, 'Preparing final output', 'running', onProgress);
+    const outputBlob = await ImageLoader.imageDataToBlob(imageData);
+    this.updateStep(9, 'Preparing final output', 'success', onProgress,
+      `Ready (${(outputBlob.size / 1024).toFixed(1)} KB)`);
+
+    // ═══════════════════════════════════════════
+    // SUCCESS!
+    // ═══════════════════════════════════════════
+    const totalTime = performance.now() - startTime;
+    console.log(`Processing complete in ${totalTime.toFixed(0)}ms`);
+
+    return {
+      success: true,
+      outputImageData: imageData,
+      outputBlob,
+      logosRemoved: logos.length,
+      logoPositions: logos.map(l => l.position),
+      originalPayload,
+      decodedPayload: verification.decodedPayload,
+      payloadMatch: true,
+      processingTimeMs: totalTime,
+      steps: this.steps,
+    };
   }
 
   /**

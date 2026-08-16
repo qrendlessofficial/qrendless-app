@@ -1,51 +1,73 @@
 /**
- * QREndless — Deep Scanner
- * ──────────────────────────
+ * QREndless — Deep Scanner (Optimized v2)
+ * ────────────────────────────────────────────
  * Scans ENTIRE image to find ALL logos/watermarks at ANY position.
- * No center bias — scans every pixel and uses flood-fill blob detection.
+ *
+ * v2 PERFORMANCE OPTIMIZATIONS:
+ *   1. Downsample large images to 800px max for scanning
+ *   2. Use Int32Array for flood fill stack (no GC pressure)
+ *   3. Flat pixel arrays in flood fill (push x,y pairs, not objects)
+ *   4. Inline anomaly counting (no separate reduce() pass)
+ *   5. Early termination for very large anomaly regions
  *
  * Detection strategies:
- *   1. Semi-transparent pixels (alpha < 255)
+ *   1. Semi-transparent pixels (alpha < 250)
  *   2. Non-binary colors (grays, colors, gradients)
  *   3. Unexpected patterns vs QR module grid
  */
 
 import type { LogoRegion, LogoPosition, Pixel, BoundingBox } from './types';
 
-export class DeepScanner {
-  private static readonly MIN_LOGO_SIZE = 50; // minimum pixels for a valid logo blob
-  private static readonly ANOMALY_THRESHOLD = {
-    darkMax: 30,
-    lightMin: 225,
-    colorDiff: 20,
-    alphaMin: 250,
-  };
+// Maximum scan resolution — larger images are downsampled
+const MAX_SCAN_DIM = 800;
+// Minimum pixels for a valid logo blob
+const MIN_LOGO_SIZE = 50;
+// Maximum pixels for a single anomaly region (QR module noise, not logo)
+const MAX_ANOMALY_REGION = 500000;
 
+export class DeepScanner {
   /**
-   * Deep scan ENTIRE image to find ALL logos/watermarks
-   * NO position bias - scans every pixel
+   * Deep scan ENTIRE image to find ALL logos/watermarks.
+   * No position bias - scans every pixel.
+   *
+   * OPTIMIZED: Downsamples large images for fast scanning,
+   * then scales coordinates back to original resolution.
    */
   static scan(imageData: ImageData): LogoRegion[] {
-    const width = imageData.width;
-    const height = imageData.height;
+    const origWidth = imageData.width;
+    const origHeight = imageData.height;
 
-    console.log(`Deep scanning ${width}x${height} image...`);
+    // SPEED FIX 1: Downsample large images
+    let workingData = imageData;
+    let scale = 1;
 
-    // Step 1: Build anomaly map
-    const anomalyMap = this.buildAnomalyMap(imageData);
-    const anomalyCount = anomalyMap.reduce((sum, v) => sum + v, 0);
-    console.log(`Found ${anomalyCount} anomalous pixels`);
+    if (origWidth > MAX_SCAN_DIM || origHeight > MAX_SCAN_DIM) {
+      scale = MAX_SCAN_DIM / Math.max(origWidth, origHeight);
+      workingData = this.downsample(imageData, scale);
+      console.log(`[DeepScanner] Downsampled from ${origWidth}x${origHeight} to ${workingData.width}x${workingData.height} (scale=${scale.toFixed(3)})`);
+    }
 
-    // Step 2: Find all connected blobs
-    const blobs = this.findAllBlobs(anomalyMap, width, height);
-    console.log(`Found ${blobs.length} blobs`);
+    const width = workingData.width;
+    const height = workingData.height;
+
+    console.log(`[DeepScanner] Scanning ${width}x${height} image...`);
+    const scanStart = performance.now();
+
+    // Step 1: Build anomaly map (with inline counting)
+    const { map: anomalyMap, count: anomalyCount } = this.buildAnomalyMapFast(workingData);
+    console.log(`[DeepScanner] Found ${anomalyCount} anomalous pixels in ${(performance.now() - scanStart).toFixed(1)}ms`);
+
+    // Step 2: Find all connected blobs (fast typed-array flood fill)
+    const blobs = this.findAllBlobsFast(anomalyMap, width, height);
+    console.log(`[DeepScanner] Found ${blobs.length} blobs in ${(performance.now() - scanStart).toFixed(1)}ms`);
 
     // Step 3: Filter valid logo candidates
     const logos = blobs
-      .filter(blob => blob.pixels.length >= this.MIN_LOGO_SIZE)
-      .map((blob, idx) => this.blobToLogoRegion(blob, idx, width, height));
+      .filter(blob => blob.pixelCount >= MIN_LOGO_SIZE)
+      .map((blob, idx) => this.blobToLogoRegion(blob, idx, width, height, scale, origWidth, origHeight));
 
-    console.log(`Filtered to ${logos.length} valid logo(s):`);
+    const totalTime = performance.now() - scanStart;
+    console.log(`[DeepScanner] Complete: ${logos.length} valid logo(s) in ${totalTime.toFixed(1)}ms`);
     logos.forEach(logo => {
       console.log(`  - ${logo.position} (${logo.pixelCount} pixels, bounds: ${logo.bounds.width}x${logo.bounds.height})`);
     });
@@ -54,80 +76,155 @@ export class DeepScanner {
   }
 
   /**
-   * Build anomaly map: 1 = anomaly (potential logo), 0 = normal QR pixel
+   * Downsample image using nearest-neighbor interpolation.
+   * Pure JS — no canvas needed (works in Web Workers).
    */
-  private static buildAnomalyMap(imageData: ImageData): Uint8Array {
+  private static downsample(imageData: ImageData, scale: number): ImageData {
+    const newWidth = Math.floor(imageData.width * scale);
+    const newHeight = Math.floor(imageData.height * scale);
+    const srcWidth = imageData.width;
+    const srcData = imageData.data;
+
+    const newData = new Uint8ClampedArray(newWidth * newHeight * 4);
+    const invScale = 1 / scale;
+
+    for (let y = 0; y < newHeight; y++) {
+      const srcY = Math.min(Math.floor(y * invScale), imageData.height - 1);
+      for (let x = 0; x < newWidth; x++) {
+        const srcX = Math.min(Math.floor(x * invScale), srcWidth - 1);
+        const srcIdx = (srcY * srcWidth + srcX) * 4;
+        const dstIdx = (y * newWidth + x) * 4;
+        newData[dstIdx] = srcData[srcIdx];
+        newData[dstIdx + 1] = srcData[srcIdx + 1];
+        newData[dstIdx + 2] = srcData[srcIdx + 2];
+        newData[dstIdx + 3] = srcData[srcIdx + 3];
+      }
+    }
+
+    return new ImageData(newData, newWidth, newHeight);
+  }
+
+  /**
+   * Build anomaly map with inline counting (avoids separate reduce() pass).
+   * Anomaly = 1 (potential logo pixel), 0 = normal QR pixel.
+   */
+  private static buildAnomalyMapFast(imageData: ImageData): { map: Uint8Array; count: number } {
     const width = imageData.width;
     const height = imageData.height;
     const map = new Uint8Array(width * height);
     const data = imageData.data;
+    let count = 0;
 
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const idx = (y * width + x) * 4;
-        const r = data[idx];
-        const g = data[idx + 1];
-        const b = data[idx + 2];
-        const a = data[idx + 3];
+    // Threshold constants (inlined for speed)
+    const ALPHA_MIN = 250;
+    const DARK_MAX = 30;
+    const LIGHT_MIN = 225;
+    const COLOR_DIFF = 20;
 
-        if (this.isAnomalous(r, g, b, a)) {
-          map[y * width + x] = 1;
-        }
-      }
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const a = data[i + 3];
+
+      // Check 1: Semi-transparent
+      if (a < ALPHA_MIN) { map[p] = 1; count++; continue; }
+
+      // Check 2: Not pure black or pure white
+      const isDark = r < DARK_MAX && g < DARK_MAX && b < DARK_MAX;
+      const isLight = r > LIGHT_MIN && g > LIGHT_MIN && b > LIGHT_MIN;
+
+      if (!isDark && !isLight) { map[p] = 1; count++; continue; }
+
+      // Check 3: Colored (channel difference)
+      const maxDiff = Math.max(
+        r > g ? r - g : g - r,
+        g > b ? g - b : b - g,
+        r > b ? r - b : b - r
+      );
+      if (maxDiff > COLOR_DIFF) { map[p] = 1; count++; }
     }
 
-    return map;
+    return { map, count };
   }
 
   /**
-   * Check if a pixel is anomalous (not part of clean QR)
+   * Find all connected blobs using fast typed-array flood fill.
+   * Uses Int32Array for stack (no GC pressure from push/pop).
    */
-  private static isAnomalous(r: number, g: number, b: number, a: number): boolean {
-    const t = this.ANOMALY_THRESHOLD;
-
-    // Check 1: Semi-transparent (definitely not QR)
-    if (a < t.alphaMin) return true;
-
-    // Check 2: Not pure black or pure white
-    const isDefinitelyDark = r < t.darkMax && g < t.darkMax && b < t.darkMax;
-    const isDefinitelyLight = r > t.lightMin && g > t.lightMin && b > t.lightMin;
-
-    if (!isDefinitelyDark && !isDefinitelyLight) return true;
-
-    // Check 3: Colored (not pure black/white)
-    const maxDiff = Math.max(
-      Math.abs(r - g),
-      Math.abs(g - b),
-      Math.abs(r - b)
-    );
-    if (maxDiff > t.colorDiff) return true;
-
-    return false;
-  }
-
-  /**
-   * Find all connected blobs using iterative flood fill
-   * Works anywhere in image - corners, edges, center, multiple
-   */
-  private static findAllBlobs(
+  private static findAllBlobsFast(
     map: Uint8Array,
     width: number,
     height: number
-  ): { pixels: Pixel[]; bounds: BoundingBox }[] {
-    const visited = new Uint8Array(width * height);
-    const blobs: { pixels: Pixel[]; bounds: BoundingBox }[] = [];
+  ): { pixels: Int32Array; pixelCount: number; bounds: BoundingBox }[] {
+    const totalPixels = width * height;
+    const visited = new Uint8Array(totalPixels);
+    const blobs: { pixels: Int32Array; pixelCount: number; bounds: BoundingBox }[] = [];
 
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const key = y * width + x;
-        if (visited[key] === 1) continue;
-        if (map[key] === 0) continue;
+    // Pre-allocate flood fill stack (reused across blobs)
+    const stack = new Int32Array(totalPixels);
 
-        // Found unvisited anomaly - trace the blob
-        const blob = this.floodFill(x, y, map, visited, width, height);
-        if (blob.pixels.length > 0) {
-          blobs.push(blob);
-        }
+    for (let startIdx = 0; startIdx < totalPixels; startIdx++) {
+      if (visited[startIdx] || !map[startIdx]) continue;
+
+      // Found unvisited anomaly — trace the blob
+      let stackTop = 0;
+      stack[stackTop++] = startIdx;
+
+      // Flat pixel storage: [x0, y0, x1, y1, ...]
+      // Pre-allocate generously, track actual count
+      const pixels = new Int32Array(totalPixels * 2);
+      let pixelCount = 0;
+
+      const startX = startIdx % width;
+      const startY = (startIdx / width) | 0;
+      let minX = startX, maxX = startX;
+      let minY = startY, maxY = startY;
+
+      while (stackTop > 0) {
+        const idx = stack[--stackTop];
+        if (visited[idx] || !map[idx]) continue;
+
+        visited[idx] = 1;
+        const x = idx % width;
+        const y = (idx / width) | 0;
+
+        // Store as flat x,y pair
+        const p2 = pixelCount * 2;
+        pixels[p2] = x;
+        pixels[p2 + 1] = y;
+        pixelCount++;
+
+        // Update bounds
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+
+        // Early termination: region too large to be a logo
+        if (pixelCount > MAX_ANOMALY_REGION) break;
+
+        // Add 4-connected neighbors
+        if (x + 1 < width) stack[stackTop++] = idx + 1;
+        if (x > 0) stack[stackTop++] = idx - 1;
+        if (y + 1 < height) stack[stackTop++] = idx + width;
+        if (y > 0) stack[stackTop++] = idx - width;
+      }
+
+      if (pixelCount >= MIN_LOGO_SIZE) {
+        // Copy only the used portion of the pixels array
+        const usedPixels = new Int32Array(pixelCount * 2);
+        usedPixels.set(pixels.subarray(0, pixelCount * 2));
+
+        blobs.push({
+          pixels: usedPixels,
+          pixelCount,
+          bounds: {
+            minX, maxX, minY, maxY,
+            width: maxX - minX + 1,
+            height: maxY - minY + 1,
+          }
+        });
       }
     }
 
@@ -135,77 +232,51 @@ export class DeepScanner {
   }
 
   /**
-   * Iterative flood fill (avoids stack overflow on large blobs)
-   */
-  private static floodFill(
-    startX: number,
-    startY: number,
-    map: Uint8Array,
-    visited: Uint8Array,
-    width: number,
-    height: number
-  ): { pixels: Pixel[]; bounds: BoundingBox } {
-    const pixels: Pixel[] = [];
-    const stack: number[] = [startY * width + startX];
-
-    let minX = startX, maxX = startX;
-    let minY = startY, maxY = startY;
-
-    while (stack.length > 0) {
-      const key = stack.pop()!;
-
-      if (visited[key] === 1) continue;
-      if (map[key] === 0) continue;
-
-      const x = key % width;
-      const y = Math.floor(key / width);
-
-      visited[key] = 1;
-      pixels.push({ x, y });
-
-      // Update bounds
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-
-      // Check 4 neighbors (add to stack)
-      if (x + 1 < width) stack.push(y * width + (x + 1));
-      if (x - 1 >= 0) stack.push(y * width + (x - 1));
-      if (y + 1 < height) stack.push((y + 1) * width + x);
-      if (y - 1 >= 0) stack.push((y - 1) * width + x);
-    }
-
-    return {
-      pixels,
-      bounds: {
-        minX, maxX, minY, maxY,
-        width: maxX - minX + 1,
-        height: maxY - minY + 1,
-      }
-    };
-  }
-
-  /**
-   * Convert blob to LogoRegion with position classification
+   * Convert blob to LogoRegion with position classification.
+   * Scales coordinates back to original image resolution.
    */
   private static blobToLogoRegion(
-    blob: { pixels: Pixel[]; bounds: BoundingBox },
+    blob: { pixels: Int32Array; pixelCount: number; bounds: BoundingBox },
     id: number,
-    imageWidth: number,
-    imageHeight: number
+    scanWidth: number,
+    scanHeight: number,
+    scale: number,
+    origWidth: number,
+    origHeight: number
   ): LogoRegion {
-    const centerX = (blob.bounds.minX + blob.bounds.maxX) / 2;
-    const centerY = (blob.bounds.minY + blob.bounds.maxY) / 2;
+    const invScale = 1 / scale;
+
+    // Scale bounds back to original resolution
+    const scaledBounds: BoundingBox = {
+      minX: Math.floor(blob.bounds.minX * invScale),
+      maxX: Math.floor(blob.bounds.maxX * invScale),
+      minY: Math.floor(blob.bounds.minY * invScale),
+      maxY: Math.floor(blob.bounds.maxY * invScale),
+      width: Math.floor(blob.bounds.width * invScale),
+      height: Math.floor(blob.bounds.height * invScale),
+    };
+
+    // Scale pixels back to original resolution
+    const scaledPixels: Pixel[] = [];
+    for (let i = 0; i < blob.pixelCount; i++) {
+      const p2 = i * 2;
+      scaledPixels.push({
+        x: Math.floor(blob.pixels[p2] * invScale),
+        y: Math.floor(blob.pixels[p2 + 1] * invScale),
+      });
+    }
+
+    const centerX = (scaledBounds.minX + scaledBounds.maxX) / 2;
+    const centerY = (scaledBounds.minY + scaledBounds.maxY) / 2;
 
     return {
       id,
-      pixels: blob.pixels,
-      bounds: blob.bounds,
+      pixels: scaledPixels,
+      bounds: scaledBounds,
       centerX,
       centerY,
-      position: this.classifyPosition(centerX, centerY, imageWidth, imageHeight),
-      pixelCount: blob.pixels.length,
+      position: this.classifyPosition(centerX, centerY, origWidth, origHeight),
+      pixelCount: blob.pixelCount,
     };
   }
 
