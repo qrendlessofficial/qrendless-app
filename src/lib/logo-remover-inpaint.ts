@@ -198,10 +198,10 @@ export interface StyleMetadata {
 
 /** §3.5: Pattern template built from averaged module samples */
 export interface PatternTemplate {
-  /** Averaged dark module pixel data */
-  darkTemplate: ImageData;
-  /** Averaged light module pixel data */
-  lightTemplate: ImageData;
+  /** Averaged dark module pixel data (Uint8ClampedArray, RGBA, ms×ms) */
+  darkTemplate: Uint8ClampedArray;
+  /** Averaged light module pixel data (Uint8ClampedArray, RGBA, ms×ms) */
+  lightTemplate: Uint8ClampedArray;
   /** Style metadata extracted from samples */
   metadata: StyleMetadata;
   /** Number of modules sampled for learning */
@@ -2664,43 +2664,139 @@ function detectLogoFullScan(
 
   if (combinedCount < 4) return null;
 
-  // Find bounding box
+  // BUG 1 FIX: Multi-blob detection via BFS/flood-fill on combinedMap.
+  // Instead of finding one bounding box for ALL suspicious modules,
+  // we find SEPARATE connected blobs and return the largest valid one.
+  // This correctly handles corner logos, edge logos, and multiple logos.
+
+  // Step 1: BFS flood-fill to find connected blobs
+  const visited = new Uint8Array(moduleCount * moduleCount);
+  const blobs: { modules: { mx: number; my: number }[]; size: number }[] = [];
+
+  for (let my = 0; my < moduleCount; my++) {
+    for (let mx = 0; mx < moduleCount; mx++) {
+      const idx = my * moduleCount + mx;
+      if (!combinedMap[idx] || visited[idx]) continue;
+
+      // BFS from this unvisited suspicious module
+      const blobModules: { mx: number; my: number }[] = [];
+      const queue: { mx: number; my: number }[] = [{ mx, my }];
+      visited[idx] = 1;
+
+      while (queue.length > 0) {
+        const cur = queue.shift()!;
+        blobModules.push(cur);
+
+        // 4-connected neighbors (up, down, left, right)
+        const neighbors = [
+          { mx: cur.mx - 1, my: cur.my },
+          { mx: cur.mx + 1, my: cur.my },
+          { mx: cur.mx, my: cur.my - 1 },
+          { mx: cur.mx, my: cur.my + 1 },
+        ];
+
+        for (const nb of neighbors) {
+          if (nb.mx < 0 || nb.mx >= moduleCount || nb.my < 0 || nb.my >= moduleCount) continue;
+          const nbIdx = nb.my * moduleCount + nb.mx;
+          if (visited[nbIdx] || !combinedMap[nbIdx]) continue;
+          visited[nbIdx] = 1;
+          queue.push(nb);
+        }
+      }
+
+      blobs.push({ modules: blobModules, size: blobModules.length });
+    }
+  }
+
+  console.log('[inpaint BUG1] Found', blobs.length, 'connected blobs:', blobs.map(b => b.size));
+
+  // Step 2: Validate each blob and reject invalid ones
+  const validBlobs = blobs.filter(blob => {
+    // Minimum size: at least 4 modules
+    if (blob.size < 4) {
+      console.log('[inpaint BUG1] Rejected blob (size', blob.size, '< 4)');
+      return false;
+    }
+
+    // Compute bounding box
+    let bMinMX = moduleCount, bMaxMX = 0, bMinMY = moduleCount, bMaxMY = 0;
+    for (const m of blob.modules) {
+      if (m.mx < bMinMX) bMinMX = m.mx;
+      if (m.mx > bMaxMX) bMaxMX = m.mx;
+      if (m.my < bMinMY) bMinMY = m.my;
+      if (m.my > bMaxMY) bMaxMY = m.my;
+    }
+
+    // Density check: >15%
+    const blobW = bMaxMX - bMinMX + 1;
+    const blobH = bMaxMY - bMinMY + 1;
+    const density = blob.size / (blobW * blobH);
+    if (density < 0.15) {
+      console.log('[inpaint BUG1] Rejected blob (density', density.toFixed(3), '< 0.15, size:', blob.size, ')');
+      return false;
+    }
+
+    // Not too large: <50% of QR in either dimension
+    if (blobW > moduleCount * 0.5 || blobH > moduleCount * 0.5) {
+      console.log('[inpaint BUG1] Rejected blob (too large:', blobW, 'x', blobH, 'in', moduleCount, 'x', moduleCount, ')');
+      return false;
+    }
+
+    // BUG 4 FIX: Reject if blob overlaps finder patterns
+    // Finder patterns are at (0,0), (0, N-7), (N-7, 0) — each is 7x7
+    const overlapsFinder =
+      (bMinMX < 7 && bMinMY < 7) || // top-left finder
+      (bMinMX < 7 && bMaxMY >= moduleCount - 7) || // bottom-left finder
+      (bMaxMX >= moduleCount - 7 && bMinMY < 7);   // top-right finder
+    // More precise check: does the blob bounding box actually overlap the finder region?
+    const overlapsFinderPrecise =
+      (bMaxMX >= 0 && bMinMX < 7 && bMaxMY >= 0 && bMinMY < 7) || // top-left
+      (bMaxMX >= 0 && bMinMX < 7 && bMaxMY >= moduleCount - 7 && bMinMY < moduleCount) || // bottom-left
+      (bMaxMX >= moduleCount - 7 && bMinMX < moduleCount && bMaxMY >= 0 && bMinMY < 7);   // top-right
+    if (overlapsFinderPrecise && blob.size < 30) {
+      // Small blob overlapping finder pattern is likely a finder pattern artifact, not a logo
+      console.log('[inpaint BUG1] Rejected blob (overlaps finder pattern, size:', blob.size, ')');
+      return false;
+    }
+
+    return true;
+  });
+
+  if (validBlobs.length === 0) {
+    console.log('[inpaint BUG1] No valid blobs found after filtering');
+    return null;
+  }
+
+  // Step 3: Select the largest blob as the primary detection
+  validBlobs.sort((a, b) => b.size - a.size);
+  const primaryBlob = validBlobs[0];
+
+  // Compute bounding box for the primary blob
   let minMX = moduleCount, maxMX = 0, minMY = moduleCount, maxMY = 0;
   const coveredModules = new Set<string>();
   let dataModulesCovered = 0;
   const overlappedTypes = new Set<ModuleClass>();
 
-  for (let my = 0; my < moduleCount; my++) {
-    for (let mx = 0; mx < moduleCount; mx++) {
-      if (combinedMap[my * moduleCount + mx]) {
-        if (mx < minMX) minMX = mx;
-        if (mx > maxMX) maxMX = mx;
-        if (my < minMY) minMY = my;
-        if (my > maxMY) maxMY = my;
+  for (const m of primaryBlob.modules) {
+    if (m.mx < minMX) minMX = m.mx;
+    if (m.mx > maxMX) maxMX = m.mx;
+    if (m.my < minMY) minMY = m.my;
+    if (m.my > maxMY) maxMY = m.my;
 
-        const key = `${mx},${my}`;
-        coveredModules.add(key);
+    const key = `${m.mx},${m.my}`;
+    coveredModules.add(key);
 
-        // Count data/EC modules covered
-        if (structMap[my][mx] === 'data-ec') dataModulesCovered++;
+    if (structMap[m.my][m.mx] === 'data-ec') dataModulesCovered++;
 
-        // Track overlapped structural types
-        const cls = structMap[my][mx];
-        if (cls !== 'data-ec' && cls !== 'quiet-zone') {
-          overlappedTypes.add(cls);
-        }
-      }
+    const cls = structMap[m.my][m.mx];
+    if (cls !== 'data-ec' && cls !== 'quiet-zone') {
+      overlappedTypes.add(cls);
     }
   }
 
-  if (maxMX <= minMX || maxMY <= minMY) return null;
-
   const clusterW = maxMX - minMX + 1;
   const clusterH = maxMY - minMY + 1;
-  const density = combinedCount / (clusterW * clusterH);
-  if (density < 0.15) return null;
-
-  if (clusterW > moduleCount * 0.5 || clusterH > moduleCount * 0.5) return null;
+  const density = primaryBlob.size / (clusterW * clusterH);
 
   const pad = 1;
   const logoStartMX = Math.max(0, minMX - pad);
@@ -2714,6 +2810,14 @@ function detectLogoFullScan(
   const logoH = Math.round((logoEndMY - logoStartMY + 1) * moduleSize);
 
   if (logoW > w * 0.5 || logoH > h * 0.5) return null;
+
+  console.log('[inpaint BUG1] Primary blob selected:', {
+    size: primaryBlob.size,
+    bounds: { x: logoX, y: logoY, w: logoW, h: logoH },
+    density: density.toFixed(3),
+    totalValidBlobs: validBlobs.length,
+    allBlobSizes: validBlobs.map(b => b.size),
+  });
 
   return {
     bounds: { x: logoX, y: logoY, w: logoW, h: logoH },
@@ -2782,6 +2886,9 @@ function detectLogoForcedCenter(
 /**
  * Combined logo detection with structure map awareness.
  * Fix 2 (Gap 1): Extracts format info to get mask pattern for unmasking.
+ * BUG 4 FIX: Removed forced-center fallback. If full-scan finds no logo,
+ * we return null (no logo detected) instead of always targeting center 25%.
+ * The inpaintLogo() caller handles null detection by returning the original image unchanged.
  */
 function detectLogo(
   originalData: Uint8ClampedArray,
@@ -2792,7 +2899,7 @@ function detectLogo(
   bgColor: RGB,
   moduleShape: ModuleShape,
   structMap: ModuleClass[][],
-): { result: LogoDetectionResult; maskPattern: number | null } {
+): { result: LogoDetectionResult | null; maskPattern: number | null } {
   // Fix 2: Try to read format info for mask pattern
   let maskPattern: number | null = null;
   const formatInfo = readFormatInfo(grid.modules, grid.moduleCount);
@@ -2801,18 +2908,23 @@ function detectLogo(
     console.log('[inpaint] Format info recovered:', formatInfo.ecLevel, 'mask:', formatInfo.maskPattern);
   }
 
-  // Strategy 1: Full-position scan with color/alpha + entropy
+  // Strategy 1: Full-position scan with color/alpha + entropy (now with multi-blob BFS)
   const fullScanResult = detectLogoFullScan(
     originalData, w, h, grid, fgColor, bgColor, moduleShape, structMap,
     maskPattern ?? undefined,
   );
-  if (fullScanResult && fullScanResult.confidence >= 0.15) {
+
+  // BUG 4 FIX: Lower threshold from 0.15 to 0.05 — even a small blob (4-10 modules)
+  // in a corner should be detected. If full-scan finds nothing, return null.
+  if (fullScanResult && fullScanResult.confidence >= 0.05) {
+    console.log('[inpaint BUG4] Full-scan detection accepted, confidence:', fullScanResult.confidence.toFixed(3));
     return { result: fullScanResult, maskPattern };
   }
 
-  // Strategy 2: Forced center (nuclear fallback)
-  const centerResult = detectLogoForcedCenter(w, h, grid, structMap);
-  return { result: centerResult, maskPattern };
+  // BUG 4 FIX: No forced-center fallback. If full-scan finds no logo, return null.
+  // The caller (inpaintLogo) will return the original image unchanged.
+  console.log('[inpaint BUG4] No logo detected by full-scan — returning null (no forced-center fallback)');
+  return { result: null, maskPattern };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -3105,11 +3217,12 @@ function autoSampleModules(
   logoBounds: { x: number; y: number; w: number; h: number } | null,
   fgColor: RGB,
   bgColor: RGB,
-): { darkSamples: ImageData[]; lightSamples: ImageData[] } {
+): { darkSamples: Uint8ClampedArray[]; lightSamples: Uint8ClampedArray[] } {
   const { moduleCount, offsetX, offsetY, moduleSize, modules } = grid;
-  const ms = Math.max(2, Math.round(moduleSize)); // pixel size, at least 2
-  const darkSamples: ImageData[] = [];
-  const lightSamples: ImageData[] = [];
+  // BUG 3 FIX: Use Math.ceil instead of Math.round to ensure we capture the full module area
+  const ms = Math.max(2, Math.ceil(moduleSize)); // pixel size, at least 2
+  const darkSamples: Uint8ClampedArray[] = [];
+  const lightSamples: Uint8ClampedArray[] = [];
 
   // Define sampling zones (edge strips, corners, away from center)
   // Each zone: { rowMin, rowMax, colMin, colMax } in module coordinates
@@ -3128,6 +3241,24 @@ function autoSampleModules(
   zones.push({ r0: 0, r1: cornerSize, c0: 0, c1: cornerSize }); // top-left
   zones.push({ r0: 0, r1: cornerSize, c0: moduleCount - cornerSize, c1: moduleCount }); // top-right
   zones.push({ r0: moduleCount - cornerSize, r1: moduleCount, c0: 0, c1: cornerSize }); // bottom-left
+
+  // BUG 3 FIX: Also sample from center area when the logo is NOT in the center.
+  // This provides good samples from the center area when the logo is in a corner/edge.
+  if (logoBounds) {
+    const logoCenterMX = (logoBounds.x + logoBounds.w / 2 - offsetX) / moduleSize;
+    const logoCenterMY = (logoBounds.y + logoBounds.h / 2 - offsetY) / moduleSize;
+    const qrCenter = moduleCount / 2;
+    const distFromCenter = Math.sqrt((logoCenterMX - qrCenter) ** 2 + (logoCenterMY - qrCenter) ** 2);
+    // If logo is far from center (in a corner/edge), add center sampling zone
+    if (distFromCenter > moduleCount * 0.15) {
+      const centerMargin = Math.floor(moduleCount * 0.25);
+      zones.push({
+        r0: centerMargin, r1: moduleCount - centerMargin,
+        c0: centerMargin, c1: moduleCount - centerMargin,
+      });
+      console.log('[inpaint BUG3] Logo is off-center — added center sampling zone (dist:', distFromCenter.toFixed(1), 'modules)');
+    }
+  }
 
   const maxDarkSamples = 100;
   const maxLightSamples = 100;
@@ -3166,30 +3297,25 @@ function autoSampleModules(
         // Skip if out of bounds
         if (px0 < 0 || py0 < 0 || px0 + ms > w || py0 + ms > h) continue;
 
-        // Create ImageData for this module
-        // Use a small canvas to extract the pixel rectangle
-        const sampleCanvas = document.createElement('canvas');
-        sampleCanvas.width = ms;
-        sampleCanvas.height = ms;
-        const sampleCtx = sampleCanvas.getContext('2d');
-        if (!sampleCtx) continue;
-
-        const sampleImageData = sampleCtx.createImageData(ms, ms);
+        // BUG 3 FIX: Direct pixel array copying — no canvas/ImageData needed.
+        // Just copy from the original origData as a plain Uint8ClampedArray.
+        // This is MUCH faster than creating a canvas + ImageData for each sample.
+        const samplePixels = new Uint8ClampedArray(ms * ms * 4);
         for (let sy = 0; sy < ms; sy++) {
           for (let sx = 0; sx < ms; sx++) {
             const srcIdx = ((py0 + sy) * w + (px0 + sx)) * 4;
             const dstIdx = (sy * ms + sx) * 4;
-            sampleImageData.data[dstIdx] = origData[srcIdx];
-            sampleImageData.data[dstIdx + 1] = origData[srcIdx + 1];
-            sampleImageData.data[dstIdx + 2] = origData[srcIdx + 2];
-            sampleImageData.data[dstIdx + 3] = origData[srcIdx + 3];
+            samplePixels[dstIdx] = origData[srcIdx];
+            samplePixels[dstIdx + 1] = origData[srcIdx + 1];
+            samplePixels[dstIdx + 2] = origData[srcIdx + 2];
+            samplePixels[dstIdx + 3] = origData[srcIdx + 3];
           }
         }
 
         if (isDark) {
-          if (darkSamples.length < maxDarkSamples) darkSamples.push(sampleImageData);
+          if (darkSamples.length < maxDarkSamples) darkSamples.push(samplePixels);
         } else {
-          if (lightSamples.length < maxLightSamples) lightSamples.push(sampleImageData);
+          if (lightSamples.length < maxLightSamples) lightSamples.push(samplePixels);
         }
       }
     }
@@ -3207,12 +3333,14 @@ function autoSampleModules(
 /**
  * §3.5b: Build pattern templates from sampled module pixel data.
  *
- * Averages all dark module samples to create a "dark template" ImageData,
- * and all light module samples to create a "light template" ImageData.
+ * Averages all dark module samples to create a "dark template" Uint8ClampedArray,
+ * and all light module samples to create a "light template" Uint8ClampedArray.
  * Also captures style metadata from the averaged samples.
  *
- * @param darkSamples  - Array of dark module pixel ImageData samples
- * @param lightSamples - Array of light module pixel ImageData samples
+ * BUG 3 FIX: Now accepts Uint8ClampedArray[] instead of ImageData[] — no canvas needed.
+ *
+ * @param darkSamples  - Array of dark module pixel Uint8ClampedArray samples
+ * @param lightSamples - Array of light module pixel Uint8ClampedArray samples
  * @param moduleSize   - Pixel size of each module
  * @param fgColor      - Foreground color (for metadata)
  * @param bgColor      - Background color (for metadata)
@@ -3220,8 +3348,8 @@ function autoSampleModules(
  * @returns PatternTemplate with averaged dark/light templates + metadata
  */
 function buildPatternTemplates(
-  darkSamples: ImageData[],
-  lightSamples: ImageData[],
+  darkSamples: Uint8ClampedArray[],
+  lightSamples: Uint8ClampedArray[],
   moduleSize: number,
   fgColor: RGB,
   bgColor: RGB,
@@ -3237,29 +3365,30 @@ function buildPatternTemplates(
   const ms = moduleSize;
   const totalSamples = darkSamples.length + lightSamples.length;
 
+  // BUG 3 FIX: Create templates as Uint8ClampedArray instead of ImageData
   // Average dark samples into a single template
-  const darkTemplate = new ImageData(ms, ms);
+  const darkTemplate = new Uint8ClampedArray(ms * ms * 4);
   for (let i = 0; i < darkSamples.length; i++) {
     const sample = darkSamples[i];
     for (let j = 0; j < ms * ms * 4; j++) {
-      darkTemplate.data[j] += sample.data[j] / darkSamples.length;
+      darkTemplate[j] += sample[j] / darkSamples.length;
     }
   }
   // Round to integers
   for (let j = 0; j < ms * ms * 4; j++) {
-    darkTemplate.data[j] = Math.round(darkTemplate.data[j]);
+    darkTemplate[j] = Math.round(darkTemplate[j]);
   }
 
   // Average light samples into a single template
-  const lightTemplate = new ImageData(ms, ms);
+  const lightTemplate = new Uint8ClampedArray(ms * ms * 4);
   for (let i = 0; i < lightSamples.length; i++) {
     const sample = lightSamples[i];
     for (let j = 0; j < ms * ms * 4; j++) {
-      lightTemplate.data[j] += sample.data[j] / lightSamples.length;
+      lightTemplate[j] += sample[j] / lightSamples.length;
     }
   }
   for (let j = 0; j < ms * ms * 4; j++) {
-    lightTemplate.data[j] = Math.round(lightTemplate.data[j]);
+    lightTemplate[j] = Math.round(lightTemplate[j]);
   }
 
   // Extract style metadata from the averaged templates
@@ -3282,7 +3411,7 @@ function buildPatternTemplates(
   for (let y = 0; y < ms; y++) {
     for (let x = 0; x < ms; x++) {
       const idx = (y * ms + x) * 4;
-      const pLum = lum(darkTemplate.data[idx], darkTemplate.data[idx + 1], darkTemplate.data[idx + 2]);
+      const pLum = lum(darkTemplate[idx], darkTemplate[idx + 1], darkTemplate[idx + 2]);
       if (pLum < midLum) darkPixels++;
     }
   }
@@ -3296,9 +3425,9 @@ function buildPatternTemplates(
     for (let x = 1; x < ms - 1; x++) {
       // Check if this pixel is near the edge (neighbors have different luminance)
       const idx = (y * ms + x) * 4;
-      const pLum = lum(darkTemplate.data[idx], darkTemplate.data[idx + 1], darkTemplate.data[idx + 2]);
-      const leftLum = lum(darkTemplate.data[(y * ms + x - 1) * 4], darkTemplate.data[(y * ms + x - 1) * 4 + 1], darkTemplate.data[(y * ms + x - 1) * 4 + 2]);
-      const rightLum = lum(darkTemplate.data[(y * ms + x + 1) * 4], darkTemplate.data[(y * ms + x + 1) * 4 + 1], darkTemplate.data[(y * ms + x + 1) * 4 + 2]);
+      const pLum = lum(darkTemplate[idx], darkTemplate[idx + 1], darkTemplate[idx + 2]);
+      const leftLum = lum(darkTemplate[(y * ms + x - 1) * 4], darkTemplate[(y * ms + x - 1) * 4 + 1], darkTemplate[(y * ms + x - 1) * 4 + 2]);
+      const rightLum = lum(darkTemplate[(y * ms + x + 1) * 4], darkTemplate[(y * ms + x + 1) * 4 + 1], darkTemplate[(y * ms + x + 1) * 4 + 2]);
       const maxDiff = Math.max(Math.abs(pLum - leftLum), Math.abs(pLum - rightLum));
       if (maxDiff > 10) {
         edgePixels++;
@@ -3315,24 +3444,24 @@ function buildPatternTemplates(
   for (let x = 0; x < ms; x++) {
     // Top edge
     const topIdx = (0 * ms + x) * 4;
-    const topLum = lum(darkTemplate.data[topIdx], darkTemplate.data[topIdx + 1], darkTemplate.data[topIdx + 2]);
+    const topLum = lum(darkTemplate[topIdx], darkTemplate[topIdx + 1], darkTemplate[topIdx + 2]);
     if (topLum < midLum) boundaryDark++;
     boundaryTotal++;
     // Bottom edge
     const btmIdx = ((ms - 1) * ms + x) * 4;
-    const btmLum = lum(darkTemplate.data[btmIdx], darkTemplate.data[btmIdx + 1], darkTemplate.data[btmIdx + 2]);
+    const btmLum = lum(darkTemplate[btmIdx], darkTemplate[btmIdx + 1], darkTemplate[btmIdx + 2]);
     if (btmLum < midLum) boundaryDark++;
     boundaryTotal++;
   }
   for (let y = 1; y < ms - 1; y++) {
     // Left edge
     const leftIdx = (y * ms + 0) * 4;
-    const leftLum = lum(darkTemplate.data[leftIdx], darkTemplate.data[leftIdx + 1], darkTemplate.data[leftIdx + 2]);
+    const leftLum = lum(darkTemplate[leftIdx], darkTemplate[leftIdx + 1], darkTemplate[leftIdx + 2]);
     if (leftLum < midLum) boundaryDark++;
     boundaryTotal++;
     // Right edge
     const rightIdx = (y * ms + ms - 1) * 4;
-    const rightLum = lum(darkTemplate.data[rightIdx], darkTemplate.data[rightIdx + 1], darkTemplate.data[rightIdx + 2]);
+    const rightLum = lum(darkTemplate[rightIdx], darkTemplate[rightIdx + 1], darkTemplate[rightIdx + 2]);
     if (rightLum < midLum) boundaryDark++;
     boundaryTotal++;
   }
@@ -3350,7 +3479,7 @@ function buildPatternTemplates(
     for (let dy = 0; dy < cornerCheck; dy++) {
       for (let dx = 0; dx < cornerCheck; dx++) {
         const idx = ((cy + dy) * ms + cx + dx) * 4;
-        const pLum = lum(darkTemplate.data[idx], darkTemplate.data[idx + 1], darkTemplate.data[idx + 2]);
+        const pLum = lum(darkTemplate[idx], darkTemplate[idx + 1], darkTemplate[idx + 2]);
         if (pLum > midLum) cornerLightPixels++;
         cornerTotalPixels++;
       }
@@ -3363,7 +3492,7 @@ function buildPatternTemplates(
   for (let y = 0; y < ms; y++) {
     for (let x = 0; x < ms; x++) {
       const idx = (y * ms + x) * 4;
-      const pLum = lum(darkTemplate.data[idx], darkTemplate.data[idx + 1], darkTemplate.data[idx + 2]);
+      const pLum = lum(darkTemplate[idx], darkTemplate[idx + 1], darkTemplate[idx + 2]);
       if (pLum < midLum) {
         darkLumSum += pLum;
         darkLumSqSum += pLum * pLum;
@@ -3473,10 +3602,10 @@ function rebuildWithTemplates(
           if (dstX < 0 || dstX >= w || dstY < 0 || dstY >= h) continue;
           const dstIdx = (dstY * w + dstX) * 4;
           const srcIdx = (sy * ms + sx) * 4;
-          resultData[dstIdx] = tmpl.data[srcIdx];
-          resultData[dstIdx + 1] = tmpl.data[srcIdx + 1];
-          resultData[dstIdx + 2] = tmpl.data[srcIdx + 2];
-          resultData[dstIdx + 3] = tmpl.data[srcIdx + 3];
+          resultData[dstIdx] = tmpl[srcIdx];
+          resultData[dstIdx + 1] = tmpl[srcIdx + 1];
+          resultData[dstIdx + 2] = tmpl[srcIdx + 2];
+          resultData[dstIdx + 3] = tmpl[srcIdx + 3];
         }
       }
       rebuiltCount++;
@@ -3956,7 +4085,24 @@ export async function inpaintLogo(
 
   // ── PHASE 5: Improved Logo Detection (§3 Step 2) ─────────────────────────
   // Fix 2 (Gap 1): detectLogo now returns mask pattern for unmasking
+  // BUG 4 FIX: detectLogo now returns null when no logo is detected (no forced-center fallback)
   const { result: detection, maskPattern: detectedMaskPattern } = detectLogo(origData, w, h, grid, fg, bg, moduleShape, structMap);
+
+  // BUG 4 FIX: If detection is null, the QR has no logo — return original unchanged
+  if (!detection) {
+    console.log('[inpaint BUG4] No logo detected — returning original image unchanged');
+    const resultCanvas = document.createElement('canvas');
+    resultCanvas.width = w; resultCanvas.height = h;
+    const resultCtx = resultCanvas.getContext('2d');
+    if (resultCtx) resultCtx.drawImage(originalCanvas, 0, 0);
+    return defaultResult({
+      canvas: resultCanvas,
+      detectionStrategy: 'no-logo',
+      logoDetected: false,
+      diagnosticMessage: 'No logo detected in QR code. The QR appears to be clean.',
+    });
+  }
+
   console.log('[inpaint] Detection:', detection.strategy, detection.bounds, 'confidence:', detection.confidence.toFixed(2));
 
   // Fix 6: Measure quiet zone width and warn if < 4 modules
@@ -4160,7 +4306,7 @@ export async function inpaintLogo(
 
     // Build pattern templates (§3.5b)
     patternTemplate = buildPatternTemplates(
-      darkSamples, lightSamples, Math.round(grid.moduleSize), fg, bg, moduleShape,
+      darkSamples, lightSamples, Math.ceil(grid.moduleSize), fg, bg, moduleShape,
     );
 
     if (patternTemplate) {
@@ -4189,6 +4335,33 @@ export async function inpaintLogo(
   resultCtx.drawImage(originalCanvas, 0, 0);
   const resultImageData = resultCtx.getImageData(0, 0, w, h);
   const resultData = resultImageData.data;
+
+  // BUG 2 FIX: Clear the ENTIRE logo area with background color BEFORE painting modules.
+  // This prevents ghost/blur from semi-transparent logos or anti-aliased edges that
+  // would otherwise remain visible underneath the painted modules.
+  // Expand the clearing area by 2 module widths to catch anti-aliased edges and shadows.
+  {
+    const expandPx = Math.ceil(moduleSize * 2);
+    const clearX = Math.max(0, Math.floor(detection.bounds.x - expandPx));
+    const clearY = Math.max(0, Math.floor(detection.bounds.y - expandPx));
+    const clearRight = Math.min(w, Math.ceil(detection.bounds.x + detection.bounds.w + expandPx));
+    const clearBottom = Math.min(h, Math.ceil(detection.bounds.y + detection.bounds.h + expandPx));
+
+    for (let py = clearY; py < clearBottom; py++) {
+      for (let px = clearX; px < clearRight; px++) {
+        const idx = (py * w + px) * 4;
+        resultData[idx] = bg.r;
+        resultData[idx + 1] = bg.g;
+        resultData[idx + 2] = bg.b;
+        resultData[idx + 3] = 255;
+      }
+    }
+    console.log('[inpaint BUG2] Cleared logo area with bg color:', {
+      x: clearX, y: clearY,
+      w: clearRight - clearX, h: clearBottom - clearY,
+      expandPx,
+    });
+  }
 
   const { moduleCount, offsetX, offsetY, moduleSize } = grid;
   let paintedCount = 0;
@@ -4243,7 +4416,7 @@ export async function inpaintLogo(
           origData, w, h, grid, structMap, detection.bounds, fg, bg,
         );
         const retryTemplate = buildPatternTemplates(
-          darkSamples, lightSamples, Math.round(grid.moduleSize), fg, bg, moduleShape,
+          darkSamples, lightSamples, Math.ceil(grid.moduleSize), fg, bg, moduleShape,
         );
         if (retryTemplate) {
           // Re-paint with retry template
