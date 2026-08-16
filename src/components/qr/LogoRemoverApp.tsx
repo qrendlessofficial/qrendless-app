@@ -6,12 +6,11 @@
  * Upload a QR code with a logo → decode the data → regenerate a clean QR code
  * without the logo. Output is pixel-perfect, same-to-same, and scans 100%.
  *
- * Engine Logic:
- *   1. Upload image → draw to off-screen Canvas → get ImageData
- *   2. jsQR decodes the raw data (URL/text) from the image
- *   3. qrcode regenerates a brand-new, perfectly clean QR code from that data
- *   4. Render onto display Canvas at same resolution (min 1024px)
- *   5. If jsQR cannot read (logo covers too much), show clear warning
+ * Follows the main site's dual-mode layout pattern:
+ *   - Initial state: natural height, SEO content visible, page scrolls
+ *   - Active state (result): full viewport height, split-panel, overflow-hidden
+ *   - Desktop: 45% left preview + flex-1 right controls
+ *   - Mobile: 35vh top preview + flex-1 bottom controls
  *
  * 100% browser-based. No server. No uploads.
  */
@@ -30,13 +29,14 @@ import {
   QrCode,
   Shield,
   Info,
+  Eraser,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { trackQRGenerate, trackQRDownload } from '@/lib/analytics';
 import { downloadBlob } from '@/lib/download-utils';
+import { useLogoRemoverStore } from '@/lib/logo-remover-store';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -46,7 +46,7 @@ const MIN_OUTPUT_SIZE = 1024;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface ProcessResult {
+export interface ProcessResult {
   success: boolean;
   data?: string;
   error?: string;
@@ -58,7 +58,6 @@ interface ProcessResult {
 
 export default function LogoRemoverApp() {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const displayCanvasRef = useRef<HTMLCanvasElement>(null);
   const hiddenCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const [processing, setProcessing] = useState(false);
@@ -67,16 +66,16 @@ export default function LogoRemoverApp() {
   const [fileName, setFileName] = useState<string>('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
+  const hasResult = result !== null;
+
   // ─── Process uploaded image ───────────────────────────────────────────────
 
   const processImage = useCallback(async (file: File) => {
-    // Validate file type
     if (!ALLOWED_TYPES.includes(file.type)) {
       setResult({ success: false, error: 'Unsupported file type. Please upload PNG, JPG, WebP, GIF, BMP, or SVG.', originalWidth: 0, originalHeight: 0 });
       return;
     }
 
-    // Validate file size
     if (file.size > MAX_FILE_SIZE) {
       setResult({ success: false, error: `File too large. Maximum size is ${Math.round(MAX_FILE_SIZE / 1024 / 1024)}MB.`, originalWidth: 0, originalHeight: 0 });
       return;
@@ -84,6 +83,7 @@ export default function LogoRemoverApp() {
 
     setProcessing(true);
     setResult(null);
+    setPreviewUrl(null);
     setFileName(file.name.replace(/\.[^.]+$/, ''));
 
     try {
@@ -135,8 +135,6 @@ export default function LogoRemoverApp() {
 
       // 3. Regenerate clean QR code with qrcode library
       const QRCode = await import('qrcode');
-
-      // Calculate output size: same as original, min 1024px
       const outputSize = Math.max(w, h, MIN_OUTPUT_SIZE);
 
       // Generate QR code to a Data URL
@@ -144,31 +142,16 @@ export default function LogoRemoverApp() {
         errorCorrectionLevel: 'M',
         margin: 2,
         width: outputSize,
-        color: {
-          dark: '#000000',
-          light: '#FFFFFF',
-        },
+        color: { dark: '#000000', light: '#FFFFFF' },
       });
 
-      // 4. Render onto display canvas
-      const displayCanvas = displayCanvasRef.current;
+      // 4. Render onto hidden canvas for PNG download
       const hiddenCanvas = hiddenCanvasRef.current;
-
-      if (displayCanvas && hiddenCanvas) {
+      if (hiddenCanvas) {
         const qrImg = document.createElement('img');
         qrImg.src = qrDataUrl;
         await new Promise<void>((resolve) => { qrImg.onload = () => resolve(); });
 
-        // Display canvas (for visible preview)
-        displayCanvas.width = outputSize;
-        displayCanvas.height = outputSize;
-        const ctx = displayCanvas.getContext('2d');
-        if (ctx) {
-          ctx.clearRect(0, 0, outputSize, outputSize);
-          ctx.drawImage(qrImg, 0, 0, outputSize, outputSize);
-        }
-
-        // Hidden canvas for high-res PNG download
         hiddenCanvas.width = outputSize;
         hiddenCanvas.height = outputSize;
         const hCtx = hiddenCanvas.getContext('2d');
@@ -176,10 +159,9 @@ export default function LogoRemoverApp() {
           hCtx.clearRect(0, 0, outputSize, outputSize);
           hCtx.drawImage(qrImg, 0, 0, outputSize, outputSize);
         }
-
-        setPreviewUrl(qrDataUrl);
       }
 
+      setPreviewUrl(qrDataUrl);
       setResult({
         success: true,
         data: decodedData,
@@ -188,6 +170,7 @@ export default function LogoRemoverApp() {
       });
 
       trackQRGenerate({ tool: 'logo-remover' });
+      useLogoRemoverStore.getState().setLastFile(file.name.replace(/\.[^.]+$/, ''), decodedData);
       toast.success('Logo removed! Clean QR code generated.');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'An unexpected error occurred.';
@@ -248,10 +231,7 @@ export default function LogoRemoverApp() {
         errorCorrectionLevel: 'M',
         margin: 2,
         width: Math.max(result.originalWidth, result.originalHeight, MIN_OUTPUT_SIZE),
-        color: {
-          dark: '#000000',
-          light: '#FFFFFF',
-        },
+        color: { dark: '#000000', light: '#FFFFFF' },
       });
 
       const blob = new Blob([svgString], { type: 'image/svg+xml' });
@@ -270,247 +250,291 @@ export default function LogoRemoverApp() {
     setPreviewUrl(null);
     setFileName('');
     if (fileInputRef.current) fileInputRef.current.value = '';
-    const displayCanvas = displayCanvasRef.current;
-    if (displayCanvas) {
-      const ctx = displayCanvas.getContext('2d');
-      if (ctx) ctx.clearRect(0, 0, displayCanvas.width, displayCanvas.height);
-    }
+    useLogoRemoverStore.getState().setLastFile('', '');
   }, []);
 
-  // ─── Render ───────────────────────────────────────────────────────────────
+  // ─── Gradient backgrounds (matching main site) ────────────────────────────
 
-  return (
-    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      {/* Header */}
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center gap-2 mb-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-            <QrCode className="h-5 w-5 text-primary" />
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">QR Code Logo Remover</h1>
+  const leftGradient = 'bg-gradient-to-br from-primary/5 via-background to-background';
+  const rightGradient = 'bg-gradient-to-bl from-emerald-500/5 via-background to-background';
+
+  // ─── QR Preview Component ─────────────────────────────────────────────────
+
+  const qrPreview = (
+    <div className="flex flex-col items-center justify-center w-full h-full relative overflow-hidden">
+      {previewUrl && result?.success ? (
+        <div className="flex items-center justify-center w-full h-full p-4 sm:p-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={previewUrl}
+            alt="Clean QR code without logo"
+            className="w-full h-full object-contain"
+            style={{ aspectRatio: '1', maxWidth: '380px', imageRendering: 'crisp-edges' }}
+          />
         </div>
-        <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto">
-          Upload a QR code with a logo, get a perfectly clean QR code that scans 100%. No uploads, 100% browser-based.
-        </p>
-      </div>
-
-      {/* Split Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-        {/* ── Left Panel: Upload ── */}
-        <div className="space-y-4">
-          <div className="rounded-xl border border-border bg-card p-6">
-            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <Upload className="h-5 w-5 text-primary" />
-              Upload QR Code
-            </h2>
-
-            {/* Drop Zone */}
-            <div
-              onDragEnter={handleDrag}
-              onDragLeave={handleDrag}
-              onDragOver={handleDrag}
-              onDrop={handleDrop}
-              onClick={() => fileInputRef.current?.click()}
-              className={`
-                relative cursor-pointer rounded-xl border-2 border-dashed transition-all duration-200
-                flex flex-col items-center justify-center min-h-[240px] sm:min-h-[280px]
-                ${dragActive
-                  ? 'border-primary bg-primary/5 scale-[1.02]'
-                  : 'border-muted-foreground/25 bg-muted/30 hover:border-primary/50 hover:bg-muted/50'
-                }
-              `}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={ALLOWED_TYPES.join(',')}
-                onChange={handleFileInput}
-                className="hidden"
-                aria-label="Upload QR code image"
-              />
-
-              <AnimatePresence mode="wait">
-                {processing ? (
-                  <motion.div
-                    key="processing"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    className="flex flex-col items-center gap-3"
-                  >
-                    <Loader2 className="h-10 w-10 text-primary animate-spin" />
-                    <p className="text-sm font-medium text-foreground">Processing your QR code...</p>
-                    <p className="text-xs text-muted-foreground">Decoding data and rebuilding clean QR</p>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="idle"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    className="flex flex-col items-center gap-3 px-4 text-center"
-                  >
-                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                      <ImageIcon className="h-7 w-7 text-primary" />
-                    </div>
-                    <p className="text-sm font-medium text-foreground">
-                      Drag & drop your QR code here
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      or click to browse — PNG, JPG, WebP, SVG
-                    </p>
-                    <Badge variant="secondary" className="text-[10px]">
-                      <Shield className="h-3 w-3 mr-1" />
-                      Processed locally — nothing uploaded
-                    </Badge>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Info note */}
-            <div className="mt-4 flex items-start gap-2 text-xs text-muted-foreground bg-muted/30 rounded-lg p-3">
-              <Info className="h-4 w-4 shrink-0 mt-0.5 text-primary/70" />
-              <span>
-                <strong>How it works:</strong> We read the data from your QR code (even with a logo),
-                then rebuild a perfectly clean QR code from that exact data. The result scans 100% every time.
-              </span>
-            </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/10">
+            <QrCode className="h-10 w-10 text-primary/40" />
           </div>
+          <p className="text-sm text-muted-foreground">Clean QR code preview</p>
+          <p className="text-xs text-muted-foreground/70">Upload a logoed QR to see the clean result</p>
+        </div>
+      )}
+    </div>
+  );
 
-          {/* Error Display */}
-          <AnimatePresence>
-            {result && !result.success && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="rounded-xl border border-destructive/30 bg-destructive/5 p-4"
-              >
-                <div className="flex items-start gap-3">
-                  <XCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-medium text-destructive">Could not process QR code</p>
-                    <p className="text-xs text-muted-foreground mt-1">{result.error}</p>
-                  </div>
-                </div>
+  // ─── Right Panel Content ──────────────────────────────────────────────────
+
+  const rightPanel = (
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain">
+      <div className="px-5 sm:px-6 xl:px-8 py-5 sm:py-6 space-y-5">
+        {/* Header */}
+        <div>
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <Eraser className="h-5 w-5 text-primary" />
+            QR Logo Remover
+          </h2>
+          <p className="text-xs text-muted-foreground mt-1">
+            Upload a logoed QR code → get a clean one that scans 100%
+          </p>
+        </div>
+
+        {/* Upload Drop Zone */}
+        <div
+          onDragEnter={handleDrag}
+          onDragLeave={handleDrag}
+          onDragOver={handleDrag}
+          onDrop={handleDrop}
+          onClick={() => fileInputRef.current?.click()}
+          className={`
+            relative cursor-pointer rounded-xl border-2 border-dashed transition-all duration-200
+            flex flex-col items-center justify-center min-h-[180px]
+            ${dragActive
+              ? 'border-primary bg-primary/5 scale-[1.01]'
+              : 'border-muted-foreground/20 bg-muted/20 hover:border-primary/40 hover:bg-muted/40'
+            }
+          `}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={ALLOWED_TYPES.join(',')}
+            onChange={handleFileInput}
+            className="hidden"
+            aria-label="Upload QR code image"
+          />
+
+          <AnimatePresence mode="wait">
+            {processing ? (
+              <motion.div key="proc" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2">
+                <Loader2 className="h-8 w-8 text-primary animate-spin" />
+                <p className="text-xs font-medium text-foreground">Decoding & rebuilding...</p>
+              </motion.div>
+            ) : hasResult ? (
+              <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2">
+                <CheckCircle2 className="h-8 w-8 text-emerald-500" />
+                <p className="text-xs font-medium text-foreground">Logo removed!</p>
+                <p className="text-[10px] text-muted-foreground">Drop another to process again</p>
+              </motion.div>
+            ) : (
+              <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2 px-4 text-center">
+                <Upload className="h-8 w-8 text-primary/60" />
+                <p className="text-xs font-medium text-foreground">Drag & drop or click to upload</p>
+                <p className="text-[10px] text-muted-foreground">PNG, JPG, WebP, SVG</p>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        {/* ── Right Panel: Preview & Download ── */}
-        <div className="space-y-4">
-          <div className="rounded-xl border border-border bg-card p-6">
-            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-              Clean QR Code
-            </h2>
-
-            {/* Canvas Preview */}
-            <div className="relative flex items-center justify-center rounded-xl bg-white border border-border min-h-[240px] sm:min-h-[280px] overflow-hidden">
-              {result?.success && previewUrl ? (
-                <canvas
-                  ref={displayCanvasRef}
-                  className="max-w-full max-h-[280px] sm:max-h-[340px]"
-                  style={{ imageRendering: 'pixelated' }}
-                />
-              ) : (
-                <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                  <QrCode className="h-12 w-12 opacity-20" />
-                  <p className="text-xs">Clean QR code will appear here</p>
+        {/* Error Display */}
+        <AnimatePresence>
+          {result && !result.success && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+              <div className="flex items-start gap-2">
+                <XCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-medium text-destructive">Could not read QR code</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{result.error}</p>
                 </div>
-              )}
-            </div>
-
-            {/* Hidden canvas for PNG download */}
-            <canvas ref={hiddenCanvasRef} className="hidden" />
-
-            {/* Success Info */}
-            <AnimatePresence>
-              {result?.success && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="mt-4 space-y-3"
-                >
-                  {/* Data preview */}
-                  <div className="bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/30 rounded-lg p-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                      <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">QR data decoded successfully</span>
-                    </div>
-                    <p className="text-xs text-emerald-600/80 dark:text-emerald-400/80 font-mono truncate">
-                      {result.data}
-                    </p>
-                    <div className="flex items-center gap-3 mt-2 text-[10px] text-emerald-600/60 dark:text-emerald-400/60">
-                      <span>Original: {result.originalWidth}×{result.originalHeight}px</span>
-                      <span>•</span>
-                      <span>Output: {Math.max(result.originalWidth, result.originalHeight, MIN_OUTPUT_SIZE)}px</span>
-                    </div>
-                  </div>
-
-                  {/* Download Buttons */}
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Button
-                      onClick={handleDownloadPNG}
-                      className="flex-1 gap-2"
-                      size="lg"
-                    >
-                      <Download className="h-4 w-4" />
-                      Download PNG
-                    </Button>
-                    <Button
-                      onClick={handleDownloadSVG}
-                      variant="outline"
-                      className="flex-1 gap-2"
-                      size="lg"
-                    >
-                      <FileImage className="h-4 w-4" />
-                      Download SVG
-                    </Button>
-                  </div>
-
-                  {/* Reset */}
-                  <Button
-                    onClick={handleReset}
-                    variant="ghost"
-                    className="w-full gap-2 text-muted-foreground"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    Process another QR code
-                  </Button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Empty state hint */}
-            {!result && (
-              <div className="mt-4 text-center text-xs text-muted-foreground">
-                <AlertTriangle className="h-4 w-4 inline mr-1 opacity-50" />
-                Upload a QR code with a logo to get started
               </div>
-            )}
-          </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Success Result */}
+        <AnimatePresence>
+          {result?.success && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="space-y-3">
+              {/* Decoded data */}
+              <div className="bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/30 rounded-lg p-3">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">Data decoded successfully</span>
+                </div>
+                <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 font-mono truncate">{result.data}</p>
+                <div className="flex items-center gap-2 mt-1.5 text-[10px] text-emerald-600/60 dark:text-emerald-400/60">
+                  <span>Original: {result.originalWidth}×{result.originalHeight}px</span>
+                  <span>•</span>
+                  <span>Output: {Math.max(result.originalWidth, result.originalHeight, MIN_OUTPUT_SIZE)}px</span>
+                </div>
+              </div>
+
+              {/* Download buttons */}
+              <div className="flex gap-2">
+                <Button onClick={handleDownloadPNG} className="flex-1 gap-1.5" size="sm">
+                  <Download className="h-3.5 w-3.5" />
+                  PNG
+                </Button>
+                <Button onClick={handleDownloadSVG} variant="outline" className="flex-1 gap-1.5" size="sm">
+                  <FileImage className="h-3.5 w-3.5" />
+                  SVG
+                </Button>
+                <Button onClick={handleReset} variant="ghost" className="gap-1.5 text-muted-foreground" size="sm">
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Info note */}
+        <div className="flex items-start gap-2 text-[10px] text-muted-foreground bg-muted/30 rounded-lg p-3">
+          <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/60" />
+          <span>We decode the data from your QR code (even with a logo), then rebuild a perfectly clean QR from that exact data. <strong>100% browser-based</strong> — nothing uploaded.</span>
         </div>
       </div>
+    </div>
+  );
 
-      {/* Bottom trust badges */}
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <Badge variant="secondary" className="text-[10px] gap-1">
-          <Shield className="h-3 w-3" /> Zero Upload
-        </Badge>
-        <Badge variant="secondary" className="text-[10px] gap-1">
-          <QrCode className="h-3 w-3" /> 100% Scan Rate
-        </Badge>
-        <Badge variant="secondary" className="text-[10px] gap-1">
-          <CheckCircle2 className="h-3 w-3" /> Same Data
-        </Badge>
-        <Badge variant="secondary" className="text-[10px] gap-1">
-          <ImageIcon className="h-3 w-3" /> Min 1024px
-        </Badge>
-      </div>
+  // ─── Render ───────────────────────────────────────────────────────────────
+
+  return (
+    <div className={`${hasResult ? 'h-full' : ''} flex flex-col min-h-0 relative`}>
+      {/* Hidden canvas for PNG download */}
+      <canvas ref={hiddenCanvasRef} className="hidden" />
+
+      {hasResult ? (
+        /* ── Active mode: Full-height split-panel (like Decoder/Enhancer) ── */
+        <div className="h-full flex flex-col lg:flex-row">
+          {/* Desktop Left: QR Preview (45%) */}
+          <div className={`hidden lg:flex lg:w-[45%] xl:w-[43%] flex-col relative overflow-hidden ${leftGradient}`}>
+            {qrPreview}
+          </div>
+
+          {/* Desktop Right: Controls (flex-1) */}
+          <div className={`hidden lg:flex flex-1 flex-col ${rightGradient} relative`}>
+            {rightPanel}
+          </div>
+
+          {/* Mobile: 35vh top preview + flex-1 bottom controls */}
+          <div className="flex-1 min-h-0 flex flex-col lg:hidden">
+            <div style={{ height: '35vh' }} className={`shrink-0 ${leftGradient} overflow-hidden`}>
+              {qrPreview}
+            </div>
+            <div className="flex-1 min-h-0 bg-background rounded-t-[28px] -mt-5 z-10 overflow-hidden">
+              {rightPanel}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* ── Initial mode: Natural height, side-by-side cards ── */
+        <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+          {/* Header */}
+          <div className="text-center">
+            <div className="inline-flex items-center gap-2 mb-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
+                <Eraser className="h-4.5 w-4.5 text-primary" />
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-foreground">QR Code Logo Remover</h2>
+            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
+              Upload a QR code with a logo, get a perfectly clean QR code that scans 100%
+            </p>
+          </div>
+
+          {/* Two-panel layout for initial state */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Left: Upload */}
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                <Upload className="h-4 w-4 text-primary" />
+                Upload QR Code
+              </h3>
+
+              <div
+                onDragEnter={handleDrag}
+                onDragLeave={handleDrag}
+                onDragOver={handleDrag}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+                className={`
+                  relative cursor-pointer rounded-xl border-2 border-dashed transition-all duration-200
+                  flex flex-col items-center justify-center min-h-[200px]
+                  ${dragActive
+                    ? 'border-primary bg-primary/5 scale-[1.01]'
+                    : 'border-muted-foreground/20 bg-muted/20 hover:border-primary/40 hover:bg-muted/40'
+                  }
+                `}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={ALLOWED_TYPES.join(',')}
+                  onChange={handleFileInput}
+                  className="hidden"
+                  aria-label="Upload QR code image"
+                />
+
+                <AnimatePresence mode="wait">
+                  {processing ? (
+                    <motion.div key="p" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2">
+                      <Loader2 className="h-8 w-8 text-primary animate-spin" />
+                      <p className="text-xs font-medium">Processing...</p>
+                    </motion.div>
+                  ) : (
+                    <motion.div key="i" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2 text-center">
+                      <ImageIcon className="h-8 w-8 text-primary/50" />
+                      <p className="text-xs font-medium">Drag & drop or click to upload</p>
+                      <p className="text-[10px] text-muted-foreground">PNG, JPG, WebP, SVG</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <div className="mt-3 flex items-start gap-1.5 text-[10px] text-muted-foreground">
+                <Shield className="h-3 w-3 shrink-0 mt-0.5 text-primary/50" />
+                <span>Processed locally — nothing uploaded to any server</span>
+              </div>
+            </div>
+
+            {/* Right: Preview placeholder */}
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                Clean QR Code
+              </h3>
+
+              <div className="flex flex-col items-center justify-center rounded-xl bg-white border border-border min-h-[200px] gap-2">
+                <QrCode className="h-10 w-10 text-muted-foreground/20" />
+                <p className="text-xs text-muted-foreground">Clean QR preview will appear here</p>
+              </div>
+
+              {/* Error display (initial mode) */}
+              <AnimatePresence>
+                {result && !result.success && (
+                  <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                    <div className="flex items-start gap-2">
+                      <XCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+                      <p className="text-[10px] text-muted-foreground">{result.error}</p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
