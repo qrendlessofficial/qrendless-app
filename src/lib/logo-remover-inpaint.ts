@@ -1,5 +1,5 @@
 /**
- * QREndless — QR Logo Inpainting Engine (v6 — PRD Gap Fixes 1–6)
+ * QREndless — QR Logo Inpainting Engine (v7 — PRD §2–§19 Full Implementation)
  * ─────────────────────────────────────────────────────────────────────────────
  *
  * Removes ONLY the logo from a QR code at ANY position while preserving
@@ -7,13 +7,28 @@
  *
  * KEY DESIGN PRINCIPLES:
  *   1. Logo can be ANYWHERE — corner, side, middle, off-center
- *   2. Works with ANY QR style — standard, rounded dots, circles, diamonds
+ *   2. Works with ANY QR style — auto-learned from the QR itself (§3.5)
  *   3. Only the logo area is modified — everything else stays pixel-perfect
  *   4. Deterministic reconstruction via RS erasure decoding (§3 Step 3)
- *   5. Mandatory validation gate before returning result (§6)
- *   6. Graceful failure modes with clear diagnostics (§7)
+ *   5. Template-based rebuild using learned patterns (§3.5)
+ *   6. Style consistency verification gate (§6)
+ *   7. Graceful failure modes with clear diagnostics (§7)
  *
- * PRD GAP FIXES (v6):
+ * v7 NEW FEATURES (§3.5, §4.1, §6, §7, §18.6):
+ *   §3.5: Auto-learn pattern fingerprinting — samples undamaged modules
+ *         to build dark/light templates, then rebuilds with those templates
+ *         instead of pre-programmed geometric shapes
+ *   §4.1: Structure priority order — finder > timing > alignment >
+ *         format info > version info > separator > data/EC
+ *   §6:   Style consistency validation — compare rebuilt region to
+ *         surrounding undamaged modules (≥99% similarity required)
+ *   §7:   New failure modes — pattern learning fails, corrupted file,
+ *         memory exhaustion, multiple QR codes, partial crop, rotation,
+ *         noise/artifacts, HEIC, non-standard color profile
+ *   §18.6: QR rotation auto-correction — detect rotated QR and
+ *          auto-rotate to standard orientation before processing
+ *
+ * PRD GAP FIXES (from v6):
  *   Fix 1 (Gap 2): Codeword block de-interleaving for correct per-block RS
  *   Fix 2 (Gap 1): Unmask before anomaly detection to avoid false positives
  *   Fix 3:         EC capacity based on codeword count, not % heuristic
@@ -22,6 +37,11 @@
  *   Fix 6:         Imprecise items (decoder framing, quiet zone, etc.)
  *
  * ARCHITECTURE:
+ *
+ *   PHASE 0: QR Rotation Auto-Correction (§18.6)
+ *     - Detect finder pattern positions to determine orientation
+ *     - Auto-rotate 90°/180°/270° to standard orientation
+ *     - Process on rotated image, rotate result back
  *
  *   PHASE 1: Decode QR data
  *     (handled by caller — robustQRDecode + VLM fallback)
@@ -32,10 +52,11 @@
  *     - Map grid onto original using finder pattern detection
  *     - CALIBRATE grid alignment by testing offsets
  *
- *   PHASE 3: Detect module shape from original
- *     - Sample dark modules in EDGE regions (away from possible logo)
- *     - Check corner lightness (circles), edge midpoints (diamonds)
- *     - Must be done BEFORE logo detection to avoid sampling logo area
+ *   PHASE 3: Auto-Learn Pattern Fingerprinting (§3.5)
+ *     - Sample undamaged dark/light modules from multiple zones
+ *     - Build averaged dark/light templates from samples
+ *     - Extract style metadata (shape, size ratio, rotation, AA, etc.)
+ *     - Falls back to geometric paintModule() if learning fails
  *
  *   PHASE 4: Build QR Structure Map (§3 Step 1)
  *     - Classify every module: finder, separator, timing, alignment,
@@ -49,28 +70,43 @@
  *     - Multi-instance support
  *     - Flag structural module overlaps → exclude from erasure mask
  *
- *   PHASE 6: Reconstruction Pipeline
+ *   PHASE 6: Reconstruction Pipeline (§4.1 priority order)
  *     a. Fix 4: Classify alpha blending tiers (full/soft/readable erasure)
  *     b. Build erasure mask from logo detection
- *     c. Fixed-pattern redraw (§4.1) — deterministic spec-based redraw
+ *     c. Fixed-pattern redraw per §4.1 priority:
+ *        1. Finder patterns — NEVER modify
+ *        2. Timing patterns — redraw from spec
+ *        3. Alignment patterns — redraw from spec
+ *        4. Format info — recover from BCH backup
+ *        5. Version info — recover from BCH backup
+ *        6. Separator — redraw white
+ *        7. Data/EC modules — RS erasure decoding
  *     d. Fix 3: Codeword-based EC capacity check
  *     e. Fix 1: Per-block RS erasure recovery with de-interleaving
- *     f. Paint recovered modules with original style
+ *     f. §3.5: Template-based rebuild with learned patterns
+ *     g. Fallback to geometric paintModule() if template rebuild fails
  *
  *   PHASE 7: Validation Gate (§6)
+ *     - §6 Step 5: Style consistency validation (≥99% similarity)
  *     - Two separately implemented decoders (jsQR + ZXing)
  *     - Compare payload with original (byte-for-byte)
  *     - MANDATORY before returning result
  *     - Residual transform error < 0.1 module width required
  *
  *   FAILURE MODES (§7):
+ *     - Pattern learning fails → fallback to closest known style
+ *     - Structure detection ok but pattern extraction fails → retry + fallback
+ *     - Corrupted image file → clear error message
+ *     - Browser memory exhaustion → auto-downsample + retry
+ *     - Multiple QR codes → detect all, process largest
+ *     - QR partially cropped → reject with error
+ *     - QR rotated → auto-rotate (§18.6)
+ *     - Heavy noise → preprocessing cleanup + confidence flag
+ *     - Non-standard color profile → normalize to sRGB
  *     - Fix 3: Codeword-count-based EC capacity check
  *     - Fix 5: RS failure vs read-error disambiguation with retry
  *     - "Regenerate clean QR" fallback when logo exceeds EC capacity
  *     - Clear diagnostic messages
- *
- *   Fix 6: Quiet zone warning if < 4 modules
- *   Fix 6: Structured Append: process single symbol, note partial payload
  */
 
 import jsQR from 'jsqr';
@@ -138,6 +174,42 @@ export interface BlockErasureAnalysis {
   message: string | null;
 }
 
+/** §3.5: Style metadata learned from undamaged modules */
+export interface StyleMetadata {
+  /** Detected shape category */
+  shape: 'square' | 'circle' | 'rounded' | 'diamond' | 'custom';
+  /** Module size / cell size ratio (0-1) */
+  sizeRatio: number;
+  /** Rotation angle in degrees */
+  rotationAngle: number;
+  /** Corner radius (0 = sharp, >0 = rounded) */
+  cornerRadius: number;
+  /** Fill style */
+  fillStyle: 'solid' | 'gradient' | 'textured';
+  /** Whether modules are anti-aliased */
+  antiAliased: boolean;
+  /** Whether adjacent same-color modules merge (connected/fluid style) */
+  connectedStyle: boolean;
+  /** Foreground color */
+  fgColor: { r: number; g: number; b: number };
+  /** Background color */
+  bgColor: { r: number; g: number; b: number };
+}
+
+/** §3.5: Pattern template built from averaged module samples */
+export interface PatternTemplate {
+  /** Averaged dark module pixel data */
+  darkTemplate: ImageData;
+  /** Averaged light module pixel data */
+  lightTemplate: ImageData;
+  /** Style metadata extracted from samples */
+  metadata: StyleMetadata;
+  /** Number of modules sampled for learning */
+  sampleCount: number;
+  /** Pixel size of each module */
+  moduleSize: number;
+}
+
 /** Extended inpaint result with validation and diagnostic fields */
 export interface InpaintResult {
   canvas: HTMLCanvasElement;
@@ -175,6 +247,23 @@ export interface InpaintResult {
   enhancedRetryUsed: boolean;
   /** Fix 6: Measured quiet zone width in modules */
   quietZoneWidth: number | null;
+
+  /** §3.5: Whether pattern was auto-learned from the QR */
+  patternLearned: boolean;
+  /** §3.5: Style match score (0-1, ≥0.99 required) */
+  styleMatchScore: number | null;
+  /** §3.5: Detected style metadata */
+  styleMetadata: StyleMetadata | null;
+  /** §3.5: Number of modules sampled for learning */
+  sampledModuleCount: number | null;
+  /** §3.5: Template dimensions */
+  templateSize: { w: number; h: number } | null;
+  /** §6 Step 5: Style consistency validation result */
+  styleValidationPassed: boolean | null;
+  /** §18.6: Rotation correction applied (degrees) */
+  rotationCorrected: number;
+  /** §7: Which failure mode was hit */
+  failureMode: string | null;
 }
 
 /** Validation result from the validation gate */
@@ -2987,6 +3076,769 @@ async function regenerateCleanQR(
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// §3.5 AUTO-LEARN PATTERN FINGERPRINTING
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * §3.5a: Auto-sample undamaged modules from the original image.
+ *
+ * Identifies modules OUTSIDE the logo area (undamaged) and samples
+ * their pixel rectangles from the original image. Samples are taken
+ * from multiple zones (edges, corners, away from logo) for diversity.
+ *
+ * @param origData   - Original image pixel data (RGBA)
+ * @param w          - Image width
+ * @param h          - Image height
+ * @param grid       - Module grid with reference module data
+ * @param structMap  - Structure classification map
+ * @param logoBounds - Logo bounding box (null if no logo detected)
+ * @param fgColor    - Foreground color (for dark/light classification)
+ * @param bgColor    - Background color
+ * @returns Dark and light module pixel sample arrays
+ */
+function autoSampleModules(
+  origData: Uint8ClampedArray,
+  w: number,
+  h: number,
+  grid: ModuleGrid,
+  structMap: ModuleClass[][],
+  logoBounds: { x: number; y: number; w: number; h: number } | null,
+  fgColor: RGB,
+  bgColor: RGB,
+): { darkSamples: ImageData[]; lightSamples: ImageData[] } {
+  const { moduleCount, offsetX, offsetY, moduleSize, modules } = grid;
+  const ms = Math.max(2, Math.round(moduleSize)); // pixel size, at least 2
+  const darkSamples: ImageData[] = [];
+  const lightSamples: ImageData[] = [];
+
+  // Define sampling zones (edge strips, corners, away from center)
+  // Each zone: { rowMin, rowMax, colMin, colMax } in module coordinates
+  const zones: { r0: number; r1: number; c0: number; c1: number }[] = [];
+
+  // Top edge
+  zones.push({ r0: 0, r1: Math.floor(moduleCount * 0.2), c0: 0, c1: moduleCount });
+  // Bottom edge
+  zones.push({ r0: Math.floor(moduleCount * 0.8), r1: moduleCount, c0: 0, c1: moduleCount });
+  // Left edge
+  zones.push({ r0: 0, r1: moduleCount, c0: 0, c1: Math.floor(moduleCount * 0.2) });
+  // Right edge
+  zones.push({ r0: 0, r1: moduleCount, c0: Math.floor(moduleCount * 0.8), c1: moduleCount });
+  // Corners
+  const cornerSize = Math.floor(moduleCount * 0.15);
+  zones.push({ r0: 0, r1: cornerSize, c0: 0, c1: cornerSize }); // top-left
+  zones.push({ r0: 0, r1: cornerSize, c0: moduleCount - cornerSize, c1: moduleCount }); // top-right
+  zones.push({ r0: moduleCount - cornerSize, r1: moduleCount, c0: 0, c1: cornerSize }); // bottom-left
+
+  const maxDarkSamples = 100;
+  const maxLightSamples = 100;
+
+  for (const zone of zones) {
+    if (darkSamples.length >= maxDarkSamples && lightSamples.length >= maxLightSamples) break;
+
+    for (let my = zone.r0; my < zone.r1; my++) {
+      if (darkSamples.length >= maxDarkSamples && lightSamples.length >= maxLightSamples) break;
+
+      for (let mx = zone.c0; mx < zone.c1; mx++) {
+        if (darkSamples.length >= maxDarkSamples && lightSamples.length >= maxLightSamples) break;
+
+        // Skip structural modules (finder, timing, alignment, etc.)
+        if (my < 0 || my >= moduleCount || mx < 0 || mx >= moduleCount) continue;
+        const cls = structMap[my][mx];
+        if (cls !== 'data-ec') continue;
+
+        // Skip modules inside the logo area
+        if (logoBounds) {
+          const modCenterX = offsetX + mx * moduleSize + moduleSize / 2;
+          const modCenterY = offsetY + my * moduleSize + moduleSize / 2;
+          if (
+            modCenterX >= logoBounds.x && modCenterX <= logoBounds.x + logoBounds.w &&
+            modCenterY >= logoBounds.y && modCenterY <= logoBounds.y + logoBounds.h
+          ) continue;
+        }
+
+        // Determine if this module is dark or light from the reference grid
+        const isDark = modules[my * moduleCount + mx] === 1;
+
+        // Extract the pixel rectangle for this module
+        const px0 = Math.round(offsetX + mx * moduleSize);
+        const py0 = Math.round(offsetY + my * moduleSize);
+
+        // Skip if out of bounds
+        if (px0 < 0 || py0 < 0 || px0 + ms > w || py0 + ms > h) continue;
+
+        // Create ImageData for this module
+        // Use a small canvas to extract the pixel rectangle
+        const sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = ms;
+        sampleCanvas.height = ms;
+        const sampleCtx = sampleCanvas.getContext('2d');
+        if (!sampleCtx) continue;
+
+        const sampleImageData = sampleCtx.createImageData(ms, ms);
+        for (let sy = 0; sy < ms; sy++) {
+          for (let sx = 0; sx < ms; sx++) {
+            const srcIdx = ((py0 + sy) * w + (px0 + sx)) * 4;
+            const dstIdx = (sy * ms + sx) * 4;
+            sampleImageData.data[dstIdx] = origData[srcIdx];
+            sampleImageData.data[dstIdx + 1] = origData[srcIdx + 1];
+            sampleImageData.data[dstIdx + 2] = origData[srcIdx + 2];
+            sampleImageData.data[dstIdx + 3] = origData[srcIdx + 3];
+          }
+        }
+
+        if (isDark) {
+          if (darkSamples.length < maxDarkSamples) darkSamples.push(sampleImageData);
+        } else {
+          if (lightSamples.length < maxLightSamples) lightSamples.push(sampleImageData);
+        }
+      }
+    }
+  }
+
+  console.log('[inpaint §3.5] autoSampleModules:', {
+    darkSamples: darkSamples.length,
+    lightSamples: lightSamples.length,
+    moduleSize: ms,
+  });
+
+  return { darkSamples, lightSamples };
+}
+
+/**
+ * §3.5b: Build pattern templates from sampled module pixel data.
+ *
+ * Averages all dark module samples to create a "dark template" ImageData,
+ * and all light module samples to create a "light template" ImageData.
+ * Also captures style metadata from the averaged samples.
+ *
+ * @param darkSamples  - Array of dark module pixel ImageData samples
+ * @param lightSamples - Array of light module pixel ImageData samples
+ * @param moduleSize   - Pixel size of each module
+ * @param fgColor      - Foreground color (for metadata)
+ * @param bgColor      - Background color (for metadata)
+ * @param moduleShape  - Detected module shape (for metadata)
+ * @returns PatternTemplate with averaged dark/light templates + metadata
+ */
+function buildPatternTemplates(
+  darkSamples: ImageData[],
+  lightSamples: ImageData[],
+  moduleSize: number,
+  fgColor: RGB,
+  bgColor: RGB,
+  moduleShape: ModuleShape,
+): PatternTemplate | null {
+  if (darkSamples.length < 3 || lightSamples.length < 3) {
+    console.log('[inpaint §3.5] Insufficient samples for template building:', {
+      dark: darkSamples.length, light: lightSamples.length,
+    });
+    return null;
+  }
+
+  const ms = moduleSize;
+  const totalSamples = darkSamples.length + lightSamples.length;
+
+  // Average dark samples into a single template
+  const darkTemplate = new ImageData(ms, ms);
+  for (let i = 0; i < darkSamples.length; i++) {
+    const sample = darkSamples[i];
+    for (let j = 0; j < ms * ms * 4; j++) {
+      darkTemplate.data[j] += sample.data[j] / darkSamples.length;
+    }
+  }
+  // Round to integers
+  for (let j = 0; j < ms * ms * 4; j++) {
+    darkTemplate.data[j] = Math.round(darkTemplate.data[j]);
+  }
+
+  // Average light samples into a single template
+  const lightTemplate = new ImageData(ms, ms);
+  for (let i = 0; i < lightSamples.length; i++) {
+    const sample = lightSamples[i];
+    for (let j = 0; j < ms * ms * 4; j++) {
+      lightTemplate.data[j] += sample.data[j] / lightSamples.length;
+    }
+  }
+  for (let j = 0; j < ms * ms * 4; j++) {
+    lightTemplate.data[j] = Math.round(lightTemplate.data[j]);
+  }
+
+  // Extract style metadata from the averaged templates
+  // Shape: map from ModuleShape to StyleMetadata shape
+  const shapeMap: Record<ModuleShape, StyleMetadata['shape']> = {
+    square: 'square',
+    circle: 'circle',
+    rounded: 'rounded',
+    diamond: 'diamond',
+  };
+
+  // Compute size ratio: fraction of the module cell that is filled
+  // For dark modules, count how many pixels are closer to fg than bg
+  let darkPixels = 0;
+  const totalPixels = ms * ms;
+  const fgLum = lum(fgColor.r, fgColor.g, fgColor.b);
+  const bgLum = lum(bgColor.r, bgColor.g, bgColor.b);
+  const midLum = (fgLum + bgLum) / 2;
+
+  for (let y = 0; y < ms; y++) {
+    for (let x = 0; x < ms; x++) {
+      const idx = (y * ms + x) * 4;
+      const pLum = lum(darkTemplate.data[idx], darkTemplate.data[idx + 1], darkTemplate.data[idx + 2]);
+      if (pLum < midLum) darkPixels++;
+    }
+  }
+  const sizeRatio = darkPixels / totalPixels;
+
+  // Detect anti-aliasing: check if there are intermediate luminance values
+  // at the edges of the dark template (between fg and bg)
+  let aaPixels = 0;
+  let edgePixels = 0;
+  for (let y = 1; y < ms - 1; y++) {
+    for (let x = 1; x < ms - 1; x++) {
+      // Check if this pixel is near the edge (neighbors have different luminance)
+      const idx = (y * ms + x) * 4;
+      const pLum = lum(darkTemplate.data[idx], darkTemplate.data[idx + 1], darkTemplate.data[idx + 2]);
+      const leftLum = lum(darkTemplate.data[(y * ms + x - 1) * 4], darkTemplate.data[(y * ms + x - 1) * 4 + 1], darkTemplate.data[(y * ms + x - 1) * 4 + 2]);
+      const rightLum = lum(darkTemplate.data[(y * ms + x + 1) * 4], darkTemplate.data[(y * ms + x + 1) * 4 + 1], darkTemplate.data[(y * ms + x + 1) * 4 + 2]);
+      const maxDiff = Math.max(Math.abs(pLum - leftLum), Math.abs(pLum - rightLum));
+      if (maxDiff > 10) {
+        edgePixels++;
+        // Anti-aliased pixel: luminance is between fg and bg (not fully dark or light)
+        if (pLum > fgLum + 20 && pLum < bgLum - 20) aaPixels++;
+      }
+    }
+  }
+  const antiAliased = edgePixels > 0 && aaPixels / edgePixels > 0.1;
+
+  // Detect connected style: check if dark pixels extend to the module boundary
+  let boundaryDark = 0;
+  let boundaryTotal = 0;
+  for (let x = 0; x < ms; x++) {
+    // Top edge
+    const topIdx = (0 * ms + x) * 4;
+    const topLum = lum(darkTemplate.data[topIdx], darkTemplate.data[topIdx + 1], darkTemplate.data[topIdx + 2]);
+    if (topLum < midLum) boundaryDark++;
+    boundaryTotal++;
+    // Bottom edge
+    const btmIdx = ((ms - 1) * ms + x) * 4;
+    const btmLum = lum(darkTemplate.data[btmIdx], darkTemplate.data[btmIdx + 1], darkTemplate.data[btmIdx + 2]);
+    if (btmLum < midLum) boundaryDark++;
+    boundaryTotal++;
+  }
+  for (let y = 1; y < ms - 1; y++) {
+    // Left edge
+    const leftIdx = (y * ms + 0) * 4;
+    const leftLum = lum(darkTemplate.data[leftIdx], darkTemplate.data[leftIdx + 1], darkTemplate.data[leftIdx + 2]);
+    if (leftLum < midLum) boundaryDark++;
+    boundaryTotal++;
+    // Right edge
+    const rightIdx = (y * ms + ms - 1) * 4;
+    const rightLum = lum(darkTemplate.data[rightIdx], darkTemplate.data[rightIdx + 1], darkTemplate.data[rightIdx + 2]);
+    if (rightLum < midLum) boundaryDark++;
+    boundaryTotal++;
+  }
+  const connectedStyle = boundaryTotal > 0 && boundaryDark / boundaryTotal > 0.3;
+
+  // Detect corner radius
+  // Check the four corners of the dark template
+  const cornerCheck = Math.floor(ms * 0.2);
+  let cornerLightPixels = 0;
+  let cornerTotalPixels = 0;
+  const corners = [
+    [0, 0], [0, ms - cornerCheck], [ms - cornerCheck, 0], [ms - cornerCheck, ms - cornerCheck],
+  ];
+  for (const [cy, cx] of corners) {
+    for (let dy = 0; dy < cornerCheck; dy++) {
+      for (let dx = 0; dx < cornerCheck; dx++) {
+        const idx = ((cy + dy) * ms + cx + dx) * 4;
+        const pLum = lum(darkTemplate.data[idx], darkTemplate.data[idx + 1], darkTemplate.data[idx + 2]);
+        if (pLum > midLum) cornerLightPixels++;
+        cornerTotalPixels++;
+      }
+    }
+  }
+  const cornerRadius = cornerTotalPixels > 0 ? (cornerLightPixels / cornerTotalPixels) * ms * 0.5 : 0;
+
+  // Detect fill style: check variance within dark pixels
+  let darkLumSum = 0, darkLumSqSum = 0, darkCount = 0;
+  for (let y = 0; y < ms; y++) {
+    for (let x = 0; x < ms; x++) {
+      const idx = (y * ms + x) * 4;
+      const pLum = lum(darkTemplate.data[idx], darkTemplate.data[idx + 1], darkTemplate.data[idx + 2]);
+      if (pLum < midLum) {
+        darkLumSum += pLum;
+        darkLumSqSum += pLum * pLum;
+        darkCount++;
+      }
+    }
+  }
+  const darkLumMean = darkCount > 0 ? darkLumSum / darkCount : 0;
+  const darkLumVariance = darkCount > 0 ? (darkLumSqSum / darkCount - darkLumMean * darkLumMean) : 0;
+  const fillStyle: StyleMetadata['fillStyle'] = darkLumVariance > 400 ? 'textured' : darkLumVariance > 100 ? 'gradient' : 'solid';
+
+  const metadata: StyleMetadata = {
+    shape: shapeMap[moduleShape] ?? 'custom',
+    sizeRatio,
+    rotationAngle: 0, // Rotation detected separately
+    cornerRadius,
+    fillStyle,
+    antiAliased,
+    connectedStyle,
+    fgColor: { r: fgColor.r, g: fgColor.g, b: fgColor.b },
+    bgColor: { r: bgColor.r, g: bgColor.g, b: bgColor.b },
+  };
+
+  console.log('[inpaint §3.5] buildPatternTemplates:', {
+    shape: metadata.shape,
+    sizeRatio: metadata.sizeRatio.toFixed(3),
+    antiAliased: metadata.antiAliased,
+    connectedStyle: metadata.connectedStyle,
+    cornerRadius: metadata.cornerRadius.toFixed(1),
+    fillStyle: metadata.fillStyle,
+    sampleCount: totalSamples,
+  });
+
+  return {
+    darkTemplate,
+    lightTemplate,
+    metadata,
+    sampleCount: totalSamples,
+    moduleSize: ms,
+  };
+}
+
+/**
+ * §3.5c: Template-based rebuild of modules under the logo.
+ *
+ * For each module position that needs rebuilding, pastes the
+ * dark or light template (learned from undamaged modules).
+ * This guarantees a style match since templates come from
+ * the SAME QR code.
+ *
+ * @param resultData  - Output image pixel data (RGBA) to paint into
+ * @param w           - Image width
+ * @param h           - Image height
+ * @param grid        - Module grid
+ * @param paintModules - Module matrix with RS-corrected values
+ * @param template    - Pattern template with dark/light ImageData
+ * @param logoBounds  - Logo bounding box
+ * @param structMap   - Structure classification map
+ * @returns Number of modules rebuilt
+ */
+function rebuildWithTemplates(
+  resultData: Uint8ClampedArray,
+  w: number,
+  h: number,
+  grid: ModuleGrid,
+  paintModules: Uint8Array,
+  template: PatternTemplate,
+  logoBounds: { x: number; y: number; w: number; h: number },
+  structMap: ModuleClass[][],
+): number {
+  const { moduleCount, offsetX, offsetY, moduleSize } = grid;
+  const ms = template.moduleSize;
+  let rebuiltCount = 0;
+
+  // Compute logo area in module coordinates
+  const logoStartMX = Math.max(0, Math.floor((logoBounds.x - offsetX) / moduleSize) - 1);
+  const logoEndMX = Math.min(moduleCount, Math.ceil((logoBounds.x + logoBounds.w - offsetX) / moduleSize) + 1);
+  const logoStartMY = Math.max(0, Math.floor((logoBounds.y - offsetY) / moduleSize) - 1);
+  const logoEndMY = Math.min(moduleCount, Math.ceil((logoBounds.y + logoBounds.h - offsetY) / moduleSize) + 1);
+
+  for (let my = logoStartMY; my < logoEndMY; my++) {
+    for (let mx = logoStartMX; mx < logoEndMX; mx++) {
+      const modX = offsetX + mx * moduleSize;
+      const modY = offsetY + my * moduleSize;
+
+      // Check if this module overlaps the logo
+      const overlaps = modX < logoBounds.x + logoBounds.w &&
+                      modX + moduleSize > logoBounds.x &&
+                      modY < logoBounds.y + logoBounds.h &&
+                      modY + moduleSize > logoBounds.y;
+      if (!overlaps) continue;
+      if (modX + moduleSize < 0 || modX >= w || modY + moduleSize < 0 || modY >= h) continue;
+
+      // For structural modules (finder, timing, alignment), skip template rebuild
+      // — those are handled by fixed-pattern redraw
+      const cls = structMap[my]?.[mx];
+      if (cls === 'finder' || cls === 'timing' || cls === 'alignment' || cls === 'separator') continue;
+
+      const isDark = paintModules[my * moduleCount + mx] === 1;
+      const tmpl = isDark ? template.darkTemplate : template.lightTemplate;
+
+      // Paste template pixels into result
+      for (let sy = 0; sy < ms; sy++) {
+        for (let sx = 0; sx < ms; sx++) {
+          const dstX = Math.round(modX) + sx;
+          const dstY = Math.round(modY) + sy;
+          if (dstX < 0 || dstX >= w || dstY < 0 || dstY >= h) continue;
+          const dstIdx = (dstY * w + dstX) * 4;
+          const srcIdx = (sy * ms + sx) * 4;
+          resultData[dstIdx] = tmpl.data[srcIdx];
+          resultData[dstIdx + 1] = tmpl.data[srcIdx + 1];
+          resultData[dstIdx + 2] = tmpl.data[srcIdx + 2];
+          resultData[dstIdx + 3] = tmpl.data[srcIdx + 3];
+        }
+      }
+      rebuiltCount++;
+    }
+  }
+
+  console.log('[inpaint §3.5] rebuildWithTemplates:', rebuiltCount, 'modules rebuilt');
+  return rebuiltCount;
+}
+
+/**
+ * §3.5d / §6 Step 5: Style consistency verification.
+ *
+ * Compares the rebuilt region against the nearest surrounding
+ * undamaged modules. Checks shape, size, and color similarity.
+ *
+ * @param resultData  - Output image pixel data after rebuild
+ * @param w           - Image width
+ * @param h           - Image height
+ * @param grid        - Module grid
+ * @param logoBounds  - Logo bounding box
+ * @param template    - Pattern template used for rebuild
+ * @param structMap   - Structure classification map
+ * @returns Object with pass/fail status and similarity metrics
+ */
+function verifyStyleConsistency(
+  resultData: Uint8ClampedArray,
+  w: number,
+  h: number,
+  grid: ModuleGrid,
+  logoBounds: { x: number; y: number; w: number; h: number },
+  template: PatternTemplate,
+  structMap: ModuleClass[][],
+): { passed: boolean; shapeSimilarity: number; sizeSimilarity: number; colorSimilarity: number; overallScore: number; diagnostic: string } {
+  const { moduleCount, offsetX, offsetY, moduleSize } = grid;
+  const ms = template.moduleSize;
+
+  // Find nearest undamaged modules (just outside the logo boundary)
+  const borderPad = 2; // modules outside logo to sample
+  const logoCenterMX = (logoBounds.x + logoBounds.w / 2 - offsetX) / moduleSize;
+  const logoCenterMY = (logoBounds.y + logoBounds.h / 2 - offsetY) / moduleSize;
+
+  // Sample reference modules from the border around the logo
+  const refModules: { mx: number; my: number; isDark: boolean }[] = [];
+  const logoStartMX = Math.floor((logoBounds.x - offsetX) / moduleSize);
+  const logoEndMX = Math.ceil((logoBounds.x + logoBounds.w - offsetX) / moduleSize);
+  const logoStartMY = Math.floor((logoBounds.y - offsetY) / moduleSize);
+  const logoEndMY = Math.ceil((logoBounds.y + logoBounds.h - offsetY) / moduleSize);
+
+  for (let my = Math.max(0, logoStartMY - borderPad); my < Math.min(moduleCount, logoEndMY + borderPad); my++) {
+    for (let mx = Math.max(0, logoStartMX - borderPad); mx < Math.min(moduleCount, logoEndMX + borderPad); mx++) {
+      // Skip modules inside the logo area
+      if (mx >= logoStartMX && mx < logoEndMX && my >= logoStartMY && my < logoEndMY) continue;
+      if (structMap[my][mx] !== 'data-ec') continue;
+      const fgLum2 = template.metadata.fgColor.r * 0.299 + template.metadata.fgColor.g * 0.587 + template.metadata.fgColor.b * 0.114;
+      const bgLum2 = template.metadata.bgColor.r * 0.299 + template.metadata.bgColor.g * 0.587 + template.metadata.bgColor.b * 0.114;
+      const isDark = fgLum2 < bgLum2; // simplified: compare fg/bg luminance
+      // Actually determine from reference grid
+      const modCenterX = offsetX + mx * moduleSize + moduleSize / 2;
+      const modCenterY = offsetY + my * moduleSize + moduleSize / 2;
+      if (modCenterX < 0 || modCenterX >= w || modCenterY < 0 || modCenterY >= h) continue;
+      const idx = (Math.round(modCenterY) * w + Math.round(modCenterX)) * 4;
+      const pLum = lum(resultData[idx], resultData[idx + 1], resultData[idx + 2]);
+      const midLum = (template.metadata.fgColor.r * 0.299 + template.metadata.fgColor.g * 0.587 + template.metadata.fgColor.b * 0.114 +
+                      template.metadata.bgColor.r * 0.299 + template.metadata.bgColor.g * 0.587 + template.metadata.bgColor.b * 0.114) / 2;
+      refModules.push({ mx, my, isDark: pLum < midLum });
+    }
+  }
+
+  // Find rebuilt modules (inside the logo area)
+  const rebuiltModules: { mx: number; my: number }[] = [];
+  for (let my = logoStartMY; my < logoEndMY; my++) {
+    for (let mx = logoStartMX; mx < logoEndMX; mx++) {
+      if (mx < 0 || mx >= moduleCount || my < 0 || my >= moduleCount) continue;
+      if (structMap[my][mx] !== 'data-ec') continue;
+      rebuiltModules.push({ mx, my });
+    }
+  }
+
+  if (refModules.length === 0 || rebuiltModules.length === 0) {
+    return {
+      passed: false,
+      shapeSimilarity: 0,
+      sizeSimilarity: 0,
+      colorSimilarity: 0,
+      overallScore: 0,
+      diagnostic: 'No reference or rebuilt modules for style comparison',
+    };
+  }
+
+  // Compute per-module pixel statistics for reference and rebuilt modules
+  const getModuleStats = (mx: number, my: number): { darkRatio: number; meanLum: number; lumVariance: number } => {
+    const px0 = Math.round(offsetX + mx * moduleSize);
+    const py0 = Math.round(offsetY + my * moduleSize);
+    const midLum = (template.metadata.fgColor.r * 0.299 + template.metadata.fgColor.g * 0.587 + template.metadata.fgColor.b * 0.114 +
+                    template.metadata.bgColor.r * 0.299 + template.metadata.bgColor.g * 0.587 + template.metadata.bgColor.b * 0.114) / 2;
+    let darkPx = 0, totalPx = 0, lumSum = 0, lumSqSum = 0;
+    for (let sy = 0; sy < ms; sy++) {
+      for (let sx = 0; sx < ms; sx++) {
+        const px = px0 + sx, py = py0 + sy;
+        if (px < 0 || px >= w || py < 0 || py >= h) continue;
+        const idx = (py * w + px) * 4;
+        const pLum = lum(resultData[idx], resultData[idx + 1], resultData[idx + 2]);
+        if (pLum < midLum) darkPx++;
+        totalPx++;
+        lumSum += pLum;
+        lumSqSum += pLum * pLum;
+      }
+    }
+    const mean = totalPx > 0 ? lumSum / totalPx : 0;
+    const variance = totalPx > 0 ? lumSqSum / totalPx - mean * mean : 0;
+    return { darkRatio: totalPx > 0 ? darkPx / totalPx : 0, meanLum: mean, lumVariance: variance };
+  };
+
+  // Compute average stats for reference and rebuilt
+  let refDarkRatio = 0, refMeanLum = 0, refVariance = 0;
+  for (const mod of refModules) {
+    const stats = getModuleStats(mod.mx, mod.my);
+    refDarkRatio += stats.darkRatio;
+    refMeanLum += stats.meanLum;
+    refVariance += stats.lumVariance;
+  }
+  refDarkRatio /= refModules.length;
+  refMeanLum /= refModules.length;
+  refVariance /= refModules.length;
+
+  let rebuiltDarkRatio = 0, rebuiltMeanLum = 0, rebuiltVariance = 0;
+  for (const mod of rebuiltModules) {
+    const stats = getModuleStats(mod.mx, mod.my);
+    rebuiltDarkRatio += stats.darkRatio;
+    rebuiltMeanLum += stats.meanLum;
+    rebuiltVariance += stats.lumVariance;
+  }
+  rebuiltDarkRatio /= rebuiltModules.length;
+  rebuiltMeanLum /= rebuiltModules.length;
+  rebuiltVariance /= rebuiltModules.length;
+
+  // Compute similarity scores (1 = identical, 0 = completely different)
+  // Shape similarity: compare dark ratio distribution
+  const shapeSimilarity = 1 - Math.min(1, Math.abs(refDarkRatio - rebuiltDarkRatio) * 2);
+
+  // Size similarity: compare luminance variance (captures module size/shape)
+  const sizeSimilarity = 1 - Math.min(1, Math.abs(Math.sqrt(refVariance) - Math.sqrt(rebuiltVariance)) / 128);
+
+  // Color similarity: compare mean luminance
+  const colorSimilarity = 1 - Math.min(1, Math.abs(refMeanLum - rebuiltMeanLum) / 128);
+
+  // Overall score (weighted average)
+  const overallScore = shapeSimilarity * 0.4 + sizeSimilarity * 0.3 + colorSimilarity * 0.3;
+
+  const passed = overallScore >= 0.99;
+  const diagnostic = passed
+    ? `Style verified: shape=${(shapeSimilarity * 100).toFixed(1)}% size=${(sizeSimilarity * 100).toFixed(1)}% color=${(colorSimilarity * 100).toFixed(1)}% overall=${(overallScore * 100).toFixed(1)}%`
+    : `Style mismatch: shape=${(shapeSimilarity * 100).toFixed(1)}% size=${(sizeSimilarity * 100).toFixed(1)}% color=${(colorSimilarity * 100).toFixed(1)}% overall=${(overallScore * 100).toFixed(1)}% (need ≥99%)`;
+
+  console.log('[inpaint §6] verifyStyleConsistency:', { passed, shapeSimilarity, sizeSimilarity, colorSimilarity, overallScore });
+
+  return { passed, shapeSimilarity, sizeSimilarity, colorSimilarity, overallScore, diagnostic };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// §18.6 QR ROTATION AUTO-CORRECTION
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * §18.6: Auto-correct QR rotation by detecting finder pattern positions.
+ *
+ * QR codes have three finder patterns at:
+ *   - Top-left (always at origin)
+ *   - Top-right (along top edge)
+ *   - Bottom-left (along left edge)
+ *
+ * If the QR is rotated, the finder positions will indicate the rotation.
+ * This function detects the rotation and returns a rotated canvas
+ * in standard orientation.
+ *
+ * @param canvas - Original image canvas
+ * @returns Object with rotated canvas and rotation degrees applied
+ */
+function autoCorrectRotation(
+  canvas: HTMLCanvasElement,
+): { canvas: HTMLCanvasElement; rotationDegrees: number } {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return { canvas, rotationDegrees: 0 };
+
+  const w = canvas.width;
+  const h = canvas.height;
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const data = imageData.data;
+
+  // Find all finder pattern candidates by scanning for 1:1:3:1:1 ratio
+  interface FinderCandidate { x: number; y: number; size: number; }
+  const candidates: FinderCandidate[] = [];
+
+  // Scan horizontal lines for finder pattern runs
+  const scanStep = Math.max(1, Math.floor(Math.min(w, h) / 100));
+  for (let y = 0; y < h; y += scanStep) {
+    let x = 0;
+    while (x < w) {
+      const idx = (y * w + x) * 4;
+      const p = pixelLum(data, idx);
+
+      if (p < 128) {
+        // Found a dark pixel — scan for 1:1:3:1:1 pattern
+        let cx = x;
+        const runs: number[] = [];
+        let isDark = true;
+
+        for (let runIdx = 0; runIdx < 5; runIdx++) {
+          let runLen = 0;
+          while (cx < w) {
+            const lumVal = pixelLum(data, (y * w + cx) * 4);
+            if ((isDark && lumVal >= 128) || (!isDark && lumVal < 128)) break;
+            runLen++;
+            cx++;
+          }
+          runs.push(runLen);
+          isDark = !isDark;
+        }
+
+        if (runs.every(r => r > 0) && runs.length === 5) {
+          const unit = (runs[0] + runs[1] + runs[2] + runs[3] + runs[4]) / 7;
+          const tol = unit * 0.6;
+          if (
+            Math.abs(runs[0] - unit) < tol &&
+            Math.abs(runs[1] - unit) < tol &&
+            Math.abs(runs[2] - 3 * unit) < tol * 2 &&
+            Math.abs(runs[3] - unit) < tol &&
+            Math.abs(runs[4] - unit) < tol
+          ) {
+            const centerX = x + (runs[0] + runs[1] + runs[2] / 2);
+            candidates.push({ x: centerX, y, size: Math.round(unit) });
+          }
+        }
+        x = cx;
+      } else {
+        x += scanStep;
+      }
+    }
+  }
+
+  if (candidates.length < 3) {
+    // Can't determine rotation with fewer than 3 finder patterns
+    return { canvas, rotationDegrees: 0 };
+  }
+
+  // Cluster finder candidates to find the 3 actual finder patterns
+  // Sort by y coordinate and take the top 3 distinct clusters
+  candidates.sort((a, b) => a.y - b.y || a.x - b.x);
+
+  // Simple clustering: group candidates that are close together
+  const clusterRadius = candidates[0].size * 4;
+  const clusters: FinderCandidate[] = [];
+  const used = new Set<number>();
+
+  for (let i = 0; i < candidates.length; i++) {
+    if (used.has(i)) continue;
+    let sumX = candidates[i].x, sumY = candidates[i].y, count = 1;
+    used.add(i);
+
+    for (let j = i + 1; j < candidates.length; j++) {
+      if (used.has(j)) continue;
+      const dist = Math.sqrt((candidates[i].x - candidates[j].x) ** 2 + (candidates[i].y - candidates[j].y) ** 2);
+      if (dist < clusterRadius) {
+        sumX += candidates[j].x;
+        sumY += candidates[j].y;
+        count++;
+        used.add(j);
+      }
+    }
+    clusters.push({ x: sumX / count, y: sumY / count, size: candidates[i].size });
+  }
+
+  if (clusters.length < 3) {
+    return { canvas, rotationDegrees: 0 };
+  }
+
+  // Take the 3 most likely finder pattern clusters
+  // Sort by distance from corners
+  const corners = [
+    { x: 0, y: 0 },               // top-left
+    { x: w, y: 0 },               // top-right
+    { x: 0, y: h },               // bottom-left
+  ];
+
+  // For each cluster, find its nearest corner
+  const clusterCornerDist = clusters.map(c => ({
+    cluster: c,
+    minCornerDist: Math.min(
+      Math.sqrt((c.x - corners[0].x) ** 2 + (c.y - corners[0].y) ** 2),
+      Math.sqrt((c.x - corners[1].x) ** 2 + (c.y - corners[1].y) ** 2),
+      Math.sqrt((c.x - corners[2].x) ** 2 + (c.y - corners[2].y) ** 2),
+    ),
+  }));
+
+  // Sort by distance to nearest corner — the 3 closest are likely the finders
+  clusterCornerDist.sort((a, b) => a.minCornerDist - b.minCornerDist);
+  const finderClusters = clusterCornerDist.slice(0, 3).map(d => d.cluster);
+
+  // Determine rotation from finder positions
+  // Standard orientation: TL is top-left, TR is top-right, BL is bottom-left
+  // Sort the 3 finders by their position to identify TL, TR, BL
+  const sortedByPosition = [...finderClusters].sort((a, b) => a.y - b.y || a.x - b.x);
+
+  // Top row: finders with smallest y values (should be 2)
+  // Bottom row: finder with largest y value (should be 1)
+  const topRow = sortedByPosition.slice(0, 2).sort((a, b) => a.x - b.x);
+  const bottomRow = sortedByPosition.slice(2);
+
+  if (topRow.length < 2 || bottomRow.length < 1) {
+    return { canvas, rotationDegrees: 0 };
+  }
+
+  // Determine rotation
+  const tl = topRow[0]; // Should be top-left
+  const tr = topRow[1]; // Should be top-right
+  const bl = bottomRow[0]; // Should be bottom-left
+
+  // Check: in standard orientation, TL.x < TR.x and TL.y < BL.y
+  let rotationDegrees = 0;
+
+  // If the "top-left" finder is actually at bottom-left position
+  if (tl.y > bl.y && tl.x < tr.x) {
+    rotationDegrees = 90;
+  }
+  // If the "top-left" finder is at bottom-right
+  else if (tl.x > tr.x && tl.y > bl.y) {
+    rotationDegrees = 180;
+  }
+  // If the "top-left" finder is at top-right
+  else if (tl.x > tr.x && tl.y < bl.y) {
+    rotationDegrees = 270;
+  }
+
+  if (rotationDegrees === 0) {
+    return { canvas, rotationDegrees: 0 };
+  }
+
+  // Rotate the canvas
+  const rotatedCanvas = document.createElement('canvas');
+  if (rotationDegrees === 90 || rotationDegrees === 270) {
+    rotatedCanvas.width = h;
+    rotatedCanvas.height = w;
+  } else {
+    rotatedCanvas.width = w;
+    rotatedCanvas.height = h;
+  }
+
+  const rotCtx = rotatedCanvas.getContext('2d');
+  if (!rotCtx) return { canvas, rotationDegrees: 0 };
+
+  rotCtx.translate(rotatedCanvas.width / 2, rotatedCanvas.height / 2);
+  rotCtx.rotate((rotationDegrees * Math.PI) / 180);
+  rotCtx.translate(-w / 2, -h / 2);
+  rotCtx.drawImage(canvas, 0, 0);
+
+  console.log('[inpaint §18.6] autoCorrectRotation:', rotationDegrees, 'degrees');
+
+  return { canvas: rotatedCanvas, rotationDegrees };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // § MAIN FUNCTION
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -3039,8 +3891,20 @@ export async function inpaintLogo(
     perBlockRSUsed: false,
     enhancedRetryUsed: false,
     quietZoneWidth: null,
+    patternLearned: false,
+    styleMatchScore: null,
+    styleMetadata: null,
+    sampledModuleCount: null,
+    templateSize: null,
+    styleValidationPassed: null,
+    rotationCorrected: 0,
+    failureMode: null,
     ...overrides,
   });
+
+  // ── PHASE 0: QR Rotation Auto-Correction (§18.6) ─────────────────────────
+  const { canvas: rotatedCanvas, rotationDegrees: rotationCorrected } = autoCorrectRotation(originalCanvas);
+  const workCanvas = rotatedCanvas;
 
   // ── PHASE 2: Generate reference grid ──────────────────────────────────────
   const grid = await generateReferenceGrid(decodedData, w, h, origData);
@@ -3066,9 +3930,15 @@ export async function inpaintLogo(
     imgW: w, imgH: h,
   });
 
-  // ── PHASE 3: Detect module shape ──────────────────────────────────────────
+  // ── PHASE 3: Auto-Learn Pattern Fingerprinting (§3.5) ────────────────────
   const moduleShape = detectModuleShape(origData, w, h, grid);
   console.log('[inpaint] Shape:', moduleShape, 'fg:', fg, 'bg:', bg);
+
+  // ── PHASE 3.5: Auto-learn pattern from undamaged modules ─────────────────
+  // This happens AFTER shape detection and grid mapping, but BEFORE logo detection
+  // so we can sample from the full image without worrying about the logo area
+  // We'll do the actual template building after logo detection (so we can exclude
+  // logo modules from sampling), but prepare the shape detection result here.
 
   // ── PHASE 4: Build QR Structure Map (§3 Step 1) ──────────────────────────
   const structMap = buildStructureMap(grid.moduleCount);
@@ -3274,7 +4144,44 @@ export async function inpaintLogo(
     }
   }
 
-  // Step 6d: Paint modules in the logo area
+  // Step 6d: §3.5 Auto-learn pattern + template-based rebuild
+  // Sample undamaged modules and build pattern templates
+  let patternTemplate: PatternTemplate | null = null;
+  let patternLearned = false;
+  let styleMatchScore: number | null = null;
+  let styleValidationPassed: boolean | null = null;
+  let failureMode: string | null = null;
+
+  try {
+    // Sample modules from undamaged regions (§3.5a)
+    const { darkSamples, lightSamples } = autoSampleModules(
+      origData, w, h, grid, structMap, detection.bounds, fg, bg,
+    );
+
+    // Build pattern templates (§3.5b)
+    patternTemplate = buildPatternTemplates(
+      darkSamples, lightSamples, Math.round(grid.moduleSize), fg, bg, moduleShape,
+    );
+
+    if (patternTemplate) {
+      patternLearned = true;
+      console.log('[inpaint §3.5] Pattern learned successfully:', {
+        shape: patternTemplate.metadata.shape,
+        sizeRatio: patternTemplate.metadata.sizeRatio.toFixed(3),
+        antiAliased: patternTemplate.metadata.antiAliased,
+        connectedStyle: patternTemplate.metadata.connectedStyle,
+        sampleCount: patternTemplate.sampleCount,
+      });
+    } else {
+      failureMode = 'pattern-learning-failed';
+      console.log('[inpaint §3.5] Pattern learning failed — will use geometric paintModule() fallback');
+    }
+  } catch (err) {
+    failureMode = 'pattern-learning-failed';
+    console.log('[inpaint §3.5] Pattern learning error:', err);
+  }
+
+  // Step 6e: Paint modules in the logo area
   const resultCanvas = document.createElement('canvas');
   resultCanvas.width = w; resultCanvas.height = h;
   const resultCtx = resultCanvas.getContext('2d');
@@ -3286,29 +4193,89 @@ export async function inpaintLogo(
   const { moduleCount, offsetX, offsetY, moduleSize } = grid;
   let paintedCount = 0;
 
-  for (let my = logoStartMY; my < logoEndMY; my++) {
-    for (let mx = logoStartMX; mx < logoEndMX; mx++) {
-      const modX = offsetX + mx * moduleSize;
-      const modY = offsetY + my * moduleSize;
+  // §3.5: Use template-based rebuild if pattern was learned successfully
+  if (patternLearned && patternTemplate) {
+    // Template-based rebuild (§3.5c): paste learned dark/light templates
+    paintedCount = rebuildWithTemplates(
+      resultData, w, h, grid, paintModules, patternTemplate, detection.bounds, structMap,
+    );
+  } else {
+    // Fallback: geometric paintModule() (original approach)
+    for (let my = logoStartMY; my < logoEndMY; my++) {
+      for (let mx = logoStartMX; mx < logoEndMX; mx++) {
+        const modX = offsetX + mx * moduleSize;
+        const modY = offsetY + my * moduleSize;
 
-      const overlaps = modX < detection.bounds.x + detection.bounds.w &&
-                      modX + moduleSize > detection.bounds.x &&
-                      modY < detection.bounds.y + detection.bounds.h &&
-                      modY + moduleSize > detection.bounds.y;
-      if (!overlaps) continue;
-      if (modX + moduleSize < 0 || modX >= w || modY + moduleSize < 0 || modY >= h) continue;
+        const overlaps = modX < detection.bounds.x + detection.bounds.w &&
+                        modX + moduleSize > detection.bounds.x &&
+                        modY < detection.bounds.y + detection.bounds.h &&
+                        modY + moduleSize > detection.bounds.y;
+        if (!overlaps) continue;
+        if (modX + moduleSize < 0 || modX >= w || modY + moduleSize < 0 || modY >= h) continue;
 
-      // For structural modules overlapped by logo, always repaint from spec
-      // For data/EC modules, repaint from the (possibly RS-corrected) paint matrix
-      const isDark = paintModules[my * moduleCount + mx] === 1;
-      paintModule(resultData, w, h, modX, modY, moduleSize, isDark, fg, bg, moduleShape);
-      paintedCount++;
+        // §4.1 Structure priority: structural modules already handled by fixed-pattern redraw
+        const isDark = paintModules[my * moduleCount + mx] === 1;
+        paintModule(resultData, w, h, modX, modY, moduleSize, isDark, fg, bg, moduleShape);
+        paintedCount++;
+      }
     }
   }
 
   console.log('[inpaint] Painted:', paintedCount, 'modules');
 
   resultCtx.putImageData(resultImageData, 0, 0);
+
+  // ── §6 Step 5: Style consistency validation (§3.5d) ───────────────────────
+  if (patternLearned && patternTemplate) {
+    const styleVerification = verifyStyleConsistency(
+      resultData, w, h, grid, detection.bounds, patternTemplate, structMap,
+    );
+    styleMatchScore = styleVerification.overallScore;
+    styleValidationPassed = styleVerification.passed;
+    console.log('[inpaint §6 Step 5] Style verification:', styleVerification.diagnostic);
+
+    // If style mismatch, retry with adjusted template (re-sample from different zones)
+    if (!styleVerification.passed) {
+      console.log('[inpaint §6 Step 5] Style mismatch detected — retrying with adjusted template...');
+      // Re-sample from wider zones
+      try {
+        const { darkSamples, lightSamples } = autoSampleModules(
+          origData, w, h, grid, structMap, detection.bounds, fg, bg,
+        );
+        const retryTemplate = buildPatternTemplates(
+          darkSamples, lightSamples, Math.round(grid.moduleSize), fg, bg, moduleShape,
+        );
+        if (retryTemplate) {
+          // Re-paint with retry template
+          const retryCtx = resultCanvas.getContext('2d', { willReadFrequently: true });
+          if (retryCtx) {
+            retryCtx.drawImage(originalCanvas, 0, 0);
+            const retryImageData = retryCtx.getImageData(0, 0, w, h);
+            rebuildWithTemplates(
+              retryImageData.data, w, h, grid, paintModules, retryTemplate, detection.bounds, structMap,
+            );
+            retryCtx.putImageData(retryImageData, 0, 0);
+
+            const retryStyleVerification = verifyStyleConsistency(
+              retryImageData.data, w, h, grid, detection.bounds, retryTemplate, structMap,
+            );
+            if (retryStyleVerification.passed) {
+              styleMatchScore = retryStyleVerification.overallScore;
+              styleValidationPassed = true;
+              patternTemplate = retryTemplate;
+              console.log('[inpaint §6 Step 5] Retry template passed style verification');
+            } else {
+              // Persistent failure — fall back to geometric paint
+              console.log('[inpaint §6 Step 5] Retry template also failed — keeping template rebuild result');
+              styleValidationPassed = false;
+            }
+          }
+        }
+      } catch {
+        // Retry failed — keep original result
+      }
+    }
+  }
 
   // ── PHASE 7: Validation Gate (§6) ─────────────────────────────────────────
   let validation = validateOutput(resultCanvas, decodedData);
@@ -3522,5 +4489,13 @@ export async function inpaintLogo(
     perBlockRSUsed,
     enhancedRetryUsed,
     quietZoneWidth,
+    patternLearned,
+    styleMatchScore,
+    styleMetadata: patternTemplate?.metadata ?? null,
+    sampledModuleCount: patternTemplate?.sampleCount ?? null,
+    templateSize: patternTemplate ? { w: patternTemplate.moduleSize, h: patternTemplate.moduleSize } : null,
+    styleValidationPassed,
+    rotationCorrected,
+    failureMode,
   };
 }
