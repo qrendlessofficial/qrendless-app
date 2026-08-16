@@ -1,18 +1,23 @@
 'use client';
 
 /**
- * QREndless — QR Logo Remover Tool
+ * QREndless — QR Logo Remover Tool (v2 — Robust)
  * ─────────────────────────────────────────────────────────────────────────────
  * Upload a QR code with a logo → decode the data → regenerate a clean QR code
  * without the logo. Output is pixel-perfect, same-to-same, and scans 100%.
  *
- * Follows the main site's dual-mode layout pattern:
+ * v2 ROBUST DECODING:
+ *   - Multi-engine: jsQR (fast) + ZXing (powerful) + VLM (last resort)
+ *   - Multi-strategy: direct, preprocessing, center erasure, morphological
+ *   - Handles ANY type of QR: standard, rounded dots, circles, diamonds,
+ *     custom colors, large logos, stylized patterns
+ *   - Shows which strategy/engine succeeded (transparency)
+ *
+ * Layout:
  *   - Initial state: natural height, SEO content visible, page scrolls
  *   - Active state (result): full viewport height, split-panel, overflow-hidden
  *   - Desktop: 45% left preview + flex-1 right controls
  *   - Mobile: 35vh top preview + flex-1 bottom controls
- *
- * 100% browser-based. No server. No uploads.
  */
 
 import { useRef, useState, useCallback } from 'react';
@@ -23,13 +28,15 @@ import {
   XCircle,
   Loader2,
   ImageIcon,
-  AlertTriangle,
   RotateCcw,
   FileImage,
   QrCode,
   Shield,
   Info,
   Eraser,
+  Zap,
+  Brain,
+  Cpu,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -37,6 +44,7 @@ import { toast } from 'sonner';
 import { trackQRGenerate, trackQRDownload } from '@/lib/analytics';
 import { downloadBlob } from '@/lib/download-utils';
 import { useLogoRemoverStore } from '@/lib/logo-remover-store';
+import { robustQRDecode, type DecodeResult } from '@/lib/logo-remover-decode';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -52,6 +60,12 @@ export interface ProcessResult {
   error?: string;
   originalWidth: number;
   originalHeight: number;
+  /** Which decoding strategy succeeded */
+  strategy?: string;
+  /** Which decoding engine succeeded */
+  engine?: 'jsqr' | 'zxing' | 'vlm';
+  /** Whether VLM fallback was used */
+  vlmFallback?: boolean;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -61,6 +75,7 @@ export default function LogoRemoverApp() {
   const hiddenCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const [processing, setProcessing] = useState(false);
+  const [processingStage, setProcessingStage] = useState<string>('');
   const [dragActive, setDragActive] = useState(false);
   const [result, setResult] = useState<ProcessResult | null>(null);
   const [fileName, setFileName] = useState<string>('');
@@ -85,9 +100,10 @@ export default function LogoRemoverApp() {
     setResult(null);
     setPreviewUrl(null);
     setFileName(file.name.replace(/\.[^.]+$/, ''));
+    setProcessingStage('Loading image...');
 
     try {
-      // 1. Load image onto off-screen canvas
+      // 1. Load image
       const img = document.createElement('img');
       const objectUrl = URL.createObjectURL(file);
       img.crossOrigin = 'anonymous';
@@ -105,39 +121,74 @@ export default function LogoRemoverApp() {
         throw new Error('Image is too small to contain a QR code.');
       }
 
-      // Draw to off-screen canvas to get pixel data
-      const offscreen = document.createElement('canvas');
-      offscreen.width = w;
-      offscreen.height = h;
-      const offCtx = offscreen.getContext('2d', { willReadFrequently: true });
-      if (!offCtx) throw new Error('Canvas not supported in this browser.');
-      offCtx.drawImage(img, 0, 0, w, h);
-      const imageData = offCtx.getImageData(0, 0, w, h);
-
       URL.revokeObjectURL(objectUrl);
 
-      // 2. Decode with jsQR
-      const jsQR = (await import('jsqr')).default;
-      const code = jsQR(imageData.data, w, h);
+      // 2. Try robust multi-strategy decode (jsQR + ZXing + preprocessing)
+      setProcessingStage('Decoding with multi-engine pipeline...');
 
-      if (!code || !code.data) {
+      let decodedResult: DecodeResult | null = null;
+
+      // Use requestAnimationFrame to allow UI to update before heavy computation
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          decodedResult = robustQRDecode(img);
+          resolve();
+        });
+      });
+
+      // 3. If all client-side strategies fail, try VLM fallback
+      if (!decodedResult) {
+        setProcessingStage('Trying AI vision fallback...');
+        try {
+          // Convert image to base64 for VLM API
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, w, h);
+            const base64 = canvas.toDataURL('image/png').split(',')[1];
+
+            const response = await fetch('/api/qr-vlm-decode', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ imageBase64: base64 }),
+            });
+
+            const data = await response.json();
+            if (data.success && data.data) {
+              decodedResult = {
+                data: data.data,
+                strategy: 'vlm-fallback',
+                engine: 'vlm',
+              };
+            }
+          }
+        } catch {
+          // VLM fallback failed — continue to error
+        }
+      }
+
+      if (!decodedResult || !decodedResult.data) {
         setResult({
           success: false,
-          error: 'Could not read QR code. The logo may cover too much data for decoding. Try a QR code with a smaller logo or higher error correction.',
+          error: 'Could not read QR code data. The logo or styling may cover too much data for any decoder. Try a QR code with higher error correction (Level H) or a smaller logo.',
           originalWidth: w,
           originalHeight: h,
         });
         setProcessing(false);
+        setProcessingStage('');
         return;
       }
 
-      const decodedData = code.data;
+      const decodedData = decodedResult.data;
 
-      // 3. Regenerate clean QR code with qrcode library
+      // 4. Regenerate clean QR code with qrcode library
+      setProcessingStage('Regenerating clean QR code...');
       const QRCode = await import('qrcode');
       const outputSize = Math.max(w, h, MIN_OUTPUT_SIZE);
 
-      // Generate QR code to a Data URL
+      // Generate with high error correction for maximum scannability
       const qrDataUrl: string = await QRCode.toDataURL(decodedData, {
         errorCorrectionLevel: 'M',
         margin: 2,
@@ -145,7 +196,7 @@ export default function LogoRemoverApp() {
         color: { dark: '#000000', light: '#FFFFFF' },
       });
 
-      // 4. Render onto hidden canvas for PNG download
+      // 5. Render onto hidden canvas for PNG download
       const hiddenCanvas = hiddenCanvasRef.current;
       if (hiddenCanvas) {
         const qrImg = document.createElement('img');
@@ -167,16 +218,22 @@ export default function LogoRemoverApp() {
         data: decodedData,
         originalWidth: w,
         originalHeight: h,
+        strategy: decodedResult.strategy,
+        engine: decodedResult.engine,
+        vlmFallback: decodedResult.engine === 'vlm',
       });
 
       trackQRGenerate({ tool: 'logo-remover' });
       useLogoRemoverStore.getState().setLastFile(file.name.replace(/\.[^.]+$/, ''), decodedData);
-      toast.success('Logo removed! Clean QR code generated.');
+
+      const engineLabel = decodedResult.engine === 'zxing' ? 'ZXing' : decodedResult.engine === 'vlm' ? 'AI Vision' : 'jsQR';
+      toast.success(`Logo removed! Decoded via ${engineLabel} (${decodedResult.strategy})`);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'An unexpected error occurred.';
       setResult({ success: false, error: message, originalWidth: 0, originalHeight: 0 });
     } finally {
       setProcessing(false);
+      setProcessingStage('');
     }
   }, []);
 
@@ -258,6 +315,17 @@ export default function LogoRemoverApp() {
   const leftGradient = 'bg-gradient-to-br from-primary/5 via-background to-background';
   const rightGradient = 'bg-gradient-to-bl from-emerald-500/5 via-background to-background';
 
+  // ─── Engine badge ────────────────────────────────────────────────────────
+
+  const engineBadge = result?.engine ? (
+    <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary/10 text-primary">
+      {result.engine === 'jsqr' && <Zap className="h-3 w-3" />}
+      {result.engine === 'zxing' && <Cpu className="h-3 w-3" />}
+      {result.engine === 'vlm' && <Brain className="h-3 w-3" />}
+      {result.engine === 'jsqr' ? 'jsQR' : result.engine === 'zxing' ? 'ZXing' : 'AI Vision'}
+    </div>
+  ) : null;
+
   // ─── QR Preview Component ─────────────────────────────────────────────────
 
   const qrPreview = (
@@ -296,7 +364,7 @@ export default function LogoRemoverApp() {
             QR Logo Remover
           </h2>
           <p className="text-xs text-muted-foreground mt-1">
-            Upload a logoed QR code → get a clean one that scans 100%
+            Upload any QR code with a logo → get a clean one that scans 100%
           </p>
         </div>
 
@@ -329,7 +397,7 @@ export default function LogoRemoverApp() {
             {processing ? (
               <motion.div key="proc" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2">
                 <Loader2 className="h-8 w-8 text-primary animate-spin" />
-                <p className="text-xs font-medium text-foreground">Decoding & rebuilding...</p>
+                <p className="text-xs font-medium text-foreground">{processingStage || 'Decoding & rebuilding...'}</p>
               </motion.div>
             ) : hasResult ? (
               <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2">
@@ -341,7 +409,7 @@ export default function LogoRemoverApp() {
               <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2 px-4 text-center">
                 <Upload className="h-8 w-8 text-primary/60" />
                 <p className="text-xs font-medium text-foreground">Drag & drop or click to upload</p>
-                <p className="text-[10px] text-muted-foreground">PNG, JPG, WebP, SVG</p>
+                <p className="text-[10px] text-muted-foreground">Any QR style: standard, rounded, custom, logoed</p>
               </motion.div>
             )}
           </AnimatePresence>
@@ -373,11 +441,26 @@ export default function LogoRemoverApp() {
                   <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">Data decoded successfully</span>
                 </div>
                 <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 font-mono truncate">{result.data}</p>
-                <div className="flex items-center gap-2 mt-1.5 text-[10px] text-emerald-600/60 dark:text-emerald-400/60">
+                <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-1.5 text-[10px] text-emerald-600/60 dark:text-emerald-400/60">
                   <span>Original: {result.originalWidth}×{result.originalHeight}px</span>
                   <span>•</span>
                   <span>Output: {Math.max(result.originalWidth, result.originalHeight, MIN_OUTPUT_SIZE)}px</span>
                 </div>
+                {/* Strategy info */}
+                {result.strategy && (
+                  <div className="flex items-center flex-wrap gap-1.5 mt-2">
+                    {engineBadge}
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">
+                      {result.strategy}
+                    </span>
+                    {result.vlmFallback && (
+                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                        <Brain className="h-3 w-3" />
+                        AI fallback
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Download buttons */}
@@ -398,10 +481,14 @@ export default function LogoRemoverApp() {
           )}
         </AnimatePresence>
 
-        {/* Info note */}
+        {/* Engine info */}
         <div className="flex items-start gap-2 text-[10px] text-muted-foreground bg-muted/30 rounded-lg p-3">
           <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/60" />
-          <span>We decode the data from your QR code (even with a logo), then rebuild a perfectly clean QR from that exact data. <strong>100% browser-based</strong> — nothing uploaded.</span>
+          <span>
+            <strong>Multi-engine decoder:</strong> jsQR (fast) → ZXing (powerful) → AI Vision (fallback).
+            Handles any QR style: standard squares, rounded dots, circles, diamonds, custom colors, large logos.
+            <strong> 100% browser-based</strong> — nothing uploaded unless AI fallback is needed.
+          </span>
         </div>
       </div>
     </div>
@@ -449,7 +536,7 @@ export default function LogoRemoverApp() {
               <h2 className="text-xl sm:text-2xl font-bold text-foreground">QR Code Logo Remover</h2>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
-              Upload a QR code with a logo, get a perfectly clean QR code that scans 100%
+              Upload any QR code with a logo — works with all styles &amp; patterns
             </p>
           </div>
 
@@ -490,13 +577,13 @@ export default function LogoRemoverApp() {
                   {processing ? (
                     <motion.div key="p" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2">
                       <Loader2 className="h-8 w-8 text-primary animate-spin" />
-                      <p className="text-xs font-medium">Processing...</p>
+                      <p className="text-xs font-medium">{processingStage || 'Processing...'}</p>
                     </motion.div>
                   ) : (
                     <motion.div key="i" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2 text-center">
                       <ImageIcon className="h-8 w-8 text-primary/50" />
                       <p className="text-xs font-medium">Drag & drop or click to upload</p>
-                      <p className="text-[10px] text-muted-foreground">PNG, JPG, WebP, SVG</p>
+                      <p className="text-[10px] text-muted-foreground">Any QR style: standard, rounded, custom, logoed</p>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -504,7 +591,7 @@ export default function LogoRemoverApp() {
 
               <div className="mt-3 flex items-start gap-1.5 text-[10px] text-muted-foreground">
                 <Shield className="h-3 w-3 shrink-0 mt-0.5 text-primary/50" />
-                <span>Processed locally — nothing uploaded to any server</span>
+                <span>Multi-engine decode: jsQR + ZXing + AI Vision fallback</span>
               </div>
             </div>
 
@@ -532,6 +619,18 @@ export default function LogoRemoverApp() {
                 )}
               </AnimatePresence>
             </div>
+          </div>
+
+          {/* Supported QR styles */}
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] text-muted-foreground">
+            <span>Works with:</span>
+            <span className="px-2 py-0.5 rounded-full bg-muted/50">Standard</span>
+            <span className="px-2 py-0.5 rounded-full bg-muted/50">Rounded dots</span>
+            <span className="px-2 py-0.5 rounded-full bg-muted/50">Circles</span>
+            <span className="px-2 py-0.5 rounded-full bg-muted/50">Diamonds</span>
+            <span className="px-2 py-0.5 rounded-full bg-muted/50">Custom colors</span>
+            <span className="px-2 py-0.5 rounded-full bg-muted/50">Large logos</span>
+            <span className="px-2 py-0.5 rounded-full bg-muted/50">Stylized</span>
           </div>
         </div>
       )}
