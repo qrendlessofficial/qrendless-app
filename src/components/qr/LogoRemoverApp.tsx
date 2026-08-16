@@ -1,27 +1,24 @@
 'use client';
 
 /**
- * QREndless — QR Logo Remover Tool (v8 — Modular 9-Step Pipeline)
+ * QREndless — QR Logo Remover Tool (v8 — Modular 9-Step Pipeline + Web Worker)
  * ─────────────────────────────────────────────────────────────────────────────
  * Upload a QR code with a logo → remove ONLY the logo → keep original style.
  *
- * v8 Engine (9-Step Pipeline):
- *   Step 1: Load Image
- *   Step 2: Decode QR Content
- *   Step 3: Deep Scan for Logos (full image, ANY position)
- *   Step 4: Build Module Grid
- *   Step 5: Learn QR Pattern (from clean modules)
- *   Step 6: Build Removal Mask (protect QR structures)
- *   Step 7: Rebuild with Learned Pattern
- *   Step 8: Self-Verify Output (real scan test)
- *   Step 9: Generate Output Blob
- *
- * Key Features:
- *   - Logo detection at ANY position (center, corner, edge, multiple)
- *   - Pattern auto-learned from the SAME QR code → exact style match
- *   - Only logo pixels modified → everything else pixel-perfect
- *   - Self-verification: output is actually scanned to confirm it works
- *   - Payload byte-match: decoded output must match original exactly
+ * v8 Engine (9-Step Pipeline) + Web Worker:
+ *   - ALL processing runs in a Web Worker (main thread NEVER blocks)
+ *   - Hard 10s timeout prevents infinite hangs
+ *   - Cancel button lets users abort slow processing
+ *   - Elapsed timer shows real-time progress
+ *   - Step 1: Load Image
+ *   - Step 2: Decode QR Content
+ *   - Step 3: Deep Scan for Logos (full image, ANY position)
+ *   - Step 4: Build Module Grid
+ *   - Step 5: Learn QR Pattern (from clean modules)
+ *   - Step 6: Build Removal Mask (protect QR structures)
+ *   - Step 7: Rebuild with Learned Pattern
+ *   - Step 8: Self-Verify Output (real scan test)
+ *   - Step 9: Generate Output Blob
  *
  * Layout:
  *   - Initial state: natural height, SEO content visible, page scrolls
@@ -45,11 +42,10 @@ import {
   ShieldCheck,
   Info,
   Eraser,
-  Zap,
-  Brain,
-  Cpu,
   AlertTriangle,
   Layers,
+  X,
+  Clock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -57,8 +53,9 @@ import { toast } from 'sonner';
 import { trackQRGenerate, trackQRDownload } from '@/lib/analytics';
 import { downloadBlob } from '@/lib/download-utils';
 import { useLogoRemoverStore } from '@/lib/logo-remover-store';
-import { QRLogoRemover } from '@/core/qr-logo-remover';
+import { ImageLoader } from '@/core/image-loader';
 import type { ProcessingResult as CoreProcessingResult, ProcessingStep } from '@/core/types';
+import { useLogoRemoverWorker } from '@/lib/use-logo-remover-worker';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -102,8 +99,36 @@ export default function LogoRemoverApp() {
   const [result, setResult] = useState<ProcessResult | null>(null);
   const [fileName, setFileName] = useState<string>('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [pipelineSteps, setPipelineSteps] = useState<ProcessingStep[]>([]);
+
+  // Web Worker hook
+  const { processImage: workerProcessImage, cancelProcessing } = useLogoRemoverWorker();
 
   const hasResult = result !== null;
+
+  // ─── Elapsed timer ──────────────────────────────────────────────────────
+  const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (processing) {
+      setElapsedSeconds(0);
+      elapsedTimerRef.current = setInterval(() => {
+        setElapsedSeconds(prev => prev + 1);
+      }, 1000);
+    } else {
+      if (elapsedTimerRef.current) {
+        clearInterval(elapsedTimerRef.current);
+        elapsedTimerRef.current = null;
+      }
+    }
+    return () => {
+      if (elapsedTimerRef.current) {
+        clearInterval(elapsedTimerRef.current);
+        elapsedTimerRef.current = null;
+      }
+    };
+  }, [processing]);
 
   // ─── Process uploaded image ───────────────────────────────────────────────
 
@@ -121,6 +146,7 @@ export default function LogoRemoverApp() {
     setProcessing(true);
     setResult(null);
     setPreviewUrl(null);
+    setPipelineSteps([]);
     setFileName(file.name.replace(/\.[^.]+$/, ''));
     setProcessingStage('Loading image...');
 
@@ -131,21 +157,35 @@ export default function LogoRemoverApp() {
     }
 
     try {
-      // Use the new modular QRLogoRemover engine (9-step pipeline)
-      const remover = new QRLogoRemover();
+      // Step 1: Load image on main thread (needs DOM APIs)
+      setProcessingStage('⏳ Step 1/9: Loading image...');
+      const imageData = await ImageLoader.loadFromFile(file);
 
-      const coreResult: CoreProcessingResult = await remover.process(file, (step) => {
+      // Step 2-9: Process in Web Worker (off main thread)
+      setProcessingStage('⏳ Step 2/9: Decoding QR content...');
+
+      const workerResult = await workerProcessImage(imageData, (step) => {
         // Update UI with real-time pipeline progress
         const statusIcon = step.status === 'running' ? '⏳' : step.status === 'success' ? '✅' : step.status === 'failed' ? '❌' : '⏸️';
         setProcessingStage(`${statusIcon} Step ${step.step}/9: ${step.name}${step.message ? ' — ' + step.message : ''}`);
+        setPipelineSteps(prev => {
+          const existing = prev.findIndex(s => s.step === step.step);
+          if (existing >= 0) {
+            const next = [...prev];
+            next[existing] = step;
+            return next;
+          }
+          return [...prev, step];
+        });
       });
 
-      if (!coreResult.success) {
+      if (!workerResult.success) {
         setResult({
           success: false,
-          error: coreResult.error || 'Processing failed',
+          error: workerResult.error || 'Processing failed',
           originalWidth: 0,
           originalHeight: 0,
+          steps: workerResult.steps,
         });
         setProcessing(false);
         setProcessingStage('');
@@ -153,7 +193,7 @@ export default function LogoRemoverApp() {
       }
 
       // Convert ImageData to preview URL
-      const outputImageData = coreResult.outputImageData;
+      const outputImageData = workerResult.outputImageData;
       if (!outputImageData) {
         throw new Error('No output image data');
       }
@@ -181,30 +221,30 @@ export default function LogoRemoverApp() {
       const previewDataUrl = previewCanvas.toDataURL('image/png');
       setPreviewUrl(previewDataUrl);
 
-      const logoDetected = coreResult.logosRemoved > 0;
+      const logoDetected = workerResult.logosRemoved > 0;
 
       setResult({
         success: true,
-        data: coreResult.originalPayload,
+        data: workerResult.originalPayload,
         originalWidth: outputImageData.width,
         originalHeight: outputImageData.height,
         logoDetected,
-        logoPositions: coreResult.logoPositions,
-        logosRemoved: coreResult.logosRemoved,
-        validationPassed: coreResult.payloadMatch,
-        payloadMatch: coreResult.payloadMatch,
-        processingTimeMs: coreResult.processingTimeMs,
-        steps: coreResult.steps,
+        logoPositions: workerResult.logoPositions,
+        logosRemoved: workerResult.logosRemoved,
+        validationPassed: workerResult.payloadMatch,
+        payloadMatch: workerResult.payloadMatch,
+        processingTimeMs: workerResult.processingTimeMs,
+        steps: workerResult.steps,
       });
 
       trackQRGenerate({ tool: 'logo-remover' });
-      if (coreResult.originalPayload) {
-        useLogoRemoverStore.getState().setLastFile(file.name.replace(/\.[^.]+$/, ''), coreResult.originalPayload);
+      if (workerResult.originalPayload) {
+        useLogoRemoverStore.getState().setLastFile(file.name.replace(/\.[^.]+$/, ''), workerResult.originalPayload);
       }
 
       if (logoDetected) {
-        if (coreResult.payloadMatch) {
-          toast.success(`Logo removed & validated! ${coreResult.logosRemoved} logo(s) removed at ${coreResult.logoPositions.join(', ')}`);
+        if (workerResult.payloadMatch) {
+          toast.success(`Logo removed & validated! ${workerResult.logosRemoved} logo(s) removed at ${workerResult.logoPositions.join(', ')}`);
         } else {
           toast.success(`Logo removed — validation pending.`);
         }
@@ -218,7 +258,17 @@ export default function LogoRemoverApp() {
       setProcessing(false);
       setProcessingStage('');
     }
-  }, []);
+  }, [workerProcessImage]);
+
+  // ─── Cancel handler ────────────────────────────────────────────────────
+
+  const handleCancel = useCallback(() => {
+    cancelProcessing();
+    setProcessing(false);
+    setProcessingStage('');
+    setResult(null);
+    toast.info('Processing cancelled');
+  }, [cancelProcessing]);
 
   // ─── File input handler ───────────────────────────────────────────────────
 
@@ -308,6 +358,7 @@ export default function LogoRemoverApp() {
     setResult(null);
     setPreviewUrl(null);
     setFileName('');
+    setPipelineSteps([]);
     if (fileInputRef.current) fileInputRef.current.value = '';
     useLogoRemoverStore.getState().setLastFile('', '');
   }, []);
@@ -317,9 +368,43 @@ export default function LogoRemoverApp() {
   const leftGradient = 'bg-gradient-to-br from-primary/5 via-background to-background';
   const rightGradient = 'bg-gradient-to-bl from-emerald-500/5 via-background to-background';
 
-  // ─── Engine badge ────────────────────────────────────────────────────────
+  // ─── Processing overlay with elapsed timer and cancel ────────────────────
 
-  const engineBadge = null;
+  const processingOverlay = (
+    <div className="flex flex-col items-center gap-3 py-4">
+      <div className="relative">
+        <Loader2 className="h-8 w-8 text-primary animate-spin" />
+      </div>
+      <div className="text-center">
+        <p className="text-xs font-medium text-foreground">{processingStage || 'Decoding & rebuilding...'}</p>
+        <div className="flex items-center justify-center gap-1.5 mt-1.5">
+          <Clock className="h-3 w-3 text-muted-foreground/60" />
+          <p className="text-[10px] text-muted-foreground/70">
+            {elapsedSeconds}s elapsed
+            {elapsedSeconds > 3 && <span className="text-amber-500 ml-1">(taking longer than expected...)</span>}
+          </p>
+        </div>
+      </div>
+      {/* Progress bar */}
+      <div className="w-full max-w-[200px] h-1 bg-muted/30 rounded-full overflow-hidden">
+        <motion.div
+          className="h-full bg-primary rounded-full"
+          initial={{ width: '0%' }}
+          animate={{ width: `${Math.min(95, (pipelineSteps.filter(s => s.status === 'success').length / 9) * 100)}%` }}
+          transition={{ duration: 0.3 }}
+        />
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={handleCancel}
+        className="text-muted-foreground hover:text-destructive gap-1.5 text-[10px] h-7"
+      >
+        <X className="h-3 w-3" />
+        Cancel
+      </Button>
+    </div>
+  );
 
   // ─── QR Preview Component ─────────────────────────────────────────────────
 
@@ -369,10 +454,11 @@ export default function LogoRemoverApp() {
           onDragLeave={handleDrag}
           onDragOver={handleDrag}
           onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => !processing && fileInputRef.current?.click()}
           className={`
             relative cursor-pointer rounded-xl border-2 border-dashed transition-all duration-200
             flex flex-col items-center justify-center min-h-[180px]
+            ${processing ? 'pointer-events-none' : ''}
             ${dragActive
               ? 'border-primary bg-primary/5 scale-[1.01]'
               : 'border-muted-foreground/20 bg-muted/20 hover:border-primary/40 hover:bg-muted/40'
@@ -386,13 +472,13 @@ export default function LogoRemoverApp() {
             onChange={handleFileInput}
             className="hidden"
             aria-label="Upload QR code image"
+            disabled={processing}
           />
 
           <AnimatePresence mode="wait">
             {processing ? (
-              <motion.div key="proc" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2">
-                <Loader2 className="h-8 w-8 text-primary animate-spin" />
-                <p className="text-xs font-medium text-foreground">{processingStage || 'Decoding & rebuilding...'}</p>
+              <motion.div key="proc" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                {processingOverlay}
               </motion.div>
             ) : hasResult ? (
               <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2">
@@ -513,10 +599,10 @@ export default function LogoRemoverApp() {
         <div className="flex items-start gap-2 text-[10px] text-muted-foreground bg-muted/30 rounded-lg p-3">
           <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/60" />
           <span>
-            <strong>v8 Engine (9-Step Pipeline):</strong> Load → Decode → Deep Scan → Learn Pattern → Remove Logo → Rebuild → Self-Verify → Deliver.
+            <strong>v8 Engine (9-Step Pipeline + Web Worker):</strong> Load → Decode → Deep Scan → Learn Pattern → Remove Logo → Rebuild → Self-Verify → Deliver.
+            All processing runs in a Web Worker — main thread never freezes.
             Scans ENTIRE image for logos at ANY position (center, corner, edge, multiple).
             Pattern auto-learned from your QR — exact style match guaranteed.
-            Self-verification ensures output actually scans correctly.
             <strong> 100% browser-based</strong> — your data never leaves your device.
           </span>
         </div>
@@ -584,10 +670,11 @@ export default function LogoRemoverApp() {
                 onDragLeave={handleDrag}
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => !processing && fileInputRef.current?.click()}
                 className={`
                   relative cursor-pointer rounded-xl border-2 border-dashed transition-all duration-200
                   flex flex-col items-center justify-center min-h-[200px]
+                  ${processing ? 'pointer-events-none' : ''}
                   ${dragActive
                     ? 'border-primary bg-primary/5 scale-[1.01]'
                     : 'border-muted-foreground/20 bg-muted/20 hover:border-primary/40 hover:bg-muted/40'
@@ -601,13 +688,13 @@ export default function LogoRemoverApp() {
                   onChange={handleFileInput}
                   className="hidden"
                   aria-label="Upload QR code image"
+                  disabled={processing}
                 />
 
                 <AnimatePresence mode="wait">
                   {processing ? (
-                    <motion.div key="p" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2">
-                      <Loader2 className="h-8 w-8 text-primary animate-spin" />
-                      <p className="text-xs font-medium">{processingStage || 'Processing...'}</p>
+                    <motion.div key="p" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                      {processingOverlay}
                     </motion.div>
                   ) : (
                     <motion.div key="i" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-2 text-center">
