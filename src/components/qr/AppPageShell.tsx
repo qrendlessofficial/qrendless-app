@@ -10,6 +10,7 @@ import {
   ScanLine,
   Sparkles,
   Code2,
+  Eraser,
   Sun,
   Moon,
   Monitor,
@@ -53,6 +54,7 @@ const CustomizeLandingPage = dynamic(() => import('@/components/qr/CustomizeLand
 const ScannerLandingPage = dynamic(() => import('@/components/qr/ScannerLandingPage'));
 const EnhancerLandingPage = dynamic(() => import('@/components/qr/EnhancerLandingPage'));
 const DecoderLandingPage = dynamic(() => import('@/components/qr/DecoderLandingPage'));
+const LogoRemoverLandingPage = dynamic(() => import('@/components/qr/LogoRemoverLandingPage'));
 
 import { useQRStore } from '@/lib/qr-store';
 import { useBulkStore } from '@/lib/bulk-store';
@@ -60,6 +62,7 @@ import { useCustomizeStore } from '@/lib/customize-store';
 import { useConverterStore } from '@/lib/converter-store';
 import { useScannerStore } from '@/lib/scanner-store';
 import { useDecoderStore } from '@/lib/decoder-store';
+import { useLogoRemoverStore } from '@/lib/logo-remover-store';
 import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { loadCustomizeFonts } from '@/lib/lazy-fonts';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
@@ -80,6 +83,7 @@ const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color
   scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: '', title: 'Free QR Code & Barcode Scanner — 13+ Formats' },
   converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: '', title: 'Free QR Code Enhancer — Fix Blurry, Upscale to 8K' },
   decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: '', title: 'Free QR Code & Barcode Decoder — 9 Code Formats' },
+  'logo-remover': { label: 'Logo Remover', icon: Eraser, color: 'text-primary', gradient: '', title: 'Free QR Code Logo Remover & Cleaner' },
 };
 
 // ─── Theme Toggle ─────────────────────────────────────────────────────────────
@@ -126,7 +130,7 @@ function ThemeToggle() {
 
 // ─── Tool nav items (the 6 actual tools) ──────────────────────────────────────
 
-const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder'];
+const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'logo-remover'];
 
 // 3 most-used tools shown directly in the header for quick access.
 // All 6 tools live in the "Tools" dropdown next to them.
@@ -963,6 +967,16 @@ function ToolContentRouter() {
           <DecoderLandingPage />
         </PersistentTool>
       )}
+      {mode === 'logo-remover' && (
+        <PersistentTool
+          store={useLogoRemoverStore as unknown as AutoSaveStoreApi<unknown>}
+          autoSaveKey="qrendless-autosave-logo-remover"
+          toolKey="logo-remover"
+          scrollable
+        >
+          <LogoRemoverLandingPage />
+        </PersistentTool>
+      )}
     </>
   );
 }
@@ -996,6 +1010,7 @@ const MODE_PATH: Record<AppMode, string> = {
   scanner: '/qr-scanner/',
   converter: '/qr-enhancer/',
   decoder: '/qr-decoder/',
+  'logo-remover': '/qr-logo-remover/',
 };
 
 // Reverse mapping: URL path → mode (for popstate/back-button sync)
@@ -1041,6 +1056,11 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
     title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
     description: 'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up, 100% browser-based.',
     keywords: 'free QR code decoder, barcode decoder online free, decode QR code from image, QR code to JSON, QR code to Python, QR code to JavaScript, QR code to SVG, QR code to HTML, QR code to CSS, QR code to Markdown, QR code to Base64, vCard QR decoder, WiFi QR decoder, URL parser from QR code, decode Data Matrix online, decode Aztec code online, decode PDF417 online, EAN-13 decoder, Code 128 decoder, Code 39 decoder, UPC-A decoder, barcode to code converter, read all barcode types free, decode any QR code free, free unlimited QR code reader, QR code content extractor, vCard parser online, WiFi password from QR code',
+  },
+  'logo-remover': {
+    title: 'Free QR Code Logo Remover & Cleaner | QREndlessPro',
+    description: 'Remove logos, watermarks & branding from QR codes. Get a perfectly clean QR code that scans 100%. Free, instant, 100% browser-based — nothing uploaded.',
+    keywords: 'QR code logo remover, remove logo from QR code, QR code cleaner, QR code logo eraser, clean QR code, QR code without logo, strip logo from QR, QR code watermark remover, QR code brand remover, unbrand QR code, restore QR code modules, QR code reencoder, free QR logo remover, QR code cleaner online free, browser QR logo remover, no upload QR cleaner',
   },
 };
 

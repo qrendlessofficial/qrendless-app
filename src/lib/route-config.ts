@@ -34,6 +34,7 @@ export const TOOL_ROUTES: ToolRoute[] = [
   { mode: 'scanner', path: '/qr-scanner/', priority: 0.9 },
   { mode: 'converter', path: '/qr-enhancer/', priority: 0.9 },
   { mode: 'decoder', path: '/qr-decoder/', priority: 0.9 },
+  { mode: 'logo-remover', path: '/qr-logo-remover/', priority: 0.9 },
 ];
 
 /**
