@@ -104,8 +104,8 @@ export class SelfVerifier {
         } else {
           results.push({ scanner: scannerName, success: false, reason: 'decode failed' });
         }
-      } catch (e: any) {
-        results.push({ scanner: scannerName, success: false, reason: e.message });
+      } catch (e: unknown) {
+        results.push({ scanner: scannerName, success: false, reason: e instanceof Error ? e.message : String(e) });
       }
     }
 
