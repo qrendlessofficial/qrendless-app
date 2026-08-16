@@ -1,55 +1,56 @@
 /**
- * QREndless — Pixel-Level Logo Inpainting Engine
+ * QREndless — Pixel-Level Logo Inpainting Engine (v2 — Module-Level Detection)
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * Instead of regenerating a completely new QR code (which changes the pattern,
- * colors, and style), this engine removes ONLY the logo from the original image
- * and fills the logo area with the correct QR module data.
+ * Removes ONLY the logo from a QR code while preserving the original style.
+ *
+ * v2 FIX: Logo detection now uses MODULE-LEVEL comparison instead of pixel-level.
+ *   - Old: Compared every pixel of original vs reference → failed when module
+ *     shapes differ (rounded dots vs squares) because the ENTIRE image differs.
+ *   - New: Compares at the QR MODULE level — is each module dark or light?
+ *     This ignores shape differences and only detects data mismatches (logo).
  *
  * Approach:
- *   1. Decode the QR data from the original image
- *   2. Generate a "reference" QR matrix (binary 0/1 per module) with the same data
- *   3. Map the reference QR's module grid onto the original image
- *   4. Detect the logo region (center area where pixels differ from expected QR pattern)
- *   5. Sample foreground/background colors from the original QR (outside logo)
- *   6. For each QR module in the logo region, paint the correct module value
- *      using the sampled colors and the original module shape
- *   7. Return the modified image — original minus logo, with correct data filled in
- *
- * This preserves the original QR code's:
- *   - Module shape (rounded dots, circles, diamonds, squares, etc.)
- *   - Colors (foreground, background, gradients)
- *   - Pattern and layout
- *   - Overall visual style
- *
- * Only the logo area gets modified — everything else stays pixel-perfect.
+ *   1. Decode the QR data
+ *   2. Generate a reference QR matrix (dark/light per module)
+ *   3. Map the reference QR module grid onto the original image
+ *   4. For each module in the center area, check if its dark/light value
+ *      matches the reference. Mismatches = logo area.
+ *   5. Find the bounding box of mismatched modules = logo region
+ *   6. Sample fg/bg colors from original QR (outside logo)
+ *   7. Detect module shape from original (square/circle/rounded/diamond)
+ *   8. Paint correct modules ONLY in the logo area using original style
+ *   9. Return modified image — original minus logo, style preserved
  */
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface InpaintResult {
-  /** Canvas with the logo-removed image */
   canvas: HTMLCanvasElement;
-  /** Width of the output image */
   width: number;
-  /** Height of the output image */
   height: number;
-  /** Logo region bounds (for UI feedback) */
   logoBounds: { x: number; y: number; w: number; h: number } | null;
-  /** Whether a logo was detected and removed */
   logoDetected: boolean;
+}
+
+interface RGB { r: number; g: number; b: number; }
+
+type ModuleShape = 'square' | 'circle' | 'rounded' | 'diamond';
+
+interface ModuleGrid {
+  moduleCount: number;
+  offsetX: number;
+  offsetY: number;
+  moduleSize: number;
+  /** Binary module data from reference: 1 = dark, 0 = light */
+  modules: Uint8Array;
 }
 
 // ─── Color Sampling ──────────────────────────────────────────────────────────
 
-interface RGB { r: number; g: number; b: number; }
-
 /**
  * Sample the dominant foreground (dark) and background (light) colors
- * from the original QR code image, avoiding the center logo area.
- *
- * Samples from the edges and corners where QR finder patterns are guaranteed
- * to exist — these always have pure dark/light modules.
+ * from the original QR code, sampling from edges/corners (finder patterns).
  */
 function sampleColors(
   data: Uint8ClampedArray,
@@ -59,42 +60,26 @@ function sampleColors(
   const darkSamples: RGB[] = [];
   const lightSamples: RGB[] = [];
 
-  // Sample from edges and corners (finder patterns are always here)
+  // Sample from corners (finder patterns always have dark/light modules)
   const samplePoints: [number, number][] = [];
 
-  // Top-left corner (finder pattern)
+  // Top-left finder pattern
   for (let y = 0; y < Math.min(h * 0.15, 50); y += 3) {
     for (let x = 0; x < Math.min(w * 0.15, 50); x += 3) {
       samplePoints.push([x, y]);
     }
   }
-
-  // Top-right corner (finder pattern)
+  // Top-right finder pattern
   for (let y = 0; y < Math.min(h * 0.15, 50); y += 3) {
     for (let x = w - Math.min(w * 0.15, 50); x < w; x += 3) {
       samplePoints.push([x, y]);
     }
   }
-
-  // Bottom-left corner (finder pattern)
+  // Bottom-left finder pattern
   for (let y = h - Math.min(h * 0.15, 50); y < h; y += 3) {
     for (let x = 0; x < Math.min(w * 0.15, 50); x += 3) {
       samplePoints.push([x, y]);
     }
-  }
-
-  // Edge strips (data area)
-  for (let x = 0; x < w; x += Math.max(1, Math.floor(w / 50))) {
-    samplePoints.push([x, 0]);
-    samplePoints.push([x, Math.min(5, h - 1)]);
-    samplePoints.push([x, h - 1]);
-    samplePoints.push([x, Math.max(0, h - 6)]);
-  }
-  for (let y = 0; y < h; y += Math.max(1, Math.floor(h / 50))) {
-    samplePoints.push([0, y]);
-    samplePoints.push([Math.min(5, w - 1), y]);
-    samplePoints.push([w - 1, y]);
-    samplePoints.push([Math.max(0, w - 6), y]);
   }
 
   for (const [sx, sy] of samplePoints) {
@@ -102,15 +87,10 @@ function sampleColors(
     const idx = (sy * w + sx) * 4;
     const r = data[idx], g = data[idx + 1], b = data[idx + 2];
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-
-    if (lum < 100) {
-      darkSamples.push({ r, g, b });
-    } else if (lum > 180) {
-      lightSamples.push({ r, g, b });
-    }
+    if (lum < 100) darkSamples.push({ r, g, b });
+    else if (lum > 180) lightSamples.push({ r, g, b });
   }
 
-  // Compute median colors
   const medianRGB = (samples: RGB[]): RGB => {
     if (samples.length === 0) return { r: 0, g: 0, b: 0 };
     const rs = samples.map(s => s.r).sort((a, b) => a - b);
@@ -126,212 +106,30 @@ function sampleColors(
   };
 }
 
-// ─── Logo Detection ──────────────────────────────────────────────────────────
+// ─── Reference QR + Module Grid ──────────────────────────────────────────────
 
 /**
- * Detect the logo region in the center of the QR code.
- *
- * Strategy: Compare the original image with a reference standard QR code.
- * The largest contiguous region of significant difference in the center
- * area is the logo.
- *
- * Falls back to center-region probing if comparison isn't possible.
+ * Generate a reference QR code and extract its module grid.
+ * Also maps the grid onto the ORIGINAL image by finding the QR finder pattern.
  */
-function detectLogoRegion(
-  originalData: Uint8ClampedArray,
-  refData: Uint8ClampedArray | null,
-  w: number,
-  h: number,
-): { x: number; y: number; w: number; h: number } | null {
-  // If we have a reference QR, use difference-based detection
-  if (refData) {
-    return detectLogoByDifference(originalData, refData, w, h);
-  }
-
-  // Fallback: assume logo is in center 30% area
-  const logoW = Math.round(w * 0.30);
-  const logoH = Math.round(h * 0.30);
-  return {
-    x: Math.round((w - logoW) / 2),
-    y: Math.round((h - logoH) / 2),
-    w: logoW,
-    h: logoH,
-  };
-}
-
-/**
- * Detect logo by comparing original image with reference QR code.
- * The logo region shows the largest difference from the expected QR pattern.
- */
-function detectLogoByDifference(
-  originalData: Uint8ClampedArray,
-  refData: Uint8ClampedArray,
-  w: number,
-  h: number,
-): { x: number; y: number; w: number; h: number } | null {
-  // Create a difference map
-  // Only look at center 60% of the image (logo is never at edges)
-  const marginX = Math.round(w * 0.20);
-  const marginY = Math.round(h * 0.20);
-  const searchW = w - 2 * marginX;
-  const searchH = h - 2 * marginY;
-
-  // Compute difference per pixel
-  const diffMap = new Uint8Array(searchW * searchH);
-  let maxDiff = 0;
-
-  for (let dy = 0; dy < searchH; dy++) {
-    for (let dx = 0; dx < searchW; dx++) {
-      const ox = marginX + dx;
-      const oy = marginY + dy;
-      const origIdx = (oy * w + ox) * 4;
-      const refIdx = (oy * w + ox) * 4;
-
-      const dr = Math.abs(originalData[origIdx] - refData[refIdx]);
-      const dg = Math.abs(originalData[origIdx + 1] - refData[refIdx + 1]);
-      const db = Math.abs(originalData[origIdx + 2] - refData[refIdx + 2]);
-      const diff = (dr + dg + db) / 3;
-
-      diffMap[dy * searchW + dx] = Math.min(255, Math.round(diff));
-      if (diff > maxDiff) maxDiff = diff;
-    }
-  }
-
-  if (maxDiff < 30) {
-    // No significant difference — no logo detected
-    return null;
-  }
-
-  // Find connected high-difference region in the center
-  // Use a threshold of 40% of max difference
-  const threshold = maxDiff * 0.4;
-
-  // Binary mask: 1 = different, 0 = same
-  const mask = new Uint8Array(searchW * searchH);
-  for (let i = 0; i < diffMap.length; i++) {
-    mask[i] = diffMap[i] > threshold ? 1 : 0;
-  }
-
-  // Morphological close to connect nearby regions
-  // Dilate then erode with 3x3 kernel
-  const dilated = new Uint8Array(mask.length);
-  for (let y = 1; y < searchH - 1; y++) {
-    for (let x = 1; x < searchW - 1; x++) {
-      let anySet = false;
-      for (let ky = -1; ky <= 1; ky++) {
-        for (let kx = -1; kx <= 1; kx++) {
-          if (mask[(y + ky) * searchW + (x + kx)]) anySet = true;
-        }
-      }
-      dilated[y * searchW + x] = anySet ? 1 : 0;
-    }
-  }
-
-  // Erode
-  const closed = new Uint8Array(mask.length);
-  for (let y = 1; y < searchH - 1; y++) {
-    for (let x = 1; x < searchW - 1; x++) {
-      let allSet = true;
-      for (let ky = -1; ky <= 1; ky++) {
-        for (let kx = -1; kx <= 1; kx++) {
-          if (!dilated[(y + ky) * searchW + (x + kx)]) allSet = false;
-        }
-      }
-      closed[y * searchW + x] = allSet ? 1 : 0;
-    }
-  }
-
-  // Find the bounding box of the largest connected component near center
-  // Use flood fill from center
-  const centerX = Math.floor(searchW / 2);
-  const centerY = Math.floor(searchH / 2);
-  const visited = new Uint8Array(searchW * searchH);
-
-  // Flood fill from center
-  const queue: [number, number][] = [];
-  if (closed[centerY * searchW + centerX]) {
-    queue.push([centerX, centerY]);
-  } else {
-    // Find nearest high-diff pixel to center
-    let bestDist = Infinity;
-    let bestX = centerX, bestY = centerY;
-    for (let y = Math.floor(searchH * 0.2); y < Math.floor(searchH * 0.8); y += 3) {
-      for (let x = Math.floor(searchW * 0.2); x < Math.floor(searchW * 0.8); x += 3) {
-        if (closed[y * searchW + x]) {
-          const dist = (x - centerX) ** 2 + (y - centerY) ** 2;
-          if (dist < bestDist) {
-            bestDist = dist;
-            bestX = x;
-            bestY = y;
-          }
-        }
-      }
-    }
-    if (bestDist < Infinity) {
-      queue.push([bestX, bestY]);
-    }
-  }
-
-  let minX = searchW, maxX = 0, minY = searchH, maxY = 0;
-  let pixelCount = 0;
-
-  while (queue.length > 0) {
-    const [cx, cy] = queue.pop()!;
-    if (cx < 0 || cx >= searchW || cy < 0 || cy >= searchH) continue;
-    const idx = cy * searchW + cx;
-    if (visited[idx] || !closed[idx]) continue;
-
-    visited[idx] = 1;
-    pixelCount++;
-
-    if (cx < minX) minX = cx;
-    if (cx > maxX) maxX = cx;
-    if (cy < minY) minY = cy;
-    if (cy > maxY) maxY = cy;
-
-    // Expand to 4-connected neighbors
-    queue.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
-  }
-
-  if (pixelCount < 100) {
-    // Too small to be a logo — no logo detected
-    return null;
-  }
-
-  // Add padding around the detected logo
-  const pad = Math.round(Math.min(w, h) * 0.02);
-  const logoX = Math.max(0, marginX + minX - pad);
-  const logoY = Math.max(0, marginY + minY - pad);
-  const logoW = Math.min(w - logoX, maxX - minX + 1 + 2 * pad);
-  const logoH = Math.min(h - logoY, maxY - minY + 1 + 2 * pad);
-
-  return { x: logoX, y: logoY, w: logoW, h: logoH };
-}
-
-// ─── Reference QR Generation ────────────────────────────────────────────────
-
-/**
- * Generate a reference QR code as pixel data.
- * This is used to determine what each QR module should be (dark/light).
- */
-async function generateReferenceQR(
+async function generateReferenceGrid(
   data: string,
-  width: number,
-  height: number,
-): Promise<Uint8ClampedArray | null> {
+  origWidth: number,
+  origHeight: number,
+  origImageData: Uint8ClampedArray,
+): Promise<ModuleGrid | null> {
   try {
     const QRCode = await import('qrcode');
 
-    // Generate at the same dimensions as the original
-    const size = Math.max(width, height);
+    // Generate reference QR at a good size for module extraction
+    const refSize = 1024;
     const dataUrl: string = await QRCode.toDataURL(data, {
       errorCorrectionLevel: 'M',
       margin: 2,
-      width: size,
+      width: refSize,
       color: { dark: '#000000', light: '#FFFFFF' },
     });
 
-    // Load onto canvas to get pixel data
     const img = document.createElement('img');
     img.src = dataUrl;
     await new Promise<void>((resolve, reject) => {
@@ -340,131 +138,304 @@ async function generateReferenceQR(
     });
 
     const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
+    canvas.width = refSize;
+    canvas.height = refSize;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, refSize, refSize);
+    const refData = ctx.getImageData(0, 0, refSize, refSize).data;
 
-    ctx.drawImage(img, 0, 0, size, size);
+    // Find module count from reference QR
+    // Scan from top-left to find first dark pixel (start of finder pattern)
+    let refFirstDark = -1;
+    for (let x = 0; x < refSize; x++) {
+      const idx = x * 4;
+      const lum = 0.299 * refData[idx] + 0.587 * refData[idx + 1] + 0.114 * refData[idx + 2];
+      if (lum < 128) { refFirstDark = x; break; }
+    }
+    if (refFirstDark < 0) return null;
 
-    // If original is not square, crop/resize
-    if (width !== size || height !== size) {
-      const cropCanvas = document.createElement('canvas');
-      cropCanvas.width = width;
-      cropCanvas.height = height;
-      const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
-      if (!cropCtx) return null;
-      cropCtx.drawImage(canvas, 0, 0, width, height);
-      return cropCtx.getImageData(0, 0, width, height).data;
+    // Count first dark run = module size in reference
+    let refModuleSize = 0;
+    for (let x = refFirstDark; x < refSize; x++) {
+      const idx = x * 4;
+      const lum = 0.299 * refData[idx] + 0.587 * refData[idx + 1] + 0.114 * refData[idx + 2];
+      if (lum < 128) refModuleSize++;
+      else break;
+    }
+    if (refModuleSize < 1) return null;
+
+    const moduleCount = Math.round(refSize / refModuleSize);
+
+    // Extract binary module data from reference
+    const modules = new Uint8Array(moduleCount * moduleCount);
+    for (let my = 0; my < moduleCount; my++) {
+      for (let mx = 0; mx < moduleCount; mx++) {
+        const px = refFirstDark + mx * refModuleSize + Math.floor(refModuleSize / 2);
+        const py = refFirstDark + my * refModuleSize + Math.floor(refModuleSize / 2);
+        if (px >= 0 && px < refSize && py >= 0 && py < refSize) {
+          const idx = (py * refSize + px) * 4;
+          const lum = 0.299 * refData[idx] + 0.587 * refData[idx + 1] + 0.114 * refData[idx + 2];
+          modules[my * moduleCount + mx] = lum < 128 ? 1 : 0;
+        }
+      }
     }
 
-    return ctx.getImageData(0, 0, width, height).data;
+    // ─── Map grid onto ORIGINAL image ──────────────────────────────────────
+    // Find the QR position in the original image by scanning for finder pattern
+
+    // Find first dark pixel in original (top-left finder pattern)
+    let origFirstDarkX = -1;
+    let origFirstDarkY = -1;
+
+    // Scan from top-left corner
+    outer:
+    for (let y = 0; y < origHeight; y++) {
+      for (let x = 0; x < origWidth; x++) {
+        const idx = (y * origWidth + x) * 4;
+        const lum = 0.299 * origImageData[idx] + 0.587 * origImageData[idx + 1] + 0.114 * origImageData[idx + 2];
+        if (lum < 128) {
+          origFirstDarkX = x;
+          origFirstDarkY = y;
+          break outer;
+        }
+      }
+    }
+
+    if (origFirstDarkX < 0 || origFirstDarkY < 0) {
+      // Fallback: assume QR starts at 2% margin
+      origFirstDarkX = Math.round(origWidth * 0.02);
+      origFirstDarkY = Math.round(origHeight * 0.02);
+    }
+
+    // Find module size in original by counting the first dark run horizontally
+    let origModuleSize = 0;
+    for (let x = origFirstDarkX; x < origWidth; x++) {
+      const idx = (origFirstDarkY * origWidth + x) * 4;
+      const lum = 0.299 * origImageData[idx] + 0.587 * origImageData[idx + 1] + 0.114 * origImageData[idx + 2];
+      if (lum < 128) origModuleSize++;
+      else break;
+    }
+
+    if (origModuleSize < 1) {
+      // Fallback: calculate from dimensions
+      origModuleSize = Math.max(1, Math.round(Math.min(origWidth, origHeight) / moduleCount));
+    }
+
+    return {
+      moduleCount,
+      offsetX: origFirstDarkX,
+      offsetY: origFirstDarkY,
+      moduleSize: origModuleSize,
+      modules,
+    };
   } catch {
     return null;
   }
 }
 
-// ─── QR Module Grid Mapping ──────────────────────────────────────────────────
+// ─── Module-Level Logo Detection ─────────────────────────────────────────────
 
-interface ModuleGrid {
-  /** Number of modules per row */
-  moduleCount: number;
-  /** Pixel position of the first module (top-left, after quiet zone) */
-  offsetX: number;
-  offsetY: number;
-  /** Size of each module in pixels */
-  moduleSize: number;
-  /** Binary module data: 1 = dark, 0 = light */
-  modules: Uint8Array;
+/**
+ * Detect the logo region using MODULE-LEVEL comparison.
+ *
+ * Instead of comparing pixels (which fails when module shapes differ),
+ * we compare the dark/light VALUE of each module position.
+ *
+ * For each module in the center area of the original image:
+ *   1. Sample the center pixel of that module
+ *   2. Determine if it's dark or light
+ *   3. Compare with the reference QR's expected value
+ *   4. If it doesn't match, mark it as part of the logo
+ *
+ * Then find the bounding box of all mismatched modules = logo region.
+ */
+function detectLogoByModuleComparison(
+  originalData: Uint8ClampedArray,
+  w: number,
+  h: number,
+  grid: ModuleGrid,
+  fgColor: RGB,
+  bgColor: RGB,
+): { x: number; y: number; w: number; h: number } | null {
+  const { moduleCount, offsetX, offsetY, moduleSize, modules } = grid;
+
+  // Compute the threshold between fg and bg colors
+  const fgLum = 0.299 * fgColor.r + 0.587 * fgColor.g + 0.114 * fgColor.b;
+  const bgLum = 0.299 * bgColor.r + 0.587 * bgColor.g + 0.114 * bgColor.b;
+  const threshold = (fgLum + bgLum) / 2;
+
+  // Check modules in the center 50% area
+  const centerStart = Math.floor(moduleCount * 0.25);
+  const centerEnd = Math.ceil(moduleCount * 0.75);
+
+  const mismatchMap = new Uint8Array(moduleCount * moduleCount);
+  let mismatchCount = 0;
+
+  for (let my = centerStart; my < centerEnd; my++) {
+    for (let mx = centerStart; mx < centerEnd; mx++) {
+      // Sample center pixel of this module in the original image
+      const px = Math.round(offsetX + mx * moduleSize + moduleSize / 2);
+      const py = Math.round(offsetY + my * moduleSize + moduleSize / 2);
+
+      if (px < 0 || px >= w || py < 0 || py >= h) continue;
+
+      const idx = (py * w + px) * 4;
+      const origLum = 0.299 * originalData[idx] + 0.587 * originalData[idx + 1] + 0.114 * originalData[idx + 2];
+
+      // Is the original pixel dark or light?
+      const origIsDark = origLum < threshold ? 1 : 0;
+
+      // What does the reference say it should be?
+      const refIsDark = modules[my * moduleCount + mx];
+
+      // If they don't match, this module is likely covered by the logo
+      if (origIsDark !== refIsDark) {
+        mismatchMap[my * moduleCount + mx] = 1;
+        mismatchCount++;
+      }
+    }
+  }
+
+  if (mismatchCount === 0) {
+    // No mismatches in center — try a wider search area (center 70%)
+    const widerStart = Math.floor(moduleCount * 0.15);
+    const widerEnd = Math.ceil(moduleCount * 0.85);
+
+    for (let my = widerStart; my < widerEnd; my++) {
+      for (let mx = widerStart; mx < widerEnd; mx++) {
+        if (mx >= centerStart && mx < centerEnd && my >= centerStart && my < centerEnd) continue; // Already checked
+
+        const px = Math.round(offsetX + mx * moduleSize + moduleSize / 2);
+        const py = Math.round(offsetY + my * moduleSize + moduleSize / 2);
+        if (px < 0 || px >= w || py < 0 || py >= h) continue;
+
+        const idx = (py * w + px) * 4;
+        const origLum = 0.299 * originalData[idx] + 0.587 * originalData[idx + 1] + 0.114 * originalData[idx + 2];
+        const origIsDark = origLum < threshold ? 1 : 0;
+        const refIsDark = modules[my * moduleCount + mx];
+
+        if (origIsDark !== refIsDark) {
+          mismatchMap[my * moduleCount + mx] = 1;
+          mismatchCount++;
+        }
+      }
+    }
+  }
+
+  if (mismatchCount === 0) {
+    // Still no mismatches — maybe the QR has no logo, or the grid mapping is off.
+    // Fall back to center probing: assume logo is in center 25%
+    return detectLogoByCenterProbing(originalData, w, h, grid, fgColor, bgColor);
+  }
+
+  // Find bounding box of mismatched modules
+  let minMX = moduleCount, maxMX = 0, minMY = moduleCount, maxMY = 0;
+  for (let my = 0; my < moduleCount; my++) {
+    for (let mx = 0; mx < moduleCount; mx++) {
+      if (mismatchMap[my * moduleCount + mx]) {
+        if (mx < minMX) minMX = mx;
+        if (mx > maxMX) maxMX = mx;
+        if (my < minMY) minMY = my;
+        if (my > maxMY) maxMY = my;
+      }
+    }
+  }
+
+  if (maxMX <= minMX || maxMY <= minMY) return null;
+
+  // Add 1-module padding around the detected region
+  const padModules = 1;
+  const logoStartMX = Math.max(0, minMX - padModules);
+  const logoStartMY = Math.max(0, minMY - padModules);
+  const logoEndMX = Math.min(moduleCount - 1, maxMX + padModules);
+  const logoEndMY = Math.min(moduleCount - 1, maxMY + padModules);
+
+  const logoX = Math.round(offsetX + logoStartMX * moduleSize);
+  const logoY = Math.round(offsetY + logoStartMY * moduleSize);
+  const logoW = Math.round((logoEndMX - logoStartMX + 1) * moduleSize);
+  const logoH = Math.round((logoEndMY - logoStartMY + 1) * moduleSize);
+
+  // Sanity check: logo shouldn't be more than 50% of the QR
+  if (logoW > w * 0.5 || logoH > h * 0.5) return null;
+
+  return { x: logoX, y: logoY, w: logoW, h: logoH };
 }
 
 /**
- * Map the reference QR's module grid onto the original image.
- * This tells us where each QR module is and whether it should be dark or light.
+ * Fallback: Detect logo by analyzing the center of the image
+ * for regions that don't follow the QR module pattern.
+ *
+ * This looks for a contiguous region in the center where pixels
+ * don't alternate between dark and light at the expected module frequency.
  */
-function mapModuleGrid(
-  refData: Uint8ClampedArray,
+function detectLogoByCenterProbing(
+  originalData: Uint8ClampedArray,
   w: number,
   h: number,
-): ModuleGrid | null {
-  // Find module size by scanning the top-left finder pattern
-  // The finder pattern starts with a 1:1:3:1:1 ratio of dark/light modules
+  grid: ModuleGrid,
+  fgColor: RGB,
+  bgColor: RGB,
+): { x: number; y: number; w: number; h: number } | null {
+  const { moduleCount, offsetX, offsetY, moduleSize, modules } = grid;
+  const fgLum = 0.299 * fgColor.r + 0.587 * fgColor.g + 0.114 * fgColor.b;
+  const bgLum = 0.299 * bgColor.r + 0.587 * bgColor.g + 0.114 * bgColor.b;
+  const threshold = (fgLum + bgLum) / 2;
 
-  // First, find where the first dark pixel is (start of quiet zone + finder)
-  let firstDarkX = -1;
-  const midY = Math.floor(h / 2);
-  for (let x = 0; x < w; x++) {
-    const idx = (midY * w + x) * 4;
-    const lum = 0.299 * refData[idx] + 0.587 * refData[idx + 1] + 0.114 * refData[idx + 2];
-    if (lum < 128) {
-      firstDarkX = x;
-      break;
-    }
-  }
+  // Try progressively larger center regions and check if the data matches
+  // The logo region is where modules don't match the reference
+  const ratios = [0.15, 0.20, 0.25, 0.30, 0.35, 0.40];
 
-  if (firstDarkX < 0) return null;
+  for (const ratio of ratios) {
+    const startMX = Math.floor(moduleCount * (0.5 - ratio / 2));
+    const endMX = Math.ceil(moduleCount * (0.5 + ratio / 2));
+    const startMY = startMX;
+    const endMY = endMX;
 
-  // Count consecutive dark pixels (first module of finder pattern)
-  let darkRun = 0;
-  for (let x = firstDarkX; x < w; x++) {
-    const idx = (midY * w + x) * 4;
-    const lum = 0.299 * refData[idx] + 0.587 * refData[idx + 1] + 0.114 * refData[idx + 2];
-    if (lum < 128) darkRun++;
-    else break;
-  }
+    let mismatches = 0;
+    let total = 0;
 
-  if (darkRun < 2) return null;
+    for (let my = startMY; my < endMY; my++) {
+      for (let mx = startMX; mx < endMX; mx++) {
+        const px = Math.round(offsetX + mx * moduleSize + moduleSize / 2);
+        const py = Math.round(offsetY + my * moduleSize + moduleSize / 2);
+        if (px < 0 || px >= w || py < 0 || py >= h) continue;
 
-  // Module size ≈ darkRun / 7 (finder pattern outer border is 7 modules wide)
-  // But we're looking at a horizontal scan line, so darkRun is the first dark module
-  const moduleSize = darkRun;
-
-  // Scan from edges to find the grid offset
-  // Top-left corner: first dark pixel
-  let offsetX = -1, offsetY = -1;
-  for (let y = 0; y < h && offsetY < 0; y++) {
-    for (let x = 0; x < w; x++) {
-      const idx = (y * w + x) * 4;
-      const lum = 0.299 * refData[idx] + 0.587 * refData[idx + 1] + 0.114 * refData[idx + 2];
-      if (lum < 128) {
-        offsetX = x;
-        offsetY = y;
-        break;
-      }
-    }
-  }
-
-  if (offsetX < 0 || offsetY < 0) return null;
-
-  // Calculate module count
-  const moduleCount = Math.round(Math.max(w, h) / moduleSize);
-
-  // Extract binary module data from reference QR
-  const modules = new Uint8Array(moduleCount * moduleCount);
-  for (let my = 0; my < moduleCount; my++) {
-    for (let mx = 0; mx < moduleCount; mx++) {
-      // Sample center of module
-      const px = offsetX + mx * moduleSize + Math.floor(moduleSize / 2);
-      const py = offsetY + my * moduleSize + Math.floor(moduleSize / 2);
-
-      if (px >= 0 && px < w && py >= 0 && py < h) {
         const idx = (py * w + px) * 4;
-        const lum = 0.299 * refData[idx] + 0.587 * refData[idx + 1] + 0.114 * refData[idx + 2];
-        modules[my * moduleCount + mx] = lum < 128 ? 1 : 0;
+        const origLum = 0.299 * originalData[idx] + 0.587 * originalData[idx + 1] + 0.114 * originalData[idx + 2];
+        const origIsDark = origLum < threshold ? 1 : 0;
+        const refIsDark = modules[my * moduleCount + mx];
+
+        total++;
+        if (origIsDark !== refIsDark) mismatches++;
       }
+    }
+
+    // If more than 15% of modules in this region mismatch, the logo extends to at least this size
+    if (total > 0 && mismatches / total > 0.15) {
+      const logoX = Math.round(offsetX + startMX * moduleSize);
+      const logoY = Math.round(offsetY + startMY * moduleSize);
+      const logoW = Math.round((endMX - startMX) * moduleSize);
+      const logoH = Math.round((endMY - startMY) * moduleSize);
+      return { x: logoX, y: logoY, w: logoW, h: logoH };
     }
   }
 
-  return { moduleCount, offsetX, offsetY, moduleSize, modules };
+  // Last resort: assume center 25% is logo
+  const logoW = Math.round(w * 0.25);
+  const logoH = Math.round(h * 0.25);
+  return {
+    x: Math.round((w - logoW) / 2),
+    y: Math.round((h - logoH) / 2),
+    w: logoW,
+    h: logoH,
+  };
 }
 
 // ─── Module Shape Detection ──────────────────────────────────────────────────
 
-type ModuleShape = 'square' | 'circle' | 'rounded' | 'diamond';
-
 /**
  * Detect the shape of QR modules from the original image.
- * Samples several dark modules and checks their shape.
  */
 function detectModuleShape(
   data: Uint8ClampedArray,
@@ -473,62 +444,40 @@ function detectModuleShape(
   grid: ModuleGrid,
   logoBounds: { x: number; y: number; w: number; h: number } | null,
 ): ModuleShape {
-  // Sample a few dark modules outside the logo area
+  const { moduleCount, offsetX, offsetY, moduleSize, modules } = grid;
   const sampleModules: [number, number][] = [];
 
-  for (let my = 0; my < grid.moduleCount && sampleModules.length < 20; my++) {
-    for (let mx = 0; mx < grid.moduleCount && sampleModules.length < 20; mx++) {
-      if (grid.modules[my * grid.moduleCount + mx] !== 1) continue; // Only dark modules
-
-      // Check if this module is outside the logo area
-      const cx = grid.offsetX + mx * grid.moduleSize + grid.moduleSize / 2;
-      const cy = grid.offsetY + my * grid.moduleSize + grid.moduleSize / 2;
-
-      if (logoBounds) {
-        if (cx >= logoBounds.x && cx <= logoBounds.x + logoBounds.w &&
-            cy >= logoBounds.y && cy <= logoBounds.y + logoBounds.h) {
-          continue; // Skip modules in logo area
-        }
-      }
-
-      // Skip finder pattern area (always squares)
-      const isFinder = (my < 7 && mx < 7) ||
-                        (my < 7 && mx >= grid.moduleCount - 7) ||
-                        (my >= grid.moduleCount - 7 && mx < 7);
+  for (let my = 0; my < moduleCount && sampleModules.length < 20; my++) {
+    for (let mx = 0; mx < moduleCount && sampleModules.length < 20; mx++) {
+      if (modules[my * moduleCount + mx] !== 1) continue;
+      const cx = offsetX + mx * moduleSize + moduleSize / 2;
+      const cy = offsetY + my * moduleSize + moduleSize / 2;
+      if (logoBounds && cx >= logoBounds.x && cx <= logoBounds.x + logoBounds.w &&
+          cy >= logoBounds.y && cy <= logoBounds.y + logoBounds.h) continue;
+      const isFinder = (my < 7 && mx < 7) || (my < 7 && mx >= moduleCount - 7) || (my >= moduleCount - 7 && mx < 7);
       if (isFinder) continue;
-
       sampleModules.push([mx, my]);
     }
   }
 
-  if (sampleModules.length < 3) return 'square'; // Default
-
-  // Analyze shape: check how "round" the module boundary is
-  // For a square: corners are filled
-  // For a circle: corners are empty
-  // For a rounded: corners are slightly empty
-  // For a diamond: only center is filled
+  if (sampleModules.length < 3) return 'square';
 
   let circleScore = 0;
   let diamondScore = 0;
   let totalSamples = 0;
 
   for (const [mx, my] of sampleModules) {
-    const startX = grid.offsetX + mx * grid.moduleSize;
-    const startY = grid.offsetY + my * grid.moduleSize;
-    const ms = grid.moduleSize;
-
-    // Check corner pixels (should be empty for circles, filled for squares)
+    const startX = offsetX + mx * moduleSize;
+    const startY = offsetY + my * moduleSize;
+    const ms = moduleSize;
     const cornerThreshold = ms * 0.2;
-    const corners = [
-      [startX + cornerThreshold, startY + cornerThreshold], // Top-left
-      [startX + ms - cornerThreshold, startY + cornerThreshold], // Top-right
-      [startX + cornerThreshold, startY + ms - cornerThreshold], // Bottom-left
-      [startX + ms - cornerThreshold, startY + ms - cornerThreshold], // Bottom-right
-    ];
 
-    // Check center
-    const center = [startX + ms / 2, startY + ms / 2];
+    const corners = [
+      [startX + cornerThreshold, startY + cornerThreshold],
+      [startX + ms - cornerThreshold, startY + cornerThreshold],
+      [startX + cornerThreshold, startY + ms - cornerThreshold],
+      [startX + ms - cornerThreshold, startY + ms - cornerThreshold],
+    ];
 
     let darkCorners = 0;
     for (const [px, py] of corners) {
@@ -540,38 +489,30 @@ function detectModuleShape(
       }
     }
 
-    const cix = Math.round(center[0]), ciy = Math.round(center[1]);
+    const cix = Math.round(startX + ms / 2), ciy = Math.round(startY + ms / 2);
     let centerDark = false;
     if (cix >= 0 && cix < w && ciy >= 0 && ciy < h) {
       const idx = (ciy * w + cix) * 4;
       const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
       centerDark = lum < 128;
     }
-
-    if (!centerDark) continue; // Skip if center isn't dark (not a valid module)
-
-    // Circle: 0-1 dark corners out of 4
-    // Rounded: 1-2 dark corners
-    // Square: 3-4 dark corners
-    // Diamond: center is dark but edges are light
+    if (!centerDark) continue;
 
     if (darkCorners <= 1) circleScore += 2;
     else if (darkCorners <= 2) circleScore += 1;
 
-    // Check edge midpoint (empty for diamond)
     const edgeMidX = Math.round(startX + ms / 2);
     const edgeMidY = Math.round(startY);
     if (edgeMidX >= 0 && edgeMidX < w && edgeMidY >= 0 && edgeMidY < h) {
       const idx = (edgeMidY * w + edgeMidX) * 4;
       const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-      if (lum >= 128) diamondScore++; // Edge is light = diamond-like
+      if (lum >= 128) diamondScore++;
     }
 
     totalSamples++;
   }
 
   if (totalSamples === 0) return 'square';
-
   const circleRatio = circleScore / (totalSamples * 2);
   const diamondRatio = diamondScore / totalSamples;
 
@@ -583,16 +524,13 @@ function detectModuleShape(
 
 // ─── Module Painting ─────────────────────────────────────────────────────────
 
-/**
- * Paint a single QR module at the given position with the detected shape.
- */
 function paintModule(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  x: number, // Top-left X of module
-  y: number, // Top-left Y of module
-  size: number, // Module size in pixels
+  x: number,
+  y: number,
+  size: number,
   isDark: boolean,
   color: RGB,
   bgColor: RGB,
@@ -600,8 +538,8 @@ function paintModule(
 ): void {
   const cx = x + size / 2;
   const cy = y + size / 2;
-  const r = size / 2 - 0.5; // Slight inset for anti-aliasing
-  const innerR = r * 0.85; // For rounded/circle
+  const r = size / 2 - 0.5;
+  const innerR = r * 0.85;
 
   for (let py = Math.max(0, Math.floor(y)); py < Math.min(h, Math.ceil(y + size)); py++) {
     for (let px = Math.max(0, Math.floor(x)); px < Math.min(w, Math.ceil(x + size)); px++) {
@@ -615,50 +553,33 @@ function paintModule(
         case 'square':
           paintDark = isDark;
           break;
-
         case 'circle':
-          if (isDark) {
-            paintDark = (dx * dx + dy * dy) <= (innerR * innerR);
-          } else {
-            paintDark = false;
-          }
+          if (isDark) paintDark = (dx * dx + dy * dy) <= (innerR * innerR);
           break;
-
         case 'rounded': {
           const cornerR = size * 0.3;
           if (isDark) {
-            // Check if inside rounded rectangle
-            const ax = Math.abs(dx);
-            const ay = Math.abs(dy);
+            const ax = Math.abs(dx), ay = Math.abs(dy);
             const halfSize = r - 0.5;
             if (ax <= halfSize - cornerR || ay <= halfSize - cornerR) {
               paintDark = true;
             } else {
-              const cornerDx = ax - (halfSize - cornerR);
-              const cornerDy = ay - (halfSize - cornerR);
-              paintDark = (cornerDx * cornerDx + cornerDy * cornerDy) <= (cornerR * cornerR);
+              const cdx = ax - (halfSize - cornerR);
+              const cdy = ay - (halfSize - cornerR);
+              paintDark = (cdx * cdx + cdy * cdy) <= (cornerR * cornerR);
             }
           }
           break;
         }
-
         case 'diamond':
-          if (isDark) {
-            paintDark = (Math.abs(dx) / r + Math.abs(dy) / r) <= 1;
-          }
+          if (isDark) paintDark = (Math.abs(dx) / r + Math.abs(dy) / r) <= 1;
           break;
       }
 
       if (paintDark) {
-        data[idx] = color.r;
-        data[idx + 1] = color.g;
-        data[idx + 2] = color.b;
-        data[idx + 3] = 255;
+        data[idx] = color.r; data[idx + 1] = color.g; data[idx + 2] = color.b; data[idx + 3] = 255;
       } else {
-        data[idx] = bgColor.r;
-        data[idx + 1] = bgColor.g;
-        data[idx + 2] = bgColor.b;
-        data[idx + 3] = 255;
+        data[idx] = bgColor.r; data[idx + 1] = bgColor.g; data[idx + 2] = bgColor.b; data[idx + 3] = 255;
       }
     }
   }
@@ -667,18 +588,11 @@ function paintModule(
 // ─── Main Inpaint Function ───────────────────────────────────────────────────
 
 /**
- * Remove the logo from a QR code image while preserving the original style.
+ * Remove the logo from a QR code while preserving the original style.
  *
- * Instead of regenerating the entire QR code, this function:
- *   1. Decodes the QR data
- *   2. Generates a reference QR matrix
- *   3. Detects the logo region
- *   4. Paints correct modules only in the logo area
- *   5. Returns the modified image
- *
- * @param originalCanvas - Canvas with the original QR code image
- * @param decodedData - The decoded QR data string
- * @returns InpaintResult with the modified canvas
+ * Uses MODULE-LEVEL comparison for logo detection (not pixel-level),
+ * so it works correctly even when the original QR has non-standard
+ * module shapes (rounded dots, circles, diamonds, etc.).
  */
 export async function inpaintLogo(
   originalCanvas: HTMLCanvasElement,
@@ -687,125 +601,78 @@ export async function inpaintLogo(
   const w = originalCanvas.width;
   const h = originalCanvas.height;
 
-  // Get original pixel data
   const origCtx = originalCanvas.getContext('2d', { willReadFrequently: true });
   if (!origCtx) throw new Error('Canvas context not available');
   const origImageData = origCtx.getImageData(0, 0, w, h);
   const origData = origImageData.data;
 
-  // 1. Generate reference QR code
-  const refData = await generateReferenceQR(decodedData, w, h);
+  // 1. Generate reference QR module grid (mapped onto original image)
+  const grid = await generateReferenceGrid(decodedData, w, h, origData);
 
   // 2. Sample colors from original
   const { fg, bg } = sampleColors(origData, w, h);
 
-  // 3. Detect logo region
-  const logoBounds = detectLogoRegion(origData, refData, w, h);
+  // 3. Detect logo region (module-level comparison)
+  let logoBounds: { x: number; y: number; w: number; h: number } | null = null;
+
+  if (grid) {
+    logoBounds = detectLogoByModuleComparison(origData, w, h, grid, fg, bg);
+  }
 
   if (!logoBounds) {
-    // No logo detected — return original image as-is
+    // No logo detected — return original as-is
     const resultCanvas = document.createElement('canvas');
     resultCanvas.width = w;
     resultCanvas.height = h;
     const resultCtx = resultCanvas.getContext('2d');
     if (resultCtx) resultCtx.drawImage(originalCanvas, 0, 0);
-
-    return {
-      canvas: resultCanvas,
-      width: w,
-      height: h,
-      logoBounds: null,
-      logoDetected: false,
-    };
+    return { canvas: resultCanvas, width: w, height: h, logoBounds: null, logoDetected: false };
   }
 
-  // 4. Map QR module grid from reference
-  const grid = refData ? mapModuleGrid(refData, w, h) : null;
-
-  // 5. Detect module shape from original
+  // 4. Detect module shape from original
   const moduleShape: ModuleShape = grid
     ? detectModuleShape(origData, w, h, grid, logoBounds)
     : 'square';
 
-  // 6. Create output canvas (copy of original)
+  // 5. Create output canvas (copy of original)
   const resultCanvas = document.createElement('canvas');
   resultCanvas.width = w;
   resultCanvas.height = h;
   const resultCtx = resultCanvas.getContext('2d');
   if (!resultCtx) throw new Error('Canvas context not available');
   resultCtx.drawImage(originalCanvas, 0, 0);
-
   const resultImageData = resultCtx.getImageData(0, 0, w, h);
   const resultData = resultImageData.data;
 
-  // 7. Paint correct modules in the logo area only
+  // 6. Paint correct modules ONLY in the logo area
   if (grid) {
-    // Calculate which modules are within the logo bounds
-    const startMX = Math.max(0, Math.floor((logoBounds.x - grid.offsetX) / grid.moduleSize) - 1);
-    const endMX = Math.min(grid.moduleCount, Math.ceil((logoBounds.x + logoBounds.w - grid.offsetX) / grid.moduleSize) + 1);
-    const startMY = Math.max(0, Math.floor((logoBounds.y - grid.offsetY) / grid.moduleSize) - 1);
-    const endMY = Math.min(grid.moduleCount, Math.ceil((logoBounds.y + logoBounds.h - grid.offsetY) / grid.moduleSize) + 1);
+    const { moduleCount, offsetX, offsetY, moduleSize, modules } = grid;
+
+    // Calculate which modules overlap the logo bounds
+    const startMX = Math.max(0, Math.floor((logoBounds.x - offsetX) / moduleSize) - 1);
+    const endMX = Math.min(moduleCount, Math.ceil((logoBounds.x + logoBounds.w - offsetX) / moduleSize) + 1);
+    const startMY = Math.max(0, Math.floor((logoBounds.y - offsetY) / moduleSize) - 1);
+    const endMY = Math.min(moduleCount, Math.ceil((logoBounds.y + logoBounds.h - offsetY) / moduleSize) + 1);
 
     for (let my = startMY; my < endMY; my++) {
       for (let mx = startMX; mx < endMX; mx++) {
-        const modX = grid.offsetX + mx * grid.moduleSize;
-        const modY = grid.offsetY + my * grid.moduleSize;
+        const modX = offsetX + mx * moduleSize;
+        const modY = offsetY + my * moduleSize;
 
-        // Check if this module overlaps with the logo area
+        // Only paint modules that overlap the logo area
         const overlaps = modX < logoBounds.x + logoBounds.w &&
-                        modX + grid.moduleSize > logoBounds.x &&
+                        modX + moduleSize > logoBounds.x &&
                         modY < logoBounds.y + logoBounds.h &&
-                        modY + grid.moduleSize > logoBounds.y;
-
+                        modY + moduleSize > logoBounds.y;
         if (!overlaps) continue;
 
-        // Paint this module with the correct value from reference
-        const isDark = grid.modules[my * grid.moduleCount + mx] === 1;
-        paintModule(
-          resultData, w, h,
-          modX, modY,
-          grid.moduleSize,
-          isDark,
-          fg, bg,
-          moduleShape,
-        );
-      }
-    }
-  } else {
-    // No grid mapping — use reference QR pixels directly in logo area
-    if (refData) {
-      for (let ly = logoBounds.y; ly < logoBounds.y + logoBounds.h; ly++) {
-        for (let lx = logoBounds.x; lx < logoBounds.x + logoBounds.w; lx++) {
-          if (lx < 0 || lx >= w || ly < 0 || ly >= h) continue;
-          const idx = (ly * w + lx) * 4;
-          const refLum = 0.299 * refData[idx] + 0.587 * refData[idx + 1] + 0.114 * refData[idx + 2];
-
-          if (refLum < 128) {
-            // Dark module
-            resultData[idx] = fg.r;
-            resultData[idx + 1] = fg.g;
-            resultData[idx + 2] = fg.b;
-            resultData[idx + 3] = 255;
-          } else {
-            // Light module
-            resultData[idx] = bg.r;
-            resultData[idx + 1] = bg.g;
-            resultData[idx + 2] = bg.b;
-            resultData[idx + 3] = 255;
-          }
-        }
+        const isDark = modules[my * moduleCount + mx] === 1;
+        paintModule(resultData, w, h, modX, modY, moduleSize, isDark, fg, bg, moduleShape);
       }
     }
   }
 
-  // Write modified data back to canvas
   resultCtx.putImageData(resultImageData, 0, 0);
 
-  return {
-    canvas: resultCanvas,
-    width: w,
-    height: h,
-    logoBounds,
-    logoDetected: true,
-  };
+  return { canvas: resultCanvas, width: w, height: h, logoBounds, logoDetected: true };
 }
