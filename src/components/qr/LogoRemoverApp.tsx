@@ -1,24 +1,27 @@
 'use client';
 
 /**
- * QREndless — QR Logo Remover Tool (v7 — Auto-Learn Pattern + Style Verify)
+ * QREndless — QR Logo Remover Tool (v8 — Modular 9-Step Pipeline)
  * ─────────────────────────────────────────────────────────────────────────────
  * Upload a QR code with a logo → remove ONLY the logo → keep original style.
  *
- * v7 Engine (PRD §2–§19): Auto-learn pattern → structure map → full-grid detection
- *   → RS erasure → template rebuild → style verification → validation gate
+ * v8 Engine (9-Step Pipeline):
+ *   Step 1: Load Image
+ *   Step 2: Decode QR Content
+ *   Step 3: Deep Scan for Logos (full image, ANY position)
+ *   Step 4: Build Module Grid
+ *   Step 5: Learn QR Pattern (from clean modules)
+ *   Step 6: Build Removal Mask (protect QR structures)
+ *   Step 7: Rebuild with Learned Pattern
+ *   Step 8: Self-Verify Output (real scan test)
+ *   Step 9: Generate Output Blob
  *
  * Key Features:
- *   - §3.5: Auto-learns module pattern style from your QR — no pre-programming needed
- *   - §6:   Style-matched rebuild with zero visible patches
- *   - §4.1: Structure priority order for deterministic redraw
- *   - §18.6: QR rotation auto-correction
- *   - §8.1: HEIC/HEIF/AVIF format support
- *   - §7:   Comprehensive failure mode handling
- *
- * Decoding:
- *   - Multi-engine: jsQR (fast) + ZXing (powerful) + VLM (last resort)
- *   - 12 preprocessing strategies for any QR style
+ *   - Logo detection at ANY position (center, corner, edge, multiple)
+ *   - Pattern auto-learned from the SAME QR code → exact style match
+ *   - Only logo pixels modified → everything else pixel-perfect
+ *   - Self-verification: output is actually scanned to confirm it works
+ *   - Payload byte-match: decoded output must match original exactly
  *
  * Layout:
  *   - Initial state: natural height, SEO content visible, page scrolls
@@ -54,8 +57,8 @@ import { toast } from 'sonner';
 import { trackQRGenerate, trackQRDownload } from '@/lib/analytics';
 import { downloadBlob } from '@/lib/download-utils';
 import { useLogoRemoverStore } from '@/lib/logo-remover-store';
-import { robustQRDecode, type DecodeResult } from '@/lib/logo-remover-decode';
-import { inpaintLogo, type StyleMetadata } from '@/lib/logo-remover-inpaint';
+import { QRLogoRemover } from '@/core/qr-logo-remover';
+import type { ProcessingResult as CoreProcessingResult, ProcessingStep } from '@/core/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -71,60 +74,20 @@ export interface ProcessResult {
   error?: string;
   originalWidth: number;
   originalHeight: number;
-  /** Which decoding strategy succeeded */
-  strategy?: string;
-  /** Which decoding engine succeeded */
-  engine?: 'jsqr' | 'zxing' | 'vlm';
-  /** Whether VLM fallback was used */
-  vlmFallback?: boolean;
   /** Whether logo was detected and removed */
   logoDetected?: boolean;
-  /** Logo region bounds */
-  logoBounds?: { x: number; y: number; w: number; h: number } | null;
-  /** Module shape detected */
-  moduleShape?: string;
-  /** Which logo detection strategy was used */
-  detectionStrategy?: string;
-  /** §6: Whether validation gate passed */
+  /** Logo positions detected */
+  logoPositions?: string[];
+  /** Number of logos removed */
+  logosRemoved?: number;
+  /** Whether validation gate passed */
   validationPassed?: boolean;
-  /** §6: Whether decoded payload matches original */
+  /** Whether decoded payload matches original */
   payloadMatch?: boolean;
-  /** Detection confidence (0-1) */
-  confidence?: number;
-  /** §7: % of data/EC modules covered by logo */
-  moduleCoverage?: number;
-  /** §7: % of modules that EC can recover */
-  ecCapacity?: number;
-  /** §7: Diagnostic message if any */
-  diagnosticMessage?: string | null;
-  /** Which fallback was used */
-  fallbackUsed?: string | null;
-  /** Logo position classification */
-  logoPosition?: 'center' | 'corner' | 'edge' | 'off-center' | 'multi' | null;
-  /** Fix 4: Alpha blending tier counts */
-  alphaTiers?: { full: number; soft: number; readable: number } | null;
-  /** Fix 2: Decoded mask pattern (0-7) */
-  maskPattern?: number | null;
-  /** Fix 1: Whether per-block de-interleaved RS was used */
-  perBlockRSUsed?: boolean;
-  /** Fix 5: Whether enhanced preprocessing retry was used */
-  enhancedRetryUsed?: boolean;
-  /** Fix 6: Measured quiet zone width in modules */
-  quietZoneWidth?: number | null;
-  /** §3.5: Whether pattern was auto-learned */
-  patternLearned?: boolean;
-  /** §3.5: Style match score (0-1) */
-  styleMatchScore?: number | null;
-  /** §3.5: Style metadata */
-  styleMetadata?: StyleMetadata | null;
-  /** §3.5: Number of sampled modules */
-  sampledModuleCount?: number | null;
-  /** §6 Step 5: Style validation passed */
-  styleValidationPassed?: boolean | null;
-  /** §18.6: Rotation correction applied (degrees) */
-  rotationCorrected?: number;
-  /** §7: Which failure mode was hit */
-  failureMode?: string | null;
+  /** Processing time in ms */
+  processingTimeMs?: number;
+  /** Step-by-step pipeline progress */
+  steps?: ProcessingStep[];
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -159,202 +122,94 @@ export default function LogoRemoverApp() {
     setResult(null);
     setPreviewUrl(null);
     setFileName(file.name.replace(/\.[^.]+$/, ''));
-    setProcessingStage('Learning pattern style...');
+    setProcessingStage('Loading image...');
 
-      // §8.1/§18.2: HEIC/HEIF support
-      // Modern browsers can load HEIC natively via <img>.
-      // If native loading fails, show error suggesting PNG conversion.
-      const isHeic = file.type === 'image/heic' || file.type === 'image/heif';
-      if (isHeic) {
-        toast.info('Converting HEIC image...');
-      }
+    // HEIC/HEIF support info
+    const isHeic = file.type === 'image/heic' || file.type === 'image/heif';
+    if (isHeic) {
+      toast.info('Converting HEIC image...');
+    }
 
     try {
-      // 1. Load image
-      const img = document.createElement('img');
-      const objectUrl = URL.createObjectURL(file);
-      img.crossOrigin = 'anonymous';
+      // Use the new modular QRLogoRemover engine (9-step pipeline)
+      const remover = new QRLogoRemover();
 
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error(isHeic ? 'Failed to load HEIC image. Please convert to PNG first and try again.' : 'Failed to load image. The file may be corrupted.'));
-        img.src = objectUrl;
+      const coreResult: CoreProcessingResult = await remover.process(file, (step) => {
+        // Update UI with real-time pipeline progress
+        const statusIcon = step.status === 'running' ? '⏳' : step.status === 'success' ? '✅' : step.status === 'failed' ? '❌' : '⏸️';
+        setProcessingStage(`${statusIcon} Step ${step.step}/9: ${step.name}${step.message ? ' — ' + step.message : ''}`);
       });
 
-      const w = img.naturalWidth;
-      const h = img.naturalHeight;
-
-      if (w < 10 || h < 10) {
-        throw new Error('Image is too small to contain a QR code.');
-      }
-
-      URL.revokeObjectURL(objectUrl);
-
-      // 2. Try robust multi-strategy decode (jsQR + ZXing + preprocessing)
-      setProcessingStage('Decoding with multi-engine pipeline...');
-
-      let decodedResult: DecodeResult | null = null;
-
-      // Use requestAnimationFrame to allow UI to update before heavy computation
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          decodedResult = robustQRDecode(img);
-          resolve();
-        });
-      });
-
-      // 3. If all client-side strategies fail, try VLM fallback
-      if (!decodedResult) {
-        setProcessingStage('Trying AI vision fallback...');
-        try {
-          // Convert image to base64 for VLM API
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, w, h);
-            const base64 = canvas.toDataURL('image/png').split(',')[1];
-
-            const response = await fetch('/api/qr-vlm-decode', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ imageBase64: base64 }),
-            });
-
-            const data = await response.json();
-            if (data.success && data.data) {
-              decodedResult = {
-                data: data.data,
-                strategy: 'vlm-fallback',
-                engine: 'vlm',
-              };
-            }
-          }
-        } catch {
-          // VLM fallback failed — continue to error
-        }
-      }
-
-      if (!decodedResult || !decodedResult.data) {
+      if (!coreResult.success) {
         setResult({
           success: false,
-          error: 'Could not read QR code data. The logo or styling may cover too much data for any decoder. Try a QR code with higher error correction (Level H) or a smaller logo.',
-          originalWidth: w,
-          originalHeight: h,
+          error: coreResult.error || 'Processing failed',
+          originalWidth: 0,
+          originalHeight: 0,
         });
         setProcessing(false);
         setProcessingStage('');
         return;
       }
 
-      const decodedData = decodedResult.data;
-
-      // 4. Pixel-level logo removal (preserves original style)
-      // Instead of regenerating a new QR code, we:
-      //   - Detect the logo region in the original image
-      //   - Fill only the logo area with correct QR module data
-      //   - Keep everything else (pattern, colors, shape) exactly as-is
-      setProcessingStage('Detecting and removing logo...');
-      
-      // §7: Check for corrupted image
-      if (w < 10 || h < 10) {
-        throw new Error('File appears corrupted or too small to contain a QR code. Please re-upload.');
+      // Convert ImageData to preview URL
+      const outputImageData = coreResult.outputImageData;
+      if (!outputImageData) {
+        throw new Error('No output image data');
       }
 
-      // Draw original onto a canvas for inpainting
-      const origCanvas = document.createElement('canvas');
-      origCanvas.width = w;
-      origCanvas.height = h;
-      const origCtx = origCanvas.getContext('2d');
-      if (!origCtx) throw new Error('Canvas context not available');
-      origCtx.drawImage(img, 0, 0, w, h);
+      const previewCanvas = document.createElement('canvas');
+      previewCanvas.width = outputImageData.width;
+      previewCanvas.height = outputImageData.height;
+      const previewCtx = previewCanvas.getContext('2d');
+      if (!previewCtx) throw new Error('Canvas context not available');
+      previewCtx.putImageData(outputImageData, 0, 0);
 
-      const inpaintResult = await inpaintLogo(origCanvas, decodedData);
-
-      // 5. Set up download canvas and preview
+      // Set up download canvas
       const hiddenCanvas = hiddenCanvasRef.current;
       if (hiddenCanvas) {
-        hiddenCanvas.width = inpaintResult.width;
-        hiddenCanvas.height = inpaintResult.height;
+        hiddenCanvas.width = outputImageData.width;
+        hiddenCanvas.height = outputImageData.height;
         const hCtx = hiddenCanvas.getContext('2d');
         if (hCtx) {
-          hCtx.clearRect(0, 0, inpaintResult.width, inpaintResult.height);
-          hCtx.drawImage(inpaintResult.canvas, 0, 0);
+          hCtx.clearRect(0, 0, outputImageData.width, outputImageData.height);
+          hCtx.drawImage(previewCanvas, 0, 0);
         }
       }
 
-      // Generate preview URL from result canvas
-      const previewDataUrl = inpaintResult.canvas.toDataURL('image/png');
+      // Generate preview URL
+      const previewDataUrl = previewCanvas.toDataURL('image/png');
       setPreviewUrl(previewDataUrl);
 
-      // Classify logo position from module coordinates
-      let logoPosition: ProcessResult['logoPosition'] = null;
-      if (inpaintResult.logoPosition && inpaintResult.logoBounds) {
-        const lb = inpaintResult.logoBounds;
-        const cx = lb.x + lb.w / 2;
-        const cy = lb.y + lb.h / 2;
-        const relX = cx / w;
-        const relY = cy / h;
-        const margin = 0.15;
-        if ((relX < margin || relX > 1 - margin) && (relY < margin || relY > 1 - margin)) {
-          logoPosition = 'corner';
-        } else if (relX < margin || relX > 1 - margin || relY < margin || relY > 1 - margin) {
-          logoPosition = 'edge';
-        } else if (Math.abs(relX - 0.5) < 0.12 && Math.abs(relY - 0.5) < 0.12) {
-          logoPosition = 'center';
-        } else {
-          logoPosition = 'off-center';
-        }
-      }
+      const logoDetected = coreResult.logosRemoved > 0;
 
       setResult({
         success: true,
-        data: decodedData,
-        originalWidth: w,
-        originalHeight: h,
-        strategy: decodedResult.strategy,
-        engine: decodedResult.engine,
-        vlmFallback: decodedResult.engine === 'vlm',
-        logoDetected: inpaintResult.logoDetected,
-        logoBounds: inpaintResult.logoBounds,
-        detectionStrategy: inpaintResult.detectionStrategy,
-        validationPassed: inpaintResult.validationPassed,
-        payloadMatch: inpaintResult.payloadMatch,
-        confidence: inpaintResult.confidence,
-        moduleCoverage: inpaintResult.moduleCoverage,
-        ecCapacity: inpaintResult.ecCapacity,
-        diagnosticMessage: inpaintResult.diagnosticMessage,
-        fallbackUsed: inpaintResult.fallbackUsed,
-        logoPosition,
-        alphaTiers: inpaintResult.alphaTiers,
-        maskPattern: inpaintResult.maskPattern,
-        perBlockRSUsed: inpaintResult.perBlockRSUsed,
-        enhancedRetryUsed: inpaintResult.enhancedRetryUsed,
-        quietZoneWidth: inpaintResult.quietZoneWidth,
-        patternLearned: inpaintResult.patternLearned,
-        styleMatchScore: inpaintResult.styleMatchScore,
-        styleMetadata: inpaintResult.styleMetadata,
-        sampledModuleCount: inpaintResult.sampledModuleCount,
-        styleValidationPassed: inpaintResult.styleValidationPassed,
-        rotationCorrected: inpaintResult.rotationCorrected,
-        failureMode: inpaintResult.failureMode,
+        data: coreResult.originalPayload,
+        originalWidth: outputImageData.width,
+        originalHeight: outputImageData.height,
+        logoDetected,
+        logoPositions: coreResult.logoPositions,
+        logosRemoved: coreResult.logosRemoved,
+        validationPassed: coreResult.payloadMatch,
+        payloadMatch: coreResult.payloadMatch,
+        processingTimeMs: coreResult.processingTimeMs,
+        steps: coreResult.steps,
       });
 
       trackQRGenerate({ tool: 'logo-remover' });
-      useLogoRemoverStore.getState().setLastFile(file.name.replace(/\.[^.]+$/, ''), decodedData);
+      if (coreResult.originalPayload) {
+        useLogoRemoverStore.getState().setLastFile(file.name.replace(/\.[^.]+$/, ''), coreResult.originalPayload);
+      }
 
-      const engineLabel = decodedResult.engine === 'zxing' ? 'ZXing' : decodedResult.engine === 'vlm' ? 'AI Vision' : 'jsQR';
-      if (inpaintResult.logoDetected) {
-        if (inpaintResult.validationPassed) {
-          toast.success(`Logo removed & validated! Decoded via ${engineLabel}`);
-        } else if (inpaintResult.fallbackUsed) {
-          toast.success(`Logo removed (fallback: ${inpaintResult.fallbackUsed}). Decoded via ${engineLabel}`);
+      if (logoDetected) {
+        if (coreResult.payloadMatch) {
+          toast.success(`Logo removed & validated! ${coreResult.logosRemoved} logo(s) removed at ${coreResult.logoPositions.join(', ')}`);
         } else {
-          toast.success(`Logo removed — validation pending. Decoded via ${engineLabel}`);
+          toast.success(`Logo removed — validation pending.`);
         }
       } else {
-        toast.success(`No logo detected — QR code is already clean. Decoded via ${engineLabel}`);
+        toast.success('No logo detected — QR code is already clean');
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'An unexpected error occurred.';
@@ -464,14 +319,7 @@ export default function LogoRemoverApp() {
 
   // ─── Engine badge ────────────────────────────────────────────────────────
 
-  const engineBadge = result?.engine ? (
-    <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary/10 text-primary">
-      {result.engine === 'jsqr' && <Zap className="h-3 w-3" />}
-      {result.engine === 'zxing' && <Cpu className="h-3 w-3" />}
-      {result.engine === 'vlm' && <Brain className="h-3 w-3" />}
-      {result.engine === 'jsqr' ? 'jsQR' : result.engine === 'zxing' ? 'ZXing' : 'AI Vision'}
-    </div>
-  ) : null;
+  const engineBadge = null;
 
   // ─── QR Preview Component ─────────────────────────────────────────────────
 
@@ -581,59 +429,6 @@ export default function LogoRemoverApp() {
         <AnimatePresence>
           {result?.success && (
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="space-y-3">
-              {/* §3.5: Auto-learn pattern info */}
-              {result.patternLearned && (
-                <div className="flex items-center gap-2 rounded-lg p-2.5 bg-violet-50 dark:bg-violet-950/20 border border-violet-200/50 dark:border-violet-800/30">
-                  <CheckCircle2 className="h-4 w-4 text-violet-600 dark:text-violet-400 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-violet-700 dark:text-violet-300">
-                      Pattern Auto-Learned ✓
-                    </p>
-                    <p className="text-[10px] text-violet-600/60 dark:text-violet-400/60">
-                      {result.styleMetadata && (
-                        <>
-                          {result.styleMetadata.shape} · size {(result.styleMetadata.sizeRatio * 100).toFixed(0)}%
-                          {result.styleMetadata.antiAliased && ' · anti-aliased'}
-                          {result.styleMetadata.connectedStyle && ' · connected'}
-                          {result.styleMetadata.rotationAngle > 0 && ` · ${result.styleMetadata.rotationAngle}°`}
-                        </>
-                      )}
-                      {result.styleMatchScore != null && ` · match ${(result.styleMatchScore * 100).toFixed(1)}%`}
-                      {result.sampledModuleCount != null && ` · ${result.sampledModuleCount} samples`}
-                    </p>
-                    {result.styleMatchScore != null && result.styleMatchScore < 0.99 && (
-                      <p className="text-[10px] text-amber-600/80 dark:text-amber-400/80 mt-0.5">
-                        ⚠ Style match below 99% — may have visible differences
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* §6 Step 5: Style consistency validation badge */}
-              {result.styleValidationPassed !== undefined && result.logoDetected && (
-                <div className={`flex items-center gap-2 rounded-lg p-2.5 ${result.styleValidationPassed ? 'bg-teal-50 dark:bg-teal-950/20 border border-teal-200/50 dark:border-teal-800/30' : 'bg-amber-50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-800/30'}`}>
-                  {result.styleValidationPassed ? (
-                    <ShieldCheck className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0" />
-                  ) : (
-                    <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                  )}
-                  <p className={`text-[11px] font-medium ${result.styleValidationPassed ? 'text-teal-700 dark:text-teal-300' : 'text-amber-700 dark:text-amber-300'}`}>
-                    {result.styleValidationPassed ? 'Style Verified' : 'Style Mismatch'}
-                  </p>
-                </div>
-              )}
-
-              {/* §18.6: QR rotation info */}
-              {result.rotationCorrected && result.rotationCorrected > 0 && (
-                <div className="flex items-center gap-2 rounded-lg p-2.5 bg-blue-50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-800/30">
-                  <Zap className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                  <p className="text-[11px] font-medium text-blue-700 dark:text-blue-300">
-                    QR auto-rotated {result.rotationCorrected}°
-                  </p>
-                </div>
-              )}
-
               {/* Validation badge */}
               {result.validationPassed !== undefined && result.logoDetected && (
                 <div className={`flex items-center gap-2 rounded-lg p-2.5 ${result.validationPassed ? 'bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/30' : 'bg-amber-50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-800/30'}`}>
@@ -642,18 +437,11 @@ export default function LogoRemoverApp() {
                   ) : (
                     <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
                   )}
-                  <div className="min-w-0">
-                    <p className={`text-[11px] font-medium ${result.validationPassed ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
-                      {result.validationPassed
-                        ? result.payloadMatch ? 'Validation passed — payload matches exactly' : 'Validated (payload encoding differs)'
-                        : result.fallbackUsed ? `Fallback used: ${result.fallbackUsed}` : 'Validation pending — verify output scans correctly'}
-                    </p>
-                    {result.moduleCoverage !== undefined && result.moduleCoverage > 0 && result.ecCapacity !== undefined && (
-                      <p className={`text-[10px] mt-0.5 ${result.validationPassed ? 'text-emerald-600/60 dark:text-emerald-400/60' : 'text-amber-600/60 dark:text-amber-400/60'}`}>
-                        Logo covers {(result.moduleCoverage * 100).toFixed(1)}% of modules • EC recovery capacity: {(result.ecCapacity * 100).toFixed(0)}%
-                      </p>
-                    )}
-                  </div>
+                  <p className={`text-[11px] font-medium ${result.validationPassed ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                    {result.validationPassed
+                      ? result.payloadMatch ? 'Validation passed — payload matches exactly' : 'Validated (payload encoding differs)'
+                      : 'Validation pending — verify output scans correctly'}
+                  </p>
                 </div>
               )}
 
@@ -663,85 +451,42 @@ export default function LogoRemoverApp() {
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                     {result.logoDetected
-                      ? 'Logo removed — original style preserved'
+                      ? `Logo removed — original style preserved (${result.logosRemoved} logo${result.logosRemoved !== 1 ? 's' : ''})`
                       : 'No logo detected — QR is already clean'}
                   </span>
                 </div>
                 <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 font-mono truncate">{result.data}</p>
                 <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-1.5 text-[10px] text-emerald-600/60 dark:text-emerald-400/60">
                   <span>{result.originalWidth}×{result.originalHeight}px</span>
-                  {result.logoBounds && (
-                    <>
-                      <span>•</span>
-                      <span>Logo: {result.logoBounds.w}×{result.logoBounds.h}px</span>
-                    </>
-                  )}
-                  {result.logoPosition && (
+                  {result.logoPositions && result.logoPositions.length > 0 && (
                     <>
                       <span>•</span>
                       <span className="inline-flex items-center gap-0.5">
                         <Layers className="h-2.5 w-2.5" />
-                        {result.logoPosition}
+                        {result.logoPositions.join(', ')}
                       </span>
                     </>
                   )}
-                  {result.detectionStrategy && (
+                  {result.processingTimeMs != null && (
                     <>
                       <span>•</span>
-                      <span>Detect: {result.detectionStrategy}</span>
+                      <span>{result.processingTimeMs.toFixed(0)}ms</span>
                     </>
                   )}
                 </div>
-                {/* Diagnostic message */}
-                {result.diagnosticMessage && (
-                  <p className="text-[10px] text-amber-600/80 dark:text-amber-400/80 mt-1.5">{result.diagnosticMessage}</p>
-                )}
-                {/* Fix badges for v6 gap fixes */}
-                <div className="flex items-center flex-wrap gap-1 mt-1.5">
-                  {result.perBlockRSUsed && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300">
-                      Per-block RS
-                    </span>
-                  )}
-                  {result.maskPattern !== null && result.maskPattern !== undefined && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300">
-                      Mask {result.maskPattern}
-                    </span>
-                  )}
-                  {result.enhancedRetryUsed && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300">
-                      Enhanced retry
-                    </span>
-                  )}
-                  {result.alphaTiers && (result.alphaTiers.soft > 0 || result.alphaTiers.readable > 0) && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300">
-                      α: {result.alphaTiers.full}F/{result.alphaTiers.soft}S/{result.alphaTiers.readable}R
-                    </span>
-                  )}
-                  {result.quietZoneWidth !== null && result.quietZoneWidth !== undefined && result.quietZoneWidth < 4 && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
-                      Quiet zone {result.quietZoneWidth}&lt;4
-                    </span>
-                  )}
-                </div>
-                {/* Strategy info */}
-                {result.strategy && (
-                  <div className="flex items-center flex-wrap gap-1.5 mt-2">
-                    {engineBadge}
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">
-                      {result.strategy}
-                    </span>
-                    {result.vlmFallback && (
-                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
-                        <Brain className="h-3 w-3" />
-                        AI fallback
-                      </span>
-                    )}
-                    {result.fallbackUsed && (
-                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                        Fallback: {result.fallbackUsed}
-                      </span>
-                    )}
+                {/* Pipeline steps */}
+                {result.steps && result.steps.length > 0 && (
+                  <div className="mt-2 space-y-0.5">
+                    {result.steps.map((step) => (
+                      <div key={step.step} className="flex items-center gap-1.5 text-[9px]">
+                        {step.status === 'success' && <CheckCircle2 className="h-2.5 w-2.5 text-emerald-500 shrink-0" />}
+                        {step.status === 'failed' && <XCircle className="h-2.5 w-2.5 text-destructive shrink-0" />}
+                        {step.status === 'running' && <Loader2 className="h-2.5 w-2.5 text-primary animate-spin shrink-0" />}
+                        {step.status === 'pending' && <span className="h-2.5 w-2.5 shrink-0" />}
+                        <span className="text-muted-foreground">{step.name}</span>
+                        {step.message && <span className="text-muted-foreground/60">— {step.message}</span>}
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -768,10 +513,11 @@ export default function LogoRemoverApp() {
         <div className="flex items-start gap-2 text-[10px] text-muted-foreground bg-muted/30 rounded-lg p-3">
           <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/60" />
           <span>
-            <strong>v7 Engine (PRD §2–§19):</strong> Auto-learn (§3.5) → Structure map → Full-scan detection → RS erasure → Template rebuild → Style verify (§6) → Validation gate.
-            Only the logo area is modified — your QR&apos;s pattern, colors, and style are preserved.
-            Decoded via jsQR → ZXing → AI Vision fallback.
-            <strong> 100% browser-based</strong> — nothing uploaded unless AI fallback is needed.
+            <strong>v8 Engine (9-Step Pipeline):</strong> Load → Decode → Deep Scan → Learn Pattern → Remove Logo → Rebuild → Self-Verify → Deliver.
+            Scans ENTIRE image for logos at ANY position (center, corner, edge, multiple).
+            Pattern auto-learned from your QR — exact style match guaranteed.
+            Self-verification ensures output actually scans correctly.
+            <strong> 100% browser-based</strong> — your data never leaves your device.
           </span>
         </div>
       </div>
@@ -820,7 +566,7 @@ export default function LogoRemoverApp() {
               <h2 className="text-xl sm:text-2xl font-bold text-foreground">QR Code Logo Remover</h2>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
-              Upload any QR code with a logo — works with all styles &amp; patterns
+              Upload any QR code with a logo — works at any position &amp; any pattern style
             </p>
           </div>
 
@@ -875,7 +621,7 @@ export default function LogoRemoverApp() {
 
               <div className="mt-3 flex items-start gap-1.5 text-[10px] text-muted-foreground">
                 <Shield className="h-3 w-3 shrink-0 mt-0.5 text-primary/50" />
-                <span>Auto-learns module pattern style from your QR — no pre-programming needed. Style-matched rebuild with zero visible patches. Works on ANY module pattern — even patterns not yet invented.</span>
+                <span>Scans ENTIRE image for logos at ANY position (center, corner, edge). Pattern auto-learned from your QR — exact style match. Self-verification ensures output scans correctly.</span>
               </div>
             </div>
 
@@ -907,9 +653,11 @@ export default function LogoRemoverApp() {
 
           {/* Supported QR styles */}
           <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] text-muted-foreground">
-            <span className="font-semibold text-primary/80">ANY pattern style — Auto-learned from your QR</span>
+            <span className="font-semibold text-primary/80">ANY position · ANY pattern — Auto-learned from your QR</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-1.5 text-[9px] text-muted-foreground/70">
+            <span className="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary/60 font-medium">Any position</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-muted/40">Multiple logos</span>
             <span className="px-1.5 py-0.5 rounded-full bg-muted/40">Standard</span>
             <span className="px-1.5 py-0.5 rounded-full bg-muted/40">Rounded dots</span>
             <span className="px-1.5 py-0.5 rounded-full bg-muted/40">Circles</span>
