@@ -1,19 +1,26 @@
 /**
- * QREndless — Deep Scanner (Optimized v2)
- * ────────────────────────────────────────────
+ * QREndless — Deep Scanner (v3 — Structural + Pixel Detection)
+ * ────────────────────────────────────────────────────────────────
  * Scans ENTIRE image to find ALL logos/watermarks at ANY position.
  *
- * v2 PERFORMANCE OPTIMIZATIONS:
- *   1. Downsample large images to 800px max for scanning
+ * v3 DETECTION STRATEGIES:
+ *   Strategy 1 — PIXEL ANOMALY (legacy, works for colored/transparent logos):
+ *     - Semi-transparent pixels (alpha < 250)
+ *     - Non-binary colors (grays, colors, gradients)
+ *     - Channel differences
+ *
+ *   Strategy 2 — STRUCTURAL COMPARISON (NEW, works for opaque black logos):
+ *     - Generate reference QR from decoded payload
+ *     - Compare each module's actual value vs expected value
+ *     - Modules that disagree with reference = logo-covered
+ *     - Large connected blobs of disagreements = logo region
+ *
+ * v3 PERFORMANCE OPTIMIZATIONS:
+ *   1. Downsample large images to 800px max for pixel scanning
  *   2. Use Int32Array for flood fill stack (no GC pressure)
  *   3. Flat pixel arrays in flood fill (push x,y pairs, not objects)
  *   4. Inline anomaly counting (no separate reduce() pass)
  *   5. Early termination for very large anomaly regions
- *
- * Detection strategies:
- *   1. Semi-transparent pixels (alpha < 250)
- *   2. Non-binary colors (grays, colors, gradients)
- *   3. Unexpected patterns vs QR module grid
  */
 
 import type { LogoRegion, LogoPosition, Pixel, BoundingBox } from './types';
@@ -50,7 +57,7 @@ export class DeepScanner {
     const width = workingData.width;
     const height = workingData.height;
 
-    console.log(`[DeepScanner] Scanning ${width}x${height} image...`);
+    console.log(`[DeepScanner] Pixel-anomaly scanning ${width}x${height} image...`);
     const scanStart = performance.now();
 
     // Step 1: Build anomaly map (with inline counting)
@@ -67,12 +74,203 @@ export class DeepScanner {
       .map((blob, idx) => this.blobToLogoRegion(blob, idx, width, height, scale, origWidth, origHeight));
 
     const totalTime = performance.now() - scanStart;
-    console.log(`[DeepScanner] Complete: ${logos.length} valid logo(s) in ${totalTime.toFixed(1)}ms`);
+    console.log(`[DeepScanner] Pixel scan complete: ${logos.length} valid logo(s) in ${totalTime.toFixed(1)}ms`);
     logos.forEach(logo => {
       console.log(`  - ${logo.position} (${logo.pixelCount} pixels, bounds: ${logo.bounds.width}x${logo.bounds.height})`);
     });
 
     return logos;
+  }
+
+  /**
+   * STRUCTURAL LOGO DETECTION (v3 — the key fix for opaque black logos)
+   * ─────────────────────────────────────────────────────────────────────
+   * Instead of looking at pixel colors, we COMPARE the image against
+   * a reference QR generated from the decoded payload.
+   *
+   * How it works:
+   *   1. We have the decoded payload and the QR module grid
+   *   2. We have a reference QR generated from that payload
+   *   3. For each module, we check: does the image's actual value match the reference?
+   *   4. If a large connected region disagrees → it's a logo
+   *
+   * This detects opaque black logos because:
+   *   - Black logo on WHITE QR module → reference=0 (light), actual=1 (dark) → DISAGREE
+   *   - Black logo on BLACK QR module → reference=1 (dark), actual=1 (dark) → agree (invisible)
+   *   → The disagreeing modules form the logo shape → detected!
+   *
+   * @param imageData - The original image
+   * @param moduleGrid - Module grid with positions and sampled values
+   * @param correctBits - Correct module values from reference QR (1=dark, 0=light)
+   * @param moduleSize - Size of each QR module in pixels
+   */
+  static scanStructural(
+    imageData: ImageData,
+    moduleGrid: Array<{ pixelX: number; pixelY: number; pixelWidth: number; pixelHeight: number; value: number; type: string; gridX: number; gridY: number }>,
+    correctBits: Uint8Array,
+    moduleSize: number
+  ): LogoRegion[] {
+    console.log(`[DeepScanner] Structural scanning: comparing ${moduleGrid.length} modules against reference QR...`);
+    const scanStart = performance.now();
+
+    const width = imageData.width;
+    const height = imageData.height;
+
+    // Build disagreement map at module level
+    // disagreement[gridIdx] = 1 means this module disagrees with reference
+    const totalModules = moduleGrid.length;
+    const disagreementMap = new Uint8Array(totalModules);
+
+    let disagreeCount = 0;
+    let dataDisagreeCount = 0;
+
+    for (let i = 0; i < totalModules; i++) {
+      const mod = moduleGrid[i];
+      const expected = correctBits[i];
+
+      // Sample actual pixel brightness at module center
+      const actual = this.sampleModuleBright(imageData, mod.pixelX, mod.pixelY, mod.pixelWidth, mod.pixelHeight);
+
+      if (actual !== expected) {
+        disagreementMap[i] = 1;
+        disagreeCount++;
+        if (mod.type === 'data') dataDisagreeCount++;
+      }
+    }
+
+    console.log(`[DeepScanner] Module disagreements: ${disagreeCount} total, ${dataDisagreeCount} data modules (${(dataDisagreeCount / totalModules * 100).toFixed(1)}%)`);
+
+    if (disagreeCount === 0) {
+      console.log(`[DeepScanner] No structural disagreements found — QR matches reference perfectly`);
+      return [];
+    }
+
+    // Find connected blobs of disagreeing modules using flood fill on the module grid
+    // We need to know the moduleCount (grid width/height) for grid-based flood fill
+    const maxGridX = Math.max(...moduleGrid.map(m => m.gridX));
+    const maxGridY = Math.max(...moduleGrid.map(m => m.gridY));
+    const gridW = maxGridX + 1;
+    const gridH = maxGridY + 1;
+
+    const visited = new Uint8Array(totalModules);
+    const logoRegions: LogoRegion[] = [];
+    const MIN_DISAGREE_MODULES = 4; // At least 4 modules disagreeing to be a logo
+
+    for (let startIdx = 0; startIdx < totalModules; startIdx++) {
+      if (visited[startIdx] || !disagreementMap[startIdx]) continue;
+
+      // Flood fill to find connected region of disagreeing modules
+      const stack: number[] = [startIdx];
+      const regionModules: number[] = []; // indices of modules in this region
+      let minGX = Infinity, maxGX = -Infinity;
+      let minGY = Infinity, maxGY = -Infinity;
+
+      while (stack.length > 0) {
+        const idx = stack.pop()!;
+        if (visited[idx] || !disagreementMap[idx]) continue;
+
+        visited[idx] = 1;
+        const mod = moduleGrid[idx];
+        regionModules.push(idx);
+
+        if (mod.gridX < minGX) minGX = mod.gridX;
+        if (mod.gridX > maxGX) maxGX = mod.gridX;
+        if (mod.gridY < minGY) minGY = mod.gridY;
+        if (mod.gridY > maxGY) maxGY = mod.gridY;
+
+        // Add 4-connected neighbors in grid space
+        if (mod.gridX > 0) {
+          const leftIdx = moduleGrid.findIndex(m => m.gridX === mod.gridX - 1 && m.gridY === mod.gridY);
+          if (leftIdx >= 0 && !visited[leftIdx]) stack.push(leftIdx);
+        }
+        if (mod.gridX < gridW - 1) {
+          const rightIdx = moduleGrid.findIndex(m => m.gridX === mod.gridX + 1 && m.gridY === mod.gridY);
+          if (rightIdx >= 0 && !visited[rightIdx]) stack.push(rightIdx);
+        }
+        if (mod.gridY > 0) {
+          const upIdx = moduleGrid.findIndex(m => m.gridX === mod.gridX && m.gridY === mod.gridY - 1);
+          if (upIdx >= 0 && !visited[upIdx]) stack.push(upIdx);
+        }
+        if (mod.gridY < gridH - 1) {
+          const downIdx = moduleGrid.findIndex(m => m.gridX === mod.gridX && m.gridY === mod.gridY + 1);
+          if (downIdx >= 0 && !visited[downIdx]) stack.push(downIdx);
+        }
+      }
+
+      // Only consider regions with enough disagreeing modules
+      if (regionModules.length < MIN_DISAGREE_MODULES) continue;
+
+      // Convert module region to pixel bounding box
+      // Expand by 1 module on each side for safety margin
+      const expandModules = 1;
+      const pixelMinX = Math.max(0, Math.min(...regionModules.map(i => moduleGrid[i].pixelX)) - moduleSize * expandModules);
+      const pixelMinY = Math.max(0, Math.min(...regionModules.map(i => moduleGrid[i].pixelY)) - moduleSize * expandModules);
+      const pixelMaxX = Math.min(width - 1, Math.max(...regionModules.map(i => moduleGrid[i].pixelX + moduleGrid[i].pixelWidth)) + moduleSize * expandModules);
+      const pixelMaxY = Math.min(height - 1, Math.max(...regionModules.map(i => moduleGrid[i].pixelY + moduleGrid[i].pixelHeight)) + moduleSize * expandModules);
+
+      // Generate pixel list for the bounding box
+      const pixels: Pixel[] = [];
+      for (let y = pixelMinY; y <= pixelMaxY; y++) {
+        for (let x = pixelMinX; x <= pixelMaxX; x++) {
+          pixels.push({ x, y });
+        }
+      }
+
+      const centerX = (pixelMinX + pixelMaxX) / 2;
+      const centerY = (pixelMinY + pixelMaxY) / 2;
+
+      logoRegions.push({
+        id: logoRegions.length,
+        pixels,
+        bounds: {
+          minX: pixelMinX,
+          maxX: pixelMaxX,
+          minY: pixelMinY,
+          maxY: pixelMaxY,
+          width: pixelMaxX - pixelMinX + 1,
+          height: pixelMaxY - pixelMinY + 1,
+        },
+        centerX,
+        centerY,
+        position: this.classifyPosition(centerX, centerY, width, height),
+        pixelCount: pixels.length,
+      });
+    }
+
+    const totalTime = performance.now() - scanStart;
+    console.log(`[DeepScanner] Structural scan complete: ${logoRegions.length} logo region(s) in ${totalTime.toFixed(1)}ms`);
+    logoRegions.forEach(logo => {
+      console.log(`  - ${logo.position} (${logo.pixelCount} pixels, bounds: ${logo.bounds.width}x${logo.bounds.height})`);
+    });
+
+    return logoRegions;
+  }
+
+  /**
+   * Sample a module's brightness at its center pixel.
+   * Returns 1 for dark module, 0 for light module.
+   */
+  private static sampleModuleBright(
+    imageData: ImageData,
+    pixelX: number,
+    pixelY: number,
+    pixelWidth: number,
+    pixelHeight: number
+  ): 0 | 1 {
+    const centerX = Math.floor(pixelX + pixelWidth * 0.5);
+    const centerY = Math.floor(pixelY + pixelHeight * 0.5);
+
+    if (centerX < 0 || centerX >= imageData.width || centerY < 0 || centerY >= imageData.height) {
+      return 0;
+    }
+
+    const idx = (centerY * imageData.width + centerX) * 4;
+    const r = imageData.data[idx];
+    const g = imageData.data[idx + 1];
+    const b = imageData.data[idx + 2];
+    const brightness = (r + g + b) / 3;
+
+    return brightness < 128 ? 1 : 0;
   }
 
   /**
@@ -283,7 +481,7 @@ export class DeepScanner {
   /**
    * Classify logo position: center, corner, or edge
    */
-  private static classifyPosition(
+  static classifyPosition(
     cx: number,
     cy: number,
     width: number,
