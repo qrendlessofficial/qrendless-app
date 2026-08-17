@@ -655,10 +655,14 @@ async function convertItemToHQ(
     }
 
     // ── Determine enhancement settings ──
-    // v13 CRITICAL: forceBWContrast is ONLY for repair mode.
-    // In preserve mode, we NEVER modify pixels — only upscale + quiet zone.
+    // v14 CRITICAL: forceBWContrast is ONLY for repair mode.
+    // In preserve mode, we NEVER modify pixels — only upscale.
+    // v14: Quiet zone injection is ALSO skipped in preserve mode.
+    // The QR was already decodable as-is, so adding a white border
+    // is unnecessary and changes the appearance (e.g., colored borders
+    // get a white frame added, cropped QRs get white padding).
     const shouldForceBW = isRepairMode; // ONLY repair mode gets B&W forcing
-    const shouldInjectQuietZone = ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
+    const shouldInjectQuietZone = isRepairMode && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
     // Calculate upscaling target for preserve mode
     let shouldUpscale = false;
@@ -690,8 +694,13 @@ async function convertItemToHQ(
       }
     }
 
-    // Only send to worker if there's something to do
-    if ((shouldForceBW || shouldInjectQuietZone || shouldUpscale) && finalDataUrl) {
+    // v14: Only send to worker if there's ACTUAL work to do.
+    // If no processing is needed, skip the worker entirely to avoid
+    // the canvas round-trip (draw → re-encode PNG) which alters subtle
+    // colored/gradient pixels through sRGB conversion and alpha premultiplication.
+    const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
+
+    if (anyActualWork && finalDataUrl) {
       try {
         const workerId = `enhance-${id}`;
         const processed = await processImageThroughWorker(
@@ -1108,9 +1117,10 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
       svgString = result.svgString ?? null;
     }
 
-    // v13: forceBWContrast ONLY for repair mode
+    // v14: forceBWContrast ONLY for repair mode
+    // v14: Quiet zone injection ONLY for repair mode (preserve = don't modify)
     const shouldForceBW = isRepairMode;
-    const shouldInjectQuietZone = ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
+    const shouldInjectQuietZone = isRepairMode && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
     // Calculate upscale target
     let shouldUpscale = false;
@@ -1137,7 +1147,10 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
       }
     }
 
-    if ((shouldForceBW || shouldInjectQuietZone || shouldUpscale) && finalDataUrl) {
+    // v14: Only send to worker if actual work needed
+    const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
+
+    if (anyActualWork && finalDataUrl) {
       try {
         const workerId = `regen-${id}-${gen}`;
         const processed = await processImageThroughWorker(
