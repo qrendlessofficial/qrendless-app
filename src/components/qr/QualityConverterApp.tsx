@@ -670,6 +670,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
   const compareMode = useConverterStore((s) => s.compareMode);
   const errorCorrection = useConverterStore((s) => s.errorCorrection);
   const margin = useConverterStore((s) => s.margin);
+  const enhancementType = useConverterStore((s) => s.enhancementType);
 
   // Stable selectors — only primitive values
   const doneItemCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
@@ -758,9 +759,18 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
     return () => { cancelAnimationFrame(rafId); clearTimeout(debounceTimer); cancelAnimationFrame(timer2); if (ro) ro.disconnect(); };
   }, [isMobile]);
 
-  const displayImageUrl = getPreviewImage(item.id) || (item.status === 'done' && item.previewDataUrl
-    ? item.previewDataUrl
-    : item.originalDataUrl);
+  // v15 TRUE-PRESERVE FIX: For preserve mode (non-repair), ALWAYS use the actual
+  // processed image (item.previewDataUrl) instead of the regenerated QR from
+  // useConverterPreviewImages. The hook regenerates from decodedContent using
+  // QRCode.toDataURL(), which produces a COMPLETELY DIFFERENT visual pattern
+  // (different mask, different encoding) even though the data is the same.
+  // Compare mode correctly uses item.originalDataUrl/item.previewDataUrl directly,
+  // which is why it shows the correct original — but the main preview was using
+  // the regenerated QR, causing the visual change the user reported.
+  const isRepair = enhancementType === 'repair';
+  const displayImageUrl = isRepair
+    ? (getPreviewImage(item.id) || (item.status === 'done' && item.previewDataUrl ? item.previewDataUrl : item.originalDataUrl))
+    : (item.status === 'done' && item.previewDataUrl ? item.previewDataUrl : item.originalDataUrl);
 
   const isValid = item.status === 'done' && item.decodedContent;
 
@@ -904,7 +914,10 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
               >
                 <div className="flex h-full" style={{ width: `${carouselTotal * 100}%` }}>
                   {doneItems.map((carouselItem, idx) => {
-                    const src = getPreviewImage(carouselItem.id) || carouselItem.previewDataUrl || carouselItem.originalDataUrl;
+                    // v15 TRUE-PRESERVE: Carousel also uses actual image in preserve mode
+                    const src = isRepair
+                      ? (getPreviewImage(carouselItem.id) || carouselItem.previewDataUrl || carouselItem.originalDataUrl)
+                      : (carouselItem.previewDataUrl || carouselItem.originalDataUrl);
                     return (
                       <div
                         key={carouselItem.id}

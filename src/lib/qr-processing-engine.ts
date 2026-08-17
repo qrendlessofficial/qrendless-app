@@ -122,6 +122,9 @@ function createThumbnail(img: HTMLImageElement, maxPx: number, quality: number):
   canvas.height = th;
   const ctx = canvas.getContext('2d', { willReadFrequently: false });
   if (ctx) {
+    // v15: Nearest-neighbor for QR preview — preserves exact pixel grid
+    // Combined with imageRendering:'crisp-edges' CSS, this ensures pixel-perfect display
+    ctx.imageSmoothingEnabled = false;
     ctx.drawImage(img, 0, 0, tw, th);
     const dataUrl = canvas.toDataURL('image/jpeg', quality);
     canvas.width = 0;
