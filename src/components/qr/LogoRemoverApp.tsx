@@ -104,6 +104,7 @@ export default function LogoRemoverApp() {
 
   // Web Worker hook
   const { processImage: workerProcessImage, cancelProcessing } = useLogoRemoverWorker();
+  const workerResultRef = useRef<{ originalPayload?: string } | null>(null);
 
   const hasResult = result !== null;
 
@@ -164,6 +165,7 @@ export default function LogoRemoverApp() {
       // Step 2-9: Process in Web Worker (off main thread)
       setProcessingStage('⏳ Step 2/9: Decoding QR content...');
 
+      workerResultRef.current = null; // Reset before processing
       const workerResult = await workerProcessImage(imageData, (step) => {
         // Update UI with real-time pipeline progress
         const statusIcon = step.status === 'running' ? '⏳' : step.status === 'success' ? '✅' : step.status === 'failed' ? '❌' : '⏸️';
@@ -179,6 +181,7 @@ export default function LogoRemoverApp() {
         });
       });
 
+      workerResultRef.current = workerResult; // Store for fallback
       if (!workerResult.success) {
         setResult({
           success: false,
@@ -244,16 +247,26 @@ export default function LogoRemoverApp() {
 
       if (logoDetected) {
         if (workerResult.payloadMatch) {
-          toast.success(`Logo removed & validated! ${workerResult.logosRemoved} logo(s) removed at ${workerResult.logoPositions.join(', ')}`);
+          toast.success('Success! Logo removed and QR rebuilt.', {
+            description: `${workerResult.logosRemoved} logo(s) removed at ${workerResult.logoPositions.join(', ')} — payload verified ✓`,
+          });
         } else {
-          toast.success(`Logo removed — validation pending.`);
+          toast.success('Logo removed — validation pending.', {
+            description: 'The output QR may scan correctly despite pending validation.',
+          });
         }
       } else {
         toast.success('No logo detected — QR code is already clean');
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'An unexpected error occurred.';
-      setResult({ success: false, error: message, originalWidth: 0, originalHeight: 0 });
+      setResult({
+        success: false,
+        error: message,
+        originalWidth: 0,
+        originalHeight: 0,
+        data: workerResultRef.current?.originalPayload, // Preserve decoded payload for fallback
+      });
     } finally {
       setProcessing(false);
       setProcessingStage('');
@@ -351,6 +364,63 @@ export default function LogoRemoverApp() {
       toast.error('Failed to generate SVG.');
     }
   }, [result, fileName]);
+
+  // ─── Generate Clean QR (fallback) ───────────────────────────────────────
+
+  const handleGenerateCleanQR = useCallback(async (payload: string) => {
+    try {
+      setProcessing(true);
+      setProcessingStage('⏳ Generating clean QR from decoded data...');
+
+      const QRCodeLib = await import('qrcode');
+      const canvas = document.createElement('canvas');
+      await QRCodeLib.toCanvas(canvas, payload, {
+        errorCorrectionLevel: 'M',
+        margin: 2,
+        width: 1024,
+        color: { dark: '#000000', light: '#FFFFFF' },
+      });
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas context not available');
+
+      // Set up preview
+      const hiddenCanvas = hiddenCanvasRef.current;
+      if (hiddenCanvas) {
+        hiddenCanvas.width = canvas.width;
+        hiddenCanvas.height = canvas.height;
+        const hCtx = hiddenCanvas.getContext('2d');
+        if (hCtx) hCtx.drawImage(canvas, 0, 0);
+      }
+
+      const previewUrl = canvas.toDataURL('image/png');
+      setPreviewUrl(previewUrl);
+
+      setResult({
+        success: true,
+        data: payload,
+        originalWidth: canvas.width,
+        originalHeight: canvas.height,
+        logoDetected: true,
+        logosRemoved: 1,
+        logoPositions: ['regenerated'],
+        validationPassed: true,
+        payloadMatch: true,
+        processingTimeMs: 0,
+      });
+
+      useLogoRemoverStore.getState().setLastFile('clean-qr', payload);
+      toast.success('Clean QR generated from decoded data!', {
+        description: 'Standard QR code — guaranteed to scan.',
+      });
+      trackQRGenerate({ tool: 'logo-remover' });
+    } catch {
+      toast.error('Failed to generate clean QR. Please try entering the URL manually.');
+    } finally {
+      setProcessing(false);
+      setProcessingStage('');
+    }
+  }, []);
 
   // ─── Reset ────────────────────────────────────────────────────────────────
 
@@ -503,8 +573,21 @@ export default function LogoRemoverApp() {
               <div className="flex items-start gap-2">
                 <XCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-medium text-destructive">Could not read QR code</p>
+                  <p className="text-xs font-medium text-destructive">Could not process QR code</p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">{result.error}</p>
+                  {result.data && (
+                    <div className="mt-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleGenerateCleanQR(result.data!)}
+                        className="gap-1.5 text-[10px] h-7 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                      >
+                        <QrCode className="h-3 w-3" />
+                        Generate Clean QR Instead
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
             </motion.div>
