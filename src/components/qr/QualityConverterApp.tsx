@@ -1557,12 +1557,19 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
     }
   }, [item.hqBlobKey, item.hqSvgString, item.decodedContent, downloadSize]);
 
-  // 1-click logo removal handler
+  // 1-click logo removal handler (memory-safe: caps working resolution to prevent OOM)
   const handleRemoveLogo = useCallback(async () => {
     if (!item.hqBlobKey && !item.originalDataUrl) return;
     setRemovingLogo(true);
+
+    // Memory safety: maximum working resolution for logo removal.
+    // QR logo detection works perfectly at 1024px — larger sizes just waste RAM.
+    // A 3840×3840 image needs ~59MB ImageData alone, plus worker copies = OOM.
+    // At 1024×1024, ImageData is only ~4MB — safe for all devices.
+    const LOGO_REMOVAL_MAX_PX = 1024;
+
     try {
-      // Step 1: Load the original image as ImageData
+      // Step 1: Load the original image
       const hqBlob = item.hqBlobKey ? blobCache.getBlob(item.hqBlobKey) : null;
       if (!hqBlob) {
         toast.error('Image data expired — please re-upload');
@@ -1579,16 +1586,29 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       });
       URL.revokeObjectURL(blobUrl);
 
-      // Draw to canvas to get ImageData
+      // Step 1b: Downscale to safe working resolution (prevents OOM crash)
+      const origW = img.naturalWidth;
+      const origH = img.naturalHeight;
+      const maxDim = Math.max(origW, origH);
+      const needsDownscale = maxDim > LOGO_REMOVAL_MAX_PX;
+      const scale = needsDownscale ? LOGO_REMOVAL_MAX_PX / maxDim : 1;
+      const workW = Math.max(1, Math.round(origW * scale));
+      const workH = Math.max(1, Math.round(origH * scale));
+
+      // Draw to canvas at SAFE working resolution
       const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
+      canvas.width = workW;
+      canvas.height = workH;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) throw new Error('Canvas context unavailable');
-      ctx.drawImage(img, 0, 0);
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = false; // crisp pixels for QR
+      ctx.drawImage(img, 0, 0, workW, workH);
+      const imageData = ctx.getImageData(0, 0, workW, workH);
 
-      // Step 2: Run logo remover worker
+      // Release the full-res img reference to free memory early
+      img.src = '';
+
+      // Step 2: Run logo remover worker at safe resolution
       toast.info('Detecting & removing logo...', { duration: 2000 });
       const result = await processLogoRemoval(imageData);
 
@@ -1611,39 +1631,30 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         // Update blob cache with cleaned image
         const cleanedBlobKey = blobCache.cacheBlob(cleanedBlob);
 
-        // Create preview from cleaned blob
-        const previewBlobUrl = URL.createObjectURL(cleanedBlob);
-        const previewImg = new Image();
-        await new Promise<void>((resolve) => {
-          previewImg.onload = () => resolve();
-          previewImg.src = previewBlobUrl;
-        });
-
-        // Create a small preview (512px JPEG)
+        // Create preview (512px JPEG) — draw directly from outCanvas to avoid another Image load
         const pvCanvas = document.createElement('canvas');
         const maxPx = 512;
-        const ratio = Math.min(maxPx / previewImg.naturalWidth, maxPx / previewImg.naturalHeight, 1);
-        const tw = Math.max(1, Math.round(previewImg.naturalWidth * ratio));
-        const th = Math.max(1, Math.round(previewImg.naturalHeight * ratio));
+        const pvRatio = Math.min(maxPx / outputImageData.width, maxPx / outputImageData.height, 1);
+        const tw = Math.max(1, Math.round(outputImageData.width * pvRatio));
+        const th = Math.max(1, Math.round(outputImageData.height * pvRatio));
         pvCanvas.width = tw;
         pvCanvas.height = th;
         const pvCtx = pvCanvas.getContext('2d');
         if (pvCtx) {
           pvCtx.imageSmoothingEnabled = false;
-          pvCtx.drawImage(previewImg, 0, 0, tw, th);
+          pvCtx.drawImage(outCanvas, 0, 0, tw, th);
           const previewDataUrl = pvCanvas.toDataURL('image/jpeg', 0.7);
-          URL.revokeObjectURL(previewBlobUrl);
 
           // Create thumbnail for compare mode (192px)
           const thCanvas = document.createElement('canvas');
           const thMaxPx = 192;
-          const thRatio = Math.min(thMaxPx / previewImg.naturalWidth, thMaxPx / previewImg.naturalHeight, 1);
-          const thW = Math.max(1, Math.round(previewImg.naturalWidth * thRatio));
-          const thH = Math.max(1, Math.round(previewImg.naturalHeight * thRatio));
+          const thRatio = Math.min(thMaxPx / outputImageData.width, thMaxPx / outputImageData.height, 1);
+          const thW = Math.max(1, Math.round(outputImageData.width * thRatio));
+          const thH = Math.max(1, Math.round(outputImageData.height * thRatio));
           thCanvas.width = thW;
           thCanvas.height = thH;
           const thCtx = thCanvas.getContext('2d');
-          const originalDataUrl = thCtx ? (thCtx.imageSmoothingEnabled = false, thCtx.drawImage(previewImg, 0, 0, thW, thH), thCanvas.toDataURL('image/jpeg', 0.5)) : null;
+          const originalDataUrl = thCtx ? (thCtx.imageSmoothingEnabled = false, thCtx.drawImage(outCanvas, 0, 0, thW, thH), thCanvas.toDataURL('image/jpeg', 0.5)) : null;
 
           // Update the item in the store
           updateItem(item.id, {
@@ -1653,8 +1664,6 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             originalWidth: outputImageData.width,
             originalHeight: outputImageData.height,
           });
-        } else {
-          URL.revokeObjectURL(previewBlobUrl);
         }
 
         if (result.logosRemoved > 0) {
