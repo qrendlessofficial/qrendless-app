@@ -1,23 +1,18 @@
 /**
  * ToolSeoContent — Server-rendered, unique, indexable content per tool page.
  *
- * PROBLEM: Every tool page renders <AppPage initialMode="X" /> which is a
- * 'use client' component. Googlebot sees unique <title> and <meta description>
- * but the SAME empty <div> body across all tool URLs. Google consolidates
- * them into one result (only shows homepage).
+ * Renders a visible, professionally-styled content section below the tool UI,
+ * following the ilovepdf/smallpdf pattern. This provides:
  *
- * FIX: This server component renders a unique <h1>, description, and feature
- * list per tool — directly in the HTML source, no JS required. Googlebot
- * sees unique body content per URL → each page indexes independently.
+ * 1. SEO: Unique <h1>, description, and feature list per tool page so
+ *    Googlebot sees distinct body content per URL → independent indexing.
+ * 2. AdSense approval: Visible content ensures AdSense reviewers see real,
+ *    meaningful text — not an empty page with only interactive UI.
+ * 3. User trust: Professional information section builds credibility and
+ *    helps users understand the tool's capabilities at a glance.
  *
- * VISIBILITY: Content is visually hidden (sr-only) so it doesn't interfere
- * with the tool UI below. It remains FULLY in the HTML source for crawlers.
- * Google indexes sr-only content (confirmed by John Mueller) — it's the
- * standard accessibility pattern. Combined with unique <title> + <meta
- * description>, this is sufficient for Google to treat each page as unique.
- *
- * IMPORTANT: We use semantic HTML (<h1>, <h2>, <ul>, <li>) so Google's
- * content analysis extracts structured meaning even from hidden content.
+ * IMPORTANT: We use semantic HTML (<h1>, <h2>, <ul>, <li>) for structured
+ * meaning. This is a Server Component — no 'use client' directive.
  */
 
 interface ToolSeoProps {
@@ -31,24 +26,57 @@ export default function ToolSeoContent({ h1, description, features, useCases }: 
   return (
     <section
       aria-label="Tool information"
-      // sr-only: visually hidden but in HTML source for Googlebot.
-      // Uses standard accessibility pattern — Google indexes this content.
-      className="sr-only"
+      className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 border-t border-border/40"
     >
-      <h1>{h1}</h1>
-      <p>{description}</p>
-      <h2>Key Features</h2>
-      <ul>
+      {/* H2 — Tool Name (H1 is in the landing page hero above) */}
+      <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+        {h1}
+      </h2>
+
+      {/* Description */}
+      <p className="mt-3 text-sm sm:text-base leading-relaxed text-muted-foreground max-w-3xl">
+        {description}
+      </p>
+
+      {/* Key Features — Grid of feature cards */}
+      <h3 className="mt-8 text-lg font-semibold text-foreground">
+        Key Features
+      </h3>
+      <ul
+        role="list"
+        className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3"
+      >
         {features.map((feature) => (
-          <li key={feature}>{feature}</li>
+          <li key={feature}>
+            <div className="flex items-start gap-2.5 rounded-lg border border-border/50 bg-muted/30 px-3 py-2.5 transition-colors hover:bg-muted/50">
+              <div
+                className="mt-0.5 size-2 shrink-0 rounded-full bg-primary/70"
+                aria-hidden="true"
+              />
+              <span className="text-sm font-medium text-foreground leading-snug">
+                {feature}
+              </span>
+            </div>
+          </li>
         ))}
       </ul>
+
+      {/* Popular Use Cases — Badge-style list */}
       {useCases && useCases.length > 0 && (
         <>
-          <h2>Popular Use Cases</h2>
-          <ul>
+          <h3 className="mt-8 text-lg font-semibold text-foreground">
+            Popular Use Cases
+          </h3>
+          <ul
+            role="list"
+            className="mt-4 flex flex-wrap gap-2"
+          >
             {useCases.map((useCase) => (
-              <li key={useCase}>{useCase}</li>
+              <li key={useCase}>
+                <span className="inline-flex items-center rounded-md border border-border/50 bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground">
+                  {useCase}
+                </span>
+              </li>
             ))}
           </ul>
         </>

@@ -90,6 +90,7 @@ export const metadata: Metadata = {
 export default function QRGeneratorPage() {
   return (
     <>
+      <AppPageShell initialMode="single" />
       <ToolSeoContent
         h1="Free QR Code Generator — URL, WiFi, vCard & 1,459+ Types"
         description="Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,459+ types. 7 export formats (PNG, SVG, PDF, JPEG, EPS, TXT, Base64). No sign-up, no watermarks, 100% browser-based — your data never leaves your device."
@@ -111,7 +112,6 @@ export default function QRGeneratorPage() {
           'Marketing campaigns',
         ]}
       />
-      <AppPageShell initialMode="single" />
     </>
   );
 }

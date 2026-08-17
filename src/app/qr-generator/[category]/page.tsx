@@ -142,13 +142,13 @@ export default async function QRGeneratorCategoryPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <AppPageShell initialMode="single" initialCategory={seo.categoryId} />
       <ToolSeoContent
         h1={seo.title}
         description={seo.seoParagraph}
         features={seo.features}
         useCases={seo.useCases}
       />
-      <AppPageShell initialMode="single" initialCategory={seo.categoryId} />
     </>
   );
 }

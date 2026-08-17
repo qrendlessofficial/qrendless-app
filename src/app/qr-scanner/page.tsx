@@ -84,6 +84,7 @@ export const metadata: Metadata = {
 export default function QRScannerPage() {
   return (
     <>
+      <AppPageShell initialMode="scanner" />
       <ToolSeoContent
         h1="QR Code Scanner: Scan QR & Barcodes Free from Camera"
         description="Scan QR codes & barcodes directly from your camera or upload images. Supports 13+ barcode formats including QR, EAN-13, UPC-A, Code 128, Data Matrix & Aztec. Bulk scan, CSV export, PII masking — all free, no app needed, 100% browser-based."
@@ -104,7 +105,6 @@ export default function QRScannerPage() {
           'Asset tracking',
         ]}
       />
-      <AppPageShell initialMode="scanner" />
     </>
   );
 }

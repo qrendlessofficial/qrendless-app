@@ -86,6 +86,7 @@ export const metadata: Metadata = {
 export default function BulkQRPage() {
   return (
     <>
+      <AppPageShell initialMode="bulk" />
       <ToolSeoContent
         h1="Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs"
         description="Generate up to 5,000 QR codes at once from CSV data or sequential numbering. Print-ready Grid PDFs with labels, sticker layouts, and ZIP download. Perfect for restaurants, hotels, real estate & marketing — free & browser-based."
@@ -106,7 +107,6 @@ export default function BulkQRPage() {
           'Product packaging',
         ]}
       />
-      <AppPageShell initialMode="bulk" />
     </>
   );
 }

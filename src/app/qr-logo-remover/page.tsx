@@ -86,6 +86,7 @@ export const metadata: Metadata = {
 export default function QRLogoRemoverPage() {
   return (
     <>
+      <AppPageShell initialMode="logo-remover" />
       <ToolSeoContent
         h1="Free QR Code Logo Remover & Cleaner"
         description="Remove any logo, watermark, or branded overlay from a QR code and get back a perfectly clean, standards-compliant QR code that scans 100% on every device. Upload your logoed QR code, and our engine decodes the data then rebuilds a fresh QR matrix — no logo, no corruption, just pure scannable data."
@@ -106,7 +107,6 @@ export default function QRLogoRemoverPage() {
           'Universal compatibility',
         ]}
       />
-      <AppPageShell initialMode="logo-remover" />
     </>
   );
 }
