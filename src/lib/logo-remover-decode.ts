@@ -1,23 +1,38 @@
 /**
- * QREndless — Robust QR Decoder for Logo Remover
+ * QREndless — Ultra QR Decoder for Logo Remover
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * Multi-strategy decoding pipeline designed to handle ANY type of QR code:
- *   - Standard QR codes with simple logos
+ * ULTRA-powerful multi-strategy decoding pipeline designed to handle ANY QR code:
+ *   - Standard QR codes with simple logo
  *   - Custom/stylized QR codes (rounded dots, circles, diamonds, etc.)
  *   - QR codes with large/complex logos
  *   - QR codes with colored patterns
  *   - QR codes with non-standard module shapes
+ *   - QR codes with opaque black logos covering center
+ *   - QR codes with heavy visual noise
  *
- * Pipeline strategies:
- *   1. Direct decode (jsQR + ZXing)
- *   2. Preprocessed (grayscale + contrast + threshold)
- *   3. Center erasure (remove logo, various sizes)
- *   4. Center erasure + preprocessing
- *   5. Morphological dilation (fill rounded dots)
- *   6. Dilation + center erasure
- *   7. Multiple threshold sweeps
- *   8. Upscale + all of the above
+ * Dual-Engine Decoders:
+ *   - jsQR: Fast, good for standard QR codes
+ *   - ZXing: Powerful, good for non-standard/stylized QR codes
+ *   - ZXing TRY_HARDER: Maximum effort mode
+ *
+ * Pipeline strategies (16 strategies × 3 scales × 2 engines = ~96 attempts):
+ *   1.  Direct decode (no preprocessing)
+ *   2.  Grayscale + contrast
+ *   3.  Grayscale + threshold (128)
+ *   4.  Center erasure (15%, 25%, 35%, 45%, 55%)
+ *   5.  Center erasure + grayscale + contrast
+ *   6.  Center erasure + grayscale + threshold
+ *   7.  Morphological close (fill rounded dots)
+ *   8.  Morph close + center erasure
+ *   9.  Multiple threshold sweeps (80, 100, 128, 150, 180, 200)
+ *   10. Morph close + center erasure + all thresholds
+ *   11. ZXing TRY_HARDER mode
+ *   12. Morph close + center erasure + TRY_HARDER
+ *   13. Aggressive contrast (2.5x) + threshold
+ *   14. Inverse decode (white-on-black QR)
+ *   15. Multi-region erasure (erase multiple areas)
+ *   16. Maximum effort (all preprocessing + TRY_HARDER)
  *
  * Returns the decoded data + which strategy succeeded (for UX feedback).
  */
@@ -353,12 +368,12 @@ function tryBothEngines(imageData: ImageData, tryHarder: boolean = false): Decod
  * Center erasure ratios to try (fraction of image to erase from center).
  * From small (just the very center) to large (covers a big logo).
  */
-const CENTER_RATIOS = [0.15, 0.25, 0.35, 0.45];
+const CENTER_RATIOS = [0.15, 0.25, 0.35, 0.45, 0.55];
 
 /**
  * Threshold values to try for binarization.
  */
-const THRESHOLDS = [100, 128, 150, 180];
+const THRESHOLDS = [80, 100, 128, 150, 180, 200];
 
 /**
  * Resize ImageData using nearest-neighbor interpolation.
@@ -572,6 +587,79 @@ function runStrategies(baseImageData: ImageData, scale: number, deadlineMs?: num
     }
   }
 
+  // ─── Strategy 13: Aggressive contrast (2.5x) + threshold ────────────
+  if (checkDeadline()) return null;
+  {
+    const cloned = cloneImageData(baseImageData);
+    applyGrayscale(cloned.data);
+    applyContrast(cloned.data, 2.5);
+    applyThreshold(cloned.data, 128);
+    const result = tryBothEngines(cloned, true);
+    if (result) {
+      result.strategy = `aggressive-contrast+thresh@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 14: Inverse decode (white-on-black QR) ────────────────
+  // Some QR codes are inverted (white modules on black background)
+  if (checkDeadline()) return null;
+  {
+    const cloned = cloneImageData(baseImageData);
+    // Invert the image
+    for (let i = 0; i < cloned.data.length; i += 4) {
+      cloned.data[i] = 255 - cloned.data[i];
+      cloned.data[i + 1] = 255 - cloned.data[i + 1];
+      cloned.data[i + 2] = 255 - cloned.data[i + 2];
+    }
+    const result = tryBothEngines(cloned, false);
+    if (result) {
+      result.strategy = `inverse@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 15: Multi-region erasure ──────────────────────────────
+  // Erase multiple regions (center + top-center) for off-center logos
+  if (checkDeadline()) return null;
+  for (const ratio of [0.25, 0.35]) {
+    const cloned = cloneImageData(baseImageData);
+    applyGrayscale(cloned.data);
+    applyThreshold(cloned.data, 128);
+    eraseCenter(cloned.data, w, h, ratio);
+    // Also erase top-center region (common logo position)
+    const eraseW = Math.round(w * ratio * 0.6);
+    const eraseH = Math.round(h * ratio * 0.4);
+    const startX = Math.round((w - eraseW) / 2);
+    for (let y = 0; y < eraseH; y++) {
+      for (let x = startX; x < startX + eraseW; x++) {
+        const idx = (y * w + x) * 4;
+        cloned.data[idx] = 255; cloned.data[idx+1] = 255; cloned.data[idx+2] = 255; cloned.data[idx+3] = 255;
+      }
+    }
+    const result = tryBothEngines(cloned, false);
+    if (result) {
+      result.strategy = `multi-erase${Math.round(ratio * 100)}%@${scale}x`;
+      return result;
+    }
+  }
+
+  // ─── Strategy 16: Maximum effort (all preprocessing + TRY_HARDER) ───
+  if (checkDeadline()) return null;
+  {
+    const cloned = cloneImageData(baseImageData);
+    applyGrayscale(cloned.data);
+    applyContrast(cloned.data, 2.0);
+    applyThreshold(cloned.data, 128);
+    applyMorphClose(cloned.data, w, h, 3);
+    eraseCenter(cloned.data, w, h, 0.45);
+    const result = tryBothEngines(cloned, true);
+    if (result) {
+      result.strategy = `maxeffort@${scale}x`;
+      return result;
+    }
+  }
+
   return null;
 }
 
@@ -586,12 +674,12 @@ export function robustQRDecode(img: HTMLImageElement): DecodeResult | null {
   const origH = img.naturalHeight;
   const maxDim = 3072; // Allow larger than default for better quality
 
-  // Scale factors to try
-  const scales = [1, 2];
+  // Scale factors to try (1x, 1.5x, 2x)
+  const scales = [1, 1.5, 2];
 
   for (const scale of scales) {
-    const w = Math.min(origW * scale, maxDim);
-    const h = Math.min(origH * scale, maxDim);
+    const w = Math.min(Math.round(origW * scale), maxDim);
+    const h = Math.min(Math.round(origH * scale), maxDim);
     const baseImageData = renderToCanvas(img, w, h);
     if (!baseImageData) continue;
 
@@ -618,8 +706,8 @@ export function robustQRDecodeFromImageData(
   const origH = imageData.height;
   const maxDim = 3072;
 
-  // Scale factors to try
-  const scales = [1, 2];
+  // Scale factors to try (1x, 1.5x, 2x for better quality)
+  const scales = [1, 1.5, 2];
 
   for (const scale of scales) {
     // Check deadline before each scale attempt
@@ -628,8 +716,8 @@ export function robustQRDecodeFromImageData(
       return null;
     }
 
-    const w = Math.min(origW * scale, maxDim);
-    const h = Math.min(origH * scale, maxDim);
+    const w = Math.min(Math.round(origW * scale), maxDim);
+    const h = Math.min(Math.round(origH * scale), maxDim);
 
     let baseImageData: ImageData;
     if (scale === 1) {
