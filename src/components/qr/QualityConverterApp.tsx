@@ -1268,13 +1268,39 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
   const info = FORMAT_INFO[outputFormat];
   const emoji = useMemo(() => getTypeEmoji(item.decodedType), [item.decodedType]);
 
-  // Download handler — uses BlobCache for streaming
+  // Download handler — v14: uses BlobCache for preserve mode (zero-change)
   const handleDownload = useCallback(async () => {
     if (!item.decodedContent) return;
     setDownloading(true);
     const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
     const finalFilename = sanitizeFilename(filename + dateSuffix);
     try {
+      // v14: For raster formats in preserve mode, use the cached blob directly
+      // (byte-identical to the uploaded file) instead of regenerating from decodedContent.
+      const isRepairMode = useConverterStore.getState().enhancementType === 'repair';
+      const isRasterFormat = ['png', 'jpg', 'webp', 'png-transparent'].includes(outputFormat);
+
+      if (!isRepairMode && isRasterFormat && item.hqBlobKey) {
+        // Preserve mode + raster format → download the cached blob directly
+        const hqBlob = blobCache.getBlob(item.hqBlobKey);
+        if (hqBlob) {
+          const ext = outputFormat === 'png-transparent' ? 'png' : outputFormat;
+          const url = URL.createObjectURL(hqBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${finalFilename}.${ext}`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          toast.success(`Downloaded ${info.label} (${mmDisplay}) — original preserved`);
+          setDownloading(false);
+          return;
+        }
+        // Blob was GC'd — fall through to regeneration
+      }
+
+      // Fallback: regenerate from decodedContent (repair mode or vector formats)
       await downloadInFormat(outputFormat, item.decodedContent, {
         errorCorrectionLevel: errorCorrection, margin,
         foregroundColor, backgroundColor, filename: finalFilename, size: downloadSize,
@@ -1284,7 +1310,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       toast.error('Download failed', { description: err instanceof Error ? err.message : 'Unknown error' });
     }
     setDownloading(false);
-  }, [item.decodedContent, outputFormat, errorCorrection, margin, foregroundColor, backgroundColor, filename, includeDate, downloadSize, info.label, mmDisplay]);
+  }, [item.decodedContent, item.hqBlobKey, outputFormat, errorCorrection, margin, foregroundColor, backgroundColor, filename, includeDate, downloadSize, info.label, mmDisplay]);
 
   // Download All — handles all 7 output formats
   const handleDownloadAll = useCallback(async () => {
