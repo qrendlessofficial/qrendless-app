@@ -11,11 +11,15 @@ import { robustQRDecodeFromImageData } from '@/lib/logo-remover-decode';
 export class QRDecoder {
   /**
    * Decode QR from ImageData using dual-engine approach
+   * @param imageData - The image data to decode
+   * @param deadlineMs - Optional deadline timestamp (performance.now() value).
+   *   If provided, the decode will bail out early if the deadline is exceeded,
+   *   returning null instead of trying remaining strategies.
    */
-  static async decode(imageData: ImageData): Promise<QRDecodedData | null> {
+  static async decode(imageData: ImageData, deadlineMs?: number): Promise<QRDecodedData | null> {
     try {
       // Use the robust multi-strategy decoder (works directly with ImageData)
-      const result = robustQRDecodeFromImageData(imageData);
+      const result = robustQRDecodeFromImageData(imageData, deadlineMs);
 
       if (result && result.data) {
         const version = this.estimateVersion(result.data.length);

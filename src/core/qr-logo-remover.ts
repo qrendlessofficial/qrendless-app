@@ -44,7 +44,11 @@ import type {
 } from './types';
 
 // Hard timeout for the entire pipeline (ms)
-const PROCESS_TIMEOUT_MS = 10000;
+// Increased from 10s to 60s — the robust multi-strategy decode pipeline
+// (12 strategies × 2 scales × jsQR+ZXing) is computationally expensive.
+// The Promise.race timeout only fires between yields, so we also check
+// elapsed time inline in checkAborted() for reliable enforcement.
+const PROCESS_TIMEOUT_MS = 60000;
 
 /**
  * Yield to the browser/event loop between heavy steps.
@@ -58,6 +62,7 @@ function yieldToEventLoop(): Promise<void> {
 export class QRLogoRemover {
   private steps: ProcessingStep[] = [];
   private abortSignal?: AbortSignal;
+  private startTime?: number; // Track start time for inline timeout checks
 
   /**
    * Set abort signal for cancellation support
@@ -67,11 +72,17 @@ export class QRLogoRemover {
   }
 
   /**
-   * Check if processing has been cancelled
+   * Check if processing has been cancelled or timed out.
+   * CRITICAL: This inline check works even when synchronous computation
+   * blocks the event loop (where setTimeout-based Promise.race cannot fire).
    */
   private checkAborted(): void {
     if (this.abortSignal?.aborted) {
       throw new Error('Processing cancelled by user');
+    }
+    // Inline timeout check — works regardless of event loop state
+    if (this.startTime && performance.now() - this.startTime > PROCESS_TIMEOUT_MS) {
+      throw new Error('Processing timeout — QR code is too complex. Try a simpler or smaller image.');
     }
   }
 
@@ -86,6 +97,7 @@ export class QRLogoRemover {
   ): Promise<ProcessingResult> {
     const startTime = performance.now();
     this.steps = [];
+    this.startTime = startTime;
 
     try {
       // Run the pipeline with a hard timeout
@@ -125,6 +137,7 @@ export class QRLogoRemover {
   ): Promise<ProcessingResult> {
     const startTime = performance.now();
     this.steps = [];
+    this.startTime = startTime;
 
     try {
       return await Promise.race([
@@ -317,7 +330,11 @@ export class QRLogoRemover {
     this.checkAborted();
     await yieldToEventLoop();
     this.updateStep(8, 'Self-verifying output', 'running', onProgress);
-    const verification = await SelfVerifier.verify(imageData, originalPayload);
+    // Compute deadline for the verify decode: remaining time minus 2s buffer
+    const deadlineMs = this.startTime
+      ? this.startTime + PROCESS_TIMEOUT_MS - 2000
+      : undefined;
+    const verification = await SelfVerifier.verify(imageData, originalPayload, deadlineMs);
 
     if (!verification.success) {
       this.updateStep(8, 'Self-verifying output', 'failed', onProgress,
@@ -436,7 +453,10 @@ export class QRLogoRemover {
 
         // Self-verify the regenerated QR
         this.updateStep(8, 'Self-verifying output', 'running', onProgress);
-        const verification = await SelfVerifier.verify(refData, payload);
+        const fallbackDeadlineMs = this.startTime
+          ? this.startTime + PROCESS_TIMEOUT_MS - 2000
+          : undefined;
+        const verification = await SelfVerifier.verify(refData, payload, fallbackDeadlineMs);
 
         if (verification.success) {
           this.updateStep(8, 'Self-verifying output', 'success', onProgress,

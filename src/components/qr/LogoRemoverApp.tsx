@@ -7,7 +7,7 @@
  *
  * v8 Engine (9-Step Pipeline) + Web Worker:
  *   - ALL processing runs in a Web Worker (main thread NEVER blocks)
- *   - Hard 10s timeout prevents infinite hangs
+ *   - Hard 60s timeout (inline + Promise.race) prevents infinite hangs
  *   - Cancel button lets users abort slow processing
  *   - Elapsed timer shows real-time progress
  *   - Step 1: Load Image
@@ -381,7 +381,7 @@ export default function LogoRemoverApp() {
           <Clock className="h-3 w-3 text-muted-foreground/60" />
           <p className="text-[10px] text-muted-foreground/70">
             {elapsedSeconds}s elapsed
-            {elapsedSeconds > 3 && <span className="text-amber-500 ml-1">(taking longer than expected...)</span>}
+            {elapsedSeconds > 10 && <span className="text-amber-500 ml-1">(taking longer than expected...)</span>}
           </p>
         </div>
       </div>
