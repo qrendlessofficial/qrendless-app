@@ -669,21 +669,32 @@ function runStrategies(baseImageData: ImageData, scale: number, deadlineMs?: num
  * @param img - The HTMLImageElement containing the QR code
  * @returns DecodeResult with data + strategy info, or null if all fail
  */
-export function robustQRDecode(img: HTMLImageElement): DecodeResult | null {
+export function robustQRDecode(img: HTMLImageElement, deadlineMs?: number): DecodeResult | null {
   const origW = img.naturalWidth;
   const origH = img.naturalHeight;
   const maxDim = 3072; // Allow larger than default for better quality
 
-  // Scale factors to try (1x, 1.5x, 2x)
+  // v13: Add deadline to prevent browser freeze
+  const startTime = performance.now();
+  const effectiveDeadline = deadlineMs ?? 4000; // Default 4s deadline
+
+  // Scale factors to try — start with 1x (fastest), then larger scales
   const scales = [1, 1.5, 2];
 
   for (const scale of scales) {
+    // Check deadline before each scale attempt
+    if (performance.now() - startTime > effectiveDeadline) {
+      console.log('[Decode] Deadline exceeded, bailing out');
+      return null;
+    }
+
     const w = Math.min(Math.round(origW * scale), maxDim);
     const h = Math.min(Math.round(origH * scale), maxDim);
     const baseImageData = renderToCanvas(img, w, h);
     if (!baseImageData) continue;
 
-    const result = runStrategies(baseImageData, scale);
+    const remainingMs = effectiveDeadline - (performance.now() - startTime);
+    const result = runStrategies(baseImageData, scale, Math.max(remainingMs, 0));
     if (result) return result;
   }
 
