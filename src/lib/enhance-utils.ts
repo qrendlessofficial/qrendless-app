@@ -1,21 +1,18 @@
 /**
- * QREndless — Enhance Utils (Pure Functions) — v3 True-Preserve
+ * QREndless — Enhance Utils (Pure Functions) — v4 True-Preserve + Nearest-Neighbor
  *
  * Pure pixel-processing helpers for QR code enhancement.
  *
- * v3 CRITICAL FIX:
- *   v2's forceBWContrast with saturation detection STILL changed custom QRs:
- *   - Anti-aliased edges (rounded modules) got snapped to B&W → jagged edges
- *   - Subtle gray decorative elements got destroyed
- *   - Gray pixels between color regions got forced to B&W
+ * v4 CRITICAL FIX:
+ *   Upscaling now uses NEAREST-NEIGHBOR interpolation (imageSmoothingEnabled=false)
+ *   instead of smooth interpolation (imageSmoothingEnabled=true).
  *
- *   v3 approach: forceBWContrast is ONLY for repair mode.
- *   For preserve mode, we do ZERO pixel modification.
- *   The only operations in preserve mode are:
- *     - Upscaling (high-quality interpolation, preserves appearance)
- *     - Quiet zone injection (adds white border, doesn't modify interior)
+ *   Why: QR codes are pixel art. Smooth interpolation (bilinear/bicubic) blurs
+ *   sharp module boundaries, creating gray anti-aliased edges that change the
+ *   QR pattern. Nearest-neighbor preserves the exact pixel grid — each original
+ *   pixel becomes a clean block of the same color at the target resolution.
  *
- *   This GUARANTEES the original QR appearance is 100% preserved.
+ *   forceBWContrast is ONLY for repair mode (unchanged from v3).
  */
 
 // ─── B&W Contrast Forcing (Only for Repair Mode) ──────────────────────────────
@@ -88,9 +85,13 @@ export function hasCustomStyling(imageData: ImageData): boolean {
 // ─── Image Upscaling (Preserving Quality) ─────────────────────────────────────
 
 /**
- * Upscale an image to a target size using high-quality canvas interpolation.
- * Preserves the original appearance (colors, shapes, logos) while increasing
- * resolution.
+ * Upscale an image to a target size using NEAREST-NEIGHBOR interpolation.
+ *
+ * v4 CRITICAL: Uses imageSmoothingEnabled = false (nearest-neighbor).
+ * QR codes are pixel art — each module should be a crisp, solid-color block.
+ * Smooth interpolation (bilinear/bicubic) creates gray anti-aliased edges
+ * that change the QR pattern and make it look different from the original.
+ * Nearest-neighbor preserves the exact pixel grid.
  *
  * @param sourceCanvas - Source canvas or OffscreenCanvas
  * @param targetWidth - Target width in pixels
@@ -122,9 +123,10 @@ export function upscaleImage(
   const ctx = newCanvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
   if (!ctx) return { canvas: sourceCanvas, width: srcW, height: srcH };
 
-  // Use high-quality interpolation
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
+  // v4: NEAREST-NEIGHBOR interpolation — preserves exact pixel grid
+  // This is the correct upscaling method for pixel art / QR codes.
+  // Each original pixel becomes a solid block of the same color.
+  ctx.imageSmoothingEnabled = false;
 
   // Draw source scaled up to target size
   ctx.drawImage(sourceCanvas, 0, 0, targetWidth, targetHeight);

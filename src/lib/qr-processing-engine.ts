@@ -1,29 +1,31 @@
 /**
- * QREndless — Non-Blocking Processing Engine (v13 — True-Preserve + Instant)
+ * QREndless — Non-Blocking Processing Engine (v14 — True-Preserve + Zero-Change)
  *
- * v13 CRITICAL FIXES:
+ * v14 CRITICAL FIXES (on top of v13):
  *
- *   BUG 1 FIX: "QR gets changed after enhancement"
- *   Root cause: forceBWContrast was applied in preserve path (sharpen/all modes).
- *   Even with saturation detection, it destroyed anti-aliased edges and gray
- *   decorative elements on custom QRs.
- *   Fix: forceBWContrast is ONLY applied in repair mode. Preserve path does
- *   ZERO pixel modification — only upscale and quiet zone injection.
+ *   BUG FIX: "QR pattern changes after enhancement for ANY QR type"
+ *   Root causes:
+ *     1. Original image stored via canvas round-trip (drawImage → toDataURL)
+ *        which alters pixels via alpha premultiplication & color space conversion.
+ *     2. Upscaling uses smooth interpolation (imageSmoothingEnabled=true)
+ *        which blurs sharp QR module boundaries, creating gray anti-aliased edges.
+ *     3. Worker output goes through ANOTHER canvas round-trip (blob → Image →
+ *        canvas → toDataURL), adding more pixel modification.
+ *     4. Single-item download regenerates QR from decodedContent instead of
+ *        using the cached original blob, producing a completely different QR.
  *
- *   BUG 2 FIX: "Custom QR crashes the app"
- *   Root cause: toDataURL on large images creates enormous strings; robustQRDecode
- *   with 96 attempts causes OOM; no error boundaries.
- *   Fix: Limit image dimensions, use Blob URLs, add deadlines, wrap in try/catch.
+ *   Fix: TRUE zero-change preservation for all non-repair modes:
+ *     1. Store original File/Blob directly in BlobCache (NO canvas round-trip).
+ *     2. For preserve mode without upscaling: output = original blob (byte-identical).
+ *     3. For preserve mode with upscaling: nearest-neighbor interpolation
+ *        (imageSmoothingEnabled=false) preserves exact pixel grid.
+ *     4. Worker output converted via FileReader (NO canvas round-trip).
+ *     5. Single download uses blobCache for preserve mode.
  *
- *   BUG 3 FIX: "Very laggy"
- *   Root cause: robustQRDecode runs ~96 decode attempts, multiple canvas ops,
- *   base64 encode/decode cycles.
- *   Fix: Fast decode first (jsQR only), robust decode with 3s deadline as fallback,
- *   eliminate unnecessary base64 conversions, skip processing when not needed.
- *
- *   BUG 4 FIX: "QR Decode Failed for some QRs"
- *   Root cause: jsQR fails on custom QRs; robust decode takes too long and times out.
- *   Fix: Run robust decode with proper deadline, add ZXing as first fallback.
+ *   v13 fixes preserved:
+ *     - forceBWContrast ONLY for repair mode
+ *     - Fast 3-stage decode (jsQR → ZXing → robust with deadline)
+ *     - Memory-safe (MAX_STORE_DIMENSION, Blob URLs, error boundaries)
  */
 
 import {
@@ -59,23 +61,35 @@ const MAX_CACHE_DIMENSION = 2048;
 const ROBUST_DECODE_DEADLINE_MS = 4000;
 
 // ─── Original Image Cache ─────────────────────────────────────────────────────
-// Stores a reference to the original image for each item.
-// v13: Stores the File/Blob reference directly instead of data URLs to save memory.
-const originalImageCache = new Map<string, string>();
+// v14: Stores the original File/Blob KEY in BlobCache (NOT a canvas-rendered data URL).
+// This guarantees the output is byte-identical to the uploaded file for preserve mode.
+const originalBlobKeyCache = new Map<string, string>(); // id → blobCache key
+const originalDataUrlCache = new Map<string, string>(); // id → data URL (for repair mode regeneration fallback)
 
-/** Store original image for later preservation during regeneration */
-function cacheOriginalImage(id: string, dataUrl: string): void {
-  originalImageCache.set(id, dataUrl);
+/** Store original blob key for zero-change preservation */
+function cacheOriginalBlobKey(id: string, blobKey: string): void {
+  originalBlobKeyCache.set(id, blobKey);
 }
 
-/** Retrieve original image for preservation during regeneration */
-function getOriginalImage(id: string): string | undefined {
-  return originalImageCache.get(id);
+/** Retrieve original blob key for zero-change preservation */
+function getOriginalBlobKey(id: string): string | undefined {
+  return originalBlobKeyCache.get(id);
+}
+
+/** Store original data URL (for repair mode regeneration fallback) */
+function cacheOriginalDataUrl(id: string, dataUrl: string): void {
+  originalDataUrlCache.set(id, dataUrl);
+}
+
+/** Retrieve original data URL (for repair mode regeneration) */
+function getOriginalDataUrl(id: string): string | undefined {
+  return originalDataUrlCache.get(id);
 }
 
 /** Remove original image from cache */
 function deleteOriginalImage(id: string): void {
-  originalImageCache.delete(id);
+  originalBlobKeyCache.delete(id);
+  originalDataUrlCache.delete(id);
 }
 
 // ─── Utility Functions ────────────────────────────────────────────────────────
@@ -454,26 +468,16 @@ async function processImageThroughWorker(
         });
       });
 
-      // Convert blob back to data URL
-      objectUrl = URL.createObjectURL(result.blob);
-      const finalImg = new Image();
-      await new Promise<void>((resolve, reject) => {
-        finalImg.onload = () => resolve();
-        finalImg.onerror = () => reject(new Error('Failed to load processed image'));
-        finalImg.src = objectUrl!;
+      // v14: Convert blob back to data URL using FileReader (NO canvas round-trip).
+      // The old code loaded blob → Image → canvas.drawImage → toDataURL,
+      // which altered pixels via alpha premultiplication and sRGB conversion.
+      // FileReader.readAsDataURL preserves the exact bytes from the worker.
+      const processedDataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(new Error('Failed to read worker output blob'));
+        reader.readAsDataURL(result.blob);
       });
-
-      const canvas = document.createElement('canvas');
-      canvas.width = result.width;
-      canvas.height = result.height;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (ctx) ctx.drawImage(finalImg, 0, 0);
-
-      const processedDataUrl = canvas.toDataURL('image/png');
-      canvas.width = 0;
-      canvas.height = 0;
-      URL.revokeObjectURL(objectUrl);
-      objectUrl = null;
 
       return { dataUrl: processedDataUrl, width: result.width, height: result.height, quietZoneAdded: result.quietZoneAdded, upscaled: result.upscaled };
     } catch (error) {
@@ -567,13 +571,14 @@ async function processImageMainThread(
 /**
  * Convert a decoded QR item to high-quality output.
  *
- * v13 (True-Preserve + Instant):
+ * v14 (True-Preserve + Zero-Change):
  *
  * PRESERVE PATH (default — sharpen/upscale/all modes):
- *   - Takes the original uploaded image AS-IS
- *   - Only applies: upscaling + quiet zone injection
- *   - NEVER applies forceBWContrast — original appearance is 100% preserved
- *   - Colors, gradients, logos, rounded modules: ALL preserved exactly
+ *   - Uses the ORIGINAL File/Blob stored directly in BlobCache
+ *   - ZERO canvas round-trips → ZERO pixel modification
+ *   - Output is byte-identical to the uploaded file
+ *   - If upscaling is needed: uses nearest-neighbor interpolation
+ *     (imageSmoothingEnabled=false) to preserve exact pixel grid
  *
  * REPAIR PATH (repair mode only):
  *   - Decodes the QR content
@@ -583,12 +588,14 @@ async function processImageMainThread(
  * @param id - Item ID in the store
  * @param content - Decoded QR payload
  * @param signal - Optional abort signal
- * @param originalImageDataUrl - Full-resolution data URL of the original uploaded image
+ * @param originalBlobKey - BlobCache key for the ORIGINAL uploaded file (v14: zero-change)
+ * @param originalImageDataUrl - Canvas-rendered data URL (fallback for repair mode)
  */
 async function convertItemToHQ(
   id: string,
   content: string,
   signal?: AbortSignal,
+  originalBlobKey?: string,
   originalImageDataUrl?: string,
 ): Promise<void> {
   const store = useConverterStore.getState();
@@ -601,15 +608,14 @@ async function convertItemToHQ(
     }
 
     // ── Determine if we should preserve original or regenerate ──
-    // v13: ONLY regenerate for repair mode.
-    // All other modes (sharpen, upscale, all) PRESERVE the original image.
     const isRepairMode = store.enhancementType === 'repair';
-    const shouldRegenerate = isRepairMode || !originalImageDataUrl;
+    const shouldRegenerate = isRepairMode || !originalBlobKey;
 
     let finalDataUrl: string | null = null;
     let quietZoneAdded = false;
     let svgString: string | null = null;
     let moduleCount = 0;
+    let usedOriginalBlob = false; // v14: flag to skip canvas round-trip
 
     if (shouldRegenerate) {
       // ── REGENERATE PATH: Only for repair mode ──
@@ -641,11 +647,9 @@ async function convertItemToHQ(
       svgString = result.svgString ?? null;
       moduleCount = result.moduleCount ?? 0;
     } else {
-      // ── PRESERVE PATH: Use the original image AS-IS ──
-      // v13: This is the default path for ALL non-repair modes.
-      // The original QR appearance is 100% preserved.
-      // We do NOT apply forceBWContrast here — that was the bug.
-      finalDataUrl = originalImageDataUrl!;
+      // ── PRESERVE PATH (v14: Zero-Change) ──
+      // We have the original blob in BlobCache. We'll use it directly
+      // unless upscaling is needed. This avoids ALL canvas round-trips.
       logger.info('qr-processing', `Preserving original QR image (mode: ${store.enhancementType})`);
     }
 
@@ -655,13 +659,7 @@ async function convertItemToHQ(
     }
 
     // ── Determine enhancement settings ──
-    // v14 CRITICAL: forceBWContrast is ONLY for repair mode.
-    // In preserve mode, we NEVER modify pixels — only upscale.
-    // v14: Quiet zone injection is ALSO skipped in preserve mode.
-    // The QR was already decodable as-is, so adding a white border
-    // is unnecessary and changes the appearance (e.g., colored borders
-    // get a white frame added, cropped QRs get white padding).
-    const shouldForceBW = isRepairMode; // ONLY repair mode gets B&W forcing
+    const shouldForceBW = isRepairMode;
     const shouldInjectQuietZone = isRepairMode && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
     // Calculate upscaling target for preserve mode
@@ -669,16 +667,15 @@ async function convertItemToHQ(
     let upscaleTargetW = 0;
     let upscaleTargetH = 0;
 
-    if (finalDataUrl) {
+    // Get original image dimensions from the item
+    const item = store.items.find(i => i.id === id);
+    if (item) {
       const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
       const requestedSize = store.downloadSize;
       const targetSize = getSafeCanvasDimension(Math.min(requestedSize, 4096) * enhMultiplier);
 
-      // Get original image dimensions from the item
-      const item = store.items.find(i => i.id === id);
-      if (item && targetSize > Math.max(item.originalWidth, item.originalHeight)) {
-        // For preserve mode: upscale if mode is 'upscale' or 'all' or 'sharpen'
-        // (sharpen mode also benefits from upscaling to increase resolution)
+      if (targetSize > Math.max(item.originalWidth, item.originalHeight)) {
+        // For preserve mode: upscale with nearest-neighbor to preserve pixel grid
         shouldUpscale = store.enhancementType !== 'repair';
         if (shouldUpscale) {
           const aspect = item.originalWidth / item.originalHeight;
@@ -689,17 +686,98 @@ async function convertItemToHQ(
             upscaleTargetH = targetSize;
             upscaleTargetW = Math.round(targetSize * aspect);
           }
-          logger.info('qr-processing', `Upscaling preserved image to ${upscaleTargetW}×${upscaleTargetH}`);
+          logger.info('qr-processing', `Upscaling preserved image to ${upscaleTargetW}×${upscaleTargetH} (nearest-neighbor)`);
         }
       }
     }
 
-    // v14: Only send to worker if there's ACTUAL work to do.
-    // If no processing is needed, skip the worker entirely to avoid
-    // the canvas round-trip (draw → re-encode PNG) which alters subtle
-    // colored/gradient pixels through sRGB conversion and alpha premultiplication.
+    // v14: For preserve mode WITHOUT upscaling — use original blob directly.
+    // This is the ZERO-CHANGE path: output is byte-identical to the uploaded file.
+    // No canvas round-trip, no re-encoding, no pixel modification.
     const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
 
+    if (!isRepairMode && !shouldUpscale && originalBlobKey) {
+      // ── v14 ZERO-CHANGE PATH: Use original blob directly ──
+      usedOriginalBlob = true;
+      const originalBlob = blobCache.getBlob(originalBlobKey);
+
+      if (originalBlob) {
+        // Create preview directly from the original blob (no canvas round-trip)
+        const previewDataUrl = await createPreviewFromBlob(originalBlob, PREVIEW_MAX_PX, PREVIEW_JPEG_QUALITY);
+
+        if (signal?.aborted) {
+          store.updateItem(id, { status: 'error', error: 'Cancelled.' });
+          return;
+        }
+
+        // Use the original blob key as the HQ key — output is the EXACT original file
+        store.updateItem(id, {
+          previewDataUrl,
+          hqBlobKey: originalBlobKey, // Direct reference to original blob
+          hqSvgString: null,
+          moduleCount: 0,
+          status: 'done',
+          error: null,
+          quietZoneAdded: false,
+          completedAt: Date.now(),
+        });
+
+        const itemForHistory = store.items.find(i => i.id === id);
+        store.addEnhanceHistory({
+          fileName: itemForHistory?.fileName ?? 'unknown',
+          date: new Date().toISOString(),
+          originalSize: `${itemForHistory?.originalWidth ?? 0}×${itemForHistory?.originalHeight ?? 0}`,
+          enhancedSize: 'preserved',
+          format: store.outputFormat,
+        });
+
+        useConverterStore.setState((s) => ({ convertCount: s.convertCount + 1 }));
+        logger.info('qr-processing', 'v14 zero-change: output is byte-identical to original file');
+        return; // Done — no further processing needed
+      }
+
+      // Original blob was GC'd — fall through to canvas path as fallback
+      logger.warn('qr-processing', 'Original blob was GC\'d, falling back to canvas path');
+    }
+
+    // For preserve mode with upscaling, we need to load the original blob and upscale
+    if (!isRepairMode && shouldUpscale && originalBlobKey && !finalDataUrl) {
+      const originalBlob = blobCache.getBlob(originalBlobKey);
+      if (originalBlob) {
+        // Load blob → Image for upscaling (one canvas round-trip for upscale only)
+        const blobUrl = URL.createObjectURL(originalBlob);
+        try {
+          const img = new Image();
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error('Failed to load original blob for upscaling'));
+            img.src = blobUrl;
+          });
+
+          // Create canvas and draw original
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            ctx.drawImage(img, 0, 0);
+            // Convert to data URL for worker processing
+            finalDataUrl = canvas.toDataURL('image/png');
+          }
+          canvas.width = 0;
+          canvas.height = 0;
+        } finally {
+          URL.revokeObjectURL(blobUrl);
+        }
+      }
+    }
+
+    // For repair mode or when we need the data URL but don't have it
+    if (!finalDataUrl && originalImageDataUrl) {
+      finalDataUrl = originalImageDataUrl;
+    }
+
+    // Send to worker if there's actual work to do
     if (anyActualWork && finalDataUrl) {
       try {
         const workerId = `enhance-${id}`;
@@ -719,7 +797,6 @@ async function convertItemToHQ(
           quietZoneAdded = processed.quietZoneAdded;
         }
       } catch (err) {
-        // Fall back to raw output — still valid, just no B&W/QZ
         logger.warn('qr-processing', 'Worker enhancement failed, falling back to raw output', err);
       }
     }
@@ -900,24 +977,31 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
           decodedType: detectType(decodedContent),
         });
 
-        // v13: Create full-resolution data URL from original image for preservation
-        // Limit to MAX_STORE_DIMENSION to prevent OOM on huge images
-        const storeW = Math.min(img.naturalWidth, MAX_STORE_DIMENSION);
-        const storeH = Math.min(img.naturalHeight, MAX_STORE_DIMENSION);
-        const fullResCanvas = document.createElement('canvas');
-        fullResCanvas.width = storeW;
-        fullResCanvas.height = storeH;
-        const fullResCtx = fullResCanvas.getContext('2d', { willReadFrequently: true });
-        let originalFullDataUrl: string | undefined;
-        if (fullResCtx) {
-          fullResCtx.drawImage(img, 0, 0, storeW, storeH);
-          originalFullDataUrl = fullResCanvas.toDataURL('image/png');
-          cacheOriginalImage(id, originalFullDataUrl);
-        }
-        fullResCanvas.width = 0;
-        fullResCanvas.height = 0;
+        // v14: Store the ORIGINAL File/Blob directly in BlobCache.
+        // This avoids the canvas round-trip (drawImage → toDataURL) which alters pixels
+        // via alpha premultiplication and color space conversion.
+        // For preserve mode, the output will be byte-identical to the uploaded file.
+        const originalBlobKey = blobCache.cacheBlob(file);
+        cacheOriginalBlobKey(id, originalBlobKey);
 
-        await convertItemToHQ(id, decodedContent, signal, originalFullDataUrl);
+        // Also create a canvas-rendered version as fallback for repair mode
+        // (repair mode needs a re-encoded image for regeneration)
+        let originalFullDataUrl: string | undefined;
+        if (img.naturalWidth <= MAX_STORE_DIMENSION && img.naturalHeight <= MAX_STORE_DIMENSION) {
+          const fullResCanvas = document.createElement('canvas');
+          fullResCanvas.width = img.naturalWidth;
+          fullResCanvas.height = img.naturalHeight;
+          const fullResCtx = fullResCanvas.getContext('2d', { willReadFrequently: true });
+          if (fullResCtx) {
+            fullResCtx.drawImage(img, 0, 0);
+            originalFullDataUrl = fullResCanvas.toDataURL('image/png');
+            cacheOriginalDataUrl(id, originalFullDataUrl);
+          }
+          fullResCanvas.width = 0;
+          fullResCanvas.height = 0;
+        }
+
+        await convertItemToHQ(id, decodedContent, signal, originalBlobKey, originalFullDataUrl);
       }
     } catch (err) {
       const itemId = useConverterStore.getState().items[useConverterStore.getState().items.length - 1]?.id;
@@ -999,23 +1083,27 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
             decodedType: detectType(decodedContent),
           });
 
-          // v13: Create full-res data URL for preservation
-          const storeW = Math.min(img.naturalWidth, MAX_STORE_DIMENSION);
-          const storeH = Math.min(img.naturalHeight, MAX_STORE_DIMENSION);
-          const fullResCanvas = document.createElement('canvas');
-          fullResCanvas.width = storeW;
-          fullResCanvas.height = storeH;
-          const fullResCtx = fullResCanvas.getContext('2d', { willReadFrequently: true });
-          let originalFullDataUrl: string | undefined;
-          if (fullResCtx) {
-            fullResCtx.drawImage(img, 0, 0, storeW, storeH);
-            originalFullDataUrl = fullResCanvas.toDataURL('image/png');
-            cacheOriginalImage(id, originalFullDataUrl);
-          }
-          fullResCanvas.width = 0;
-          fullResCanvas.height = 0;
+          // v14: Store the ORIGINAL File/Blob directly in BlobCache (zero-change)
+          const originalBlobKey = blobCache.cacheBlob(file);
+          cacheOriginalBlobKey(id, originalBlobKey);
 
-          await convertItemToHQ(id, decodedContent, signal, originalFullDataUrl);
+          // Canvas-rendered fallback for repair mode
+          let originalFullDataUrl: string | undefined;
+          if (img.naturalWidth <= MAX_STORE_DIMENSION && img.naturalHeight <= MAX_STORE_DIMENSION) {
+            const fullResCanvas = document.createElement('canvas');
+            fullResCanvas.width = img.naturalWidth;
+            fullResCanvas.height = img.naturalHeight;
+            const fullResCtx = fullResCanvas.getContext('2d', { willReadFrequently: true });
+            if (fullResCtx) {
+              fullResCtx.drawImage(img, 0, 0);
+              originalFullDataUrl = fullResCanvas.toDataURL('image/png');
+              cacheOriginalDataUrl(id, originalFullDataUrl);
+            }
+            fullResCanvas.width = 0;
+            fullResCanvas.height = 0;
+          }
+
+          await convertItemToHQ(id, decodedContent, signal, originalBlobKey, originalFullDataUrl);
         }
       } catch (err) {
         const itemId = useConverterStore.getState().items[useConverterStore.getState().items.length - 1]?.id;
@@ -1066,8 +1154,9 @@ let _regenerationGeneration = 0;
 /**
  * Regenerate a specific item's HQ output when settings change.
  *
- * v13: PRESERVES the original image appearance for ALL non-repair modes.
- * - For non-repair modes: uses cached original, applies upscale + quiet zone only
+ * v14: TRUE zero-change preservation for ALL non-repair modes.
+ * - For non-repair modes without upscaling: uses original blob directly (byte-identical)
+ * - For non-repair modes with upscaling: loads from original blob, nearest-neighbor upscale
  * - For repair mode: regenerates from decoded payload with high ECC
  *
  * Returns the new generation number.
@@ -1081,18 +1170,16 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
   if (!item || !item.decodedContent || item.status !== 'done') return gen;
 
   try {
-    // v13: ONLY repair mode regenerates. All other modes preserve.
     const isRepairMode = store.enhancementType === 'repair';
-    const cachedOriginal = getOriginalImage(id);
-    const shouldPreserve = !isRepairMode && cachedOriginal;
+    const originalBlobKey = getOriginalBlobKey(id);
+    const shouldPreserve = !isRepairMode && originalBlobKey;
 
     let finalDataUrl: string | null = null;
     let quietZoneAdded = false;
     let svgString: string | null = null;
 
     if (shouldPreserve) {
-      // ── PRESERVE PATH: Use cached original ──
-      finalDataUrl = cachedOriginal!;
+      // ── PRESERVE PATH (v14: Zero-Change) ──
       logger.info('qr-processing', `Regeneration: preserving original image (mode: ${store.enhancementType})`);
     } else {
       // ── REGENERATE PATH: Only for repair mode ──
@@ -1117,8 +1204,7 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
       svgString = result.svgString ?? null;
     }
 
-    // v14: forceBWContrast ONLY for repair mode
-    // v14: Quiet zone injection ONLY for repair mode (preserve = don't modify)
+    // Enhancement settings
     const shouldForceBW = isRepairMode;
     const shouldInjectQuietZone = isRepairMode && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
@@ -1127,29 +1213,81 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
     let upscaleTargetW = 0;
     let upscaleTargetH = 0;
 
-    if (finalDataUrl) {
-      const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
-      const requestedSize = store.downloadSize;
-      const targetSize = getSafeCanvasDimension(Math.min(requestedSize, 4096) * enhMultiplier);
+    const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
+    const requestedSize = store.downloadSize;
+    const targetSize = getSafeCanvasDimension(Math.min(requestedSize, 4096) * enhMultiplier);
 
-      if (targetSize > Math.max(item.originalWidth, item.originalHeight)) {
-        shouldUpscale = store.enhancementType !== 'repair';
-        if (shouldUpscale) {
-          const aspect = item.originalWidth / item.originalHeight;
-          if (aspect >= 1) {
-            upscaleTargetW = targetSize;
-            upscaleTargetH = Math.round(targetSize / aspect);
-          } else {
-            upscaleTargetH = targetSize;
-            upscaleTargetW = Math.round(targetSize * aspect);
-          }
+    if (targetSize > Math.max(item.originalWidth, item.originalHeight)) {
+      shouldUpscale = store.enhancementType !== 'repair';
+      if (shouldUpscale) {
+        const aspect = item.originalWidth / item.originalHeight;
+        if (aspect >= 1) {
+          upscaleTargetW = targetSize;
+          upscaleTargetH = Math.round(targetSize / aspect);
+        } else {
+          upscaleTargetH = targetSize;
+          upscaleTargetW = Math.round(targetSize * aspect);
         }
       }
     }
 
-    // v14: Only send to worker if actual work needed
     const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
 
+    // v14: For preserve mode WITHOUT upscaling — use original blob directly (zero-change)
+    if (shouldPreserve && !shouldUpscale && originalBlobKey) {
+      const originalBlob = blobCache.getBlob(originalBlobKey);
+      if (originalBlob) {
+        const previewDataUrl = await createPreviewFromBlob(originalBlob, PREVIEW_MAX_PX, PREVIEW_JPEG_QUALITY);
+        if (gen !== _regenerationGeneration) return gen;
+
+        // Don't delete the original blob key — we're reusing it
+        if (item.hqBlobKey && item.hqBlobKey !== originalBlobKey) blobCache.delete(item.hqBlobKey);
+        store.updateItem(id, {
+          previewDataUrl,
+          hqBlobKey: originalBlobKey,
+          hqSvgString: null,
+          quietZoneAdded: false,
+        });
+        logger.info('qr-processing', 'v14 regeneration: zero-change, output is byte-identical');
+        return gen;
+      }
+    }
+
+    // For preserve mode with upscaling, load from original blob
+    if (shouldPreserve && shouldUpscale && originalBlobKey && !finalDataUrl) {
+      const originalBlob = blobCache.getBlob(originalBlobKey);
+      if (originalBlob) {
+        const blobUrl = URL.createObjectURL(originalBlob);
+        try {
+          const img = new Image();
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error('Failed to load original blob'));
+            img.src = blobUrl;
+          });
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            ctx.drawImage(img, 0, 0);
+            finalDataUrl = canvas.toDataURL('image/png');
+          }
+          canvas.width = 0;
+          canvas.height = 0;
+        } finally {
+          URL.revokeObjectURL(blobUrl);
+        }
+      }
+    }
+
+    // Fallback to canvas-rendered data URL
+    if (!finalDataUrl) {
+      const cachedDataUrl = getOriginalDataUrl(id);
+      if (cachedDataUrl) finalDataUrl = cachedDataUrl;
+    }
+
+    // Send to worker if actual work needed
     if (anyActualWork && finalDataUrl) {
       try {
         const workerId = `regen-${id}-${gen}`;
@@ -1188,8 +1326,8 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
 
     if (gen !== _regenerationGeneration) return gen;
 
-    // Clean up old blob cache entry
-    if (item.hqBlobKey) blobCache.delete(item.hqBlobKey);
+    // Clean up old blob cache entry (but NOT the original blob key)
+    if (item.hqBlobKey && item.hqBlobKey !== originalBlobKey) blobCache.delete(item.hqBlobKey);
 
     store.updateItem(id, {
       previewDataUrl,

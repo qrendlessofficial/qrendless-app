@@ -1,20 +1,21 @@
 /**
- * QREndless — Enhance Worker (OffscreenCanvas) — v3 True-Preserve
+ * QREndless — Enhance Worker (OffscreenCanvas) — v4 True-Preserve + Nearest-Neighbor
  *
  * Runs heavy pixel-processing in a background thread so the UI stays at 60fps.
  * Handles:
- *  1. Upscaling               — high-quality canvas resize preserving appearance
+ *  1. Upscaling               — NEAREST-NEIGHBOR interpolation (preserves pixel grid)
  *  2. B&W Contrast Forcing    — ONLY for repair mode (standard B&W output)
  *  3. Quiet Zone Injection    — adds 4-module white border if missing
  *  4. Progress reporting      — sends % updates back to the main thread
  *
- * v3 CRITICAL FIX:
- *   B&W contrast forcing is ONLY applied when forceBW=true.
- *   For preserve mode, forceBW is NEVER true.
- *   This guarantees the original QR appearance is 100% preserved.
+ * v4 CRITICAL FIX:
+ *   Upscaling now uses imageSmoothingEnabled=false (nearest-neighbor).
+ *   QR codes are pixel art — smooth interpolation blurs module boundaries
+ *   and creates gray anti-aliased edges that change the QR pattern.
+ *   Nearest-neighbor preserves the exact pixel grid.
  *
- * Fallback: if OffscreenCanvas is unavailable the main thread can do the same
- * work using the exported helpers from `@/lib/enhance-utils`.
+ *   B&W contrast forcing is ONLY applied when forceBW=true (repair mode).
+ *   For preserve mode, forceBW is NEVER true.
  */
 
 // ─── Types ────────────────────────────────────────────────────────────────────

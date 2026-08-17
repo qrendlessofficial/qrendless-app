@@ -215,6 +215,15 @@ class BlobCache {
     return this.get(key);
   }
 
+  /** v14: Store a Blob directly (no data URL conversion needed).
+   *  Used for zero-change preservation: the original File is stored as-is.
+   *  Returns the cache key for later retrieval. */
+  cacheBlob(blob: Blob): string {
+    const key = generateBlobKey();
+    this.set(key, blob);
+    return key;
+  }
+
   /** Garbage collect expired entries */
   private gc(): void {
     const now = Date.now();
