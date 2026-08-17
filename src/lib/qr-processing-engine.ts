@@ -40,7 +40,7 @@ import {
   MAX_IMAGE_DIMENSION,
 } from '@/lib/scanner-store';
 import { generateQR } from '@/lib/qr-generator';
-import { forceBWContrast, injectQuietZone } from '@/lib/enhance-utils';
+import { forceBWContrast, injectQuietZone, upscaleImage } from '@/lib/enhance-utils';
 import { clientSideDecodeRetry } from '@/lib/client-side-decode';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
@@ -271,17 +271,19 @@ function terminateEnhanceWorker(): void {
   }
 }
 
-/** Process a single image through the Web Worker (B&W forcing + Quiet Zone) */
+/** Process a single image through the Web Worker (Upscale + B&W forcing + Quiet Zone) */
 async function processImageThroughWorker(
   dataUrl: string,
   id: string,
   enableBW: boolean,
-  enableQuietZone: boolean
-): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean }> {
+  enableQuietZone: boolean,
+  enableUpscale: boolean = false,
+  targetWidth: number = 0,
+  targetHeight: number = 0
+): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean; upscaled: boolean }> {
   const worker = getEnhanceWorker();
   if (worker && typeof createImageBitmap === 'function') {
     let objectUrl: string | null = null;
-    let finalObjectUrl: string | null = null;
     try {
       const img = new Image();
       const loaded = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -293,7 +295,7 @@ async function processImageThroughWorker(
       const bitmap = await createImageBitmap(loaded);
       const quietZonePadding = enableQuietZone ? Math.max(4, Math.round(bitmap.width * 0.04)) : 0;
 
-      const result = await new Promise<{ blob: Blob; width: number; height: number; quietZoneAdded: boolean }>((resolve, reject) => {
+      const result = await new Promise<{ blob: Blob; width: number; height: number; quietZoneAdded: boolean; upscaled: boolean }>((resolve, reject) => {
         const timeout = setTimeout(() => reject(new Error('Worker timeout (30s)')), 30000);
 
         const handler = (e: MessageEvent) => {
@@ -301,7 +303,7 @@ async function processImageThroughWorker(
           if (msg.type === 'result' && msg.id === id) {
             clearTimeout(timeout);
             worker.removeEventListener('message', handler);
-            resolve({ blob: msg.blob, width: msg.width, height: msg.height, quietZoneAdded: msg.quietZoneAdded });
+            resolve({ blob: msg.blob, width: msg.width, height: msg.height, quietZoneAdded: msg.quietZoneAdded, upscaled: msg.upscaled ?? false });
           } else if (msg.type === 'error' && msg.id === id) {
             clearTimeout(timeout);
             worker.removeEventListener('message', handler);
@@ -317,6 +319,9 @@ async function processImageThroughWorker(
           forceBW: enableBW,
           quietZone: enableQuietZone,
           quietZonePadding,
+          upscale: enableUpscale,
+          targetWidth,
+          targetHeight,
           id,
         });
       });
@@ -343,26 +348,28 @@ async function processImageThroughWorker(
       URL.revokeObjectURL(objectUrl);
       objectUrl = null;
 
-      return { dataUrl: processedDataUrl, width: result.width, height: result.height, quietZoneAdded: result.quietZoneAdded };
+      return { dataUrl: processedDataUrl, width: result.width, height: result.height, quietZoneAdded: result.quietZoneAdded, upscaled: result.upscaled };
     } catch (error) {
       console.warn('[QRProcessingEngine] worker enhance failed:', error);
       // v10 FIX: Ensure object URLs are always revoked on error
       if (objectUrl) URL.revokeObjectURL(objectUrl);
-      if (finalObjectUrl) URL.revokeObjectURL(finalObjectUrl);
       // Worker failed — fall back to main thread
     }
   }
 
   // Main-thread fallback (Safari Safety Net)
-  return await processImageMainThread(dataUrl, enableBW, enableQuietZone);
+  return await processImageMainThread(dataUrl, enableBW, enableQuietZone, enableUpscale, targetWidth, targetHeight);
 }
 
-/** Main-thread fallback for B&W forcing + Quiet Zone */
+/** Main-thread fallback for Upscale + B&W forcing + Quiet Zone */
 async function processImageMainThread(
   dataUrl: string,
   enableBW: boolean,
-  enableQuietZone: boolean
-): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean }> {
+  enableQuietZone: boolean,
+  enableUpscale: boolean = false,
+  targetWidth: number = 0,
+  targetHeight: number = 0
+): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean; upscaled: boolean }> {
   const img = new Image();
   await new Promise<void>((resolve, reject) => {
     img.onload = () => resolve();
@@ -370,15 +377,32 @@ async function processImageMainThread(
     img.src = dataUrl;
   });
 
-  const w = img.naturalWidth;
-  const h = img.naturalHeight;
-  const canvas = document.createElement('canvas');
+  let w = img.naturalWidth;
+  let h = img.naturalHeight;
+  let canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return { dataUrl, width: w, height: h, quietZoneAdded: false };
+  let ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return { dataUrl, width: w, height: h, quietZoneAdded: false, upscaled: false };
 
   ctx.drawImage(img, 0, 0, w, h);
+
+  let wasUpscaled = false;
+
+  // Upscale if needed (before B&W forcing to preserve quality)
+  if (enableUpscale && targetWidth > w && targetHeight > h) {
+    const upscaleResult = upscaleImage(canvas, targetWidth, targetHeight);
+    if (upscaleResult.canvas !== canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    canvas = upscaleResult.canvas as HTMLCanvasElement;
+    w = upscaleResult.width;
+    h = upscaleResult.height;
+    ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return { dataUrl, width: w, height: h, quietZoneAdded: false, upscaled: false };
+    wasUpscaled = true;
+  }
 
   if (enableBW) {
     const imageData = ctx.getImageData(0, 0, w, h);
@@ -409,7 +433,7 @@ async function processImageMainThread(
   canvas.width = 0;
   canvas.height = 0;
 
-  return { dataUrl: processedDataUrl, width: finalWidth, height: finalHeight, quietZoneAdded };
+  return { dataUrl: processedDataUrl, width: finalWidth, height: finalHeight, quietZoneAdded, upscaled: wasUpscaled };
 }
 
 // ─── Single Item Processing ──────────────────────────────────────────────────
@@ -417,9 +441,12 @@ async function processImageMainThread(
 /**
  * Convert a decoded QR item to high-quality output.
  *
- * v11: PRESERVES the original image. Only applies pixel-level enhancements
- * (B&W contrast, quiet zone) on the original. NEVER regenerates the QR
- * from the decoded payload (which would destroy the original styling).
+ * v12 (Color-Preserving): PRESERVES the original image styling.
+ * - forceBWContrast now uses saturation detection to preserve colored pixels
+ * - Upscaling is applied when preserving (not just regenerating)
+ * - hasCustomStyling() detects logos, gradients, colored modules
+ * - Custom-styled QRs: colors preserved, only gray artifacts cleaned
+ * - Standard B&W QRs: full artifact removal (same as before)
  *
  * Only 'repair' mode regenerates (needs different error correction level).
  *
@@ -445,7 +472,7 @@ async function convertItemToHQ(
     }
 
     // ── Determine if we should preserve original or regenerate ──
-    // v11: Default is to PRESERVE the original image.
+    // v12: Default is to PRESERVE the original image.
     // Only regenerate for 'repair' mode (needs different ECC)
     // or when no original image is available.
     const shouldRegenerate = store.enhancementType === 'repair' || !originalImageDataUrl;
@@ -454,6 +481,7 @@ async function convertItemToHQ(
     let quietZoneAdded = false;
     let svgString: string | null = null;
     let moduleCount = 0;
+    const isPreserveMode = !shouldRegenerate;
 
     if (shouldRegenerate) {
       // ── REGENERATE PATH: Only for repair mode or fallback ──
@@ -489,7 +517,7 @@ async function convertItemToHQ(
       moduleCount = result.moduleCount ?? 0;
     } else {
       // ── PRESERVE PATH: Use the original image ──
-      // v11: This is the default path. We take the original uploaded
+      // v12: This is the default path. We take the original uploaded
       // image and only apply pixel-level enhancements on top.
       // The original QR appearance (colors, shapes, gradients) is preserved.
       finalDataUrl = originalImageDataUrl!;
@@ -502,14 +530,52 @@ async function convertItemToHQ(
       return;
     }
 
-    // B&W Contrast Forcing + Quiet Zone
+    // ── Determine enhancement settings ──
+    // v12: B&W forcing uses saturation detection to preserve colors.
+    // For preserve mode: always apply B&W forcing (it's now color-safe).
+    // For regenerate mode: always apply B&W forcing (output is standard B&W).
     const shouldForceBW = store.enhancementType === 'sharpen' || store.enhancementType === 'all';
     const shouldInjectQuietZone = ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
-    if ((shouldForceBW || shouldInjectQuietZone) && finalDataUrl) {
+    // v12: Calculate upscaling target for preserve mode.
+    // When preserving, we need to upscale the original image if the user
+    // requested a larger output size.
+    let shouldUpscale = false;
+    let upscaleTargetW = 0;
+    let upscaleTargetH = 0;
+
+    if (isPreserveMode && finalDataUrl) {
+      const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
+      const requestedSize = store.downloadSize;
+      const targetSize = getSafeCanvasDimension(Math.min(requestedSize, 4096) * enhMultiplier);
+
+      // Get original image dimensions from the item
+      const item = store.items.find(i => i.id === id);
+      if (item && targetSize > Math.max(item.originalWidth, item.originalHeight)) {
+        shouldUpscale = store.enhancementType === 'upscale' || store.enhancementType === 'all';
+        if (shouldUpscale) {
+          // Calculate target dimensions maintaining aspect ratio
+          const aspect = item.originalWidth / item.originalHeight;
+          if (aspect >= 1) {
+            upscaleTargetW = targetSize;
+            upscaleTargetH = Math.round(targetSize / aspect);
+          } else {
+            upscaleTargetH = targetSize;
+            upscaleTargetW = Math.round(targetSize * aspect);
+          }
+          logger.info('qr-processing', `Upscaling preserved image to ${upscaleTargetW}×${upscaleTargetH}`);
+        }
+      }
+    }
+
+    if ((shouldForceBW || shouldInjectQuietZone || shouldUpscale) && finalDataUrl) {
       try {
         const workerId = `enhance-${id}`;
-        const processed = await processImageThroughWorker(finalDataUrl, workerId, shouldForceBW, shouldInjectQuietZone);
+        const processed = await processImageThroughWorker(
+          finalDataUrl, workerId,
+          shouldForceBW, shouldInjectQuietZone,
+          shouldUpscale, upscaleTargetW, upscaleTargetH
+        );
 
         // ── Check cancellation after worker ──
         if (signal?.aborted) {
