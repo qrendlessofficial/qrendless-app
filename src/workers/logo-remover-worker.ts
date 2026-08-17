@@ -6,11 +6,18 @@
  *
  * Architecture:
  *   Main Thread: Load file → ImageData → send to worker (zero-copy transfer)
- *   Worker: Run 9-step pipeline → send result ImageData back (zero-copy transfer)
+ *   Worker: Run Steps 2-9 pipeline → send result ImageData back (zero-copy transfer)
  *   Main Thread: Render result
  *
+ * WORKER SAFETY:
+ *   - Image is loaded on the MAIN THREAD (ImageData sent to worker)
+ *   - Worker receives ImageData directly — skips Step 1 (no File/Image needed)
+ *   - All pixel operations use TypedArrays (no DOM)
+ *   - ImageData→Blob conversion uses OffscreenCanvas (worker-safe)
+ *   - No DOM APIs are used: no Image, document, URL.createObjectURL, HTMLCanvasElement
+ *
  * Messages:
- *   → { type: 'process', id, imageData, width, height }
+ *   → { type: 'process', id, imageDataBuffer, width, height }
  *   ← { type: 'progress', id, step }
  *   ← { type: 'complete', id, result }
  *   ← { type: 'error', id, error }
@@ -80,10 +87,9 @@ self.addEventListener('message', async (e: MessageEvent<WorkerMessage>) => {
       const remover = new QRLogoRemover();
       remover.setAbortSignal(activeAbortController.signal);
 
-      // Create a virtual File object for the pipeline
-      // The pipeline expects a File, but we already have ImageData
-      // We'll use a modified approach: pass imageData directly
-      const result = await processFromImageData(remover, imageData, (step) => {
+      // Call processFromImageData() — skips Step 1 (image already loaded by main thread)
+      // This avoids any DOM API usage (no Image, no document, no URL.createObjectURL)
+      const result = await remover.processFromImageData(imageData, (step) => {
         self.postMessage({
           type: 'progress',
           id,
@@ -127,38 +133,3 @@ self.addEventListener('message', async (e: MessageEvent<WorkerMessage>) => {
     }
   }
 });
-
-/**
- * Process from ImageData directly (instead of from File).
- * This is the worker path — we already have ImageData from the main thread.
- *
- * Re-implements the QRLogoRemover.process() pipeline but starts from
- * ImageData instead of File, skipping Step 1 (Load Image).
- */
-async function processFromImageData(
-  remover: QRLogoRemover,
-  imageData: ImageData,
-  onProgress: (step: ProcessingStep) => void
-): Promise<ProcessingResult> {
-  // We need to call the internal process method.
-  // Since we can't pass a File with the imageData, we use a trick:
-  // Create a minimal wrapper that delegates to the existing pipeline.
-  //
-  // The simplest approach: use QRLogoRemover's process() with a synthetic File.
-  // But ImageLoader.loadFromFile() would need to decode the File again.
-  //
-  // Better approach: Call process() with a Blob that wraps the ImageData.
-  // We create a canvas, put ImageData on it, convert to Blob,
-  // then pass that Blob as a File.
-
-  // In a worker, we can use OffscreenCanvas for this
-  const canvas = new OffscreenCanvas(imageData.width, imageData.height);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Cannot create OffscreenCanvas context');
-
-  ctx.putImageData(imageData, 0, 0);
-  const blob = await canvas.convertToBlob({ type: 'image/png' });
-  const file = new File([blob], 'qr-input.png', { type: 'image/png' });
-
-  return remover.process(file, onProgress);
-}

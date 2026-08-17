@@ -76,8 +76,9 @@ export class QRLogoRemover {
   }
 
   /**
-   * MAIN ENTRY POINT
+   * MAIN ENTRY POINT (from File)
    * Complete 9-step pipeline with self-verification, timeout, and cancel.
+   * Step 1 loads the file into ImageData.
    */
   async process(
     file: File,
@@ -113,7 +114,45 @@ export class QRLogoRemover {
   }
 
   /**
-   * Internal pipeline implementation
+   * MAIN ENTRY POINT (from ImageData — for Web Worker)
+   * Same 9-step pipeline but skips Step 1 (image already loaded).
+   * This is the preferred entry point when the caller already has ImageData
+   * (e.g., from a Web Worker that received ImageData from the main thread).
+   */
+  async processFromImageData(
+    imageData: ImageData,
+    onProgress?: ProgressCallback
+  ): Promise<ProcessingResult> {
+    const startTime = performance.now();
+    this.steps = [];
+
+    try {
+      return await Promise.race([
+        this.doProcessFromImageData(imageData, onProgress, startTime),
+        new Promise<ProcessingResult>((_, reject) =>
+          setTimeout(
+            () => reject(new Error('Processing timeout — QR code is too complex. Try a simpler or smaller image.')),
+            PROCESS_TIMEOUT_MS
+          )
+        ),
+      ]);
+    } catch (error: unknown) {
+      console.error('Processing error:', error);
+      const msg = error instanceof Error ? error.message : 'Unknown error';
+
+      if (msg.includes('timeout')) {
+        return this.buildFailure(startTime, msg);
+      }
+      if (msg.includes('cancelled')) {
+        return this.buildFailure(startTime, 'Processing cancelled');
+      }
+
+      return this.buildFailure(startTime, msg);
+    }
+  }
+
+  /**
+   * Internal pipeline implementation (from File — runs Step 1)
    */
   private async doProcess(
     file: File,
@@ -129,6 +168,34 @@ export class QRLogoRemover {
     this.updateStep(1, 'Loading image', 'success', onProgress,
       `${imageData.width}x${imageData.height} loaded`);
 
+    // Run Steps 2-9 with the loaded ImageData
+    return this.runPipelineFromImageData(imageData, onProgress, startTime);
+  }
+
+  /**
+   * Internal pipeline implementation (from ImageData — skips Step 1)
+   */
+  private async doProcessFromImageData(
+    imageData: ImageData,
+    onProgress: ProgressCallback | undefined,
+    startTime: number
+  ): Promise<ProcessingResult> {
+    // Mark Step 1 as already done (image was loaded by the main thread)
+    this.updateStep(1, 'Loading image', 'success', onProgress,
+      `${imageData.width}x${imageData.height} (pre-loaded)`);
+
+    // Run Steps 2-9
+    return this.runPipelineFromImageData(imageData, onProgress, startTime);
+  }
+
+  /**
+   * Steps 2-9 of the pipeline (shared by both process() and processFromImageData())
+   */
+  private async runPipelineFromImageData(
+    imageData: ImageData,
+    onProgress: ProgressCallback | undefined,
+    startTime: number
+  ): Promise<ProcessingResult> {
     // ═══════════════════════════════════════════
     // STEP 2: Decode Original QR
     // ═══════════════════════════════════════════
