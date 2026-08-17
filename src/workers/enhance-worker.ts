@@ -1,11 +1,16 @@
 /**
- * QREndless — Enhance Worker (OffscreenCanvas)
+ * QREndless — Enhance Worker (OffscreenCanvas) — v2 Color-Preserving
  *
  * Runs heavy pixel-processing in a background thread so the UI stays at 60fps.
  * Handles:
- *  1. B&W Contrast Forcing  — strips JPEG artifacts, guarantees pure black/white
- *  2. Quiet Zone Injection   — adds 4-module white border if missing
- *  3. Progress reporting     — sends % updates back to the main thread
+ *  1. Upscaling               — high-quality canvas resize preserving appearance
+ *  2. B&W Contrast Forcing    — color-preserving artifact removal (v2)
+ *  3. Quiet Zone Injection    — adds 4-module white border if missing
+ *  4. Progress reporting      — sends % updates back to the main thread
+ *
+ * v2 CRITICAL FIX:
+ *   forceBWContrast now preserves colored pixels (logos, gradients, custom
+ *   styling) instead of forcing everything to pure black/white.
  *
  * Fallback: if OffscreenCanvas is unavailable the main thread can do the same
  * work using the exported `forceBWContrast()` and `injectQuietZone()` helpers
@@ -18,9 +23,12 @@ export interface EnhanceWorkerInput {
   imageBitmap: ImageBitmap;
   width: number;
   height: number;
-  forceBW: boolean;       // apply pure B&W contrast forcing
+  forceBW: boolean;       // apply color-preserving B&W contrast forcing
   quietZone: boolean;     // add white border if missing
   quietZonePadding: number; // pixels of padding (4% of width)
+  upscale: boolean;       // upscale to target size
+  targetWidth: number;    // target width for upscaling
+  targetHeight: number;   // target height for upscaling
   id: string;             // item id for progress tracking
 }
 
@@ -38,6 +46,7 @@ export interface EnhanceWorkerResult {
   width: number;
   height: number;
   quietZoneAdded: boolean;
+  upscaled: boolean;
 }
 
 export interface EnhanceWorkerError {
@@ -52,7 +61,7 @@ export type EnhanceWorkerMessage =
 
 // ─── Import pure helpers from shared module ────────────────────────────────────
 
-import { forceBWContrast, hasQuietZone, injectQuietZone } from '@/lib/enhance-utils';
+import { forceBWContrast, hasQuietZone, injectQuietZone, upscaleImage } from '@/lib/enhance-utils';
 
 // Re-export for convenience (but main-thread code should import from @/lib/enhance-utils directly)
 export { forceBWContrast, injectQuietZone };
@@ -65,14 +74,19 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
   const msg = e.data;
   if (!msg || !msg.id) return;
 
-  const { imageBitmap, width, height, forceBW: enableBW, quietZone, quietZonePadding, id } = msg;
+  const {
+    imageBitmap, width, height,
+    forceBW: enableBW, quietZone, quietZonePadding,
+    upscale: enableUpscale, targetWidth, targetHeight,
+    id
+  } = msg;
 
   try {
     // Stage 1: Create OffscreenCanvas and draw the image
     ctx.postMessage({ type: 'progress', id, percent: 10, stage: 'Rendering...' } satisfies EnhanceWorkerProgress);
 
-    const offscreen = new OffscreenCanvas(width, height);
-    const offCtx = offscreen.getContext('2d', { willReadFrequently: true });
+    let offscreen = new OffscreenCanvas(width, height);
+    let offCtx = offscreen.getContext('2d', { willReadFrequently: true });
     if (!offCtx) throw new Error('OffscreenCanvas 2D context unavailable');
 
     offCtx.drawImage(imageBitmap, 0, 0, width, height);
@@ -80,37 +94,61 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
     // Close the bitmap to free memory immediately
     imageBitmap.close();
 
-    // Stage 2: B&W Contrast Forcing
-    if (enableBW) {
-      ctx.postMessage({ type: 'progress', id, percent: 30, stage: 'Forcing B&W...' } satisfies EnhanceWorkerProgress);
+    let currentWidth = width;
+    let currentHeight = height;
+    let wasUpscaled = false;
 
-      const imageData = offCtx.getImageData(0, 0, width, height);
+    // Stage 1.5: Upscaling (before B&W forcing to preserve quality)
+    if (enableUpscale && targetWidth > width && targetHeight > height) {
+      ctx.postMessage({ type: 'progress', id, percent: 20, stage: 'Upscaling...' } satisfies EnhanceWorkerProgress);
+
+      const upscaleResult = upscaleImage(offscreen, targetWidth, targetHeight);
+      offscreen = upscaleResult.canvas as OffscreenCanvas;
+      currentWidth = upscaleResult.width;
+      currentHeight = upscaleResult.height;
+      wasUpscaled = true;
+
+      // Re-get context after upscaling
+      offCtx = offscreen.getContext('2d', { willReadFrequently: true });
+      if (!offCtx) throw new Error('OffscreenCanvas 2D context unavailable after upscale');
+    }
+
+    // Stage 2: B&W Contrast Forcing (color-preserving)
+    if (enableBW) {
+      ctx.postMessage({ type: 'progress', id, percent: 40, stage: 'Enhancing...' } satisfies EnhanceWorkerProgress);
+
+      const imageData = offCtx.getImageData(0, 0, currentWidth, currentHeight);
       forceBWContrast(imageData);
       offCtx.putImageData(imageData, 0, 0);
     }
 
     // Stage 3: Quiet Zone Injection
+    let quietZoneAdded = false;
     if (quietZone) {
-      ctx.postMessage({ type: 'progress', id, percent: 60, stage: 'Adding Quiet Zone...' } satisfies EnhanceWorkerProgress);
+      ctx.postMessage({ type: 'progress', id, percent: 65, stage: 'Adding Quiet Zone...' } satisfies EnhanceWorkerProgress);
 
       // Check if quiet zone exists
-      const checkData = offCtx.getImageData(0, 0, width, height);
+      const checkData = offCtx.getImageData(0, 0, currentWidth, currentHeight);
       const needsQuietZone = !hasQuietZone(checkData);
 
       if (needsQuietZone && quietZonePadding > 0) {
         const result = injectQuietZone(offscreen, quietZonePadding);
         // Redraw on the original offscreen with new dimensions
         const newOffscreen = result.canvas as OffscreenCanvas;
-        ctx.postMessage({ type: 'progress', id, percent: 80, stage: 'Finalizing...' } satisfies EnhanceWorkerProgress);
+        currentWidth = result.width;
+        currentHeight = result.height;
+        quietZoneAdded = true;
+        ctx.postMessage({ type: 'progress', id, percent: 85, stage: 'Finalizing...' } satisfies EnhanceWorkerProgress);
 
         const blob = await newOffscreen.convertToBlob({ type: 'image/png' });
         ctx.postMessage({
           type: 'result',
           id,
           blob,
-          width: result.width,
-          height: result.height,
-          quietZoneAdded: true,
+          width: currentWidth,
+          height: currentHeight,
+          quietZoneAdded,
+          upscaled: wasUpscaled,
         } satisfies EnhanceWorkerResult);
         return;
       }
@@ -125,9 +163,10 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
       type: 'result',
       id,
       blob,
-      width,
-      height,
-      quietZoneAdded: false,
+      width: currentWidth,
+      height: currentHeight,
+      quietZoneAdded,
+      upscaled: wasUpscaled,
     } satisfies EnhanceWorkerResult);
   } catch (err) {
     ctx.postMessage({
