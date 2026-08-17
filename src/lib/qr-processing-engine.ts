@@ -41,9 +41,30 @@ import {
 } from '@/lib/scanner-store';
 import { generateQR } from '@/lib/qr-generator';
 import { forceBWContrast, injectQuietZone, upscaleImage } from '@/lib/enhance-utils';
-import { clientSideDecodeRetry } from '@/lib/client-side-decode';
+import { robustQRDecode } from '@/lib/logo-remover-decode';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
+
+// ─── Original Image Cache ─────────────────────────────────────────────────────
+// Stores the full-resolution original image data URL for each item.
+// Used by regenerateItem to preserve the original appearance instead of
+// regenerating from decoded content (which destroys custom styling).
+const originalImageCache = new Map<string, string>();
+
+/** Store original image for later preservation during regeneration */
+function cacheOriginalImage(id: string, dataUrl: string): void {
+  originalImageCache.set(id, dataUrl);
+}
+
+/** Retrieve original image for preservation during regeneration */
+function getOriginalImage(id: string): string | undefined {
+  return originalImageCache.get(id);
+}
+
+/** Remove original image from cache */
+function _deleteOriginalImage(id: string): void {
+  originalImageCache.delete(id);
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -763,7 +784,9 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
 
       if (signal.aborted) { URL.revokeObjectURL(objectUrl); return; }
 
-      // Decode QR — do jsQR first (fast, synchronous)
+      // Decode QR — v12: Use robust multi-engine decode pipeline
+      // jsQR first (fast), then robustQRDecode (powerful: ZXing + center erasure
+      // + morphological ops + 16 strategies) for customized/styled QR codes.
       const scanData = downscaleForScan(img, MAX_IMAGE_DIMENSION);
       let decodedContent: string | null = null;
 
@@ -777,15 +800,18 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
         }
       }
 
-      // Client-side decode retry (replaces server-side /api/scan fallback)
-      // When initial jsQR fails, try aggressive preprocessing: upscale,
-      // grayscale, contrast, threshold binarization — all in-browser.
+      // Robust decode fallback — handles customized/styled QR codes that jsQR
+      // can't decode: logos, colored modules, rounded dots, gradients, etc.
+      // Uses ZXing engine + 16 preprocessing strategies + center erasure.
       if (!decodedContent) {
         try {
-          decodedContent = clientSideDecodeRetry(img, MAX_IMAGE_DIMENSION);
+          const robustResult = robustQRDecode(img);
+          if (robustResult?.data) {
+            decodedContent = robustResult.data;
+            logger.info('qr-processing', `Robust decode succeeded via ${robustResult.engine} strategy: ${robustResult.strategy}`);
+          }
         } catch (err) {
-          // Retry pipeline error — will be caught as "no QR found"
-          logger.warn('qr-processing', 'Client-side decode retry failed', err);
+          logger.warn('qr-processing', 'Robust decode failed', err);
         }
       }
 
@@ -799,7 +825,7 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
           decodedType: detectType(decodedContent),
         });
 
-        // v11: Create full-resolution data URL from the original image
+        // v12: Create full-resolution data URL from the original image
         // so we can preserve it instead of regenerating from decoded content.
         const fullResCanvas = document.createElement('canvas');
         fullResCanvas.width = img.naturalWidth;
@@ -809,6 +835,8 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
         if (fullResCtx) {
           fullResCtx.drawImage(img, 0, 0);
           originalFullDataUrl = fullResCanvas.toDataURL('image/png');
+          // v12: Cache original image for preservation during settings changes
+          cacheOriginalImage(id, originalFullDataUrl);
         }
         fullResCanvas.width = 0;
         fullResCanvas.height = 0;
@@ -883,7 +911,7 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
         await yieldToMainThread();
         if (signal.aborted) break;
 
-        // Decode QR
+        // Decode QR — v12: Use robust multi-engine decode pipeline
         const scanData = downscaleForScan(img, MAX_IMAGE_DIMENSION);
         let decodedContent: string | null = null;
 
@@ -897,13 +925,15 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
           }
         }
 
-        // Client-side decode retry (replaces server-side /api/scan fallback)
+        // Robust decode fallback for customized/styled QR codes
         if (!decodedContent) {
           try {
-            decodedContent = clientSideDecodeRetry(img, MAX_IMAGE_DIMENSION);
+            const robustResult = robustQRDecode(img);
+            if (robustResult?.data) {
+              decodedContent = robustResult.data;
+            }
           } catch (err) {
-            // Retry pipeline error
-            logger.warn('qr-processing', 'Client-side decode retry failed (batch)', err);
+            logger.warn('qr-processing', 'Robust decode failed (batch)', err);
           }
         }
 
@@ -919,7 +949,7 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
             decodedType: detectType(decodedContent),
           });
 
-          // v11: Create full-resolution data URL from the original image
+          // v12: Create full-resolution data URL from the original image
           // so we can preserve it instead of regenerating from decoded content.
           const fullResCanvas = document.createElement('canvas');
           fullResCanvas.width = img.naturalWidth;
@@ -929,6 +959,8 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
           if (fullResCtx) {
             fullResCtx.drawImage(img, 0, 0);
             originalFullDataUrl = fullResCanvas.toDataURL('image/png');
+            // v12: Cache original image for preservation during settings changes
+            cacheOriginalImage(id, originalFullDataUrl);
           }
           fullResCanvas.width = 0;
           fullResCanvas.height = 0;
@@ -984,6 +1016,14 @@ let _regenerationGeneration = 0;
 
 /**
  * Regenerate a specific item's HQ output when settings change.
+ *
+ * v12: PRESERVES the original image appearance when not in 'repair' mode.
+ * - For non-repair modes: uses the cached original image and re-applies
+ *   enhancements (upscale, B&W forcing, quiet zone) at the new settings.
+ *   Custom styling (colors, logos, gradients) is ALWAYS preserved.
+ * - For 'repair' mode: regenerates from decoded payload with high ECC
+ *   (this is the only mode where regeneration is necessary).
+ *
  * Uses generation counter to cancel stale work.
  * Returns the new generation number.
  */
@@ -996,45 +1036,90 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
   if (!item || !item.decodedContent || item.status !== 'done') return gen;
 
   try {
-    const sSize = store.downloadSize;
-    const sEnhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
-    let sEffectiveECC = store.errorCorrection;
-    if (store.enhancementType === 'repair') sEffectiveECC = 'H';
-    // v11 FIX: Same cap as convertItemToHQ — prevents OOM during regeneration
-    const sBaseSize = Math.min(sSize, 4096);
-    let sEffectiveSize = getSafeCanvasDimension(Math.round(sBaseSize * sEnhMultiplier));
-    if (store.enhancementType === 'sharpen') sEffectiveSize = Math.max(sEffectiveSize, 1024);
+    // ── Determine if we should preserve or regenerate ──
+    const isRepairMode = store.enhancementType === 'repair';
+    const cachedOriginal = getOriginalImage(id);
+    const shouldPreserve = !isRepairMode && cachedOriginal;
 
-    const result = await generateQR(item.decodedContent, {
-      errorCorrectionLevel: sEffectiveECC,
-      width: sEffectiveSize,
-      margin: store.margin,
-      color: { dark: store.foregroundColor, light: store.backgroundColor },
-    });
-
-    // Stale check after async generateQR
-    if (gen !== _regenerationGeneration) return gen;
-    if (!result.success) return gen;
-
-    // Apply B&W + Quiet Zone
-    let finalDataUrl = result.dataUrl ?? null;
+    let finalDataUrl: string | null = null;
     let quietZoneAdded = false;
+    let svgString: string | null = null;
 
-    const shouldForceBW = store.enhancementType === 'sharpen' || store.enhancementType === 'all'
-      || (store.foregroundColor === '#000000' && store.backgroundColor === '#ffffff');
+    if (shouldPreserve) {
+      // ── PRESERVE PATH: Use the cached original image ──
+      // v12: Settings changes (size, enhancement level) just re-apply
+      // enhancements on the original. Custom styling is preserved.
+      finalDataUrl = cachedOriginal!;
+      logger.info('qr-processing', 'Regeneration: preserving original image (no regeneration)');
+    } else {
+      // ── REGENERATE PATH: Only for repair mode or missing original ──
+      const sSize = store.downloadSize;
+      const sEnhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
+      let sEffectiveECC = store.errorCorrection;
+      if (isRepairMode) sEffectiveECC = 'H';
+      const sBaseSize = Math.min(sSize, 4096);
+      let sEffectiveSize = getSafeCanvasDimension(Math.round(sBaseSize * sEnhMultiplier));
+      if (store.enhancementType === 'sharpen') sEffectiveSize = Math.max(sEffectiveSize, 1024);
+
+      const result = await generateQR(item.decodedContent, {
+        errorCorrectionLevel: sEffectiveECC,
+        width: sEffectiveSize,
+        margin: store.margin,
+        color: { dark: store.foregroundColor, light: store.backgroundColor },
+      });
+
+      // Stale check after async generateQR
+      if (gen !== _regenerationGeneration) return gen;
+      if (!result.success) return gen;
+
+      finalDataUrl = result.dataUrl ?? null;
+      svgString = result.svgString ?? null;
+    }
+
+    // ── Apply enhancements (B&W forcing + Quiet Zone + Upscale) ──
+    const shouldForceBW = store.enhancementType === 'sharpen' || store.enhancementType === 'all';
     const shouldInjectQuietZone = ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
-    if ((shouldForceBW || shouldInjectQuietZone) && finalDataUrl) {
+    // Calculate upscale target for preserve mode
+    let shouldUpscale = false;
+    let upscaleTargetW = 0;
+    let upscaleTargetH = 0;
+
+    if (shouldPreserve && finalDataUrl) {
+      const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
+      const requestedSize = store.downloadSize;
+      const targetSize = getSafeCanvasDimension(Math.min(requestedSize, 4096) * enhMultiplier);
+
+      if (targetSize > Math.max(item.originalWidth, item.originalHeight)) {
+        shouldUpscale = store.enhancementType === 'upscale' || store.enhancementType === 'all';
+        if (shouldUpscale) {
+          const aspect = item.originalWidth / item.originalHeight;
+          if (aspect >= 1) {
+            upscaleTargetW = targetSize;
+            upscaleTargetH = Math.round(targetSize / aspect);
+          } else {
+            upscaleTargetH = targetSize;
+            upscaleTargetW = Math.round(targetSize * aspect);
+          }
+        }
+      }
+    }
+
+    if ((shouldForceBW || shouldInjectQuietZone || shouldUpscale) && finalDataUrl) {
       try {
         const workerId = `regen-${id}-${gen}`;
-        const processed = await processImageThroughWorker(finalDataUrl, workerId, shouldForceBW, shouldInjectQuietZone);
+        const processed = await processImageThroughWorker(
+          finalDataUrl, workerId,
+          shouldForceBW, shouldInjectQuietZone,
+          shouldUpscale, upscaleTargetW, upscaleTargetH
+        );
         if (gen !== _regenerationGeneration) return gen;
         if (processed.dataUrl && processed.width > 0) {
           finalDataUrl = processed.dataUrl;
           quietZoneAdded = processed.quietZoneAdded;
         }
       } catch (err) {
-        // Fall back to raw QR output
+        // Fall back to raw output
         logger.warn('qr-processing', 'Worker enhancement failed during regeneration', err);
       }
     }
@@ -1065,7 +1150,7 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
     store.updateItem(id, {
       previewDataUrl,
       hqBlobKey,
-      hqSvgString: result.svgString ?? null,
+      hqSvgString: svgString,
       quietZoneAdded,
     });
   } catch (err) {
