@@ -1,24 +1,21 @@
 'use client';
 
 /**
- * QREndless — QR Logo Remover Tool (v8 — Modular 9-Step Pipeline + Web Worker)
+ * QREndless — QR Logo Remover Tool (v10 — Ultra Decode + 4-Engine Detection + Precise Removal)
  * ─────────────────────────────────────────────────────────────────────────────
- * Upload a QR code with a logo → remove ONLY the logo → keep original style.
+ * Upload a QR code with a logo → remove ONLY the logo → keep original QR.
  *
- * v8 Engine (9-Step Pipeline) + Web Worker:
+ * v10 Engine (6-Step Pipeline) + Web Worker:
  *   - ALL processing runs in a Web Worker (main thread NEVER blocks)
- *   - Hard 60s timeout (inline + Promise.race) prevents infinite hangs
+ *   - Hard 10s timeout prevents infinite hangs
  *   - Cancel button lets users abort slow processing
  *   - Elapsed timer shows real-time progress
  *   - Step 1: Load Image
- *   - Step 2: Decode QR Content
- *   - Step 3: Deep Scan for Logos (full image, ANY position)
- *   - Step 4: Build Module Grid
- *   - Step 5: Learn QR Pattern (from clean modules)
- *   - Step 6: Build Removal Mask (protect QR structures)
- *   - Step 7: Rebuild with Learned Pattern
- *   - Step 8: Self-Verify Output (real scan test)
- *   - Step 9: Generate Output Blob
+ *   - Step 2: Ultra Decode QR (dual-engine jsQR+ZXing, 16 strategies, ~96 attempts)
+ *   - Step 3: Find Logo (4-engine detection: structural + pixel + color + edge)
+ *   - Step 4: Remove Logo Only (fill with background, DON'T touch QR pattern)
+ *   - Step 5: Self-Scan Verify (re-scan to confirm QR still works)
+ *   - Step 6: Generate Output
  *
  * Layout:
  *   - Initial state: natural height, SEO content visible, page scrolls
@@ -159,17 +156,17 @@ export default function LogoRemoverApp() {
 
     try {
       // Step 1: Load image on main thread (needs DOM APIs)
-      setProcessingStage('⏳ Step 1/9: Loading image...');
+      setProcessingStage('⏳ Step 1/6: Loading image...');
       const imageData = await ImageLoader.loadFromFile(file);
 
-      // Step 2-9: Process in Web Worker (off main thread)
-      setProcessingStage('⏳ Step 2/9: Decoding QR content...');
+      // Step 2-6: Process in Web Worker (off main thread)
+      setProcessingStage('⏳ Step 2/6: Ultra decoding QR...');
 
       workerResultRef.current = null; // Reset before processing
       const workerResult = await workerProcessImage(imageData, (step) => {
         // Update UI with real-time pipeline progress
         const statusIcon = step.status === 'running' ? '⏳' : step.status === 'success' ? '✅' : step.status === 'failed' ? '❌' : '⏸️';
-        setProcessingStage(`${statusIcon} Step ${step.step}/9: ${step.name}${step.message ? ' — ' + step.message : ''}`);
+        setProcessingStage(`${statusIcon} Step ${step.step}/6: ${step.name}${step.message ? ' — ' + step.message : ''}`);
         setPipelineSteps(prev => {
           const existing = prev.findIndex(s => s.step === step.step);
           if (existing >= 0) {

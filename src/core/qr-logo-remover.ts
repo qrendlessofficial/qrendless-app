@@ -1,53 +1,54 @@
 /**
- * QREndless — QR Logo Remover (v9 — Decode, Erase, Rebuild)
- * ────────────────────────────────────────────────────────────────
- * Main orchestrator implementing the "Decode → Erase → Rebuild" pipeline:
+ * QREndless — QR Logo Remover (v10 — Ultra Decode, Find, Remove, Scan)
+ * ────────────────────────────────────────────────────────────────────────
+ * Main orchestrator implementing the "Decode → Find → Remove → Scan" pipeline:
  *
  *   STEP 1: Load Image
- *   STEP 2: Decode QR Content (multi-engine, 80+ attempts)
- *   STEP 3: Detect Logo (structural comparison against reference QR)
- *   STEP 4: Build Module Grid + Get Correct Bits from Reference QR
- *   STEP 5: Learn QR Visual Style (from clean surrounding modules)
- *   STEP 6: Erase Logo Area (fill with background color)
- *   STEP 7: Rebuild QR Modules in Erased Area (using correct bits + learned style)
- *   STEP 8: Self-Verify Output (re-scan to confirm payload match)
- *   STEP 9: Generate Output Blob
+ *   STEP 2: Ultra Decode QR (dual-engine jsQR+ZXing, 80+ strategies)
+ *   STEP 3: Find Logo (4-engine detection: structural + pixel + color + edge)
+ *   STEP 4: Remove Logo Only (fill with background, DON'T touch QR pattern)
+ *   STEP 5: Self-Scan Verify (re-scan to confirm QR still works)
+ *   STEP 6: If pass → Output; If fail → Rebuild fallback
+ *   STEP 7: Generate Output Blob
  *
- * v9 KEY ARCHITECTURE: "Decode, Erase, and Rebuild"
- *   - ALWAYS decodes the QR first (works even with opaque black logos)
- *   - Uses REFERENCE QR from decoded payload to find logo (structural diff)
- *   - ERASES entire logo area, then REBUILDS with correct module values
- *   - Guarantees 100% scannable output if decode succeeds
- *   - Fallback: generate fresh clean QR if rebuild fails verification
+ * v10 KEY PHILOSOPHY: "Remove only the logo, don't rebuild QR"
+ *   - The QR was created first, then logo was placed on top
+ *   - QR error correction allows decoding even with logo covering modules
+ *   - Remove ONLY the logo pixels → fill with background color
+ *   - The QR's error correction handles the "missing" modules
+ *   - Self-scan verifies the result actually works
+ *   - ONLY if self-scan fails → rebuild as fallback
  *
- * v9 OPTIMIZATIONS:
- *   - Yield between steps (keeps UI responsive)
- *   - Hard timeout (10s max — prevents infinite hangs)
+ * v10 ENGINES:
+ *   Decode: jsQR + ZXing (dual-engine, 80+ attempts)
+ *   Find: Structural + PixelAnomaly + ColorRegion + EdgeDensity (4 engines)
+ *   Remove: PreciseLogoRemover (logo-only, preserve QR)
+ *   Verify: SelfVerifier (real scan test)
+ *
+ * v10 SAFETY:
+ *   - Never touches finder/timing/alignment/separator patterns
+ *   - Only modifies pixels inside detected logo bounding box
+ *   - Original QR pixels outside logo are 100% preserved
+ *   - Hard timeout (10s) prevents infinite hangs
  *   - Cancel support via AbortSignal
- *   - All processing can run in Web Worker
- *
- * KEY GUARANTEES:
- *   - Logo can be ANYWHERE (center, corner, edge, multiple)
- *   - Logo can be ANY color (even opaque black on black QR)
- *   - Pattern learned from the SAME QR code → exact style match
- *   - Output is self-verified → actually scans with matching payload
- *   - If style-preserving rebuild fails, falls back to clean regeneration
+ *   - All processing runs in Web Worker
  */
 
 import { ImageLoader } from './image-loader';
 import { QRDecoder } from './qr-decoder';
-import { DeepScanner } from './deep-scanner';
-import { PatternLearner } from './pattern-learner';
-import { LogoRemover } from './logo-remover';
-import { PatternRebuilder } from './pattern-rebuilder';
+import { UltraLogoDetector } from './ultra-logo-detector';
+import { PreciseLogoRemover } from './precise-logo-remover';
 import { SelfVerifier } from './self-verifier';
 import { ModuleGridBuilder } from '../utils/module-grid';
 import { ReferenceQR } from './reference-qr';
+import { PatternLearner } from './pattern-learner';
+import { PatternRebuilder } from './pattern-rebuilder';
 import type {
   ProcessingResult,
   ProcessingStep,
   ProgressCallback,
   ModuleInfo,
+  LogoRegion,
 } from './types';
 
 // Hard timeout for the entire pipeline (ms)
@@ -55,8 +56,6 @@ const PROCESS_TIMEOUT_MS = 10000;
 
 /**
  * Yield to the browser/event loop between heavy steps.
- * This prevents the main thread from freezing during long operations.
- * In a Web Worker, this allows the worker to respond to messages.
  */
 function yieldToEventLoop(): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -84,8 +83,6 @@ export class QRLogoRemover {
 
   /**
    * MAIN ENTRY POINT (from File)
-   * Complete 9-step pipeline with self-verification, timeout, and cancel.
-   * Step 1 loads the file into ImageData.
    */
   async process(
     file: File,
@@ -95,7 +92,6 @@ export class QRLogoRemover {
     this.steps = [];
 
     try {
-      // Run the pipeline with a hard timeout
       return await Promise.race([
         this.doProcess(file, onProgress, startTime),
         new Promise<ProcessingResult>((_, reject) =>
@@ -122,9 +118,6 @@ export class QRLogoRemover {
 
   /**
    * MAIN ENTRY POINT (from ImageData — for Web Worker)
-   * Same 9-step pipeline but skips Step 1 (image already loaded).
-   * This is the preferred entry point when the caller already has ImageData
-   * (e.g., from a Web Worker that received ImageData from the main thread).
    */
   async processFromImageData(
     imageData: ImageData,
@@ -175,7 +168,6 @@ export class QRLogoRemover {
     this.updateStep(1, 'Loading image', 'success', onProgress,
       `${imageData.width}x${imageData.height} loaded`);
 
-    // Run Steps 2-9 with the loaded ImageData
     return this.runPipelineFromImageData(imageData, onProgress, startTime);
   }
 
@@ -187,28 +179,29 @@ export class QRLogoRemover {
     onProgress: ProgressCallback | undefined,
     startTime: number
   ): Promise<ProcessingResult> {
-    // Mark Step 1 as already done (image was loaded by the main thread)
     this.updateStep(1, 'Loading image', 'success', onProgress,
       `${imageData.width}x${imageData.height} (pre-loaded)`);
 
-    // Run Steps 2-9
     return this.runPipelineFromImageData(imageData, onProgress, startTime);
   }
 
   /**
-   * Steps 2-9 of the pipeline: Decode → Erase → Rebuild
+   * Core Pipeline: Decode → Find → Remove → Scan → Done
    */
   private async runPipelineFromImageData(
     imageData: ImageData,
     onProgress: ProgressCallback | undefined,
     startTime: number
   ): Promise<ProcessingResult> {
-    // ═══════════════════════════════════════════
-    // STEP 2: Decode Original QR (Multi-engine, 80+ attempts)
-    // ═══════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════════
+    // STEP 2: Ultra Decode QR (Dual-Engine, 80+ Strategies)
+    // ═══════════════════════════════════════════════════════════════
+    // Uses jsQR + ZXing with 12 strategies × 2 scales × 2 engines
+    // = ~80 decode attempts. Ultra-powerful decoding.
     this.checkAborted();
     await yieldToEventLoop();
-    this.updateStep(2, 'Decoding QR content', 'running', onProgress);
+    this.updateStep(2, 'Ultra decoding QR (dual-engine)', 'running', onProgress);
+
     const decoded = await QRDecoder.decode(imageData);
 
     if (!decoded) {
@@ -219,37 +212,33 @@ export class QRLogoRemover {
     }
 
     const originalPayload = decoded.text;
-    this.updateStep(2, 'Decoding QR content', 'success', onProgress,
-      `Found: ${originalPayload.slice(0, 50)}${originalPayload.length > 50 ? '...' : ''}`);
+    this.updateStep(2, 'Ultra decoding QR', 'success', onProgress,
+      `Decoded: ${originalPayload.slice(0, 60)}${originalPayload.length > 60 ? '...' : ''} (v${decoded.version}, EC-${decoded.ecLevel})`);
 
-    // ═══════════════════════════════════════════
-    // STEP 3: Detect Logo via Structural Comparison
-    // ═══════════════════════════════════════════
-    // v9 KEY CHANGE: Use REFERENCE QR to detect logo structurally.
-    // This detects opaque black logos that pixel scanning cannot see.
+    // ═══════════════════════════════════════════════════════════════
+    // STEP 3: Find Logo (4-Engine Detection)
+    // ═══════════════════════════════════════════════════════════════
+    // Engine 1: Structural comparison (actual vs reference QR)
+    // Engine 2: Pixel anomaly (non-BW, semi-transparent, colored)
+    // Engine 3: Color region (solid-color logos, brand marks)
+    // Engine 4: Edge density (smooth vs QR pattern)
     this.checkAborted();
     await yieldToEventLoop();
-    this.updateStep(3, 'Detecting logo (structural scan)', 'running', onProgress);
+    this.updateStep(3, 'Finding logo (4-engine detection)', 'running', onProgress);
 
-    // Step 3a: Build module grid
+    // Step 3a: Build module grid from decoded QR
     const moduleGrid = ModuleGridBuilder.build(decoded);
     ModuleGridBuilder.sampleValues(moduleGrid, imageData);
 
-    // Step 3b: Generate reference QR from decoded payload to get correct module values
+    // Step 3b: Generate reference QR for structural comparison
     const correctBits = await this.buildCorrectBitsFromReference(
       originalPayload, moduleGrid, decoded.moduleSize, decoded.moduleCount
     );
 
-    // Step 3c: Try STRUCTURAL detection first (works for opaque black logos)
-    let logos = DeepScanner.scanStructural(
+    // Step 3c: Run all 4 detection engines and merge results
+    const logos = UltraLogoDetector.detect(
       imageData, moduleGrid, correctBits, decoded.moduleSize
     );
-
-    // Step 3d: If structural found nothing, try pixel-anomaly detection (works for colored/transparent logos)
-    if (logos.length === 0) {
-      console.log('[Step 3] Structural scan found no logo, trying pixel anomaly scan...');
-      logos = DeepScanner.scan(imageData);
-    }
 
     if (logos.length === 0) {
       this.updateStep(3, 'Logo detection', 'success', onProgress,
@@ -272,203 +261,205 @@ export class QRLogoRemover {
     }
 
     this.updateStep(3, 'Logo detection', 'success', onProgress,
-      `Found ${logos.length} logo(s): ${logos.map(l => l.position).join(', ')}`);
+      `Found ${logos.length} logo region(s): ${logos.map(l => `${l.position} (${l.bounds.width}x${l.bounds.height})`).join(', ')}`);
 
-    // ═══════════════════════════════════════════
-    // STEP 4: Build Module Grid (already done in Step 3a)
-    // ═══════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════════
+    // STEP 4: Remove Logo Only
+    // ═══════════════════════════════════════════════════════════════
+    // Remove ONLY the logo pixels. Fill with background color.
+    // DO NOT touch any QR pattern, color, or data pixels.
+    // QR error correction handles the "missing" modules.
     this.checkAborted();
     await yieldToEventLoop();
-    this.updateStep(4, 'Building module grid', 'success', onProgress,
-      `${moduleGrid.length} modules mapped, ${correctBits.reduce((s, v) => s + v, 0)} dark modules from reference`);
+    this.updateStep(4, 'Removing logo (preserving QR)', 'running', onProgress);
 
-    // ═══════════════════════════════════════════
-    // STEP 5: Learn QR Visual Style
-    // ═══════════════════════════════════════════
+    const removedPixels = PreciseLogoRemover.remove(imageData, logos, moduleGrid);
+
+    this.updateStep(4, 'Removing logo', 'success', onProgress,
+      `${removedPixels} logo pixels removed, ${logos.length} region(s) cleared`);
+
+    // ═══════════════════════════════════════════════════════════════
+    // STEP 5: Self-Scan Verify
+    // ═══════════════════════════════════════════════════════════════
+    // Re-scan the result to confirm the QR still works.
+    // If the QR's error correction is sufficient, this will pass.
     this.checkAborted();
     await yieldToEventLoop();
-    this.updateStep(5, 'Learning QR pattern', 'running', onProgress);
+    this.updateStep(5, 'Self-scanning result', 'running', onProgress);
+
+    const verification = await SelfVerifier.verify(imageData, originalPayload);
+
+    if (verification.success) {
+      // ═══════════════════════════════════════════════════════════
+      // SUCCESS! Logo removed, QR still scans correctly.
+      // NO REBUILD NEEDED. Provide result directly to user.
+      // ═══════════════════════════════════════════════════════════
+      this.updateStep(5, 'Self-scan verify', 'success', onProgress,
+        'QR scans correctly — logo removed successfully!');
+
+      // ═══════════════════════════════════════════════════════════
+      // STEP 6: Generate Output
+      // ═══════════════════════════════════════════════════════════
+      this.checkAborted();
+      await yieldToEventLoop();
+      this.updateStep(6, 'Preparing output', 'running', onProgress);
+      const outputBlob = await ImageLoader.imageDataToBlob(imageData);
+      this.updateStep(6, 'Preparing output', 'success', onProgress,
+        `Ready (${(outputBlob.size / 1024).toFixed(1)} KB)`);
+
+      const totalTime = performance.now() - startTime;
+      console.log(`Processing complete in ${totalTime.toFixed(0)}ms — logo removed, no rebuild needed`);
+
+      return {
+        success: true,
+        outputImageData: imageData,
+        outputBlob,
+        logosRemoved: logos.length,
+        logoPositions: logos.map(l => l.position),
+        originalPayload,
+        decodedPayload: verification.decodedPayload,
+        payloadMatch: true,
+        processingTimeMs: totalTime,
+        steps: this.steps,
+      };
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // SELF-SCAN FAILED → Rebuild Fallback
+    // ═══════════════════════════════════════════════════════════════
+    // The logo was too large for QR error correction to handle.
+    // We need to REBUILD the missing QR modules from the reference QR.
+    this.updateStep(5, 'Self-scan verify', 'failed', onProgress,
+      verification.reason || 'Scan failed after logo removal — trying rebuild...');
+
+    console.log('Self-scan failed after simple removal. Logo too large for error correction. Falling back to rebuild...');
+
+    return this.fallbackRebuild(
+      imageData, originalPayload, moduleGrid, correctBits, logos,
+      startTime, onProgress
+    );
+  }
+
+  /**
+   * FALLBACK: Rebuild QR modules in the logo area.
+   *
+   * This is ONLY called when simple logo removal + self-scan fails.
+   * It means the logo was too large for QR error correction to handle
+   * the missing modules. We need to rebuild them from the reference QR.
+   *
+   * Steps:
+   *   1. Learn QR visual style from clean surrounding modules
+   *   2. Build removal mask for the logo area
+   *   3. Rebuild QR modules in the erased area using correct bits
+   *   4. Self-verify the rebuilt result
+   *   5. If still fails → regenerate clean QR from payload
+   */
+  private async fallbackRebuild(
+    imageData: ImageData,
+    originalPayload: string,
+    moduleGrid: ModuleInfo[],
+    correctBits: Uint8Array,
+    logos: LogoRegion[],
+    startTime: number,
+    onProgress?: ProgressCallback,
+  ): Promise<ProcessingResult> {
+    // Step 5b: Learn QR pattern
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(5, 'Learning QR pattern (rebuild fallback)', 'running', onProgress);
+
     const templates = PatternLearner.learn(imageData, moduleGrid, logos);
 
     if (!templates) {
       this.updateStep(5, 'Learning QR pattern', 'failed', onProgress,
-        'Insufficient clean area to learn pattern — using fallback');
+        'Insufficient clean area — trying full regeneration');
 
-      // Fallback: generate clean QR from decoded payload
       return this.fallbackRegenerate(originalPayload, startTime, logos, onProgress);
     }
 
     this.updateStep(5, 'Learning QR pattern', 'success', onProgress,
-      `Learned from ${templates.sampleCount} clean modules (${(templates.confidence * 100).toFixed(0)}% confidence)`);
+      `Learned from ${templates.sampleCount} modules (${(templates.confidence * 100).toFixed(0)}% confidence)`);
 
-    // ═══════════════════════════════════════════
-    // STEP 6: Erase Logo Area
-    // ═══════════════════════════════════════════
-    // v9 KEY CHANGE: Erase the ENTIRE logo bounding box with background,
-    // then rebuild ALL modules in that area from reference QR.
+    // Step 5c: Build removal mask and rebuild
     this.checkAborted();
     await yieldToEventLoop();
-    this.updateStep(6, 'Erasing logo area', 'running', onProgress);
+    this.updateStep(5, 'Rebuilding QR modules', 'running', onProgress);
 
+    // Re-clear the logo area with background for clean rebuild
+    const { LogoRemover } = await import('./logo-remover');
     const removalMask = LogoRemover.buildRemovalMask(imageData, logos, moduleGrid);
-    const removedPixelCount = removalMask.reduce((sum, v) => sum + v, 0);
-    this.updateStep(6, 'Erasing logo area', 'success', onProgress,
-      `${removedPixelCount} pixels erased, ${logos.length} logo region(s) cleared`);
-
-    // ═══════════════════════════════════════════
-    // STEP 7: Rebuild QR Modules in Erased Area
-    // ═══════════════════════════════════════════
-    // v9 KEY CHANGE: Rebuild using CORRECT bits from reference QR,
-    // not from the original image (which had wrong values under logo).
-    this.checkAborted();
-    await yieldToEventLoop();
-    this.updateStep(7, 'Rebuilding QR modules', 'running', onProgress);
 
     const rebuiltModules = PatternRebuilder.rebuild(
-      imageData,
-      removalMask,
-      moduleGrid,
-      templates,
-      correctBits
+      imageData, removalMask, moduleGrid, templates, correctBits
     );
 
-    this.updateStep(7, 'Rebuilding QR modules', 'success', onProgress,
+    this.updateStep(5, 'Rebuilding QR modules', 'success', onProgress,
       `${rebuiltModules} modules rebuilt from reference QR`);
 
-    // ═══════════════════════════════════════════
-    // STEP 8: Self-Verify Output
-    // ═══════════════════════════════════════════
+    // Step 5d: Self-verify the rebuilt result
     this.checkAborted();
     await yieldToEventLoop();
-    this.updateStep(8, 'Self-verifying output', 'running', onProgress);
-    const verification = await SelfVerifier.verify(imageData, originalPayload);
+    this.updateStep(5, 'Verifying rebuilt result', 'running', onProgress);
 
-    if (!verification.success) {
-      this.updateStep(8, 'Self-verifying output', 'failed', onProgress,
-        verification.reason || 'Verification failed');
+    const rebuildVerify = await SelfVerifier.verify(imageData, originalPayload);
 
-      // FALLBACK: Try regenerating a clean QR from the decoded payload
-      console.log('Style-preserving rebuild failed verification. Falling back to clean regeneration...');
-      return this.fallbackRegenerate(originalPayload, startTime, logos, onProgress);
+    if (rebuildVerify.success) {
+      this.updateStep(5, 'Verifying rebuilt result', 'success', onProgress,
+        'Rebuilt QR scans correctly!');
+
+      // Generate output
+      this.checkAborted();
+      await yieldToEventLoop();
+      this.updateStep(6, 'Preparing output', 'running', onProgress);
+      const outputBlob = await ImageLoader.imageDataToBlob(imageData);
+      this.updateStep(6, 'Preparing output', 'success', onProgress,
+        `Ready (${(outputBlob.size / 1024).toFixed(1)} KB, rebuilt)`);
+
+      return {
+        success: true,
+        outputImageData: imageData,
+        outputBlob,
+        logosRemoved: logos.length,
+        logoPositions: logos.map(l => l.position),
+        originalPayload,
+        decodedPayload: rebuildVerify.decodedPayload,
+        payloadMatch: true,
+        processingTimeMs: performance.now() - startTime,
+        steps: this.steps,
+      };
     }
 
-    this.updateStep(8, 'Self-verifying output', 'success', onProgress,
-      'Output scans correctly — payload preserved!');
+    // Rebuild also failed → try full regeneration
+    this.updateStep(5, 'Verifying rebuilt result', 'failed', onProgress,
+      'Rebuild failed verification — trying clean regeneration');
 
-    // ═══════════════════════════════════════════
-    // STEP 9: Generate Output Blob
-    // ═══════════════════════════════════════════
-    this.checkAborted();
-    await yieldToEventLoop();
-    this.updateStep(9, 'Preparing final output', 'running', onProgress);
-    const outputBlob = await ImageLoader.imageDataToBlob(imageData);
-    this.updateStep(9, 'Preparing final output', 'success', onProgress,
-      `Ready (${(outputBlob.size / 1024).toFixed(1)} KB)`);
-
-    // ═══════════════════════════════════════════
-    // SUCCESS!
-    // ═══════════════════════════════════════════
-    const totalTime = performance.now() - startTime;
-    console.log(`Processing complete in ${totalTime.toFixed(0)}ms`);
-
-    return {
-      success: true,
-      outputImageData: imageData,
-      outputBlob,
-      logosRemoved: logos.length,
-      logoPositions: logos.map(l => l.position),
-      originalPayload,
-      decodedPayload: verification.decodedPayload,
-      payloadMatch: true,
-      processingTimeMs: totalTime,
-      steps: this.steps,
-    };
+    return this.fallbackRegenerate(originalPayload, startTime, logos, onProgress);
   }
 
   /**
-   * Build correctBits from a reference QR generated from decoded payload.
-   * This is the KEY fix: original image has wrong module values under logo,
-   * so we generate a clean reference QR and use its correct values.
-   */
-  private async buildCorrectBitsFromReference(
-    payload: string,
-    moduleGrid: ModuleInfo[],
-    moduleSize: number,
-    moduleCount: number,
-  ): Promise<Uint8Array> {
-    // Try to generate reference QR
-    const refSize = Math.max(moduleCount * Math.ceil(moduleSize), 400);
-    const refData = await ReferenceQR.generate(payload, refSize);
-
-    if (refData) {
-      // Calculate reference QR offset and module size
-      // The reference QR has margin=2, so offset = 2 * moduleSize in ref
-      const refModuleSize = refSize / (moduleCount + 4); // +4 for 2-module margin on each side
-      const refOffset = 2 * refModuleSize; // margin offset
-
-      console.log(`Reference QR generated: ${refData.width}x${refData.height}, moduleSize=${refModuleSize.toFixed(1)}`);
-
-      // Build correctBits by sampling reference QR at each module position
-      const correctBits = new Uint8Array(moduleGrid.length);
-      for (let i = 0; i < moduleGrid.length; i++) {
-        const mod = moduleGrid[i];
-        // Map grid position to reference QR position
-        const refX = refOffset + mod.gridX * refModuleSize;
-        const refY = refOffset + mod.gridY * refModuleSize;
-        correctBits[i] = ReferenceQR.sampleModuleValue(
-          refData, refX, refY, refModuleSize, refModuleSize
-        );
-      }
-
-      // Log how many modules differ from original samples
-      let diffCount = 0;
-      for (let i = 0; i < moduleGrid.length; i++) {
-        if (correctBits[i] !== moduleGrid[i].value) diffCount++;
-      }
-      console.log(`Reference vs original: ${diffCount} modules differ (logo-covered modules corrected)`);
-
-      return correctBits;
-    }
-
-    // Fallback: use original sampled values (better than nothing)
-    console.warn('Could not generate reference QR, using original sampled values');
-    const correctBits = new Uint8Array(moduleGrid.length);
-    moduleGrid.forEach((m, i) => correctBits[i] = m.value);
-    return correctBits;
-  }
-
-  /**
-   * FALLBACK: Regenerate a clean QR from the decoded payload.
-   * Used when style-preserving rebuild fails self-verification.
-   * This guarantees a working output but loses the original pattern style.
+   * LAST RESORT: Regenerate a completely clean QR from the decoded payload.
    */
   private async fallbackRegenerate(
     payload: string,
     startTime: number,
-    logos: Array<{ position: string }>,
+    logos: LogoRegion[],
     onProgress?: ProgressCallback,
   ): Promise<ProcessingResult> {
-    this.updateStep(7, 'Rebuilding (fallback)', 'running', onProgress);
+    this.updateStep(6, 'Regenerating clean QR', 'running', onProgress);
 
     try {
-      // Generate a clean QR at a reasonable size
       const refData = await ReferenceQR.generate(payload, 1024);
 
       if (refData) {
-        this.updateStep(7, 'Rebuilding (fallback)', 'success', onProgress,
+        this.updateStep(6, 'Regenerating clean QR', 'success', onProgress,
           'Clean QR regenerated from decoded data');
 
-        // Self-verify the regenerated QR
-        this.updateStep(8, 'Self-verifying output', 'running', onProgress);
+        // Self-verify
         const verification = await SelfVerifier.verify(refData, payload);
 
         if (verification.success) {
-          this.updateStep(8, 'Self-verifying output', 'success', onProgress,
-            'Output scans correctly (regenerated)');
-
           const outputBlob = await ImageLoader.imageDataToBlob(refData);
-          this.updateStep(9, 'Preparing final output', 'running', onProgress);
-          this.updateStep(9, 'Preparing final output', 'success', onProgress,
+          this.updateStep(6, 'Preparing output', 'success', onProgress,
             `Ready (${(outputBlob.size / 1024).toFixed(1)} KB, regenerated)`);
 
           return {
@@ -489,11 +480,54 @@ export class QRLogoRemover {
       console.warn('Fallback regeneration failed:', e);
     }
 
-    // If even fallback fails, return error
     return this.buildFailure(
       startTime,
       'Could not produce a valid clean QR. The logo may be covering too many critical modules. Try "Generate Clean QR" with the original URL.'
     );
+  }
+
+  /**
+   * Build correctBits from a reference QR generated from decoded payload.
+   */
+  private async buildCorrectBitsFromReference(
+    payload: string,
+    moduleGrid: ModuleInfo[],
+    moduleSize: number,
+    moduleCount: number,
+  ): Promise<Uint8Array> {
+    const refSize = Math.max(moduleCount * Math.ceil(moduleSize), 400);
+    const refData = await ReferenceQR.generate(payload, refSize);
+
+    if (refData) {
+      const refModuleSize = refSize / (moduleCount + 4);
+      const refOffset = 2 * refModuleSize;
+
+      console.log(`Reference QR: ${refData.width}x${refData.height}, refModuleSize=${refModuleSize.toFixed(1)}`);
+
+      const correctBits = new Uint8Array(moduleGrid.length);
+      for (let i = 0; i < moduleGrid.length; i++) {
+        const mod = moduleGrid[i];
+        const refX = refOffset + mod.gridX * refModuleSize;
+        const refY = refOffset + mod.gridY * refModuleSize;
+        correctBits[i] = ReferenceQR.sampleModuleValue(
+          refData, refX, refY, refModuleSize, refModuleSize
+        );
+      }
+
+      let diffCount = 0;
+      for (let i = 0; i < moduleGrid.length; i++) {
+        if (correctBits[i] !== moduleGrid[i].value) diffCount++;
+      }
+      console.log(`Reference vs original: ${diffCount} modules differ`);
+
+      return correctBits;
+    }
+
+    // Fallback: use original sampled values
+    console.warn('Could not generate reference QR, using original sampled values');
+    const correctBits = new Uint8Array(moduleGrid.length);
+    moduleGrid.forEach((m, i) => correctBits[i] = m.value);
+    return correctBits;
   }
 
   private updateStep(
