@@ -18,15 +18,17 @@ export class SelfVerifier {
    * 1. Try to decode the rebuilt QR
    * 2. Compare decoded payload with original
    * 3. Return pass/fail with details
+   * @param deadlineMs - Optional deadline for decode (prevents infinite hangs)
    */
   static async verify(
     rebuiltImageData: ImageData,
-    originalPayload: string
+    originalPayload: string,
+    deadlineMs?: number
   ): Promise<VerificationResult> {
     console.log('Self-verifying output QR...');
 
     // Step 1: Try to decode the output
-    const decoded = await QRDecoder.decode(rebuiltImageData);
+    const decoded = await QRDecoder.decode(rebuiltImageData, deadlineMs);
 
     if (!decoded) {
       console.error('Output QR failed to decode');
@@ -84,7 +86,8 @@ export class SelfVerifier {
    */
   static async verifyMultipleScanners(
     rebuiltImageData: ImageData,
-    originalPayload: string
+    originalPayload: string,
+    deadlineMs?: number
   ): Promise<VerificationResult & { scannerResults: Array<{ scanner: string; success: boolean; text?: string; reason?: string }> }> {
     const results: Array<{ scanner: string; success: boolean; text?: string; reason?: string }> = [];
 
@@ -94,7 +97,7 @@ export class SelfVerifier {
 
     for (const scannerName of scanners) {
       try {
-        const decoded = await QRDecoder.decode(rebuiltImageData);
+        const decoded = await QRDecoder.decode(rebuiltImageData, deadlineMs);
         if (decoded && decoded.text === originalPayload) {
           anySuccess = true;
           matchedPayload = decoded.text;

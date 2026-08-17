@@ -393,11 +393,21 @@ function resizeImageData(src: ImageData, targetW: number, targetH: number): Imag
  * Internal strategy pipeline runner.
  * Takes base ImageData and runs all 12 strategies.
  */
-function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | null {
+function runStrategies(baseImageData: ImageData, scale: number, deadlineMs?: number): DecodeResult | null {
   const w = baseImageData.width;
   const h = baseImageData.height;
 
+  // Helper to check deadline between strategies (lightweight, no yield)
+  const checkDeadline = (): boolean => {
+    if (deadlineMs && performance.now() > deadlineMs) {
+      console.log(`[Decode] Deadline exceeded during strategy pipeline@${scale}x, bailing out`);
+      return true;
+    }
+    return false;
+  };
+
   // ─── Strategy 1: Direct decode (no preprocessing) ────────────────────
+  if (checkDeadline()) return null;
   {
     const cloned = cloneImageData(baseImageData);
     const result = tryBothEngines(cloned, false);
@@ -408,6 +418,7 @@ function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | 
   }
 
   // ─── Strategy 2: Grayscale + contrast ──────────────────────────────────
+  if (checkDeadline()) return null;
   {
     const cloned = cloneImageData(baseImageData);
     applyGrayscale(cloned.data);
@@ -420,6 +431,7 @@ function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | 
   }
 
   // ─── Strategy 3: Grayscale + threshold (standard) ──────────────────────
+  if (checkDeadline()) return null;
   {
     const cloned = cloneImageData(baseImageData);
     applyGrayscale(cloned.data);
@@ -432,6 +444,7 @@ function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | 
   }
 
   // ─── Strategy 4: Center erasure (various sizes) ───────────────────────
+  if (checkDeadline()) return null;
   for (const ratio of CENTER_RATIOS) {
     const cloned = cloneImageData(baseImageData);
     eraseCenter(cloned.data, w, h, ratio);
@@ -443,6 +456,7 @@ function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | 
   }
 
   // ─── Strategy 5: Center erasure + grayscale + contrast ────────────────
+  if (checkDeadline()) return null;
   for (const ratio of CENTER_RATIOS) {
     const cloned = cloneImageData(baseImageData);
     eraseCenter(cloned.data, w, h, ratio);
@@ -456,6 +470,7 @@ function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | 
   }
 
   // ─── Strategy 6: Center erasure + grayscale + threshold ───────────────
+  if (checkDeadline()) return null;
   for (const ratio of CENTER_RATIOS) {
     for (const thresh of [128, 150]) {
       const cloned = cloneImageData(baseImageData);
@@ -471,6 +486,7 @@ function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | 
   }
 
   // ─── Strategy 7: Morphological close (fill rounded dots) ─────────────
+  if (checkDeadline()) return null;
   {
     const cloned = cloneImageData(baseImageData);
     applyGrayscale(cloned.data);
@@ -484,6 +500,7 @@ function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | 
   }
 
   // ─── Strategy 8: Morphological close + center erasure ────────────────
+  if (checkDeadline()) return null;
   for (const ratio of CENTER_RATIOS) {
     const cloned = cloneImageData(baseImageData);
     applyGrayscale(cloned.data);
@@ -498,6 +515,7 @@ function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | 
   }
 
   // ─── Strategy 9: Multiple threshold sweeps ────────────────────────────
+  if (checkDeadline()) return null;
   for (const thresh of THRESHOLDS) {
     const cloned = cloneImageData(baseImageData);
     applyGrayscale(cloned.data);
@@ -510,6 +528,7 @@ function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | 
   }
 
   // ─── Strategy 10: Morph close + center erasure + all thresholds ──────
+  if (checkDeadline()) return null;
   for (const ratio of [0.25, 0.35, 0.45]) {
     for (const thresh of THRESHOLDS) {
       const cloned = cloneImageData(baseImageData);
@@ -526,6 +545,7 @@ function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | 
   }
 
   // ─── Strategy 11: ZXing TRY_HARDER mode ──────────────────────────────
+  if (checkDeadline()) return null;
   {
     const cloned = cloneImageData(baseImageData);
     applyGrayscale(cloned.data);
@@ -538,6 +558,7 @@ function runStrategies(baseImageData: ImageData, scale: number): DecodeResult | 
   }
 
   // ─── Strategy 12: Morph close + center erasure + TRY_HARDER ──────────
+  if (checkDeadline()) return null;
   {
     const cloned = cloneImageData(baseImageData);
     applyGrayscale(cloned.data);
@@ -589,7 +610,10 @@ export function robustQRDecode(img: HTMLImageElement): DecodeResult | null {
  * @param imageData - The ImageData of the QR code
  * @returns DecodeResult with data + strategy info, or null if all fail
  */
-export function robustQRDecodeFromImageData(imageData: ImageData): DecodeResult | null {
+export function robustQRDecodeFromImageData(
+  imageData: ImageData,
+  deadlineMs?: number
+): DecodeResult | null {
   const origW = imageData.width;
   const origH = imageData.height;
   const maxDim = 3072;
@@ -598,6 +622,12 @@ export function robustQRDecodeFromImageData(imageData: ImageData): DecodeResult 
   const scales = [1, 2];
 
   for (const scale of scales) {
+    // Check deadline before each scale attempt
+    if (deadlineMs && performance.now() > deadlineMs) {
+      console.log('[Decode] Deadline exceeded before scale attempt, bailing out');
+      return null;
+    }
+
     const w = Math.min(origW * scale, maxDim);
     const h = Math.min(origH * scale, maxDim);
 
@@ -610,7 +640,7 @@ export function robustQRDecodeFromImageData(imageData: ImageData): DecodeResult 
       baseImageData = resized;
     }
 
-    const result = runStrategies(baseImageData, scale);
+    const result = runStrategies(baseImageData, scale, deadlineMs);
     if (result) return result;
   }
 
