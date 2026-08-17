@@ -78,7 +78,7 @@ import {
   Plus, CheckCircle2, ChevronDown, ZoomIn, MessageCircle, Archive,
   ChevronLeft, ChevronRight, X, Wrench, ArrowUpRight, Layers,
   History as HistoryIcon, Ruler, ScanLine, FileOutput, AlertTriangle,
-  Square, Info, ImageOff,
+  Square, Info, ImageOff, Eraser,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -91,6 +91,7 @@ import {
 } from '@/components/ui/tooltip';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import { useLogoRemoverWorker } from '@/lib/use-logo-remover-worker';
 import {
   calculateScanDistance,
   downloadSizeToVisualFraction,
@@ -670,7 +671,6 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
   const compareMode = useConverterStore((s) => s.compareMode);
   const errorCorrection = useConverterStore((s) => s.errorCorrection);
   const margin = useConverterStore((s) => s.margin);
-  const enhancementType = useConverterStore((s) => s.enhancementType);
 
   // Stable selectors — only primitive values
   const doneItemCount = useConverterStore((s) => s.items.reduce((acc, i) => i.status === 'done' ? acc + 1 : acc, 0));
@@ -759,18 +759,16 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
     return () => { cancelAnimationFrame(rafId); clearTimeout(debounceTimer); cancelAnimationFrame(timer2); if (ro) ro.disconnect(); };
   }, [isMobile]);
 
-  // v15 TRUE-PRESERVE FIX: For preserve mode (non-repair), ALWAYS use the actual
-  // processed image (item.previewDataUrl) instead of the regenerated QR from
-  // useConverterPreviewImages. The hook regenerates from decodedContent using
-  // QRCode.toDataURL(), which produces a COMPLETELY DIFFERENT visual pattern
-  // (different mask, different encoding) even though the data is the same.
-  // Compare mode correctly uses item.originalDataUrl/item.previewDataUrl directly,
-  // which is why it shows the correct original — but the main preview was using
-  // the regenerated QR, causing the visual change the user reported.
-  const isRepair = enhancementType === 'repair';
-  const displayImageUrl = isRepair
-    ? (getPreviewImage(item.id) || (item.status === 'done' && item.previewDataUrl ? item.previewDataUrl : item.originalDataUrl))
-    : (item.status === 'done' && item.previewDataUrl ? item.previewDataUrl : item.originalDataUrl);
+  // v16 TRUE-PRESERVE FIX: ALWAYS show the actual original QR in the preview,
+  // regardless of enhancement type (preserve OR repair). The useConverterPreviewImages
+  // hook regenerates from decodedContent using QRCode.toDataURL(), which produces a
+  // COMPLETELY DIFFERENT visual pattern (different mask, encoding, dots, eyes).
+  // The enhancement type only affects the DOWNLOAD output, never the preview.
+  // This ensures the user always sees their original QR — switching between
+  // Sharpen/Upscale/Repair/All never causes a visual change in the preview.
+  const displayImageUrl = item.status === 'done' && item.previewDataUrl
+    ? item.previewDataUrl
+    : item.originalDataUrl;
 
   const isValid = item.status === 'done' && item.decodedContent;
 
@@ -914,10 +912,8 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
               >
                 <div className="flex h-full" style={{ width: `${carouselTotal * 100}%` }}>
                   {doneItems.map((carouselItem, idx) => {
-                    // v15 TRUE-PRESERVE: Carousel also uses actual image in preserve mode
-                    const src = isRepair
-                      ? (getPreviewImage(carouselItem.id) || carouselItem.previewDataUrl || carouselItem.originalDataUrl)
-                      : (carouselItem.previewDataUrl || carouselItem.originalDataUrl);
+                    // v16 TRUE-PRESERVE: Carousel ALWAYS shows actual original image
+                    const src = carouselItem.previewDataUrl || carouselItem.originalDataUrl;
                     return (
                       <div
                         key={carouselItem.id}
@@ -1235,6 +1231,10 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
   const [downloading, setDownloading] = useState(false);
   const [batchDownloading, setBatchDownloading] = useState(false);
+  const [removingLogo, setRemovingLogo] = useState(false);
+
+  // Logo remover worker — 1-click logo removal
+  const { processImage: processLogoRemoval, processing: logoWorkerProcessing } = useLogoRemoverWorker();
 
   // Copy mode — local state for cycling between copy formats
   const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
@@ -1557,6 +1557,124 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
     }
   }, [item.hqBlobKey, item.hqSvgString, item.decodedContent, downloadSize]);
 
+  // 1-click logo removal handler
+  const handleRemoveLogo = useCallback(async () => {
+    if (!item.hqBlobKey && !item.originalDataUrl) return;
+    setRemovingLogo(true);
+    try {
+      // Step 1: Load the original image as ImageData
+      const hqBlob = item.hqBlobKey ? blobCache.getBlob(item.hqBlobKey) : null;
+      if (!hqBlob) {
+        toast.error('Image data expired — please re-upload');
+        setRemovingLogo(false);
+        return;
+      }
+
+      const blobUrl = URL.createObjectURL(hqBlob);
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('Failed to load image'));
+        img.src = blobUrl;
+      });
+      URL.revokeObjectURL(blobUrl);
+
+      // Draw to canvas to get ImageData
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) throw new Error('Canvas context unavailable');
+      ctx.drawImage(img, 0, 0);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+      // Step 2: Run logo remover worker
+      toast.info('Detecting & removing logo...', { duration: 2000 });
+      const result = await processLogoRemoval(imageData);
+
+      // Step 3: Update the item with cleaned image
+      if (result.success && result.outputImageData) {
+        const { outputImageData } = result;
+
+        // Convert cleaned ImageData to PNG blob
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = outputImageData.width;
+        outCanvas.height = outputImageData.height;
+        const outCtx = outCanvas.getContext('2d');
+        if (!outCtx) throw new Error('Output canvas context unavailable');
+        outCtx.putImageData(outputImageData, 0, 0);
+
+        const cleanedBlob = await new Promise<Blob>((resolve) => {
+          outCanvas.toBlob((b) => resolve(b!), 'image/png');
+        });
+
+        // Update blob cache with cleaned image
+        const cleanedBlobKey = blobCache.cacheBlob(cleanedBlob);
+
+        // Create preview from cleaned blob
+        const previewBlobUrl = URL.createObjectURL(cleanedBlob);
+        const previewImg = new Image();
+        await new Promise<void>((resolve) => {
+          previewImg.onload = () => resolve();
+          previewImg.src = previewBlobUrl;
+        });
+
+        // Create a small preview (512px JPEG)
+        const pvCanvas = document.createElement('canvas');
+        const maxPx = 512;
+        const ratio = Math.min(maxPx / previewImg.naturalWidth, maxPx / previewImg.naturalHeight, 1);
+        const tw = Math.max(1, Math.round(previewImg.naturalWidth * ratio));
+        const th = Math.max(1, Math.round(previewImg.naturalHeight * ratio));
+        pvCanvas.width = tw;
+        pvCanvas.height = th;
+        const pvCtx = pvCanvas.getContext('2d');
+        if (pvCtx) {
+          pvCtx.imageSmoothingEnabled = false;
+          pvCtx.drawImage(previewImg, 0, 0, tw, th);
+          const previewDataUrl = pvCanvas.toDataURL('image/jpeg', 0.7);
+          URL.revokeObjectURL(previewBlobUrl);
+
+          // Create thumbnail for compare mode (192px)
+          const thCanvas = document.createElement('canvas');
+          const thMaxPx = 192;
+          const thRatio = Math.min(thMaxPx / previewImg.naturalWidth, thMaxPx / previewImg.naturalHeight, 1);
+          const thW = Math.max(1, Math.round(previewImg.naturalWidth * thRatio));
+          const thH = Math.max(1, Math.round(previewImg.naturalHeight * thRatio));
+          thCanvas.width = thW;
+          thCanvas.height = thH;
+          const thCtx = thCanvas.getContext('2d');
+          const originalDataUrl = thCtx ? (thCtx.imageSmoothingEnabled = false, thCtx.drawImage(previewImg, 0, 0, thW, thH), thCanvas.toDataURL('image/jpeg', 0.5)) : null;
+
+          // Update the item in the store
+          updateItem(item.id, {
+            previewDataUrl,
+            originalDataUrl: originalDataUrl ?? item.originalDataUrl,
+            hqBlobKey: cleanedBlobKey,
+            originalWidth: outputImageData.width,
+            originalHeight: outputImageData.height,
+          });
+        } else {
+          URL.revokeObjectURL(previewBlobUrl);
+        }
+
+        if (result.logosRemoved > 0) {
+          toast.success(`Logo removed! ${result.logosRemoved} region(s) cleaned`, {
+            description: result.payloadMatch ? 'QR data verified ✓' : 'QR re-scanned after cleanup',
+            duration: 4000,
+          });
+        } else {
+          toast.info('No logo detected — QR is already clean', { duration: 3000 });
+        }
+      } else {
+        toast.error(result.error || 'Logo removal failed');
+      }
+    } catch (err) {
+      toast.error('Logo removal failed', { description: err instanceof Error ? err.message : 'Unknown error' });
+    } finally {
+      setRemovingLogo(false);
+    }
+  }, [item.id, item.hqBlobKey, item.originalDataUrl, processLogoRemoval, updateItem]);
+
   // Copy mode cycle
   const handleCycleCopyMode = useCallback(() => {
     const modes: typeof copyMode[] = ['image', 'raw', 'svg', 'base64', 'embed'];
@@ -1805,13 +1923,14 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       </div>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-6 gap-1 sm:gap-1.5">
         <TooltipProvider>
           <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleCopy} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">Copy</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Copy as {copyMode === 'image' ? 'PNG' : copyMode === 'raw' ? 'data' : copyMode.toUpperCase()}</p></TooltipContent></Tooltip>
           <ShareButton data={item.decodedContent ?? ''} disabled={!item.decodedContent} errorCorrectionLevel={errorCorrection} foregroundColor={foregroundColor} backgroundColor={backgroundColor} title="Enhanced QR Code" className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium" />
           <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleWhatsAppShare} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"><MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="sm:hidden">WA</span><span className="hidden sm:inline">WhatsApp</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Share via WhatsApp</p></TooltipContent></Tooltip>
           <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handlePrint} disabled={item.status !== 'done'} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium"><Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">Print</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Print QR code</p></TooltipContent></Tooltip>
           <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" disabled={item.status !== 'done'} onClick={handleCycleCopyMode} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium">{copyMode === 'embed' ? <Code className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <FileCode2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}<span className="sm:hidden">{copyMode === 'image' ? 'IMG' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span><span className="hidden sm:inline">{copyMode === 'image' ? 'Image' : copyMode === 'raw' ? 'Raw' : copyMode.toUpperCase()}</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">Copy mode: {copyMode}</p></TooltipContent></Tooltip>
+          <Tooltip><TooltipTrigger asChild><Button variant="outline" size="sm" onClick={handleRemoveLogo} disabled={removingLogo || logoWorkerProcessing || item.status !== 'done' || !item.hqBlobKey} className="h-11 sm:h-9 gap-1 sm:gap-1.5 text-[12px] sm:text-[11px] font-medium border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30">{removingLogo || logoWorkerProcessing ? <Loader2 className="h-4 w-4 sm:h-3.5 sm:w-3.5 animate-spin" /> : <Eraser className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}<span className="sm:hidden">Logo</span><span className="hidden sm:inline">Remove Logo</span></Button></TooltipTrigger><TooltipContent><p className="text-xs">1-click: Detect & remove logo from QR</p></TooltipContent></Tooltip>
         </TooltipProvider>
       </div>
 
