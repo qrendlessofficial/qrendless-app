@@ -1559,6 +1559,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
   // 1-click logo removal handler (memory-safe: caps working resolution to prevent OOM)
   const handleRemoveLogo = useCallback(async () => {
+    console.log('[handleRemoveLogo] Starting logo removal, hqBlobKey:', item.hqBlobKey, 'originalDataUrl:', !!item.originalDataUrl);
     if (!item.hqBlobKey && !item.originalDataUrl) return;
     setRemovingLogo(true);
 
@@ -1571,6 +1572,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
     try {
       // Step 1: Load the original image
       const hqBlob = item.hqBlobKey ? blobCache.getBlob(item.hqBlobKey) : null;
+      console.log('[handleRemoveLogo] Blob available:', !!hqBlob, 'size:', hqBlob?.size);
       if (!hqBlob) {
         toast.error('Image data expired — please re-upload');
         setRemovingLogo(false);
@@ -1594,6 +1596,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       const scale = needsDownscale ? LOGO_REMOVAL_MAX_PX / maxDim : 1;
       const workW = Math.max(1, Math.round(origW * scale));
       const workH = Math.max(1, Math.round(origH * scale));
+      console.log('[handleRemoveLogo] Image:', origW, 'x', origH, '→ working:', workW, 'x', workH);
 
       // Draw to canvas at SAFE working resolution
       const canvas = document.createElement('canvas');
@@ -1609,12 +1612,22 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       img.src = '';
 
       // Step 2: Run logo remover worker at safe resolution
+      console.log('[handleRemoveLogo] Sending to worker, imageData:', imageData.width, 'x', imageData.height);
       toast.info('Detecting & removing logo...', { duration: 2000 });
       const result = await processLogoRemoval(imageData);
+      console.log('[handleRemoveLogo] Worker result:', result.success, 'logosRemoved:', result.logosRemoved, 'error:', result.error);
 
       // Step 3: Update the item with cleaned image
       if (result.success && result.outputImageData) {
         const { outputImageData } = result;
+
+        // Debug: check if output has any yellow pixels (logo indicator)
+        const outSample = outputImageData.data;
+        let outYellow = 0;
+        for (let j = 0; j < outSample.length; j += 4) {
+          if (outSample[j] > 200 && outSample[j+1] > 200 && outSample[j+2] < 50) outYellow++;
+        }
+        console.log('[handleRemoveLogo] Output image:', outputImageData.width, 'x', outputImageData.height, 'yellow pixels:', outYellow, '/', (outSample.length/4));
 
         // Convert cleaned ImageData to PNG blob
         const outCanvas = document.createElement('canvas');

@@ -88,6 +88,7 @@ export const metadata: Metadata = {
 export default function QRDecoderPage() {
   return (
     <>
+      <AppPageShell initialMode="decoder" />
       <ToolSeoContent
         h1="QR Code Decoder: Read Any QR, Export to 9 Formats Free"
         description="Decode any QR code or barcode from images and export to 9 developer formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64 & raw text. Parse vCards, WiFi configs, UPI payments & URLs automatically. Free, unlimited, no sign-up."
@@ -108,7 +109,6 @@ export default function QRDecoderPage() {
           'Format conversion',
         ]}
       />
-      <AppPageShell initialMode="decoder" />
     </>
   );
 }

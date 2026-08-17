@@ -82,6 +82,7 @@ export const metadata: Metadata = {
 export default function QREnhancerPage() {
   return (
     <>
+      <AppPageShell initialMode="converter" />
       <ToolSeoContent
         h1="QR Code Enhancer: Fix Blurry, Upscale to 8K Free"
         description="Fix blurry, damaged or low-quality QR codes. Upscale to 4K or 8K resolution, boost error correction level (L→M→Q→H), add quiet zones for print reliability. Print-ready PNG, SVG, PDF export — free & browser-based."
@@ -102,7 +103,6 @@ export default function QREnhancerPage() {
           'Outdoor signage',
         ]}
       />
-      <AppPageShell initialMode="converter" />
     </>
   );
 }

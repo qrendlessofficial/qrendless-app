@@ -84,6 +84,7 @@ export const metadata: Metadata = {
 export default function QRCustomizePage() {
   return (
     <>
+      <AppPageShell initialMode="customize" />
       <ToolSeoContent
         h1="QR Code Customizer: Add Logo, Colors, Gradients & Frames"
         description="Customize QR codes with your brand colors, logo, gradients, frames & 35+ fonts. Choose dot styles, corner shapes, and eye patterns. Export PNG, SVG, PDF. Free, no sign-up, no watermarks — professional QR codes in seconds."
@@ -104,7 +105,6 @@ export default function QRCustomizePage() {
           'Restaurant menus',
         ]}
       />
-      <AppPageShell initialMode="customize" />
     </>
   );
 }
