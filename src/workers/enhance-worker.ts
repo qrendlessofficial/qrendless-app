@@ -1,23 +1,21 @@
 /**
- * QREndless — Enhance Worker (OffscreenCanvas) — v7 Original Preview Preserve
+ * QREndless — Enhance Worker (OffscreenCanvas) — v8 Pure Upscale
  *
  * Runs heavy pixel-processing in a background thread so the UI stays at 60fps.
  * Handles:
- *  1. Contrast Forcing         — with user's chosen fg/bg colors (ALL modes)
- *  2. Upscaling               — NEAREST-NEIGHBOR interpolation (preserves pixel grid)
+ *  1. Upscaling               — NEAREST-NEIGHBOR interpolation (preserves pixel grid)
+ *  2. Contrast Forcing         — OPTIONAL, disabled by default in v20 (preserves original colors)
  *  3. Quiet Zone Injection    — adds 4-module white border if missing (all + repair modes)
  *  4. Progress reporting      — sends % updates back to the main thread
  *
- * v7 UPDATE (v17 engine):
- *   Main preview now ALWAYS shows original uploaded QR (originalDataUrl).
- *   This worker's output is used for compare mode enhanced side + download only.
+ * v8 UPDATE (v20 engine):
+ *   Contrast forcing is DISABLED by default (forceBW=false from v20 engine).
+ *   Enhancement = pure nearest-neighbor upscaling ONLY.
+ *   Original colors, logos, and gradients are PRESERVED exactly.
  *
- * v6 UPDATE preserved:
- *   Contrast forcing now respects user's foreground/background color settings.
- *   Instead of always forcing to pure B&W, dark pixels → fg color, light pixels → bg color.
- *
- * v5/v4 fixes preserved:
- *   - B&W contrast for ALL enhancement modes (not just repair)
+ * v7/v6/v5/v4 fixes preserved:
+ *   - Main preview shows original (v17)
+ *   - Contrast forcing respects user fg/bg colors when enabled
  *   - Nearest-neighbor upscaling (imageSmoothingEnabled=false)
  */
 
@@ -27,7 +25,7 @@ export interface EnhanceWorkerInput {
   imageBitmap: ImageBitmap;
   width: number;
   height: number;
-  forceBW: boolean;       // apply contrast forcing with custom colors
+  forceBW: boolean;       // apply contrast forcing with custom colors (v20: always false for non-repair)
   foregroundColor: string; // hex color for dark/QR modules (e.g. '#000000', '#FF0000')
   backgroundColor: string; // hex color for light/background (e.g. '#FFFFFF', '#FFFF00')
   quietZone: boolean;     // add white border if missing
@@ -89,6 +87,9 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
   } = msg;
 
   try {
+    // Log input parameters for debugging
+    console.log(`[Worker ${id}] Input: ${width}×${height}, forceBW=${enableBW}, upscale=${enableUpscale} target=${targetWidth}×${targetHeight}, quietZone=${quietZone}`);
+
     // Stage 1: Create OffscreenCanvas and draw the image
     ctx.postMessage({ type: 'progress', id, percent: 10, stage: 'Rendering...' } satisfies EnhanceWorkerProgress);
 
@@ -105,23 +106,29 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
     let currentHeight = height;
     let wasUpscaled = false;
 
-    // Stage 1.5: Upscaling (before contrast forcing to preserve quality)
+    // Stage 1.5: Upscaling — NEAREST-NEIGHBOR to preserve exact pixel grid
+    // This is the PRIMARY enhancement in v20: pure upscale, no color changes.
     if (enableUpscale && targetWidth > width && targetHeight > height) {
       ctx.postMessage({ type: 'progress', id, percent: 25, stage: 'Upscaling...' } satisfies EnhanceWorkerProgress);
 
+      console.log(`[Worker ${id}] Upscaling: ${width}×${height} → ${targetWidth}×${targetHeight}`);
       const upscaleResult = upscaleImage(offscreen, targetWidth, targetHeight);
       offscreen = upscaleResult.canvas as OffscreenCanvas;
       currentWidth = upscaleResult.width;
       currentHeight = upscaleResult.height;
       wasUpscaled = true;
 
+      console.log(`[Worker ${id}] Upscaled to: ${currentWidth}×${currentHeight}`);
+
       // Re-get context after upscaling
       offCtx = offscreen.getContext('2d', { willReadFrequently: true });
       if (!offCtx) throw new Error('OffscreenCanvas 2D context unavailable after upscale');
+    } else if (enableUpscale) {
+      console.log(`[Worker ${id}] Upscale requested but target (${targetWidth}×${targetHeight}) not larger than source (${width}×${height}) — SKIPPING`);
     }
 
-    // Stage 2: Contrast Forcing with user's chosen colors
-    // v16: Uses forceContrast with foreground/background colors instead of always B&W
+    // Stage 2: Contrast Forcing (v20: DISABLED by default — preserve original colors)
+    // Only runs if forceBW=true (which only happens in repair mode in v20)
     if (enableBW) {
       ctx.postMessage({ type: 'progress', id, percent: 50, stage: 'Enhancing...' } satisfies EnhanceWorkerProgress);
 
@@ -150,6 +157,7 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
         ctx.postMessage({ type: 'progress', id, percent: 90, stage: 'Finalizing...' } satisfies EnhanceWorkerProgress);
 
         const blob = await newOffscreen.convertToBlob({ type: 'image/png' });
+        console.log(`[Worker ${id}] Result: ${currentWidth}×${currentHeight}, upscaled=${wasUpscaled}, quietZone=${quietZoneAdded}, blobSize=${blob.size}`);
         ctx.postMessage({
           type: 'result',
           id,
@@ -167,6 +175,7 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
     ctx.postMessage({ type: 'progress', id, percent: 95, stage: 'Encoding PNG...' } satisfies EnhanceWorkerProgress);
 
     const blob = await offscreen.convertToBlob({ type: 'image/png' });
+    console.log(`[Worker ${id}] Result: ${currentWidth}×${currentHeight}, upscaled=${wasUpscaled}, quietZone=${quietZoneAdded}, blobSize=${blob.size}`);
 
     ctx.postMessage({
       type: 'result',
@@ -178,6 +187,7 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
       upscaled: wasUpscaled,
     } satisfies EnhanceWorkerResult);
   } catch (err) {
+    console.error(`[Worker ${id}] Error:`, err);
     ctx.postMessage({
       type: 'error',
       id,

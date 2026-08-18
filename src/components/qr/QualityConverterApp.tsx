@@ -152,8 +152,8 @@ const ECC_LEVELS = [
 ];
 
 const ENHANCEMENT_LEVELS: { value: EnhancementLevel; label: string; desc: string }[] = [
-  { value: 'low', label: 'Low', desc: '1x' },
-  { value: 'medium', label: 'Medium', desc: '2x' },
+  { value: 'low', label: 'Low', desc: '2x' },
+  { value: 'medium', label: 'Medium', desc: '3x' },
   { value: 'high', label: 'High', desc: '4x' },
   { value: 'ultra', label: 'Ultra', desc: '8x' },
 ];
@@ -2032,7 +2032,9 @@ function useLiveConverterRegeneration() {
 
   useEffect(() => {
     // v11 FIX: Only regenerate when item is fully done — skip during decoding/converting
+    console.log('[REGEN-DEBUG] useEffect fired', { selectedItemId, decodedContent: decodedContent?.substring(0, 30), itemStatus, enhancementLevel, enhancementType });
     if (!selectedItemId || !decodedContent || itemStatus !== 'done') return;
+    console.log('[REGEN-DEBUG] Proceeding with regeneration');
 
     const gen = ++generationRef.current;
 

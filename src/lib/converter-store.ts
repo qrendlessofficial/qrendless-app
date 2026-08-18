@@ -52,8 +52,8 @@ export const ERROR_CORRECTION_INFO: Record<ErrorCorrection, { label: string; per
 };
 
 export const ENHANCEMENT_LEVEL_INFO: Record<EnhancementLevel, { label: string; multiplier: number; description: string }> = {
-  low: { label: 'Low', multiplier: 1, description: '1x' },
-  medium: { label: 'Medium', multiplier: 2, description: '2x' },
+  low: { label: 'Low', multiplier: 2, description: '2x' },
+  medium: { label: 'Medium', multiplier: 3, description: '3x' },
   high: { label: 'High', multiplier: 4, description: '4x' },
   ultra: { label: 'Ultra', multiplier: 8, description: '8x' },
 };
@@ -523,6 +523,11 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
 // that make the serialized payload far exceed the 4MB localStorage guard,
 // causing ALL auto-saves to silently fail — including settings that should
 // persist. Now only settings are saved; items are session-only.
+// DEBUG: Expose store to window for testing
+if (typeof window !== 'undefined') {
+  (window as any).__CONVERTER_STORE__ = useConverterStore;
+}
+
 createAutoSave(useConverterStore, 'qrendless-autosave-enhance', {
   exclude: [
     'items',              // ← Base64 thumbnails blow up localStorage
