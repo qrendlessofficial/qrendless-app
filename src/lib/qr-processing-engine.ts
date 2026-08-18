@@ -1,22 +1,24 @@
 /**
- * QREndless — Non-Blocking Processing Engine (v18 — Original Color Preserve)
+ * QREndless — Non-Blocking Processing Engine (v19 — Real Enhancement)
  *
- * v18 CRITICAL FIX (on top of v17):
+ * v19 CRITICAL FIX (on top of v17/v18):
  *
- *   BUG FIX: "Download changes colors of original QR"
- *   Root cause: v15's forceContrast was applied for ALL non-repair modes,
- *   forcing every pixel to fg/bg colors. This destroyed original QR colors.
+ *   BUG FIX: "Enhancement produces same-size output — no actual enhancement"
+ *   Root cause: v18 disabled forceContrast entirely (shouldForceBW=false),
+ *   which meant for large images already at target size, NOTHING happened —
+ *   no upscaling needed, no contrast forcing → output = input exactly.
  *
- *   Fix: Do NOT apply forceContrast for any mode. Enhancement is purely
- *   upscaling with nearest-neighbor interpolation, which preserves the
- *   original pixel colors EXACTLY. Each pixel becomes a solid block of
- *   the same color at the larger size.
+ *   Fix: Restore forceContrast for ALL non-repair modes.
+ *   forceContrast IS the enhancement — it cleans anti-aliased edges, removes
+ *   JPEG artifacts, and produces crisp QR modules. It respects user's fg/bg
+ *   colors (v16). Preview already shows original (v17 fix), so the download
+ *   being different from the original is expected and desired.
  *
  *   Enhancement behavior:
- *     - sharpen: nearest-neighbor upscale (preserves original colors)
- *     - upscale: nearest-neighbor upscale (same)
- *     - all:     nearest-neighbor upscale + quiet zone injection
- *     - repair:  Regenerate from decoded content with high ECC (creates fresh QR)
+ *     - sharpen: contrast force + nearest-neighbor upscale
+ *     - upscale: contrast force + nearest-neighbor upscale
+ *     - all:     contrast force + nearest-neighbor upscale + quiet zone
+ *     - repair:  Regenerate from decoded content with high ECC
  *
  * v17 fixes preserved:
  *   - Main preview ALWAYS shows original uploaded QR (originalDataUrl)
@@ -670,16 +672,18 @@ async function convertItemToHQ(
     }
 
     // ── Determine enhancement settings ──
-    // v18 FIX: Do NOT force B&W contrast for non-repair modes.
-    // forceContrast changes ALL pixels to fg/bg colors, destroying original colors.
-    // For non-repair modes (sharpen/upscale/all): just upscale with nearest-neighbor
-    // which preserves the original pixel colors exactly.
-    // - sharpen: upscale only (nearest-neighbor preserves original colors)
-    // - upscale: upscale only (same)
-    // - all:     upscale + quiet zone
+    // v19 FIX: Apply forceContrast with user's fg/bg colors for ALL non-repair modes.
+    // This IS the enhancement — it cleans anti-aliased edges, removes JPEG artifacts,
+    // and produces crisp QR modules. The forceContrast function respects user's chosen
+    // colors (v16), so if user picks red foreground → dark pixels become red.
+    // The preview already shows the original (v17 fix), so the download output
+    // being different from the original is the expected and desired behavior.
+    // - sharpen: contrast force + upscale (crisp modules at target size)
+    // - upscale: contrast force + upscale (same)
+    // - all:     contrast force + upscale + quiet zone
     // - repair:  Regenerate from content with high ECC (creates fresh QR)
     const enhType = store.enhancementType;
-    const shouldForceBW = false; // v18: NEVER force colors — preserve original pixel colors
+    const shouldForceBW = enhType !== 'repair'; // Contrast forcing for ALL non-repair modes
     const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
     // Calculate upscaling target — ALWAYS upscale to target size for non-repair modes
@@ -707,20 +711,20 @@ async function convertItemToHQ(
           upscaleTargetH = outputSize;
           upscaleTargetW = Math.round(outputSize * aspect);
         }
-        logger.info('qr-processing', `Enhancing image to ${upscaleTargetW}×${upscaleTargetH} (nearest-neighbor upscale, original colors preserved)`);
+        logger.info('qr-processing', `Enhancing image to ${upscaleTargetW}×${upscaleTargetH} (contrast forcing + nearest-neighbor upscale)`);
       }
     }
 
     const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
 
-    // v18: Enhancement = upscale with nearest-neighbor (preserves original colors).
-    // No B&W contrast forcing — the original pixel colors are preserved exactly.
+    // v19: Enhancement = contrast forcing (user colors) + nearest-neighbor upscale.
+    // Preview shows original (v17), so enhanced output being different is expected.
 
-    // For non-repair modes, load the original blob for processing (upscale with preserved colors)
+    // For non-repair modes, load the original blob for processing (contrast + upscale)
     if (!isRepairMode && anyActualWork && originalBlobKey && !finalDataUrl) {
       const originalBlob = blobCache.getBlob(originalBlobKey);
       if (originalBlob) {
-        // Load blob → Image for enhancement (nearest-neighbor upscaling, colors preserved)
+        // Load blob → Image for enhancement (contrast forcing + upscaling)
         const blobUrl = URL.createObjectURL(originalBlob);
         try {
           const img = new Image();
@@ -1182,10 +1186,11 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
     }
 
     // Enhancement settings
-    // v18 FIX: Do NOT force B&W contrast — preserve original pixel colors.
-    // Enhancement = upscale with nearest-neighbor only (preserves original colors).
+    // v19 FIX: Apply forceContrast with user's fg/bg colors for ALL non-repair modes.
+    // This IS the enhancement — cleans anti-aliased edges, JPEG artifacts, produces crisp modules.
+    // forceContrast respects user's chosen colors (v16). Preview shows original (v17).
     const enhType = store.enhancementType;
-    const shouldForceBW = false; // v18: NEVER force colors — preserve original pixel colors
+    const shouldForceBW = enhType !== 'repair'; // Contrast forcing for ALL non-repair modes
     const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
     // Calculate upscale target — ALWAYS upscale to target size for non-repair modes
@@ -1214,10 +1219,10 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
 
     const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
 
-    // v18: Enhancement = upscale with nearest-neighbor (preserves original colors).
-    // No B&W contrast forcing — the original pixel colors are preserved exactly.
+    // v19: Enhancement = contrast forcing (user colors) + nearest-neighbor upscale.
+    // Preview shows original (v17), so enhanced output being different is expected.
 
-    // For non-repair modes, load the original blob for processing (upscale with preserved colors)
+    // For non-repair modes, load the original blob for processing (contrast + upscale)
     if (shouldPreserve && anyActualWork && originalBlobKey && !finalDataUrl) {
       const originalBlob = blobCache.getBlob(originalBlobKey);
       if (originalBlob) {
