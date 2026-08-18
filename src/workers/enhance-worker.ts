@@ -1,21 +1,21 @@
 /**
- * QREndless — Enhance Worker (OffscreenCanvas) — v4 True-Preserve + Nearest-Neighbor
+ * QREndless — Enhance Worker (OffscreenCanvas) — v5 Active Enhancement
  *
  * Runs heavy pixel-processing in a background thread so the UI stays at 60fps.
  * Handles:
- *  1. Upscaling               — NEAREST-NEIGHBOR interpolation (preserves pixel grid)
- *  2. B&W Contrast Forcing    — ONLY for repair mode (standard B&W output)
- *  3. Quiet Zone Injection    — adds 4-module white border if missing
+ *  1. B&W Contrast Forcing    — for ALL enhancement modes (sharpen/upscale/all/repair)
+ *  2. Upscaling               — NEAREST-NEIGHBOR interpolation (preserves pixel grid)
+ *  3. Quiet Zone Injection    — adds 4-module white border if missing (all + repair modes)
  *  4. Progress reporting      — sends % updates back to the main thread
  *
- * v4 CRITICAL FIX:
- *   Upscaling now uses imageSmoothingEnabled=false (nearest-neighbor).
- *   QR codes are pixel art — smooth interpolation blurs module boundaries
- *   and creates gray anti-aliased edges that change the QR pattern.
- *   Nearest-neighbor preserves the exact pixel grid.
+ * v5 UPDATE (v15 engine):
+ *   B&W contrast forcing is now applied for ALL enhancement modes, not just repair.
+ *   This cleans anti-aliased edges in uploaded QR images, producing crisp modules.
  *
- *   B&W contrast forcing is ONLY applied when forceBW=true (repair mode).
- *   For preserve mode, forceBW is NEVER true.
+ * v4 CRITICAL FIX preserved:
+ *   Upscaling uses imageSmoothingEnabled=false (nearest-neighbor).
+ *   QR codes are pixel art — smooth interpolation blurs module boundaries.
+ *   Nearest-neighbor preserves the exact pixel grid.
  */
 
 // ─── Types ────────────────────────────────────────────────────────────────────

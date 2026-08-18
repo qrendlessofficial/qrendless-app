@@ -1,30 +1,26 @@
 /**
- * QREndless — Enhance Utils (Pure Functions) — v4 True-Preserve + Nearest-Neighbor
+ * QREndless — Enhance Utils (Pure Functions) — v5 Active Enhancement
  *
  * Pure pixel-processing helpers for QR code enhancement.
  *
- * v4 CRITICAL FIX:
- *   Upscaling now uses NEAREST-NEIGHBOR interpolation (imageSmoothingEnabled=false)
- *   instead of smooth interpolation (imageSmoothingEnabled=true).
+ * v5 UPDATE (v15 engine):
+ *   forceBWContrast is now used for ALL enhancement modes (sharpen/upscale/all/repair),
+ *   not just repair mode. This cleans anti-aliased edges in uploaded QR images.
  *
- *   Why: QR codes are pixel art. Smooth interpolation (bilinear/bicubic) blurs
- *   sharp module boundaries, creating gray anti-aliased edges that change the
- *   QR pattern. Nearest-neighbor preserves the exact pixel grid — each original
- *   pixel becomes a clean block of the same color at the target resolution.
- *
- *   forceBWContrast is ONLY for repair mode (unchanged from v3).
+ * v4 CRITICAL FIX preserved:
+ *   Upscaling uses NEAREST-NEIGHBOR interpolation (imageSmoothingEnabled=false).
+ *   QR codes are pixel art — nearest-neighbor preserves the exact pixel grid.
  */
 
-// ─── B&W Contrast Forcing (Only for Repair Mode) ──────────────────────────────
+// ─── B&W Contrast Forcing (v15: ALL enhancement modes) ──────────────────────────
 
 /**
  * Force all pixels to pure black or white.
- * Used ONLY in repair mode where we regenerate a standard B&W QR.
+ * Used in ALL enhancement modes (sharpen/upscale/all/repair) to clean
+ * anti-aliased edges and JPEG artifacts, producing crisp QR modules.
  *
  * For standard QR pixels: removes JPEG artifacts and anti-aliasing.
- * For colored pixels: also forces to B&W (this is intentional for repair).
- *
- * WARNING: This DESTROYS custom styling. Only use for repair mode.
+ * For colored pixels: also forces to B&W (this is intentional for enhancement).
  */
 export function forceBWContrast(imageData: ImageData): ImageData {
   const data = imageData.data;
