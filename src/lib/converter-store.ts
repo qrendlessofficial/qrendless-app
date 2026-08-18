@@ -84,7 +84,7 @@ export const CHUNK_SIZES: Record<DeviceSpeed, number> = {
 // ─── Item Limits ──────────────────────────────────────────────────────────────
 
 export const MAX_ITEMS = 500;
-export const THUMBNAIL_MAX_PX = 192;
+export const THUMBNAIL_MAX_PX = 512;
 export const THUMBNAIL_JPEG_QUALITY = 0.5;
 export const PREVIEW_MAX_PX = 512;
 export const PREVIEW_JPEG_QUALITY = 0.7;
