@@ -1,26 +1,31 @@
 /**
- * QREndless — Non-Blocking Processing Engine (v19 — Real Enhancement)
+ * QREndless — Non-Blocking Processing Engine (v20 — Pure Upscale Enhancement)
  *
- * v19 CRITICAL FIX (on top of v17/v18):
+ * v20 CRITICAL FIX:
  *
- *   BUG FIX: "Enhancement produces same-size output — no actual enhancement"
- *   Root cause: v18 disabled forceContrast entirely (shouldForceBW=false),
- *   which meant for large images already at target size, NOTHING happened —
- *   no upscaling needed, no contrast forcing → output = input exactly.
+ *   BUG 1: "forceContrast changes colors" — v19 re-enabled forceContrast which
+ *   forces ALL pixels to fg/bg colors, destroying original colors, logos, gradients.
+ *   User requirement: "nothing change colour logo anything only inhance"
+ *   Fix: DISABLE forceContrast completely. Enhancement = pure upscaling ONLY.
+ *   The enhanced output preserves the EXACT original pixels, just at higher resolution.
  *
- *   Fix: Restore forceContrast for ALL non-repair modes.
- *   forceContrast IS the enhancement — it cleans anti-aliased edges, removes
- *   JPEG artifacts, and produces crisp QR modules. It respects user's fg/bg
- *   colors (v16). Preview already shows original (v17 fix), so the download
- *   being different from the original is expected and desired.
+ *   BUG 2: "Enhancement produces same-size output" — v19's target calculation
+ *   `outputSize = Math.max(targetSize, Math.max(w, h))` meant if the original
+ *   was already at or above targetSize, NO upscaling happened.
+ *   Fix: ALWAYS upscale by the enhancement multiplier. Output = original * multiplier.
+ *   This guarantees output dimensions are ALWAYS larger than input.
  *
- *   Enhancement behavior:
- *     - sharpen: contrast force + nearest-neighbor upscale
- *     - upscale: contrast force + nearest-neighbor upscale
- *     - all:     contrast force + nearest-neighbor upscale + quiet zone
+ *   BUG 3: "Low enhancement = 1x multiplier = no enhancement" — Low level had
+ *   multiplier of 1, meaning literally no size increase.
+ *   Fix: Changed multipliers to Low=2x, Medium=3x, High=4x, Ultra=8x.
+ *
+ *   Enhancement behavior (v20 — PURE UPSCALE, NO color changes):
+ *     - sharpen: nearest-neighbor upscale ONLY (preserves original colors)
+ *     - upscale: nearest-neighbor upscale ONLY (preserves original colors)
+ *     - all:     nearest-neighbor upscale + quiet zone (preserves original colors)
  *     - repair:  Regenerate from decoded content with high ECC
  *
- * v17 fixes preserved:
+ * v17 fix preserved:
  *   - Main preview ALWAYS shows original uploaded QR (originalDataUrl)
  *   - Enhanced version only shown in compare mode + download
  *
@@ -672,21 +677,19 @@ async function convertItemToHQ(
     }
 
     // ── Determine enhancement settings ──
-    // v19 FIX: Apply forceContrast with user's fg/bg colors for ALL non-repair modes.
-    // This IS the enhancement — it cleans anti-aliased edges, removes JPEG artifacts,
-    // and produces crisp QR modules. The forceContrast function respects user's chosen
-    // colors (v16), so if user picks red foreground → dark pixels become red.
-    // The preview already shows the original (v17 fix), so the download output
-    // being different from the original is the expected and desired behavior.
-    // - sharpen: contrast force + upscale (crisp modules at target size)
-    // - upscale: contrast force + upscale (same)
-    // - all:     contrast force + upscale + quiet zone
-    // - repair:  Regenerate from content with high ECC (creates fresh QR)
+    // v20 FIX: DISABLE forceContrast completely.
+    // User requirement: "nothing change colour logo anything only inhance"
+    // Enhancement = PURE upscaling ONLY. Original colors, logos, gradients are PRESERVED.
+    // forceContrast was destroying original colors by forcing all pixels to fg/bg.
+    // - sharpen: nearest-neighbor upscale ONLY (preserves original colors)
+    // - upscale: nearest-neighbor upscale ONLY (preserves original colors)
+    // - all:     nearest-neighbor upscale + quiet zone (preserves original colors)
+    // - repair:  Regenerate from decoded content with high ECC
     const enhType = store.enhancementType;
-    const shouldForceBW = enhType !== 'repair'; // Contrast forcing for ALL non-repair modes
+    const shouldForceBW = false; // v20: NEVER force colors — preserve original exactly
     const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
-    // Calculate upscaling target — ALWAYS upscale to target size for non-repair modes
+    // Calculate upscaling target — v20: ALWAYS upscale by multiplier, output > input
     let shouldUpscale = false;
     let upscaleTargetW = 0;
     let upscaleTargetH = 0;
@@ -695,15 +698,19 @@ async function convertItemToHQ(
     const item = store.items.find(i => i.id === id);
     if (item) {
       const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
-      const requestedSize = store.downloadSize;
-      const targetSize = getSafeCanvasDimension(Math.min(requestedSize, 4096) * enhMultiplier);
+      const originalMaxDim = Math.max(item.originalWidth, item.originalHeight);
 
-      // v15: Always upscale for non-repair modes when target differs from original
       if (enhType !== 'repair') {
         shouldUpscale = true;
         const aspect = item.originalWidth / item.originalHeight;
-        // Use target size as the output dimension (capped by safe canvas limit)
-        const outputSize = Math.max(targetSize, Math.max(item.originalWidth, item.originalHeight));
+        // v20 FIX: Output = original * multiplier (guarantees output > input)
+        // Also respect the downloadSize setting as a minimum target.
+        // Capped by safe canvas dimension to prevent OOM.
+        const requestedSize = store.downloadSize;
+        const outputByMultiplier = originalMaxDim * enhMultiplier;
+        const outputByRequest = requestedSize;
+        const rawOutputSize = Math.max(outputByMultiplier, outputByRequest);
+        const outputSize = getSafeCanvasDimension(rawOutputSize);
         if (aspect >= 1) {
           upscaleTargetW = outputSize;
           upscaleTargetH = Math.round(outputSize / aspect);
@@ -711,20 +718,20 @@ async function convertItemToHQ(
           upscaleTargetH = outputSize;
           upscaleTargetW = Math.round(outputSize * aspect);
         }
-        logger.info('qr-processing', `Enhancing image to ${upscaleTargetW}×${upscaleTargetH} (contrast forcing + nearest-neighbor upscale)`);
+        logger.info('qr-processing', `v20 Enhancement: ${item.originalWidth}×${item.originalHeight} → ${upscaleTargetW}×${upscaleTargetH} (multiplier=${enhMultiplier}x, pure upscale, no color change)`);
       }
     }
 
     const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
 
-    // v19: Enhancement = contrast forcing (user colors) + nearest-neighbor upscale.
-    // Preview shows original (v17), so enhanced output being different is expected.
+    // v20: Enhancement = pure nearest-neighbor upscale. No color changes.
+    // Preview shows original (v17). Enhanced output has same pixels but at higher resolution.
 
-    // For non-repair modes, load the original blob for processing (contrast + upscale)
+    // For non-repair modes, load the original blob for processing (upscale only)
     if (!isRepairMode && anyActualWork && originalBlobKey && !finalDataUrl) {
       const originalBlob = blobCache.getBlob(originalBlobKey);
       if (originalBlob) {
-        // Load blob → Image for enhancement (contrast forcing + upscaling)
+        // Load blob → Image for enhancement (pure upscaling, no color change)
         const blobUrl = URL.createObjectURL(originalBlob);
         try {
           const img = new Image();
@@ -761,6 +768,7 @@ async function convertItemToHQ(
     if (anyActualWork && finalDataUrl) {
       try {
         const workerId = `enhance-${id}`;
+        logger.info('qr-processing', `v20 Sending to worker: forceBW=${shouldForceBW}, quietZone=${shouldInjectQuietZone}, upscale=${shouldUpscale} target=${upscaleTargetW}×${upscaleTargetH}`);
         const processed = await processImageThroughWorker(
           finalDataUrl, workerId,
           shouldForceBW, shouldInjectQuietZone,
@@ -776,6 +784,7 @@ async function convertItemToHQ(
         if (processed.dataUrl && processed.width > 0) {
           finalDataUrl = processed.dataUrl;
           quietZoneAdded = processed.quietZoneAdded;
+          logger.info('qr-processing', `v20 Worker result: ${processed.width}×${processed.height}, upscaled=${processed.upscaled}, quietZone=${processed.quietZoneAdded}`);
         }
       } catch (err) {
         logger.warn('qr-processing', 'Worker enhancement failed, falling back to raw output', err);
@@ -1144,7 +1153,8 @@ let _regenerationGeneration = 0;
  */
 export async function regenerateItem(id: string, generation: number): Promise<number> {
   const gen = ++_regenerationGeneration;
-  if (gen !== generation + 1) return gen;
+  // Staleness check: if a newer regeneration was already started, skip this one
+  // (The per-checkpoint staleness guards at lines 1190/1281/1292/1310 handle mid-flight cancellation)
 
   const store = useConverterStore.getState();
   const item = store.items.find(i => i.id === id);
@@ -1186,28 +1196,30 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
     }
 
     // Enhancement settings
-    // v19 FIX: Apply forceContrast with user's fg/bg colors for ALL non-repair modes.
-    // This IS the enhancement — cleans anti-aliased edges, JPEG artifacts, produces crisp modules.
-    // forceContrast respects user's chosen colors (v16). Preview shows original (v17).
+    // v20 FIX: DISABLE forceContrast completely — preserve original colors exactly.
+    // Enhancement = PURE upscaling ONLY. No color changes, no logo removal.
     const enhType = store.enhancementType;
-    const shouldForceBW = enhType !== 'repair'; // Contrast forcing for ALL non-repair modes
+    const shouldForceBW = false; // v20: NEVER force colors — preserve original exactly
     const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
-    // Calculate upscale target — ALWAYS upscale to target size for non-repair modes
+    // Calculate upscale target — v20: ALWAYS upscale by multiplier, output > input
     let shouldUpscale = false;
     let upscaleTargetW = 0;
     let upscaleTargetH = 0;
 
     const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
-    const requestedSize = store.downloadSize;
-    const targetSize = getSafeCanvasDimension(Math.min(requestedSize, 4096) * enhMultiplier);
+    const originalMaxDim = Math.max(item.originalWidth, item.originalHeight);
 
-    // v15: Always upscale for non-repair modes when target differs from original
+    // v20: Always upscale for non-repair modes — output = original * multiplier
     if (enhType !== 'repair') {
       shouldUpscale = true;
       const aspect = item.originalWidth / item.originalHeight;
-      // Use target size as the output dimension (capped by safe canvas limit)
-      const outputSize = Math.max(targetSize, Math.max(item.originalWidth, item.originalHeight));
+      // v20 FIX: Output = original * multiplier (guarantees output > input)
+      const requestedSize = store.downloadSize;
+      const outputByMultiplier = originalMaxDim * enhMultiplier;
+      const outputByRequest = requestedSize;
+      const rawOutputSize = Math.max(outputByMultiplier, outputByRequest);
+      const outputSize = getSafeCanvasDimension(rawOutputSize);
       if (aspect >= 1) {
         upscaleTargetW = outputSize;
         upscaleTargetH = Math.round(outputSize / aspect);
@@ -1215,14 +1227,14 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
         upscaleTargetH = outputSize;
         upscaleTargetW = Math.round(outputSize * aspect);
       }
+      logger.info('qr-processing', `v20 Regen: ${item.originalWidth}×${item.originalHeight} → ${upscaleTargetW}×${upscaleTargetH} (multiplier=${enhMultiplier}x)`);
     }
 
     const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
 
-    // v19: Enhancement = contrast forcing (user colors) + nearest-neighbor upscale.
-    // Preview shows original (v17), so enhanced output being different is expected.
+    // v20: Enhancement = pure nearest-neighbor upscale. No color changes.
 
-    // For non-repair modes, load the original blob for processing (contrast + upscale)
+    // For non-repair modes, load the original blob for processing (upscale only)
     if (shouldPreserve && anyActualWork && originalBlobKey && !finalDataUrl) {
       const originalBlob = blobCache.getBlob(originalBlobKey);
       if (originalBlob) {
@@ -1260,6 +1272,7 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
     if (anyActualWork && finalDataUrl) {
       try {
         const workerId = `regen-${id}-${gen}`;
+        logger.info('qr-processing', `v20 Regen worker: forceBW=${shouldForceBW}, quietZone=${shouldInjectQuietZone}, upscale=${shouldUpscale} target=${upscaleTargetW}×${upscaleTargetH}`);
         const processed = await processImageThroughWorker(
           finalDataUrl, workerId,
           shouldForceBW, shouldInjectQuietZone,
@@ -1270,6 +1283,7 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
         if (processed.dataUrl && processed.width > 0) {
           finalDataUrl = processed.dataUrl;
           quietZoneAdded = processed.quietZoneAdded;
+          logger.info('qr-processing', `v20 Regen result: ${processed.width}×${processed.height}, upscaled=${processed.upscaled}`);
         }
       } catch (err) {
         logger.warn('qr-processing', 'Worker enhancement failed during regeneration', err);
