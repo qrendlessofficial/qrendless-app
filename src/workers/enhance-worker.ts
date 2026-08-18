@@ -1,5 +1,5 @@
 /**
- * QREndless — Enhance Worker (OffscreenCanvas) — v6 Custom Color Enhancement
+ * QREndless — Enhance Worker (OffscreenCanvas) — v7 Original Preview Preserve
  *
  * Runs heavy pixel-processing in a background thread so the UI stays at 60fps.
  * Handles:
@@ -8,7 +8,11 @@
  *  3. Quiet Zone Injection    — adds 4-module white border if missing (all + repair modes)
  *  4. Progress reporting      — sends % updates back to the main thread
  *
- * v6 UPDATE (v16 engine):
+ * v7 UPDATE (v17 engine):
+ *   Main preview now ALWAYS shows original uploaded QR (originalDataUrl).
+ *   This worker's output is used for compare mode enhanced side + download only.
+ *
+ * v6 UPDATE preserved:
  *   Contrast forcing now respects user's foreground/background color settings.
  *   Instead of always forcing to pure B&W, dark pixels → fg color, light pixels → bg color.
  *

@@ -85,7 +85,7 @@ export const CHUNK_SIZES: Record<DeviceSpeed, number> = {
 
 export const MAX_ITEMS = 500;
 export const THUMBNAIL_MAX_PX = 512;
-export const THUMBNAIL_JPEG_QUALITY = 0.5;
+export const THUMBNAIL_JPEG_QUALITY = 0.75; // v17: Increased from 0.5 since originalDataUrl is now the main display image
 export const PREVIEW_MAX_PX = 512;
 export const PREVIEW_JPEG_QUALITY = 0.7;
 
@@ -95,14 +95,14 @@ export interface ConverterItem {
   id: string;
   fileName: string;
   fileSize: number;
-  /** Tiny JPEG thumbnail of original (192px, ~2KB) — for compare mode */
+  /** v17: JPEG of original uploaded image (512px, ~5KB) — shown as main preview + compare mode */
   originalDataUrl: string | null;
   originalWidth: number;
   originalHeight: number;
   decodedContent: string | null;
   decodedType: string;
   moduleCount: number;
-  /** Medium JPEG preview (512px, ~15KB) — for display */
+  /** v17: JPEG of enhanced output (512px, ~15KB) — for compare mode enhanced side only */
   previewDataUrl: string | null;
   /** HQ output stored in BlobCache — retrieved on-demand for download */
   hqBlobKey: string | null;

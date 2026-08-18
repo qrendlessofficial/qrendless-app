@@ -1,7 +1,12 @@
 'use client';
 
 /**
- * QREndless — QR Quality Converter / Enhancer (v9 — Infinite Scale)
+ * QREndless — QR Quality Converter / Enhancer (v10 — Original Preview Preserve)
+ *
+ * v10 UPDATE (v17 engine):
+ * - Main preview ALWAYS shows original uploaded QR (originalDataUrl)
+ * - Enhanced version (previewDataUrl) shown only in compare mode + download
+ * - User always sees their original QR unchanged after enhancement
  *
  * PHASE 4 HARDENING:
  * - React.memo on ALL sub-components
@@ -759,16 +764,15 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
     return () => { cancelAnimationFrame(rafId); clearTimeout(debounceTimer); cancelAnimationFrame(timer2); if (ro) ro.disconnect(); };
   }, [isMobile]);
 
-  // v16 TRUE-PRESERVE FIX: ALWAYS show the actual original QR in the preview,
-  // regardless of enhancement type (preserve OR repair). The useConverterPreviewImages
-  // hook regenerates from decodedContent using QRCode.toDataURL(), which produces a
-  // COMPLETELY DIFFERENT visual pattern (different mask, encoding, dots, eyes).
-  // The enhancement type only affects the DOWNLOAD output, never the preview.
-  // This ensures the user always sees their original QR — switching between
-  // Sharpen/Upscale/Repair/All never causes a visual change in the preview.
-  const displayImageUrl = item.status === 'done' && item.previewDataUrl
-    ? item.previewDataUrl
-    : item.originalDataUrl;
+  // v17 TRUE-PRESERVE FIX: ALWAYS show the actual ORIGINAL uploaded QR in the
+  // main preview — NEVER the enhanced/processed version. The originalDataUrl is a
+  // JPEG thumbnail of the exact uploaded image (no B&W contrast forcing, no upscaling,
+  // no color changes). This ensures the user always sees their original QR exactly
+  // as they uploaded it. The enhanced version (previewDataUrl) is shown ONLY in:
+  //   - Compare mode (as the "Enhanced" side of the slider)
+  //   - Download (HQ blob from BlobCache)
+  //   - Zoom (HQ blob from BlobCache)
+  const displayImageUrl = item.originalDataUrl;
 
   const isValid = item.status === 'done' && item.decodedContent;
 
@@ -912,8 +916,8 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
               >
                 <div className="flex h-full" style={{ width: `${carouselTotal * 100}%` }}>
                   {doneItems.map((carouselItem, idx) => {
-                    // v16 TRUE-PRESERVE: Carousel ALWAYS shows actual original image
-                    const src = carouselItem.previewDataUrl || carouselItem.originalDataUrl;
+                    // v17 TRUE-PRESERVE: Carousel ALWAYS shows actual original image (never enhanced)
+                    const src = carouselItem.originalDataUrl || carouselItem.previewDataUrl;
                     return (
                       <div
                         key={carouselItem.id}
@@ -970,7 +974,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
                   <div className="relative w-full h-full rounded-xl shadow-2xl shadow-black/20 overflow-hidden border border-white/20" style={{ backgroundColor: outputFormat === 'png-transparent' ? 'transparent' : backgroundColor }}>
                     <QuietZoneWrapper qrMargin={margin}>
                       {displayImageUrl ? (
-                        <NextImage key={item.id} src={displayImageUrl} alt={item.status === 'done' ? 'Enhanced QR code' : 'Original QR code'} width={512} height={512} className="w-full h-full object-contain p-0.5 sm:p-1" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
+                        <NextImage key={item.id} src={displayImageUrl} alt="Original QR code" width={512} height={512} className="w-full h-full object-contain p-0.5 sm:p-1" style={{ imageRendering: 'crisp-edges', opacity: item.status === 'decoding' ? 0.5 : item.status === 'converting' ? 0.7 : 1, transition: 'opacity 200ms ease-out' }} draggable={false} />
                       ) : item.status === 'error' ? (
                         <div className="w-full h-full flex items-center justify-center gap-2"><AlertCircle className="h-8 w-8 text-red-300" /><span className="text-xs text-red-300">Failed</span></div>
                       ) : (
