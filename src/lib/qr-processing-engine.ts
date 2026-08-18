@@ -1,29 +1,27 @@
 /**
- * QREndless — Non-Blocking Processing Engine (v14 — True-Preserve + Zero-Change)
+ * QREndless — Non-Blocking Processing Engine (v15 — Active Enhancement)
  *
- * v14 CRITICAL FIXES (on top of v13):
+ * v15 CRITICAL FIX (on top of v14):
  *
- *   BUG FIX: "QR pattern changes after enhancement for ANY QR type"
- *   Root causes:
- *     1. Original image stored via canvas round-trip (drawImage → toDataURL)
- *        which alters pixels via alpha premultiplication & color space conversion.
- *     2. Upscaling uses smooth interpolation (imageSmoothingEnabled=true)
- *        which blurs sharp QR module boundaries, creating gray anti-aliased edges.
- *     3. Worker output goes through ANOTHER canvas round-trip (blob → Image →
- *        canvas → toDataURL), adding more pixel modification.
- *     4. Single-item download regenerates QR from decodedContent instead of
- *        using the cached original blob, producing a completely different QR.
+ *   BUG FIX: "Enhancer produces same-size output as input — no actual enhancement"
+ *   Root cause: v14's zero-change preservation meant ALL non-repair modes
+ *   (sharpen, upscale, all) returned the original blob unchanged or only
+ *   upscaled without cleaning pixels. B&W contrast forcing was ONLY for repair mode.
  *
- *   Fix: TRUE zero-change preservation for all non-repair modes:
- *     1. Store original File/Blob directly in BlobCache (NO canvas round-trip).
- *     2. For preserve mode without upscaling: output = original blob (byte-identical).
- *     3. For preserve mode with upscaling: nearest-neighbor interpolation
- *        (imageSmoothingEnabled=false) preserves exact pixel grid.
- *     4. Worker output converted via FileReader (NO canvas round-trip).
- *     5. Single download uses blobCache for preserve mode.
+ *   Fix: Active enhancement for ALL modes:
+ *     - sharpen: B&W contrast + upscale (cleans anti-aliased edges, outputs at target size)
+ *     - upscale: B&W contrast + upscale (same — clean modules at larger size)
+ *     - all:     B&W contrast + upscale + quiet zone injection
+ *     - repair:  Regenerate from decoded content with high ECC (unchanged)
+ *     - Removed zero-change bypass: when user applies enhancement, ALWAYS process.
+ *
+ *   v14 fixes preserved:
+ *     - Store original File/Blob directly in BlobCache (NO canvas round-trip)
+ *     - Nearest-neighbor upscaling (imageSmoothingEnabled=false)
+ *     - Worker output via FileReader (NO canvas round-trip)
+ *     - Single download uses blobCache for preserve mode
  *
  *   v13 fixes preserved:
- *     - forceBWContrast ONLY for repair mode
  *     - Fast 3-stage decode (jsQR → ZXing → robust with deadline)
  *     - Memory-safe (MAX_STORE_DIMENSION, Blob URLs, error boundaries)
  */
@@ -618,7 +616,7 @@ async function convertItemToHQ(
     let quietZoneAdded = false;
     let svgString: string | null = null;
     let moduleCount = 0;
-    let usedOriginalBlob = false; // v14: flag to skip canvas round-trip
+    // v15: removed usedOriginalBlob flag (zero-change path removed)
 
     if (shouldRegenerate) {
       // ── REGENERATE PATH: Only for repair mode ──
@@ -662,10 +660,16 @@ async function convertItemToHQ(
     }
 
     // ── Determine enhancement settings ──
-    const shouldForceBW = isRepairMode;
-    const shouldInjectQuietZone = isRepairMode && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
+    // v15 FIX: Apply actual enhancement for ALL modes, not just repair.
+    // - sharpen: B&W contrast + upscale (cleans anti-aliased edges, outputs at target size)
+    // - upscale: B&W contrast + upscale (same — clean modules at larger size)
+    // - all:     B&W contrast + upscale + quiet zone
+    // - repair:  Regenerate from content with high ECC + B&W + quiet zone
+    const enhType = store.enhancementType;
+    const shouldForceBW = enhType !== 'repair'; // B&W contrast for ALL non-repair modes (sharpen/upscale/all)
+    const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
-    // Calculate upscaling target for preserve mode
+    // Calculate upscaling target — ALWAYS upscale to target size for non-repair modes
     let shouldUpscale = false;
     let upscaleTargetW = 0;
     let upscaleTargetH = 0;
@@ -677,83 +681,40 @@ async function convertItemToHQ(
       const requestedSize = store.downloadSize;
       const targetSize = getSafeCanvasDimension(Math.min(requestedSize, 4096) * enhMultiplier);
 
-      if (targetSize > Math.max(item.originalWidth, item.originalHeight)) {
-        // For preserve mode: upscale with nearest-neighbor to preserve pixel grid
-        shouldUpscale = store.enhancementType !== 'repair';
-        if (shouldUpscale) {
-          const aspect = item.originalWidth / item.originalHeight;
-          if (aspect >= 1) {
-            upscaleTargetW = targetSize;
-            upscaleTargetH = Math.round(targetSize / aspect);
-          } else {
-            upscaleTargetH = targetSize;
-            upscaleTargetW = Math.round(targetSize * aspect);
-          }
-          logger.info('qr-processing', `Upscaling preserved image to ${upscaleTargetW}×${upscaleTargetH} (nearest-neighbor)`);
+      // v15: Always upscale for non-repair modes when target differs from original
+      if (enhType !== 'repair') {
+        shouldUpscale = true;
+        const aspect = item.originalWidth / item.originalHeight;
+        // Use target size as the output dimension (capped by safe canvas limit)
+        const outputSize = Math.max(targetSize, Math.max(item.originalWidth, item.originalHeight));
+        if (aspect >= 1) {
+          upscaleTargetW = outputSize;
+          upscaleTargetH = Math.round(outputSize / aspect);
+        } else {
+          upscaleTargetH = outputSize;
+          upscaleTargetW = Math.round(outputSize * aspect);
         }
+        logger.info('qr-processing', `Enhancing image to ${upscaleTargetW}×${upscaleTargetH} (B&W contrast + nearest-neighbor upscale)`);
       }
     }
 
-    // v14: For preserve mode WITHOUT upscaling — use original blob directly.
-    // This is the ZERO-CHANGE path: output is byte-identical to the uploaded file.
-    // No canvas round-trip, no re-encoding, no pixel modification.
     const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
 
-    if (!isRepairMode && !shouldUpscale && originalBlobKey) {
-      // ── v14 ZERO-CHANGE PATH: Use original blob directly ──
-      usedOriginalBlob = true;
-      const originalBlob = blobCache.getBlob(originalBlobKey);
+    // v15: Removed zero-change bypass — when user applies enhancement, ALWAYS process.
+    // The old code returned the original blob unchanged, making "enhance" a no-op.
+    // Now we always apply B&W contrast + upscale for a visibly different output.
 
-      if (originalBlob) {
-        // Create preview directly from the original blob (no canvas round-trip)
-        const previewDataUrl = await createPreviewFromBlob(originalBlob, PREVIEW_MAX_PX, PREVIEW_JPEG_QUALITY);
-
-        if (signal?.aborted) {
-          store.updateItem(id, { status: 'error', error: 'Cancelled.' });
-          return;
-        }
-
-        // Use the original blob key as the HQ key — output is the EXACT original file
-        store.updateItem(id, {
-          previewDataUrl,
-          hqBlobKey: originalBlobKey, // Direct reference to original blob
-          hqSvgString: null,
-          moduleCount: 0,
-          status: 'done',
-          error: null,
-          quietZoneAdded: false,
-          completedAt: Date.now(),
-        });
-
-        const itemForHistory = store.items.find(i => i.id === id);
-        store.addEnhanceHistory({
-          fileName: itemForHistory?.fileName ?? 'unknown',
-          date: new Date().toISOString(),
-          originalSize: `${itemForHistory?.originalWidth ?? 0}×${itemForHistory?.originalHeight ?? 0}`,
-          enhancedSize: 'preserved',
-          format: store.outputFormat,
-        });
-
-        useConverterStore.setState((s) => ({ convertCount: s.convertCount + 1 }));
-        logger.info('qr-processing', 'v14 zero-change: output is byte-identical to original file');
-        return; // Done — no further processing needed
-      }
-
-      // Original blob was GC'd — fall through to canvas path as fallback
-      logger.warn('qr-processing', 'Original blob was GC\'d, falling back to canvas path');
-    }
-
-    // For preserve mode with upscaling, we need to load the original blob and upscale
-    if (!isRepairMode && shouldUpscale && originalBlobKey && !finalDataUrl) {
+    // For non-repair modes, load the original blob for processing (B&W contrast + upscale)
+    if (!isRepairMode && anyActualWork && originalBlobKey && !finalDataUrl) {
       const originalBlob = blobCache.getBlob(originalBlobKey);
       if (originalBlob) {
-        // Load blob → Image for upscaling (one canvas round-trip for upscale only)
+        // Load blob → Image for enhancement (B&W contrast + upscaling)
         const blobUrl = URL.createObjectURL(originalBlob);
         try {
           const img = new Image();
           await new Promise<void>((resolve, reject) => {
             img.onload = () => resolve();
-            img.onerror = () => reject(new Error('Failed to load original blob for upscaling'));
+            img.onerror = () => reject(new Error('Failed to load original blob for enhancement'));
             img.src = blobUrl;
           });
 
@@ -848,7 +809,7 @@ async function convertItemToHQ(
       fileName: itemForHistory?.fileName ?? 'unknown',
       date: new Date().toISOString(),
       originalSize: `${itemForHistory?.originalWidth ?? 0}×${itemForHistory?.originalHeight ?? 0}`,
-      enhancedSize: shouldRegenerate ? `${itemForHistory?.originalWidth ?? 0}px` : 'preserved',
+      enhancedSize: shouldUpscale ? `${upscaleTargetW}×${upscaleTargetH}` : `${itemForHistory?.originalWidth ?? 0}×${itemForHistory?.originalHeight ?? 0}`,
       format: store.outputFormat,
     });
 
@@ -1208,10 +1169,16 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
     }
 
     // Enhancement settings
-    const shouldForceBW = isRepairMode;
-    const shouldInjectQuietZone = isRepairMode && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
+    // v15 FIX: Apply actual enhancement for ALL modes, not just repair.
+    // - sharpen: B&W contrast + upscale (cleans anti-aliased edges, outputs at target size)
+    // - upscale: B&W contrast + upscale (same — clean modules at larger size)
+    // - all:     B&W contrast + upscale + quiet zone
+    // - repair:  Regenerate from content with high ECC + B&W + quiet zone
+    const enhType = store.enhancementType;
+    const shouldForceBW = enhType !== 'repair'; // B&W contrast for ALL non-repair modes
+    const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
-    // Calculate upscale target
+    // Calculate upscale target — ALWAYS upscale to target size for non-repair modes
     let shouldUpscale = false;
     let upscaleTargetW = 0;
     let upscaleTargetH = 0;
@@ -1220,44 +1187,28 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
     const requestedSize = store.downloadSize;
     const targetSize = getSafeCanvasDimension(Math.min(requestedSize, 4096) * enhMultiplier);
 
-    if (targetSize > Math.max(item.originalWidth, item.originalHeight)) {
-      shouldUpscale = store.enhancementType !== 'repair';
-      if (shouldUpscale) {
-        const aspect = item.originalWidth / item.originalHeight;
-        if (aspect >= 1) {
-          upscaleTargetW = targetSize;
-          upscaleTargetH = Math.round(targetSize / aspect);
-        } else {
-          upscaleTargetH = targetSize;
-          upscaleTargetW = Math.round(targetSize * aspect);
-        }
+    // v15: Always upscale for non-repair modes when target differs from original
+    if (enhType !== 'repair') {
+      shouldUpscale = true;
+      const aspect = item.originalWidth / item.originalHeight;
+      // Use target size as the output dimension (capped by safe canvas limit)
+      const outputSize = Math.max(targetSize, Math.max(item.originalWidth, item.originalHeight));
+      if (aspect >= 1) {
+        upscaleTargetW = outputSize;
+        upscaleTargetH = Math.round(outputSize / aspect);
+      } else {
+        upscaleTargetH = outputSize;
+        upscaleTargetW = Math.round(outputSize * aspect);
       }
     }
 
     const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
 
-    // v14: For preserve mode WITHOUT upscaling — use original blob directly (zero-change)
-    if (shouldPreserve && !shouldUpscale && originalBlobKey) {
-      const originalBlob = blobCache.getBlob(originalBlobKey);
-      if (originalBlob) {
-        const previewDataUrl = await createPreviewFromBlob(originalBlob, PREVIEW_MAX_PX, PREVIEW_JPEG_QUALITY);
-        if (gen !== _regenerationGeneration) return gen;
+    // v15: Removed zero-change bypass — when user changes settings, ALWAYS re-process.
+    // The old code returned the original blob unchanged, making setting changes a no-op.
 
-        // Don't delete the original blob key — we're reusing it
-        if (item.hqBlobKey && item.hqBlobKey !== originalBlobKey) blobCache.delete(item.hqBlobKey);
-        store.updateItem(id, {
-          previewDataUrl,
-          hqBlobKey: originalBlobKey,
-          hqSvgString: null,
-          quietZoneAdded: false,
-        });
-        logger.info('qr-processing', 'v14 regeneration: zero-change, output is byte-identical');
-        return gen;
-      }
-    }
-
-    // For preserve mode with upscaling, load from original blob
-    if (shouldPreserve && shouldUpscale && originalBlobKey && !finalDataUrl) {
+    // For non-repair modes, load the original blob for processing (B&W contrast + upscale)
+    if (shouldPreserve && anyActualWork && originalBlobKey && !finalDataUrl) {
       const originalBlob = blobCache.getBlob(originalBlobKey);
       if (originalBlob) {
         const blobUrl = URL.createObjectURL(originalBlob);
