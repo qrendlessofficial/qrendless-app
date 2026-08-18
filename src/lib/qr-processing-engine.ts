@@ -1,23 +1,24 @@
 /**
- * QREndless — Non-Blocking Processing Engine (v15 — Active Enhancement)
+ * QREndless — Non-Blocking Processing Engine (v17 — Original Preview Preserve)
  *
- * v15 CRITICAL FIX (on top of v14):
+ * v17 CRITICAL FIX (on top of v15):
  *
- *   BUG FIX: "Enhancer produces same-size output as input — no actual enhancement"
- *   Root cause: v14's zero-change preservation meant ALL non-repair modes
- *   (sharpen, upscale, all) returned the original blob unchanged or only
- *   upscaled without cleaning pixels. B&W contrast forcing was ONLY for repair mode.
+ *   BUG FIX: "Original QR is modified in the main preview after enhancement"
+ *   Root cause: v15's active enhancement made previewDataUrl contain the
+ *   B&W-contrast-forced, upscaled image. The main preview showed this
+ *   instead of the original uploaded QR, making it look "changed/removed".
  *
- *   Fix: Active enhancement for ALL modes:
- *     - sharpen: B&W contrast + upscale (cleans anti-aliased edges, outputs at target size)
- *     - upscale: B&W contrast + upscale (same — clean modules at larger size)
- *     - all:     B&W contrast + upscale + quiet zone injection
- *     - repair:  Regenerate from decoded content with high ECC (unchanged)
- *     - Removed zero-change bypass: when user applies enhancement, ALWAYS process.
+ *   Fix: Main preview ALWAYS shows originalDataUrl (exact uploaded image).
+ *   previewDataUrl (enhanced) is used ONLY for compare mode and download.
+ *   This ensures the user always sees their original QR unchanged.
+ *
+ * v15 fixes preserved:
+ *   - Active enhancement for ALL modes (B&W contrast + upscale)
+ *   - Color support: forceContrast respects fg/bg color settings
+ *   - Nearest-neighbor upscaling (imageSmoothingEnabled=false)
  *
  *   v14 fixes preserved:
  *     - Store original File/Blob directly in BlobCache (NO canvas round-trip)
- *     - Nearest-neighbor upscaling (imageSmoothingEnabled=false)
  *     - Worker output via FileReader (NO canvas round-trip)
  *     - Single download uses blobCache for preserve mode
  *

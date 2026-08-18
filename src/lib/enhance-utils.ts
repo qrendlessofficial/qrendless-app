@@ -1,11 +1,15 @@
 /**
- * QREndless — Enhance Utils (Pure Functions) — v5 Active Enhancement
+ * QREndless — Enhance Utils (Pure Functions) — v7 Original Preview Preserve
  *
  * Pure pixel-processing helpers for QR code enhancement.
  *
- * v5 UPDATE (v15 engine):
- *   forceBWContrast is now used for ALL enhancement modes (sharpen/upscale/all/repair),
- *   not just repair mode. This cleans anti-aliased edges in uploaded QR images.
+ * v7 UPDATE (v17 engine):
+ *   Main preview now ALWAYS shows original uploaded QR (originalDataUrl).
+ *   Enhanced output (previewDataUrl) is only shown in compare mode + download.
+ *
+ * v6/v5 UPDATE preserved:
+ *   forceContrast respects user's fg/bg color settings (not just pure B&W).
+ *   forceBWContrast for ALL enhancement modes (sharpen/upscale/all/repair).
  *
  * v4 CRITICAL FIX preserved:
  *   Upscaling uses NEAREST-NEIGHBOR interpolation (imageSmoothingEnabled=false).
