@@ -1,21 +1,20 @@
 /**
- * QREndless — Enhance Worker (OffscreenCanvas) — v5 Active Enhancement
+ * QREndless — Enhance Worker (OffscreenCanvas) — v6 Custom Color Enhancement
  *
  * Runs heavy pixel-processing in a background thread so the UI stays at 60fps.
  * Handles:
- *  1. B&W Contrast Forcing    — for ALL enhancement modes (sharpen/upscale/all/repair)
+ *  1. Contrast Forcing         — with user's chosen fg/bg colors (ALL modes)
  *  2. Upscaling               — NEAREST-NEIGHBOR interpolation (preserves pixel grid)
  *  3. Quiet Zone Injection    — adds 4-module white border if missing (all + repair modes)
  *  4. Progress reporting      — sends % updates back to the main thread
  *
- * v5 UPDATE (v15 engine):
- *   B&W contrast forcing is now applied for ALL enhancement modes, not just repair.
- *   This cleans anti-aliased edges in uploaded QR images, producing crisp modules.
+ * v6 UPDATE (v16 engine):
+ *   Contrast forcing now respects user's foreground/background color settings.
+ *   Instead of always forcing to pure B&W, dark pixels → fg color, light pixels → bg color.
  *
- * v4 CRITICAL FIX preserved:
- *   Upscaling uses imageSmoothingEnabled=false (nearest-neighbor).
- *   QR codes are pixel art — smooth interpolation blurs module boundaries.
- *   Nearest-neighbor preserves the exact pixel grid.
+ * v5/v4 fixes preserved:
+ *   - B&W contrast for ALL enhancement modes (not just repair)
+ *   - Nearest-neighbor upscaling (imageSmoothingEnabled=false)
  */
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -24,7 +23,9 @@ export interface EnhanceWorkerInput {
   imageBitmap: ImageBitmap;
   width: number;
   height: number;
-  forceBW: boolean;       // apply B&W contrast forcing (ONLY for repair mode)
+  forceBW: boolean;       // apply contrast forcing with custom colors
+  foregroundColor: string; // hex color for dark/QR modules (e.g. '#000000', '#FF0000')
+  backgroundColor: string; // hex color for light/background (e.g. '#FFFFFF', '#FFFF00')
   quietZone: boolean;     // add white border if missing
   quietZonePadding: number; // pixels of padding (4% of width)
   upscale: boolean;       // upscale to target size
@@ -62,10 +63,10 @@ export type EnhanceWorkerMessage =
 
 // ─── Import pure helpers from shared module ────────────────────────────────────
 
-import { forceBWContrast, hasQuietZone, injectQuietZone, upscaleImage } from '@/lib/enhance-utils';
+import { forceContrast, forceBWContrast, hasQuietZone, injectQuietZone, upscaleImage } from '@/lib/enhance-utils';
 
 // Re-export for convenience
-export { forceBWContrast, injectQuietZone };
+export { forceContrast, forceBWContrast, injectQuietZone };
 
 // ─── Worker message handler ───────────────────────────────────────────────────
 
@@ -77,7 +78,8 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
 
   const {
     imageBitmap, width, height,
-    forceBW: enableBW, quietZone, quietZonePadding,
+    forceBW: enableBW, foregroundColor, backgroundColor,
+    quietZone, quietZonePadding,
     upscale: enableUpscale, targetWidth, targetHeight,
     id
   } = msg;
@@ -99,7 +101,7 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
     let currentHeight = height;
     let wasUpscaled = false;
 
-    // Stage 1.5: Upscaling (before B&W forcing to preserve quality)
+    // Stage 1.5: Upscaling (before contrast forcing to preserve quality)
     if (enableUpscale && targetWidth > width && targetHeight > height) {
       ctx.postMessage({ type: 'progress', id, percent: 25, stage: 'Upscaling...' } satisfies EnhanceWorkerProgress);
 
@@ -114,13 +116,13 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
       if (!offCtx) throw new Error('OffscreenCanvas 2D context unavailable after upscale');
     }
 
-    // Stage 2: B&W Contrast Forcing (ONLY for repair mode)
-    // In preserve mode, forceBW is false, so this is SKIPPED entirely.
+    // Stage 2: Contrast Forcing with user's chosen colors
+    // v16: Uses forceContrast with foreground/background colors instead of always B&W
     if (enableBW) {
       ctx.postMessage({ type: 'progress', id, percent: 50, stage: 'Enhancing...' } satisfies EnhanceWorkerProgress);
 
       const imageData = offCtx.getImageData(0, 0, currentWidth, currentHeight);
-      forceBWContrast(imageData);
+      forceContrast(imageData, foregroundColor || '#000000', backgroundColor || '#FFFFFF');
       offCtx.putImageData(imageData, 0, 0);
     }
 
@@ -135,7 +137,7 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
 
       if (needsQuietZone && quietZonePadding > 0) {
         ctx.postMessage({ type: 'progress', id, percent: 80, stage: 'Adding Quiet Zone...' } satisfies EnhanceWorkerProgress);
-        const result = injectQuietZone(offscreen, quietZonePadding);
+        const result = injectQuietZone(offscreen, quietZonePadding, backgroundColor || '#FFFFFF');
         const newOffscreen = result.canvas as OffscreenCanvas;
         currentWidth = result.width;
         currentHeight = result.height;

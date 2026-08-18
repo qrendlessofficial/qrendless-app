@@ -12,35 +12,91 @@
  *   QR codes are pixel art — nearest-neighbor preserves the exact pixel grid.
  */
 
-// ─── B&W Contrast Forcing (v15: ALL enhancement modes) ──────────────────────────
+// ─── Contrast Forcing with Custom Colors (v16: Respect user fg/bg settings) ──────
 
 /**
- * Force all pixels to pure black or white.
+ * Parse a hex color string (#RRGGBB or #RGB) to [R, G, B].
+ */
+function parseHexColor(hex: string): [number, number, number] {
+  const h = hex.replace('#', '');
+  if (h.length === 3) {
+    return [parseInt(h[0] + h[0], 16), parseInt(h[1] + h[1], 16), parseInt(h[2] + h[2], 16)];
+  }
+  return [parseInt(h.substring(0, 2), 16), parseInt(h.substring(2, 4), 16), parseInt(h.substring(4, 6), 16)];
+}
+
+/**
+ * Force all pixels to either the foreground or background color.
  * Used in ALL enhancement modes (sharpen/upscale/all/repair) to clean
  * anti-aliased edges and JPEG artifacts, producing crisp QR modules.
  *
- * For standard QR pixels: removes JPEG artifacts and anti-aliasing.
- * For colored pixels: also forces to B&W (this is intentional for enhancement).
+ * v16: Instead of always forcing to pure B&W, respects the user's chosen
+ * foreground and background colors. Dark pixels → foreground, light pixels → background.
+ *
+ * @param imageData - The image data to modify in-place
+ * @param foregroundHex - Foreground color as hex string (e.g. '#000000' or '#FF0000')
+ * @param backgroundHex - Background color as hex string (e.g. '#FFFFFF' or '#FFFF00')
  */
-export function forceBWContrast(imageData: ImageData): ImageData {
+export function forceContrast(imageData: ImageData, foregroundHex: string = '#000000', backgroundHex: string = '#FFFFFF'): ImageData {
+  const [fgR, fgG, fgB] = parseHexColor(foregroundHex);
+  const [bgR, bgG, bgB] = parseHexColor(backgroundHex);
   const data = imageData.data;
+
+  // Pre-compute foreground and background luminance for threshold
+  const fgLum = 0.299 * fgR + 0.587 * fgG + 0.114 * fgB;
+  const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
+
+  // Threshold: midpoint between fg and bg luminance
+  // If fg is darker than bg (normal), threshold is between them
+  // If fg is lighter than bg (inverted), threshold still works
+  const threshold = (fgLum + bgLum) / 2;
+
+  // Fast path check: if colors are pure B&W, use simpler logic
+  const isPureBW = fgR === 0 && fgG === 0 && fgB === 0 && bgR === 255 && bgG === 255 && bgB === 255;
+
   for (let i = 0; i < data.length; i += 4) {
     const r = data[i], g = data[i + 1], b = data[i + 2];
 
-    // Fast path: pure black or pure white — no change needed
-    if ((r === 0 && g === 0 && b === 0) || (r === 255 && g === 255 && b === 255)) {
-      continue;
+    if (isPureBW) {
+      // Fast path: pure B&W — skip already-correct pixels
+      if ((r === 0 && g === 0 && b === 0) || (r === 255 && g === 255 && b === 255)) {
+        continue;
+      }
+    } else {
+      // Skip pixels that already match fg or bg exactly
+      if ((r === fgR && g === fgG && b === fgB) || (r === bgR && g === bgG && b === bgB)) {
+        continue;
+      }
     }
 
-    // Force to pure B&W based on luminance
+    // Determine if pixel should be foreground or background based on luminance
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    const val = lum < 128 ? 0 : 255;
-    data[i] = val;
-    data[i + 1] = val;
-    data[i + 2] = val;
+
+    // If fg is darker than bg (normal case): dark pixels → fg, light pixels → bg
+    // If fg is lighter than bg (inverted): light pixels → fg, dark pixels → bg
+    const isForeground = fgLum < bgLum ? lum < threshold : lum >= threshold;
+
+    if (isForeground) {
+      data[i] = fgR;
+      data[i + 1] = fgG;
+      data[i + 2] = fgB;
+    } else {
+      data[i] = bgR;
+      data[i + 1] = bgG;
+      data[i + 2] = bgB;
+    }
     // alpha stays the same
   }
   return imageData;
+}
+
+/**
+ * Force all pixels to pure black or white.
+ * Legacy wrapper — equivalent to forceContrast('#000000', '#FFFFFF').
+ * Kept for backward compatibility.
+ */
+export function forceBWContrast(imageData: ImageData): ImageData {
+  return forceContrast(imageData, '#000000', '#FFFFFF');
 }
 
 // ─── Custom Styling Detection ─────────────────────────────────────────────────
@@ -194,11 +250,16 @@ export function hasQuietZone(imageData: ImageData, threshold = 0.85): boolean {
 /**
  * Inject a white quiet zone around the image.
  * Creates a new canvas with padding, draws the original image centered,
- * filling the padding with pure white.
+ * filling the padding with the specified background color.
+ *
+ * @param sourceCanvas - Source canvas or OffscreenCanvas
+ * @param paddingPx - Padding in pixels
+ * @param bgColor - Background color for the quiet zone fill (hex string, default white)
  */
 export function injectQuietZone(
   sourceCanvas: HTMLCanvasElement | OffscreenCanvas,
-  paddingPx: number
+  paddingPx: number,
+  bgColor: string = '#FFFFFF'
 ): { canvas: HTMLCanvasElement | OffscreenCanvas; width: number; height: number } {
   const srcW = sourceCanvas.width;
   const srcH = sourceCanvas.height;
@@ -217,8 +278,8 @@ export function injectQuietZone(
   const ctx = newCanvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
   if (!ctx) return { canvas: sourceCanvas, width: srcW, height: srcH };
 
-  // Fill with white
-  ctx.fillStyle = '#FFFFFF';
+  // Fill with background color
+  ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, newW, newH);
 
   // Draw original centered

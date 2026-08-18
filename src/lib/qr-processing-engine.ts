@@ -42,7 +42,7 @@ import {
   MAX_IMAGE_DIMENSION,
 } from '@/lib/scanner-store';
 import { generateQR } from '@/lib/qr-generator';
-import { forceBWContrast, injectQuietZone, upscaleImage } from '@/lib/enhance-utils';
+import { forceContrast, forceBWContrast, injectQuietZone, upscaleImage } from '@/lib/enhance-utils';
 import { robustQRDecode } from '@/lib/logo-remover-decode';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
@@ -422,7 +422,9 @@ async function processImageThroughWorker(
   enableQuietZone: boolean,
   enableUpscale: boolean = false,
   targetWidth: number = 0,
-  targetHeight: number = 0
+  targetHeight: number = 0,
+  foregroundColor: string = '#000000',
+  backgroundColor: string = '#FFFFFF'
 ): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean; upscaled: boolean }> {
   const worker = getEnhanceWorker();
   if (worker && typeof createImageBitmap === 'function') {
@@ -460,6 +462,8 @@ async function processImageThroughWorker(
           width: bitmap.width,
           height: bitmap.height,
           forceBW: enableBW,
+          foregroundColor,
+          backgroundColor,
           quietZone: enableQuietZone,
           quietZonePadding,
           upscale: enableUpscale,
@@ -489,17 +493,19 @@ async function processImageThroughWorker(
   }
 
   // Main-thread fallback
-  return await processImageMainThread(dataUrl, enableBW, enableQuietZone, enableUpscale, targetWidth, targetHeight);
+  return await processImageMainThread(dataUrl, enableBW, enableQuietZone, enableUpscale, targetWidth, targetHeight, foregroundColor, backgroundColor);
 }
 
-/** Main-thread fallback for Upscale + B&W forcing + Quiet Zone */
+/** Main-thread fallback for Upscale + Contrast forcing + Quiet Zone */
 async function processImageMainThread(
   dataUrl: string,
   enableBW: boolean,
   enableQuietZone: boolean,
   enableUpscale: boolean = false,
   targetWidth: number = 0,
-  targetHeight: number = 0
+  targetHeight: number = 0,
+  foregroundColor: string = '#000000',
+  backgroundColor: string = '#FFFFFF'
 ): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean; upscaled: boolean }> {
   const img = new Image();
   await new Promise<void>((resolve, reject) => {
@@ -535,10 +541,10 @@ async function processImageMainThread(
     wasUpscaled = true;
   }
 
-  // B&W forcing — ONLY for repair mode (enableBW is only true for repair)
+  // Contrast forcing with user's chosen foreground/background colors
   if (enableBW) {
     const imageData = ctx.getImageData(0, 0, w, h);
-    forceBWContrast(imageData);
+    forceContrast(imageData, foregroundColor, backgroundColor);
     ctx.putImageData(imageData, 0, 0);
   }
 
@@ -549,7 +555,7 @@ async function processImageMainThread(
 
   if (enableQuietZone) {
     const padding = Math.max(4, Math.round(w * 0.04));
-    const qzResult = injectQuietZone(canvas, padding);
+    const qzResult = injectQuietZone(canvas, padding, backgroundColor);
     finalCanvas = qzResult.canvas as HTMLCanvasElement;
     finalWidth = qzResult.width;
     finalHeight = qzResult.height;
@@ -748,7 +754,8 @@ async function convertItemToHQ(
         const processed = await processImageThroughWorker(
           finalDataUrl, workerId,
           shouldForceBW, shouldInjectQuietZone,
-          shouldUpscale, upscaleTargetW, upscaleTargetH
+          shouldUpscale, upscaleTargetW, upscaleTargetH,
+          store.foregroundColor, store.backgroundColor
         );
 
         if (signal?.aborted) {
@@ -1248,7 +1255,8 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
         const processed = await processImageThroughWorker(
           finalDataUrl, workerId,
           shouldForceBW, shouldInjectQuietZone,
-          shouldUpscale, upscaleTargetW, upscaleTargetH
+          shouldUpscale, upscaleTargetW, upscaleTargetH,
+          store.foregroundColor, store.backgroundColor
         );
         if (gen !== _regenerationGeneration) return gen;
         if (processed.dataUrl && processed.width > 0) {
