@@ -1310,7 +1310,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
           a.click();
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
-          toast.success(`Downloaded ${info.label} (${mmDisplay}) — original preserved`);
+          toast.success(`Downloaded ${info.label} (${mmDisplay}) — enhanced`);
           setDownloading(false);
           return;
         }
