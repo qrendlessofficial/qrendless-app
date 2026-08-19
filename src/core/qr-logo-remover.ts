@@ -1,30 +1,63 @@
 /**
- * QREndless — QR Logo Remover (v17 — Decode & Reconstruct)
+ * QREndless — QR Logo Remover (v18 — Precise Logo-Only Removal)
  * ────────────────────────────────────────────────────────────────────────
- * Simple, reliable pipeline that ALWAYS removes the logo:
  *
- * 1. Decode QR (get payload)
- * 2. Generate a clean QR from the payload (no logo!)
- * 3. Scale to match original dimensions
- * 4. Return the clean QR
+ * v18 CRITICAL REWRITE:
  *
- * This approach is 100% reliable because we generate the output
- * from scratch using the decoded data - the logo simply doesn't
- * exist in the reconstructed QR.
+ *   PROBLEM: v17 used "decode and reconstruct" approach — it decoded the QR
+ *   payload and regenerated a clean QR from scratch. This DESTROYED the original
+ *   QR pattern, style, design, and colors. The output was a COMPLETELY DIFFERENT
+ *   QR code (same data but different visual pattern).
+ *
+ *   FIX: v18 uses "precise logo-only removal" approach:
+ *     1. Decode QR (jsQR + ZXing dual engine) — get payload + corner positions
+ *     2. Build module grid (using bilinear mapping from jsQR corners)
+ *     3. Generate reference QR (for correctBits — used by logo detector)
+ *     4. Detect logo regions (UltraLogoDetector — 4-engine consensus)
+ *     5. Remove ONLY logo pixels (PreciseLogoRemover — fill with bg color)
+ *        - DOES NOT touch any QR pattern, style, design, or color
+ *        - Only fills the detected logo bounding box with background color
+ *     6. Self-scan verify (re-scan to confirm QR still works)
+ *
+ *   KEY PRINCIPLE:
+ *     The user created the QR first, then added a logo on top.
+ *     The QR pattern EXISTS under the logo — we just can't see it
+ *     because the logo pixels overwrote them.
+ *
+ *     Our job: Remove the logo overlay pixels and fill with the
+ *     QR's background color (typically white). The QR's error
+ *     correction will handle the "missing" modules.
+ *
+ *     NO REBUILD of QR modules. Just clean removal + self-scan verify.
+ *
+ * PIPELINE:
+ *   Step 1: Load image (or use pre-loaded ImageData)
+ *   Step 2: Decode QR (dual engine: jsQR + ZXing)
+ *   Step 3: Build module grid (bilinear mapping from corners)
+ *   Step 4: Generate reference QR (for correctBits)
+ *   Step 5: Detect logos (UltraLogoDetector — 4-engine)
+ *   Step 6: Remove ONLY logo pixels (PreciseLogoRemover)
+ *   Step 7: Self-scan verify (re-scan to confirm QR works)
  */
 
 import { ImageLoader } from './image-loader';
 import { QRDecoder } from './qr-decoder';
 import { SelfVerifier } from './self-verifier';
+import { ReferenceQR } from './reference-qr';
+import { UltraLogoDetector } from './ultra-logo-detector';
+import { PreciseLogoRemover } from './precise-logo-remover';
+import { ModuleGridBuilder } from '../utils/module-grid';
 import QRCode from 'qrcode';
 import type {
   ProcessingResult,
   ProcessingStep,
   ProgressCallback,
   LogoPosition,
+  QRDecodedData,
+  ModuleInfo,
 } from './types';
 
-const PROCESS_TIMEOUT_MS = 8000;
+const PROCESS_TIMEOUT_MS = 10000;
 
 function yieldToEventLoop(): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -86,176 +119,305 @@ export class QRLogoRemover {
   }
 
   private async runPipeline(imageData: ImageData, onProgress: ProgressCallback | undefined, startTime: number): Promise<ProcessingResult> {
-    const origWidth = imageData.width;
-    const origHeight = imageData.height;
+    // Clone the image data so we don't mutate the original until we're sure
+    const workData = new ImageData(
+      new Uint8ClampedArray(imageData.data),
+      imageData.width,
+      imageData.height
+    );
 
-    // STEP 2: Decode QR
+    // STEP 2: Decode QR (dual engine: jsQR + ZXing)
     this.checkAborted();
     await yieldToEventLoop();
-    this.updateStep(2, 'Decoding QR', 'running', onProgress);
+    this.updateStep(2, 'Decoding QR (dual engine)', 'running', onProgress);
 
-    const decoded = await QRDecoder.decode(imageData);
-    if (!decoded) return this.buildFailure(startTime, 'QR code could not be decoded. The logo may be covering too many critical modules.');
-
-    const originalPayload = decoded.text;
-    this.updateStep(2, 'Decoding QR', 'success', onProgress, `Decoded: ${originalPayload.slice(0, 60)}${originalPayload.length > 60 ? '...' : ''}`);
-
-    // STEP 3: Generate clean QR
-    this.checkAborted();
-    await yieldToEventLoop();
-    this.updateStep(3, 'Generating clean QR', 'running', onProgress);
-
-    // Detect the EC level used in the original QR
-    // Try H first (most error correction = most resilient), then Q, M, L
-    let cleanQRModules: { size: number; get(r: number, c: number): number } | null = null;
-    let usedEC: string = 'M';
-
-    for (const ec of ['H', 'Q', 'M', 'L']) {
-      try {
-        const qr = QRCode.create(originalPayload, { errorCorrectionLevel: ec as 'L' | 'M' | 'Q' | 'H' });
-        cleanQRModules = qr.modules;
-        usedEC = ec;
-        break;
-      } catch { /* try next */ }
+    const decoded = await QRDecoder.decode(workData);
+    if (!decoded) {
+      return this.buildFailure(startTime, 'QR code could not be decoded. The logo may be covering too many critical modules.');
     }
 
-    if (!cleanQRModules) return this.buildFailure(startTime, 'Failed to generate clean QR');
+    const originalPayload = decoded.text;
+    this.updateStep(2, 'Decoding QR (dual engine)', 'success', onProgress,
+      `Decoded: ${originalPayload.slice(0, 60)}${originalPayload.length > 60 ? '...' : ''} (v${decoded.version}, ${decoded.moduleCount}×${decoded.moduleCount})`);
 
-    const moduleCount = cleanQRModules.size;
-    this.updateStep(3, 'Clean QR generated', 'success', onProgress, `${moduleCount}x${moduleCount} modules, EC=${usedEC}`);
-
-    // STEP 4: Render clean QR at original resolution
+    // STEP 3: Build module grid (bilinear mapping from corners)
     this.checkAborted();
     await yieldToEventLoop();
-    this.updateStep(4, 'Rendering clean QR', 'running', onProgress);
+    this.updateStep(3, 'Building module grid', 'running', onProgress);
 
-    // Sample original QR's foreground and background colors
-    const colors = this.sampleColors(imageData);
-    
-    // Render the clean QR into an ImageData at the same resolution
-    const outputData = this.renderCleanQR(cleanQRModules, moduleCount, origWidth, origHeight, colors);
+    const moduleGrid = this.buildModuleGridBilinear(decoded, workData.width, workData.height);
+    if (moduleGrid.length === 0) {
+      return this.buildFailure(startTime, 'Failed to build module grid from decoded QR');
+    }
 
-    this.updateStep(4, 'Clean QR rendered', 'success', onProgress, `${origWidth}x${origHeight} pixels`);
+    // Sample module values from image
+    ModuleGridBuilder.sampleValues(moduleGrid, workData);
 
-    // STEP 5: Verify
+    this.updateStep(3, 'Building module grid', 'success', onProgress,
+      `${moduleGrid.length} modules mapped (${decoded.moduleCount}×${decoded.moduleCount})`);
+
+    // STEP 4: Generate reference QR (for correctBits — used by logo detector)
     this.checkAborted();
     await yieldToEventLoop();
-    this.updateStep(5, 'Verifying', 'running', onProgress);
-    const verification = await SelfVerifier.verify(outputData, originalPayload);
+    this.updateStep(4, 'Generating reference QR', 'running', onProgress);
 
-    const outputBlob = await ImageLoader.imageDataToBlob(outputData);
+    const refQR = await ReferenceQR.generate(originalPayload, Math.max(workData.width, workData.height));
+    if (!refQR) {
+      return this.buildFailure(startTime, 'Failed to generate reference QR for logo detection');
+    }
+
+    // Build correctBits array using reference QR
+    const correctBits = this.buildCorrectBitsFromReference(refQR, moduleGrid, decoded, workData);
+
+    this.updateStep(4, 'Generating reference QR', 'success', onProgress,
+      `Reference QR: ${refQR.width}×${refQR.height}px, ${correctBits.length} modules`);
+
+    // STEP 5: Detect logos (UltraLogoDetector — 4-engine consensus)
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(5, 'Detecting logo (4-engine)', 'running', onProgress);
+
+    const logos = UltraLogoDetector.detect(
+      workData,
+      moduleGrid,
+      correctBits,
+      Math.max(1, Math.floor(decoded.moduleSize))
+    );
+
+    if (logos.length === 0) {
+      // No logo detected — return original image unchanged
+      this.updateStep(5, 'Detecting logo (4-engine)', 'success', onProgress, 'No logo detected — returning original');
+      const outputBlob = await ImageLoader.imageDataToBlob(workData);
+      return {
+        success: true,
+        outputImageData: workData,
+        outputBlob,
+        logosRemoved: 0,
+        logoPositions: [],
+        originalPayload,
+        decodedPayload: originalPayload,
+        payloadMatch: true,
+        processingTimeMs: performance.now() - startTime,
+        steps: this.steps,
+      };
+    }
+
+    const logoSummary = logos.map(l => `${l.position} (${l.bounds.width}×${l.bounds.height}px, ${l.pixelCount}px)`).join(', ');
+    this.updateStep(5, 'Detecting logo (4-engine)', 'success', onProgress,
+      `${logos.length} logo(s) detected: ${logoSummary}`);
+
+    // STEP 6: Remove ONLY logo pixels (PreciseLogoRemover)
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(6, 'Removing logo (preserve QR)', 'running', onProgress);
+
+    const removedPixels = PreciseLogoRemover.remove(workData, logos, moduleGrid);
+
+    this.updateStep(6, 'Removing logo (preserve QR)', 'success', onProgress,
+      `${removedPixels} logo pixels removed, QR pattern preserved`);
+
+    // STEP 7: Self-scan verify
+    this.checkAborted();
+    await yieldToEventLoop();
+    this.updateStep(7, 'Self-scan verifying', 'running', onProgress);
+
+    const verification = await SelfVerifier.verify(workData, originalPayload);
+
+    const outputBlob = await ImageLoader.imageDataToBlob(workData);
 
     if (verification.success) {
-      this.updateStep(5, 'Verified', 'success', onProgress, 'QR scans correctly — logo removed!');
+      this.updateStep(7, 'Self-scan verified', 'success', onProgress,
+        'QR scans correctly — logo removed, pattern preserved!');
     } else {
-      this.updateStep(5, 'Verify', 'failed', onProgress, 'QR may need re-scan');
+      this.updateStep(7, 'Self-scan verify', 'failed', onProgress,
+        verification.reason ?? 'QR may need re-scan');
     }
 
     return {
       success: true,
-      outputImageData: outputData,
+      outputImageData: workData,
       outputBlob,
-      logosRemoved: 1,
-      logoPositions: ['center' as LogoPosition],
+      logosRemoved: logos.length,
+      logoPositions: logos.map(l => l.position as LogoPosition),
       originalPayload,
-      decodedPayload: verification.success ? verification.decodedPayload : originalPayload,
-      payloadMatch: true,
+      decodedPayload: verification.success ? verification.decodedPayload ?? originalPayload : originalPayload,
+      payloadMatch: verification.success,
       processingTimeMs: performance.now() - startTime,
       steps: this.steps,
     };
   }
 
-  // ─── Color Sampling ──────────────────────────────────────────────
+  // ─── Bilinear Module Grid Builder ──────────────────────────────────────
 
-  private sampleColors(imageData: ImageData): { fg: { r: number; g: number; b: number }; bg: { r: number; g: number; b: number } } {
-    const w = imageData.width, h = imageData.height, d = imageData.data;
-    
-    // Sample corners (likely background/quiet zone)
-    const cornerSamples: number[] = [];
-    const sampleCorner = (x: number, y: number) => {
-      if (x < 0 || x >= w || y < 0 || y >= h) return;
-      const idx = (y * w + x) * 4;
-      cornerSamples.push((d[idx] + d[idx + 1] + d[idx + 2]) / 3);
-    };
-    const margin = Math.floor(Math.min(w, h) * 0.05);
-    for (let i = 0; i < 10; i++) {
-      sampleCorner(margin + i * 2, margin);
-      sampleCorner(w - margin - i * 2, margin);
-      sampleCorner(margin, h - margin - i * 2);
+  /**
+   * Build module grid using bilinear interpolation from jsQR corners.
+   * This accurately maps each module (row, col) to its pixel position,
+   * handling rotation and skew.
+   */
+  private buildModuleGridBilinear(decoded: QRDecodedData, imgWidth: number, imgHeight: number): ModuleInfo[] {
+    // Access the corners stored by QRDecoder.buildFromJsQR
+    const corners = (decoded as QRDecodedData & { _corners?: {
+      tl: { x: number; y: number };
+      tr: { x: number; y: number };
+      bl: { x: number; y: number };
+      br: { x: number; y: number };
+    } })._corners;
+
+    if (!corners) {
+      // Fallback: use topLeft + moduleSize (simple grid)
+      return this.buildModuleGridSimple(decoded, imgWidth, imgHeight);
     }
-    
-    // Background = brightest corner samples (quiet zone is white)
-    cornerSamples.sort((a, b) => b - a);
-    const bgBrightness = cornerSamples.length > 0 ? cornerSamples[0] : 255;
-    
-    // Foreground = darkest samples (QR dark modules)
-    // Sample from center of image where dark modules are
-    let darkSamples: number[] = [];
-    const cx = Math.floor(w / 2), cy = Math.floor(h / 2);
-    for (let dy = -20; dy <= 20; dy += 5) {
-      for (let dx = -20; dx <= 20; dx += 5) {
-        const x = cx + dx, y = cy + dy;
-        if (x < 0 || x >= w || y < 0 || y >= h) continue;
-        const idx = (y * w + x) * 4;
-        const b = (d[idx] + d[idx + 1] + d[idx + 2]) / 3;
-        if (b < 128) darkSamples.push(b);
+
+    const modules: ModuleInfo[] = [];
+    const moduleCount = decoded.moduleCount;
+    const moduleSize = decoded.moduleSize;
+
+    for (let gy = 0; gy < moduleCount; gy++) {
+      for (let gx = 0; gx < moduleCount; gx++) {
+        const index = gy * moduleCount + gx;
+        // Get pixel bounds for this module using bilinear interpolation
+        const bounds = QRDecoder.moduleToPixelBounds(corners, moduleCount, gy, gx);
+
+        modules.push({
+          index,
+          gridX: gx,
+          gridY: gy,
+          pixelX: bounds.minX,
+          pixelY: bounds.minY,
+          pixelWidth: Math.max(1, bounds.maxX - bounds.minX),
+          pixelHeight: Math.max(1, bounds.maxY - bounds.minY),
+          value: 0,
+          type: this.classifyModule(gx, gy, moduleCount, decoded.version),
+        });
       }
     }
-    const fgBrightness = darkSamples.length > 0 ? darkSamples.reduce((s, v) => s + v, 0) / darkSamples.length : 0;
 
-    return {
-      fg: { r: Math.round(fgBrightness), g: Math.round(fgBrightness), b: Math.round(fgBrightness) },
-      bg: { r: Math.round(bgBrightness), g: Math.round(bgBrightness), b: Math.round(bgBrightness) },
-    };
+    return modules;
   }
 
-  // ─── Clean QR Rendering ─────────────────────────────────────────
+  /**
+   * Fallback: simple grid using topLeft + moduleSize (no rotation handling)
+   */
+  private buildModuleGridSimple(decoded: QRDecodedData, _imgWidth: number, _imgHeight: number): ModuleInfo[] {
+    return ModuleGridBuilder.build(decoded);
+  }
 
-  private renderCleanQR(
-    modules: { size: number; get(r: number, c: number): number },
-    moduleCount: number,
-    width: number,
-    height: number,
-    colors: { fg: { r: number; g: number; b: number }; bg: { r: number; g: number; b: number } }
-  ): ImageData {
-    // Calculate module size with 4-module quiet zone
-    const quietZone = 4;
-    const totalModules = moduleCount + 2 * quietZone;
-    const minDim = Math.min(width, height);
-    const moduleSize = Math.floor(minDim / totalModules);
-    const actualQRSize = moduleSize * totalModules;
-    const offsetX = Math.floor((width - actualQRSize) / 2);
-    const offsetY = Math.floor((height - actualQRSize) / 2);
+  /**
+   * Classify module type by position
+   */
+  private classifyModule(x: number, y: number, count: number, version: number): ModuleInfo['type'] {
+    // Finder patterns (7x7 in three corners)
+    if (this.isInFinderPattern(x, y, count)) return 'finder';
+    // Separators (around finder patterns)
+    if (this.isInSeparator(x, y, count)) return 'separator';
+    // Timing patterns (row 6 and column 6)
+    if (x === 6 || y === 6) return 'timing';
+    // Alignment patterns (version 2+)
+    if (version >= 2 && this.isInAlignmentPattern(x, y, count, version)) return 'alignment';
+    // Format info areas
+    if (this.isInFormatInfo(x, y, count)) return 'format';
+    // Version info (version 7+)
+    if (version >= 7 && this.isInVersionInfo(x, y, count)) return 'version';
+    return 'data';
+  }
 
-    const data = new Uint8ClampedArray(width * height * 4);
+  private isInFinderPattern(x: number, y: number, count: number): boolean {
+    if (x < 7 && y < 7) return true;
+    if (x >= count - 7 && y < 7) return true;
+    if (x < 7 && y >= count - 7) return true;
+    return false;
+  }
 
-    // Fill with background color
-    for (let i = 0; i < data.length; i += 4) {
-      data[i] = colors.bg.r; data[i + 1] = colors.bg.g; data[i + 2] = colors.bg.b; data[i + 3] = 255;
-    }
+  private isInSeparator(x: number, y: number, count: number): boolean {
+    if ((x === 7 && y < 8) || (y === 7 && x < 8)) return true;
+    if ((x === count - 8 && y < 8) || (y === 7 && x >= count - 8)) return true;
+    if ((x === 7 && y >= count - 8) || (y === count - 8 && x < 8)) return true;
+    return false;
+  }
 
-    // Render dark modules
-    for (let row = 0; row < moduleCount; row++) {
-      for (let col = 0; col < moduleCount; col++) {
-        if (modules.get(row, col) !== 1) continue;
-
-        const startY = offsetY + (row + quietZone) * moduleSize;
-        const startX = offsetX + (col + quietZone) * moduleSize;
-
-        for (let py = startY; py < startY + moduleSize; py++) {
-          for (let px = startX; px < startX + moduleSize; px++) {
-            if (px < 0 || px >= width || py < 0 || py >= height) continue;
-            const idx = (py * width + px) * 4;
-            data[idx] = colors.fg.r; data[idx + 1] = colors.fg.g; data[idx + 2] = colors.fg.b; data[idx + 3] = 255;
-          }
+  private isInAlignmentPattern(x: number, y: number, count: number, version: number): boolean {
+    const positions = this.getAlignmentPositions(version);
+    for (const py of positions) {
+      for (const px of positions) {
+        if (Math.abs(x - px) <= 2 && Math.abs(y - py) <= 2) {
+          if (px < 8 && py < 8) continue;
+          if (px < 8 && py >= count - 8) continue;
+          if (px >= count - 8 && py < 8) continue;
+          return true;
         }
       }
     }
-
-    return new ImageData(data, width, height);
+    return false;
   }
 
-  // ─── Utility ─────────────────────────────────────────────────────
+  private getAlignmentPositions(version: number): number[] {
+    const table: Record<number, number[]> = {
+      1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34],
+      7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50],
+      11: [6, 30, 54], 12: [6, 32, 58], 13: [6, 34, 62],
+      14: [6, 26, 46, 66], 15: [6, 26, 48, 70],
+    };
+    return table[version] || [];
+  }
+
+  private isInFormatInfo(x: number, y: number, count: number): boolean {
+    if (x === 8 && y <= 8) return true;
+    if (y === 8 && x <= 8) return true;
+    if (y === 8 && x >= count - 8) return true;
+    if (x === 8 && y >= count - 7) return true;
+    return false;
+  }
+
+  private isInVersionInfo(x: number, y: number, count: number): boolean {
+    if (x >= count - 11 && x <= count - 9 && y <= 5) return true;
+    if (y >= count - 11 && y <= count - 9 && x <= 5) return true;
+    return false;
+  }
+
+  // ─── Correct Bits from Reference QR ────────────────────────────────────
+
+  /**
+   * Build correctBits array by sampling from reference QR.
+   * This gives us the TRUE module values even for logo-covered areas.
+   */
+  private buildCorrectBitsFromReference(
+    refData: ImageData,
+    moduleGrid: ModuleInfo[],
+    decoded: QRDecodedData,
+    _origData: ImageData
+  ): Uint8Array {
+    const correctBits = new Uint8Array(moduleGrid.length);
+
+    // The reference QR has margin=2 modules, so we need to offset
+    const refModuleCount = decoded.moduleCount;
+    const refTotalModules = refModuleCount + 4; // +4 for 2-module margin each side
+    const refModuleSize = Math.floor(refData.width / refTotalModules);
+    const refMarginOffset = 2 * refModuleSize;
+
+    // For each module in the grid, sample the corresponding position in the reference QR
+    for (let i = 0; i < moduleGrid.length; i++) {
+      const mod = moduleGrid[i];
+      // Map grid position to reference QR pixel position
+      const refX = refMarginOffset + mod.gridX * refModuleSize + Math.floor(refModuleSize / 2);
+      const refY = refMarginOffset + mod.gridY * refModuleSize + Math.floor(refModuleSize / 2);
+
+      if (refX < 0 || refX >= refData.width || refY < 0 || refY >= refData.height) {
+        correctBits[i] = 0;
+        continue;
+      }
+
+      const idx = (refY * refData.width + refX) * 4;
+      const r = refData.data[idx];
+      const g = refData.data[idx + 1];
+      const b = refData.data[idx + 2];
+      const brightness = (r + g + b) / 3;
+      correctBits[i] = brightness < 128 ? 1 : 0;
+    }
+
+    return correctBits;
+  }
+
+  // ─── Utility ─────────────────────────────────────────────────────────────
 
   private updateStep(stepNum: number, name: string, status: ProcessingStep['status'], onProgress?: ProgressCallback, message: string = ''): void {
     const existingIdx = this.steps.findIndex(s => s.step === stepNum);

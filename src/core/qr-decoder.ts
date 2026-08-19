@@ -1,16 +1,19 @@
 /**
- * QREndless — QR Decoder (v4 — jsQR + Bilinear Mapping)
+ * QREndless — QR Decoder (v5 — Dual Engine: jsQR + ZXing)
  * ────────────────────────────────────────────────────────────
- * Decodes QR codes using jsQR and uses its corner positions
- * for ACCURATE bilinear module-to-pixel mapping.
+ * Decodes QR codes using DUAL ENGINE approach:
+ *   - jsQR: Fast, returns accurate corner positions (primary)
+ *   - ZXing: Powerful, handles stylized/non-standard QRs (fallback)
  *
- * KEY v4 CHANGE: Uses jsQR's corner positions (topLeftCorner, etc.)
+ * KEY v5 CHANGE: Added ZXing as fallback engine.
+ *   - jsQR is fast and returns corner positions for bilinear mapping
+ *   - ZXing (TRY_HARDER) is more powerful for stylized QRs
+ *   - If jsQR fails, try ZXing; if ZXing succeeds, estimate corners
+ *
+ * v4 preserved: Uses jsQR's corner positions (topLeftCorner, etc.)
  * for bilinear interpolation to map any module (row, col) to its
- * exact pixel position. This works for ALL QR code types including
+ * exact pixel position. Works for ALL QR code types including
  * rotated, skewed, and stylized QR codes.
- *
- * Previous approach (v3) computed offset from finder patterns,
- * which was inaccurate for stylized QR codes with rounded dots.
  */
 
 import jsQR from 'jsqr';
@@ -29,9 +32,10 @@ interface QRLocation {
 
 export class QRDecoder {
   /**
-   * Decode QR from ImageData using jsQR (fast, accurate positions)
+   * Decode QR from ImageData using DUAL ENGINE (jsQR + ZXing)
    */
   static async decode(imageData: ImageData, _deadlineMs?: number): Promise<QRDecodedData | null> {
+    // ─── ENGINE 1: jsQR (primary — fast, accurate positions) ───
     // Strategy 1: jsQR direct
     const direct = this.tryJsQR(imageData);
     if (direct) return direct;
@@ -60,6 +64,18 @@ export class QRDecoder {
       if (erasedResult) return erasedResult;
     }
 
+    // ─── ENGINE 2: ZXing (fallback — powerful, TRY_HARDER) ───
+    // jsQR failed — try ZXing which handles stylized/non-standard QRs better
+    const zxingResult = await this.tryZXing(imageData);
+    if (zxingResult) return zxingResult;
+
+    // ZXing with center erasure
+    for (const ratio of [0.25, 0.35, 0.45]) {
+      const erased = this.eraseCenter(imageData, ratio);
+      const zxingErased = await this.tryZXing(erased);
+      if (zxingErased) return zxingErased;
+    }
+
     return null;
   }
 
@@ -81,6 +97,58 @@ export class QRDecoder {
   }
 
   /**
+   * Try ZXing decode (v5: fallback engine for stylized QRs)
+   * Uses TRY_HARDER mode for maximum decode power.
+   * If successful, estimates corner positions from the decoded text.
+   */
+  private static async tryZXing(imageData: ImageData): Promise<QRDecodedData | null> {
+    try {
+      const zxing = await import('@zxing/library');
+      const luminanceSource = new zxing.RGBLuminanceSource(
+        imageData.data,
+        imageData.width,
+        imageData.height
+      );
+      const binaryBitmap = new zxing.BinaryBitmap(
+        new zxing.HybridBinarizer(luminanceSource)
+      );
+
+      const hints = new Map();
+      hints.set(zxing.DecodeHintType.POSSIBLE_FORMATS, [zxing.BarcodeFormat.QR_CODE]);
+      hints.set(zxing.DecodeHintType.TRY_HARDER, true);
+
+      const reader = new zxing.MultiFormatReader();
+      reader.setHints(hints);
+
+      const result = reader.decode(binaryBitmap);
+      if (result && result.getText()) {
+        const text = result.getText();
+        console.log(`[QRDecoder] ZXing decoded: ${text.slice(0, 60)}`);
+
+        // Get result points for corner estimation
+        const points = result.getResultPoints();
+        if (points && points.length >= 3) {
+          // ZXing returns 3-4 points: finder patterns (TL, TR, BL) + optional alignment (BR)
+          const tl = { x: points[0].x, y: points[0].y };
+          const tr = { x: points[1].x, y: points[1].y };
+          const bl = { x: points[2].x, y: points[2].y };
+          // Estimate BR corner from TL, TR, BL
+          const br = points.length >= 4
+            ? { x: points[3].x, y: points[3].y }
+            : { x: tr.x + (bl.x - tl.x), y: bl.y + (tr.y - tl.y) };
+
+          return this.buildFromCorners(text, { tl, tr, bl, br });
+        }
+        // Fallback: no points, estimate from image dimensions
+        return this.buildFromText(text, imageData.width, imageData.height);
+      }
+    } catch (e) {
+      console.log('[QRDecoder] ZXing failed:', e instanceof Error ? e.message : String(e));
+    }
+    return null;
+  }
+
+  /**
    * Build QRDecodedData from jsQR result using BILINEAR INTERPOLATION.
    * Uses jsQR's four corner positions to accurately map any module
    * to its pixel position, handling rotation and skew.
@@ -95,6 +163,24 @@ export class QRDecoder {
       const bl = loc.bottomLeftCorner;
       const br = loc.bottomRightCorner;
 
+      return this.buildFromCorners(text, { tl, tr, bl, br });
+    } catch (e) {
+      console.warn('[QRDecoder] buildFromJsQR failed:', e);
+      return null;
+    }
+  }
+
+  /**
+   * Build QRDecodedData from four corner positions.
+   * Shared between jsQR and ZXing results.
+   */
+  private static buildFromCorners(
+    text: string,
+    corners: { tl: { x: number; y: number }; tr: { x: number; y: number }; bl: { x: number; y: number }; br: { x: number; y: number } }
+  ): QRDecodedData | null {
+    try {
+      const { tl, tr, bl, br } = corners;
+
       const version = this.estimateVersion(text.length);
       const moduleCount = this.getModuleCount(version);
 
@@ -103,7 +189,7 @@ export class QRDecoder {
       const leftHeight = Math.sqrt((bl.x - tl.x) ** 2 + (bl.y - tl.y) ** 2);
       const moduleSize = (topWidth + leftHeight) / 2 / moduleCount;
 
-      console.log(`[QRDecoder] jsQR: v${version}, ${moduleCount}×${moduleCount}, moduleSize≈${moduleSize.toFixed(1)}px`);
+      console.log(`[QRDecoder] v${version}, ${moduleCount}×${moduleCount}, moduleSize≈${moduleSize.toFixed(1)}px`);
       console.log(`[QRDecoder] Corners: TL(${tl.x.toFixed(0)},${tl.y.toFixed(0)}) TR(${tr.x.toFixed(0)},${tr.y.toFixed(0)}) BL(${bl.x.toFixed(0)},${bl.y.toFixed(0)}) BR(${br.x.toFixed(0)},${br.y.toFixed(0)})`);
 
       return {
@@ -122,7 +208,49 @@ export class QRDecoder {
         _corners: { tl, tr, bl, br },
       } as QRDecodedData & { _corners: { tl: { x: number; y: number }; tr: { x: number; y: number }; bl: { x: number; y: number }; br: { x: number; y: number } } };
     } catch (e) {
-      console.warn('[QRDecoder] buildFromJsQR failed:', e);
+      console.warn('[QRDecoder] buildFromCorners failed:', e);
+      return null;
+    }
+  }
+
+  /**
+   * Fallback: Build QRDecodedData from just text (no corner positions).
+   * Estimates corners from image dimensions.
+   */
+  private static buildFromText(text: string, width: number, height: number): QRDecodedData | null {
+    try {
+      const version = this.estimateVersion(text.length);
+      const moduleCount = this.getModuleCount(version);
+
+      // Estimate QR size as 80% of min image dimension
+      const qrSize = Math.min(width, height) * 0.8;
+      const moduleSize = qrSize / moduleCount;
+      const offsetX = (width - qrSize) / 2;
+      const offsetY = (height - qrSize) / 2;
+
+      const tl = { x: offsetX, y: offsetY };
+      const tr = { x: offsetX + qrSize, y: offsetY };
+      const bl = { x: offsetX, y: offsetY + qrSize };
+      const br = { x: offsetX + qrSize, y: offsetY + qrSize };
+
+      console.log(`[QRDecoder] Fallback (text-only): v${version}, ${moduleCount}×${moduleCount}`);
+
+      return {
+        text,
+        version,
+        ecLevel: 'M',
+        moduleSize,
+        moduleCount,
+        location: {
+          topLeft: tl,
+          topRight: tr,
+          bottomLeft: bl,
+          bottomRight: br,
+        },
+        _corners: { tl, tr, bl, br },
+      } as QRDecodedData & { _corners: { tl: { x: number; y: number }; tr: { x: number; y: number }; bl: { x: number; y: number }; br: { x: number; y: number } } };
+    } catch (e) {
+      console.warn('[QRDecoder] buildFromText failed:', e);
       return null;
     }
   }
