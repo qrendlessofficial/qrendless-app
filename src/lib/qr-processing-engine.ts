@@ -1325,3 +1325,131 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
 
   return gen;
 }
+
+// ─── Re-Enhance Original On-Demand (v21) ─────────────────────────────────────
+
+/**
+ * v21: Re-enhance the original uploaded image on-demand.
+ *
+ * Used by the download function when the enhanced blob (hqBlobKey) has been
+ * GC'd. Instead of falling back to regenerating from decodedContent (which
+ * produces a COMPLETELY DIFFERENT QR code), this function re-runs the
+ * enhancement pipeline on the original uploaded image.
+ *
+ * This guarantees the downloaded QR is the SAME QR the user uploaded,
+ * just at higher resolution — never a regenerated/different QR.
+ *
+ * @param id - Item ID in the store
+ * @returns The enhanced Blob, or null if the original is unavailable
+ */
+export async function reEnhanceOriginal(id: string): Promise<Blob | null> {
+  const store = useConverterStore.getState();
+  const item = store.items.find(i => i.id === id);
+  if (!item) return null;
+
+  const originalBlobKey = getOriginalBlobKey(id);
+  if (!originalBlobKey) {
+    logger.warn('qr-processing', `v21 reEnhanceOriginal: no originalBlobKey for item ${id}`);
+    return null;
+  }
+
+  const originalBlob = blobCache.getBlob(originalBlobKey);
+  if (!originalBlob) {
+    logger.warn('qr-processing', `v21 reEnhanceOriginal: original blob GC'd for item ${id}`);
+    return null;
+  }
+
+  // Load the original blob into an Image
+  const blobUrl = URL.createObjectURL(originalBlob);
+  try {
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Failed to load original blob for re-enhancement'));
+      img.src = blobUrl;
+    });
+
+    // Create canvas and draw original
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+
+    ctx.drawImage(img, 0, 0);
+    let finalDataUrl = canvas.toDataURL('image/png');
+    canvas.width = 0;
+    canvas.height = 0;
+
+    // Calculate enhancement settings (same as convertItemToHQ)
+    const enhType = store.enhancementType;
+    const isRepairMode = enhType === 'repair';
+    const shouldForceBW = false; // v20: never force colors
+    const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
+
+    let shouldUpscale = false;
+    let upscaleTargetW = 0;
+    let upscaleTargetH = 0;
+
+    const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
+    const originalMaxDim = Math.max(item.originalWidth, item.originalHeight);
+
+    if (enhType !== 'repair') {
+      shouldUpscale = true;
+      const aspect = item.originalWidth / item.originalHeight;
+      const requestedSize = store.downloadSize;
+      const outputByMultiplier = originalMaxDim * enhMultiplier;
+      const outputByRequest = requestedSize;
+      const rawOutputSize = Math.max(outputByMultiplier, outputByRequest);
+      const outputSize = getSafeCanvasDimension(rawOutputSize);
+      if (aspect >= 1) {
+        upscaleTargetW = outputSize;
+        upscaleTargetH = Math.round(outputSize / aspect);
+      } else {
+        upscaleTargetH = outputSize;
+        upscaleTargetW = Math.round(outputSize * aspect);
+      }
+    }
+
+    const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
+    if (!anyActualWork) {
+      // No enhancement needed — return original blob
+      return originalBlob;
+    }
+
+    // Send to worker for enhancement
+    const workerId = `rehance-${id}-${Date.now()}`;
+    logger.info('qr-processing', `v21 reEnhanceOriginal: ${item.originalWidth}×${item.originalHeight} → ${upscaleTargetW}×${upscaleTargetH}`);
+    const processed = await processImageThroughWorker(
+      finalDataUrl, workerId,
+      shouldForceBW, shouldInjectQuietZone,
+      shouldUpscale, upscaleTargetW, upscaleTargetH,
+      store.foregroundColor, store.backgroundColor
+    );
+
+    if (processed.dataUrl && processed.width > 0) {
+      // Convert data URL back to blob
+      const byteString = atob(processed.dataUrl.split(',')[1]);
+      const ab = new ArrayBuffer(byteString.length);
+      const ia = new Uint8Array(ab);
+      for (let i = 0; i < byteString.length; i++) {
+        ia[i] = byteString.charCodeAt(i);
+      }
+      const enhancedBlob = new Blob([ab], { type: 'image/png' });
+
+      // Cache it for future downloads
+      const newHqBlobKey = blobCache.cacheBlob(enhancedBlob);
+      store.updateItem(id, { hqBlobKey: newHqBlobKey });
+
+      logger.info('qr-processing', `v21 reEnhanceOriginal: done, ${processed.width}×${processed.height}, blob=${enhancedBlob.size}b`);
+      return enhancedBlob;
+    }
+
+    return null;
+  } catch (err) {
+    logger.error('qr-processing', `v21 reEnhanceOriginal failed`, err);
+    return null;
+  } finally {
+    URL.revokeObjectURL(blobUrl);
+  }
+}
