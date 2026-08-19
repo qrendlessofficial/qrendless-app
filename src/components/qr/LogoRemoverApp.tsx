@@ -156,17 +156,17 @@ export default function LogoRemoverApp() {
 
     try {
       // Step 1: Load image on main thread (needs DOM APIs)
-      setProcessingStage('⏳ Step 1/6: Loading image...');
+      setProcessingStage('⏳ Step 1/7: Loading image...');
       const imageData = await ImageLoader.loadFromFile(file);
 
-      // Step 2-6: Process in Web Worker (off main thread)
-      setProcessingStage('⏳ Step 2/6: Ultra decoding QR...');
+      // Step 2-7: Process in Web Worker (off main thread)
+      setProcessingStage('⏳ Step 2/7: Ultra decoding QR...');
 
       workerResultRef.current = null; // Reset before processing
       const workerResult = await workerProcessImage(imageData, (step) => {
         // Update UI with real-time pipeline progress
         const statusIcon = step.status === 'running' ? '⏳' : step.status === 'success' ? '✅' : step.status === 'failed' ? '❌' : '⏸️';
-        setProcessingStage(`${statusIcon} Step ${step.step}/6: ${step.name}${step.message ? ' — ' + step.message : ''}`);
+        setProcessingStage(`${statusIcon} Step ${step.step}/7: ${step.name}${step.message ? ' — ' + step.message : ''}`);
         setPipelineSteps(prev => {
           const existing = prev.findIndex(s => s.step === step.step);
           if (existing >= 0) {
@@ -457,7 +457,7 @@ export default function LogoRemoverApp() {
         <motion.div
           className="h-full bg-primary rounded-full"
           initial={{ width: '0%' }}
-          animate={{ width: `${Math.min(95, (pipelineSteps.filter(s => s.status === 'success').length / 9) * 100)}%` }}
+          animate={{ width: `${Math.min(95, (pipelineSteps.filter(s => s.status === 'success').length / 7) * 100)}%` }}
           transition={{ duration: 0.3 }}
         />
       </div>

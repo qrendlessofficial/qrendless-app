@@ -89,58 +89,91 @@ export class PreciseLogoRemover {
   /**
    * Sample the QR's background color from image edges.
    * QR codes are typically on a white/light background.
-   * We sample from multiple edge positions and take the average.
+   *
+   * v18 FIX: Instead of averaging all corner/edge samples (which gets confused
+   * by black QR modules at the edges), we find the BRIGHTEST samples which
+   * are most likely to be the actual background color.
+   *
+   * We sample from the outermost edges (quiet zone area) and take the
+   * brightest 50% of samples, then average those.
    */
   private static sampleBackgroundColor(imageData: ImageData): { r: number; g: number; b: number } {
     const width = imageData.width;
     const height = imageData.height;
     const data = imageData.data;
 
-    // Sample from corners and edges (typically clean background)
-    const samples: { r: number; g: number; b: number }[] = [];
+    // Sample from the very outermost pixels (should be quiet zone = white)
+    const samples: { r: number; g: number; b: number; brightness: number }[] = [];
 
-    // Corner samples (3x3 blocks at each corner)
-    const cornerPositions = [
-      [2, 2],
-      [width - 3, 2],
-      [2, height - 3],
-      [width - 3, height - 3],
-    ];
+    // Sample a strip of pixels from each edge (outermost 5 pixels)
+    const stripWidth = Math.max(2, Math.floor(Math.min(width, height) * 0.02));
 
-    for (const [cx, cy] of cornerPositions) {
-      let sumR = 0, sumG = 0, sumB = 0;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const x = cx + dx;
-          const y = cy + dy;
-          if (x < 0 || x >= width || y < 0 || y >= height) continue;
-          const idx = (y * width + x) * 4;
-          sumR += data[idx];
-          sumG += data[idx + 1];
-          sumB += data[idx + 2];
-        }
+    // Top edge
+    for (let y = 0; y < stripWidth; y++) {
+      for (let x = 0; x < width; x += Math.max(1, Math.floor(width / 50))) {
+        const idx = (y * width + x) * 4;
+        samples.push({
+          r: data[idx],
+          g: data[idx + 1],
+          b: data[idx + 2],
+          brightness: (data[idx] + data[idx + 1] + data[idx + 2]) / 3,
+        });
       }
-      samples.push({ r: Math.round(sumR / 9), g: Math.round(sumG / 9), b: Math.round(sumB / 9) });
     }
 
-    // Edge midpoints
-    const edgePositions = [
-      [Math.floor(width / 2), 2],           // top edge
-      [Math.floor(width / 2), height - 3],  // bottom edge
-      [2, Math.floor(height / 2)],          // left edge
-      [width - 3, Math.floor(height / 2)],  // right edge
-    ];
-
-    for (const [ex, ey] of edgePositions) {
-      if (ex < 0 || ex >= width || ey < 0 || ey >= height) continue;
-      const idx = (ey * width + ex) * 4;
-      samples.push({ r: data[idx], g: data[idx + 1], b: data[idx + 2] });
+    // Bottom edge
+    for (let y = height - stripWidth; y < height; y++) {
+      for (let x = 0; x < width; x += Math.max(1, Math.floor(width / 50))) {
+        const idx = (y * width + x) * 4;
+        samples.push({
+          r: data[idx],
+          g: data[idx + 1],
+          b: data[idx + 2],
+          brightness: (data[idx] + data[idx + 1] + data[idx + 2]) / 3,
+        });
+      }
     }
 
-    // Average all samples
-    const avgR = Math.round(samples.reduce((s, c) => s + c.r, 0) / samples.length);
-    const avgG = Math.round(samples.reduce((s, c) => s + c.g, 0) / samples.length);
-    const avgB = Math.round(samples.reduce((s, c) => s + c.b, 0) / samples.length);
+    // Left edge
+    for (let x = 0; x < stripWidth; x++) {
+      for (let y = 0; y < height; y += Math.max(1, Math.floor(height / 50))) {
+        const idx = (y * width + x) * 4;
+        samples.push({
+          r: data[idx],
+          g: data[idx + 1],
+          b: data[idx + 2],
+          brightness: (data[idx] + data[idx + 1] + data[idx + 2]) / 3,
+        });
+      }
+    }
+
+    // Right edge
+    for (let x = width - stripWidth; x < width; x++) {
+      for (let y = 0; y < height; y += Math.max(1, Math.floor(height / 50))) {
+        const idx = (y * width + x) * 4;
+        samples.push({
+          r: data[idx],
+          g: data[idx + 1],
+          b: data[idx + 2],
+          brightness: (data[idx] + data[idx + 1] + data[idx + 2]) / 3,
+        });
+      }
+    }
+
+    if (samples.length === 0) {
+      return { r: 255, g: 255, b: 255 }; // Default to white
+    }
+
+    // Sort by brightness (descending) and take the brightest 50%
+    samples.sort((a, b) => b.brightness - a.brightness);
+    const topHalf = samples.slice(0, Math.max(1, Math.floor(samples.length / 2)));
+
+    // Average the brightest samples
+    const avgR = Math.round(topHalf.reduce((s, c) => s + c.r, 0) / topHalf.length);
+    const avgG = Math.round(topHalf.reduce((s, c) => s + c.g, 0) / topHalf.length);
+    const avgB = Math.round(topHalf.reduce((s, c) => s + c.b, 0) / topHalf.length);
+
+    console.log(`[PreciseLogoRemover] Background color: rgb(${avgR},${avgG},${avgB}) from ${topHalf.length}/${samples.length} brightest samples`);
 
     return { r: avgR, g: avgG, b: avgB };
   }
