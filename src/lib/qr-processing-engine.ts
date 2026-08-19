@@ -1439,9 +1439,13 @@ export async function reEnhanceOriginal(id: string): Promise<Blob | null> {
 
       // Cache it for future downloads
       const newHqBlobKey = blobCache.cacheBlob(enhancedBlob);
-      store.updateItem(id, { hqBlobKey: newHqBlobKey });
 
-      logger.info('qr-processing', `v21 reEnhanceOriginal: done, ${processed.width}×${processed.height}, blob=${enhancedBlob.size}b`);
+      // v21: Also create a preview data URL for compare mode
+      const newPreviewDataUrl = await createPreviewFromBlob(enhancedBlob, PREVIEW_MAX_PX, PREVIEW_JPEG_QUALITY);
+
+      store.updateItem(id, { hqBlobKey: newHqBlobKey, previewDataUrl: newPreviewDataUrl });
+
+      logger.info('qr-processing', `v21 reEnhanceOriginal: done, ${processed.width}×${processed.height}, blob=${enhancedBlob.size}b, preview=${!!newPreviewDataUrl}`);
       return enhancedBlob;
     }
 
