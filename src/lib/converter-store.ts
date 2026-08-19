@@ -140,7 +140,12 @@ export interface EnhanceHistoryItem {
 // and the processing engine creates lightweight preview JPEGs for display
 // instead of keeping the full-res blob around.
 
-const BLOB_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+// v21 FIX: Increased TTL from 5 minutes to 1 hour.
+// The 5-minute TTL was too short — users would upload a QR, wait a bit,
+// then click download, only to find the enhanced blob was GC'd. The download
+// then fell back to regenerating from decodedContent, which produced a
+// COMPLETELY DIFFERENT QR code (same data, different visual pattern).
+const BLOB_CACHE_TTL = 60 * 60 * 1000; // 1 hour
 
 class BlobCache {
   private cache = new Map<string, { blob: Blob; timestamp: number }>();

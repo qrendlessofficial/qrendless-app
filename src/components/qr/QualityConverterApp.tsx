@@ -39,6 +39,7 @@ import {
 import {
   processFilesForConversion,
   regenerateItem,
+  reEnhanceOriginal,
   cancelBulkProcessing,
   detectType,
   getTypeEmoji,
@@ -1292,14 +1293,23 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
     const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
     const finalFilename = sanitizeFilename(filename + dateSuffix);
     try {
-      // v14: For raster formats in preserve mode, use the cached blob directly
-      // (byte-identical to the uploaded file) instead of regenerating from decodedContent.
+      // v21 FIX: NEVER regenerate from decodedContent — this produces a DIFFERENT QR.
+      // Instead, always use the enhanced original blob. If the enhanced blob was GC'd,
+      // re-enhance the original on-the-fly using reEnhanceOriginal().
       const isRepairMode = useConverterStore.getState().enhancementType === 'repair';
       const isRasterFormat = ['png', 'jpg', 'webp', 'png-transparent'].includes(outputFormat);
 
-      if (!isRepairMode && isRasterFormat && item.hqBlobKey) {
-        // Preserve mode + raster format → download the cached blob directly
-        const hqBlob = blobCache.getBlob(item.hqBlobKey);
+      if (!isRepairMode && isRasterFormat) {
+        // Try to get the enhanced blob from cache
+        let hqBlob = item.hqBlobKey ? blobCache.getBlob(item.hqBlobKey) : null;
+
+        // v21: If enhanced blob is GC'd, re-enhance the original on-the-fly
+        // (NEVER regenerate from content — that produces a different QR)
+        if (!hqBlob) {
+          console.log("[Download] Enhanced blob GC'd, re-enhancing original...");
+          hqBlob = await reEnhanceOriginal(item.id);
+        }
+
         if (hqBlob) {
           const ext = outputFormat === 'png-transparent' ? 'png' : outputFormat;
           const url = URL.createObjectURL(hqBlob);
@@ -1314,10 +1324,12 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
           setDownloading(false);
           return;
         }
-        // Blob was GC'd — fall through to regeneration
+        // If reEnhanceOriginal also failed (original blob gone), fall through to last resort
+        console.warn('[Download] reEnhanceOriginal failed, falling back to regeneration');
       }
 
-      // Fallback: regenerate from decodedContent (repair mode or vector formats)
+      // Last resort fallback: regenerate from decodedContent
+      // (only for repair mode, vector formats, or when original blob is unavailable)
       await downloadInFormat(outputFormat, item.decodedContent, {
         errorCorrectionLevel: errorCorrection, margin,
         foregroundColor, backgroundColor, filename: finalFilename, size: downloadSize,
@@ -1327,7 +1339,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       toast.error('Download failed', { description: err instanceof Error ? err.message : 'Unknown error' });
     }
     setDownloading(false);
-  }, [item.decodedContent, item.hqBlobKey, outputFormat, errorCorrection, margin, foregroundColor, backgroundColor, filename, includeDate, downloadSize, info.label, mmDisplay]);
+  }, [item.decodedContent, item.hqBlobKey, item.id, outputFormat, errorCorrection, margin, foregroundColor, backgroundColor, filename, includeDate, downloadSize, info.label, mmDisplay]);
 
   // Download All — handles all 7 output formats
   const handleDownloadAll = useCallback(async () => {
@@ -1462,9 +1474,15 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
       } else {
         // ── Raster formats (PNG / JPG / WebP / Transparent PNG) — ZIP from BlobCache ──
+        // v21: If enhanced blob is GC'd, re-enhance the original on-the-fly
         const zip = new JSZip();
         for (const di of doneItems) {
-          const blob = di.hqBlobKey ? blobCache.getBlob(di.hqBlobKey) as Blob : null;
+          let blob = di.hqBlobKey ? blobCache.getBlob(di.hqBlobKey) as Blob : null;
+          // v21: Re-enhance if blob was GC'd
+          if (!blob) {
+            console.log(`[Download All] Re-enhancing item ${di.id} (blob was GC'd)`);
+            blob = await reEnhanceOriginal(di.id);
+          }
           if (blob) {
             const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
             zip.file(`${fname}${ext}`, blob);
@@ -1495,14 +1513,19 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
   // Download Both
   const handleDownloadBoth = useCallback(async () => {
     const JSZip = await getJSZip();
-    if (!item.hqBlobKey || !item.originalDataUrl) return;
+    if (!item.originalDataUrl) return;
     setDownloading(true);
     try {
       const zip = new JSZip();
       const dateSuffix = includeDate ? `-${new Date().toISOString().slice(0, 10)}` : '';
       const fname = sanitizeFilename(filename + dateSuffix);
 
-      const hqBlob = blobCache.getBlob(item.hqBlobKey) as Blob | null;
+      // v21: Try enhanced blob from cache, or re-enhance on-the-fly
+      let hqBlob = item.hqBlobKey ? blobCache.getBlob(item.hqBlobKey) as Blob | null : null;
+      if (!hqBlob) {
+        console.log("[Download Both] Enhanced blob GC'd, re-enhancing...");
+        hqBlob = await reEnhanceOriginal(item.id);
+      }
       if (hqBlob) zip.file(`enhanced/${fname}${info.extension}`, hqBlob);
 
       const origRes = await fetch(item.originalDataUrl);
@@ -1521,7 +1544,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       toast.error('Download failed', { description: err instanceof Error ? err.message : 'Unknown error' });
     }
     setDownloading(false);
-  }, [item.hqBlobKey, item.originalDataUrl, filename, includeDate, info.extension]);
+  }, [item.hqBlobKey, item.id, item.originalDataUrl, filename, includeDate, info.extension]);
 
   // Copy handler
   const handleCopy = useCallback(async () => {
@@ -1554,12 +1577,24 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
   // Print handler
   const handlePrint = useCallback(async () => {
-    if (!item.hqBlobKey || !item.decodedContent) return;
-    const hqDataUrl = await blobCache.getDataUrl(item.hqBlobKey);
+    if (!item.decodedContent) return;
+    // v21: Try enhanced blob, re-enhance if GC'd
+    let hqDataUrl: string | null = item.hqBlobKey ? await blobCache.getDataUrl(item.hqBlobKey) : null;
+    if (!hqDataUrl) {
+      console.log("[Print] Enhanced blob GC'd, re-enhancing...");
+      const blob = await reEnhanceOriginal(item.id);
+      if (blob) {
+        hqDataUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.readAsDataURL(blob);
+        });
+      }
+    }
     if (hqDataUrl) {
       printQRUtil(hqDataUrl, item.hqSvgString ?? undefined, pxToMmNum(downloadSize));
     }
-  }, [item.hqBlobKey, item.hqSvgString, item.decodedContent, downloadSize]);
+  }, [item.hqBlobKey, item.id, item.hqSvgString, item.decodedContent, downloadSize]);
 
   // 1-click logo removal handler (memory-safe: caps working resolution to prevent OOM)
   const handleRemoveLogo = useCallback(async () => {
