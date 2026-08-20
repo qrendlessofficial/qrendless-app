@@ -1,0 +1,200 @@
+/**
+ * Bulk QR Category Route — /bulk-qr/[category]
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Server Component that exports dynamic SEO metadata for each category.
+ * Renders the shared AppPage shell with initialMode="bulk" and
+ * initialCategory pre-selected in Zustand.
+ *
+ * This creates 38 new indexable URLs (one per category) for the Bulk QR
+ * Generator tool, each with unique SEO content targeting "bulk {category}
+ * QR code" keywords.
+ *
+ * Example URLs:
+ *   /bulk-qr/communication/   → "Bulk Communication QR Code Generator"
+ *   /bulk-qr/payment/        → "Bulk Payment QR Code Generator"
+ *   /bulk-qr/social-media/   → "Bulk Social Media QR Code Generator"
+ *
+ * Pattern follows /qr-generator/[category]/page.tsx exactly:
+ *   - generateStaticParams() for SSG
+ *   - generateMetadata() for dynamic meta per category
+ *   - notFound() for invalid slugs
+ *   - JSON-LD structured data
+ *
+ * Covers all 38 real QR code categories (ids 1-38).
+ *
+ * SEO STRATEGY:
+ *   Each URL targets "bulk {category} QR code" + "batch {category} QR code"
+ *   long-tail keywords. This multiplies the Bulk QR tool's SEO surface from
+ *   1 URL (/bulk-qr/) to 39 URLs (1 + 38 categories), each targeting a
+ *   unique keyword cluster.
+ */
+
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import AppPageShell from '@/components/qr/AppPageShell';
+import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import {
+  SEO_CATEGORY_SLUGS,
+  getCategorySeoBySlug,
+} from '@/lib/category-seo-config';
+
+const BASE_URL = 'https://qrendless.pro';
+
+// ─── Static Params (SSG) ────────────────────────────────────────────────────────
+
+export function generateStaticParams() {
+  return SEO_CATEGORY_SLUGS.map((slug) => ({
+    category: slug,
+  }));
+}
+
+// ─── Dynamic Metadata ───────────────────────────────────────────────────────────
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ category: string }>;
+}): Promise<Metadata> {
+  const { category } = await params;
+  const seo = getCategorySeoBySlug(category);
+
+  if (!seo) {
+    return { title: 'Category Not Found | QREndlessPro' };
+  }
+
+  // Mode-specific SEO: "Bulk {Category} QR Code Generator"
+  const fullTitle = `Bulk ${seo.name} QR Code Generator — Create 5,000+ Codes | QREndlessPro`;
+  const bulkDescription = `Generate up to 5,000 ${seo.name.toLowerCase()} QR codes at once. CSV import, sequential numbering, print-ready Grid PDFs, ZIP download. ${seo.description}`;
+  const bulkKeywords = [
+    `bulk ${seo.name.toLowerCase()} QR code`,
+    `batch ${seo.name.toLowerCase()} QR code`,
+    `multiple ${seo.name.toLowerCase()} QR code`,
+    `${seo.name.toLowerCase()} QR code grid PDF`,
+    `bulk ${seo.name.toLowerCase()} QR generator`,
+    `${seo.name.toLowerCase()} QR code sticker printer`,
+    ...seo.keywords.slice(0, 5), // Top 5 base keywords
+    'bulk QR code generator',
+    'batch QR code maker',
+    'CSV QR code generator',
+  ];
+
+  const canonicalUrl = `${BASE_URL}/bulk-qr/${category}/`;
+
+  return {
+    title: fullTitle,
+    description: bulkDescription,
+    keywords: bulkKeywords,
+    creator: 'QREndlessPro',
+    publisher: 'QREndlessPro',
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-video-preview': -1,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+      },
+    },
+    alternates: {
+      canonical: canonicalUrl,
+      languages: {
+        'en': canonicalUrl,
+        'x-default': canonicalUrl,
+      },
+    },
+    openGraph: {
+      title: fullTitle,
+      description: bulkDescription,
+      url: canonicalUrl,
+      siteName: 'QREndlessPro',
+      type: 'website',
+      locale: 'en_US',
+      images: [
+        {
+          url: '/og-image.png',
+          width: 1200,
+          height: 630,
+          alt: `Bulk ${seo.name} QR Code Generator — QREndlessPro`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: fullTitle,
+      description: bulkDescription,
+      images: ['/og-image.png'],
+    },
+  };
+}
+
+// ─── Page Component ─────────────────────────────────────────────────────────────
+
+export default async function BulkQRCategoryPage({
+  params,
+}: {
+  params: Promise<{ category: string }>;
+}) {
+  const { category } = await params;
+  const seo = getCategorySeoBySlug(category);
+
+  if (!seo) {
+    notFound();
+  }
+
+  const canonicalUrl = `${BASE_URL}/bulk-qr/${category}/`;
+
+  // Bulk-specific SEO paragraph (unique per category × mode)
+  const bulkSeoParagraph = `Generate bulk ${seo.name.toLowerCase()} QR codes in seconds. Upload a CSV with up to 5,000 entries, and download print-ready Grid PDFs, sequential ZIP files, or individual PNG/SVG/PDF files. ${seo.seoParagraph.replace(/Generate free /i, 'Bulk generate free ')}`;
+
+  // Bulk-specific features
+  const bulkFeatures = [
+    `5,000+ ${seo.name.toLowerCase()} QR codes`,
+    'CSV import & export',
+    'Sequential numbering',
+    'Print-ready Grid PDFs',
+    'ZIP download (PNG/SVG/PDF)',
+    'No sign-up, 100% browser-based',
+  ];
+
+  // Bulk-specific use cases
+  const bulkUseCases = seo.useCases.map((uc) => uc.replace(' QR', ' bulk QR'));
+
+  // JSON-LD structured data for rich results
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `Bulk ${seo.name} QR Code Generator`,
+    description: `Generate up to 5,000 ${seo.name.toLowerCase()} QR codes at once with CSV import and Grid PDF export.`,
+    url: canonicalUrl,
+    applicationCategory: 'UtilityApplication',
+    operatingSystem: 'Any',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    creator: {
+      '@type': 'Organization',
+      name: 'QREndlessPro',
+      url: BASE_URL,
+    },
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <AppPageShell initialMode="bulk" initialCategory={seo.categoryId} />
+      <ToolSeoContent
+        h1={`Bulk ${seo.name} QR Code Generator`}
+        description={bulkSeoParagraph}
+        features={bulkFeatures}
+        useCases={bulkUseCases}
+      />
+    </>
+  );
+}
