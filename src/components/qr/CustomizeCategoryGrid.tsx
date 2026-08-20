@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useCallback, memo } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { searchResultVariants } from '@/lib/animation-variants';
+import { getCategorySlugById } from '@/lib/category-seo-config';
 import {
   CATEGORIES,
   getActivePopularTypes,
@@ -145,6 +147,7 @@ const SearchResultItem = memo(function SearchResultItem({
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 export default function CustomizeCategoryGrid() {
+  const router = useRouter();
   const searchQuery = useCustomizeStore((s) => s.searchQuery);
   const setSearchQuery = useCustomizeStore((s) => s.setSearchQuery);
   const setSelectedCategory = useCustomizeStore((s) => s.setSelectedCategory);
@@ -171,9 +174,16 @@ export default function CustomizeCategoryGrid() {
 
   const handleCategoryClick = useCallback(
     (id: number) => {
-      setSelectedCategory(id);
+      // Navigate to the SEO route /qr-customize/[category]/ for all 38 categories.
+      // This creates unique indexable URLs for every category in customize mode.
+      const slug = getCategorySlugById(id);
+      if (slug) {
+        router.push(`/qr-customize/${slug}/`);
+      } else {
+        setSelectedCategory(id);
+      }
     },
-    [setSelectedCategory]
+    [setSelectedCategory, router]
   );
 
   // Recently used types — read from localStorage on every mount

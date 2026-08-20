@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useCallback, useState, useEffect, useRef, memo } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useBulkStore } from '@/lib/bulk-store';
 import { searchResultVariants } from '@/lib/animation-variants';
+import { getCategorySlugById } from '@/lib/category-seo-config';
 // ✅ Performance: Import ONLY lightweight types/categories from qr-categories (5KB).
 // NEVER import from qr-types at top level — it bundles the 800KB dictionary.
 import {
@@ -160,6 +162,7 @@ const SearchResultItem = memo(function SearchResultItem({
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 export default function BulkCategoryGrid() {
+  const router = useRouter();
   const searchQuery = useBulkStore((s) => s.searchQuery);
   const setSearchQuery = useBulkStore((s) => s.setSearchQuery);
   const setSelectedCategory = useBulkStore((s) => s.setSelectedCategory);
@@ -212,9 +215,16 @@ export default function BulkCategoryGrid() {
 
   const handleCategoryClick = useCallback(
     (id: number) => {
-      setSelectedCategory(id);
+      // Navigate to the SEO route /bulk-qr/[category]/ for all 38 categories.
+      // This creates unique indexable URLs for every category in bulk mode.
+      const slug = getCategorySlugById(id);
+      if (slug) {
+        router.push(`/bulk-qr/${slug}/`);
+      } else {
+        setSelectedCategory(id);
+      }
     },
-    [setSelectedCategory]
+    [setSelectedCategory, router]
   );
 
   const handleTypeClick = useCallback(
