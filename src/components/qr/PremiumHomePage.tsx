@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
@@ -8,6 +9,7 @@ import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
 import { CATEGORIES, QR_TYPES, getActivePopularTypes } from '@/lib/qr-types';
+import { getCategorySlugById } from '@/lib/category-seo-config';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -582,6 +584,7 @@ const MARKETING_STATS = [
 
 export default function PremiumHomePage() {
   const isMobile = useIsMobile();
+  const router = useRouter();
   const setSelectedCategory = useQRStore((s) => s.setSelectedCategory);
   const setSelectedType = useQRStore((s) => s.setSelectedType);
   const setStep = useQRStore((s) => s.setStep);
@@ -702,10 +705,19 @@ export default function PremiumHomePage() {
 
   const handleCategoryClick = useCallback(
     (categoryId: number) => {
-      setSelectedCategory(categoryId);
-      setMode('single');
+      // Navigate to the SEO category URL (/qr-generator/[slug]/) for all 38 categories.
+      // This creates unique indexable URLs for every category and helps Google
+      // discover all 114 category pages (38 × 3 modes) via internal links.
+      const slug = getCategorySlugById(categoryId);
+      if (slug) {
+        router.push(`/qr-generator/${slug}/`);
+      } else {
+        // Fallback for non-SEO categories (e.g., id 39 = Customize)
+        setSelectedCategory(categoryId);
+        setMode('single');
+      }
     },
-    [setSelectedCategory, setMode]
+    [router, setSelectedCategory, setMode]
   );
 
   const handlePopularTypeClick = useCallback(
@@ -1271,8 +1283,8 @@ export default function PremiumHomePage() {
                       {cat.types} types
                     </span>
                   </div>
-                  {/* Hidden crawlable link for Googlebot */}
-                  <a href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
+                  {/* Hidden crawlable link for Googlebot — points to specific category URL */}
+                  <a href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
                 </motion.button>
               ))}
             </motion.div>
@@ -1409,8 +1421,8 @@ export default function PremiumHomePage() {
                     {cat.typeCount} types
                   </span>
                 </div>
-                {/* Hidden crawlable link for Googlebot */}
-                <a href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
+                {/* Hidden crawlable link for Googlebot — points to specific category URL */}
+                <a href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
               </motion.button>
             ))}
           </motion.div>
