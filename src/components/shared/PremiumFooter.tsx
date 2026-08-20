@@ -18,9 +18,11 @@
  */
 
 import { useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { useQRStore } from '@/lib/qr-store';
 import { CATEGORIES } from '@/lib/qr-categories';
+import { getCategorySlugById } from '@/lib/category-seo-config';
 import {
   QrCode,
   Shield,
@@ -98,11 +100,20 @@ const BLOG_POSTS = [
 // ─── Main PremiumFooter Component ──────────────────────────────────────────
 
 export default function PremiumFooter() {
+  const router = useRouter();
   const { page: legalPage, open: legalOpen, openPage: openLegalPage, close: closeLegalPage } = useLegalDialog();
   const setMode = useModeStore((s) => s.setMode);
   const { resetConsent, isEU } = useCookieConsent();
 
   const handleCategoryClick = useCallback((categoryId: number) => {
+    // Navigate to the SEO category URL (/qr-generator/[slug]/) for all 38 categories.
+    // This helps Google discover all category pages via footer internal links.
+    const slug = getCategorySlugById(categoryId);
+    if (slug) {
+      router.push(`/qr-generator/${slug}/`);
+      return;
+    }
+    // Fallback for non-SEO categories
     setMode('single');
     const qrState = useQRStore.getState();
     if (qrState.step !== 'choose-type' || qrState.selectedCategoryId !== null) {
@@ -120,7 +131,7 @@ export default function PremiumFooter() {
       const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
       if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     });
-  }, [setMode]);
+  }, [router, setMode]);
 
 
 
@@ -212,10 +223,13 @@ export default function PremiumFooter() {
                 Categories
               </h4>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
-                {FOOTER_CATEGORIES.map((cat) => (
+                {FOOTER_CATEGORIES.map((cat) => {
+                  const slug = getCategorySlugById(cat.id);
+                  const catHref = slug ? `/qr-generator/${slug}/` : '/qr-generator/';
+                  return (
                   <li key={cat.id}>
                     <a
-                      href="/qr-generator/"
+                      href={catHref}
                       onClick={(e) => {
                         e.preventDefault();
                         handleCategoryClick(cat.id);
@@ -226,7 +240,8 @@ export default function PremiumFooter() {
                       <span className="truncate">{cat.name}</span>
                     </a>
                   </li>
-                ))}
+                  );
+                })}
                 <li>
                   <a
                     href="/qr-generator/"
