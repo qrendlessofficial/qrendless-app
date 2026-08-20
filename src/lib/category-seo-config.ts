@@ -199,7 +199,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'food-restaurant',
     categoryId: 9,
-    name: 'Food & Restaurant',
+    name: 'Food & Restaurant QR',
     title: 'Restaurant QR Code Generator — Menu, Ordering, Delivery & 162+ Types',
     description: 'Create restaurant QR codes for menus, ordering, delivery, kitchen, reviews, loyalty & 162+ types. Free, no sign-up, 100% browser-based. Scan to browse or order.',
     keywords: [
@@ -219,7 +219,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'smart-packaging',
     categoryId: 10,
-    name: 'Smart Packaging & Product',
+    name: 'Smart Packaging & Product QR',
     title: 'Smart Packaging QR Code Generator — Product, Warranty, Authenticity & 106+ Types',
     description: 'Create smart packaging QR codes for product info, warranty, authenticity, GS1 & 106+ types. Free, no sign-up, 100% browser-based. Scan to verify or explore.',
     keywords: [
@@ -258,7 +258,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'real-estate',
     categoryId: 12,
-    name: 'Real Estate',
+    name: 'Real Estate QR',
     title: 'Real Estate QR Code Generator — Property, Rental, Smart Home & 96+ Types',
     description: 'Create real estate QR codes for property listings, rentals, smart home, virtual tours & 96+ types. Free, no sign-up, 100% browser-based. Scan to explore properties.',
     keywords: [
@@ -278,7 +278,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'automotive',
     categoryId: 13,
-    name: 'Automotive',
+    name: 'Automotive QR',
     title: 'Automotive QR Code Generator — Vehicle, EV Charging, Parking & 102+ Types',
     description: 'Create automotive QR codes for vehicle info, EV charging, parking, fleet, service & 102+ types. Free, no sign-up, 100% browser-based. Scan to drive smarter.',
     keywords: [
@@ -355,7 +355,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'creative-design',
     categoryId: 17,
-    name: 'Creative & Design',
+    name: 'Creative & Design QR',
     title: 'Creative QR Code Generator — Design Portfolio, Showcase, Assets & 69+ Types',
     description: 'Create creative QR codes for design portfolios, showcases, client workflow, assets & 69+ types. Free, no sign-up, 100% browser-based. Scan to view creative work.',
     keywords: [
@@ -394,7 +394,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'gaming-esports',
     categoryId: 19,
-    name: 'Gaming & Esports',
+    name: 'Gaming & Esports QR',
     title: 'Gaming QR Code Generator — Esports, Tournaments, Streaming & 77+ Types',
     description: 'Create gaming QR codes for esports, tournaments, game downloads, streaming & 77+ types. Free, no sign-up, 100% browser-based. Scan to play or join.',
     keywords: [
@@ -566,7 +566,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'ai-automation',
     categoryId: 28,
-    name: 'AI & Automation',
+    name: 'AI & Automation QR',
     title: 'AI QR Code Generator — ChatGPT, Gemini, Claude, Midjourney & 31+ Types',
     description: 'Create AI QR codes for ChatGPT, Gemini, Claude, Midjourney, AI agents, prompt libraries & 31+ types. Free, no sign-up, 100% browser-based. Scan to launch AI.',
     keywords: [
@@ -586,7 +586,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'marketing-analytics',
     categoryId: 29,
-    name: 'Marketing & Analytics',
+    name: 'Marketing & Analytics QR',
     title: 'Marketing QR Code Generator — Campaigns, Analytics, Dynamic QR & 86+ Types',
     description: 'Create marketing QR codes for campaigns, analytics, dynamic QR, lead capture, UTM tracking & 86+ types. Free, no sign-up, 100% browser-based. Scan to measure ROI.',
     keywords: [
@@ -686,7 +686,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'cloud-kitchen-delivery',
     categoryId: 34,
-    name: 'Cloud Kitchen & Delivery',
+    name: 'Cloud Kitchen & Delivery QR',
     title: 'Cloud Kitchen QR Code Generator — Ordering, Delivery, Analytics & 30+ Types',
     description: 'Create cloud kitchen QR codes for ordering, delivery platforms, operations, analytics & 30+ types. Free, no sign-up, 100% browser-based. Scan to order food.',
     keywords: [
@@ -706,7 +706,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'google-services',
     categoryId: 35,
-    name: 'Google Services',
+    name: 'Google Services QR',
     title: 'Google QR Code Generator — Gmail, Drive, Docs, Meet, Maps & 21+ Types',
     description: 'Create Google QR codes for Gmail, Drive, Docs, Sheets, Meet, Maps, Classroom & 21+ types. Free, no sign-up, 100% browser-based. Scan to open Google apps.',
     keywords: [
@@ -726,7 +726,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'microsoft-services',
     categoryId: 36,
-    name: 'Microsoft Services',
+    name: 'Microsoft Services QR',
     title: 'Microsoft QR Code Generator — Outlook, Teams, OneDrive, Excel & 22+ Types',
     description: 'Create Microsoft QR codes for Outlook, Teams, OneDrive, Excel, Word, Azure & 22+ types. Free, no sign-up, 100% browser-based. Scan to open Microsoft apps.',
     keywords: [
@@ -746,7 +746,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'apple-services',
     categoryId: 37,
-    name: 'Apple Services',
+    name: 'Apple Services QR',
     title: 'Apple QR Code Generator — Apple Maps, FaceTime, App Store & 20+ Types',
     description: 'Create Apple QR codes for Apple Maps, FaceTime, Apple Music, App Store, Wallet & 20+ types. Free, no sign-up, 100% browser-based. Scan to open Apple apps.',
     keywords: [
@@ -765,7 +765,7 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
   {
     slug: 'productivity-apps',
     categoryId: 38,
-    name: 'Productivity App',
+    name: 'Productivity App QR',
     title: 'Productivity App QR Code Generator — Notion, Trello, Slack, Zoom & 25+ Types',
     description: 'Create productivity QR codes for Notion, Trello, Slack, Zoom, Canva, Figma & 25+ apps. Free, no sign-up, 100% browser-based. Scan to open and collaborate.',
     keywords: [
