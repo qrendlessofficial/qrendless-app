@@ -60,12 +60,39 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // QR Generator category routes — AUTO from category-seo-config.ts
   // All 38 real categories (ids 1-38) get their own indexable URL
+  // These target "{category} QR code generator" keywords
   for (const cat of CATEGORY_SEO_DATA) {
     entries.push({
       url: `${BASE_URL}/qr-generator/${cat.slug}/`,
       lastModified: today,
       changeFrequency: 'weekly',
       priority: 0.8,
+    });
+  }
+
+  // QR Customize category routes — AUTO from category-seo-config.ts
+  // All 38 categories get their own indexable Customize URL
+  // These target "custom {category} QR code" + "branded {category} QR code"
+  // keywords. SEO multiplies the Customize tool from 1 URL to 39 URLs.
+  for (const cat of CATEGORY_SEO_DATA) {
+    entries.push({
+      url: `${BASE_URL}/qr-customize/${cat.slug}/`,
+      lastModified: today,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    });
+  }
+
+  // Bulk QR category routes — AUTO from category-seo-config.ts
+  // All 38 categories get their own indexable Bulk QR URL
+  // These target "bulk {category} QR code" + "batch {category} QR code"
+  // keywords. SEO multiplies the Bulk QR tool from 1 URL to 39 URLs.
+  for (const cat of CATEGORY_SEO_DATA) {
+    entries.push({
+      url: `${BASE_URL}/bulk-qr/${cat.slug}/`,
+      lastModified: today,
+      changeFrequency: 'weekly',
+      priority: 0.7,
     });
   }
 
