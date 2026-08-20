@@ -63,15 +63,19 @@ export async function generateMetadata({
   }
 
   // Mode-specific SEO: "Bulk {Category} QR Code Generator"
-  const fullTitle = `Bulk ${seo.name} QR Code Generator — Create 5,000+ Codes | QREndlessPro`;
-  const bulkDescription = `Generate up to 5,000 ${seo.name.toLowerCase()} QR codes at once. CSV import, sequential numbering, print-ready Grid PDFs, ZIP download. ${seo.description}`;
+  // Strip trailing "QR" from name to avoid "QR QR Code" duplication
+  // (e.g., "Real Estate QR" → "Real Estate", "Food & Restaurant QR" → "Food & Restaurant")
+  const cleanName = seo.name.replace(/\s+QR$/i, '').trim();
+  const lowerName = cleanName.toLowerCase();
+  const fullTitle = `Bulk ${cleanName} QR Code Generator — Create 5,000+ Codes | QREndlessPro`;
+  const bulkDescription = `Generate up to 5,000 ${lowerName} QR codes at once. CSV import, sequential numbering, print-ready Grid PDFs, ZIP download. ${seo.description}`;
   const bulkKeywords = [
-    `bulk ${seo.name.toLowerCase()} QR code`,
-    `batch ${seo.name.toLowerCase()} QR code`,
-    `multiple ${seo.name.toLowerCase()} QR code`,
-    `${seo.name.toLowerCase()} QR code grid PDF`,
-    `bulk ${seo.name.toLowerCase()} QR generator`,
-    `${seo.name.toLowerCase()} QR code sticker printer`,
+    `bulk ${lowerName} QR code`,
+    `batch ${lowerName} QR code`,
+    `multiple ${lowerName} QR code`,
+    `${lowerName} QR code grid PDF`,
+    `bulk ${lowerName} QR generator`,
+    `${lowerName} QR code sticker printer`,
     ...seo.keywords.slice(0, 5), // Top 5 base keywords
     'bulk QR code generator',
     'batch QR code maker',
@@ -145,12 +149,16 @@ export default async function BulkQRCategoryPage({
 
   const canonicalUrl = `${BASE_URL}/bulk-qr/${category}/`;
 
+  // Strip trailing "QR" from name to avoid "QR QR Code" duplication
+  const cleanName = seo.name.replace(/\s+QR$/i, '').trim();
+  const lowerName = cleanName.toLowerCase();
+
   // Bulk-specific SEO paragraph (unique per category × mode)
-  const bulkSeoParagraph = `Generate bulk ${seo.name.toLowerCase()} QR codes in seconds. Upload a CSV with up to 5,000 entries, and download print-ready Grid PDFs, sequential ZIP files, or individual PNG/SVG/PDF files. ${seo.seoParagraph.replace(/Generate free /i, 'Bulk generate free ')}`;
+  const bulkSeoParagraph = `Generate bulk ${lowerName} QR codes in seconds. Upload a CSV with up to 5,000 entries, and download print-ready Grid PDFs, sequential ZIP files, or individual PNG/SVG/PDF files. ${seo.seoParagraph.replace(/Generate free /i, 'Bulk generate free ')}`;
 
   // Bulk-specific features
   const bulkFeatures = [
-    `5,000+ ${seo.name.toLowerCase()} QR codes`,
+    `5,000+ ${lowerName} QR codes`,
     'CSV import & export',
     'Sequential numbering',
     'Print-ready Grid PDFs',
@@ -165,8 +173,8 @@ export default async function BulkQRCategoryPage({
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    name: `Bulk ${seo.name} QR Code Generator`,
-    description: `Generate up to 5,000 ${seo.name.toLowerCase()} QR codes at once with CSV import and Grid PDF export.`,
+    name: `Bulk ${cleanName} QR Code Generator`,
+    description: `Generate up to 5,000 ${lowerName} QR codes at once with CSV import and Grid PDF export.`,
     url: canonicalUrl,
     applicationCategory: 'UtilityApplication',
     operatingSystem: 'Any',
@@ -190,7 +198,7 @@ export default async function BulkQRCategoryPage({
       />
       <AppPageShell initialMode="bulk" initialCategory={seo.categoryId} />
       <ToolSeoContent
-        h1={`Bulk ${seo.name} QR Code Generator`}
+        h1={`Bulk ${cleanName} QR Code Generator`}
         description={bulkSeoParagraph}
         features={bulkFeatures}
         useCases={bulkUseCases}
