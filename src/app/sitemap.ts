@@ -13,6 +13,7 @@ import type { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '@/lib/blog-data';
 import { BASE_URL, TOOL_ROUTES, UTILITY_ROUTES } from '@/lib/route-config';
 import { CATEGORY_SEO_DATA } from '@/lib/category-seo-config';
+import { getAllTypeSlugs } from '@/lib/type-seo-config';
 
 // Required for static export (output: 'export') — evaluated at build time only
 export const dynamic = 'force-static';
@@ -67,6 +68,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: today,
       changeFrequency: 'weekly',
       priority: 0.8,
+    });
+  }
+
+  // QR Generator TYPE routes — AUTO from type-seo-config.ts
+  // All 1,320+ unique QR types get their own indexable URL
+  // These target long-tail keywords like "WhatsApp QR code generator",
+  // "UPI payment QR code", "WiFi QR code generator", etc.
+  // This multiplies SEO surface from 39 URLs to 1,359+ URLs.
+  for (const { category, type } of getAllTypeSlugs()) {
+    entries.push({
+      url: `${BASE_URL}/qr-generator/${category}/${type}/`,
+      lastModified: today,
+      changeFrequency: 'monthly',
+      priority: 0.6,
     });
   }
 

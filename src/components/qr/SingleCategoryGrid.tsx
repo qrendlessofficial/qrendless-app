@@ -202,6 +202,11 @@ export default function SingleCategoryGrid() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
+      // Navigate to the SEO type URL (/qr-generator/[category]/[type]/)
+      const catSlug = getCategorySlugById(type.categoryId);
+      if (catSlug) {
+        router.push(`/qr-generator/${catSlug}/${type.filenamePrefix}/`);
+      }
       setSelectedType(type.id);
       setStep('enter-data');
       // Save to recently used
@@ -214,7 +219,7 @@ export default function SingleCategoryGrid() {
         // Storage full or unavailable
       }
     },
-    [setSelectedType, setStep]
+    [router, setSelectedType, setStep]
   );
 
   const clearSearch = useCallback(() => {
