@@ -1133,7 +1133,7 @@ function DynamicSEO() {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-export default function AppPageShell({ initialMode, initialCategory }: { initialMode?: AppMode; initialCategory?: number }) {
+export default function AppPageShell({ initialMode, initialCategory, initialType }: { initialMode?: AppMode; initialCategory?: number; initialType?: number }) {
   // Initialize mode from prop SYNCHRONOUSLY before first render.
   // This avoids the flash-of-wrong-content that useEffect causes,
   // because useEffect runs after the browser paint. Zustand's setState
@@ -1159,6 +1159,19 @@ export default function AppPageShell({ initialMode, initialCategory }: { initial
       }
     }
   }, [initialCategory]);
+
+  // Initialize type from prop on mount.
+  // When a user lands on /qr-generator/[category]/[type]/, the type must be
+  // pre-selected AND the step must advance to 'enter-data' so the form shows.
+  useEffect(() => {
+    if (initialType != null) {
+      const currentTypeId = useQRStore.getState().selectedTypeId;
+      if (currentTypeId !== initialType) {
+        useQRStore.getState().setSelectedType(initialType);
+        useQRStore.getState().setStep('enter-data');
+      }
+    }
+  }, [initialType]);
 
   // ── Auto-redirect to Customize mode when a share link is detected ──
   // Two formats:
