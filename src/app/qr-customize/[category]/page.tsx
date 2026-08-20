@@ -63,15 +63,19 @@ export async function generateMetadata({
   }
 
   // Mode-specific SEO: "Custom {Category} QR Code Designer"
-  const fullTitle = `Custom ${seo.name} QR Code Designer — Add Logo, Colors & Frames | QREndlessPro`;
-  const customizeDescription = `Design custom ${seo.name.toLowerCase()} QR codes with your logo, brand colors, gradients, frames & 35+ fonts. ${seo.description}`;
+  // Strip trailing "QR" from name to avoid "QR QR Code" duplication
+  // (e.g., "Real Estate QR" → "Real Estate", "Food & Restaurant QR" → "Food & Restaurant")
+  const cleanName = seo.name.replace(/\s+QR$/i, '').trim();
+  const fullTitle = `Custom ${cleanName} QR Code Designer — Add Logo, Colors & Frames | QREndlessPro`;
+  const customizeDescription = `Design custom ${cleanName.toLowerCase()} QR codes with your logo, brand colors, gradients, frames & 35+ fonts. ${seo.description}`;
+  const lowerName = cleanName.toLowerCase();
   const customizeKeywords = [
-    `custom ${seo.name.toLowerCase()} QR code`,
-    `${seo.name.toLowerCase()} QR code designer`,
-    `branded ${seo.name.toLowerCase()} QR code`,
-    `${seo.name.toLowerCase()} QR code with logo`,
-    `colored ${seo.name.toLowerCase()} QR code`,
-    `${seo.name.toLowerCase()} QR code branding`,
+    `custom ${lowerName} QR code`,
+    `${lowerName} QR code designer`,
+    `branded ${lowerName} QR code`,
+    `${lowerName} QR code with logo`,
+    `colored ${lowerName} QR code`,
+    `${lowerName} QR code branding`,
     ...seo.keywords.slice(0, 5), // Top 5 base keywords
     'QR code customizer',
     'custom QR code design',
@@ -146,12 +150,16 @@ export default async function QRCustomizeCategoryPage({
 
   const canonicalUrl = `${BASE_URL}/qr-customize/${category}/`;
 
+  // Strip trailing "QR" from name to avoid "QR QR Code" duplication
+  const cleanName = seo.name.replace(/\s+QR$/i, '').trim();
+  const lowerName = cleanName.toLowerCase();
+
   // Customize-specific SEO paragraph (unique per category × mode)
-  const customizeSeoParagraph = `Design custom ${seo.name.toLowerCase()} QR codes that match your brand. Add your logo, choose brand colors, apply gradients, select from 35+ fonts, and add decorative frames. ${seo.seoParagraph.replace(/Generate free /i, 'Customize free ')}`;
+  const customizeSeoParagraph = `Design custom ${lowerName} QR codes that match your brand. Add your logo, choose brand colors, apply gradients, select from 35+ fonts, and add decorative frames. ${seo.seoParagraph.replace(/Generate free /i, 'Customize free ')}`;
 
   // Customize-specific features
   const customizeFeatures = [
-    `Custom ${seo.name.toLowerCase()} QR design`,
+    `Custom ${lowerName} QR design`,
     'Add logo & brand colors',
     '35+ fonts & dot styles',
     'Gradient & frame options',
@@ -166,8 +174,8 @@ export default async function QRCustomizeCategoryPage({
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    name: `Custom ${seo.name} QR Code Designer`,
-    description: `Design custom ${seo.name.toLowerCase()} QR codes with logo, colors, gradients and frames.`,
+    name: `Custom ${cleanName} QR Code Designer`,
+    description: `Design custom ${lowerName} QR codes with logo, colors, gradients and frames.`,
     url: canonicalUrl,
     applicationCategory: 'UtilityApplication',
     operatingSystem: 'Any',
@@ -191,7 +199,7 @@ export default async function QRCustomizeCategoryPage({
       />
       <AppPageShell initialMode="customize" initialCategory={seo.categoryId} />
       <ToolSeoContent
-        h1={`Custom ${seo.name} QR Code Designer`}
+        h1={`Custom ${cleanName} QR Code Designer`}
         description={customizeSeoParagraph}
         features={customizeFeatures}
         useCases={customizeUseCases}
