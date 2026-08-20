@@ -13614,6 +13614,22 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => ['Tech QR', (d.tech_style ? 'Tech Style: ' + d.tech_style : ''), (d.dark_mode ? 'Dark Mode: ' + d.dark_mode : ''), (d.data || '')].filter(Boolean).join(' | '),
   },
     ];
+
+    // ─── Deduplicate by name (keep first occurrence, remove later duplicates) ───
+    // v1 SAFETY: 501 duplicate QR type names existed (e.g., 'Contact QR' appeared
+    // in multiple categories). This caused SEO confusion (multiple URLs targeting
+    // same keyword) and potential AdSense policy issues (duplicate content).
+    // Fix: Keep only the FIRST occurrence of each name; remove later duplicates.
+    // This is runtime-only — the source array is unchanged.
+    const seenNames = new Set<string>();
+    _QR_TYPES = _QR_TYPES.filter((t) => {
+      const key = t.name.toLowerCase().trim();
+      if (seenNames.has(key)) {
+        return false; // Duplicate — remove
+      }
+      seenNames.add(key);
+      return true; // Keep
+    });
   }
   return _QR_TYPES;
 }
