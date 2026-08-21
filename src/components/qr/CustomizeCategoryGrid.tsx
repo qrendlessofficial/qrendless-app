@@ -174,16 +174,14 @@ export default function CustomizeCategoryGrid() {
 
   const handleCategoryClick = useCallback(
     (id: number) => {
-      // Navigate to the SEO route /qr-customize/[category]/ for all 38 categories.
-      // This creates unique indexable URLs for every category in customize mode.
+      // v7: Instant navigation — no router.push, no blinking
       const slug = getCategorySlugById(id);
       if (slug) {
-        router.push(`/qr-customize/${slug}/`);
-      } else {
-        setSelectedCategory(id);
+        window.history.pushState({}, '', `/qr-customize/${slug}/`);
       }
+      setSelectedCategory(id);
     },
-    [setSelectedCategory, router]
+    [setSelectedCategory]
   );
 
   // Recently used types — read from localStorage on every mount

@@ -110,11 +110,11 @@ export default function BulkTypeList() {
   const setStep = useBulkStore((s) => s.setStep);
   const goBack = useBulkStore((s) => s.goBack);
 
-  // v5: Navigate to /bulk-qr/ URL when "All Categories" clicked
+  // v7: Instant navigation — no router.push, no blinking
   const handleAllCategoriesClick = useCallback(() => {
     goBack();
-    router.push('/bulk-qr/');
-  }, [goBack, router]);
+    window.history.pushState({}, '', '/bulk-qr/');
+  }, [goBack]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),
