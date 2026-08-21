@@ -29,17 +29,23 @@ export interface TypeSeoData {
 /**
  * Get a QR type by category slug + type slug (filenamePrefix).
  * Used by /qr-generator/[category]/[type]/page.tsx
+ * CACHED — each (category, type) pair is only looked up once per build.
  */
+const _typeBySlugsCache = new Map<string, TypeSeoData | null>();
+
 export function getTypeBySlugs(categorySlug: string, typeSlug: string): TypeSeoData | null {
+  const cacheKey = `${categorySlug}/${typeSlug}`;
+  if (_typeBySlugsCache.has(cacheKey)) return _typeBySlugsCache.get(cacheKey) ?? null;
+
   const catSeo = getCategorySeoBySlug(categorySlug);
-  if (!catSeo) return null;
+  if (!catSeo) { _typeBySlugsCache.set(cacheKey, null); return null; }
 
   const types = getQRTypes().filter(t => t.categoryId === catSeo.categoryId);
   const type = types.find(t => t.filenamePrefix === typeSlug);
 
-  if (!type) return null;
+  if (!type) { _typeBySlugsCache.set(cacheKey, null); return null; }
 
-  return {
+  const result: TypeSeoData = {
     typeId: type.id,
     typeName: type.name,
     typeDescription: type.description,
@@ -49,13 +55,20 @@ export function getTypeBySlugs(categorySlug: string, typeSlug: string): TypeSeoD
     categorySlug: catSeo.slug,
     categoryName: catSeo.name,
   };
+  _typeBySlugsCache.set(cacheKey, result);
+  return result;
 }
 
 /**
  * Get all [categorySlug, typeSlug] pairs for generateStaticParams.
  * Returns only unique types (deduplicated by name).
+ * CACHED at module level — only computes once per build.
  */
+let _cachedTypeSlugs: Array<{ category: string; type: string }> | null = null;
+
 export function getAllTypeSlugs(): Array<{ category: string; type: string }> {
+  if (_cachedTypeSlugs) return _cachedTypeSlugs;
+
   const seen = new Set<string>();
   const result: Array<{ category: string; type: string }> = [];
 
@@ -77,6 +90,7 @@ export function getAllTypeSlugs(): Array<{ category: string; type: string }> {
     });
   }
 
+  _cachedTypeSlugs = result;
   return result;
 }
 
