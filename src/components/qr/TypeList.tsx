@@ -1,12 +1,14 @@
 'use client';
 
 import { useMemo, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useQRStore } from '@/lib/qr-store';
 import { listContainerVariants, listItemVariants, searchResultVariants } from '@/lib/animation-variants';
+import { getCategorySlugById } from '@/lib/category-seo-config';
 import {
   CATEGORIES,
   getCategoryTypeCount,
@@ -100,6 +102,7 @@ function SearchResultItem({
 // ── Main Component ─────────────────────────────────────────────────────────
 
 export default function TypeList() {
+  const router = useRouter();
   const selectedCategoryId = useQRStore((s) => s.selectedCategoryId);
   const searchQuery = useQRStore((s) => s.searchQuery);
   const setSelectedType = useQRStore((s) => s.setSelectedType);
@@ -139,6 +142,13 @@ export default function TypeList() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
+      // Navigate to the SEO type URL (/qr-generator/[category]/[type]/)
+      // This creates unique indexable URLs for every QR type for massive SEO growth.
+      const catSlug = getCategorySlugById(type.categoryId);
+      if (catSlug) {
+        router.push(`/qr-generator/${catSlug}/${type.filenamePrefix}/`);
+      }
+      // Also set state immediately (for instant UI feedback before navigation completes)
       setSelectedType(type.id);
       setStep('enter-data');
       // Save to recently used (consistent with SingleCategoryGrid)
@@ -151,7 +161,7 @@ export default function TypeList() {
         // Storage full or unavailable
       }
     },
-    [setSelectedType, setStep]
+    [router, setSelectedType, setStep]
   );
 
   if (!category) return null;
