@@ -98,6 +98,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
+  // QR Customize TYPE routes — AUTO from type-seo-config.ts
+  // All 1,320 unique QR types get their own indexable Customize URL
+  // These target "custom {type} QR code" + "branded {type} QR code" keywords.
+  for (const { category, type } of getAllTypeSlugs()) {
+    entries.push({
+      url: `${BASE_URL}/qr-customize/${category}/${type}/`,
+      lastModified: today,
+      changeFrequency: 'monthly',
+      priority: 0.5,
+    });
+  }
+
   // Bulk QR category routes — AUTO from category-seo-config.ts
   // All 38 categories get their own indexable Bulk QR URL
   // These target "bulk {category} QR code" + "batch {category} QR code"
@@ -108,6 +120,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: today,
       changeFrequency: 'weekly',
       priority: 0.7,
+    });
+  }
+
+  // Bulk QR TYPE routes — AUTO from type-seo-config.ts
+  // All 1,320 unique QR types get their own indexable Bulk QR URL
+  // These target "bulk {type} QR code" + "batch {type} QR code" keywords.
+  for (const { category, type } of getAllTypeSlugs()) {
+    entries.push({
+      url: `${BASE_URL}/bulk-qr/${category}/${type}/`,
+      lastModified: today,
+      changeFrequency: 'monthly',
+      priority: 0.5,
     });
   }
 

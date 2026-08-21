@@ -119,6 +119,111 @@ export function getTypeSeoKeywords(typeSeo: TypeSeoData): string[] {
   ];
 }
 
+// ─── Mode-Specific Type SEO (v4 — Customize + Bulk type URLs) ────────────────
+
+export type ToolMode = 'single' | 'customize' | 'bulk';
+
+/**
+ * Generate mode-specific SEO title for a type page.
+ * - single:    "{Type} QR Code Generator — Free, No Sign-up"
+ * - customize: "Custom {Type} QR Code Designer — Add Logo, Colors & Frames"
+ * - bulk:      "Bulk {Type} QR Code Generator — Create 5,000+ Codes"
+ */
+export function getTypeSeoTitleByMode(typeSeo: TypeSeoData, mode: ToolMode): string {
+  const cleanName = typeSeo.typeName.replace(/\s+QR$/i, '').trim();
+  switch (mode) {
+    case 'customize':
+      return `Custom ${cleanName} QR Code Designer — Add Logo, Colors & Frames | QREndlessPro`;
+    case 'bulk':
+      return `Bulk ${cleanName} QR Code Generator — Create 5,000+ Codes | QREndlessPro`;
+    default:
+      return `${cleanName} QR Code Generator — Free, No Sign-up | QREndlessPro`;
+  }
+}
+
+/**
+ * Generate mode-specific SEO description for a type page.
+ */
+export function getTypeSeoDescriptionByMode(typeSeo: TypeSeoData, mode: ToolMode): string {
+  const cleanName = typeSeo.typeName.replace(/\s+QR$/i, '').trim();
+  const article = /^[AEIOUaeiou]/.test(cleanName) ? 'an' : 'a';
+  const base = typeSeo.typeDescription;
+  switch (mode) {
+    case 'customize':
+      return `Design ${article} ${cleanName} QR code with your logo, brand colors, gradients, frames & 35+ fonts. ${base} No sign-up, no watermark, 100% browser-based.`;
+    case 'bulk':
+      return `Generate up to 5,000 ${cleanName} QR codes at once. CSV import, sequential numbering, print-ready Grid PDFs, ZIP download. ${base} Free, browser-based.`;
+    default:
+      return `Create ${article} ${cleanName} QR code for free. ${base} No sign-up, no watermark, 100% browser-based. Part of ${typeSeo.categoryName} QR codes.`;
+  }
+}
+
+/**
+ * Generate mode-specific SEO keywords for a type page.
+ */
+export function getTypeSeoKeywordsByMode(typeSeo: TypeSeoData, mode: ToolMode): string[] {
+  const cleanName = typeSeo.typeName.replace(/\s+QR$/i, '').trim().toLowerCase();
+  const catName = typeSeo.categoryName.toLowerCase();
+  switch (mode) {
+    case 'customize':
+      return [
+        `custom ${cleanName} QR code`,
+        `${cleanName} QR code designer`,
+        `branded ${cleanName} QR code`,
+        `${cleanName} QR code with logo`,
+        `colored ${cleanName} QR code`,
+        `${cleanName} QR code branding`,
+        `${catName} QR code`,
+        'QR code customizer',
+        'custom QR code design',
+        'QR code with logo',
+      ];
+    case 'bulk':
+      return [
+        `bulk ${cleanName} QR code`,
+        `batch ${cleanName} QR code`,
+        `multiple ${cleanName} QR code`,
+        `${cleanName} QR code grid PDF`,
+        `bulk ${cleanName} QR generator`,
+        `${cleanName} QR code sticker printer`,
+        `${catName} QR code`,
+        'bulk QR code generator',
+        'batch QR code maker',
+        'CSV QR code generator',
+      ];
+    default:
+      return getTypeSeoKeywords(typeSeo);
+  }
+}
+
+/**
+ * Generate mode-specific SEO paragraph for a type page.
+ */
+export function getTypeSeoParagraphByMode(typeSeo: TypeSeoData, mode: ToolMode): string {
+  const cleanName = typeSeo.typeName.replace(/\s+QR$/i, '').trim();
+  const catName = typeSeo.categoryName;
+  switch (mode) {
+    case 'customize':
+      return `The Custom ${cleanName} QR Code Designer on QREndlessPro lets you design ${article(cleanName)} ${cleanName} QR code with your own branding — add a logo, choose brand colors, apply gradients, select from 35+ fonts, and add decorative frames. ${typeSeo.typeDescription} This QR code is part of the ${catName} category.
+
+Customize your ${cleanName} QR code to match your brand identity. Change the foreground and background colors, embed your company logo in the center, choose from dot styles like rounded, square, or diamond, apply gradient fills, and add a branded frame with a call-to-action. The QR code maintains scannability even with extensive customization thanks to automatic error-correction adjustment.
+
+Every customization is free, requires no sign-up, and works entirely in your browser — your ${cleanName} data and logo never leave your device. Export your branded ${cleanName} QR as PNG, SVG, PDF, or transparent PNG for any use case.`;
+    case 'bulk':
+      return `The Bulk ${cleanName} QR Code Generator on QREndlessPro lets you create up to 5,000 ${cleanName} QR codes at once — from a CSV upload, power-paste from spreadsheets, or sequential numbering. ${typeSeo.typeDescription} This QR code is part of the ${catName} category.
+
+Generate bulk ${cleanName} QR codes for events, marketing campaigns, product packaging, or asset tagging. Import your data from a CSV file, paste directly from Excel or Google Sheets, or use the sequential number generator for asset labels. Export all QR codes as a print-ready Grid PDF (3×3, 4×4, or 5×5 layouts), a ZIP archive of individual PNG/SVG/PDF files, or a single multi-page PDF.
+
+Every bulk generation is free, requires no sign-up, and works entirely in your browser — your ${cleanName} data is never uploaded to any server. Perfect for restaurants (menu QR codes), real estate (property listings), events (ticket QR codes), and marketing (campaign QR codes).`;
+    default:
+      return getTypeSeoParagraph(typeSeo);
+  }
+}
+
+function article(name: string): string {
+  return /^[AEIOUaeiou]/.test(name) ? 'an' : 'a';
+}
+
 // ─── Rich Content Generation (v2 — High-Value, Unique Per Type) ──────────────
 
 /**
