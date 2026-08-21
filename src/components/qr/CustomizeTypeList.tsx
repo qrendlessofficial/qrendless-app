@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -99,11 +100,18 @@ function SearchResultItem({
 // ── Main Component ─────────────────────────────────────────────────────────
 
 export default function CustomizeTypeList() {
+  const router = useRouter();
   const selectedCategoryId = useCustomizeStore((s) => s.selectedCategoryId);
   const searchQuery = useCustomizeStore((s) => s.searchQuery);
   const setSelectedType = useCustomizeStore((s) => s.setSelectedType);
   const setStep = useCustomizeStore((s) => s.setStep);
   const goBack = useCustomizeStore((s) => s.goBack);
+
+  // v5: Navigate to /qr-customize/ URL when "All Categories" clicked
+  const handleAllCategoriesClick = useCallback(() => {
+    goBack();
+    router.push('/qr-customize/');
+  }, [goBack, router]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),
@@ -233,7 +241,7 @@ export default function CustomizeTypeList() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={goBack}
+          onClick={handleAllCategoriesClick}
           className="w-fit gap-1 sm:gap-1.5 text-muted-foreground hover:text-foreground -ml-2 min-h-[44px] text-[13px] sm:text-sm"
         >
           <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
