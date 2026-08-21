@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { Button } from '@/components/ui/button';
@@ -463,12 +464,10 @@ function MobileNavDrawer({
 function AppHeader() {
   const mode = useModeStore((s) => s.mode);
   const setMode = useModeStore((s) => s.setMode);
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // ── Global persistence buttons (My Designs / History) ──
-  // These dispatch window CustomEvents that <GlobalPersistenceUI> (mounted
-  // once at the page root) listens for. This is the ONLY place these labels
-  // appear — all tool download pages have been cleaned of them.
   const handleOpenMyDesigns = useCallback(() => {
     window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
   }, []);
@@ -479,22 +478,20 @@ function AppHeader() {
   // Desktop: immediate mode switch (no Sheet to close)
   const handleDesktopNavClick = useCallback((toolMode: AppMode) => {
     // ─── Same-mode click: scroll to top ──────────────────────────────────
-    // When clicking the logo/home while already on home (scrolled down),
-    // the mode/path don't change so useScrollRestoration won't fire.
-    // Explicitly scroll the container to top.
     const currentMode = useModeStore.getState().mode;
     if (toolMode === currentMode) {
       const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
       if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
-    // Save scroll position BEFORE mode change (container unmounts on mode switch)
+    // Save scroll position BEFORE mode change
     const currentPath = MODE_PATH[currentMode] || '/';
     saveScrollPosition(currentPath);
     setMode(toolMode);
-    // Update browser URL to reflect the current tool (without page reload)
+    // v6 FIX: Use Next.js router.push instead of window.history.pushState
+    // This ensures proper navigation between routes (e.g., /bulk-qr/communication/ → /)
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
-      window.history.pushState({ mode: toolMode }, '', targetPath);
+      router.push(targetPath);
     }
     if (toolMode === 'customize') {
       loadCustomizeFonts();
@@ -505,12 +502,9 @@ function AppHeader() {
         useQRStore.getState().setShowCategoryGrid(true);
       }
     }
-    // Scroll-to-top on navigation is handled by useScrollRestoration hook
-  }, [setMode]);
+  }, [setMode, router]);
 
   // Mobile: INSTANT mode switch + close drawer simultaneously.
-  // No animation blocking — mode applies on click, drawer slides away in parallel.
-  // By the time the 200ms drawer exit finishes, the new tool is already rendered.
   const handleMobileNavClick = useCallback((toolMode: AppMode) => {
     // ─── Same-mode click: scroll to top ──────────────────────────────────
     const currentMode = useModeStore.getState().mode;
@@ -518,25 +512,24 @@ function AppHeader() {
       const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
       if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
-    // Save scroll position BEFORE mode change (container unmounts on mode switch)
     const currentPath = MODE_PATH[currentMode] || '/';
     saveScrollPosition(currentPath);
-    setMobileMenuOpen(false);
     setMode(toolMode);
-    // Update browser URL to reflect the current tool (without page reload)
+    // v6 FIX: Use Next.js router.push instead of window.history.pushState
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
-      window.history.pushState({ mode: toolMode }, '', targetPath);
+      router.push(targetPath);
     }
-    if (toolMode === 'customize') loadCustomizeFonts();
+    if (toolMode === 'customize') {
+      loadCustomizeFonts();
+    }
     if (toolMode === 'single') {
       const qrState = useQRStore.getState();
       if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
         useQRStore.getState().setShowCategoryGrid(true);
       }
     }
-    // Scroll-to-top on navigation is handled by useScrollRestoration hook
-  }, [setMode]);
+  }, [setMode, router]);
 
   return (
     <Fragment>
@@ -1135,10 +1128,6 @@ function DynamicSEO() {
 
 export default function AppPageShell({ initialMode, initialCategory, initialType }: { initialMode?: AppMode; initialCategory?: number; initialType?: number }) {
   // Initialize mode from prop SYNCHRONOUSLY before first render.
-  // This avoids the flash-of-wrong-content that useEffect causes,
-  // because useEffect runs after the browser paint. Zustand's setState
-  // is synchronous, so the correct mode is set before ToolContentRouter
-  // reads it on the very first render.
   if (initialMode) {
     const currentMode = useModeStore.getState().mode;
     if (currentMode !== initialMode) {
@@ -1146,29 +1135,49 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
     }
   }
 
-  // Initialize category from prop on mount.
-  // When a user lands on /qr-generator/[category]/, the category must be
-  // pre-selected in Zustand so the type list shows instead of the category grid.
-  // We use useEffect (not synchronous like initialMode) because setSelectedCategory
-  // triggers re-renders in child components, which React forbids during render phase.
+  // v6 FIX: Initialize category in the CORRECT store based on mode.
+  // Before: only set in useQRStore → bulk/customize tools never received the category
+  // After: sets in useQRStore (single), useBulkStore (bulk), useCustomizeStore (customize)
   useEffect(() => {
     if (initialCategory != null) {
-      const currentCategoryId = useQRStore.getState().selectedCategoryId;
-      if (currentCategoryId !== initialCategory) {
+      // QR Generator store
+      const qrCatId = useQRStore.getState().selectedCategoryId;
+      if (qrCatId !== initialCategory) {
         useQRStore.getState().setSelectedCategory(initialCategory);
+      }
+      // Bulk QR store
+      const bulkCatId = useBulkStore.getState().selectedCategoryId;
+      if (bulkCatId !== initialCategory) {
+        useBulkStore.getState().setSelectedCategory(initialCategory);
+      }
+      // Customize store
+      const customizeCatId = useCustomizeStore.getState().selectedCategoryId;
+      if (customizeCatId !== initialCategory) {
+        useCustomizeStore.getState().setSelectedCategory(initialCategory);
       }
     }
   }, [initialCategory]);
 
-  // Initialize type from prop on mount.
-  // When a user lands on /qr-generator/[category]/[type]/, the type must be
-  // pre-selected AND the step must advance to 'enter-data' so the form shows.
+  // v6 FIX: Initialize type in the CORRECT store based on mode.
   useEffect(() => {
     if (initialType != null) {
-      const currentTypeId = useQRStore.getState().selectedTypeId;
-      if (currentTypeId !== initialType) {
+      // QR Generator store
+      const qrTypeId = useQRStore.getState().selectedTypeId;
+      if (qrTypeId !== initialType) {
         useQRStore.getState().setSelectedType(initialType);
         useQRStore.getState().setStep('enter-data');
+      }
+      // Bulk QR store
+      const bulkTypeId = useBulkStore.getState().selectedTypeId;
+      if (bulkTypeId !== initialType) {
+        useBulkStore.getState().setSelectedType(initialType);
+        useBulkStore.getState().setStep('bulk-data');
+      }
+      // Customize store
+      const customizeTypeId = useCustomizeStore.getState().selectedTypeId;
+      if (customizeTypeId !== initialType) {
+        useCustomizeStore.getState().setSelectedType(initialType);
+        useCustomizeStore.getState().setStep('customize-data');
       }
     }
   }, [initialType]);
