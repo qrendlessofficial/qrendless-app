@@ -60,6 +60,7 @@ const LogoRemoverLandingPage = dynamic(() => import('@/components/qr/LogoRemover
 import { useQRStore } from '@/lib/qr-store';
 import { useBulkStore } from '@/lib/bulk-store';
 import { useCustomizeStore } from '@/lib/customize-store';
+import { getCategorySeoBySlug } from '@/lib/category-seo-config';
 import { useConverterStore } from '@/lib/converter-store';
 import { useScannerStore } from '@/lib/scanner-store';
 import { useDecoderStore } from '@/lib/decoder-store';
@@ -1215,14 +1216,71 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
   useEffect(() => {
     function onPopState() {
       const pathname = window.location.pathname;
+
+      // v7: Handle category-level URLs (e.g., /qr-generator/communication/)
+      // When user navigates back/forward, sync the URL with Zustand state
+      if (pathname.startsWith('/qr-generator/') && pathname !== '/qr-generator/') {
+        // QR Generator category page — extract slug from URL
+        const parts = pathname.split('/').filter(Boolean);
+        if (parts.length >= 3) {
+          const slug = parts[1];
+          const cat = getCategorySeoBySlug(slug);
+          if (cat) {
+            useQRStore.getState().setSelectedCategory(cat.categoryId);
+            useModeStore.setState({ mode: 'single' });
+            return;
+          }
+        }
+      }
+      if (pathname.startsWith('/bulk-qr/') && pathname !== '/bulk-qr/') {
+        const parts = pathname.split('/').filter(Boolean);
+        if (parts.length >= 2) {
+          const slug = parts[1];
+          const cat = getCategorySeoBySlug(slug);
+          if (cat) {
+            useBulkStore.getState().setSelectedCategory(cat.categoryId);
+            useModeStore.setState({ mode: 'bulk' });
+            return;
+          }
+        }
+      }
+      if (pathname.startsWith('/qr-customize/') && pathname !== '/qr-customize/') {
+        const parts = pathname.split('/').filter(Boolean);
+        if (parts.length >= 2) {
+          const slug = parts[1];
+          const cat = getCategorySeoBySlug(slug);
+          if (cat) {
+            useCustomizeStore.getState().setSelectedCategory(cat.categoryId);
+            useModeStore.setState({ mode: 'customize' });
+            return;
+          }
+        }
+      }
+
+      // Tool root URLs — clear category selection (back to category grid)
+      if (pathname === '/qr-generator/') {
+        useQRStore.getState().setSelectedCategory(null);
+        useModeStore.setState({ mode: 'single' });
+        return;
+      }
+      if (pathname === '/bulk-qr/') {
+        useBulkStore.getState().setSelectedCategory(null);
+        useModeStore.setState({ mode: 'bulk' });
+        return;
+      }
+      if (pathname === '/qr-customize/') {
+        useCustomizeStore.getState().setSelectedCategory(null);
+        useModeStore.setState({ mode: 'customize' });
+        return;
+      }
+
+      // Cross-tool navigation (e.g., going to home)
       const modeFromUrl = PATH_TO_MODE[pathname] || 'home';
       const currentMode = useModeStore.getState().mode;
       if (currentMode !== modeFromUrl) {
-        // Save scroll position for the CURRENT page BEFORE mode change
         const currentPathNow = MODE_PATH[currentMode] || '/';
         saveScrollPosition(currentPathNow);
         useModeStore.setState({ mode: modeFromUrl });
-        // Signal the scroll restoration hook to restore after render
         setPendingScrollRestore(true);
       }
     }

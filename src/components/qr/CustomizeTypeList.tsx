@@ -107,11 +107,11 @@ export default function CustomizeTypeList() {
   const setStep = useCustomizeStore((s) => s.setStep);
   const goBack = useCustomizeStore((s) => s.goBack);
 
-  // v5: Navigate to /qr-customize/ URL when "All Categories" clicked
+  // v7: Instant navigation — no router.push, no blinking
   const handleAllCategoriesClick = useCallback(() => {
     goBack();
-    router.push('/qr-customize/');
-  }, [goBack, router]);
+    window.history.pushState({}, '', '/qr-customize/');
+  }, [goBack]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),

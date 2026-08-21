@@ -215,16 +215,14 @@ export default function BulkCategoryGrid() {
 
   const handleCategoryClick = useCallback(
     (id: number) => {
-      // Navigate to the SEO route /bulk-qr/[category]/ for all 38 categories.
-      // This creates unique indexable URLs for every category in bulk mode.
+      // v7: Instant navigation — no router.push, no blinking
       const slug = getCategorySlugById(id);
       if (slug) {
-        router.push(`/bulk-qr/${slug}/`);
-      } else {
-        setSelectedCategory(id);
+        window.history.pushState({}, '', `/bulk-qr/${slug}/`);
       }
+      setSelectedCategory(id);
     },
-    [setSelectedCategory, router]
+    [setSelectedCategory]
   );
 
   const handleTypeClick = useCallback(

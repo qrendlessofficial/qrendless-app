@@ -109,12 +109,11 @@ export default function TypeList() {
   const setStep = useQRStore((s) => s.setStep);
   const goBack = useQRStore((s) => s.goBack);
 
-  // v5: Navigate to /qr-generator/ URL when "All Categories" clicked
-  // so URL stays consistent with what's displayed (fixes SEO mismatch)
+  // v7: Instant navigation — use pushState instead of router.push (no blinking)
   const handleAllCategoriesClick = useCallback(() => {
-    goBack(); // Clear Zustand state
-    router.push('/qr-generator/'); // Navigate to tool root URL
-  }, [goBack, router]);
+    goBack(); // Clear Zustand state (instant)
+    window.history.pushState({}, '', '/qr-generator/'); // Update URL (instant)
+  }, [goBack]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),
@@ -149,26 +148,22 @@ export default function TypeList() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
-      // Navigate to the SEO type URL (/qr-generator/[category]/[type]/)
-      // This creates unique indexable URLs for every QR type for massive SEO growth.
+      // v7: Instant navigation — no router.push, no blinking
       const catSlug = getCategorySlugById(type.categoryId);
       if (catSlug) {
-        router.push(`/qr-generator/${catSlug}/${type.filenamePrefix}/`);
+        window.history.pushState({}, '', `/qr-generator/${catSlug}/${type.filenamePrefix}/`);
       }
-      // Also set state immediately (for instant UI feedback before navigation completes)
       setSelectedType(type.id);
       setStep('enter-data');
-      // Save to recently used (consistent with SingleCategoryGrid)
       try {
         const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
         filtered.unshift(type.id);
         localStorage.setItem('qrendless-recent-types', JSON.stringify(filtered.slice(0, 10)));
       } catch {
-        // Storage full or unavailable
       }
     },
-    [router, setSelectedType, setStep]
+    [setSelectedType, setStep]
   );
 
   if (!category) return null;

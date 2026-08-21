@@ -176,17 +176,15 @@ export default function SingleCategoryGrid() {
 
   const handleCategoryClick = useCallback(
     (id: number) => {
-      // Navigate to the SEO route /qr-generator/[category]/ for all 38 categories.
-      // This creates unique indexable URLs for every category.
-      // Category 39 (Customize QR) has no slug — it falls back to Zustand state.
+      // v7: Instant navigation — use window.history.pushState + Zustand state
+      // (no router.push = no RSC fetch = no blinking = instant response)
       const slug = getCategorySlugById(id);
       if (slug) {
-        router.push(`/qr-generator/${slug}/`);
-      } else {
-        setSelectedCategory(id);
+        window.history.pushState({}, '', `/qr-generator/${slug}/`);
       }
+      setSelectedCategory(id);
     },
-    [setSelectedCategory, router]
+    [setSelectedCategory]
   );
 
   // Recently used types — read from localStorage on every mount
@@ -202,24 +200,22 @@ export default function SingleCategoryGrid() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
-      // Navigate to the SEO type URL (/qr-generator/[category]/[type]/)
+      // v7: Instant navigation — no router.push, no blinking
       const catSlug = getCategorySlugById(type.categoryId);
       if (catSlug) {
-        router.push(`/qr-generator/${catSlug}/${type.filenamePrefix}/`);
+        window.history.pushState({}, '', `/qr-generator/${catSlug}/${type.filenamePrefix}/`);
       }
       setSelectedType(type.id);
       setStep('enter-data');
-      // Save to recently used
       try {
         const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
         filtered.unshift(type.id);
         localStorage.setItem('qrendless-recent-types', JSON.stringify(filtered.slice(0, 10)));
       } catch {
-        // Storage full or unavailable
       }
     },
-    [router, setSelectedType, setStep]
+    [setSelectedType, setStep]
   );
 
   const clearSearch = useCallback(() => {
