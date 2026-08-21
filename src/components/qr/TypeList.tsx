@@ -109,6 +109,13 @@ export default function TypeList() {
   const setStep = useQRStore((s) => s.setStep);
   const goBack = useQRStore((s) => s.goBack);
 
+  // v5: Navigate to /qr-generator/ URL when "All Categories" clicked
+  // so URL stays consistent with what's displayed (fixes SEO mismatch)
+  const handleAllCategoriesClick = useCallback(() => {
+    goBack(); // Clear Zustand state
+    router.push('/qr-generator/'); // Navigate to tool root URL
+  }, [goBack, router]);
+
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),
     [selectedCategoryId]
@@ -253,7 +260,7 @@ export default function TypeList() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={goBack}
+          onClick={handleAllCategoriesClick}
           className="w-fit gap-1 sm:gap-1.5 text-muted-foreground hover:text-foreground -ml-2 min-h-[44px] text-[13px] sm:text-sm"
         >
           <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -102,11 +103,18 @@ function SearchResultItem({
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 export default function BulkTypeList() {
+  const router = useRouter();
   const selectedCategoryId = useBulkStore((s) => s.selectedCategoryId);
   const searchQuery = useBulkStore((s) => s.searchQuery);
   const setSelectedType = useBulkStore((s) => s.setSelectedType);
   const setStep = useBulkStore((s) => s.setStep);
   const goBack = useBulkStore((s) => s.goBack);
+
+  // v5: Navigate to /bulk-qr/ URL when "All Categories" clicked
+  const handleAllCategoriesClick = useCallback(() => {
+    goBack();
+    router.push('/bulk-qr/');
+  }, [goBack, router]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),
@@ -246,7 +254,7 @@ export default function BulkTypeList() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={goBack}
+          onClick={handleAllCategoriesClick}
           className="w-fit gap-1 sm:gap-1.5 text-muted-foreground hover:text-foreground -ml-2 h-9 text-xs sm:text-sm"
         >
           <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
