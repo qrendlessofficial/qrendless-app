@@ -100,16 +100,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
-  // QR Customize TYPE routes — from pre-generated JSON (same as QR Generator types)
-  for (const { url } of typeSlugs) {
-    entries.push({
-      url: url.replace('/qr-generator/', '/qr-customize/'),
-      lastModified: today,
-      changeFrequency: 'monthly' as const,
-      priority: 0.5,
-    });
-  }
-
   // Bulk QR category routes
   for (const cat of CATEGORY_SEO_DATA) {
     entries.push({
@@ -117,16 +107,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: today,
       changeFrequency: 'weekly',
       priority: 0.7,
-    });
-  }
-
-  // Bulk QR TYPE routes — from pre-generated JSON
-  for (const { url } of typeSlugs) {
-    entries.push({
-      url: url.replace('/qr-generator/', '/bulk-qr/'),
-      lastModified: today,
-      changeFrequency: 'monthly' as const,
-      priority: 0.5,
     });
   }
 
