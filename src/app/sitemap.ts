@@ -90,10 +90,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
-  // QR Customize category routes — AUTO from category-seo-config.ts
-  // All 38 categories get their own indexable Customize URL
-  // These target "custom {category} QR code" + "branded {category} QR code"
-  // keywords. SEO multiplies the Customize tool from 1 URL to 39 URLs.
+  // QR Customize category routes
   for (const cat of CATEGORY_SEO_DATA) {
     entries.push({
       url: `${BASE_URL}/qr-customize/${cat.slug}/`,
@@ -103,16 +100,33 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
-  // Bulk QR category routes — AUTO from category-seo-config.ts
-  // All 38 categories get their own indexable Bulk QR URL
-  // These target "bulk {category} QR code" + "batch {category} QR code"
-  // keywords. SEO multiplies the Bulk QR tool from 1 URL to 39 URLs.
+  // QR Customize TYPE routes — from pre-generated JSON (same as QR Generator types)
+  for (const { url } of typeSlugs) {
+    entries.push({
+      url: url.replace('/qr-generator/', '/qr-customize/'),
+      lastModified: today,
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    });
+  }
+
+  // Bulk QR category routes
   for (const cat of CATEGORY_SEO_DATA) {
     entries.push({
       url: `${BASE_URL}/bulk-qr/${cat.slug}/`,
       lastModified: today,
       changeFrequency: 'weekly',
       priority: 0.7,
+    });
+  }
+
+  // Bulk QR TYPE routes — from pre-generated JSON
+  for (const { url } of typeSlugs) {
+    entries.push({
+      url: url.replace('/qr-generator/', '/bulk-qr/'),
+      lastModified: today,
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
     });
   }
 
