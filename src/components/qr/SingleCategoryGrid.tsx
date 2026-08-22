@@ -176,15 +176,13 @@ export default function SingleCategoryGrid() {
 
   const handleCategoryClick = useCallback(
     (id: number) => {
-      // v7: Instant navigation — use window.history.pushState + Zustand state
-      // (no router.push = no RSC fetch = no blinking = instant response)
+      // v9: Use router.push with scroll:false — smooth like blog navigation
       const slug = getCategorySlugById(id);
       if (slug) {
-        window.history.pushState({}, '', `/qr-generator/${slug}/`);
+        router.push(`/qr-generator/${slug}/`, { scroll: false });
       }
-      setSelectedCategory(id);
     },
-    [setSelectedCategory]
+    [router]
   );
 
   // Recently used types — read from localStorage on every mount
@@ -200,13 +198,12 @@ export default function SingleCategoryGrid() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
-      // v7: Instant navigation — no router.push, no blinking
+      // v9: Use router.push with scroll:false — smooth like blog navigation
       const catSlug = getCategorySlugById(type.categoryId);
       if (catSlug) {
-        window.history.pushState({}, '', `/qr-generator/${catSlug}/${type.filenamePrefix}/`);
+        router.push(`/qr-generator/${catSlug}/${type.filenamePrefix}/`, { scroll: false });
       }
-      setSelectedType(type.id);
-      setStep('enter-data');
+      // Save to recently used
       try {
         const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
@@ -215,7 +212,7 @@ export default function SingleCategoryGrid() {
       } catch {
       }
     },
-    [setSelectedType, setStep]
+    [router]
   );
 
   const clearSearch = useCallback(() => {

@@ -107,11 +107,10 @@ export default function CustomizeTypeList() {
   const setStep = useCustomizeStore((s) => s.setStep);
   const goBack = useCustomizeStore((s) => s.goBack);
 
-  // v7: Instant navigation — no router.push, no blinking
+  // v9: Use router.push with scroll:false — smooth like blog navigation
   const handleAllCategoriesClick = useCallback(() => {
-    goBack();
-    window.history.pushState({}, '', '/qr-customize/');
-  }, [goBack]);
+    router.push('/qr-customize/', { scroll: false });
+  }, [router]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),
