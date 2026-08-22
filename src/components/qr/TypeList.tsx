@@ -109,11 +109,10 @@ export default function TypeList() {
   const setStep = useQRStore((s) => s.setStep);
   const goBack = useQRStore((s) => s.goBack);
 
-  // v7: Instant navigation — use pushState instead of router.push (no blinking)
+  // v9: Use router.push with scroll:false — smooth like blog navigation
   const handleAllCategoriesClick = useCallback(() => {
-    goBack(); // Clear Zustand state (instant)
-    window.history.pushState({}, '', '/qr-generator/'); // Update URL (instant)
-  }, [goBack]);
+    router.push('/qr-generator/', { scroll: false });
+  }, [router]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),
@@ -148,13 +147,11 @@ export default function TypeList() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
-      // v7: Instant navigation — no router.push, no blinking
+      // v9: Use router.push with scroll:false — smooth like blog navigation
       const catSlug = getCategorySlugById(type.categoryId);
       if (catSlug) {
-        window.history.pushState({}, '', `/qr-generator/${catSlug}/${type.filenamePrefix}/`);
+        router.push(`/qr-generator/${catSlug}/${type.filenamePrefix}/`, { scroll: false });
       }
-      setSelectedType(type.id);
-      setStep('enter-data');
       try {
         const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
@@ -163,7 +160,7 @@ export default function TypeList() {
       } catch {
       }
     },
-    [setSelectedType, setStep]
+    [router]
   );
 
   if (!category) return null;
