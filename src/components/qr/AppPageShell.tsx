@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { Button } from '@/components/ui/button';
@@ -465,7 +464,6 @@ function MobileNavDrawer({
 function AppHeader() {
   const mode = useModeStore((s) => s.mode);
   const setMode = useModeStore((s) => s.setMode);
-  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // ── Global persistence buttons (My Designs / History) ──
@@ -483,16 +481,17 @@ function AppHeader() {
     if (toolMode === currentMode) {
       const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
       if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      return;
     }
     // Save scroll position BEFORE mode change
     const currentPath = MODE_PATH[currentMode] || '/';
     saveScrollPosition(currentPath);
     setMode(toolMode);
-    // v6 FIX: Use Next.js router.push instead of window.history.pushState
-    // This ensures proper navigation between routes (e.g., /bulk-qr/communication/ → /)
+    // v10: Use pushState for same-origin navigation (instant, no RSC fetch, no blink)
+    // Only use router.push for cross-tool navigation
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
-      router.push(targetPath);
+      window.history.pushState({}, '', targetPath);
     }
     if (toolMode === 'customize') {
       loadCustomizeFonts();
@@ -503,7 +502,7 @@ function AppHeader() {
         useQRStore.getState().setShowCategoryGrid(true);
       }
     }
-  }, [setMode, router]);
+  }, [setMode]);
 
   // Mobile: INSTANT mode switch + close drawer simultaneously.
   const handleMobileNavClick = useCallback((toolMode: AppMode) => {
@@ -512,14 +511,16 @@ function AppHeader() {
     if (toolMode === currentMode) {
       const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
       if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      return;
     }
     const currentPath = MODE_PATH[currentMode] || '/';
     saveScrollPosition(currentPath);
     setMode(toolMode);
-    // v6 FIX: Use Next.js router.push instead of window.history.pushState
+    setMobileMenuOpen(false);
+    // v10: Use pushState (instant, no RSC fetch, no blink)
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
-      router.push(targetPath);
+      window.history.pushState({}, '', targetPath);
     }
     if (toolMode === 'customize') {
       loadCustomizeFonts();
@@ -530,7 +531,7 @@ function AppHeader() {
         useQRStore.getState().setShowCategoryGrid(true);
       }
     }
-  }, [setMode, router]);
+  }, [setMode]);
 
   return (
     <Fragment>

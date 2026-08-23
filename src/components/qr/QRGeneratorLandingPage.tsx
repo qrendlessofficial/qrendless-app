@@ -1524,21 +1524,14 @@ export default function QRGeneratorLandingPage() {
   const step = useQRStore((s) => s.step);
   const selectedCategoryId = useQRStore((s) => s.selectedCategoryId);
 
-  // When user is still choosing a type (category grid visible), let the
-  // category grid render at natural height so ALL categories and type tags
-  // are visible. The entire page scrolls together with SEO content below.
-  // When they've selected a type and are entering data or downloading, give
-  // the tool full viewport height for the form/preview layout and hide SEO.
+  // v10: Always use natural height to prevent layout reflow (blink fix)
+  // The tool handles its own scroll container internally
   const isChoosingType = step === 'choose-type' && selectedCategoryId === null;
 
   return (
     <div className="flex flex-col bg-background text-foreground">
       <div
-        className={
-          isChoosingType
-            ? 'shrink-0 flex flex-col'
-            : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col'
-        }
+        className="shrink-0 flex flex-col"
         data-scroll-pass
       >
         <QREndlessApp />

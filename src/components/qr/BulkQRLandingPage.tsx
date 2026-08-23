@@ -1788,11 +1788,7 @@ export default function BulkQRLandingPage() {
   return (
     <div className="flex flex-col bg-background text-foreground">
       <div
-        className={
-          isChoosingType
-            ? 'shrink-0 flex flex-col'
-            : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col'
-        }
+        className="shrink-0 flex flex-col"
         data-scroll-pass
       >
         <BulkQREndlessApp />
