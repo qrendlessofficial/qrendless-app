@@ -109,7 +109,7 @@ export default function CustomizeTypeList() {
 
   // v9: Use router.push with scroll:false — smooth like blog navigation
   const handleAllCategoriesClick = useCallback(() => {
-    router.push('/qr-customize/', { scroll: false });
+    router.replace('/qr-customize/', { scroll: false });
   }, [router]);
 
   const category = useMemo(

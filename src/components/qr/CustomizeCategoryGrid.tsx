@@ -177,7 +177,7 @@ export default function CustomizeCategoryGrid() {
       // v9: Use router.push with scroll:false — smooth like blog navigation
       const slug = getCategorySlugById(id);
       if (slug) {
-        router.push(`/qr-customize/${slug}/`, { scroll: false });
+        router.replace(`/qr-customize/${slug}/`, { scroll: false });
       }
     },
     [router]

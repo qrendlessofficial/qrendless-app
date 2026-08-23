@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -101,17 +102,18 @@ function SearchResultItem({
 // ── Main Component ─────────────────────────────────────────────────────────
 
 export default function TypeList() {
+  const router = useRouter();
   const selectedCategoryId = useQRStore((s) => s.selectedCategoryId);
   const searchQuery = useQRStore((s) => s.searchQuery);
   const setSelectedType = useQRStore((s) => s.setSelectedType);
   const setStep = useQRStore((s) => s.setStep);
   const goBack = useQRStore((s) => s.goBack);
 
-  // v10: Instant back — pushState + Zustand (no router.push = no blinking)
+  // v11: router.replace for proper Next.js routing
   const handleAllCategoriesClick = useCallback(() => {
     goBack();
-    window.history.pushState({}, '', '/qr-generator/');
-  }, [goBack]);
+    router.replace('/qr-generator/', { scroll: false });
+  }, [goBack, router]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),
@@ -146,13 +148,11 @@ export default function TypeList() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
-      // v10: Instant — pushState + Zustand (no router.push = no blinking)
+      // v11: router.replace for proper Next.js routing
       const catSlug = getCategorySlugById(type.categoryId);
       if (catSlug) {
-        window.history.pushState({}, '', `/qr-generator/${catSlug}/${type.filenamePrefix}/`);
+        router.replace(`/qr-generator/${catSlug}/${type.filenamePrefix}/`, { scroll: false });
       }
-      setSelectedType(type.id);
-      setStep('enter-data');
       try {
         const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
@@ -161,7 +161,7 @@ export default function TypeList() {
       } catch {
       }
     },
-    [setSelectedType, setStep]
+    [router]
   );
 
   if (!category) return null;

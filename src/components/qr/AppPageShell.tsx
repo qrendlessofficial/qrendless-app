@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { Button } from '@/components/ui/button';
@@ -464,6 +465,7 @@ function MobileNavDrawer({
 function AppHeader() {
   const mode = useModeStore((s) => s.mode);
   const setMode = useModeStore((s) => s.setMode);
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // ── Global persistence buttons (My Designs / History) ──
@@ -476,62 +478,65 @@ function AppHeader() {
 
   // Desktop: immediate mode switch (no Sheet to close)
   const handleDesktopNavClick = useCallback((toolMode: AppMode) => {
-    // ─── Same-mode click: scroll to top ──────────────────────────────────
     const currentMode = useModeStore.getState().mode;
     if (toolMode === currentMode) {
       const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
       if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       return;
     }
-    // Save scroll position BEFORE mode change
+    // Clear state for the CURRENT tool before switching
+    if (currentMode === 'single') { useQRStore.getState().setSelectedCategory(null); useQRStore.getState().setStep('choose-type'); }
+    if (currentMode === 'bulk') { useBulkStore.getState().setSelectedCategory(null); useBulkStore.getState().setStep('choose-type'); }
+    if (currentMode === 'customize') { useCustomizeStore.getState().setSelectedCategory(null); useCustomizeStore.getState().setStep('choose-type'); }
+
     const currentPath = MODE_PATH[currentMode] || '/';
     saveScrollPosition(currentPath);
     setMode(toolMode);
-    // v10: Use pushState for same-origin navigation (instant, no RSC fetch, no blink)
-    // Only use router.push for cross-tool navigation
+    // v11: Use router.replace — updates Next.js routing state + URL
+    // This is the correct way (pushState breaks cross-tool navigation)
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
-      window.history.pushState({}, '', targetPath);
+      router.replace(targetPath, { scroll: false });
     }
-    if (toolMode === 'customize') {
-      loadCustomizeFonts();
-    }
+    if (toolMode === 'customize') loadCustomizeFonts();
     if (toolMode === 'single') {
       const qrState = useQRStore.getState();
       if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
         useQRStore.getState().setShowCategoryGrid(true);
       }
     }
-  }, [setMode]);
+  }, [setMode, router]);
 
   // Mobile: INSTANT mode switch + close drawer simultaneously.
   const handleMobileNavClick = useCallback((toolMode: AppMode) => {
-    // ─── Same-mode click: scroll to top ──────────────────────────────────
     const currentMode = useModeStore.getState().mode;
     if (toolMode === currentMode) {
       const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
       if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       return;
     }
+    // Clear state for the CURRENT tool before switching
+    if (currentMode === 'single') { useQRStore.getState().setSelectedCategory(null); useQRStore.getState().setStep('choose-type'); }
+    if (currentMode === 'bulk') { useBulkStore.getState().setSelectedCategory(null); useBulkStore.getState().setStep('choose-type'); }
+    if (currentMode === 'customize') { useCustomizeStore.getState().setSelectedCategory(null); useCustomizeStore.getState().setStep('choose-type'); }
+
     const currentPath = MODE_PATH[currentMode] || '/';
     saveScrollPosition(currentPath);
     setMode(toolMode);
     setMobileMenuOpen(false);
-    // v10: Use pushState (instant, no RSC fetch, no blink)
+    // v11: Use router.replace
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
-      window.history.pushState({}, '', targetPath);
+      router.replace(targetPath, { scroll: false });
     }
-    if (toolMode === 'customize') {
-      loadCustomizeFonts();
-    }
+    if (toolMode === 'customize') loadCustomizeFonts();
     if (toolMode === 'single') {
       const qrState = useQRStore.getState();
       if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
         useQRStore.getState().setShowCategoryGrid(true);
       }
     }
-  }, [setMode]);
+  }, [setMode, router]);
 
   return (
     <Fragment>
