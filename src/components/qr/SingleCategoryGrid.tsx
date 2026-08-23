@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useCallback, memo } from 'react';
-import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -172,17 +171,17 @@ export default function SingleCategoryGrid() {
     );
   }, [searchQuery]);
 
-  const router = useRouter();
-
   const handleCategoryClick = useCallback(
     (id: number) => {
-      // v9: Use router.push with scroll:false — smooth like blog navigation
+      // v10: Instant + smooth — update URL + Zustand state together
+      // No router.push = no RSC fetch = no unmount/remount = no blinking
       const slug = getCategorySlugById(id);
       if (slug) {
-        router.push(`/qr-generator/${slug}/`, { scroll: false });
+        window.history.pushState({}, '', `/qr-generator/${slug}/`);
       }
+      setSelectedCategory(id);
     },
-    [router]
+    [setSelectedCategory]
   );
 
   // Recently used types — read from localStorage on every mount
@@ -198,12 +197,13 @@ export default function SingleCategoryGrid() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
-      // v9: Use router.push with scroll:false — smooth like blog navigation
+      // v10: Instant — update URL + state together
       const catSlug = getCategorySlugById(type.categoryId);
       if (catSlug) {
-        router.push(`/qr-generator/${catSlug}/${type.filenamePrefix}/`, { scroll: false });
+        window.history.pushState({}, '', `/qr-generator/${catSlug}/${type.filenamePrefix}/`);
       }
-      // Save to recently used
+      setSelectedType(type.id);
+      setStep('enter-data');
       try {
         const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
@@ -212,7 +212,7 @@ export default function SingleCategoryGrid() {
       } catch {
       }
     },
-    [router]
+    [setSelectedType, setStep]
   );
 
   const clearSearch = useCallback(() => {
