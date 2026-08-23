@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -102,18 +101,17 @@ function SearchResultItem({
 // ── Main Component ─────────────────────────────────────────────────────────
 
 export default function TypeList() {
-  const router = useRouter();
   const selectedCategoryId = useQRStore((s) => s.selectedCategoryId);
   const searchQuery = useQRStore((s) => s.searchQuery);
   const setSelectedType = useQRStore((s) => s.setSelectedType);
   const setStep = useQRStore((s) => s.setStep);
   const goBack = useQRStore((s) => s.goBack);
 
-  // v11: router.replace for proper Next.js routing
+  // v12: Stay in tool — pushState + Zustand
   const handleAllCategoriesClick = useCallback(() => {
     goBack();
-    router.replace('/qr-generator/', { scroll: false });
-  }, [goBack, router]);
+    window.history.pushState({}, '', '/qr-generator/');
+  }, [goBack]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),
@@ -148,11 +146,14 @@ export default function TypeList() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
-      // v11: router.replace for proper Next.js routing
+      // v12: Stay in tool — pushState + Zustand (don't navigate to SEO page)
+      // The type page is for Google SEO (direct visits), not for in-app navigation
       const catSlug = getCategorySlugById(type.categoryId);
       if (catSlug) {
-        router.replace(`/qr-generator/${catSlug}/${type.filenamePrefix}/`, { scroll: false });
+        window.history.pushState({}, '', `/qr-generator/${catSlug}/${type.filenamePrefix}/`);
       }
+      setSelectedType(type.id);
+      setStep('enter-data');
       try {
         const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
@@ -161,7 +162,7 @@ export default function TypeList() {
       } catch {
       }
     },
-    [router]
+    [setSelectedType, setStep]
   );
 
   if (!category) return null;
