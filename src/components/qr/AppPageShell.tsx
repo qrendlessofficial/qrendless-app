@@ -492,11 +492,10 @@ function AppHeader() {
     const currentPath = MODE_PATH[currentMode] || '/';
     saveScrollPosition(currentPath);
     setMode(toolMode);
-    // v11: Use router.replace — updates Next.js routing state + URL
-    // This is the correct way (pushState breaks cross-tool navigation)
+    // v13: Use router.push (standard Next.js navigation, same as blog)
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
-      router.replace(targetPath, { scroll: false });
+      router.push(targetPath, { scroll: false });
     }
     if (toolMode === 'customize') loadCustomizeFonts();
     if (toolMode === 'single') {
@@ -524,10 +523,10 @@ function AppHeader() {
     saveScrollPosition(currentPath);
     setMode(toolMode);
     setMobileMenuOpen(false);
-    // v11: Use router.replace
+    // v13: Use router.push
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
-      router.replace(targetPath, { scroll: false });
+      router.push(targetPath, { scroll: false });
     }
     if (toolMode === 'customize') loadCustomizeFonts();
     if (toolMode === 'single') {
@@ -1143,8 +1142,6 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
   }
 
   // v6 FIX: Initialize category in the CORRECT store based on mode.
-  // Before: only set in useQRStore → bulk/customize tools never received the category
-  // After: sets in useQRStore (single), useBulkStore (bulk), useCustomizeStore (customize)
   useEffect(() => {
     if (initialCategory != null) {
       // QR Generator store
@@ -1162,8 +1159,15 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
       if (customizeCatId !== initialCategory) {
         useCustomizeStore.getState().setSelectedCategory(initialCategory);
       }
+    } else {
+      // v13: When no category (tool root), show category grid
+      if (initialMode === 'single') {
+        useQRStore.getState().setSelectedCategory(null);
+        useQRStore.getState().setStep('choose-type');
+        useQRStore.getState().setShowCategoryGrid(true);
+      }
     }
-  }, [initialCategory]);
+  }, [initialCategory, initialMode]);
 
   // v6 FIX: Initialize type in the CORRECT store based on mode.
   useEffect(() => {

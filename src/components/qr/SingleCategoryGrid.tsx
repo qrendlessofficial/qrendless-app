@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useCallback, memo } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -171,16 +172,16 @@ export default function SingleCategoryGrid() {
     );
   }, [searchQuery]);
 
+  const router = useRouter();
+
   const handleCategoryClick = useCallback(
     (id: number) => {
-      // v12: Stay in tool — pushState + Zustand (instant, no RSC fetch)
       const slug = getCategorySlugById(id);
       if (slug) {
-        window.history.pushState({}, '', `/qr-generator/${slug}/`);
+        router.push(`/qr-generator/${slug}/`, { scroll: false });
       }
-      setSelectedCategory(id);
     },
-    [setSelectedCategory]
+    [router]
   );
 
   // Recently used types — read from localStorage on every mount
@@ -196,13 +197,10 @@ export default function SingleCategoryGrid() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
-      // v12: Stay in tool — pushState + Zustand
       const catSlug = getCategorySlugById(type.categoryId);
       if (catSlug) {
-        window.history.pushState({}, '', `/qr-generator/${catSlug}/${type.filenamePrefix}/`);
+        router.push(`/qr-generator/${catSlug}/${type.filenamePrefix}/`, { scroll: false });
       }
-      setSelectedType(type.id);
-      setStep('enter-data');
       try {
         const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
@@ -211,7 +209,7 @@ export default function SingleCategoryGrid() {
       } catch {
       }
     },
-    [setSelectedType, setStep]
+    [router]
   );
 
   const clearSearch = useCallback(() => {
