@@ -108,6 +108,15 @@ export function useAutoSaveRestore(
     if (didInit.current) return;
     didInit.current = true;
 
+    // v13: Skip draft restore for tool root pages (no category selected)
+    // This prevents the "Draft restore" banner from blocking the category grid
+    // when navigating back to /qr-generator/, /bulk-qr/, or /qr-customize/
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    const isToolRoot = pathname === '/qr-generator/' || pathname === '/bulk-qr/' || pathname === '/qr-customize/';
+    if (isToolRoot) {
+      return; // Skip draft restore on tool root pages
+    }
+
     // ── 1. Check for a shared design in the URL (?d=...) ──
     // Share links take precedence over saved drafts — the user explicitly
     // opened a shared design, so we apply it and skip draft restore.
