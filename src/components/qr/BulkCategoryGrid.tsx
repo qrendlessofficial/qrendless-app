@@ -218,7 +218,7 @@ export default function BulkCategoryGrid() {
       // v9: Use router.push with scroll:false — smooth like blog navigation
       const slug = getCategorySlugById(id);
       if (slug) {
-        router.push(`/bulk-qr/${slug}/`, { scroll: false });
+        router.replace(`/bulk-qr/${slug}/`, { scroll: false });
       }
     },
     [router]

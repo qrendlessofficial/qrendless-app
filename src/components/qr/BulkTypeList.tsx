@@ -112,7 +112,7 @@ export default function BulkTypeList() {
 
   // v9: Use router.push with scroll:false — smooth like blog navigation
   const handleAllCategoriesClick = useCallback(() => {
-    router.push('/bulk-qr/', { scroll: false });
+    router.replace('/bulk-qr/', { scroll: false });
   }, [router]);
 
   const category = useMemo(
