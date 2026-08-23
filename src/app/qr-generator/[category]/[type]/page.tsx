@@ -6,10 +6,10 @@
  */
 
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 const BASE_URL = 'https://qrendless.pro';
@@ -136,14 +136,14 @@ ${cleanName} QR codes are static, meaning the encoded data is fixed at generatio
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd) }} />
 
-      {/* v8: Load actual QR tool (not just CTA link) */}
-      <AppPageShell
-        initialMode="single"
-        initialCategory={td.categoryId}
-        initialType={td.typeId}
-      />
+      {/* v10: Lightweight — CTA link to tool (no AppPageShell = no build OOM) */}
+      <div className="min-h-screen bg-background">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-20 pb-8">
+          <Link href={`/qr-generator/${category}/`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors">
+            Create {cleanName} QR Code →
+          </Link>
+        </div>
 
-      {/* SEO content below the tool */}
       <ToolSeoContent h1={`${cleanName} QR Code Generator`} description={seoParagraph} features={features} useCases={[]} />
 
       <section className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
@@ -181,6 +181,7 @@ ${cleanName} QR codes are static, meaning the encoded data is fixed at generatio
           ))}
         </div>
       </section>
+      </div>
     </>
   );
 }
