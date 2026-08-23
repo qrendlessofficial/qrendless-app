@@ -107,10 +107,11 @@ export default function CustomizeTypeList() {
   const setStep = useCustomizeStore((s) => s.setStep);
   const goBack = useCustomizeStore((s) => s.goBack);
 
-  // v9: Use router.push with scroll:false — smooth like blog navigation
+  // v12: Stay in tool — pushState + Zustand
   const handleAllCategoriesClick = useCallback(() => {
-    router.replace('/qr-customize/', { scroll: false });
-  }, [router]);
+    goBack();
+    window.history.pushState({}, '', '/qr-customize/');
+  }, [goBack]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),
