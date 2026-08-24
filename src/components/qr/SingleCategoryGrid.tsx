@@ -185,13 +185,14 @@ export default function SingleCategoryGrid() {
 
   const handleCategoryClick = useCallback(
     (id: number) => {
-      // v14: Prefetch on hover, navigate on click — eliminates RSC delay
+      // v15: pushState + Zustand (stay in tool, no RSC fetch)
       const slug = getCategorySlugById(id);
       if (slug) {
-        router.push(`/qr-generator/${slug}/`, { scroll: false });
+        window.history.pushState({}, '', `/qr-generator/${slug}/`);
       }
+      setSelectedCategory(id);
     },
-    [router]
+    [setSelectedCategory]
   );
 
   // v14: Prefetch category pages on hover (RSC payload cached = instant click)
@@ -218,10 +219,13 @@ export default function SingleCategoryGrid() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
+      // v15: pushState + Zustand (shows form, not SEO page)
       const catSlug = getCategorySlugById(type.categoryId);
       if (catSlug) {
-        router.push(`/qr-generator/${catSlug}/${type.filenamePrefix}/`, { scroll: false });
+        window.history.pushState({}, '', `/qr-generator/${catSlug}/${type.filenamePrefix}/`);
       }
+      setSelectedType(type.id);
+      setStep('enter-data');
       try {
         const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
@@ -230,7 +234,7 @@ export default function SingleCategoryGrid() {
       } catch {
       }
     },
-    [router]
+    [setSelectedType, setStep]
   );
 
   // v14: Prefetch type pages on hover

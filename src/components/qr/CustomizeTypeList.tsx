@@ -108,8 +108,9 @@ export default function CustomizeTypeList() {
   const goBack = useCustomizeStore((s) => s.goBack);
 
   const handleAllCategoriesClick = useCallback(() => {
-    router.push('/qr-customize/', { scroll: false });
-  }, [router]);
+    goBack();
+    window.history.pushState({}, '', '/qr-customize/');
+  }, [goBack]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),

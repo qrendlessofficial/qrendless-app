@@ -174,12 +174,14 @@ export default function CustomizeCategoryGrid() {
 
   const handleCategoryClick = useCallback(
     (id: number) => {
+      // v15: pushState + Zustand
       const slug = getCategorySlugById(id);
       if (slug) {
-        router.push(`/qr-customize/${slug}/`, { scroll: false });
+        window.history.pushState({}, '', `/qr-customize/${slug}/`);
       }
+      setSelectedCategory(id);
     },
-    [router]
+    [setSelectedCategory]
   );
 
   // Recently used types — read from localStorage on every mount

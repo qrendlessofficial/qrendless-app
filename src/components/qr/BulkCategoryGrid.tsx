@@ -215,12 +215,14 @@ export default function BulkCategoryGrid() {
 
   const handleCategoryClick = useCallback(
     (id: number) => {
+      // v15: pushState + Zustand
       const slug = getCategorySlugById(id);
       if (slug) {
-        router.push(`/bulk-qr/${slug}/`, { scroll: false });
+        window.history.pushState({}, '', `/bulk-qr/${slug}/`);
       }
+      setSelectedCategory(id);
     },
-    [router]
+    [setSelectedCategory]
   );
 
   const handleTypeClick = useCallback(

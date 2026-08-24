@@ -111,8 +111,9 @@ export default function BulkTypeList() {
   const goBack = useBulkStore((s) => s.goBack);
 
   const handleAllCategoriesClick = useCallback(() => {
-    router.push('/bulk-qr/', { scroll: false });
-  }, [router]);
+    goBack();
+    window.history.pushState({}, '', '/bulk-qr/');
+  }, [goBack]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),

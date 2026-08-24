@@ -176,8 +176,11 @@ export function useAutoSaveRestore(
     const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
     const isToolPage = pathname.startsWith('/qr-generator/') || pathname.startsWith('/bulk-qr/') || pathname.startsWith('/qr-customize/');
     if (isToolPage && draftAge) {
-      setDraftAge(null);
-      armAutoSave(key);
+      // Use microtask to avoid synchronous setState in effect
+      queueMicrotask(() => {
+        setDraftAge(null);
+        armAutoSave(key);
+      });
     }
   }, [draftAge, key]);
 
