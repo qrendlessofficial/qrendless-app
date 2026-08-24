@@ -108,13 +108,12 @@ export function useAutoSaveRestore(
     if (didInit.current) return;
     didInit.current = true;
 
-    // v13: Skip draft restore for tool root pages (no category selected)
-    // This prevents the "Draft restore" banner from blocking the category grid
-    // when navigating back to /qr-generator/, /bulk-qr/, or /qr-customize/
+    // v14: Skip draft restore for ALL QR tool pages (not just root)
+    // Draft restore banner blocks the category grid and causes stuck/blank
     const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
-    const isToolRoot = pathname === '/qr-generator/' || pathname === '/bulk-qr/' || pathname === '/qr-customize/';
-    if (isToolRoot) {
-      return; // Skip draft restore on tool root pages
+    const isToolPage = pathname.startsWith('/qr-generator/') || pathname.startsWith('/bulk-qr/') || pathname.startsWith('/qr-customize/');
+    if (isToolPage) {
+      return; // Skip draft restore on all tool pages
     }
 
     // ── 1. Check for a shared design in the URL (?d=...) ──
@@ -171,6 +170,16 @@ export function useAutoSaveRestore(
 
     peekDraft();
   }, []);
+
+  // v14: Auto-dismiss draft on tool pages — NEVER show the banner
+  useEffect(() => {
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    const isToolPage = pathname.startsWith('/qr-generator/') || pathname.startsWith('/bulk-qr/') || pathname.startsWith('/qr-customize/');
+    if (isToolPage && draftAge) {
+      setDraftAge(null);
+      armAutoSave(key);
+    }
+  }, [draftAge, key]);
 
   // ── restoreDraft: apply state + arm (async) ──
   const restoreDraft = useCallback(async (): Promise<boolean> => {
