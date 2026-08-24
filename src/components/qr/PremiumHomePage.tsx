@@ -705,14 +705,11 @@ export default function PremiumHomePage() {
 
   const handleCategoryClick = useCallback(
     (categoryId: number) => {
-      // Navigate to the SEO category URL (/qr-generator/[slug]/) for all 38 categories.
-      // This creates unique indexable URLs for every category and helps Google
-      // discover all 114 category pages (38 × 3 modes) via internal links.
+      // v15: Navigate to category — router.push for cross-page (homepage → tool)
       const slug = getCategorySlugById(categoryId);
       if (slug) {
         router.push(`/qr-generator/${slug}/`);
       } else {
-        // Fallback for non-SEO categories (e.g., id 39 = Customize)
         setSelectedCategory(categoryId);
         setMode('single');
       }
@@ -1231,13 +1228,13 @@ export default function PremiumHomePage() {
           />
 
           <div className="mt-5 sm:mt-8 flex flex-col lg:flex-row gap-5 sm:gap-6">
-            {/* Left: Category grid */}
+            {/* Left: Category grid — v15: 3 columns on mobile too (was 2) */}
             <motion.div
               variants={staggerContainer}
               initial="visible"
               whileInView="visible"
               viewport={vp30}
-              className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-2 sm:gap-3"
+              className="flex-1 min-w-0 grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-3 gap-1.5 sm:gap-3"
             >
               {QUICK_CATEGORIES.map((cat, i) => (
                 <motion.button
@@ -1245,20 +1242,8 @@ export default function PremiumHomePage() {
                   variants={fadeUp}
                   custom={i}
                   onClick={() => {
-                    // Mobile: first tap = preview, second tap on same = open tool
-                    // Desktop: always open tool (hover handles preview)
-                    if (isMobile) {
-                      if (hoveredCategoryId === cat.id) {
-                        // Second tap on same category → open the tool
-                        setHoveredCategoryId(null);
-                        handleCategoryClick(cat.id);
-                      } else {
-                        // First tap → show preview
-                        setHoveredCategoryId(cat.id);
-                      }
-                    } else {
-                      handleCategoryClick(cat.id);
-                    }
+                    // v15: Single tap opens tool on ALL devices (mobile + desktop)
+                    handleCategoryClick(cat.id);
                   }}
                   onMouseEnter={() => !isMobile && setHoveredCategoryId(cat.id)}
                   onMouseLeave={() => !isMobile && setHoveredCategoryId(null)}
@@ -1402,7 +1387,7 @@ export default function PremiumHomePage() {
             initial="visible"
             whileInView="visible"
             viewport={vp30}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-1.5 sm:gap-2.5 mt-5 sm:mt-8"
+            className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-2.5 mt-5 sm:mt-8"
           >
             {CATEGORIES.filter((c) => c.id !== 39).map((cat, _i) => (
               <motion.button
