@@ -476,34 +476,38 @@ function AppHeader() {
     window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
   }, []);
 
-  // Desktop: immediate mode switch (no Sheet to close)
+  // Desktop: immediate mode switch
   const handleDesktopNavClick = useCallback((toolMode: AppMode) => {
     const currentMode = useModeStore.getState().mode;
+
+    // Same-mode click: just scroll to top
     if (toolMode === currentMode) {
       const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
       if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       return;
     }
-    // Clear state for the CURRENT tool before switching
-    if (currentMode === 'single') { useQRStore.getState().setSelectedCategory(null); useQRStore.getState().setStep('choose-type'); }
-    if (currentMode === 'bulk') { useBulkStore.getState().setSelectedCategory(null); useBulkStore.getState().setStep('choose-type'); }
-    if (currentMode === 'customize') { useCustomizeStore.getState().setSelectedCategory(null); useCustomizeStore.getState().setStep('choose-type'); }
+
+    // v14: Clear ALL tool states before switching (prevents stuck/2-click issue)
+    useQRStore.getState().setSelectedCategory(null);
+    useQRStore.getState().setStep('choose-type');
+    useQRStore.getState().setShowCategoryGrid(true);
+    useBulkStore.getState().setSelectedCategory(null);
+    useBulkStore.getState().setStep('choose-type');
+    useCustomizeStore.getState().setSelectedCategory(null);
+    useCustomizeStore.getState().setStep('choose-type');
 
     const currentPath = MODE_PATH[currentMode] || '/';
     saveScrollPosition(currentPath);
     setMode(toolMode);
-    // v13: Use router.push (standard Next.js navigation, same as blog)
+
+    // v14: For home, use router.push (cross-tool = needs fresh page)
+    // For tool roots, use router.push with scroll:false
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
       router.push(targetPath, { scroll: false });
     }
+
     if (toolMode === 'customize') loadCustomizeFonts();
-    if (toolMode === 'single') {
-      const qrState = useQRStore.getState();
-      if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
-        useQRStore.getState().setShowCategoryGrid(true);
-      }
-    }
   }, [setMode, router]);
 
   // Mobile: INSTANT mode switch + close drawer simultaneously.
@@ -514,27 +518,25 @@ function AppHeader() {
       if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       return;
     }
-    // Clear state for the CURRENT tool before switching
-    if (currentMode === 'single') { useQRStore.getState().setSelectedCategory(null); useQRStore.getState().setStep('choose-type'); }
-    if (currentMode === 'bulk') { useBulkStore.getState().setSelectedCategory(null); useBulkStore.getState().setStep('choose-type'); }
-    if (currentMode === 'customize') { useCustomizeStore.getState().setSelectedCategory(null); useCustomizeStore.getState().setStep('choose-type'); }
+    // v14: Clear ALL tool states before switching
+    useQRStore.getState().setSelectedCategory(null);
+    useQRStore.getState().setStep('choose-type');
+    useQRStore.getState().setShowCategoryGrid(true);
+    useBulkStore.getState().setSelectedCategory(null);
+    useBulkStore.getState().setStep('choose-type');
+    useCustomizeStore.getState().setSelectedCategory(null);
+    useCustomizeStore.getState().setStep('choose-type');
 
     const currentPath = MODE_PATH[currentMode] || '/';
     saveScrollPosition(currentPath);
     setMode(toolMode);
     setMobileMenuOpen(false);
-    // v13: Use router.push
+
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
       router.push(targetPath, { scroll: false });
     }
     if (toolMode === 'customize') loadCustomizeFonts();
-    if (toolMode === 'single') {
-      const qrState = useQRStore.getState();
-      if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
-        useQRStore.getState().setShowCategoryGrid(true);
-      }
-    }
   }, [setMode, router]);
 
   return (

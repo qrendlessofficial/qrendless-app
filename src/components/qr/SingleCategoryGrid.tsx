@@ -2,6 +2,7 @@
 
 import { useMemo, useCallback, memo } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -25,19 +26,23 @@ import {
 const PopularTypePill = memo(function PopularTypePill({
   type,
   onClick,
+  onHover,
 }: {
   type: QRType;
   onClick: (type: QRType) => void;
+  onHover?: (type: QRType) => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={() => onClick(type)}
+    <Link
+      href={`/qr-generator/${getCategorySlugById(type.categoryId)}/${type.filenamePrefix}/`}
+      prefetch={false}
+      onClick={(e) => { e.preventDefault(); onClick(type); }}
+      onMouseEnter={() => onHover?.(type)}
       className="flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-background px-3 py-2.5 sm:py-2 text-sm font-medium shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 hover:text-primary active:scale-95 dark:hover:bg-primary/10 min-h-[44px]"
     >
       <span className="text-base sm:text-base leading-none">{type.icon}</span>
       <span className="text-[13px] sm:text-sm">{type.name}</span>
-    </button>
+    </Link>
   );
 });
 
@@ -46,15 +51,19 @@ const PopularTypePill = memo(function PopularTypePill({
 const CategoryCard = memo(function CategoryCard({
   category,
   onClick,
+  onHover,
 }: {
   category: (typeof CATEGORIES)[number];
   onClick: (id: number) => void;
+  onHover?: (id: number) => void;
 }) {
   const isActive = category.active;
 
   return (
     <div
       className={!isActive ? 'opacity-60' : ''}
+      onMouseEnter={() => isActive && onHover?.(category.id)}
+      onFocus={() => isActive && onHover?.(category.id)}
     >
       <button
         type="button"
@@ -176,9 +185,21 @@ export default function SingleCategoryGrid() {
 
   const handleCategoryClick = useCallback(
     (id: number) => {
+      // v14: Prefetch on hover, navigate on click — eliminates RSC delay
       const slug = getCategorySlugById(id);
       if (slug) {
         router.push(`/qr-generator/${slug}/`, { scroll: false });
+      }
+    },
+    [router]
+  );
+
+  // v14: Prefetch category pages on hover (RSC payload cached = instant click)
+  const handleCategoryHover = useCallback(
+    (id: number) => {
+      const slug = getCategorySlugById(id);
+      if (slug) {
+        router.prefetch(`/qr-generator/${slug}/`);
       }
     },
     [router]
@@ -207,6 +228,17 @@ export default function SingleCategoryGrid() {
         filtered.unshift(type.id);
         localStorage.setItem('qrendless-recent-types', JSON.stringify(filtered.slice(0, 10)));
       } catch {
+      }
+    },
+    [router]
+  );
+
+  // v14: Prefetch type pages on hover
+  const handleTypeHover = useCallback(
+    (type: QRType) => {
+      const catSlug = getCategorySlugById(type.categoryId);
+      if (catSlug) {
+        router.prefetch(`/qr-generator/${catSlug}/${type.filenamePrefix}/`);
       }
     },
     [router]
@@ -258,6 +290,7 @@ export default function SingleCategoryGrid() {
                     key={type.id}
                     type={type}
                     onClick={handleTypeClick}
+                    onHover={handleTypeHover}
                   />
                 ))}
               </div>
@@ -275,7 +308,7 @@ export default function SingleCategoryGrid() {
             <ScrollArea className="w-full scroll-area-x">
               <div className="flex gap-1.5 sm:gap-2 pb-1">
                 {recentTypes.map((type) => (
-                  <PopularTypePill key={type.id} type={type} onClick={handleTypeClick} />
+                  <PopularTypePill key={type.id} type={type} onClick={handleTypeClick} onHover={handleTypeHover} />
                 ))}
               </div>
               <ScrollBar orientation="horizontal" />
@@ -311,6 +344,7 @@ export default function SingleCategoryGrid() {
                   key={cat.id}
                   category={cat}
                   onClick={handleCategoryClick}
+                  onHover={handleCategoryHover}
                 />
               ))}
             </div>
@@ -338,6 +372,7 @@ export default function SingleCategoryGrid() {
                 key={cat.id}
                 category={cat}
                 onClick={handleCategoryClick}
+                onHover={handleCategoryHover}
               />
             ))}
           </div>
