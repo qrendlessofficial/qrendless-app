@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -102,7 +101,6 @@ function SearchResultItem({
 // ── Main Component ─────────────────────────────────────────────────────────
 
 export default function TypeList() {
-  const router = useRouter();
   const selectedCategoryId = useQRStore((s) => s.selectedCategoryId);
   const searchQuery = useQRStore((s) => s.searchQuery);
   const setSelectedType = useQRStore((s) => s.setSelectedType);
@@ -110,8 +108,9 @@ export default function TypeList() {
   const goBack = useQRStore((s) => s.goBack);
 
   const handleAllCategoriesClick = useCallback(() => {
-    router.push('/qr-generator/', { scroll: false });
-  }, [router]);
+    goBack();
+    window.history.pushState({}, '', '/qr-generator/');
+  }, [goBack]);
 
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === selectedCategoryId),
@@ -146,10 +145,13 @@ export default function TypeList() {
 
   const handleTypeClick = useCallback(
     (type: QRType) => {
+      // v15: Stay in tool — pushState + Zustand (shows form, not SEO page)
       const catSlug = getCategorySlugById(type.categoryId);
       if (catSlug) {
-        router.push(`/qr-generator/${catSlug}/${type.filenamePrefix}/`, { scroll: false });
+        window.history.pushState({}, '', `/qr-generator/${catSlug}/${type.filenamePrefix}/`);
       }
+      setSelectedType(type.id);
+      setStep('enter-data');
       try {
         const existing = JSON.parse(localStorage.getItem('qrendless-recent-types') || '[]');
         const filtered = existing.filter((id: number) => id !== type.id);
@@ -158,7 +160,7 @@ export default function TypeList() {
       } catch {
       }
     },
-    [router]
+    [setSelectedType, setStep]
   );
 
   if (!category) return null;

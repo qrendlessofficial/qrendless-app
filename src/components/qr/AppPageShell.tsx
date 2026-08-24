@@ -306,11 +306,10 @@ function MobileNavDrawer({
           </div>
         </div>
 
-        {/* Home link */}
+        {/* Home link — v15: regular href */}
         <div style={{ padding: '12px' }}>
           <a
             href="/"
-            onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleNavClick('home'); }}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -543,10 +542,9 @@ function AppHeader() {
     <Fragment>
     <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50" style={{ contain: 'style paint' }}>
       <div className="flex h-14 sm:h-14 w-full items-center px-2 sm:px-4 lg:px-6 xl:px-8 gap-1 sm:gap-3">
-        {/* Brand / Home link — always visible */}
+        {/* Brand / Home link — v15: regular href (no preventDefault = single click works) */}
         <a
           href="/"
-          onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleDesktopNavClick('home'); }}
           className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px] no-underline"
         >
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
