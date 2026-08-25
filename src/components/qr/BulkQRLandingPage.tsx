@@ -1784,11 +1784,15 @@ export default function BulkQRLandingPage() {
   // When they've selected a type and are entering data or downloading, give
   // the tool full viewport height for the form/preview layout and hide SEO.
   const isChoosingType = step === 'choose-type' && selectedCategoryId === null;
+  const isToolActive = !isChoosingType;
 
   return (
     <div className="flex flex-col bg-background text-foreground">
       <div
-        className="shrink-0 flex flex-col"
+        className={isToolActive
+          ? 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col min-h-0'
+          : 'shrink-0 flex flex-col'
+        }
         data-scroll-pass
       >
         <BulkQREndlessApp />
