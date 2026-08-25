@@ -920,7 +920,7 @@ export default function PremiumHomePage() {
                 {/* Input area */}
                 <div className="relative">
                   {/* Type selector chips - scrollable */}
-                  <div className="flex items-center gap-1 overflow-x-auto pb-1.5 scrollbar-hide mb-2 overscroll-x-contain" style={{ overscrollBehaviorY: 'none' }}>
+                  <div className="flex items-center gap-1 overflow-x-auto pb-1.5 scrollbar-hide mb-2 overscroll-x-contain" style={{ overscrollBehaviorY: 'none', touchAction: 'pan-x pan-y' }}>
                     <button
                       onClick={() => setSelectedInputType(null)}
                       className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${

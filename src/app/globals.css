@@ -191,11 +191,15 @@
 
     /* Prevent horizontal scroll containers from stealing vertical touch scroll.
        Add overscroll-behavior-y: none to prevent vertical scroll chaining
-       from non-overflowing horizontal containers. */
+       from non-overflowing horizontal containers.
+       v21 FIX: touch-action must be 'pan-x pan-y' (BOTH directions) so the
+       browser allows horizontal swipe-scrolling on mobile. Previously was 'pan-y'
+       which BLOCKED horizontal panning — chip sliders like the home page
+       type selector (URL, SMS, WiFi, etc.) couldn't be swiped on mobile. */
     .overflow-x-auto {
       overscroll-behavior-x: contain;
       overscroll-behavior-y: none;
-      touch-action: pan-y;
+      touch-action: pan-x pan-y;
     }
 
     /* Prevent pull-to-refresh on the main container */
