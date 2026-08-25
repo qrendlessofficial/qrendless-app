@@ -26,7 +26,7 @@ export default function BlogPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-[max(5rem,env(safe-area-inset-bottom)+5rem)]">
         {/* Back link */}
         <Link
           href="/"
