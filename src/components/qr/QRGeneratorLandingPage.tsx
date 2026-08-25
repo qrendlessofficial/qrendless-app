@@ -1524,14 +1524,18 @@ export default function QRGeneratorLandingPage() {
   const step = useQRStore((s) => s.step);
   const selectedCategoryId = useQRStore((s) => s.selectedCategoryId);
 
-  // v10: Always use natural height to prevent layout reflow (blink fix)
-  // The tool handles its own scroll container internally
+  // v16: Fix layout height — use full viewport when tool is active (enter-data/download)
+  // Use natural height only when choosing type (category grid + SEO content scrolls together)
   const isChoosingType = step === 'choose-type' && selectedCategoryId === null;
+  const isToolActive = !isChoosingType;
 
   return (
     <div className="flex flex-col bg-background text-foreground">
       <div
-        className="shrink-0 flex flex-col"
+        className={isToolActive
+          ? 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col min-h-0'
+          : 'shrink-0 flex flex-col'
+        }
         data-scroll-pass
       >
         <QREndlessApp />
