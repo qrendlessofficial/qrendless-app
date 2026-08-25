@@ -41,6 +41,7 @@ export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
 export function PrivacyPolicyContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+      <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Privacy Policy</h1>
       <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
 
       <section>
@@ -185,6 +186,7 @@ export function PrivacyPolicyContent() {
 export function TermsOfServiceContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+      <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Terms of Service</h1>
       <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
 
       <section>
@@ -272,6 +274,7 @@ export function TermsOfServiceContent() {
 export function AboutUsContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+      <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">About QREndlessPro</h1>
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Who We Are</h3>
         <p>QREndlessPro is a free, browser-based QR code toolkit designed for individuals, businesses, and developers who need a reliable, privacy-respecting way to create, customize, scan, decode, and enhance QR codes — all 100% free, no sign-up, no watermarks.</p>
@@ -337,6 +340,7 @@ export function AboutUsContent() {
 export function DisclaimerContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+      <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Disclaimer</h1>
       <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
 
       <section>
@@ -413,6 +417,7 @@ export function DisclaimerContent() {
 export function CookiePolicyContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+      <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Cookie Policy</h1>
       <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
 
       <section>
@@ -643,7 +648,7 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <div className="flex items-center gap-2">
         <Mail className="h-5 w-5 text-primary shrink-0" />
-        <h2 className="text-foreground font-bold text-xl">Contact Us</h2>
+        <h1 className="text-foreground font-bold text-2xl sm:text-3xl">Contact Us</h1>
       </div>
 
       <p className="text-foreground/80">We&apos;re here to help. Whether you have a question about our QR code tools, need technical support, or want to report a bug — our team is ready to assist.</p>
