@@ -133,7 +133,7 @@ const withPWA = withPWAInit({
   // publicExcludes uses fast-glob syntax: "!" prefix = exclusion pattern.
   // The files still deploy to Cloudflare (they read them at the edge),
   // but the service worker won't try to precache them.
-  publicExcludes: ["!_headers", "!_routes.json", "!_redirects"],
+  publicExcludes: ["!_headers", "!_routes.json", "!_redirects", "!version.json"],
   // workboxOptions contains all GenerateSW-specific configuration.
   // In @ducanh2912/next-pwa v10, these MUST be nested here — not at top level.
   workboxOptions: {
