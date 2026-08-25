@@ -1616,24 +1616,31 @@ export default function BulkDownloadPanel() {
     }
   }, [validRows, errorCorrectionLevel, foregroundColor, backgroundColor]);
 
-  // Handle print — generate just-in-time
+  // Handle print — generate just-in-time at user's selected download size
+  // v18: Pass sizeMM to printQR so the print output matches the selected size
+  // (XL/2K/4K/print presets). Previously this always used 80mm default.
   const handlePrint = useCallback(async () => {
     const QRCode = await getQRCode();
     if (validRows.length > 0 && validRows[0].encodedContent) {
       try {
+        // Render at downloadSize for crisp print quality (capped to 2048 to
+        // avoid memory issues in the print window's <img> tag)
+        const renderWidth = Math.min(Math.max(downloadSize, 512), 2048);
         const dataUrl = await QRCode.toDataURL(validRows[0].encodedContent, {
           errorCorrectionLevel,
-          width: 512,
+          width: renderWidth,
           margin: qrMargin,
           color: { dark: foregroundColor, light: backgroundColor },
         });
-        printQR(dataUrl);
+        // Convert downloadSize (px) to mm at 300 DPI for print sizing
+        const sizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
+        printQR(dataUrl, undefined, sizeMM);
       } catch (err) {
         toast.error('Failed to generate QR for printing');
         logger.warn('bulk-download', 'Print generation failed', err);
       }
     }
-  }, [validRows, errorCorrectionLevel, foregroundColor, backgroundColor]);
+  }, [validRows, errorCorrectionLevel, foregroundColor, backgroundColor, downloadSize, qrMargin]);
 
   // Handle retry failed
   const handleRetryFailed = useCallback(() => {

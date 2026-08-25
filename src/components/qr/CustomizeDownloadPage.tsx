@@ -35,7 +35,7 @@ import {
   generateCustomSVG,
   copyCustomToClipboard,
 } from '@/lib/qr-custom-renderer';
-import { copyRawData } from '@/lib/qr-generator';
+import { copyRawData, printQR } from '@/lib/qr-generator';
 import { QR_FRAME_TEMPLATES } from '@/lib/qr-frame-templates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -414,14 +414,13 @@ export default function CustomizeDownloadPage() {
     try {
       const result = await generateCustomQR(buildCustomOptions());
       if (!result.success || !result.dataUrl) return;
-      const printWindow = window.open('', '_blank');
-      if (!printWindow) return;
-      printWindow.document.write(`<html><head><title>Print QR</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;"><img src="${result.dataUrl}" alt="QR Code" style="max-width:80vh;max-height:80vh;" /></body></html>`);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
+      // v18: Use shared printQR() with user's selected downloadSize converted to mm.
+      // Previously this used a custom inline implementation with fixed 80vh size
+      // that ignored the user's size selection (XL/2K/4K/print presets).
+      const sizeMM = Math.max(10, Math.round((downloadSize / 300) * 25.4));
+      printQR(result.dataUrl, undefined, sizeMM);
     } catch (err) { toast.error('Print failed'); logger.warn('customize-download', 'Print failed', err); }
-  }, [encodedContent, buildCustomOptions]);
+  }, [encodedContent, buildCustomOptions, downloadSize]);
 
   // ─── Print-Ready PNG (specialized: bleed + crop marks + safe zone + DPI) ────
   // This is DIFFERENT from the regular PNG download — it applies the print
