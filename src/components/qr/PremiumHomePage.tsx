@@ -1,20 +1,32 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
-import { CATEGORIES, QR_TYPES, getActivePopularTypes } from '@/lib/qr-types';
+import { CATEGORIES, QR_TYPES, getActivePopularTypes, getTypeById } from '@/lib/qr-types';
 import { getCategorySlugById } from '@/lib/category-seo-config';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+
+// v16: Tool-to-URL mapping (mirrors MODE_PATH in AppPageShell) for URL updates
+// on click. Lets us push the right URL synchronously without waiting for RSC.
+const TOOL_URL_PATH: Record<string, string> = {
+  home: '/',
+  single: '/qr-generator/',
+  bulk: '/bulk-qr/',
+  customize: '/qr-customize/',
+  scanner: '/qr-scanner/',
+  converter: '/qr-enhancer/',
+  decoder: '/qr-decoder/',
+  'logo-remover': '/qr-logo-remover/',
+};
 import {
   QrCode,
   Zap,
@@ -584,7 +596,6 @@ const MARKETING_STATS = [
 
 export default function PremiumHomePage() {
   const isMobile = useIsMobile();
-  const router = useRouter();
   const setSelectedCategory = useQRStore((s) => s.setSelectedCategory);
   const setSelectedType = useQRStore((s) => s.setSelectedType);
   const setStep = useQRStore((s) => s.setStep);
@@ -705,23 +716,37 @@ export default function PremiumHomePage() {
 
   const handleCategoryClick = useCallback(
     (categoryId: number) => {
-      // v15: Navigate to category — router.push for cross-page (homepage → tool)
+      // v17: Sync state + pushState for INSTANT cross-tool nav.
+      // pushState updates the URL bar WITHOUT fetching a new RSC payload —
+      // no re-mount, no blink. The existing AppPageShell reacts to the
+      // Zustand mode change and renders the QR Generator tool instantly.
+      // SEO is preserved: each URL is a real crawlable route (Googlebot
+      // gets the full RSC payload on direct visit).
+      setSelectedCategory(categoryId);
+      setMode('single');
       const slug = getCategorySlugById(categoryId);
       if (slug) {
-        router.push(`/qr-generator/${slug}/`);
-      } else {
-        setSelectedCategory(categoryId);
-        setMode('single');
+        window.history.pushState({}, '', `/qr-generator/${slug}/`);
       }
     },
-    [router, setSelectedCategory, setMode]
+    [setSelectedCategory, setMode]
   );
 
   const handlePopularTypeClick = useCallback(
     (typeId: number) => {
+      // v17: pushState for instant nav
       setSelectedType(typeId);
       setStep('enter-data');
       setMode('single');
+      const typeData = getTypeById(typeId);
+      if (typeData) {
+        const catSlug = getCategorySlugById(typeData.categoryId);
+        if (catSlug && typeData.filenamePrefix) {
+          window.history.pushState({}, '', `/qr-generator/${catSlug}/${typeData.filenamePrefix}/`);
+        } else {
+          window.history.pushState({}, '', '/qr-generator/');
+        }
+      }
     },
     [setSelectedType, setStep, setMode]
   );
@@ -735,16 +760,24 @@ export default function PremiumHomePage() {
         }
       }
       setMode(mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'decoder' | 'converter');
+      // v17: pushState for instant nav (no RSC fetch, no re-mount blink)
+      const targetMode = mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'decoder' | 'converter';
+      const targetPath = TOOL_URL_PATH[targetMode];
+      if (targetPath && typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
     },
     [setMode]
   );
 
   const handleGetStarted = useCallback(() => {
+    // v17: pushState for instant nav
     const qr = useQRStore.getState();
     qr.setSelectedCategory(null);
     qr.setStep('choose-type');
     setShowCategoryGrid(true);
     setMode('single');
+    window.history.pushState({}, '', '/qr-generator/');
   }, [setShowCategoryGrid, setMode]);
 
   useEffect(() => {
@@ -846,7 +879,7 @@ export default function PremiumHomePage() {
                   size="lg"
                   className="h-11 px-6 text-sm font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all sm:backdrop-blur-sm"
                 >
-                  <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); setMode('customize'); }} aria-label="Customize Design">
+                  <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
                     <Palette className="h-4 w-4 mr-2" />
                     Customize Design
                   </a>
@@ -1116,7 +1149,7 @@ export default function PremiumHomePage() {
                 size="lg"
                 className="h-11 px-6 text-sm font-semibold bg-muted border-2 border-border text-foreground hover:bg-accent hover:border-border/80 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
               >
-                <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); setMode('customize'); }} aria-label="Customize Design">
+                <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
                   <Palette className="h-4 w-4 mr-2" />
                   Customize Design
                 </a>
@@ -1640,7 +1673,7 @@ export default function PremiumHomePage() {
                   size="lg"
                   className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
                 >
-                  <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); setMode('bulk'); }}>
+                  <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
                     <Layers className="h-4.5 w-4.5 mr-2" />
                     Try Bulk Mode
                   </a>
@@ -1664,7 +1697,7 @@ export default function PremiumHomePage() {
                   </span>
                 </div>
                 <p className="text-[10px] sm:text-[11px] text-white/60">
-                  Need many codes at once? Try our <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); setMode('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</a>
+                  Need many codes at once? Try our <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</a>
                 </p>
               </div>
             </motion.div>

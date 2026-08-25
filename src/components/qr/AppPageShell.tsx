@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
 import { Button } from '@/components/ui/button';
@@ -306,10 +305,15 @@ function MobileNavDrawer({
           </div>
         </div>
 
-        {/* Home link — v15: regular href */}
+        {/* Home link — v16: instant nav (handleNavClick('home')) instead of full reload */}
         <div style={{ padding: '12px' }}>
           <a
             href="/"
+            onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              handleNavClick('home' as AppMode);
+            }}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -464,7 +468,6 @@ function MobileNavDrawer({
 function AppHeader() {
   const mode = useModeStore((s) => s.mode);
   const setMode = useModeStore((s) => s.setMode);
-  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // ── Global persistence buttons (My Designs / History) ──
@@ -499,15 +502,21 @@ function AppHeader() {
     saveScrollPosition(currentPath);
     setMode(toolMode);
 
-    // v14: For home, use router.push (cross-tool = needs fresh page)
-    // For tool roots, use router.push with scroll:false
+    // v17: Use window.history.pushState instead of router.push for INSTANT
+    // cross-tool navigation. router.push fetches a new RSC payload from the
+    // server, which causes a ~200ms re-mount of AppPageShell and a visible
+    // "blink" (home page content flashes before tool content settles).
+    // pushState just updates the URL bar — no RSC fetch, no re-mount. The
+    // existing AppPageShell reacts to the Zustand mode change and renders
+    // the new tool instantly. SEO is preserved because each URL is a real,
+    // crawlable route (Googlebot gets the full RSC payload on direct visit).
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
-      router.push(targetPath, { scroll: false });
+      window.history.pushState({}, '', targetPath);
     }
 
     if (toolMode === 'customize') loadCustomizeFonts();
-  }, [setMode, router]);
+  }, [setMode]);
 
   // Mobile: INSTANT mode switch + close drawer simultaneously.
   const handleMobileNavClick = useCallback((toolMode: AppMode) => {
@@ -531,20 +540,50 @@ function AppHeader() {
     setMode(toolMode);
     setMobileMenuOpen(false);
 
+    // v17: pushState for instant nav (no RSC fetch, no re-mount blink)
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
-      router.push(targetPath, { scroll: false });
+      window.history.pushState({}, '', targetPath);
     }
     if (toolMode === 'customize') loadCustomizeFonts();
-  }, [setMode, router]);
+  }, [setMode]);
 
   return (
     <Fragment>
     <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50" style={{ contain: 'style paint' }}>
       <div className="flex h-14 sm:h-14 w-full items-center px-2 sm:px-4 lg:px-6 xl:px-8 gap-1 sm:gap-3">
-        {/* Brand / Home link — v15: regular href (no preventDefault = single click works) */}
+        {/* Brand / Home link — v16: instant nav (setMode + router.push) instead of
+            full-page reload. Same pattern as tool clicks: sync state first for
+            instant UI, then router.push for URL/SEO. Eliminates the visible
+            "flash" of a full page reload. */}
         <a
           href="/"
+          onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
+            // Allow modifier-clicks (cmd/ctrl, middle-click) to open in new tab
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            const currentMode = useModeStore.getState().mode;
+            if (currentMode === 'home') {
+              // Already home — just scroll to top
+              const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
+              if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+              return;
+            }
+            // v14: Clear ALL tool states before going home
+            useQRStore.getState().setSelectedCategory(null);
+            useQRStore.getState().setStep('choose-type');
+            useQRStore.getState().setShowCategoryGrid(true);
+            useBulkStore.getState().setSelectedCategory(null);
+            useBulkStore.getState().setStep('choose-type');
+            useCustomizeStore.getState().setSelectedCategory(null);
+            useCustomizeStore.getState().setStep('choose-type');
+            saveScrollPosition(MODE_PATH[currentMode] || '/');
+            setMode('home');
+            // v17: pushState for instant home nav (no RSC fetch, no blink)
+            if (window.location.pathname !== '/') {
+              window.history.pushState({}, '', '/');
+            }
+          }}
           className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px] no-underline"
         >
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
@@ -1133,65 +1172,124 @@ function DynamicSEO() {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function AppPageShell({ initialMode, initialCategory, initialType }: { initialMode?: AppMode; initialCategory?: number; initialType?: number }) {
-  // Initialize mode from prop SYNCHRONOUSLY before first render.
-  if (initialMode) {
-    const currentMode = useModeStore.getState().mode;
-    if (currentMode !== initialMode) {
-      useModeStore.setState({ mode: initialMode });
+  // ════════════════════════════════════════════════════════════════════════════
+  // v16 SYNC INITIALIZATION (eliminates "2 blinks" navigation bug)
+  // ────────────────────────────────────────────────────────────────────────────
+  // Previously: mode was set synchronously, but category & type were set in
+  // useEffect (which runs AFTER first paint). This caused the FIRST render to
+  // show SingleCategoryGrid (selectedCategoryId=null) and only the SECOND
+  // render (after useEffect fired) to show TypeList — a visible "blink".
+  //
+  // Now: ALL three (mode, category, type) are set SYNCHRONOUSLY during render,
+  // BEFORE any useStore() read. The first render already uses the correct
+  // state → no blink.
+  //
+  // We use a ref to track which (mode, category, type) we've initialized for,
+  // so we only run setState when props actually change (cross-route nav).
+  // ════════════════════════════════════════════════════════════════════════════
+  const initSignatureRef = useRef<string>('');
+
+  // Compute a signature so we only re-init when props actually change.
+  // CRITICAL: All sync init (mode + category + type) MUST be inside this
+  // signature check. If mode sync runs on EVERY render, then when the user
+  // clicks the brand link → setMode('home') → AppPageShell re-renders (due
+  // to useModeStore subscription) → the OLD initialMode prop is still
+  // 'single' → my sync would REVERT the mode back to 'single'. This was
+  // the v16 blink/revert bug. Now: sync only runs when props actually
+  // change (i.e., when navigating to a new route).
+  const initSignature = `${initialMode || '-'}|${initialCategory ?? '-'}|${initialType ?? '-'}`;
+  if (initSignatureRef.current !== initSignature) {
+    initSignatureRef.current = initSignature;
+
+    // ── Sync mode ──
+    if (initialMode) {
+      const currentMode = useModeStore.getState().mode;
+      if (currentMode !== initialMode) {
+        useModeStore.setState({ mode: initialMode });
+      }
+    }
+
+    // ── Sync category across all 3 stores ──
+    if (initialCategory != null) {
+      // QR Generator store (setSelectedCategory equivalent)
+      if (useQRStore.getState().selectedCategoryId !== initialCategory) {
+        useQRStore.setState({
+          selectedCategoryId: initialCategory,
+          selectedTypeId: null,
+          showCategoryGrid: false,
+        });
+      }
+      // Bulk QR store
+      if (useBulkStore.getState().selectedCategoryId !== initialCategory) {
+        useBulkStore.setState({
+          selectedCategoryId: initialCategory,
+          selectedTypeId: null,
+        });
+      }
+      // Customize store
+      if (useCustomizeStore.getState().selectedCategoryId !== initialCategory) {
+        useCustomizeStore.setState({
+          selectedCategoryId: initialCategory,
+          selectedTypeId: null,
+        });
+      }
+    } else if (initialMode === 'single' || initialMode === 'bulk' || initialMode === 'customize') {
+      // Tool root URL (e.g., /qr-generator/) — show category grid for that tool
+      if (initialMode === 'single') {
+        const qr = useQRStore.getState();
+        if (qr.selectedCategoryId !== null || qr.step !== 'choose-type' || !qr.showCategoryGrid) {
+          useQRStore.setState({
+            selectedCategoryId: null,
+            selectedTypeId: null,
+            step: 'choose-type',
+            showCategoryGrid: true,
+          });
+        }
+      } else if (initialMode === 'bulk') {
+        const bulk = useBulkStore.getState();
+        if (bulk.selectedCategoryId !== null) {
+          useBulkStore.setState({
+            selectedCategoryId: null,
+            selectedTypeId: null,
+          });
+        }
+      } else if (initialMode === 'customize') {
+        const cust = useCustomizeStore.getState();
+        if (cust.selectedCategoryId !== null) {
+          useCustomizeStore.setState({
+            selectedCategoryId: null,
+            selectedTypeId: null,
+          });
+        }
+      }
+    }
+
+    // ── Sync type across all 3 stores ──
+    if (initialType != null) {
+      // QR Generator store (setSelectedType + step='enter-data')
+      if (useQRStore.getState().selectedTypeId !== initialType) {
+        useQRStore.setState({
+          selectedTypeId: initialType,
+          step: 'enter-data',
+          showCategoryGrid: false,
+        });
+      }
+      // Bulk QR store
+      if (useBulkStore.getState().selectedTypeId !== initialType) {
+        useBulkStore.setState({
+          selectedTypeId: initialType,
+          step: 'bulk-data',
+        });
+      }
+      // Customize store
+      if (useCustomizeStore.getState().selectedTypeId !== initialType) {
+        useCustomizeStore.setState({
+          selectedTypeId: initialType,
+          step: 'customize-data',
+        });
+      }
     }
   }
-
-  // v6 FIX: Initialize category in the CORRECT store based on mode.
-  useEffect(() => {
-    if (initialCategory != null) {
-      // QR Generator store
-      const qrCatId = useQRStore.getState().selectedCategoryId;
-      if (qrCatId !== initialCategory) {
-        useQRStore.getState().setSelectedCategory(initialCategory);
-      }
-      // Bulk QR store
-      const bulkCatId = useBulkStore.getState().selectedCategoryId;
-      if (bulkCatId !== initialCategory) {
-        useBulkStore.getState().setSelectedCategory(initialCategory);
-      }
-      // Customize store
-      const customizeCatId = useCustomizeStore.getState().selectedCategoryId;
-      if (customizeCatId !== initialCategory) {
-        useCustomizeStore.getState().setSelectedCategory(initialCategory);
-      }
-    } else {
-      // v13: When no category (tool root), show category grid
-      if (initialMode === 'single') {
-        useQRStore.getState().setSelectedCategory(null);
-        useQRStore.getState().setStep('choose-type');
-        useQRStore.getState().setShowCategoryGrid(true);
-      }
-    }
-  }, [initialCategory, initialMode]);
-
-  // v6 FIX: Initialize type in the CORRECT store based on mode.
-  useEffect(() => {
-    if (initialType != null) {
-      // QR Generator store
-      const qrTypeId = useQRStore.getState().selectedTypeId;
-      if (qrTypeId !== initialType) {
-        useQRStore.getState().setSelectedType(initialType);
-        useQRStore.getState().setStep('enter-data');
-      }
-      // Bulk QR store
-      const bulkTypeId = useBulkStore.getState().selectedTypeId;
-      if (bulkTypeId !== initialType) {
-        useBulkStore.getState().setSelectedType(initialType);
-        useBulkStore.getState().setStep('bulk-data');
-      }
-      // Customize store
-      const customizeTypeId = useCustomizeStore.getState().selectedTypeId;
-      if (customizeTypeId !== initialType) {
-        useCustomizeStore.getState().setSelectedType(initialType);
-        useCustomizeStore.getState().setStep('customize-data');
-      }
-    }
-  }, [initialType]);
 
   // ── Auto-redirect to Customize mode when a share link is detected ──
   // Two formats:
