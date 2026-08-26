@@ -159,7 +159,10 @@ export function SWUpdateNotifier() {
     }
     setTimeout(() => {
       trackPWAUpdateApplied();
-      try { localStorage.removeItem(UPDATE_DISMISSED_KEY); } catch {}
+      try {
+        localStorage.removeItem(UPDATE_DISMISSED_KEY);
+        localStorage.removeItem('qrendless-build-version');
+      } catch {}
       window.location.reload();
     }, 100);
   }, []);
@@ -251,6 +254,48 @@ export function SWUpdateNotifier() {
       }
     };
 
+    // ── 4b. Version.json check (FALLBACK — works even when SW is throttled) ──
+    // v25: iOS Safari throttles SW update checks to every 24h.
+    // This fetches /version.json with a cache-busting query param (?t=timestamp)
+    // to bypass ALL caching (SW precache, runtime cache, browser cache).
+    // If the buildId changed → new deploy detected → show toast.
+    //
+    // This works because:
+    // 1. The cache-busting param (?t=1234567890) makes each request unique
+    // 2. The SW can't serve a cached response for a URL it hasn't seen
+    // 3. next.config.ts has a NetworkFirst rule for /version.json
+    // 4. Even if the SW intercepts it, NetworkFirst always tries network first
+    const VERSION_KEY = 'qrendless-build-version';
+    const checkVersion = async () => {
+      if (!isRunningAsInstalledPWA()) return;
+      if (toastIdRef.current) return; // Already showing toast
+      try {
+        // Cache-busting: unique URL per request forces network fetch
+        const cacheBustUrl = '/version.json?t=' + Date.now();
+        const response = await fetch(cacheBustUrl, { cache: 'no-store' });
+        if (!response.ok) return;
+        const data = await response.json();
+        const currentBuildId = data?.buildId;
+        if (!currentBuildId) return;
+
+        const storedBuildId = localStorage.getItem(VERSION_KEY);
+        if (storedBuildId && storedBuildId !== currentBuildId) {
+          // New version detected! Show toast.
+          showUpdateToast();
+        } else if (!storedBuildId) {
+          // First visit — store the current version
+          localStorage.setItem(VERSION_KEY, currentBuildId);
+        }
+      } catch {
+        // Network error or version.json not found — ignore
+      }
+    };
+
+    // Check version 1s after mount (let page finish loading first)
+    const versionCheckTimer = setTimeout(checkVersion, 1000);
+    // Check version every 2 minutes (more frequent than SW check)
+    const versionInterval = setInterval(checkVersion, 2 * 60 * 1000);
+
     // v21: Check 500ms after mount (was 2s)
     const initialCheckTimer = setTimeout(checkForUpdate, INITIAL_CHECK_DELAY);
 
@@ -261,6 +306,7 @@ export function SWUpdateNotifier() {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         checkForUpdate();
+        checkVersion(); // v25: Also check version.json
       }
     };
 
@@ -269,6 +315,7 @@ export function SWUpdateNotifier() {
     // ── 6. Check when coming back online ─────────────────────────────────
     const handleOnline = () => {
       checkForUpdate();
+      checkVersion(); // v25: Also check version.json
     };
 
     window.addEventListener('online', handleOnline);
@@ -276,9 +323,11 @@ export function SWUpdateNotifier() {
     // ── 7. Cleanup ───────────────────────────────────────────────────────
     return () => {
       clearTimeout(initialCheckTimer);
+      clearTimeout(versionCheckTimer);
       sw.removeEventListener('controllerchange', handleControllerChange);
       sw.removeEventListener('message', handleMessage);
       clearInterval(updateInterval);
+      clearInterval(versionInterval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('online', handleOnline);
     };

@@ -158,6 +158,22 @@ const withPWA = withPWAInit({
     // future tools automatically — the app is single-page, every JS chunk, CSS
     // file, font, and static asset is intercepted by these URL patterns.
     runtimeCaching: [
+      // ── 0a. version.json — NEVER cache, always fetch from network ──────
+      // v25: This is used by SWUpdateNotifier for instant PWA update detection.
+      // Must ALWAYS fetch from network (no SW caching) so PWA users detect
+      // new deploys instantly on all devices (iOS, Android, Mac, Windows).
+      {
+        urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) => {
+          return sameOrigin && url.pathname === '/version.json';
+        },
+        handler: "NetworkFirst",
+        options: {
+          cacheName: "version-check",
+          networkTimeoutSeconds: 2,
+          // No expiration — always fetch fresh
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
       // ── 0. SPA Navigation: cache HTML pages on first visit ──────────────
       // Uses a callback function instead of a RegExp because Workbox tests
       // urlPattern regexes against FULL URLs (e.g. "https://qrendless.pro/"),
