@@ -931,6 +931,35 @@ export default function CustomizeDynamicForm() {
             <pre className="text-xs text-muted-foreground whitespace-pre-wrap break-all font-mono">
               {encodedContent || '(fill in the form to see encoded content)'}
             </pre>
+            {encodedContent && (() => {
+              // v23: Show decoded preview for URL-encoded content (same as QR Generator)
+              try {
+                if (encodedContent.includes('?')) {
+                  const url = new URL(encodedContent);
+                  const params = url.searchParams;
+                  const decoded: Record<string, string> = {};
+                  params.forEach((v, k) => { decoded[k] = v; });
+                  const decodedEntries = Object.entries(decoded);
+                  if (decodedEntries.length > 0) {
+                    return (
+                      <div className="mt-2 pt-2 border-t border-border/30">
+                        <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">
+                          Decoded (what scanner sees):
+                        </p>
+                        {decodedEntries.map(([k, v]) => (
+                          <div key={k} className="text-[11px] text-muted-foreground/80 mb-0.5">
+                            <span className="font-medium text-foreground/70">{k}:</span> {v}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  }
+                }
+              } catch {
+                // Not a URL — skip
+              }
+              return null;
+            })()}
           </div>
         </CollapsibleContent>
       </Collapsible>
