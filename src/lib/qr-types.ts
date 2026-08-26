@@ -153,7 +153,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+1 555 123 4567', required: true },
     ],
-    encodeData: (d) => 'viber://chat?number=' + encodeURIComponent(d.phone?.replace(/[^0-9+]/g, '')),
+    encodeData: (d) => 'viber://chat?number=' + (d.phone?.replace(/[^0-9+]/g, '') || ''),
   },
 
 {
@@ -11284,7 +11284,7 @@ export function getQRTypes(): QRType[] {
       { name: 'contactInfo', label: 'Contact Info', type: 'text', placeholder: 'email@example.com or phone', required: true },
       { name: 'callType', label: 'Call Type', type: 'select', defaultValue: 'Video', options: [{ label: 'Video', value: 'Video' }, { label: 'Audio', value: 'Audio' }] },
     ],
-    encodeData: (d) => (d.callType === 'Audio' ? 'facetime-audio:' : 'facetime:') + encodeURIComponent(d.contactInfo || ''),
+    encodeData: (d) => (d.callType === 'Audio' ? 'facetime-audio:' : 'facetime:') + (d.contactInfo || ''),
   },
 {
     id: 1369, name: 'Apple Music QR', description: 'Open a song, album, or playlist on Apple Music', icon: '🎵',
@@ -11763,7 +11763,7 @@ export function getQRTypes(): QRType[] {
       { name: 'contactInfo', label: 'Contact Info', type: 'text', placeholder: 'email@example.com or phone', required: true },
       { name: 'messagePreview', label: 'Message Preview', type: 'text', placeholder: 'Hi there!' },
     ],
-    encodeData: (d) => 'sms:' + encodeURIComponent(d.contactInfo || ''),
+    encodeData: (d) => 'sms:' + (d.contactInfo || ''),
   },
 {
     id: 1407, name: 'Apple Sign In QR', description: 'Sign in with Apple', icon: '🔐',
