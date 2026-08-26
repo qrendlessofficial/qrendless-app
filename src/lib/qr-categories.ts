@@ -106,7 +106,17 @@ export const POPULAR_TYPE_IDS = [1, 2, 3, 5, 16, 33, 49, 50, 83, 203];
 export function buildUrl(base: string, params: Record<string, string>): string {
   const filtered = Object.entries(params).filter(([, v]) => v && v.trim());
   if (filtered.length === 0) return base;
-  return base + '?' + filtered.map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+  // v23: Use + for spaces instead of %20 in query string values.
+  // This makes the QR-encoded URL more readable when scanned:
+  //   Before: wa.me/123?text=hello%20how%20are%20you
+  //   After:  wa.me/123?text=hello+how+are+you
+  // Both are valid URL encoding, but + is:
+  //   1. More compact (3 bytes vs 5 bytes per space → smaller QR code)
+  //   2. More human-readable when the scanner shows the raw URL
+  //   3. What WhatsApp's official wa.me generator uses
+  //   4. Standard form encoding (application/x-www-form-urlencoded)
+  //   5. Compatible with all URL parsers (mailto:, sms:, upi:, https:, etc.)
+  return base + '?' + filtered.map(([k, v]) => k + '=' + encodeURIComponent(v).replace(/%20/g, '+')).join('&');
 }
 
 export function escapeVCard(s: string): string {
