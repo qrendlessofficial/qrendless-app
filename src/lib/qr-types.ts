@@ -3675,7 +3675,7 @@ export function getQRTypes(): QRType[] {
       { name: 'issuer', label: 'Issuer', type: 'text', placeholder: 'QREndlessPro' },
       { name: 'account', label: 'Account', type: 'text', placeholder: 'user@example.com' },
     ],
-    encodeData: (d) => buildUrl('otpauth://totp/' + encodeURIComponent(d.account || 'account').replace(/%20/g, '+'), { secret: d.secret_key, issuer: d.issuer }),
+    encodeData: (d) => buildUrl('otpauth://totp/' + (d.account || 'account'), { secret: d.secret_key, issuer: d.issuer }),
   },
 {
     id: 207, name: 'In Case of Emergency Card', description: 'In Case of Emergency medical card', icon: '🏥',
@@ -11164,7 +11164,7 @@ export function getQRTypes(): QRType[] {
       { name: 'searchQuery', label: 'Search Query', type: 'text', placeholder: 'Enter search query', required: true },
       { name: 'searchType', label: 'Search Type', type: 'select', defaultValue: 'Web', options: [{ label: 'Web', value: 'Web' }, { label: 'Images', value: 'Images' }, { label: 'News', value: 'News' }, { label: 'Videos', value: 'Videos' }, { label: 'Maps', value: 'Maps' }] },
     ],
-    encodeData: (d) => 'https://www.google.com/search?q=' + encodeURIComponent(d.searchQuery || '').replace(/%20/g, '+'),
+    encodeData: (d) => 'https://www.google.com/search?q=' + (d.searchQuery || ''),
   },
 {
     id: 1351, name: 'Lens QR', description: 'Open Google Lens for visual search', icon: '📷',
