@@ -236,7 +236,10 @@ export default {
           from: 'hello@qrendless.pro',
           to: 'qrendless.official@gmail.com',
           subject: `New Contact Message from ${cleanName}`,
-          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply: ${replyLink || 'mailto:' + cleanEmail}`,
+          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply directly in Gmail: ${replyLink || 'mailto:' + cleanEmail}`,
+          headers: {
+            'Reply-To': cleanEmail,
+          },
         });
 
         return new Response(JSON.stringify({ success: true, type: 'notify' }), {
