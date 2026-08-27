@@ -2,41 +2,11 @@
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-<<<<<<< HEAD
-=======
 import QRCodeMod from 'qrcode';
->>>>>>> 8a78987 (fix: v32b re-apply critical fixes lost during persist)
 import JSZip from 'jszip';
-
-// ─── Enterprise: Yield to main thread to prevent UI freezing ────────────────────
-const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve, 0));
-// ─── Lazy-loaded heavy libraries (deferred from initial bundle) ─────────────────
-// JSZip (~920KB) and qrcode (~260KB) are only needed during download/export.
-// Using lazy singletons so they load once on first use, not on page mount.
-
-// Simplified interface for the QRCode module (promise-style overloads only).
-// The full @types/qrcode has callback+promise overloads that produce an
-// intersection type (void & Promise) unusable for promise-based calls.
-interface QRCodeModule {
-  toCanvas(text: string | Array<unknown>, options?: Record<string, unknown>): Promise<HTMLCanvasElement>;
-  toDataURL(text: string | Array<unknown>, options?: Record<string, unknown>): Promise<string>;
-  toString(text: string | Array<unknown>, options?: Record<string, unknown>): Promise<string>;
-  create(text: string | Array<unknown>, options?: Record<string, unknown>): { modules: { size: number; data: Uint8Array; get: (row: number, col: number) => number } };
-}
-
-<<<<<<< HEAD
-// v28: JSZip is now imported statically at the top of the file.
-// Turbopack's dynamic import('jszip') fails with ChunkLoadError in the browser.
-// Static import bundles JSZip into the main chunk — reliable on all devices.
 async function getJSZip() {
   return JSZip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } };
 }
-import QRCodeMod from 'qrcode'; // v30: static import — fixes ChunkLoadError
-=======
-async function getJSZip() {
-  return JSZip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } };
-}
->>>>>>> 8a78987 (fix: v32b re-apply critical fixes lost during persist)
 async function getQRCode() {
   return QRCodeMod as unknown as QRCodeModule;
 }
