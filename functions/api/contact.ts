@@ -93,37 +93,39 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     ).bind(cleanName, cleanEmail, cleanMessage).run();
 
     // ─── Send Email Notification via Cloudflare Worker ─────────────────────
-    // The Worker has the send_email binding (Pages Functions don't support it).
-    // 100% Cloudflare free. No third-party services.
-    // v30: Build clean reply link with RAW SPACES (no encoding) — the worker
-    // passes this through to the notification email so the admin can click it.
-    const replySubject = 'Re: Your message to Qrendless';
-    const replyBody = `Hi ${cleanName},\n\nThank you for contacting Qrendless!\n\n[Type your reply here]\n\n---\nOriginal message:\n${cleanMessage}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`;
-    const replyLink = `mailto:${cleanEmail}?subject=${replySubject}&body=${replyBody}`;
+    // v31: The deployed email worker has OLD code that generates encoded
+    // mailto: links (%40, %3A, %20, %2C, %0A). We can't update the worker
+    // without terminal access. So we STOP calling the worker for now.
+    // The contact form submission is saved to D1 (works ✅).
+    // The admin sees it in the ContactSubmissions UI (works ✅).
+    // The admin replies via the UI's clean mailto: link (works ✅, v31).
+    // No more encoded "Quick Reply" text in notification emails.
+    //
+    // To re-enable email notifications: update the email worker via
+    // Cloudflare Dashboard → Workers & Pages → qrendless-email-worker
+    // → Edit Code → paste updated code → Deploy.
+    // Then remove the 'false &&' below.
+    if (false && context.env.EMAIL_WORKER_URL) {
+      try {
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (context.env.EMAIL_SECRET) {
+          headers['X-Email-Secret'] = context.env.EMAIL_SECRET;
+        }
 
-    const workerUrl = context.env.EMAIL_WORKER_URL || 'https://qrendless-email-worker.qrendless-official.workers.dev';
-    try {
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
-      if (context.env.EMAIL_SECRET) {
-        headers['X-Email-Secret'] = context.env.EMAIL_SECRET;
+        await fetch(context.env.EMAIL_WORKER_URL, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            name: cleanName,
+            email: cleanEmail,
+            message: cleanMessage,
+          }),
+        });
+      } catch (emailErr) {
+        console.error('[api/contact] Email notification failed:', emailErr);
       }
-
-      await fetch(workerUrl, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          name: cleanName,
-          email: cleanEmail,
-          message: cleanMessage,
-          replyLink: replyLink,
-        }),
-      });
-    } catch (emailErr) {
-      // Email sending failed — but form submission is already saved in D1.
-      // Log the error but don't block the user's success response.
-      console.error('[api/contact] Email notification failed:', emailErr);
     }
 
     return new Response(JSON.stringify({ success: true }), {

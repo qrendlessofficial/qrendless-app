@@ -51,79 +51,37 @@ export function ContactSubmissions() {
     setSendingReply(true);
     setReplyStatus(null);
 
-    try {
-      const res = await fetch('/api/reply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: submission.email,
-          toName: submission.name,
-          replyMessage: replyMessage.trim(),
-          originalMessage: submission.message,
-        }),
-      });
+    // v31: Skip the broken reply API entirely.
+    // The deployed email worker has OLD code that generates encoded mailto: links.
+    // Instead, generate a CLEAN mailto: link directly in the browser with raw spaces.
+    // This opens Gmail compose with a readable pre-filled reply.
+    const subject = `Re: Your message to Qrendless`;
+    const body = [
+      `Hi ${submission.name},`,
+      ``,
+      replyMessage.trim(),
+      ``,
+      `---`,
+      `Your original message:`,
+      submission.message,
+      ``,
+      `Best regards,`,
+      `Qrendless Support Team`,
+      `support@qrendless.pro`,
+    ].join('\n');
+    // Use raw spaces (no encoding) — same clean approach as QR types (v29)
+    const mailtoLink = `mailto:${submission.email}?subject=${subject}&body=${body}`;
 
-      const data = await res.json();
+    // Open Gmail compose in a new tab
+    window.open(mailtoLink, '_blank');
 
-      if (res.ok && data.success) {
-        setReplyStatus({ type: 'success', message: `Reply sent to ${submission.email}` });
-        setReplyMessage('');
-        setTimeout(() => {
-          setReplyingTo(null);
-          setReplyStatus(null);
-        }, 3000);
-      } else if (data.mailtoLink) {
-        // v30: Fallback — open Gmail compose with clean mailto: link
-        // The reply API returns a mailto: link when MailChannels is unavailable.
-        // We open it in a new tab — Gmail opens with pre-filled subject + body.
-        window.open(data.mailtoLink, '_blank');
-        setReplyStatus({ type: 'success', message: 'Opening Gmail compose...' });
-        setReplyMessage('');
-        setTimeout(() => {
-          setReplyingTo(null);
-          setReplyStatus(null);
-        }, 3000);
-      } else {
-        // v30: Generate a clean mailto: link locally as ultimate fallback
-        const subject = `Re: Your message to Qrendless`;
-        const body = [
-          `Hi ${submission.name},`,
-          ``,
-          replyMessage.trim(),
-          ``,
-          `---`,
-          `Your original message:`,
-          submission.message,
-          ``,
-          `Best regards,`,
-          `Qrendless Support Team`,
-          `support@qrendless.pro`,
-        ].join('\n');
-        // v30: Use raw spaces (no encoding) for clean readability
-        const mailtoLink = `mailto:${submission.email}?subject=${subject}&body=${body}`;
-        window.open(mailtoLink, '_blank');
-        setReplyStatus({ type: 'success', message: 'Opening Gmail compose...' });
-        setReplyMessage('');
-        setTimeout(() => {
-          setReplyingTo(null);
-          setReplyStatus(null);
-        }, 3000);
-      }
-    } catch {
-      // v30: Ultimate fallback — generate mailto: link locally
-      const subject = `Re: Your message to Qrendless`;
-      const body = `Hi ${submission.name},\n\n${replyMessage.trim()}\n\n---\nYour original message:\n${submission.message}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`;
-      const mailtoLink = `mailto:${submission.email}?subject=${subject}&body=${body}`;
-      window.open(mailtoLink, '_blank');
-      setReplyStatus({ type: 'success', message: 'Opening Gmail compose...' });
-      setReplyMessage('');
-      setTimeout(() => {
-        setReplyingTo(null);
-        setReplyStatus(null);
-      }, 3000);
-    } finally {
-      setSendingReply(false);
-    }
+    setReplyStatus({ type: 'success', message: 'Opening Gmail compose...' });
+    setReplyMessage('');
+    setSendingReply(false);
+    setTimeout(() => {
+      setReplyingTo(null);
+      setReplyStatus(null);
+    }, 3000);
   };
 
   const formatDate = (dateStr: string) => {
