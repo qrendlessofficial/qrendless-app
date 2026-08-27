@@ -186,13 +186,25 @@ export default {
         });
 
         if (!result.success) {
-          // v30: MailChannels is dead — return a clean mailto: link as fallback
-          // The ContactSubmissions component opens this in Gmail compose.
-          // Uses raw spaces (no encoding) for clean readability.
-          const mailtoLink = `mailto:${cleanTo}?subject=Re: Your message to Qrendless&body=Hi ${cleanToName},\n\n${cleanReply}\n\n---\nYour original message:\n${cleanOriginal}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`;
+          // v30: MailChannels is dead — send a clean notification email to admin
+          // with a READABLE mailto: link (raw spaces, no encoding)
+          const cleanMailtoLink = `mailto:${cleanTo}?subject=Re: Your message to Qrendless&body=Hi ${cleanToName},\n\n${cleanReply}\n\n---\nYour original message:\n${cleanOriginal}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`;
+
+          // Send a clean notification email to admin
+          try {
+            await env.SEND_EMAIL.send({
+              from: 'hello@qrendless.pro',
+              to: 'qrendless.official@gmail.com',
+              subject: `Reply ready for ${cleanToName} — click to send`,
+              text: `You have a reply ready for ${cleanToName} (${cleanTo}).\n\nYour reply:\n${cleanReply}\n\n---\nOriginal message:\n${cleanOriginal}\n\n---\nClick to send reply:\n${cleanMailtoLink}\n\nOr manually compose to: ${cleanTo}`,
+            });
+          } catch {
+            // If email notification also fails, return the link in the response
+          }
+
           return new Response(JSON.stringify({
             success: false,
-            mailtoLink: mailtoLink,
+            mailtoLink: cleanMailtoLink,
             error: 'Reply service unavailable — opening Gmail compose instead.',
           }), {
             status: 200,
@@ -224,7 +236,7 @@ export default {
           from: 'hello@qrendless.pro',
           to: 'qrendless.official@gmail.com',
           subject: `New Contact Message from ${cleanName}`,
-          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply from: support@qrendless.pro`,
+          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply directly: mailto:${cleanEmail}?subject=Re: Your message to Qrendless&body=Hi ${cleanName},\n\nThank you for contacting Qrendless!\n\n---\nOriginal message:\n${cleanMessage}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`,
         });
 
         return new Response(JSON.stringify({ success: true, type: 'notify' }), {
