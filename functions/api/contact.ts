@@ -93,18 +93,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     ).bind(cleanName, cleanEmail, cleanMessage).run();
 
     // ─── Send Email Notification via Cloudflare Worker ─────────────────────
-    // v31: The deployed email worker has OLD code that generates encoded
-    // mailto: links (%40, %3A, %20, %2C, %0A). We can't update the worker
-    // without terminal access. So we STOP calling the worker for now.
-    // The contact form submission is saved to D1 (works ✅).
-    // The admin sees it in the ContactSubmissions UI (works ✅).
-    // The admin replies via the UI's clean mailto: link (works ✅, v31).
-    // No more encoded "Quick Reply" text in notification emails.
-    //
-    // To re-enable email notifications: update the email worker via
-    // Cloudflare Dashboard → Workers & Pages → qrendless-email-worker
-    // → Edit Code → paste updated code → Deploy.
-    // Then remove the 'false &&' below.
+    // v31b: Build clean reply link with RAW SPACES (no encoding)
+    const replySubject = 'Re: Your message to Qrendless';
+    const replyBody = `Hi ${cleanName},\n\nThank you for contacting Qrendless!\n\n[Type your reply here]\n\n---\nOriginal message:\n${cleanMessage}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`;
+    const replyLink = `mailto:${cleanEmail}?subject=${replySubject}&body=${replyBody}`;
+
     if (context.env.EMAIL_WORKER_URL) {
       try {
         const headers: Record<string, string> = {
@@ -121,6 +114,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
             name: cleanName,
             email: cleanEmail,
             message: cleanMessage,
+            replyLink: replyLink,
           }),
         });
       } catch (emailErr) {
