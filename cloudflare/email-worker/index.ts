@@ -186,8 +186,16 @@ export default {
         });
 
         if (!result.success) {
-          return new Response(JSON.stringify({ error: result.error || 'Failed to send reply email' }), {
-            status: 500,
+          // v30: MailChannels is dead — return a clean mailto: link as fallback
+          // The ContactSubmissions component opens this in Gmail compose.
+          // Uses raw spaces (no encoding) for clean readability.
+          const mailtoLink = `mailto:${cleanTo}?subject=Re: Your message to Qrendless&body=Hi ${cleanToName},\n\n${cleanReply}\n\n---\nYour original message:\n${cleanOriginal}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`;
+          return new Response(JSON.stringify({
+            success: false,
+            mailtoLink: mailtoLink,
+            error: 'Reply service unavailable — opening Gmail compose instead.',
+          }), {
+            status: 200,
             headers: { 'Content-Type': 'application/json' },
           });
         }
