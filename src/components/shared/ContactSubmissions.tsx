@@ -66,17 +66,61 @@ export function ContactSubmissions() {
       const data = await res.json();
 
       if (res.ok && data.success) {
-        setReplyStatus({ type: 'success', message: `Reply sent to ${submission.email} from support@qrendless.pro` });
+        setReplyStatus({ type: 'success', message: `Reply sent to ${submission.email}` });
+        setReplyMessage('');
+        setTimeout(() => {
+          setReplyingTo(null);
+          setReplyStatus(null);
+        }, 3000);
+      } else if (data.mailtoLink) {
+        // v30: Fallback — open Gmail compose with clean mailto: link
+        // The reply API returns a mailto: link when MailChannels is unavailable.
+        // We open it in a new tab — Gmail opens with pre-filled subject + body.
+        window.open(data.mailtoLink, '_blank');
+        setReplyStatus({ type: 'success', message: 'Opening Gmail compose...' });
         setReplyMessage('');
         setTimeout(() => {
           setReplyingTo(null);
           setReplyStatus(null);
         }, 3000);
       } else {
-        setReplyStatus({ type: 'error', message: data.error || 'Failed to send reply.' });
+        // v30: Generate a clean mailto: link locally as ultimate fallback
+        const subject = `Re: Your message to Qrendless`;
+        const body = [
+          `Hi ${submission.name},`,
+          ``,
+          replyMessage.trim(),
+          ``,
+          `---`,
+          `Your original message:`,
+          submission.message,
+          ``,
+          `Best regards,`,
+          `Qrendless Support Team`,
+          `support@qrendless.pro`,
+        ].join('\n');
+        // v30: Use raw spaces (no encoding) for clean readability
+        const mailtoLink = `mailto:${submission.email}?subject=${subject}&body=${body}`;
+        window.open(mailtoLink, '_blank');
+        setReplyStatus({ type: 'success', message: 'Opening Gmail compose...' });
+        setReplyMessage('');
+        setTimeout(() => {
+          setReplyingTo(null);
+          setReplyStatus(null);
+        }, 3000);
       }
     } catch {
-      setReplyStatus({ type: 'error', message: 'Network error. Please try again.' });
+      // v30: Ultimate fallback — generate mailto: link locally
+      const subject = `Re: Your message to Qrendless`;
+      const body = `Hi ${submission.name},\n\n${replyMessage.trim()}\n\n---\nYour original message:\n${submission.message}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`;
+      const mailtoLink = `mailto:${submission.email}?subject=${subject}&body=${body}`;
+      window.open(mailtoLink, '_blank');
+      setReplyStatus({ type: 'success', message: 'Opening Gmail compose...' });
+      setReplyMessage('');
+      setTimeout(() => {
+        setReplyingTo(null);
+        setReplyStatus(null);
+      }, 3000);
     } finally {
       setSendingReply(false);
     }
