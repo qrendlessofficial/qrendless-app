@@ -26,10 +26,9 @@ interface QRCodeModule {
 async function getJSZip() {
   return JSZip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } };
 }
-let _qrcode: unknown = null;
+import QRCodeMod from 'qrcode'; // v30: static import — fixes ChunkLoadError
 async function getQRCode() {
-  if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; }
-  return _qrcode as QRCodeModule;
+  return QRCodeMod as unknown as QRCodeModule;
 }
 import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
 import { downloadBlob } from '@/lib/download-utils';
