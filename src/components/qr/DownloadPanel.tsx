@@ -70,7 +70,10 @@ import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
+<<<<<<< HEAD
 // v30: Static imports — Turbopack dynamic import fails with ChunkLoadError
+=======
+>>>>>>> 8a78987 (fix: v32b re-apply critical fixes lost during persist)
 async function getJSZip() { return JSZip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } }; }
 async function getQRCode() { return QRCode as unknown as typeof import('qrcode'); }
 
