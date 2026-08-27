@@ -105,7 +105,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // Cloudflare Dashboard → Workers & Pages → qrendless-email-worker
     // → Edit Code → paste updated code → Deploy.
     // Then remove the 'false &&' below.
-    if (false && context.env.EMAIL_WORKER_URL) {
+    if (context.env.EMAIL_WORKER_URL) {
       try {
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',
