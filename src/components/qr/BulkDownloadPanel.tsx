@@ -21,8 +21,15 @@ interface QRCodeModule {
 
 let _jszip: unknown = null;
 async function getJSZip() {
-  if (!_jszip) { const mod = await import('jszip'); _jszip = mod.default ?? mod; }
-  // jszip uses export = JSZip; fallback ensures interop works across Turbopack, webpack, and Cloudflare.
+  if (!_jszip) {
+    try {
+      const mod = await import('jszip');
+      _jszip = mod.default ?? mod;
+    } catch (err) {
+      console.error('[BulkDownload] JSZip import FAILED:', err);
+      throw new Error('Failed to load JSZip library: ' + (err instanceof Error ? err.message : String(err)));
+    }
+  }
   return _jszip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } };
 }
 let _qrcode: unknown = null;
