@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import JSZip from 'jszip';
 
 // ─── Enterprise: Yield to main thread to prevent UI freezing ────────────────────
 const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve, 0));
@@ -19,18 +20,11 @@ interface QRCodeModule {
   create(text: string | Array<unknown>, options?: Record<string, unknown>): { modules: { size: number; data: Uint8Array; get: (row: number, col: number) => number } };
 }
 
-let _jszip: unknown = null;
+// v28: JSZip is now imported statically at the top of the file.
+// Turbopack's dynamic import('jszip') fails with ChunkLoadError in the browser.
+// Static import bundles JSZip into the main chunk — reliable on all devices.
 async function getJSZip() {
-  if (!_jszip) {
-    try {
-      const mod = await import('jszip');
-      _jszip = mod.default ?? mod;
-    } catch (err) {
-      console.error('[BulkDownload] JSZip import FAILED:', err);
-      throw new Error('Failed to load JSZip library: ' + (err instanceof Error ? err.message : String(err)));
-    }
-  }
-  return _jszip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } };
+  return JSZip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } };
 }
 let _qrcode: unknown = null;
 async function getQRCode() {
@@ -1115,7 +1109,13 @@ export default function BulkDownloadPanel() {
 
           if (downloadFormat === 'png') {
             // Enterprise: Always generate just-in-time (dataUrl is null in bulk state)
-            let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: effectiveSize, margin: qrMargin });
+            let canvas;
+            try {
+              canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: effectiveSize, margin: qrMargin });
+            } catch (err) {
+              console.error('[BulkDownload] QRCode.toCanvas FAILED for row', i, ':', err);
+              throw err;
+            }
             // ─── Label Mode: Burn text below QR for offline identification ──────
             if (includeLabel) {
               canvas = addLabelToCanvas(canvas, getLabelText(row, i), qrOpts.color.dark, qrOpts.color.light);
