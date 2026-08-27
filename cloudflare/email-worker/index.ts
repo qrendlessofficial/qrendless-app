@@ -233,7 +233,7 @@ export default {
         const cleanMessage = sanitize(message);
 
         await env.SEND_EMAIL.send({
-          from: cleanEmail,
+          from: 'hello@qrendless.pro',
           to: 'qrendless.official@gmail.com',
           subject: `New Contact Message from ${cleanName}`,
           text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply: ${replyLink || 'mailto:' + cleanEmail}`,
