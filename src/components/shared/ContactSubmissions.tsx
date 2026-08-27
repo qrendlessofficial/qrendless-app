@@ -51,12 +51,13 @@ export function ContactSubmissions() {
     setSendingReply(true);
     setReplyStatus(null);
 
-    // v31: Skip the broken reply API entirely.
-    // The deployed email worker has OLD code that generates encoded mailto: links.
-    // Instead, generate a CLEAN mailto: link directly in the browser with raw spaces.
-    // This opens Gmail compose with a readable pre-filled reply.
+    // v32: Generate a clean mailto: link that works in all browsers.
+    // Newlines MUST be encoded as %0D%0A (mailto: spec) — raw newlines
+    // break window.open() in Chrome/Safari/Firefox.
+    // Spaces stay as raw spaces (readable, no %20).
+    // @ stays as raw @ (works in mailto: body values).
     const subject = `Re: Your message to Qrendless`;
-    const body = [
+    const bodyText = [
       `Hi ${submission.name},`,
       ``,
       replyMessage.trim(),
@@ -68,9 +69,11 @@ export function ContactSubmissions() {
       `Best regards,`,
       `Qrendless Support Team`,
       `support@qrendless.pro`,
-    ].join('\n');
-    // Use raw spaces (no encoding) — same clean approach as QR types (v29)
-    const mailtoLink = `mailto:${submission.email}?subject=${subject}&body=${body}`;
+    ].join('\r\n');
+
+    // Encode ONLY newlines (%0D%0A) — keep spaces and @ as raw characters
+    const encodedBody = bodyText.replace(/\r\n/g, '%0D%0A');
+    const mailtoLink = `mailto:${submission.email}?subject=${subject}&body=${encodedBody}`;
 
     // Open Gmail compose in a new tab
     window.open(mailtoLink, '_blank');
