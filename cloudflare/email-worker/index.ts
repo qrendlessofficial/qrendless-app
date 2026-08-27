@@ -219,7 +219,7 @@ export default {
 
       } else {
         // ─── NOTIFICATION EMAIL (User → Admin) via send_email binding ─────
-        const { name, email, message } = body;
+        const { name, email, message, replyLink } = body as { name: string; email: string; message: string; replyLink?: string };
 
         if (!name || !email || !message) {
           return new Response(JSON.stringify({ error: 'Missing required fields: name, email, message' }), {
@@ -236,7 +236,7 @@ export default {
           from: 'hello@qrendless.pro',
           to: 'qrendless.official@gmail.com',
           subject: `New Contact Message from ${cleanName}`,
-          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply directly: mailto:${cleanEmail}?subject=Re: Your message to Qrendless&body=Hi ${cleanName},\n\nThank you for contacting Qrendless!\n\n---\nOriginal message:\n${cleanMessage}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`,
+          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply: ${replyLink || 'mailto:' + cleanEmail}`,
         });
 
         return new Response(JSON.stringify({ success: true, type: 'notify' }), {

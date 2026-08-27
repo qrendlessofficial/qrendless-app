@@ -95,6 +95,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // ─── Send Email Notification via Cloudflare Worker ─────────────────────
     // The Worker has the send_email binding (Pages Functions don't support it).
     // 100% Cloudflare free. No third-party services.
+    // v30: Build clean reply link with RAW SPACES (no encoding) — the worker
+    // passes this through to the notification email so the admin can click it.
+    const replySubject = 'Re: Your message to Qrendless';
+    const replyBody = `Hi ${cleanName},\n\nThank you for contacting Qrendless!\n\n[Type your reply here]\n\n---\nOriginal message:\n${cleanMessage}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`;
+    const replyLink = `mailto:${cleanEmail}?subject=${replySubject}&body=${replyBody}`;
+
     const workerUrl = context.env.EMAIL_WORKER_URL || 'https://qrendless-email-worker.qrendless-official.workers.dev';
     try {
       const headers: Record<string, string> = {
@@ -111,6 +117,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           name: cleanName,
           email: cleanEmail,
           message: cleanMessage,
+          replyLink: replyLink,
         }),
       });
     } catch (emailErr) {
