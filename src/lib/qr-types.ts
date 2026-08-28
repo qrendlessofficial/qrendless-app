@@ -5347,7 +5347,7 @@ export function getQRTypes(): QRType[] {
       { name: 'contractor_url', label: 'Contractor Portal URL', type: 'url', placeholder: 'https://...', required: true },
       { name: 'work_order', label: 'Work Order #', type: 'text', placeholder: 'WO-12345' },
     ],
-    encodeData: (d) => ['Contractor QR', (d.work_order ? 'Work Order #: ' + d.work_order : ''), (d.contractor_url || '')].filter(Boolean).join(' | '),
+    encodeData: (d) => ['Contractor QR', (d.work_order ? 'Work Order No: ' + d.work_order : ''), (d.contractor_url || '')].filter(Boolean).join(' | '),
   },
 {
     id: 956, name: 'Cleaning Staff QR', description: 'Cleaning staff assignment and schedule', icon: '🧹',
@@ -5552,7 +5552,7 @@ export function getQRTypes(): QRType[] {
       { name: 'registration_url', label: 'Registration URL', type: 'url', placeholder: 'https://...', required: true },
       { name: 'registration_number', label: 'Registration #', type: 'text', placeholder: 'REG-12345' },
     ],
-    encodeData: (d) => ['Registration QR', (d.registration_number ? 'Registration #: ' + d.registration_number : ''), (d.registration_url || '')].filter(Boolean).join(' | '),
+    encodeData: (d) => ['Registration QR', (d.registration_number ? 'Registration No: ' + d.registration_number : ''), (d.registration_url || '')].filter(Boolean).join(' | '),
   },
 
 {
