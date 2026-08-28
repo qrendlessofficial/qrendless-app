@@ -106,18 +106,7 @@ export function SWUpdateNotifier() {
         action: {
           label: 'Update Now',
           onClick: () => {
-            if (waitingSWRef.current) {
-              waitingSWRef.current.postMessage({ type: 'SKIP_WAITING' });
-            }
-            setTimeout(() => {
-              trackPWAUpdateApplied();
-              try {
-                localStorage.removeItem(UPDATE_DISMISSED_KEY);
-                localStorage.removeItem(VERSION_KEY);
-                localStorage.removeItem(HTML_HASH_KEY);
-              } catch {}
-              window.location.reload();
-            }, 100);
+            handleUpdateNow();
           },
         },
         cancel: {
@@ -149,19 +138,63 @@ export function SWUpdateNotifier() {
     );
   }, [showBanner]);
 
-  const handleUpdateNow = useCallback(() => {
+  const handleUpdateNow = useCallback(async () => {
+    trackPWAUpdateApplied();
+    try {
+      localStorage.removeItem(UPDATE_DISMISSED_KEY);
+      localStorage.removeItem(VERSION_KEY);
+      localStorage.removeItem(HTML_HASH_KEY);
+    } catch {}
+
+    // v40m: Clear ALL SW caches from the client side BEFORE reloading.
+    // This ensures the next page load fetches fresh HTML/JS from the network,
+    // not stale content from the SW cache. Without this, normal refresh after
+    // update still serves old HTML from the SW cache → user sees old version.
+    try {
+      if ('caches' in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames.map(name => caches.delete(name)));
+        console.warn('[SWUpdateNotifier] Cleared all SW caches:', cacheNames);
+      }
+    } catch (e) {
+      console.warn('[SWUpdateNotifier] Failed to clear caches:', e);
+    }
+
+    // v40m: Send SKIP_WAITING to the waiting SW so it activates immediately.
     if (waitingSWRef.current) {
       waitingSWRef.current.postMessage({ type: 'SKIP_WAITING' });
     }
-    setTimeout(() => {
-      trackPWAUpdateApplied();
-      try {
-        localStorage.removeItem(UPDATE_DISMISSED_KEY);
-        localStorage.removeItem(VERSION_KEY);
-        localStorage.removeItem(HTML_HASH_KEY);
-      } catch {}
-      window.location.reload();
-    }, 100);
+
+    // v40m: Wait for the new SW to take control, then reload.
+    // Listen for controllerchange — when the new SW activates, reload.
+    if (navigator.serviceWorker) {
+      const reloadOnControllerChange = () => {
+        navigator.serviceWorker.removeEventListener('controllerchange', reloadOnControllerChange);
+        // v40m: Use location.replace() with cache-busting to force a fresh
+        // network request. location.replace() replaces the current history entry
+        // so the user can't go "back" to the old version.
+        // The cache-busting query param (t=timestamp) forces the browser to
+        // fetch fresh HTML instead of using its HTTP cache.
+        const url = new URL(window.location.href);
+        url.searchParams.set('_sw_refresh', Date.now().toString());
+        window.location.replace(url.toString());
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', reloadOnControllerChange);
+
+      // v40m: Fallback — if controllerchange doesn't fire within 2s, reload anyway.
+      // This handles the case where the SW is already active (no waiting SW).
+      setTimeout(() => {
+        navigator.serviceWorker.removeEventListener('controllerchange', reloadOnControllerChange);
+        const url = new URL(window.location.href);
+        url.searchParams.set('_sw_refresh', Date.now().toString());
+        window.location.replace(url.toString());
+      }, 2000);
+    } else {
+      // No SW — just reload with cache-busting
+      const url = new URL(window.location.href);
+      url.searchParams.set('_sw_refresh', Date.now().toString());
+      window.location.replace(url.toString());
+    }
   }, []);
 
   const handleDismiss = useCallback(() => {
@@ -177,6 +210,19 @@ export function SWUpdateNotifier() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    // v40m: Clean up the _sw_refresh query param after a cache-busting reload.
+    // This param was added by handleUpdateNow to force the browser to fetch
+    // fresh HTML. After the page loads, we remove it so it doesn't persist
+    // in the URL or get shared with others.
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('_sw_refresh')) {
+        url.searchParams.delete('_sw_refresh');
+        window.history.replaceState({}, '', url.toString());
+      }
+    } catch {}
+
     if (!('serviceWorker' in navigator)) return;
     if (!isRunningAsInstalledPWA()) {
       console.warn('[SWUpdateNotifier] Not running as installed PWA — skipping update checks');
@@ -187,10 +233,35 @@ export function SWUpdateNotifier() {
     const sw = navigator.serviceWorker;
 
     // ── 1. controllerchange ─────────────────────────────────────────────
+    // v40m: When a new SW takes control, clear ALL caches and reload with
+    // cache-busting to ensure the user sees the latest version.
+    // Previously this used window.location.reload() which hits the browser's
+    // HTTP cache → stale HTML → old version. Now uses location.replace()
+    // with cache-busting query param to force a fresh network fetch.
     const handleControllerChange = () => {
       if (!sw.controller) return;
+      // Only auto-reload on controllerchange if we already showed the update
+      // notification (user clicked "Update Now" and we're waiting for the new SW).
+      // Don't auto-reload on the very first SW activation (initial install).
       if (updateAvailable || toastIdRef.current || showBanner) {
-        window.location.reload();
+        // Clear all SW caches before reloading
+        if ('caches' in window) {
+          caches.keys().then(names => {
+            Promise.all(names.map(n => caches.delete(n))).then(() => {
+              const url = new URL(window.location.href);
+              url.searchParams.set('_sw_refresh', Date.now().toString());
+              window.location.replace(url.toString());
+            });
+          }).catch(() => {
+            const url = new URL(window.location.href);
+            url.searchParams.set('_sw_refresh', Date.now().toString());
+            window.location.replace(url.toString());
+          });
+        } else {
+          const url = new URL(window.location.href);
+          url.searchParams.set('_sw_refresh', Date.now().toString());
+          window.location.replace(url.toString());
+        }
       }
     };
     sw.addEventListener('controllerchange', handleControllerChange);
