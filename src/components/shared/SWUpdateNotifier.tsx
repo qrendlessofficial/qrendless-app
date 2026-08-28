@@ -235,6 +235,17 @@ export function SWUpdateNotifier() {
     console.warn('[SWUpdateNotifier] Running as installed PWA — setting up update detection');
     const sw = navigator.serviceWorker;
 
+    // v40o: Force SW update check on EVERY page load.
+    // By default, the browser only checks for SW updates once every 24h.
+    // This means after a deploy, users may not get the new SW for up to 24h.
+    // Calling reg.update() forces the browser to check for a new SW NOW.
+    // This is safe — it just fetches sw.js and compares byte-for-byte.
+    sw.getRegistration().then((reg) => {
+      if (reg) {
+        reg.update().catch(() => {});
+      }
+    });
+
     // ── 1. controllerchange ─────────────────────────────────────────────
     // v40m: When a new SW takes control, clear ALL caches and reload with
     // cache-busting to ensure the user sees the latest version.
