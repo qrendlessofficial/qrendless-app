@@ -1522,7 +1522,7 @@ const MARKETING_STATS = [
 ] as const;
 
 // ─── TemplateThumbnail (v40) ────────────────────────────────────────────────
-// Generates a small QR preview (256px canvas → 28px display) for each
+// Generates a small QR preview (256px canvas → 24px display) for each
 // template button. Shows what the template actually looks like — not just
 // a color swatch. Generated once per template on mount, cached in state.
 function TemplateThumbnail({ preset }: { preset: QRPreset }) {
@@ -1548,7 +1548,7 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
     // Loading placeholder — color swatch gradient
     return (
       <div
-        className="w-7 h-7 rounded-md shrink-0 border border-white/30"
+        className="w-6 h-6 rounded shrink-0 border border-white/30"
         style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
       />
     );
@@ -1558,7 +1558,7 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
     <img
       src={dataUrl}
       alt={preset.label}
-      className="w-7 h-7 rounded-md shrink-0 border border-white/30 object-cover"
+      className="w-6 h-6 rounded shrink-0 border border-white/30 object-cover"
       style={{ imageRendering: 'auto' }}
     />
   );
@@ -1948,7 +1948,7 @@ export default function PremiumHomePage() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="w-full lg:w-[480px] xl:w-[540px] shrink-0 lg:sticky lg:top-20"
+              className="w-full lg:w-[540px] xl:w-[580px] shrink-0 lg:sticky lg:top-20"
             >
               <div className="sm:backdrop-blur-sm bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                 {/* Input area */}
@@ -2182,13 +2182,13 @@ export default function PremiumHomePage() {
 
                 {/* ── DESKTOP: 2-column grid (preview LEFT, templates RIGHT) ── */}
                 <div className="hidden sm:block mt-3">
-                  <div className="grid grid-cols-[1fr_140px] gap-3 items-start">
-                    {/* LEFT: QR Preview + badges + downloads (bigger, 280px to match templates) */}
+                  <div className="grid grid-cols-[1fr_120px] gap-3 items-start">
+                    {/* LEFT: QR Preview + badges + downloads (360px to match template list) */}
                     <div>
-                      {/* QR Code Preview - BIG (280×280) to match template list height */}
+                      {/* QR Code Preview - 360×360 to match template list height (all 12 visible) */}
                       <div className="flex justify-center mb-2">
                         <div className="relative shrink-0">
-                          <div className="w-[280px] h-[280px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                          <div className="w-[360px] h-[360px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
                             {isGenerating ? (
                               <Loader2 className="h-10 w-10 text-white/55 animate-spin" />
                             ) : qrDataUrl ? (
@@ -2233,7 +2233,7 @@ export default function PremiumHomePage() {
                         </span>
                       </div>
 
-                      {/* Download Buttons */}
+                      {/* Download Buttons — v40: clean 4-col grid, no sublabels */}
                       <div className="space-y-1.5">
                         <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
                         <div className="grid grid-cols-4 gap-1">
@@ -2246,9 +2246,9 @@ export default function PremiumHomePage() {
                                 key={fmt.key}
                                 onClick={() => qrDataUrl && handleDownload(fmt.key)}
                                 disabled={isDisabled}
-                                className="flex flex-col items-center gap-0.5 px-1 py-2 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
-                                style={{ touchAction: 'manipulation', minHeight: '44px' }}
-                                aria-label={`Download as ${fmt.label}${fmt.sublabel ? ` ${fmt.sublabel}` : ''}`}
+                                className="flex flex-col items-center gap-0.5 px-1 py-1.5 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
+                                style={{ touchAction: 'manipulation', minHeight: '40px' }}
+                                aria-label={`Download ${fmt.label}`}
                               >
                                 {isDownloading ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2276,11 +2276,11 @@ export default function PremiumHomePage() {
 
                     {/* RIGHT: Vertical scrollable template list (all 12 templates)
                         v40: No heading — list starts at same Y as QR preview.
-                             Each button shows an actual mini QR preview (TemplateThumbnail)
-                             instead of just a color swatch. */}
+                             Compact buttons (24px thumbnail + py-0.5 + gap-0.5) so
+                             all 12 fit in 360px without scrolling. */}
                     <div>
                       <div
-                        className="flex flex-col gap-1 h-[280px] overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide"
+                        className="flex flex-col gap-0.5 h-[360px] overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide"
                         style={{ touchAction: 'pan-y' }}
                       >
                         {QR_STYLE_PRESETS.map((preset) => {
@@ -2289,7 +2289,7 @@ export default function PremiumHomePage() {
                             <button
                               key={preset.key}
                               onClick={() => setSelectedStylePreset(preset.key)}
-                              className={`flex items-center gap-1.5 px-1.5 py-1 rounded-lg text-left transition-all active:scale-[0.98] ${
+                              className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded-lg text-left transition-all active:scale-[0.98] ${
                                 isActive
                                   ? 'bg-white/15 ring-1 ring-white/40'
                                   : 'bg-white/[0.04] hover:bg-white/[0.08]'
@@ -2398,7 +2398,7 @@ export default function PremiumHomePage() {
                     </div>
                   </div>
 
-                  {/* Download Buttons */}
+                  {/* Download Buttons — v40: clean, no sublabels */}
                   <div className="space-y-1.5">
                     <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
                     <div className="grid grid-cols-4 gap-1">
@@ -2411,9 +2411,9 @@ export default function PremiumHomePage() {
                             key={fmt.key}
                             onClick={() => qrDataUrl && handleDownload(fmt.key)}
                             disabled={isDisabled}
-                            className="flex flex-col items-center gap-0.5 px-1 py-2 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
-                            style={{ touchAction: 'manipulation', minHeight: '44px' }}
-                            aria-label={`Download as ${fmt.label}${fmt.sublabel ? ` ${fmt.sublabel}` : ''}`}
+                            className="flex flex-col items-center gap-0.5 px-1 py-1.5 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
+                            style={{ touchAction: 'manipulation', minHeight: '40px' }}
+                            aria-label={`Download ${fmt.label}`}
                           >
                             {isDownloading ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
