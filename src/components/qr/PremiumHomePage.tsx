@@ -1524,7 +1524,7 @@ const MARKETING_STATS = [
 ] as const;
 
 // ─── TemplateThumbnail (v40) ────────────────────────────────────────────────
-// Generates a small QR preview (256px canvas → 24px display) for each
+// Generates a small QR preview (256px canvas → 22px display) for each
 // template button. Shows what the template actually looks like — not just
 // a color swatch. Generated once per template on mount, cached in state.
 function TemplateThumbnail({ preset }: { preset: QRPreset }) {
@@ -1550,7 +1550,7 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
     // Loading placeholder — color swatch gradient
     return (
       <div
-        className="w-6 h-6 rounded shrink-0 border border-white/30"
+        className="w-[22px] h-[22px] rounded shrink-0 border border-white/30"
         style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
       />
     );
@@ -1560,7 +1560,7 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
     <img
       src={dataUrl}
       alt={preset.label}
-      className="w-6 h-6 rounded shrink-0 border border-white/30 object-cover"
+      className="w-[22px] h-[22px] rounded shrink-0 border border-white/30 object-cover"
       style={{ imageRendering: 'auto' }}
     />
   );
@@ -1961,7 +1961,7 @@ export default function PremiumHomePage() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="w-full lg:w-[540px] xl:w-[580px] shrink-0 lg:sticky lg:top-20"
+              className="w-full lg:w-[460px] xl:w-[500px] shrink-0 lg:sticky lg:top-20"
             >
               <div className="sm:backdrop-blur-sm bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                 {/* Input area */}
@@ -2195,13 +2195,13 @@ export default function PremiumHomePage() {
 
                 {/* ── DESKTOP: 2-column grid (preview LEFT, templates RIGHT) ── */}
                 <div className="hidden sm:block mt-3">
-                  <div className="grid grid-cols-[1fr_120px] gap-3 items-start">
-                    {/* LEFT: QR Preview + badges + downloads (360px to match template list) */}
+                  <div className="grid grid-cols-[1fr_110px] gap-3 items-start">
+                    {/* LEFT: QR Preview + badges + downloads (270px to match template list) */}
                     <div>
-                      {/* QR Code Preview - 360×360 to match template list height (all 12 visible) */}
+                      {/* QR Code Preview - 270×270 (compact, was 360px — too big) */}
                       <div className="flex justify-center mb-2">
                         <div className="relative shrink-0">
-                          <div className="w-[360px] h-[360px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                          <div className="w-[270px] h-[270px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
                             {isGenerating ? (
                               <Loader2 className="h-10 w-10 text-white/55 animate-spin" />
                             ) : qrDataUrl ? (
@@ -2287,10 +2287,10 @@ export default function PremiumHomePage() {
                       </div>
                     </div>
 
-                    {/* RIGHT: Vertical scrollable template list (10 visible, scroll for more)
-                        v40c: Small up/down scroll buttons at top and bottom.
-                             Tap to scroll 5 templates at a time. */}
-                    <div className="flex flex-col h-[360px]">
+                    {/* RIGHT: Vertical scrollable template list (8 visible, scroll for more)
+                        v40d: Small up/down scroll buttons at top and bottom.
+                             Tap to scroll 4 templates at a time. */}
+                    <div className="flex flex-col h-[270px]">
                       {/* Scroll UP button — small, at top */}
                       <button
                         onClick={() => scrollTemplates('up')}
@@ -2301,7 +2301,7 @@ export default function PremiumHomePage() {
                         <ChevronUp className="h-3 w-3" />
                       </button>
 
-                      {/* Template list — 10 visible, scrollable for remaining 2 */}
+                      {/* Template list — 8 visible, scrollable for remaining 4 */}
                       <div
                         ref={templateListRef}
                         className="flex flex-col gap-0.5 flex-1 overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide min-h-0"
