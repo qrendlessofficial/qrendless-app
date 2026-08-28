@@ -161,8 +161,11 @@ export function SWUpdateNotifier() {
     }
 
     // v40m: Send SKIP_WAITING to the waiting SW so it activates immediately.
+    // v40n: Changed to CLEAR_CACHES_AND_SKIP_WAITING — the custom-sw.js handler
+    // clears ALL SW caches before calling skipWaiting(). This ensures no stale
+    // HTML/JS persists in the SW cache after the update.
     if (waitingSWRef.current) {
-      waitingSWRef.current.postMessage({ type: 'SKIP_WAITING' });
+      waitingSWRef.current.postMessage({ type: 'CLEAR_CACHES_AND_SKIP_WAITING' });
     }
 
     // v40m: Wait for the new SW to take control, then reload.

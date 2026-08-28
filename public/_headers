@@ -43,6 +43,15 @@
   Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
   X-Content-Type-Options: nosniff
 
+# ─── Custom SW Helper (NEVER cache — used for cache clearing on update) ────
+# v40n: This file is imported by sw.js via importScripts. It must NEVER be
+# cached at the edge or in the browser — if it's stale, the cache-clearing
+# logic won't run on update.
+/custom-sw.js
+  Content-Type: application/javascript
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
+  X-Content-Type-Options: nosniff
+
 # ─── Root-Level Static Images ─────────────────────────────────────────────
 # These are in public/ root: og-image, PWA icons, favicons, category demos.
 # They are NOT under /_next/static/ so need their own cache rules.
