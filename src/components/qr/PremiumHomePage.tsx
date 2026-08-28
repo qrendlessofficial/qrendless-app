@@ -264,9 +264,9 @@ const QR_STYLE_PRESETS = [
   // 5. Classy (dots + connecting lines) — matches qr-code-styling "classy"
   { key: 'p5a', label: 'Ocean', dark: '#006064', light: '#e0f7fa', pattern: 'connected' as const },
   { key: 'p5b', label: 'Marine', dark: '#01579b', light: '#e1f5fe', pattern: 'connected' as const },
-  // 6. Diamond — premium geometric
-  { key: 'p6a', label: 'Royal', dark: '#4a148c', light: '#f3e5f5', pattern: 'diamond' as const },
-  { key: 'p6b', label: 'Plum', dark: '#4a148c', light: '#faf5ff', pattern: 'diamond' as const },
+  // 6. Classy Rounded — matches qr-code-styling "classy-rounded"
+  { key: 'p6a', label: 'Royal', dark: '#4a148c', light: '#f3e5f5', pattern: 'classy-rounded' as const },
+  { key: 'p6b', label: 'Plum', dark: '#4a148c', light: '#faf5ff', pattern: 'classy-rounded' as const },
   // 7. Hexagon — premium geometric
   { key: 'p7a', label: 'Amber', dark: '#bf6500', light: '#fff8e1', pattern: 'hexagon' as const },
   { key: 'p7b', label: 'Copper', dark: '#5d2e0c', light: '#fdf6e3', pattern: 'hexagon' as const },
@@ -281,7 +281,7 @@ const QR_STYLE_PRESETS = [
   { key: 'p10b', label: 'Moss', dark: '#33691e', light: '#f1f8e9', pattern: 'heart' as const },
 ] as const;
 
-type DotPattern = 'square' | 'rounded' | 'dots' | 'biground' | 'connected' | 'diamond' | 'hexagon' | 'star' | 'cross' | 'heart';
+type DotPattern = 'square' | 'rounded' | 'dots' | 'biground' | 'connected' | 'classy-rounded' | 'diamond' | 'hexagon' | 'star' | 'cross' | 'heart';
 
 // ─── Apply dot pattern to QR canvas (v35d — PROFESSIONAL) ──────────────────
 // Uses qr.create() matrix data for pixel-perfect pattern rendering.
@@ -367,6 +367,21 @@ async function generateQRWithPattern(
           // Connect to bottom neighbor
           if (row + 1 < moduleCount && qrData.modules.get(row + 1, col)) {
             ctx.fillRect(px + w * 0.35, py + h * 0.5, w * 0.3, h);
+          }
+          break;
+
+        case 'classy-rounded':
+          // Rounded dot + connecting lines (classy-rounded from qr-code-styling)
+          ctx.beginPath();
+          ctx.roundRect(px + w * 0.15, py + h * 0.15, w * 0.7, h * 0.7, w * 0.2);
+          ctx.fill();
+          // Connect to right neighbor
+          if (col + 1 < moduleCount && qrData.modules.get(row, col + 1)) {
+            ctx.fillRect(px + w * 0.5, py + h * 0.3, w, h * 0.4);
+          }
+          // Connect to bottom neighbor
+          if (row + 1 < moduleCount && qrData.modules.get(row + 1, col)) {
+            ctx.fillRect(px + h * 0.3, py + h * 0.5, w * 0.4, h);
           }
           break;
 
