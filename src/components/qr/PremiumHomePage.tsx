@@ -269,108 +269,107 @@ const QR_STYLE_PRESETS = [
 
 type DotPattern = 'square' | 'rounded' | 'dots' | 'diamond';
 
-// ─── Apply dot pattern to QR canvas (v35c) ────────────────────────────────────
-// Post-processes the QR canvas to draw different dot shapes.
-// Only draws on "dark" modules (QR data), leaving "light" modules untouched.
-async function applyDotPattern(canvas: HTMLCanvasElement, pattern: DotPattern, dark: string, light: string): Promise<string> {
-  if (pattern === 'square') {
-    // No post-processing needed — original square modules
-    return canvas.toDataURL('image/png', 1.0);
-  }
+// ─── Apply dot pattern to QR canvas (v35d — PROFESSIONAL) ──────────────────
+// Uses qr.create() matrix data for pixel-perfect pattern rendering.
+// Each dark module is drawn with the selected shape at the exact position.
+async function generateQRWithPattern(
+  qrLib: typeof import('qrcode'),
+  text: string,
+  preset: { dark: string; light: string; pattern: DotPattern }
+): Promise<string> {
+  const CANVAS_SIZE = 2048;
+  const MARGIN = 4;
 
-  const size = canvas.width;
+  // Get QR matrix data (pixel-perfect module positions)
+  const qrData = qrLib.create(text, {
+    errorCorrectionLevel: 'H',
+  });
+  const moduleCount = qrData.modules.size; // e.g., 29 for v3
+  const totalGrid = moduleCount + MARGIN * 2; // e.g., 37
+  const modulePx = CANVAS_SIZE / totalGrid; // exact pixels per module
+
+  // Create canvas
+  const canvas = document.createElement('canvas');
+  canvas.width = CANVAS_SIZE;
+  canvas.height = CANVAS_SIZE;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return canvas.toDataURL('image/png', 1.0);
-
-  // Get original QR image data
-  const imageData = ctx.getImageData(0, 0, size, size);
-  const data = imageData.data;
-
-  // Calculate module size (QR has quiet zone margin)
-  const margin = 4; // matches margin in generation
-  const moduleCount = Math.round(Math.sqrt(data.length / 4));
-  // Find the actual QR size by looking at the data
-  const pixelSize = size;
-
-  // Create a new canvas with the pattern
-  const newCanvas = document.createElement('canvas');
-  newCanvas.width = size;
-  newCanvas.height = size;
-  const newCtx = newCanvas.getContext('2d');
-  if (!newCtx) return canvas.toDataURL('image/png', 1.0);
+  if (!ctx) return '';
 
   // Fill light background
-  newCtx.fillStyle = light;
-  newCtx.fillRect(0, 0, size, size);
+  ctx.fillStyle = preset.light;
+  ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
-  // Calculate module size based on QR version
-  // QR is generated with margin=4, so total modules = QR modules + 8
-  // We detect module size by finding the smallest repeating unit
-  const sampleSize = 50; // Sample center area
-  const startX = Math.floor(size * 0.3);
-  const startY = Math.floor(size * 0.3);
+  // Set dark color for modules
+  ctx.fillStyle = preset.dark;
 
-  // Detect module size by finding color transitions
-  let moduleSize = Math.floor(size / 45); // Fallback estimate
-  for (let x = startX; x < startX + sampleSize && x < size - 1; x++) {
-    const idx = (startY * size + x) * 4;
-    const nextIdx = (startY * size + x + 1) * 4;
-    const r1 = data[idx], g1 = data[idx + 1], b1 = data[idx + 2];
-    const r2 = data[nextIdx], g2 = data[nextIdx + 1], b2 = data[nextIdx + 2];
-    if (Math.abs(r1 - r2) > 50 || Math.abs(g1 - g2) > 50 || Math.abs(b1 - b2) > 50) {
-      // Found a transition — but we need module size, not pixel size
-      break;
-    }
-  }
+  const offset = MARGIN * modulePx; // pixel offset for margin
 
-  // Use the QR's actual module count (from version detection)
-  // For a 2048px canvas with margin 4, module size is approximately:
-  moduleSize = Math.max(1, Math.floor(size / 50));
+  // Draw each dark module with the selected pattern
+  for (let row = 0; row < moduleCount; row++) {
+    for (let col = 0; col < moduleCount; col++) {
+      const isDark = qrData.modules.get(row * moduleCount + col);
+      if (!isDark) continue;
 
-  // Draw modules with the selected pattern
-  newCtx.fillStyle = dark;
+      const px = offset + col * modulePx;
+      const py = offset + row * modulePx;
+      const w = modulePx;
+      const h = modulePx;
 
-  for (let y = 0; y < size; y += moduleSize) {
-    for (let x = 0; x < size; x += moduleSize) {
-      const idx = (Math.floor(y + moduleSize / 2) * size + Math.floor(x + moduleSize / 2)) * 4;
-      if (idx >= data.length) continue;
+      switch (preset.pattern) {
+        case 'square':
+          ctx.fillRect(px, py, w, h);
+          break;
 
-      const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-      const brightness = (r + g + b) / 3;
+        case 'rounded':
+          ctx.beginPath();
+          ctx.roundRect(px, py, w, h, w * 0.3);
+          ctx.fill();
+          break;
 
-      // If this is a dark module (brightness < 128)
-      if (brightness < 128) {
-        const px = x;
-        const py = y;
-        const w = moduleSize;
-        const h = moduleSize;
+        case 'dots':
+          ctx.beginPath();
+          ctx.arc(px + w / 2, py + h / 2, w * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+          break;
 
-        if (pattern === 'rounded') {
-          // Rounded squares
-          newCtx.beginPath();
-          const radius = moduleSize * 0.3;
-          newCtx.roundRect(px, py, w, h, radius);
-          newCtx.fill();
-        } else if (pattern === 'dots') {
-          // Circle dots
-          newCtx.beginPath();
-          newCtx.arc(px + w / 2, py + h / 2, w * 0.42, 0, Math.PI * 2);
-          newCtx.fill();
-        } else if (pattern === 'diamond') {
-          // Diamond shape
-          newCtx.beginPath();
-          newCtx.moveTo(px + w / 2, py);
-          newCtx.lineTo(px + w, py + h / 2);
-          newCtx.lineTo(px + w / 2, py + h);
-          newCtx.lineTo(px, py + h / 2);
-          newCtx.closePath();
-          newCtx.fill();
-        }
+        case 'diamond':
+          ctx.beginPath();
+          ctx.moveTo(px + w / 2, py);
+          ctx.lineTo(px + w, py + h / 2);
+          ctx.lineTo(px + w / 2, py + h);
+          ctx.lineTo(px, py + h / 2);
+          ctx.closePath();
+          ctx.fill();
+          break;
       }
     }
   }
 
-  return newCanvas.toDataURL('image/png', 1.0);
+  // Draw finder patterns (the 3 corner squares) with matching style
+  // Finder patterns are 7×7 modules at corners (0,0), (0,N-7), (N-7,0)
+  const fpSize = 7 * modulePx;
+  const fpPositions = [
+    { x: offset, y: offset }, // top-left
+    { x: offset + (moduleCount - 7) * modulePx, y: offset }, // top-right
+    { x: offset, y: offset + (moduleCount - 7) * modulePx }, // bottom-left
+  ];
+
+  fpPositions.forEach(pos => {
+    const { x, y } = pos;
+    // Outer 7×7 square (dark)
+    ctx.fillStyle = preset.dark;
+    ctx.fillRect(x, y, fpSize, fpSize);
+
+    // Inner 5×5 hole (light)
+    ctx.fillStyle = preset.light;
+    ctx.fillRect(x + modulePx, y + modulePx, 5 * modulePx, 5 * modulePx);
+
+    // Center 3×3 square (dark)
+    ctx.fillStyle = preset.dark;
+    ctx.fillRect(x + 2 * modulePx, y + 2 * modulePx, 3 * modulePx, 3 * modulePx);
+  });
+
+  return canvas.toDataURL('image/png', 1.0);
 }
 
 function detectInputType(input: string): DetectedType {
@@ -781,20 +780,9 @@ export default function PremiumHomePage() {
       const qr = await getQRCode();
       const detected = detectInputType(text);
       const dataToEncode = detected.formatted || text.trim();
-      // v35c: Use selected preset (color + pattern)
+      // v35d: Use professional QR renderer with dot patterns
       const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
-
-      // Generate to canvas first (needed for dot pattern post-processing)
-      const canvas = document.createElement('canvas');
-      await qr.toCanvas(canvas, dataToEncode, {
-        width: 2048,
-        margin: 4,
-        errorCorrectionLevel: 'H',
-        color: { dark: preset.dark, light: preset.light },
-      });
-
-      // Apply dot pattern (rounded, dots, diamond) — square skips post-processing
-      const dataUrl = await applyDotPattern(canvas, preset.pattern, preset.dark, preset.light);
+      const dataUrl = await generateQRWithPattern(qr, dataToEncode, preset);
       setQrDataUrl(dataUrl);
     } catch {
       setQrDataUrl(null);
