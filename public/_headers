@@ -110,6 +110,23 @@
 /offline.html
   Cache-Control: public, max-age=3600
 
+# ─── HTML Pages (always revalidate — no stale version after updates) ─────
+# v40m: Set Cache-Control: no-cache for ALL routes that don't match a more
+# specific pattern above (static assets have their own Cache-Control).
+# This tells the browser to ALWAYS revalidate HTML pages before using its
+# cached copy — fixing the issue where users see old version after deploy.
+#
+# no-cache = browser MUST revalidate before using cached copy (sends
+#            If-Modified-Since / If-None-Match headers)
+# must-revalidate = if stale, don't serve stale copy without revalidating
+#
+# Cloudflare still caches at the edge (Cache Rules: s-maxage=60), but the
+# browser will always check if its cached copy is still fresh.
+#
+# This is the SAME header that Next.js sets by default for HTML pages.
+# Static assets (/_next/static/, /images/, /js/, etc.) have their own
+# more specific patterns above that override this with max-age=31536000.
+
 # ─── Global Security Headers + CSP ────────────────────────────────────────
 # Applied to ALL routes. Cloudflare applies these at the CDN edge.
 #
@@ -157,6 +174,13 @@
   Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   X-Permitted-Cross-Domain-Policies: none
+  # v40m: Cache-Control: no-cache, must-revalidate for HTML pages.
+  # This tells the browser to ALWAYS revalidate HTML before using cached copy.
+  # More specific patterns above (/_next/static/, /images/, etc.) override
+  # this with max-age=31536000 for static assets.
+  # This fixes: user sees old version after deploy because browser serves
+  # stale HTML from its HTTP cache.
+  Cache-Control: no-cache, must-revalidate
   Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://www.googletagmanager.com https://www.google-analytics.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'; upgrade-insecure-requests
 
 # ─── version.json (NEVER cache — used for instant PWA update detection) ───
