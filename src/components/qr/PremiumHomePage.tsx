@@ -1081,12 +1081,13 @@ function drawCornerDotShape(
 async function generateQRWithPattern(
   qrLib: typeof import('qrcode'),
   text: string,
-  preset: QRPreset
+  preset: QRPreset,
+  canvasSize: number = 1024
 ): Promise<string> {
-  // 1024px is the sweet spot — high enough for retina display, low enough
-  // that jsQR's binarization doesn't introduce aliasing artefacts on stylised
-  // dot patterns. (At 2048px jsQR's strict sampling fails on more patterns.)
-  const CANVAS_SIZE = 1024;
+  // 1024px is the sweet spot for the main QR — high enough for retina display,
+  // low enough that jsQR's binarization doesn't introduce aliasing artefacts.
+  // For template thumbnails, 256px is used (16x faster, visual preview only).
+  const CANVAS_SIZE = canvasSize;
   const MARGIN = 4;
 
   // Get QR matrix data (pixel-perfect module positions)
@@ -1519,6 +1520,49 @@ const MARKETING_STATS = [
   { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing. Your data stays on device' },
   { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever. No watermarks, no tracking' },
 ] as const;
+
+// ─── TemplateThumbnail (v40) ────────────────────────────────────────────────
+// Generates a small QR preview (256px canvas → 28px display) for each
+// template button. Shows what the template actually looks like — not just
+// a color swatch. Generated once per template on mount, cached in state.
+function TemplateThumbnail({ preset }: { preset: QRPreset }) {
+  const [dataUrl, setDataUrl] = useState<string>('');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const qr = await getQRCode();
+        // 256px canvas — 16x faster than 1024px. Visual preview only,
+        // doesn't need to be scannable.
+        const url = await generateQRWithPattern(qr, 'https://qr.pro', preset, 256);
+        if (!cancelled) setDataUrl(url);
+      } catch {
+        if (!cancelled) setDataUrl('');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [preset.key, preset.dark, preset.light, preset.dot, preset.cornerSquare, preset.cornerDot]);
+
+  if (!dataUrl) {
+    // Loading placeholder — color swatch gradient
+    return (
+      <div
+        className="w-7 h-7 rounded-md shrink-0 border border-white/30"
+        style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
+      />
+    );
+  }
+
+  return (
+    <img
+      src={dataUrl}
+      alt={preset.label}
+      className="w-7 h-7 rounded-md shrink-0 border border-white/30 object-cover"
+      style={{ imageRendering: 'auto' }}
+    />
+  );
+}
 
 // ─── Main PremiumHomePage Component ─────────────────────────────────────────
 
@@ -2230,11 +2274,13 @@ export default function PremiumHomePage() {
                       </div>
                     </div>
 
-                    {/* RIGHT: Vertical scrollable template list (all 12 templates) */}
+                    {/* RIGHT: Vertical scrollable template list (all 12 templates)
+                        v40: No heading — list starts at same Y as QR preview.
+                             Each button shows an actual mini QR preview (TemplateThumbnail)
+                             instead of just a color swatch. */}
                     <div>
-                      <p className="text-[10px] text-white/50 font-bold uppercase tracking-wider mb-1.5">Templates</p>
                       <div
-                        className="flex flex-col gap-1 max-h-[280px] overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide"
+                        className="flex flex-col gap-1 h-[280px] overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide"
                         style={{ touchAction: 'pan-y' }}
                       >
                         {QR_STYLE_PRESETS.map((preset) => {
@@ -2243,7 +2289,7 @@ export default function PremiumHomePage() {
                             <button
                               key={preset.key}
                               onClick={() => setSelectedStylePreset(preset.key)}
-                              className={`flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all active:scale-[0.98] ${
+                              className={`flex items-center gap-1.5 px-1.5 py-1 rounded-lg text-left transition-all active:scale-[0.98] ${
                                 isActive
                                   ? 'bg-white/15 ring-1 ring-white/40'
                                   : 'bg-white/[0.04] hover:bg-white/[0.08]'
@@ -2252,22 +2298,14 @@ export default function PremiumHomePage() {
                               aria-label={`Template: ${preset.label}`}
                               aria-pressed={isActive}
                             >
-                              {/* Color swatch — gradient of dark+light, square shape */}
-                              <div
-                                className="w-6 h-6 rounded-md shrink-0 border border-white/30"
-                                style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
-                              />
-                              {/* Template name + dot pattern hint */}
-                              <div className="flex flex-col min-w-0 leading-tight">
-                                <span className={`text-[10px] font-semibold truncate ${isActive ? 'text-white' : 'text-white/70'}`}>
-                                  {preset.label}
-                                </span>
-                                <span className="text-[8px] text-white/40 capitalize truncate">
-                                  {preset.dot}
-                                </span>
-                              </div>
+                              {/* v40: Mini QR preview — actual rendering of this template */}
+                              <TemplateThumbnail preset={preset} />
+                              {/* Template name (compact) */}
+                              <span className={`text-[9px] font-semibold truncate flex-1 ${isActive ? 'text-white' : 'text-white/70'}`}>
+                                {preset.label}
+                              </span>
                               {isActive && (
-                                <CheckCircle2 className="h-3 w-3 text-emerald-400 ml-auto shrink-0" />
+                                <CheckCircle2 className="h-3 w-3 text-emerald-400 shrink-0" />
                               )}
                             </button>
                           );
@@ -2327,7 +2365,8 @@ export default function PremiumHomePage() {
                     </span>
                   </div>
 
-                  {/* Horizontal scrollable template scroller — tap and scroll all 12 templates */}
+                  {/* Horizontal scrollable template scroller — tap and scroll all 12 templates
+                      v40: Each button shows actual mini QR preview (TemplateThumbnail) */}
                   <div className="mb-2">
                     <p className="text-[8px] text-white/40 font-bold uppercase mb-1">Templates (swipe →)</p>
                     <div
@@ -2340,19 +2379,16 @@ export default function PremiumHomePage() {
                           <button
                             key={preset.key}
                             onClick={() => setSelectedStylePreset(preset.key)}
-                            className={`shrink-0 flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-all active:scale-90 ${
+                            className={`shrink-0 flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-lg transition-all active:scale-90 ${
                               isActive
                                 ? 'bg-white/15 ring-1 ring-white/40'
                                 : 'bg-white/[0.04] hover:bg-white/[0.08]'
                             }`}
-                            style={{ touchAction: 'manipulation', minWidth: '52px' }}
+                            style={{ touchAction: 'manipulation', minWidth: '48px' }}
                             aria-label={`Template: ${preset.label}`}
                             aria-pressed={isActive}
                           >
-                            <div
-                              className="w-7 h-7 rounded-md border border-white/30"
-                              style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
-                            />
+                            <TemplateThumbnail preset={preset} />
                             <span className={`text-[8px] font-semibold ${isActive ? 'text-white' : 'text-white/70'}`}>
                               {preset.label}
                             </span>
