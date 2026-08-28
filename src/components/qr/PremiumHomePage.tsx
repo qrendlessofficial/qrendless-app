@@ -1063,38 +1063,10 @@ export default function PremiumHomePage() {
                   )}
                 </div>
 
-                {/* QR Preview + Style Presets + Download */}
+                {/* QR Preview + Download - Fixed layout, no shift (ORIGINAL layout preserved) */}
                 <div className="mt-3">
-                  {/* QR Code Preview + Style Presets - side by side */}
-                  <div className="flex gap-2 mb-2">
-                    {/* Style Presets - left side, scrollable */}
-                    <div className="shrink-0 w-10 sm:w-12 flex flex-col gap-1.5 overflow-y-auto max-h-[144px] sm:max-h-[192px] scrollbar-hide" style={{ touchAction: 'pan-y' }}>
-                      <p className="text-[7px] sm:text-[8px] text-white/40 font-bold uppercase text-center mb-0.5">Style</p>
-                      {QR_STYLE_PRESETS.map((preset) => (
-                        <button
-                          key={preset.key}
-                          onClick={() => setSelectedStylePreset(preset.key)}
-                          className={`shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-lg border-2 transition-all active:scale-90 ${
-                            selectedStylePreset === preset.key
-                              ? 'border-white ring-1 ring-white/30'
-                              : 'border-white/10 hover:border-white/30'
-                          }`}
-                          style={{
-                            background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)`,
-                            touchAction: 'manipulation',
-                          }}
-                          aria-label={preset.label}
-                          title={preset.label}
-                        >
-                          <span className="block w-full h-full rounded-md" style={{
-                            background: `linear-gradient(135deg, ${preset.dark} 0%, ${preset.dark} 45%, ${preset.light} 55%, ${preset.light} 100%)`,
-                          }} />
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* QR Code Preview - FIXED SIZE, never changes */}
-                    <div className="flex-1 flex justify-center">
+                  {/* QR Code Preview - FIXED SIZE, never changes (ORIGINAL position) */}
+                  <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
                       <div className="w-24 h-24 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center scroll-clip" style={{ aspectRatio: '1/1' }}>
                         {isGenerating ? (
@@ -1120,7 +1092,7 @@ export default function PremiumHomePage() {
                     </div>
                   </div>
 
-                  {/* Quality badges - ALWAYS visible */}
+                  {/* Quality badges - ALWAYS visible (ORIGINAL) */}
                   <div className="flex flex-wrap items-center justify-center gap-1 mb-2">
                     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[8px] sm:text-[9px] text-emerald-300/80 font-semibold">
                       <CheckCircle2 className="h-2 w-2" />
@@ -1134,6 +1106,28 @@ export default function PremiumHomePage() {
                       <Zap className="h-2 w-2" />
                       High Quality
                     </span>
+                  </div>
+
+                  {/* Style Presets - scrollable row BELOW QR (added, doesn't change layout) */}
+                  <div className="flex gap-1 overflow-x-auto pb-1.5 scrollbar-hide mb-2 overscroll-x-contain" style={{ touchAction: 'pan-x pan-y' }}>
+                    <p className="text-[8px] text-white/40 font-bold uppercase shrink-0 self-center mr-1">Color:</p>
+                    {QR_STYLE_PRESETS.map((preset) => (
+                      <button
+                        key={preset.key}
+                        onClick={() => setSelectedStylePreset(preset.key)}
+                        className={`shrink-0 w-7 h-7 rounded-md border-2 transition-all active:scale-90 ${
+                          selectedStylePreset === preset.key
+                            ? 'border-white ring-1 ring-white/30'
+                            : 'border-white/10 hover:border-white/30'
+                        }`}
+                        style={{
+                          background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)`,
+                          touchAction: 'manipulation',
+                        }}
+                        aria-label={preset.label}
+                        title={preset.label}
+                      />
+                    ))}
                   </div>
 
                   {/* Download Buttons - ALWAYS visible, bigger + cleaner */}
@@ -1176,7 +1170,6 @@ export default function PremiumHomePage() {
                     </a>
                   </div>
                 </div>
-                </div> {/* close flex gap-2 (presets + preview) */}
 
                 {/* Quick type hints */}
                 <p className="mt-2 text-center text-[9px] sm:text-[10px] text-white/35 font-medium tracking-wide">
