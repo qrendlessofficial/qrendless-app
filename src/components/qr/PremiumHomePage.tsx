@@ -2247,10 +2247,10 @@ export default function PremiumHomePage() {
                         </span>
                       </div>
 
-                      {/* Download Buttons — v40g: 7-col grid (all 7 formats on same line) */}
-                      <div className="space-y-1.5">
+                      {/* Download Buttons — v40h: 7-col grid, bigger buttons to fill space */}
+                      <div className="space-y-2">
                         <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
-                        <div className="grid grid-cols-7 gap-0.5">
+                        <div className="grid grid-cols-7 gap-1">
                           {DOWNLOAD_FORMATS.map((fmt) => {
                             const Icon = fmt.icon;
                             const isDownloading = downloadingFormat === fmt.key;
@@ -2260,16 +2260,16 @@ export default function PremiumHomePage() {
                                 key={fmt.key}
                                 onClick={() => qrDataUrl && handleDownload(fmt.key)}
                                 disabled={isDisabled}
-                                className="flex flex-col items-center gap-0.5 px-0.5 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
-                                style={{ touchAction: 'manipulation', minHeight: '40px' }}
+                                className="flex flex-col items-center justify-center gap-1 px-1 py-2.5 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
+                                style={{ touchAction: 'manipulation', minHeight: '56px' }}
                                 aria-label={`Download ${fmt.label}`}
                               >
                                 {isDownloading ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  <Loader2 className="h-5 w-5 animate-spin" />
                                 ) : (
-                                  <Icon className={`h-3 w-3 ${fmt.color}`} />
+                                  <Icon className={`h-5 w-5 ${fmt.color}`} />
                                 )}
-                                <span className="text-[7px] font-semibold leading-none">{fmt.label}</span>
+                                <span className="text-[8px] font-semibold leading-none">{fmt.label}</span>
                               </button>
                             );
                           })}
@@ -2433,10 +2433,10 @@ export default function PremiumHomePage() {
                     </div>
                   </div>
 
-                  {/* Download Buttons — v40g: 7-col grid (all 7 formats on same line, mobile) */}
-                  <div className="space-y-1.5">
+                  {/* Download Buttons — v40h: 7-col grid, bigger buttons (mobile) */}
+                  <div className="space-y-2">
                     <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
-                    <div className="grid grid-cols-7 gap-0.5">
+                    <div className="grid grid-cols-7 gap-1">
                       {DOWNLOAD_FORMATS.map((fmt) => {
                         const Icon = fmt.icon;
                         const isDownloading = downloadingFormat === fmt.key;
@@ -2446,16 +2446,16 @@ export default function PremiumHomePage() {
                             key={fmt.key}
                             onClick={() => qrDataUrl && handleDownload(fmt.key)}
                             disabled={isDisabled}
-                            className="flex flex-col items-center gap-0.5 px-0.5 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
-                            style={{ touchAction: 'manipulation', minHeight: '40px' }}
+                            className="flex flex-col items-center justify-center gap-1 px-1 py-2.5 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
+                            style={{ touchAction: 'manipulation', minHeight: '56px' }}
                             aria-label={`Download ${fmt.label}`}
                           >
                             {isDownloading ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
+                              <Loader2 className="h-5 w-5 animate-spin" />
                             ) : (
-                              <Icon className={`h-3 w-3 ${fmt.color}`} />
+                              <Icon className={`h-5 w-5 ${fmt.color}`} />
                             )}
-                            <span className="text-[7px] font-semibold leading-none">{fmt.label}</span>
+                            <span className="text-[8px] font-semibold leading-none">{fmt.label}</span>
                           </button>
                         );
                       })}
