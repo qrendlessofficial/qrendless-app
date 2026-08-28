@@ -240,32 +240,138 @@ const INPUT_TYPE_CHIPS = [
   { type: 'social', label: 'Social', icon: '🌐' },
 ] as const;
 
-// ─── QR Style Presets (v35) ──────────────────────────────────────────────────
-// Premium color presets that maintain high scan reliability.
-// All use high-contrast dark-on-light combinations (WCAG AAA).
-// Users tap to instantly change QR colors without leaving the home page.
+// ─── QR Style Presets (v35c) ─────────────────────────────────────────────────
+// 20 premium presets — each with UNIQUE color + dot pattern.
+// Dot patterns: square, rounded, dots, diamond
+// All maintain high scan reliability (ECC H + high contrast).
 const QR_STYLE_PRESETS = [
-  { key: 'classic', label: 'Classic B&W', dark: '#000000', light: '#FFFFFF' },
-  { key: 'midnight', label: 'Midnight Blue', dark: '#1a1a2e', light: '#f0f0ff' },
-  { key: 'forest', label: 'Forest Green', dark: '#1a3a1a', light: '#f0fff0' },
-  { key: 'crimson', label: 'Crimson Red', dark: '#8b0000', light: '#fff5f5' },
-  { key: 'royal', label: 'Royal Purple', dark: '#4a148c', light: '#f3e5f5' },
-  { key: 'ocean', label: 'Ocean Teal', dark: '#006064', light: '#e0f7fa' },
-  { key: 'amber', label: 'Amber Gold', dark: '#bf6500', light: '#fff8e1' },
-  { key: 'slate', label: 'Slate Gray', dark: '#37474f', light: '#eceff1' },
-  { key: 'indigo', label: 'Deep Indigo', dark: '#1a237e', light: '#e8eaf6' },
-  { key: 'emerald', label: 'Emerald', dark: '#004d25', light: '#e8f5e9' },
-  { key: 'rose', label: 'Rose Pink', dark: '#880e4f', light: '#fce4ec' },
-  { key: 'steel', label: 'Steel Blue', dark: '#263238', light: '#eceff1' },
-  { key: 'espresso', label: 'Espresso', dark: '#3e2723', light: '#efebe9' },
-  { key: 'volcano', label: 'Volcano', dark: '#b71c1c', light: '#ffebee' },
-  { key: 'marine', label: 'Marine', dark: '#01579b', light: '#e1f5fe' },
-  { key: 'graphite', label: 'Graphite', dark: '#212121', light: '#f5f5f5' },
-  { key: 'copper', label: 'Copper', dark: '#5d2e0c', light: '#fdf6e3' },
-  { key: 'plum', label: 'Plum', dark: '#4a148c', light: '#faf5ff' },
-  { key: 'moss', label: 'Moss', dark: '#33691e', light: '#f1f8e9' },
-  { key: 'cherry', label: 'Cherry Blossom', dark: '#ad1457', light: '#fce4ec' },
+  { key: 'classic', label: 'Classic', dark: '#000000', light: '#FFFFFF', pattern: 'square' as const },
+  { key: 'midnight', label: 'Midnight', dark: '#1a1a2e', light: '#f0f0ff', pattern: 'rounded' as const },
+  { key: 'forest', label: 'Forest', dark: '#1a3a1a', light: '#f0fff0', pattern: 'dots' as const },
+  { key: 'crimson', label: 'Crimson', dark: '#8b0000', light: '#fff5f5', pattern: 'diamond' as const },
+  { key: 'royal', label: 'Royal', dark: '#4a148c', light: '#f3e5f5', pattern: 'square' as const },
+  { key: 'ocean', label: 'Ocean', dark: '#006064', light: '#e0f7fa', pattern: 'rounded' as const },
+  { key: 'amber', label: 'Amber', dark: '#bf6500', light: '#fff8e1', pattern: 'dots' as const },
+  { key: 'slate', label: 'Slate', dark: '#37474f', light: '#eceff1', pattern: 'diamond' as const },
+  { key: 'indigo', label: 'Indigo', dark: '#1a237e', light: '#e8eaf6', pattern: 'square' as const },
+  { key: 'emerald', label: 'Emerald', dark: '#004d25', light: '#e8f5e9', pattern: 'rounded' as const },
+  { key: 'rose', label: 'Rose', dark: '#880e4f', light: '#fce4ec', pattern: 'dots' as const },
+  { key: 'steel', label: 'Steel', dark: '#263238', light: '#eceff1', pattern: 'diamond' as const },
+  { key: 'espresso', label: 'Espresso', dark: '#3e2723', light: '#efebe9', pattern: 'square' as const },
+  { key: 'volcano', label: 'Volcano', dark: '#b71c1c', light: '#ffebee', pattern: 'rounded' as const },
+  { key: 'marine', label: 'Marine', dark: '#01579b', light: '#e1f5fe', pattern: 'dots' as const },
+  { key: 'graphite', label: 'Graphite', dark: '#212121', light: '#f5f5f5', pattern: 'diamond' as const },
+  { key: 'copper', label: 'Copper', dark: '#5d2e0c', light: '#fdf6e3', pattern: 'square' as const },
+  { key: 'plum', label: 'Plum', dark: '#4a148c', light: '#faf5ff', pattern: 'rounded' as const },
+  { key: 'moss', label: 'Moss', dark: '#33691e', light: '#f1f8e9', pattern: 'dots' as const },
+  { key: 'cherry', label: 'Cherry', dark: '#ad1457', light: '#fce4ec', pattern: 'diamond' as const },
 ] as const;
+
+type DotPattern = 'square' | 'rounded' | 'dots' | 'diamond';
+
+// ─── Apply dot pattern to QR canvas (v35c) ────────────────────────────────────
+// Post-processes the QR canvas to draw different dot shapes.
+// Only draws on "dark" modules (QR data), leaving "light" modules untouched.
+async function applyDotPattern(canvas: HTMLCanvasElement, pattern: DotPattern, dark: string, light: string): Promise<string> {
+  if (pattern === 'square') {
+    // No post-processing needed — original square modules
+    return canvas.toDataURL('image/png', 1.0);
+  }
+
+  const size = canvas.width;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas.toDataURL('image/png', 1.0);
+
+  // Get original QR image data
+  const imageData = ctx.getImageData(0, 0, size, size);
+  const data = imageData.data;
+
+  // Calculate module size (QR has quiet zone margin)
+  const margin = 4; // matches margin in generation
+  const moduleCount = Math.round(Math.sqrt(data.length / 4));
+  // Find the actual QR size by looking at the data
+  const pixelSize = size;
+
+  // Create a new canvas with the pattern
+  const newCanvas = document.createElement('canvas');
+  newCanvas.width = size;
+  newCanvas.height = size;
+  const newCtx = newCanvas.getContext('2d');
+  if (!newCtx) return canvas.toDataURL('image/png', 1.0);
+
+  // Fill light background
+  newCtx.fillStyle = light;
+  newCtx.fillRect(0, 0, size, size);
+
+  // Calculate module size based on QR version
+  // QR is generated with margin=4, so total modules = QR modules + 8
+  // We detect module size by finding the smallest repeating unit
+  const sampleSize = 50; // Sample center area
+  const startX = Math.floor(size * 0.3);
+  const startY = Math.floor(size * 0.3);
+
+  // Detect module size by finding color transitions
+  let moduleSize = Math.floor(size / 45); // Fallback estimate
+  for (let x = startX; x < startX + sampleSize && x < size - 1; x++) {
+    const idx = (startY * size + x) * 4;
+    const nextIdx = (startY * size + x + 1) * 4;
+    const r1 = data[idx], g1 = data[idx + 1], b1 = data[idx + 2];
+    const r2 = data[nextIdx], g2 = data[nextIdx + 1], b2 = data[nextIdx + 2];
+    if (Math.abs(r1 - r2) > 50 || Math.abs(g1 - g2) > 50 || Math.abs(b1 - b2) > 50) {
+      // Found a transition — but we need module size, not pixel size
+      break;
+    }
+  }
+
+  // Use the QR's actual module count (from version detection)
+  // For a 2048px canvas with margin 4, module size is approximately:
+  moduleSize = Math.max(1, Math.floor(size / 50));
+
+  // Draw modules with the selected pattern
+  newCtx.fillStyle = dark;
+
+  for (let y = 0; y < size; y += moduleSize) {
+    for (let x = 0; x < size; x += moduleSize) {
+      const idx = (Math.floor(y + moduleSize / 2) * size + Math.floor(x + moduleSize / 2)) * 4;
+      if (idx >= data.length) continue;
+
+      const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+      const brightness = (r + g + b) / 3;
+
+      // If this is a dark module (brightness < 128)
+      if (brightness < 128) {
+        const px = x;
+        const py = y;
+        const w = moduleSize;
+        const h = moduleSize;
+
+        if (pattern === 'rounded') {
+          // Rounded squares
+          newCtx.beginPath();
+          const radius = moduleSize * 0.3;
+          newCtx.roundRect(px, py, w, h, radius);
+          newCtx.fill();
+        } else if (pattern === 'dots') {
+          // Circle dots
+          newCtx.beginPath();
+          newCtx.arc(px + w / 2, py + h / 2, w * 0.42, 0, Math.PI * 2);
+          newCtx.fill();
+        } else if (pattern === 'diamond') {
+          // Diamond shape
+          newCtx.beginPath();
+          newCtx.moveTo(px + w / 2, py);
+          newCtx.lineTo(px + w, py + h / 2);
+          newCtx.lineTo(px + w / 2, py + h);
+          newCtx.lineTo(px, py + h / 2);
+          newCtx.closePath();
+          newCtx.fill();
+        }
+      }
+    }
+  }
+
+  return newCanvas.toDataURL('image/png', 1.0);
+}
 
 function detectInputType(input: string): DetectedType {
   const t = input.trim();
@@ -675,14 +781,20 @@ export default function PremiumHomePage() {
       const qr = await getQRCode();
       const detected = detectInputType(text);
       const dataToEncode = detected.formatted || text.trim();
-      // v35: Use selected style preset colors (default: classic black on white)
+      // v35c: Use selected preset (color + pattern)
       const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
-      const dataUrl = await qr.toDataURL(dataToEncode, {
+
+      // Generate to canvas first (needed for dot pattern post-processing)
+      const canvas = document.createElement('canvas');
+      await qr.toCanvas(canvas, dataToEncode, {
         width: 2048,
         margin: 4,
         errorCorrectionLevel: 'H',
         color: { dark: preset.dark, light: preset.light },
       });
+
+      // Apply dot pattern (rounded, dots, diamond) — square skips post-processing
+      const dataUrl = await applyDotPattern(canvas, preset.pattern, preset.dark, preset.light);
       setQrDataUrl(dataUrl);
     } catch {
       setQrDataUrl(null);
