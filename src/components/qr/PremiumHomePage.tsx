@@ -40,6 +40,8 @@ import {
   Globe,
   Lock,
   ChevronRight,
+  ChevronUp,
+  ChevronDown,
   Star,
   Users,
   CheckCircle2,
@@ -1587,6 +1589,17 @@ export default function PremiumHomePage() {
   const [formFields, setFormFields] = useState<Record<string, string>>({});
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  // v40c: ref for template list — used by scroll up/down buttons
+  const templateListRef = useRef<HTMLDivElement>(null);
+
+  // Scroll the template list up/down by ~5 buttons per tap
+  const scrollTemplates = useCallback((direction: 'up' | 'down') => {
+    const el = templateListRef.current;
+    if (!el) return;
+    // Each button is ~30px tall; scroll by 5 buttons = 150px
+    const scrollAmount = 150;
+    el.scrollBy({ top: direction === 'down' ? scrollAmount : -scrollAmount, behavior: 'smooth' });
+  }, []);
 
   const detectedType = detectInputType(inputValue);
 
@@ -2274,13 +2287,24 @@ export default function PremiumHomePage() {
                       </div>
                     </div>
 
-                    {/* RIGHT: Vertical scrollable template list (all 12 templates)
-                        v40: No heading — list starts at same Y as QR preview.
-                             Compact buttons (24px thumbnail + py-0.5 + gap-0.5) so
-                             all 12 fit in 360px without scrolling. */}
-                    <div>
+                    {/* RIGHT: Vertical scrollable template list (10 visible, scroll for more)
+                        v40c: Small up/down scroll buttons at top and bottom.
+                             Tap to scroll 5 templates at a time. */}
+                    <div className="flex flex-col h-[360px]">
+                      {/* Scroll UP button — small, at top */}
+                      <button
+                        onClick={() => scrollTemplates('up')}
+                        className="flex items-center justify-center h-5 mb-0.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-white/50 hover:text-white/80 transition-all active:scale-95 shrink-0"
+                        style={{ touchAction: 'manipulation' }}
+                        aria-label="Scroll templates up"
+                      >
+                        <ChevronUp className="h-3 w-3" />
+                      </button>
+
+                      {/* Template list — 10 visible, scrollable for remaining 2 */}
                       <div
-                        className="flex flex-col gap-0.5 h-[360px] overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide"
+                        ref={templateListRef}
+                        className="flex flex-col gap-0.5 flex-1 overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide min-h-0"
                         style={{ touchAction: 'pan-y' }}
                       >
                         {QR_STYLE_PRESETS.map((preset) => {
@@ -2311,6 +2335,16 @@ export default function PremiumHomePage() {
                           );
                         })}
                       </div>
+
+                      {/* Scroll DOWN button — small, at bottom */}
+                      <button
+                        onClick={() => scrollTemplates('down')}
+                        className="flex items-center justify-center h-5 mt-0.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-white/50 hover:text-white/80 transition-all active:scale-95 shrink-0"
+                        style={{ touchAction: 'manipulation' }}
+                        aria-label="Scroll templates down"
+                      >
+                        <ChevronDown className="h-3 w-3" />
+                      </button>
                     </div>
                   </div>
                 </div>
