@@ -1536,7 +1536,7 @@ export default function PremiumHomePage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
   const [selectedInputType, setSelectedInputType] = useState<string | null>(null);
-  const [selectedStylePreset, setSelectedStylePreset] = useState<string>('classic');
+  const [selectedStylePreset, setSelectedStylePreset] = useState<string>('t01');
   const [hoveredCategoryId, setHoveredCategoryId] = useState<number | null>(null);
   // v37: per-field state for structured forms (WiFi/vCard/UPI/etc).
   // Persists across chip switches so user data isn't lost when exploring types.
@@ -1904,7 +1904,7 @@ export default function PremiumHomePage() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="w-full lg:w-[440px] xl:w-[480px] shrink-0 lg:sticky lg:top-20"
+              className="w-full lg:w-[480px] xl:w-[540px] shrink-0 lg:sticky lg:top-20"
             >
               <div className="sm:backdrop-blur-sm bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                 {/* Input area */}
@@ -2129,13 +2129,161 @@ export default function PremiumHomePage() {
                   )}
                 </div>
 
-                {/* QR Preview + Download - Fixed layout, no shift (ORIGINAL layout preserved) */}
-                <div className="mt-3">
-                  {/* QR Code Preview - FIXED SIZE, never changes (ORIGINAL position) */}
+                {/* ─── v38: QR Preview + Templates + Downloads ───
+                    NEW LAYOUT: 2-column on desktop
+                      LEFT  (sm:block):  Vertical scrollable template list (all 12)
+                                        with name + color swatch + dot pattern hint
+                      RIGHT (flex-1):   Bigger QR preview + quality badges + downloads
+                    On mobile: stacked (preview → horizontal template scroller → downloads) */}
+
+                {/* ── LEFT: Template Selector (vertical scroll, all 12 templates) ──
+                    Visible on sm+ screens. Mobile uses horizontal scroller below. */}
+                <div className="hidden sm:block mt-3">
+                  <div className="grid grid-cols-[140px_1fr] gap-3">
+                    {/* Vertical template list */}
+                    <div>
+                      <p className="text-[10px] text-white/50 font-bold uppercase tracking-wider mb-1.5">Templates</p>
+                      <div
+                        className="flex flex-col gap-1 max-h-[280px] overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide"
+                        style={{ touchAction: 'pan-y' }}
+                      >
+                        {QR_STYLE_PRESETS.map((preset) => {
+                          const isActive = selectedStylePreset === preset.key;
+                          return (
+                            <button
+                              key={preset.key}
+                              onClick={() => setSelectedStylePreset(preset.key)}
+                              className={`flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all active:scale-[0.98] ${
+                                isActive
+                                  ? 'bg-white/15 ring-1 ring-white/40'
+                                  : 'bg-white/[0.04] hover:bg-white/[0.08]'
+                              }`}
+                              style={{ touchAction: 'manipulation' }}
+                              aria-label={`Template: ${preset.label}`}
+                              aria-pressed={isActive}
+                            >
+                              {/* Color swatch — gradient of dark+light, square shape */}
+                              <div
+                                className="w-6 h-6 rounded-md shrink-0 border border-white/30"
+                                style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
+                              />
+                              {/* Template name + dot pattern hint */}
+                              <div className="flex flex-col min-w-0 leading-tight">
+                                <span className={`text-[10px] font-semibold truncate ${isActive ? 'text-white' : 'text-white/70'}`}>
+                                  {preset.label}
+                                </span>
+                                <span className="text-[8px] text-white/40 capitalize truncate">
+                                  {preset.dot}
+                                </span>
+                              </div>
+                              {isActive && (
+                                <CheckCircle2 className="h-3 w-3 text-emerald-400 ml-auto shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* RIGHT: QR Preview + badges + downloads */}
+                    <div>
+                      {/* QR Code Preview - bigger, centered in right column */}
+                      <div className="flex justify-center mb-2">
+                        <div className="relative shrink-0">
+                          <div className="w-40 h-40 lg:w-44 lg:h-44 rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                            {isGenerating ? (
+                              <Loader2 className="h-7 w-7 text-white/55 animate-spin" />
+                            ) : qrDataUrl ? (
+                              <img
+                                src={qrDataUrl}
+                                alt="Generated QR Code"
+                                className="w-full h-full object-contain p-2"
+                              />
+                            ) : (
+                              <div className="flex flex-col items-center gap-1 text-white/60">
+                                <QrCode className="h-7 w-7" />
+                                <span className="text-[9px] font-medium">QR Preview</span>
+                              </div>
+                            )}
+                          </div>
+                          {qrDataUrl && (
+                            <div className="absolute -bottom-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
+                              <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-white" />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Active template label + Quality badges */}
+                      <div className="flex flex-wrap items-center justify-center gap-1 mb-2">
+                        {(() => {
+                          const activePreset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset);
+                          return activePreset ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-[9px] text-white font-semibold">
+                              <Palette className="h-2.5 w-2.5" />
+                              {activePreset.label}
+                            </span>
+                          ) : null;
+                        })()}
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[8px] text-emerald-300/80 font-semibold">
+                          <CheckCircle2 className="h-2 w-2" />
+                          Scan
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/25 text-[8px] text-cyan-300/80 font-semibold">
+                          <Shield className="h-2 w-2" />
+                          No Expiry
+                        </span>
+                      </div>
+
+                      {/* Download Buttons */}
+                      <div className="space-y-1.5">
+                        <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
+                        <div className="grid grid-cols-4 gap-1">
+                          {DOWNLOAD_FORMATS.map((fmt) => {
+                            const Icon = fmt.icon;
+                            const isDownloading = downloadingFormat === fmt.key;
+                            const isDisabled = !qrDataUrl || isDownloading;
+                            return (
+                              <button
+                                key={fmt.key}
+                                onClick={() => qrDataUrl && handleDownload(fmt.key)}
+                                disabled={isDisabled}
+                                className="flex flex-col items-center gap-0.5 px-1 py-2 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
+                                style={{ touchAction: 'manipulation', minHeight: '44px' }}
+                                aria-label={`Download as ${fmt.label}${fmt.sublabel ? ` ${fmt.sublabel}` : ''}`}
+                              >
+                                {isDownloading ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Icon className={`h-3.5 w-3.5 ${fmt.color}`} />
+                                )}
+                                <span className="text-[9px] font-semibold">{fmt.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <a
+                          href={TOOL_HREF.customize}
+                          onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
+                          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
+                          style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                          aria-label="Customize and more options"
+                        >
+                          <Palette className="h-3 w-3" />
+                          Customize &amp; more options
+                          <ArrowRight className="h-2.5 w-2.5" />
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── MOBILE LAYOUT: stacked (preview → horizontal template scroller → downloads) ── */}
+                <div className="sm:hidden mt-3">
+                  {/* QR Preview - bigger */}
                   <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
-                      {/* v37: BIGGER QR preview for cleaner visual (was 24/32/36, now 36/44/48) */}
-                      <div className="w-36 h-36 sm:w-44 sm:h-44 lg:w-48 lg:h-48 rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                      <div className="w-36 h-36 rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
                         {isGenerating ? (
                           <Loader2 className="h-7 w-7 text-white/55 animate-spin" />
                         ) : qrDataUrl ? (
@@ -2152,55 +2300,73 @@ export default function PremiumHomePage() {
                         )}
                       </div>
                       {qrDataUrl && (
-                        <div className="absolute -bottom-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
-                          <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-white" />
+                        <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
+                          <CheckCircle2 className="h-2.5 w-2.5 text-white" />
                         </div>
                       )}
                     </div>
                   </div>
 
-                  {/* Quality badges - ALWAYS visible (ORIGINAL) */}
+                  {/* Active template label + Quality badges */}
                   <div className="flex flex-wrap items-center justify-center gap-1 mb-2">
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[8px] sm:text-[9px] text-emerald-300/80 font-semibold">
+                    {(() => {
+                      const activePreset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset);
+                      return activePreset ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-[9px] text-white font-semibold">
+                          <Palette className="h-2.5 w-2.5" />
+                          {activePreset.label}
+                        </span>
+                      ) : null;
+                    })()}
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[8px] text-emerald-300/80 font-semibold">
                       <CheckCircle2 className="h-2 w-2" />
-                      Instant Scan
+                      Scan
                     </span>
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/25 text-[8px] sm:text-[9px] text-cyan-300/80 font-semibold">
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/25 text-[8px] text-cyan-300/80 font-semibold">
                       <Shield className="h-2 w-2" />
                       No Expiry
                     </span>
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/25 text-[8px] sm:text-[9px] text-amber-300/80 font-semibold">
-                      <Zap className="h-2 w-2" />
-                      High Quality
-                    </span>
                   </div>
 
-                  {/* Style Presets - scrollable row BELOW QR (added, doesn't change layout) */}
-                  <div className="flex gap-1 overflow-x-auto pb-1.5 scrollbar-hide mb-2 overscroll-x-contain" style={{ touchAction: 'pan-x pan-y' }}>
-                    <p className="text-[8px] text-white/40 font-bold uppercase shrink-0 self-center mr-1">Color:</p>
-                    {QR_STYLE_PRESETS.map((preset) => (
-                      <button
-                        key={preset.key}
-                        onClick={() => setSelectedStylePreset(preset.key)}
-                        className={`shrink-0 w-7 h-7 rounded-md border-2 transition-all active:scale-90 ${
-                          selectedStylePreset === preset.key
-                            ? 'border-white ring-1 ring-white/30'
-                            : 'border-white/10 hover:border-white/30'
-                        }`}
-                        style={{
-                          background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)`,
-                          touchAction: 'manipulation',
-                        }}
-                        aria-label={preset.label}
-                        title={preset.label}
-                      />
-                    ))}
+                  {/* Horizontal scrollable template scroller — tap and scroll all 12 templates */}
+                  <div className="mb-2">
+                    <p className="text-[8px] text-white/40 font-bold uppercase mb-1">Templates (swipe →)</p>
+                    <div
+                      className="flex gap-1.5 overflow-x-auto pb-1.5 scrollbar-hide overscroll-x-contain"
+                      style={{ touchAction: 'pan-x pan-y' }}
+                    >
+                      {QR_STYLE_PRESETS.map((preset) => {
+                        const isActive = selectedStylePreset === preset.key;
+                        return (
+                          <button
+                            key={preset.key}
+                            onClick={() => setSelectedStylePreset(preset.key)}
+                            className={`shrink-0 flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-all active:scale-90 ${
+                              isActive
+                                ? 'bg-white/15 ring-1 ring-white/40'
+                                : 'bg-white/[0.04] hover:bg-white/[0.08]'
+                            }`}
+                            style={{ touchAction: 'manipulation', minWidth: '52px' }}
+                            aria-label={`Template: ${preset.label}`}
+                            aria-pressed={isActive}
+                          >
+                            <div
+                              className="w-7 h-7 rounded-md border border-white/30"
+                              style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
+                            />
+                            <span className={`text-[8px] font-semibold ${isActive ? 'text-white' : 'text-white/70'}`}>
+                              {preset.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  {/* Download Buttons - ALWAYS visible, bigger + cleaner */}
-                  <div className="space-y-2">
+                  {/* Download Buttons */}
+                  <div className="space-y-1.5">
                     <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div className="grid grid-cols-4 gap-1">
                       {DOWNLOAD_FORMATS.map((fmt) => {
                         const Icon = fmt.icon;
                         const isDownloading = downloadingFormat === fmt.key;
@@ -2211,7 +2377,7 @@ export default function PremiumHomePage() {
                             onClick={() => qrDataUrl && handleDownload(fmt.key)}
                             disabled={isDisabled}
                             className="flex flex-col items-center gap-0.5 px-1 py-2 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
-                            style={{ touchAction: 'manipulation', minHeight: '48px' }}
+                            style={{ touchAction: 'manipulation', minHeight: '44px' }}
                             aria-label={`Download as ${fmt.label}${fmt.sublabel ? ` ${fmt.sublabel}` : ''}`}
                           >
                             {isDownloading ? (
