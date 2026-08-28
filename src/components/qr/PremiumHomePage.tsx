@@ -2129,86 +2129,40 @@ export default function PremiumHomePage() {
                   )}
                 </div>
 
-                {/* ─── v38: QR Preview + Templates + Downloads ───
-                    NEW LAYOUT: 2-column on desktop
-                      LEFT  (sm:block):  Vertical scrollable template list (all 12)
-                                        with name + color swatch + dot pattern hint
-                      RIGHT (flex-1):   Bigger QR preview + quality badges + downloads
+                {/* ─── v39: QR Preview + Templates + Downloads ───
+                    SWAPPED LAYOUT: 2-column on desktop
+                      LEFT  (flex-1):   BIG QR preview (280×280) + badges + downloads
+                                        Height matches the template list (280px)
+                      RIGHT (140px):    Vertical scrollable template list (all 12)
                     On mobile: stacked (preview → horizontal template scroller → downloads) */}
 
-                {/* ── LEFT: Template Selector (vertical scroll, all 12 templates) ──
-                    Visible on sm+ screens. Mobile uses horizontal scroller below. */}
+                {/* ── DESKTOP: 2-column grid (preview LEFT, templates RIGHT) ── */}
                 <div className="hidden sm:block mt-3">
-                  <div className="grid grid-cols-[140px_1fr] gap-3">
-                    {/* Vertical template list */}
+                  <div className="grid grid-cols-[1fr_140px] gap-3 items-start">
+                    {/* LEFT: QR Preview + badges + downloads (bigger, 280px to match templates) */}
                     <div>
-                      <p className="text-[10px] text-white/50 font-bold uppercase tracking-wider mb-1.5">Templates</p>
-                      <div
-                        className="flex flex-col gap-1 max-h-[280px] overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide"
-                        style={{ touchAction: 'pan-y' }}
-                      >
-                        {QR_STYLE_PRESETS.map((preset) => {
-                          const isActive = selectedStylePreset === preset.key;
-                          return (
-                            <button
-                              key={preset.key}
-                              onClick={() => setSelectedStylePreset(preset.key)}
-                              className={`flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all active:scale-[0.98] ${
-                                isActive
-                                  ? 'bg-white/15 ring-1 ring-white/40'
-                                  : 'bg-white/[0.04] hover:bg-white/[0.08]'
-                              }`}
-                              style={{ touchAction: 'manipulation' }}
-                              aria-label={`Template: ${preset.label}`}
-                              aria-pressed={isActive}
-                            >
-                              {/* Color swatch — gradient of dark+light, square shape */}
-                              <div
-                                className="w-6 h-6 rounded-md shrink-0 border border-white/30"
-                                style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
-                              />
-                              {/* Template name + dot pattern hint */}
-                              <div className="flex flex-col min-w-0 leading-tight">
-                                <span className={`text-[10px] font-semibold truncate ${isActive ? 'text-white' : 'text-white/70'}`}>
-                                  {preset.label}
-                                </span>
-                                <span className="text-[8px] text-white/40 capitalize truncate">
-                                  {preset.dot}
-                                </span>
-                              </div>
-                              {isActive && (
-                                <CheckCircle2 className="h-3 w-3 text-emerald-400 ml-auto shrink-0" />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* RIGHT: QR Preview + badges + downloads */}
-                    <div>
-                      {/* QR Code Preview - bigger, centered in right column */}
+                      {/* QR Code Preview - BIG (280×280) to match template list height */}
                       <div className="flex justify-center mb-2">
                         <div className="relative shrink-0">
-                          <div className="w-40 h-40 lg:w-44 lg:h-44 rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                          <div className="w-[280px] h-[280px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
                             {isGenerating ? (
-                              <Loader2 className="h-7 w-7 text-white/55 animate-spin" />
+                              <Loader2 className="h-10 w-10 text-white/55 animate-spin" />
                             ) : qrDataUrl ? (
                               <img
                                 src={qrDataUrl}
                                 alt="Generated QR Code"
-                                className="w-full h-full object-contain p-2"
+                                className="w-full h-full object-contain p-3"
                               />
                             ) : (
-                              <div className="flex flex-col items-center gap-1 text-white/60">
-                                <QrCode className="h-7 w-7" />
-                                <span className="text-[9px] font-medium">QR Preview</span>
+                              <div className="flex flex-col items-center gap-1.5 text-white/60">
+                                <QrCode className="h-10 w-10" />
+                                <span className="text-[10px] font-medium">QR Preview</span>
                               </div>
                             )}
                           </div>
                           {qrDataUrl && (
-                            <div className="absolute -bottom-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
-                              <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-white" />
+                            <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-white" />
                             </div>
                           )}
                         </div>
@@ -2275,26 +2229,71 @@ export default function PremiumHomePage() {
                         </a>
                       </div>
                     </div>
+
+                    {/* RIGHT: Vertical scrollable template list (all 12 templates) */}
+                    <div>
+                      <p className="text-[10px] text-white/50 font-bold uppercase tracking-wider mb-1.5">Templates</p>
+                      <div
+                        className="flex flex-col gap-1 max-h-[280px] overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide"
+                        style={{ touchAction: 'pan-y' }}
+                      >
+                        {QR_STYLE_PRESETS.map((preset) => {
+                          const isActive = selectedStylePreset === preset.key;
+                          return (
+                            <button
+                              key={preset.key}
+                              onClick={() => setSelectedStylePreset(preset.key)}
+                              className={`flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all active:scale-[0.98] ${
+                                isActive
+                                  ? 'bg-white/15 ring-1 ring-white/40'
+                                  : 'bg-white/[0.04] hover:bg-white/[0.08]'
+                              }`}
+                              style={{ touchAction: 'manipulation' }}
+                              aria-label={`Template: ${preset.label}`}
+                              aria-pressed={isActive}
+                            >
+                              {/* Color swatch — gradient of dark+light, square shape */}
+                              <div
+                                className="w-6 h-6 rounded-md shrink-0 border border-white/30"
+                                style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
+                              />
+                              {/* Template name + dot pattern hint */}
+                              <div className="flex flex-col min-w-0 leading-tight">
+                                <span className={`text-[10px] font-semibold truncate ${isActive ? 'text-white' : 'text-white/70'}`}>
+                                  {preset.label}
+                                </span>
+                                <span className="text-[8px] text-white/40 capitalize truncate">
+                                  {preset.dot}
+                                </span>
+                              </div>
+                              {isActive && (
+                                <CheckCircle2 className="h-3 w-3 text-emerald-400 ml-auto shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
                 {/* ── MOBILE LAYOUT: stacked (preview → horizontal template scroller → downloads) ── */}
                 <div className="sm:hidden mt-3">
-                  {/* QR Preview - bigger */}
+                  {/* QR Preview - bigger (w-44 h-44 = 176px) */}
                   <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
-                      <div className="w-36 h-36 rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                      <div className="w-44 h-44 rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
                         {isGenerating ? (
-                          <Loader2 className="h-7 w-7 text-white/55 animate-spin" />
+                          <Loader2 className="h-8 w-8 text-white/55 animate-spin" />
                         ) : qrDataUrl ? (
                           <img
                             src={qrDataUrl}
                             alt="Generated QR Code"
-                            className="w-full h-full object-contain p-1.5"
+                            className="w-full h-full object-contain p-2"
                           />
                         ) : (
                           <div className="flex flex-col items-center gap-1 text-white/60">
-                            <QrCode className="h-7 w-7" />
+                            <QrCode className="h-8 w-8" />
                             <span className="text-[9px] font-medium">QR Preview</span>
                           </div>
                         )}
