@@ -2353,34 +2353,34 @@ export default function PremiumHomePage() {
 
                 {/* ── MOBILE LAYOUT: stacked (preview → horizontal template scroller → downloads) ── */}
                 <div className="sm:hidden mt-3">
-                  {/* QR Preview - bigger (w-44 h-44 = 176px) */}
+                  {/* QR Preview — matches desktop: 220×220 (mobile-friendly, same proportions) */}
                   <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
-                      <div className="w-44 h-44 rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                      <div className="w-[220px] h-[220px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
                         {isGenerating ? (
-                          <Loader2 className="h-8 w-8 text-white/55 animate-spin" />
+                          <Loader2 className="h-10 w-10 text-white/55 animate-spin" />
                         ) : qrDataUrl ? (
                           <img
                             src={qrDataUrl}
                             alt="Generated QR Code"
-                            className="w-full h-full object-contain p-2"
+                            className="w-full h-full object-contain p-3"
                           />
                         ) : (
-                          <div className="flex flex-col items-center gap-1 text-white/60">
-                            <QrCode className="h-8 w-8" />
-                            <span className="text-[9px] font-medium">QR Preview</span>
+                          <div className="flex flex-col items-center gap-1.5 text-white/60">
+                            <QrCode className="h-10 w-10" />
+                            <span className="text-[10px] font-medium">QR Preview</span>
                           </div>
                         )}
                       </div>
                       {qrDataUrl && (
-                        <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
-                          <CheckCircle2 className="h-2.5 w-2.5 text-white" />
+                        <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-white" />
                         </div>
                       )}
                     </div>
                   </div>
 
-                  {/* Active template label + Quality badges */}
+                  {/* Active template label + Quality badges — matches desktop */}
                   <div className="flex flex-wrap items-center justify-center gap-1 mb-2">
                     {(() => {
                       const activePreset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset);
@@ -2434,7 +2434,7 @@ export default function PremiumHomePage() {
                     </div>
                   </div>
 
-                  {/* Download Buttons — v40h: 7-col grid, bigger buttons (mobile) */}
+                  {/* Download Buttons — v40i: 7-col grid, bigger buttons, full width (matches desktop) */}
                   <div className="space-y-2">
                     <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
                     <div className="grid grid-cols-7 gap-1">
