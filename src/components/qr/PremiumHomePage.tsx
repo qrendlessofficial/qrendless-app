@@ -245,29 +245,40 @@ const INPUT_TYPE_CHIPS = [
 // Dot patterns: square, rounded, dots, diamond
 // All maintain high scan reliability (ECC H + high contrast).
 const QR_STYLE_PRESETS = [
-  { key: 'classic', label: 'Classic', dark: '#000000', light: '#FFFFFF', pattern: 'square' as const },
-  { key: 'midnight', label: 'Midnight', dark: '#1a1a2e', light: '#f0f0ff', pattern: 'rounded' as const },
-  { key: 'forest', label: 'Forest', dark: '#1a3a1a', light: '#f0fff0', pattern: 'dots' as const },
-  { key: 'crimson', label: 'Crimson', dark: '#8b0000', light: '#fff5f5', pattern: 'diamond' as const },
-  { key: 'royal', label: 'Royal', dark: '#4a148c', light: '#f3e5f5', pattern: 'square' as const },
-  { key: 'ocean', label: 'Ocean', dark: '#006064', light: '#e0f7fa', pattern: 'rounded' as const },
-  { key: 'amber', label: 'Amber', dark: '#bf6500', light: '#fff8e1', pattern: 'dots' as const },
-  { key: 'slate', label: 'Slate', dark: '#37474f', light: '#eceff1', pattern: 'diamond' as const },
-  { key: 'indigo', label: 'Indigo', dark: '#1a237e', light: '#e8eaf6', pattern: 'square' as const },
-  { key: 'emerald', label: 'Emerald', dark: '#004d25', light: '#e8f5e9', pattern: 'rounded' as const },
-  { key: 'rose', label: 'Rose', dark: '#880e4f', light: '#fce4ec', pattern: 'dots' as const },
-  { key: 'steel', label: 'Steel', dark: '#263238', light: '#eceff1', pattern: 'diamond' as const },
-  { key: 'espresso', label: 'Espresso', dark: '#3e2723', light: '#efebe9', pattern: 'square' as const },
-  { key: 'volcano', label: 'Volcano', dark: '#b71c1c', light: '#ffebee', pattern: 'rounded' as const },
-  { key: 'marine', label: 'Marine', dark: '#01579b', light: '#e1f5fe', pattern: 'dots' as const },
-  { key: 'graphite', label: 'Graphite', dark: '#212121', light: '#f5f5f5', pattern: 'diamond' as const },
-  { key: 'copper', label: 'Copper', dark: '#5d2e0c', light: '#fdf6e3', pattern: 'square' as const },
-  { key: 'plum', label: 'Plum', dark: '#4a148c', light: '#faf5ff', pattern: 'rounded' as const },
-  { key: 'moss', label: 'Moss', dark: '#33691e', light: '#f1f8e9', pattern: 'dots' as const },
-  { key: 'cherry', label: 'Cherry', dark: '#ad1457', light: '#fce4ec', pattern: 'diamond' as const },
+  // 10 patterns, each with unique color — 20 total (10 patterns × 2 color variants)
+  // Pattern 1: Classic Square
+  { key: 'p1a', label: 'Classic B&W', dark: '#000000', light: '#FFFFFF', pattern: 'square' as const },
+  { key: 'p1b', label: 'Graphite', dark: '#212121', light: '#f5f5f5', pattern: 'square' as const },
+  // Pattern 2: Rounded
+  { key: 'p2a', label: 'Midnight', dark: '#1a1a2e', light: '#f0f0ff', pattern: 'rounded' as const },
+  { key: 'p2b', label: 'Indigo', dark: '#1a237e', light: '#e8eaf6', pattern: 'rounded' as const },
+  // Pattern 3: Circle Dots
+  { key: 'p3a', label: 'Forest', dark: '#1a3a1a', light: '#f0fff0', pattern: 'dots' as const },
+  { key: 'p3b', label: 'Emerald', dark: '#004d25', light: '#e8f5e9', pattern: 'dots' as const },
+  // Pattern 4: Diamond
+  { key: 'p4a', label: 'Crimson', dark: '#8b0000', light: '#fff5f5', pattern: 'diamond' as const },
+  { key: 'p4b', label: 'Volcano', dark: '#b71c1c', light: '#ffebee', pattern: 'diamond' as const },
+  // Pattern 5: Connected Dots (dots with connecting lines)
+  { key: 'p5a', label: 'Ocean', dark: '#006064', light: '#e0f7fa', pattern: 'connected' as const },
+  { key: 'p5b', label: 'Marine', dark: '#01579b', light: '#e1f5fe', pattern: 'connected' as const },
+  // Pattern 6: Hexagon
+  { key: 'p6a', label: 'Royal', dark: '#4a148c', light: '#f3e5f5', pattern: 'hexagon' as const },
+  { key: 'p6b', label: 'Plum', dark: '#4a148c', light: '#faf5ff', pattern: 'hexagon' as const },
+  // Pattern 7: Star
+  { key: 'p7a', label: 'Amber', dark: '#bf6500', light: '#fff8e1', pattern: 'star' as const },
+  { key: 'p7b', label: 'Copper', dark: '#5d2e0c', light: '#fdf6e3', pattern: 'star' as const },
+  // Pattern 8: Cross/Plus
+  { key: 'p8a', label: 'Rose', dark: '#880e4f', light: '#fce4ec', pattern: 'cross' as const },
+  { key: 'p8b', label: 'Cherry', dark: '#ad1457', light: '#fce4ec', pattern: 'cross' as const },
+  // Pattern 9: Heart
+  { key: 'p9a', label: 'Slate', dark: '#37474f', light: '#eceff1', pattern: 'heart' as const },
+  { key: 'p9b', label: 'Steel', dark: '#263238', light: '#eceff1', pattern: 'heart' as const },
+  // Pattern 10: Rounded Large (bigger rounded with gap)
+  { key: 'p10a', label: 'Espresso', dark: '#3e2723', light: '#efebe9', pattern: 'biground' as const },
+  { key: 'p10b', label: 'Moss', dark: '#33691e', light: '#f1f8e9', pattern: 'biground' as const },
 ] as const;
 
-type DotPattern = 'square' | 'rounded' | 'dots' | 'diamond';
+type DotPattern = 'square' | 'rounded' | 'dots' | 'diamond' | 'connected' | 'hexagon' | 'star' | 'cross' | 'heart' | 'biground';
 
 // ─── Apply dot pattern to QR canvas (v35d — PROFESSIONAL) ──────────────────
 // Uses qr.create() matrix data for pixel-perfect pattern rendering.
@@ -340,6 +351,78 @@ async function generateQRWithPattern(
           ctx.lineTo(px + w / 2, py + h);
           ctx.lineTo(px, py + h / 2);
           ctx.closePath();
+          ctx.fill();
+          break;
+
+        case 'connected':
+          // Dot + connecting lines to adjacent dark modules
+          ctx.fillRect(px + w * 0.2, py + h * 0.2, w * 0.6, h * 0.6);
+          // Connect to right neighbor
+          if (col + 1 < moduleCount && qrData.modules.get(row, col + 1)) {
+            ctx.fillRect(px + w * 0.5, py + h * 0.35, w, h * 0.3);
+          }
+          // Connect to bottom neighbor
+          if (row + 1 < moduleCount && qrData.modules.get(row + 1, col)) {
+            ctx.fillRect(px + w * 0.35, py + h * 0.5, w * 0.3, h);
+          }
+          break;
+
+        case 'hexagon':
+          ctx.beginPath();
+          const hx = px + w / 2;
+          const hy = py + h / 2;
+          const hr = w * 0.48;
+          for (let hi = 0; hi < 6; hi++) {
+            const ang = (Math.PI / 3) * hi - Math.PI / 6;
+            if (hi === 0) ctx.moveTo(hx + hr * Math.cos(ang), hy + hr * Math.sin(ang));
+            else ctx.lineTo(hx + hr * Math.cos(ang), hy + hr * Math.sin(ang));
+          }
+          ctx.closePath();
+          ctx.fill();
+          break;
+
+        case 'star':
+          ctx.beginPath();
+          const sx = px + w / 2;
+          const sy = py + h / 2;
+          const sr1 = w * 0.48;
+          const sr2 = w * 0.2;
+          for (let si = 0; si < 10; si++) {
+            const sang = (Math.PI / 5) * si - Math.PI / 2;
+            const sr = si % 2 === 0 ? sr1 : sr2;
+            if (si === 0) ctx.moveTo(sx + sr * Math.cos(sang), sy + sr * Math.sin(sang));
+            else ctx.lineTo(sx + sr * Math.cos(sang), sy + sr * Math.sin(sang));
+          }
+          ctx.closePath();
+          ctx.fill();
+          break;
+
+        case 'cross':
+          // Plus/cross shape
+          ctx.fillRect(px + w * 0.25, py, w * 0.5, h);
+          ctx.fillRect(px, py + h * 0.25, w, h * 0.5);
+          break;
+
+        case 'heart':
+          // Simplified heart shape (two circles + triangle)
+          ctx.beginPath();
+          ctx.arc(px + w * 0.3, py + h * 0.35, w * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(px + w * 0.7, py + h * 0.35, w * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(px + w * 0.05, py + h * 0.4);
+          ctx.lineTo(px + w * 0.95, py + h * 0.4);
+          ctx.lineTo(px + w * 0.5, py + h);
+          ctx.closePath();
+          ctx.fill();
+          break;
+
+        case 'biground':
+          // Larger rounded with gap between modules
+          ctx.beginPath();
+          ctx.roundRect(px + w * 0.05, py + h * 0.05, w * 0.9, h * 0.9, w * 0.45);
           ctx.fill();
           break;
       }
