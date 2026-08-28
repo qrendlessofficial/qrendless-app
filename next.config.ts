@@ -114,7 +114,12 @@ const nextConfig: NextConfig = {
 
 const withPWA = withPWAInit({
   dest: "public",
-  register: true,
+  // v40o: register: false — we use a custom registration (SWCustomRegister)
+  // that sets updateViaCache: 'none'. next-pwa's default registration via
+  // workbox-window doesn't support updateViaCache, so the browser caches
+  // sw.js for up to 24h → users don't get new SW after deploy.
+  // Our custom registration in SWCustomRegister.tsx fixes this.
+  register: false,
   disable: isDev,
   // v40n: dynamicStartUrl: true — fetch the start URL from NETWORK on SW install,
   // NOT from precache. This ensures the SW always has the LATEST HTML, not a
@@ -150,6 +155,20 @@ const withPWA = withPWAInit({
     // clears ALL SW caches + calls skipWaiting(). Also adds an activate event
     // handler that clears ALL old caches when the new SW activates.
     importScripts: ['/custom-sw.js'],
+    // v40o: Exclude ALL HTML pages from precache.
+    // ROOT CAUSE of stale version: SW precached 1687 HTML pages with revision
+    // hashes. When a new deploy happened, the OLD SW's precache had old HTML.
+    // The SW served old HTML from precache instead of fetching from network.
+    // Fix: Don't precache HTML. HTML is handled by the NetworkFirst runtime
+    // caching strategy (spa-navigation), which always fetches from network first.
+    // Only precache static assets (JS, CSS, fonts, images) — these are hashed
+    // and immutable, so precaching is safe.
+    exclude: [
+      // Exclude all HTML files — they should ALWAYS be fetched from network
+      /\.html$/,
+      // Exclude HTML pages served as directory indexes (e.g., /about/index.html)
+      /\/index\.html$/,
+    ],
 
     // ── navigateFallback: NOT SET (explicitly) ───────────────────────────
     // navigateFallback creates a NavigationRoute that ALWAYS serves the
