@@ -116,9 +116,11 @@ const withPWA = withPWAInit({
   dest: "public",
   register: true,
   disable: isDev,
-  // Precache the start URL (the home page) so offline works immediately
-  // after the PWA is installed — no first-visit requirement.
-  dynamicStartUrl: false,
+  // v40n: dynamicStartUrl: true — fetch the start URL from NETWORK on SW install,
+  // NOT from precache. This ensures the SW always has the LATEST HTML, not a
+  // stale copy from when the old SW was installed.
+  // Was: false → precached start URL → stale HTML after deploy → old version.
+  dynamicStartUrl: true,
   // Offline fallback: when a navigation request fails AND there's no cached
   // page, serve /offline.html instead of the browser's default error page.
   // The fallbacks.document option generates a fallback-*.js helper that
@@ -139,6 +141,15 @@ const withPWA = withPWAInit({
   workboxOptions: {
     skipWaiting: true,
     clientsClaim: true,
+    // v40n: cleanupOutdatedCaches: true — delete precache entries from OLD SW
+    // versions when the new SW activates. Without this, old HTML stays in the
+    // precache → SW serves stale HTML → user sees old version after deploy.
+    cleanupOutdatedCaches: true,
+    // v40n: importScripts — load custom SW code that handles cache clearing.
+    // This adds a message handler for 'CLEAR_CACHES_AND_SKIP_WAITING' that
+    // clears ALL SW caches + calls skipWaiting(). Also adds an activate event
+    // handler that clears ALL old caches when the new SW activates.
+    importScripts: ['/custom-sw.js'],
 
     // ── navigateFallback: NOT SET (explicitly) ───────────────────────────
     // navigateFallback creates a NavigationRoute that ALWAYS serves the
@@ -181,9 +192,19 @@ const withPWA = withPWAInit({
       // a full URL starting with "https://". The callback checks sameOrigin,
       // request.mode === 'navigate' (only HTML page loads, not subresources),
       // and excludes internal paths (/_next/, /api/).
-      // Strategy: NetworkFirst — fetches from network when online (caches the
-      // response), serves from cache when offline. If both fail, handlerDidError
-      // (auto-added by fallbacks.document) → self.fallback() → /offline.html.
+      // v40n: Strategy changed from NetworkFirst to NetworkFirst with LONGER timeout.
+      // Was: networkTimeoutSeconds: 1 → if network >1s, SW falls back to stale cache.
+      // Now: networkTimeoutSeconds: 5 → gives network 5s to respond before falling
+      // back to cache. This prevents the SW from serving stale HTML when the network
+      // is slow (e.g., mobile, poor signal).
+      //
+      // Also: maxAgeSeconds reduced from ONE_YEAR to 0 (no expiration, but entries
+      // are replaced on every network fetch). This ensures the cache always has the
+      // LATEST HTML from the network, not a year-old copy.
+      //
+      // When online: fetches from network, caches the response, serves it.
+      // When offline: serves from cache (the last known good HTML).
+      // When network fails AND cache miss: handlerDidError → /offline.html.
       {
         urlPattern: ({ url, sameOrigin, request }: { url: URL; sameOrigin: boolean; request: Request }) => {
           if (!sameOrigin) return false;
@@ -196,10 +217,14 @@ const withPWA = withPWAInit({
         handler: "NetworkFirst",
         options: {
           cacheName: "spa-navigation",
-          networkTimeoutSeconds: 1,
+          // v40n: 5 seconds (was 1) — gives network time to respond
+          networkTimeoutSeconds: 5,
           expiration: {
             maxEntries: 50,
-            maxAgeSeconds: ONE_YEAR,
+            // v40n: 1 day (was 1 year) — HTML pages expire after 1 day so the
+            // SW always re-fetches from network. Combined with NetworkFirst,
+            // this ensures users get the latest HTML after a deploy.
+            maxAgeSeconds: 24 * 60 * 60, // 1 day
           },
           cacheableResponse: { statuses: [0, 200] },
         },
