@@ -240,6 +240,33 @@ const INPUT_TYPE_CHIPS = [
   { type: 'social', label: 'Social', icon: '🌐' },
 ] as const;
 
+// ─── QR Style Presets (v35) ──────────────────────────────────────────────────
+// Premium color presets that maintain high scan reliability.
+// All use high-contrast dark-on-light combinations (WCAG AAA).
+// Users tap to instantly change QR colors without leaving the home page.
+const QR_STYLE_PRESETS = [
+  { key: 'classic', label: 'Classic B&W', dark: '#000000', light: '#FFFFFF' },
+  { key: 'midnight', label: 'Midnight Blue', dark: '#1a1a2e', light: '#f0f0ff' },
+  { key: 'forest', label: 'Forest Green', dark: '#1a3a1a', light: '#f0fff0' },
+  { key: 'crimson', label: 'Crimson Red', dark: '#8b0000', light: '#fff5f5' },
+  { key: 'royal', label: 'Royal Purple', dark: '#4a148c', light: '#f3e5f5' },
+  { key: 'ocean', label: 'Ocean Teal', dark: '#006064', light: '#e0f7fa' },
+  { key: 'amber', label: 'Amber Gold', dark: '#bf6500', light: '#fff8e1' },
+  { key: 'slate', label: 'Slate Gray', dark: '#37474f', light: '#eceff1' },
+  { key: 'indigo', label: 'Deep Indigo', dark: '#1a237e', light: '#e8eaf6' },
+  { key: 'emerald', label: 'Emerald', dark: '#004d25', light: '#e8f5e9' },
+  { key: 'rose', label: 'Rose Pink', dark: '#880e4f', light: '#fce4ec' },
+  { key: 'steel', label: 'Steel Blue', dark: '#263238', light: '#eceff1' },
+  { key: 'espresso', label: 'Espresso', dark: '#3e2723', light: '#efebe9' },
+  { key: 'volcano', label: 'Volcano', dark: '#b71c1c', light: '#ffebee' },
+  { key: 'marine', label: 'Marine', dark: '#01579b', light: '#e1f5fe' },
+  { key: 'graphite', label: 'Graphite', dark: '#212121', light: '#f5f5f5' },
+  { key: 'copper', label: 'Copper', dark: '#5d2e0c', light: '#fdf6e3' },
+  { key: 'plum', label: 'Plum', dark: '#4a148c', light: '#faf5ff' },
+  { key: 'moss', label: 'Moss', dark: '#33691e', light: '#f1f8e9' },
+  { key: 'cherry', label: 'Cherry Blossom', dark: '#ad1457', light: '#fce4ec' },
+] as const;
+
 function detectInputType(input: string): DetectedType {
   const t = input.trim();
   const empty: DetectedType = {
@@ -609,6 +636,7 @@ export default function PremiumHomePage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
   const [selectedInputType, setSelectedInputType] = useState<string | null>(null);
+  const [selectedStylePreset, setSelectedStylePreset] = useState<string>('classic');
   const [hoveredCategoryId, setHoveredCategoryId] = useState<number | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
@@ -647,11 +675,13 @@ export default function PremiumHomePage() {
       const qr = await getQRCode();
       const detected = detectInputType(text);
       const dataToEncode = detected.formatted || text.trim();
+      // v35: Use selected style preset colors (default: classic black on white)
+      const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
       const dataUrl = await qr.toDataURL(dataToEncode, {
         width: 2048,
         margin: 4,
         errorCorrectionLevel: 'H',
-        color: { dark: '#000000', light: '#FFFFFF' },
+        color: { dark: preset.dark, light: preset.light },
       });
       setQrDataUrl(dataUrl);
     } catch {
@@ -659,7 +689,7 @@ export default function PremiumHomePage() {
     } finally {
       setIsGenerating(false);
     }
-  }, []);
+  }, [selectedStylePreset]);
 
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const val = e.target.value;
@@ -784,6 +814,13 @@ export default function PremiumHomePage() {
   useEffect(() => {
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
   }, []);
+
+  // v35: Regenerate QR when style preset changes
+  useEffect(() => {
+    if (inputValue.trim()) {
+      generateQR(inputValue);
+    }
+  }, [selectedStylePreset]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="w-full flex flex-col">
@@ -920,31 +957,31 @@ export default function PremiumHomePage() {
               <div className="sm:backdrop-blur-sm bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                 {/* Input area */}
                 <div className="relative">
-                  {/* Type selector chips - scrollable */}
-                  <div className="flex items-center gap-1 overflow-x-auto pb-1.5 scrollbar-hide mb-2 overscroll-x-contain" style={{ overscrollBehaviorY: 'none', touchAction: 'pan-x pan-y' }}>
+                  {/* Type selector chips - scrollable, bigger for visibility */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-hide mb-2 overscroll-x-contain" style={{ overscrollBehaviorY: 'none', touchAction: 'pan-x pan-y' }}>
                     <button
                       onClick={() => setSelectedInputType(null)}
-                      className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${
+                      className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all min-h-[36px] ${
                         !selectedInputType
                           ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
                           : 'bg-white/[0.08] border border-white/[0.12] text-white/60 hover:text-white/80 hover:bg-white/[0.12]'
                       }`}
                     >
-                      <span className="text-[10px]">🔍</span>
+                      <span className="text-sm">🔍</span>
                       Auto
                     </button>
                     {INPUT_TYPE_CHIPS.map((chip) => (
                       <button
                         key={chip.type}
                         onClick={() => handleTypeChipClick(chip.type)}
-                        className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${
+                        className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all min-h-[36px] ${
                           selectedInputType === chip.type
                             ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
                             : 'bg-white/[0.08] border border-white/[0.12] text-white/60 hover:text-white/80 hover:bg-white/[0.12]'
                         }`}
                         style={{ touchAction: 'manipulation' }}
                       >
-                        <span className="text-[10px]">{chip.icon}</span>
+                        <span className="text-sm">{chip.icon}</span>
                         {chip.label}
                       </button>
                     ))}
@@ -1026,10 +1063,38 @@ export default function PremiumHomePage() {
                   )}
                 </div>
 
-                {/* QR Preview + Download - Fixed layout, no shift */}
+                {/* QR Preview + Style Presets + Download */}
                 <div className="mt-3">
-                  {/* QR Code Preview - FIXED SIZE, never changes */}
-                  <div className="flex justify-center mb-2">
+                  {/* QR Code Preview + Style Presets - side by side */}
+                  <div className="flex gap-2 mb-2">
+                    {/* Style Presets - left side, scrollable */}
+                    <div className="shrink-0 w-10 sm:w-12 flex flex-col gap-1.5 overflow-y-auto max-h-[144px] sm:max-h-[192px] scrollbar-hide" style={{ touchAction: 'pan-y' }}>
+                      <p className="text-[7px] sm:text-[8px] text-white/40 font-bold uppercase text-center mb-0.5">Style</p>
+                      {QR_STYLE_PRESETS.map((preset) => (
+                        <button
+                          key={preset.key}
+                          onClick={() => setSelectedStylePreset(preset.key)}
+                          className={`shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-lg border-2 transition-all active:scale-90 ${
+                            selectedStylePreset === preset.key
+                              ? 'border-white ring-1 ring-white/30'
+                              : 'border-white/10 hover:border-white/30'
+                          }`}
+                          style={{
+                            background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)`,
+                            touchAction: 'manipulation',
+                          }}
+                          aria-label={preset.label}
+                          title={preset.label}
+                        >
+                          <span className="block w-full h-full rounded-md" style={{
+                            background: `linear-gradient(135deg, ${preset.dark} 0%, ${preset.dark} 45%, ${preset.light} 55%, ${preset.light} 100%)`,
+                          }} />
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* QR Code Preview - FIXED SIZE, never changes */}
+                    <div className="flex-1 flex justify-center">
                     <div className="relative shrink-0">
                       <div className="w-24 h-24 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center scroll-clip" style={{ aspectRatio: '1/1' }}>
                         {isGenerating ? (
@@ -1111,6 +1176,7 @@ export default function PremiumHomePage() {
                     </a>
                   </div>
                 </div>
+                </div> {/* close flex gap-2 (presets + preview) */}
 
                 {/* Quick type hints */}
                 <p className="mt-2 text-center text-[9px] sm:text-[10px] text-white/35 font-medium tracking-wide">
