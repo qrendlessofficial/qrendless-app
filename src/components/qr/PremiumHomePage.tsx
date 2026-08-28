@@ -244,41 +244,44 @@ const INPUT_TYPE_CHIPS = [
 // 20 premium presets — each with UNIQUE color + dot pattern.
 // Dot patterns: square, rounded, dots, diamond
 // All maintain high scan reliability (ECC H + high contrast).
+// ─── QR Style Presets (v35g) ─────────────────────────────────────────────────
+// 20 presets — 10 UNIQUE patterns × 2 color variants each.
+// Patterns match qr-code-styling (kozakdenys/qr-code-styling) quality.
+// Each pattern is completely different (no duplicates).
 const QR_STYLE_PRESETS = [
-  // 10 patterns, each with unique color — 20 total (10 patterns × 2 color variants)
-  // Pattern 1: Classic Square
-  { key: 'p1a', label: 'Classic B&W', dark: '#000000', light: '#FFFFFF', pattern: 'square' as const },
+  // 1. Square (classic) — matches qr-code-styling "square"
+  { key: 'p1a', label: 'Classic', dark: '#000000', light: '#FFFFFF', pattern: 'square' as const },
   { key: 'p1b', label: 'Graphite', dark: '#212121', light: '#f5f5f5', pattern: 'square' as const },
-  // Pattern 2: Rounded
+  // 2. Rounded — matches qr-code-styling "rounded"
   { key: 'p2a', label: 'Midnight', dark: '#1a1a2e', light: '#f0f0ff', pattern: 'rounded' as const },
   { key: 'p2b', label: 'Indigo', dark: '#1a237e', light: '#e8eaf6', pattern: 'rounded' as const },
-  // Pattern 3: Circle Dots
+  // 3. Dots (circle) — matches qr-code-styling "dots"
   { key: 'p3a', label: 'Forest', dark: '#1a3a1a', light: '#f0fff0', pattern: 'dots' as const },
   { key: 'p3b', label: 'Emerald', dark: '#004d25', light: '#e8f5e9', pattern: 'dots' as const },
-  // Pattern 4: Diamond
-  { key: 'p4a', label: 'Crimson', dark: '#8b0000', light: '#fff5f5', pattern: 'diamond' as const },
-  { key: 'p4b', label: 'Volcano', dark: '#b71c1c', light: '#ffebee', pattern: 'diamond' as const },
-  // Pattern 5: Connected Dots (dots with connecting lines)
+  // 4. Extra Rounded — matches qr-code-styling "extra-rounded"
+  { key: 'p4a', label: 'Crimson', dark: '#8b0000', light: '#fff5f5', pattern: 'biground' as const },
+  { key: 'p4b', label: 'Volcano', dark: '#b71c1c', light: '#ffebee', pattern: 'biground' as const },
+  // 5. Classy (dots + connecting lines) — matches qr-code-styling "classy"
   { key: 'p5a', label: 'Ocean', dark: '#006064', light: '#e0f7fa', pattern: 'connected' as const },
   { key: 'p5b', label: 'Marine', dark: '#01579b', light: '#e1f5fe', pattern: 'connected' as const },
-  // Pattern 6: Hexagon
-  { key: 'p6a', label: 'Royal', dark: '#4a148c', light: '#f3e5f5', pattern: 'hexagon' as const },
-  { key: 'p6b', label: 'Plum', dark: '#4a148c', light: '#faf5ff', pattern: 'hexagon' as const },
-  // Pattern 7: Star
-  { key: 'p7a', label: 'Amber', dark: '#bf6500', light: '#fff8e1', pattern: 'star' as const },
-  { key: 'p7b', label: 'Copper', dark: '#5d2e0c', light: '#fdf6e3', pattern: 'star' as const },
-  // Pattern 8: Cross/Plus
-  { key: 'p8a', label: 'Rose', dark: '#880e4f', light: '#fce4ec', pattern: 'cross' as const },
-  { key: 'p8b', label: 'Cherry', dark: '#ad1457', light: '#fce4ec', pattern: 'cross' as const },
-  // Pattern 9: Heart
-  { key: 'p9a', label: 'Slate', dark: '#37474f', light: '#eceff1', pattern: 'heart' as const },
-  { key: 'p9b', label: 'Steel', dark: '#263238', light: '#eceff1', pattern: 'heart' as const },
-  // Pattern 10: Rounded Large (bigger rounded with gap)
-  { key: 'p10a', label: 'Espresso', dark: '#3e2723', light: '#efebe9', pattern: 'biground' as const },
-  { key: 'p10b', label: 'Moss', dark: '#33691e', light: '#f1f8e9', pattern: 'biground' as const },
+  // 6. Diamond — premium geometric
+  { key: 'p6a', label: 'Royal', dark: '#4a148c', light: '#f3e5f5', pattern: 'diamond' as const },
+  { key: 'p6b', label: 'Plum', dark: '#4a148c', light: '#faf5ff', pattern: 'diamond' as const },
+  // 7. Hexagon — premium geometric
+  { key: 'p7a', label: 'Amber', dark: '#bf6500', light: '#fff8e1', pattern: 'hexagon' as const },
+  { key: 'p7b', label: 'Copper', dark: '#5d2e0c', light: '#fdf6e3', pattern: 'hexagon' as const },
+  // 8. Star — premium niche
+  { key: 'p8a', label: 'Rose', dark: '#880e4f', light: '#fce4ec', pattern: 'star' as const },
+  { key: 'p8b', label: 'Cherry', dark: '#ad1457', light: '#fce4ec', pattern: 'star' as const },
+  // 9. Cross/Plus — premium geometric
+  { key: 'p9a', label: 'Slate', dark: '#37474f', light: '#eceff1', pattern: 'cross' as const },
+  { key: 'p9b', label: 'Steel', dark: '#263238', light: '#eceff1', pattern: 'cross' as const },
+  // 10. Heart — premium niche
+  { key: 'p10a', label: 'Espresso', dark: '#3e2723', light: '#efebe9', pattern: 'heart' as const },
+  { key: 'p10b', label: 'Moss', dark: '#33691e', light: '#f1f8e9', pattern: 'heart' as const },
 ] as const;
 
-type DotPattern = 'square' | 'rounded' | 'dots' | 'diamond' | 'connected' | 'hexagon' | 'star' | 'cross' | 'heart' | 'biground';
+type DotPattern = 'square' | 'rounded' | 'dots' | 'biground' | 'connected' | 'diamond' | 'hexagon' | 'star' | 'cross' | 'heart';
 
 // ─── Apply dot pattern to QR canvas (v35d — PROFESSIONAL) ──────────────────
 // Uses qr.create() matrix data for pixel-perfect pattern rendering.
