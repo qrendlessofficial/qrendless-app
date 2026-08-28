@@ -2196,10 +2196,11 @@ export default function PremiumHomePage() {
 
                 {/* ── DESKTOP: 2-column grid (preview LEFT, templates RIGHT) ── */}
                 <div className="hidden sm:block mt-3">
+                  {/* Row 1: QR Preview (LEFT) + Templates (RIGHT) */}
                   <div className="grid grid-cols-[1fr_120px] gap-3 items-start">
-                    {/* LEFT: QR Preview + badges + downloads (300px to match template list) */}
+                    {/* LEFT: QR Preview + badges */}
                     <div>
-                      {/* QR Code Preview - 300×300 (a bit bigger than 270, not too big) */}
+                      {/* QR Code Preview - 300×300 */}
                       <div className="flex justify-center mb-2">
                         <div className="relative shrink-0">
                           <div className="w-[300px] h-[300px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
@@ -2245,46 +2246,6 @@ export default function PremiumHomePage() {
                           <Shield className="h-2 w-2" />
                           No Expiry
                         </span>
-                      </div>
-
-                      {/* Download Buttons — v40h: 7-col grid, bigger buttons to fill space */}
-                      <div className="space-y-2">
-                        <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
-                        <div className="grid grid-cols-7 gap-1">
-                          {DOWNLOAD_FORMATS.map((fmt) => {
-                            const Icon = fmt.icon;
-                            const isDownloading = downloadingFormat === fmt.key;
-                            const isDisabled = !qrDataUrl || isDownloading;
-                            return (
-                              <button
-                                key={fmt.key}
-                                onClick={() => qrDataUrl && handleDownload(fmt.key)}
-                                disabled={isDisabled}
-                                className="flex flex-col items-center justify-center gap-1 px-1 py-2.5 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
-                                style={{ touchAction: 'manipulation', minHeight: '56px' }}
-                                aria-label={`Download ${fmt.label}`}
-                              >
-                                {isDownloading ? (
-                                  <Loader2 className="h-5 w-5 animate-spin" />
-                                ) : (
-                                  <Icon className={`h-5 w-5 ${fmt.color}`} />
-                                )}
-                                <span className="text-[8px] font-semibold leading-none">{fmt.label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <a
-                          href={TOOL_HREF.customize}
-                          onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
-                          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
-                          style={{ touchAction: 'manipulation', minHeight: '36px' }}
-                          aria-label="Customize and more options"
-                        >
-                          <Palette className="h-3 w-3" />
-                          Customize &amp; more options
-                          <ArrowRight className="h-2.5 w-2.5" />
-                        </a>
                       </div>
                     </div>
 
@@ -2347,6 +2308,46 @@ export default function PremiumHomePage() {
                         <ChevronDown className="h-3 w-3" />
                       </button>
                     </div>
+                  </div>
+
+                  {/* Row 2: Download Buttons — FULL WIDTH (spans both columns, no blank area) */}
+                  <div className="space-y-2 mt-2">
+                    <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
+                    <div className="grid grid-cols-7 gap-1">
+                      {DOWNLOAD_FORMATS.map((fmt) => {
+                        const Icon = fmt.icon;
+                        const isDownloading = downloadingFormat === fmt.key;
+                        const isDisabled = !qrDataUrl || isDownloading;
+                        return (
+                          <button
+                            key={fmt.key}
+                            onClick={() => qrDataUrl && handleDownload(fmt.key)}
+                            disabled={isDisabled}
+                            className="flex flex-col items-center justify-center gap-1 px-1 py-2.5 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
+                            style={{ touchAction: 'manipulation', minHeight: '56px' }}
+                            aria-label={`Download ${fmt.label}`}
+                          >
+                            {isDownloading ? (
+                              <Loader2 className="h-5 w-5 animate-spin" />
+                            ) : (
+                              <Icon className={`h-5 w-5 ${fmt.color}`} />
+                            )}
+                            <span className="text-[8px] font-semibold leading-none">{fmt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <a
+                      href={TOOL_HREF.customize}
+                      onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
+                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
+                      style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                      aria-label="Customize and more options"
+                    >
+                      <Palette className="h-3 w-3" />
+                      Customize &amp; more options
+                      <ArrowRight className="h-2.5 w-2.5" />
+                    </a>
                   </div>
                 </div>
 
