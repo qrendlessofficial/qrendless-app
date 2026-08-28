@@ -240,6 +240,217 @@ const INPUT_TYPE_CHIPS = [
   { type: 'social', label: 'Social', icon: '🌐' },
 ] as const;
 
+// ─── Type-specific Structured Form Fields (v37) ─────────────────────────────
+// When a user clicks a type chip (URL, Email, WiFi, vCard, etc), show a
+// structured form with the appropriate fields — NO MORE confusion about
+// what data to enter. Each field has a label, placeholder, and clear hint.
+// Switching back to Auto mode shows the original single text input.
+
+type FormFieldType = 'text' | 'tel' | 'email' | 'url' | 'password' | 'number' | 'textarea' | 'select' | 'checkbox';
+
+interface FormField {
+  key: string;
+  label: string;
+  placeholder?: string;
+  type: FormFieldType;
+  required?: boolean;
+  options?: { value: string; label: string }[];
+  hint?: string;
+  half?: boolean; // 2-column layout
+}
+
+const TYPE_FORM_FIELDS: Record<string, FormField[]> = {
+  url: [
+    { key: 'url', label: 'Website URL', placeholder: 'https://example.com', type: 'url', required: true, hint: 'Full URL including https://' },
+  ],
+  email: [
+    { key: 'email', label: 'Email Address', placeholder: 'name@example.com', type: 'email', required: true, half: true },
+    { key: 'subject', label: 'Subject (optional)', placeholder: 'Hello from QREndlessPro', type: 'text', half: true },
+    { key: 'body', label: 'Message (optional)', placeholder: 'Type your email message here...', type: 'textarea' },
+  ],
+  phone: [
+    { key: 'phone', label: 'Phone Number', placeholder: '+1 555 123 4567', type: 'tel', required: true, hint: 'Include country code (+91, +1, +44...)' },
+  ],
+  wifi: [
+    { key: 'ssid', label: 'WiFi Network Name (SSID)', placeholder: 'MyWiFi', type: 'text', required: true, hint: 'The WiFi name shown on your router' },
+    { key: 'password', label: 'Password', placeholder: 'wifi password', type: 'text', half: true },
+    { key: 'encryption', label: 'Encryption', type: 'select', half: true, options: [
+      { value: 'WPA', label: 'WPA/WPA2 (most common)' },
+      { value: 'WEP', label: 'WEP (old routers)' },
+      { value: 'nopass', label: 'No password (open)' },
+    ] },
+    { key: 'hidden', label: 'Hidden network', type: 'checkbox', half: true },
+  ],
+  whatsapp: [
+    { key: 'phone', label: 'WhatsApp Number', placeholder: '+1 555 123 4567', type: 'tel', required: true, hint: 'Include country code', half: true },
+    { key: 'message', label: 'Pre-filled Message (optional)', placeholder: 'Hi! I scanned your QR code...', type: 'textarea' },
+  ],
+  upi: [
+    { key: 'id', label: 'UPI ID', placeholder: 'yourname@upi', type: 'text', required: true, hint: 'e.g., name@oksbi, name@ybl, name@paytm' },
+    { key: 'name', label: 'Payee Name (optional)', placeholder: 'John Doe', type: 'text', half: true },
+    { key: 'amount', label: 'Amount ₹ (optional)', placeholder: '100', type: 'number', half: true },
+    { key: 'note', label: 'Note (optional)', placeholder: 'Payment for services', type: 'text' },
+  ],
+  vcard: [
+    { key: 'firstName', label: 'First Name', placeholder: 'John', type: 'text', required: true, half: true },
+    { key: 'lastName', label: 'Last Name', placeholder: 'Doe', type: 'text', required: true, half: true },
+    { key: 'phone', label: 'Phone', placeholder: '+1 555 123 4567', type: 'tel', half: true },
+    { key: 'email', label: 'Email', placeholder: 'john@example.com', type: 'email', half: true },
+    { key: 'org', label: 'Organization', placeholder: 'Company Inc.', type: 'text', half: true },
+    { key: 'title', label: 'Job Title', placeholder: 'CEO', type: 'text', half: true },
+    { key: 'website', label: 'Website (optional)', placeholder: 'https://example.com', type: 'url', half: true },
+    { key: 'address', label: 'Address (optional)', placeholder: '123 Main St, City, Country', type: 'text', half: true },
+  ],
+  sms: [
+    { key: 'phone', label: 'Phone Number', placeholder: '+1 555 123 4567', type: 'tel', required: true, hint: 'Include country code', half: true },
+    { key: 'message', label: 'Message (optional)', placeholder: 'Type your SMS here...', type: 'textarea' },
+  ],
+  location: [
+    { key: 'lat', label: 'Latitude', placeholder: '37.7749', type: 'number', required: true, half: true, hint: 'Decimal degrees (e.g., 37.7749)' },
+    { key: 'lng', label: 'Longitude', placeholder: '-122.4194', type: 'number', required: true, half: true, hint: 'Decimal degrees (e.g., -122.4194)' },
+  ],
+  bitcoin: [
+    { key: 'address', label: 'Bitcoin Address', placeholder: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', type: 'text', required: true },
+    { key: 'amount', label: 'Amount BTC (optional)', placeholder: '0.001', type: 'number', half: true },
+    { key: 'label', label: 'Label (optional)', placeholder: 'Payment for...', type: 'text', half: true },
+  ],
+  text: [
+    { key: 'text', label: 'Your Text', placeholder: 'Type or paste any text here. Plain text QR codes work great for notes, quotes, instructions, or any message.', type: 'textarea', required: true },
+  ],
+  pdf: [
+    { key: 'url', label: 'PDF URL', placeholder: 'https://example.com/document.pdf', type: 'url', required: true, hint: 'Direct link to the PDF file' },
+  ],
+  app: [
+    { key: 'url', label: 'App Store / Play Store URL', placeholder: 'https://apps.apple.com/...', type: 'url', required: true, hint: 'Link to App Store or Google Play' },
+  ],
+  social: [
+    { key: 'url', label: 'Social Profile URL', placeholder: 'https://instagram.com/yourname', type: 'url', required: true, hint: 'Link to your Instagram, Facebook, X, LinkedIn, etc.' },
+  ],
+};
+
+// ─── Build QR data string from structured form fields ─────────────────────
+// Each type has its own format that scanner apps expect:
+//  - WiFi: WIFI:T:WPA;S:MySSID;P:password;H:false;
+//  - Email: mailto:name@example.com?subject=Hello&body=Message
+//  - WhatsApp: https://wa.me/15551234567?text=Hi
+//  - UPI: upi://pay?pa=name@upi&pn=John&am=100&tn=Note&cu=INR
+//  - vCard: BEGIN:VCARD\nVERSION:3.0\nN:...;FN:...;TEL:...;EMAIL:...
+//  - Location: geo:lat,lng
+//  - Bitcoin: bitcoin:address?amount=0.001&label=Note
+//  - SMS: SMSTO:number:message OR sms:number
+function buildQRData(type: string, fields: Record<string, string>): string {
+  const get = (k: string) => (fields[k] || '').trim();
+  const esc = (s: string, chars: string) =>
+    s.replace(new RegExp(`([\\\\${chars}])`, 'g'), '\\$1');
+
+  switch (type) {
+    case 'url':
+    case 'pdf':
+    case 'app':
+    case 'social':
+      return get('url');
+
+    case 'email': {
+      const email = get('email');
+      if (!email) return '';
+      const subject = encodeURIComponent(get('subject'));
+      const body = encodeURIComponent(get('body'));
+      let result = `mailto:${email}`;
+      const params: string[] = [];
+      if (subject) params.push(`subject=${subject}`);
+      if (body) params.push(`body=${body}`);
+      if (params.length) result += '?' + params.join('&');
+      return result;
+    }
+
+    case 'phone':
+      return `tel:${get('phone').replace(/\s+/g, '')}`;
+
+    case 'wifi': {
+      const ssid = get('ssid');
+      if (!ssid) return '';
+      const enc = get('encryption') || 'WPA';
+      const password = enc === 'nopass' ? '' : get('password');
+      const hidden = get('hidden') === 'true';
+      // Escape special chars: \ ; , : " '
+      const s = esc(ssid, ';,:"\'');
+      const p = enc === 'nopass' ? '' : `P:${esc(password, ';,:"\'')};`;
+      return `WIFI:T:${enc};S:${s};${p}H:${hidden ? 'true' : 'false'};`;
+    }
+
+    case 'whatsapp': {
+      const phone = get('phone').replace(/[^0-9]/g, '');
+      if (!phone) return '';
+      const msg = get('message');
+      const text = msg ? `?text=${encodeURIComponent(msg)}` : '';
+      return `https://wa.me/${phone}${text}`;
+    }
+
+    case 'upi': {
+      const id = get('id');
+      if (!id) return '';
+      let result = `upi://pay?pa=${encodeURIComponent(id)}`;
+      const name = get('name');
+      const amount = get('amount');
+      const note = get('note');
+      if (name) result += `&pn=${encodeURIComponent(name)}`;
+      if (amount) result += `&am=${amount}`;
+      if (note) result += `&tn=${encodeURIComponent(note)}`;
+      result += '&cu=INR';
+      return result;
+    }
+
+    case 'vcard': {
+      const first = get('firstName');
+      const last = get('lastName');
+      if (!first && !last) return '';
+      const lines = [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `N:${last};${first};;;`,
+        `FN:${first} ${last}`.trim(),
+      ];
+      if (get('org')) lines.push(`ORG:${get('org')}`);
+      if (get('title')) lines.push(`TITLE:${get('title')}`);
+      if (get('phone')) lines.push(`TEL;TYPE=CELL:${get('phone')}`);
+      if (get('email')) lines.push(`EMAIL:${get('email')}`);
+      if (get('website')) lines.push(`URL:${get('website')}`);
+      if (get('address')) lines.push(`ADR:;;${get('address')};;;;`);
+      lines.push('END:VCARD');
+      return lines.join('\n');
+    }
+
+    case 'sms': {
+      const phone = get('phone').replace(/\s+/g, '');
+      if (!phone) return '';
+      const msg = get('message');
+      return msg ? `SMSTO:${phone}:${msg}` : `sms:${phone}`;
+    }
+
+    case 'location': {
+      const lat = get('lat');
+      const lng = get('lng');
+      if (!lat || !lng) return '';
+      return `geo:${lat},${lng}`;
+    }
+
+    case 'bitcoin': {
+      const addr = get('address');
+      if (!addr) return '';
+      let result = `bitcoin:${addr}`;
+      const params: string[] = [];
+      if (get('amount')) params.push(`amount=${get('amount')}`);
+      if (get('label')) params.push(`label=${encodeURIComponent(get('label'))}`);
+      if (params.length) result += '?' + params.join('&');
+      return result;
+    }
+
+    case 'text':
+    default:
+      return get('text');
+  }
+}
+
 // ─── Premium QR Templates (v36 — FULLY UNIQUE) ──────────────────────────────
 // 12 PREMIUM TEMPLATES — each has a UNIQUE combination of:
 //   1. Dot pattern (data modules)        — 12 distinct types
@@ -902,7 +1113,7 @@ async function generateQRWithPattern(
   // Helpers
   const isDark = (row: number, col: number): boolean => {
     if (row < 0 || row >= moduleCount || col < 0 || col >= moduleCount) return false;
-    return qrData.modules.get(row, col);
+    return Boolean(qrData.modules.get(row, col));
   };
   // Skip the 3 finder pattern areas (7×7 at corners) — they're drawn separately
   const inFinder = (row: number, col: number): boolean => {
@@ -1327,6 +1538,9 @@ export default function PremiumHomePage() {
   const [selectedInputType, setSelectedInputType] = useState<string | null>(null);
   const [selectedStylePreset, setSelectedStylePreset] = useState<string>('classic');
   const [hoveredCategoryId, setHoveredCategoryId] = useState<number | null>(null);
+  // v37: per-field state for structured forms (WiFi/vCard/UPI/etc).
+  // Persists across chip switches so user data isn't lost when exploring types.
+  const [formFields, setFormFields] = useState<Record<string, string>>({});
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
 
@@ -1374,6 +1588,42 @@ export default function PremiumHomePage() {
     }
   }, [selectedStylePreset]);
 
+  // v37: Generate QR from structured form fields (when a type chip is selected).
+  // Uses buildQRData() to format the data per the type's spec
+  // (WiFi → WIFI:T:...;S:...;P:...; format, vCard → BEGIN:VCARD...END:VCARD, etc).
+  const generateQRFromFields = useCallback(async (type: string, fields: Record<string, string>) => {
+    const dataToEncode = buildQRData(type, fields);
+    if (!dataToEncode.trim()) {
+      setQrDataUrl(null);
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const qr = await getQRCode();
+      const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
+      const dataUrl = await generateQRWithPattern(qr, dataToEncode, preset);
+      setQrDataUrl(dataUrl);
+    } catch {
+      setQrDataUrl(null);
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [selectedStylePreset]);
+
+  // v37: handle form field change — debounced regen.
+  // Preserves other field values; only updates the changed field.
+  const handleFieldChange = useCallback((key: string, value: string) => {
+    setFormFields(prev => {
+      const next = { ...prev, [key]: value };
+      // Trigger debounced regen using NEW values (not stale prev)
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        if (selectedInputType) generateQRFromFields(selectedInputType, next);
+      }, 300);
+      return next;
+    });
+  }, [selectedInputType, generateQRFromFields]);
+
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const val = e.target.value;
     setInputValue(val);
@@ -1385,11 +1635,17 @@ export default function PremiumHomePage() {
   const handleTypeChipClick = useCallback((type: string) => {
     if (selectedInputType === type) {
       setSelectedInputType(null); // Deselect, go back to auto-detect
+      // Restore QR from inputValue (auto-detect mode)
+      if (inputValue.trim()) generateQR(inputValue);
+      else setQrDataUrl(null);
     } else {
       setSelectedInputType(type);
+      // Generate QR immediately from form fields for this type
+      // (uses existing formFields values if user already filled them)
+      generateQRFromFields(type, formFields);
     }
     inputRef.current?.focus();
-  }, [selectedInputType]);
+  }, [selectedInputType, inputValue, formFields, generateQR, generateQRFromFields]);
 
   const handlePaste = useCallback((e: React.ClipboardEvent) => {
     const val = e.clipboardData.getData('text');
@@ -1400,16 +1656,26 @@ export default function PremiumHomePage() {
 
   const handleClear = useCallback(() => {
     setInputValue('');
+    setFormFields({});
     setQrDataUrl(null);
     inputRef.current?.focus();
   }, []);
 
   const handleDownload = useCallback(async (format: string) => {
-    if (!qrDataUrl || !inputValue.trim()) return;
+    // v37: support both Auto mode (inputValue) and Form mode (selectedInputType + formFields)
+    const isFormMode = !!(selectedInputType && TYPE_FORM_FIELDS[selectedInputType]);
+    const dataForQR = isFormMode
+      ? buildQRData(selectedInputType!, formFields)
+      : inputValue.trim();
+    if (!qrDataUrl || !dataForQR) return;
     setDownloadingFormat(format);
-    const filename = inputValue.trim().slice(0, 30).replace(/[^a-zA-Z0-9._-]/g, '_') || 'qrcode';
-    const detected = detectInputType(inputValue);
-    const dataToEncode = detected.formatted || inputValue.trim();
+    // Use a sensible filename based on the data
+    const filenameSource = isFormMode
+      ? (formFields.firstName || formFields.url || formFields.ssid || formFields.id || formFields.phone || formFields.text || 'qrcode').trim()
+      : inputValue.trim();
+    const filename = filenameSource.slice(0, 30).replace(/[^a-zA-Z0-9._-]/g, '_') || 'qrcode';
+    const detected = isFormMode ? null : detectInputType(inputValue);
+    const dataToEncode = isFormMode ? dataForQR : (detected?.formatted || inputValue.trim());
 
     try {
       switch (format) {
@@ -1426,7 +1692,7 @@ export default function PremiumHomePage() {
     } finally {
       setDownloadingFormat(null);
     }
-  }, [qrDataUrl, inputValue]);
+  }, [qrDataUrl, inputValue, selectedInputType, formFields]);
 
   const handleCategoryClick = useCallback(
     (categoryId: number) => {
@@ -1499,8 +1765,11 @@ export default function PremiumHomePage() {
   }, []);
 
   // v35: Regenerate QR when style preset changes
+  // v37: Also regenerate from form fields if a type chip is selected
   useEffect(() => {
-    if (inputValue.trim()) {
+    if (selectedInputType && TYPE_FORM_FIELDS[selectedInputType]) {
+      generateQRFromFields(selectedInputType, formFields);
+    } else if (inputValue.trim()) {
       generateQR(inputValue);
     }
   }, [selectedStylePreset]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1691,52 +1960,166 @@ export default function PremiumHomePage() {
                   </div>
 
                   {/* Input field - FIXED HEIGHT container prevents layout shift with large data (vCard etc.) */}
-                  <div className="h-[80px] sm:h-[96px]">
-                    <div className="relative h-full">
-                      {effectiveType.multiline ? (
-                        <textarea
-                          ref={inputRef as React.RefObject<HTMLTextAreaElement>}
-                          value={inputValue}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setInputValue(val);
-                            if (debounceRef.current) clearTimeout(debounceRef.current);
-                            debounceRef.current = setTimeout(() => generateQR(val), 300);
-                          }}
-                          onPaste={handlePaste}
-                          placeholder={effectiveType.placeholder}
-                          className="w-full h-full text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto overscroll-y-contain"
-                          style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
-                          aria-label="Enter data to generate QR code"
-                        />
-                      ) : (
-                        <Input
-                          ref={inputRef as React.RefObject<HTMLInputElement>}
-                          value={inputValue}
-                          onChange={handleInputChange}
-                          onPaste={handlePaste}
-                          placeholder={effectiveType.placeholder}
-                          className="h-11 sm:h-12 text-sm border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
-                          style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
-                          aria-label="Enter data to generate QR code"
-                        />
-                      )}
-                      {inputValue && (
-                        <button
-                          onClick={handleClear}
-                          className={`absolute right-2 z-10 flex items-center justify-center w-8 h-8 rounded-full bg-white/30 hover:bg-white/40 ring-1 ring-inset ring-white/40 hover:ring-white/50 transition-all active:scale-90 ${
-                            effectiveType.multiline
-                              ? 'top-1/2 -translate-y-1/2'
-                              : 'top-[22px] sm:top-[24px] -translate-y-1/2'
-                          }`}
-                          style={{ color: '#fff' }}
-                          aria-label="Clear input"
-                        >
-                          <X className="h-4 w-4" strokeWidth={2.5} style={{ color: '#fff' }} />
-                        </button>
-                      )}
+                  {/* v37: When a type chip is selected, show structured form fields instead of single input. */}
+                  {selectedInputType && TYPE_FORM_FIELDS[selectedInputType] ? (
+                    /* ─── STRUCTURED FORM MODE (v37) ─── */
+                    /* Each type (WiFi, vCard, UPI, etc.) shows its own field set. */
+                    /* Fields are scrollable to keep the section compact on mobile. */
+                    <div className="max-h-[220px] overflow-y-auto pr-1 -mr-1 space-y-2">
+                      {(() => {
+                        const fields = TYPE_FORM_FIELDS[selectedInputType];
+                        // Pre-build rows: each row is either { type: 'single', field } or { type: 'pair', a, b }
+                        // Two consecutive half-width fields become a 2-column row.
+                        // A lone half-width field (no half sibling) renders full-width.
+                        const rows: Array<{ type: 'single'; field: typeof fields[0] } | { type: 'pair'; a: typeof fields[0]; b: typeof fields[0] }> = [];
+                        for (let i = 0; i < fields.length; i++) {
+                          if (fields[i].half && fields[i + 1]?.half) {
+                            rows.push({ type: 'pair', a: fields[i], b: fields[i + 1] });
+                            i++; // skip the second half (rendered in the pair)
+                          } else {
+                            rows.push({ type: 'single', field: fields[i] });
+                          }
+                        }
+
+                        const renderField = (f: typeof fields[0]) => {
+                          const v = formFields[f.key] || '';
+                          if (f.type === 'select') {
+                            return (
+                              <select
+                                value={v}
+                                onChange={(e) => handleFieldChange(f.key, e.target.value)}
+                                className="w-full h-10 text-sm border border-white/[0.2] text-white rounded-xl px-2 focus:border-primary/60 focus:ring-primary/30 bg-transparent"
+                                style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                                aria-label={f.label}
+                              >
+                                {f.options?.map(opt => (
+                                  <option key={opt.value} value={opt.value} style={{ color: '#000' }}>{opt.label}</option>
+                                ))}
+                              </select>
+                            );
+                          }
+                          if (f.type === 'checkbox') {
+                            return (
+                              <label className="flex items-center gap-2 h-10 cursor-pointer select-none">
+                                <input
+                                  type="checkbox"
+                                  checked={v === 'true'}
+                                  onChange={(e) => handleFieldChange(f.key, e.target.checked ? 'true' : '')}
+                                  className="h-4 w-4 rounded accent-primary"
+                                  style={{ touchAction: 'manipulation' }}
+                                />
+                                <span className="text-[11px] text-white/80 font-medium">{f.label}</span>
+                              </label>
+                            );
+                          }
+                          if (f.type === 'textarea') {
+                            return (
+                              <textarea
+                                value={v}
+                                onChange={(e) => handleFieldChange(f.key, e.target.value)}
+                                placeholder={f.placeholder}
+                                className="w-full min-h-[60px] text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 rounded-xl p-3 resize-y overflow-y-auto"
+                                style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                                aria-label={f.label}
+                              />
+                            );
+                          }
+                          return (
+                            <Input
+                              type={f.type === 'url' ? 'url' : f.type === 'email' ? 'email' : f.type === 'tel' ? 'tel' : f.type === 'number' ? 'number' : 'text'}
+                              value={v}
+                              onChange={(e) => handleFieldChange(f.key, e.target.value)}
+                              placeholder={f.placeholder}
+                              className="h-10 sm:h-11 text-sm border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 rounded-xl"
+                              style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                              aria-label={f.label}
+                            />
+                          );
+                        };
+
+                        const renderLabel = (f: typeof fields[0]) => (
+                          <label className="block text-[10px] sm:text-[11px] font-semibold text-white/70 mb-0.5">
+                            {f.label}
+                            {f.required && <span className="text-rose-400 ml-0.5">*</span>}
+                          </label>
+                        );
+
+                        return rows.map((row) => {
+                          if (row.type === 'pair') {
+                            return (
+                              <div key={`pair-${row.a.key}-${row.b.key}`} className="grid grid-cols-2 gap-2">
+                                <div>
+                                  {renderLabel(row.a)}
+                                  {renderField(row.a)}
+                                  {row.a.hint && <p className="mt-0.5 text-[8px] text-white/45 font-medium leading-tight">{row.a.hint}</p>}
+                                </div>
+                                <div>
+                                  {renderLabel(row.b)}
+                                  {renderField(row.b)}
+                                  {row.b.hint && <p className="mt-0.5 text-[8px] text-white/45 font-medium leading-tight">{row.b.hint}</p>}
+                                </div>
+                              </div>
+                            );
+                          }
+                          return (
+                            <div key={`single-${row.field.key}`}>
+                              {renderLabel(row.field)}
+                              {renderField(row.field)}
+                              {row.field.hint && <p className="mt-0.5 text-[8px] sm:text-[9px] text-white/45 font-medium leading-tight">{row.field.hint}</p>}
+                            </div>
+                          );
+                        });
+                      })()}
                     </div>
-                  </div>
+                  ) : (
+                    /* ─── AUTO MODE — single text input (original behavior) ─── */
+                    <div className="h-[80px] sm:h-[96px]">
+                      <div className="relative h-full">
+                        {effectiveType.multiline ? (
+                          <textarea
+                            ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+                            value={inputValue}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setInputValue(val);
+                              if (debounceRef.current) clearTimeout(debounceRef.current);
+                              debounceRef.current = setTimeout(() => generateQR(val), 300);
+                            }}
+                            onPaste={handlePaste}
+                            placeholder={effectiveType.placeholder}
+                            className="w-full h-full text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto overscroll-y-contain"
+                            style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                            aria-label="Enter data to generate QR code"
+                          />
+                        ) : (
+                          <Input
+                            ref={inputRef as React.RefObject<HTMLInputElement>}
+                            value={inputValue}
+                            onChange={handleInputChange}
+                            onPaste={handlePaste}
+                            placeholder={effectiveType.placeholder}
+                            className="h-11 sm:h-12 text-sm border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
+                            style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                            aria-label="Enter data to generate QR code"
+                          />
+                        )}
+                        {inputValue && (
+                          <button
+                            onClick={handleClear}
+                            className={`absolute right-2 z-10 flex items-center justify-center w-8 h-8 rounded-full bg-white/30 hover:bg-white/40 ring-1 ring-inset ring-white/40 hover:ring-white/50 transition-all active:scale-90 ${
+                              effectiveType.multiline
+                                ? 'top-1/2 -translate-y-1/2'
+                                : 'top-[22px] sm:top-[24px] -translate-y-1/2'
+                            }`}
+                            style={{ color: '#fff' }}
+                            aria-label="Clear input"
+                          >
+                            <X className="h-4 w-4" strokeWidth={2.5} style={{ color: '#fff' }} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Format hint */}
                   {effectiveType.hint && (
@@ -1751,7 +2134,8 @@ export default function PremiumHomePage() {
                   {/* QR Code Preview - FIXED SIZE, never changes (ORIGINAL position) */}
                   <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
-                      <div className="w-24 h-24 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center scroll-clip" style={{ aspectRatio: '1/1' }}>
+                      {/* v37: BIGGER QR preview for cleaner visual (was 24/32/36, now 36/44/48) */}
+                      <div className="w-36 h-36 sm:w-44 sm:h-44 lg:w-48 lg:h-48 rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
                         {isGenerating ? (
                           <Loader2 className="h-7 w-7 text-white/55 animate-spin" />
                         ) : qrDataUrl ? (
