@@ -218,6 +218,9 @@ const TYPE_FORMAT_HINTS: Record<string, string> = {
   eventbrite: '🎫 Enter Eventbrite event link',
   icloud: '☁️ Enter iCloud shared link',
   text: '📝 Any text, numbers, or data — works with everything',
+  pdf: '📄 Enter PDF download URL (https://...)',
+  app: '📱 Enter App Store or Play Store URL',
+  social: '🌐 Enter social media profile URL',
 };
 
 const INPUT_TYPE_CHIPS = [
@@ -232,6 +235,9 @@ const INPUT_TYPE_CHIPS = [
   { type: 'location', label: 'Location', icon: '📍' },
   { type: 'bitcoin', label: 'Bitcoin', icon: '₿' },
   { type: 'text', label: 'Text', icon: '📝' },
+  { type: 'pdf', label: 'PDF', icon: '📄' },
+  { type: 'app', label: 'App', icon: '📱' },
+  { type: 'social', label: 'Social', icon: '🌐' },
 ] as const;
 
 function detectInputType(input: string): DetectedType {
@@ -642,7 +648,7 @@ export default function PremiumHomePage() {
       const detected = detectInputType(text);
       const dataToEncode = detected.formatted || text.trim();
       const dataUrl = await qr.toDataURL(dataToEncode, {
-        width: 1024,
+        width: 2048,
         margin: 4,
         errorCorrectionLevel: 'H',
         color: { dark: '#000000', light: '#FFFFFF' },
@@ -1065,10 +1071,10 @@ export default function PremiumHomePage() {
                     </span>
                   </div>
 
-                  {/* Download Buttons - ALWAYS visible, disabled when no QR */}
-                  <div className="space-y-1.5">
-                    <p className="text-[9px] text-white/50 font-semibold uppercase tracking-wider text-center">Download</p>
-                    <div className="flex flex-wrap justify-center gap-1">
+                  {/* Download Buttons - ALWAYS visible, bigger + cleaner */}
+                  <div className="space-y-2">
+                    <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
+                    <div className="grid grid-cols-4 gap-1.5">
                       {DOWNLOAD_FORMATS.map((fmt) => {
                         const Icon = fmt.icon;
                         const isDownloading = downloadingFormat === fmt.key;
@@ -1078,17 +1084,16 @@ export default function PremiumHomePage() {
                             key={fmt.key}
                             onClick={() => qrDataUrl && handleDownload(fmt.key)}
                             disabled={isDisabled}
-                            className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 text-[10px] font-medium disabled:opacity-30 disabled:hover:bg-white/[0.08]"
-                            style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                            className="flex flex-col items-center gap-0.5 px-1 py-2 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
+                            style={{ touchAction: 'manipulation', minHeight: '48px' }}
                             aria-label={`Download as ${fmt.label}${fmt.sublabel ? ` ${fmt.sublabel}` : ''}`}
                           >
                             {isDownloading ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
-                              <Icon className={`h-3 w-3 ${fmt.color}`} />
+                              <Icon className={`h-3.5 w-3.5 ${fmt.color}`} />
                             )}
-                            {fmt.label}
-                            {fmt.sublabel && <span className="text-[7px] opacity-50 font-normal">{fmt.sublabel}</span>}
+                            <span className="text-[9px] font-semibold">{fmt.label}</span>
                           </button>
                         );
                       })}
