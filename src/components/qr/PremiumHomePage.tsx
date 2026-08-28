@@ -307,7 +307,8 @@ async function generateQRWithPattern(
   // Draw each dark module with the selected pattern
   for (let row = 0; row < moduleCount; row++) {
     for (let col = 0; col < moduleCount; col++) {
-      const isDark = qrData.modules.get(row * moduleCount + col);
+      // FIX: modules.get(row, col) takes TWO arguments, not one index
+      const isDark = qrData.modules.get(row, col);
       if (!isDark) continue;
 
       const px = offset + col * modulePx;
