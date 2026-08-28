@@ -340,10 +340,34 @@ const TYPE_FORM_FIELDS: Record<string, FormField[]> = {
 //  - Location: geo:lat,lng
 //  - Bitcoin: bitcoin:address?amount=0.001&label=Note
 //  - SMS: SMSTO:number:message OR sms:number
+//
+// v40l: Smart encoding — matches qr-generator category (qr-categories.ts buildUrl).
+// Only encodes characters that BREAK URL structure (& = #). Leaves spaces, !, %,
+// emoji, etc. as RAW characters for clean, professional, human-readable output.
+// When scanned, user sees: 'Hello how are you' (NOT 'Hello%20how%20are%20you').
 function buildQRData(type: string, fields: Record<string, string>): string {
   const get = (k: string) => (fields[k] || '').trim();
   const esc = (s: string, chars: string) =>
     s.replace(new RegExp(`([\\\\${chars}])`, 'g'), '\\$1');
+
+  // v40l: Smart URL param encoding — only encode & = # (URL structure breakers).
+  // Spaces, !, %, emoji stay as raw chars for clean readability.
+  // Modern apps (WhatsApp, Gmail, SMS, UPI) handle raw spaces correctly.
+  const smartEncode = (s: string): string =>
+    s.replace(/&/g, '%26').replace(/=/g, '%3D').replace(/#/g, '%23');
+
+  // v40l: Build URL with smart encoding (same as qr-categories.ts buildUrl)
+  const buildSmartUrl = (base: string, params: Record<string, string>): string => {
+    const filtered = Object.entries(params).filter(([, v]) => v && v.trim());
+    if (filtered.length === 0) return base;
+    return base + '?' + filtered.map(([k, v]) => k + '=' + smartEncode(v)).join('&');
+  };
+
+  // v40l: vCard field escaping (same as qr-categories.ts escapeVCard)
+  const escapeVCard = (s: string): string => {
+    if (!s) return '';
+    return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/:/g, '\\:').replace(/\n/g, '\\n');
+  };
 
   switch (type) {
     case 'url':
@@ -355,14 +379,8 @@ function buildQRData(type: string, fields: Record<string, string>): string {
     case 'email': {
       const email = get('email');
       if (!email) return '';
-      const subject = encodeURIComponent(get('subject'));
-      const body = encodeURIComponent(get('body'));
-      let result = `mailto:${email}`;
-      const params: string[] = [];
-      if (subject) params.push(`subject=${subject}`);
-      if (body) params.push(`body=${body}`);
-      if (params.length) result += '?' + params.join('&');
-      return result;
+      // v40l: smart encoding — spaces stay raw, only & = # encoded
+      return buildSmartUrl('mailto:' + email, { subject: get('subject'), body: get('body') });
     }
 
     case 'phone':
@@ -384,20 +402,21 @@ function buildQRData(type: string, fields: Record<string, string>): string {
       const phone = get('phone').replace(/[^0-9]/g, '');
       if (!phone) return '';
       const msg = get('message');
-      const text = msg ? `?text=${encodeURIComponent(msg)}` : '';
-      return `https://wa.me/${phone}${text}`;
+      // v40l: smart encoding — 'Hi! How are you?' stays clean (NOT 'Hi!%20How%20are%20you%3F')
+      return msg ? `https://wa.me/${phone}?text=${smartEncode(msg)}` : `https://wa.me/${phone}`;
     }
 
     case 'upi': {
       const id = get('id');
       if (!id) return '';
-      let result = `upi://pay?pa=${encodeURIComponent(id)}`;
+      // v40l: UPI ID uses @ which is safe raw. Only encode & = # in name/note.
+      let result = `upi://pay?pa=${id}`;
       const name = get('name');
       const amount = get('amount');
       const note = get('note');
-      if (name) result += `&pn=${encodeURIComponent(name)}`;
+      if (name) result += `&pn=${smartEncode(name)}`;
       if (amount) result += `&am=${amount}`;
-      if (note) result += `&tn=${encodeURIComponent(note)}`;
+      if (note) result += `&tn=${smartEncode(note)}`;
       result += '&cu=INR';
       return result;
     }
@@ -406,18 +425,19 @@ function buildQRData(type: string, fields: Record<string, string>): string {
       const first = get('firstName');
       const last = get('lastName');
       if (!first && !last) return '';
+      // v40l: escape vCard fields properly (backslash, ;, :, newline)
       const lines = [
         'BEGIN:VCARD',
         'VERSION:3.0',
-        `N:${last};${first};;;`,
-        `FN:${first} ${last}`.trim(),
+        `N:${escapeVCard(last)};${escapeVCard(first)};;;`,
+        `FN:${escapeVCard(first + ' ' + last).trim()}`,
       ];
-      if (get('org')) lines.push(`ORG:${get('org')}`);
-      if (get('title')) lines.push(`TITLE:${get('title')}`);
+      if (get('org')) lines.push(`ORG:${escapeVCard(get('org'))}`);
+      if (get('title')) lines.push(`TITLE:${escapeVCard(get('title'))}`);
       if (get('phone')) lines.push(`TEL;TYPE=CELL:${get('phone')}`);
       if (get('email')) lines.push(`EMAIL:${get('email')}`);
       if (get('website')) lines.push(`URL:${get('website')}`);
-      if (get('address')) lines.push(`ADR:;;${get('address')};;;;`);
+      if (get('address')) lines.push(`ADR:;;${escapeVCard(get('address'))};;;;`);
       lines.push('END:VCARD');
       return lines.join('\n');
     }
@@ -426,6 +446,7 @@ function buildQRData(type: string, fields: Record<string, string>): string {
       const phone = get('phone').replace(/\s+/g, '');
       if (!phone) return '';
       const msg = get('message');
+      // v40l: SMSTO format — message stays raw (no encoding needed)
       return msg ? `SMSTO:${phone}:${msg}` : `sms:${phone}`;
     }
 
@@ -442,7 +463,8 @@ function buildQRData(type: string, fields: Record<string, string>): string {
       let result = `bitcoin:${addr}`;
       const params: string[] = [];
       if (get('amount')) params.push(`amount=${get('amount')}`);
-      if (get('label')) params.push(`label=${encodeURIComponent(get('label'))}`);
+      // v40l: smart encoding for label
+      if (get('label')) params.push(`label=${smartEncode(get('label'))}`);
       if (params.length) result += '?' + params.join('&');
       return result;
     }
