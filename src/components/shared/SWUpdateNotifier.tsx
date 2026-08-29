@@ -259,22 +259,17 @@ export function SWUpdateNotifier() {
       // Don't auto-reload on the very first SW activation (initial install).
       if (updateAvailable || toastIdRef.current || showBanner) {
         // Clear all SW caches before reloading
+        const doReload = () => {
+          const u = new URL(window.location.href);
+          u.searchParams.set('_sw_refresh', Date.now().toString());
+          window.location.replace(u.toString());
+        };
         if ('caches' in window) {
           caches.keys().then(names => {
-            Promise.all(names.map(n => caches.delete(n))).then(() => {
-              const url = new URL(window.location.href);
-              url.searchParams.set('_sw_refresh', Date.now().toString());
-              window.location.replace(url.toString());
-            });
-          }).catch(() => {
-            const url = new URL(window.location.href);
-            url.searchParams.set('_sw_refresh', Date.now().toString());
-            window.location.replace(url.toString());
-          });
+            Promise.all(names.map(n => caches.delete(n))).then(doReload);
+          }).catch(doReload);
         } else {
-          const url = new URL(window.location.href);
-          url.searchParams.set('_sw_refresh', Date.now().toString());
-          window.location.replace(url.toString());
+          doReload();
         }
       }
     };

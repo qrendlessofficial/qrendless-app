@@ -17,11 +17,8 @@
  *   with updateViaCache: 'none'. This tells the browser to ALWAYS fetch sw.js
  *   from the network (bypassing HTTP cache) when checking for updates.
  *
- *   This component runs BEFORE next-pwa's registration (because it's a
- *   'use client' component that runs on mount). If the SW is already
- *   registered, the browser will reuse the existing registration.
- *
- *   We also set register() to check for updates on every navigation.
+ *   We also call reg.update() on every page load to force the browser to
+ *   check for a new SW (bypassing the 24h throttle).
  */
 
 import { useEffect } from 'react';
@@ -59,7 +56,6 @@ export function SWCustomRegister() {
     registerSW();
 
     // v40o: Also check for updates on every navigation (page load)
-    // This ensures the browser checks for a new SW on every page visit
     const checkUpdate = () => {
       navigator.serviceWorker.getRegistration().then((reg) => {
         if (reg) reg.update().catch(() => {});
@@ -73,6 +69,11 @@ export function SWCustomRegister() {
 
     // Check on online event
     window.addEventListener('online', checkUpdate);
+
+    return () => {
+      document.removeEventListener('visibilitychange', checkUpdate);
+      window.removeEventListener('online', checkUpdate);
+    };
   }, []);
 
   return null;
