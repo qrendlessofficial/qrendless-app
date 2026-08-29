@@ -595,6 +595,31 @@ export default function BulkDownloadPanel() {
   const errorRows = useMemo(() => rows.filter((r) => r.status === 'error'), [rows]);
   const pendingRows = useMemo(() => rows.filter((r) => r.status === 'pending' && !r.encodedContent), [rows]);
 
+  // v50 CRITICAL FIX: Safety reset on mount — if isGenerating is stuck true
+  // from a previous crash/navigation, reset it so the download button works.
+  // This catches the case where:
+  // 1. User starts generation → isGenerating=true
+  // 2. User navigates away or tab crashes
+  // 3. User returns → isGenerating is still true (persisted in Zustand)
+  // 4. Download button is disabled forever
+  useEffect(() => {
+    if (isGenerating && !useBulkStore.getState().generationCancelled) {
+      // Check if generation is actually running (rows in 'generating' status)
+      const hasGeneratingRows = useBulkStore.getState().rows.some(r => r.status === 'generating');
+      if (!hasGeneratingRows) {
+        // No rows are actively generating → isGenerating is stuck → reset it
+        setIsGenerating(false);
+        // Reset any stuck rows back to pending
+        const stuckRows = useBulkStore.getState().rows
+          .filter(r => r.status === 'generating')
+          .map(r => ({ id: r.id, status: 'pending' as const }));
+        if (stuckRows.length > 0) {
+          batchUpdateRowStatus(stuckRows);
+        }
+      }
+    }
+  }, []); // Run once on mount only
+
   // Compute bulk metadata
   const totalDataSize = useMemo(() => {
     return validRows.reduce((sum, r) => sum + (r.encodedContent?.length ?? 0), 0);
@@ -2800,7 +2825,7 @@ export default function BulkDownloadPanel() {
         ) : (
           <Button
             onClick={handleDownload}
-            disabled={isGenerating || validRows.length === 0}
+            disabled={isGenerating || validRows.length === 0 || downloading}
             data-download-btn
             className="flex-1 h-10 sm:h-11 rounded-lg text-[13px] sm:text-[13px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
           >
