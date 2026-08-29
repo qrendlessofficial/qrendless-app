@@ -26,6 +26,27 @@ import { useEffect } from 'react';
 export function SWCustomRegister() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    // v48: Lock orientation to portrait on mobile.
+    // Tries screen.orientation.lock('portrait') — works on Android Chrome.
+    // Fails silently on iOS (not supported) and desktop (no orientation).
+    // manifest.json 'orientation':'portrait' handles installed PWA mode.
+    const lockOrientation = async () => {
+      try {
+        if (screen.orientation && typeof (screen.orientation as any).lock === 'function') {
+          await (screen.orientation as any).lock('portrait');
+        }
+      } catch {
+        // Expected to fail on iOS Safari and desktop browsers — ignore
+      }
+    };
+    lockOrientation();
+
+    // Re-lock on orientation change (when user rotates back)
+    window.addEventListener('orientationchange', () => {
+      setTimeout(lockOrientation, 100);
+    });
+
     if (!('serviceWorker' in navigator)) return;
     // Only register in production (dev doesn't have a SW)
     if (process.env.NODE_ENV !== 'production') return;
