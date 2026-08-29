@@ -1648,9 +1648,10 @@ export default function PremiumHomePage() {
   const templateListDesktopRef = useRef<HTMLDivElement>(null);
   const templateListMobileRef = useRef<HTMLDivElement>(null);
 
-  // v43: Scroll the template list by 1 button per tap.
-  // Uses direct scrollTop manipulation — most reliable cross-browser method.
-  // scrollTo/scrollBy with behavior options don't work reliably on iOS Safari.
+  // v43: Scroll the template list by exactly 1 button per tap.
+  // v43c: DYNAMIC scroll amount — measures the actual button height at runtime
+  // instead of hardcoding 28px. This ensures exactly 1 template scrolls per tap
+  // regardless of CSS changes, font size, or device pixel ratio.
   const scrollTemplates = useCallback((direction: 'up' | 'down') => {
     // Find which ref is currently visible (not display:none)
     const desktopEl = templateListDesktopRef.current;
@@ -1660,13 +1661,21 @@ export default function PremiumHomePage() {
              : (mobileEl && mobileEl.offsetParent !== null) ? mobileEl
              : desktopEl || mobileEl;
     if (!el) return;
-    // Each button is ~28px tall (22px thumb + 4px padding + 2px gap).
-    const scrollAmount = 28;
+
+    // v43c: Measure the EXACT height of 1 template button + gap.
+    // This ensures we scroll exactly 1 template per tap, not more.
+    const firstBtn = el.querySelector('button');
+    if (!firstBtn) return;
+    const btnRect = firstBtn.getBoundingClientRect();
+    // Get the gap between buttons from the container's computed style
+    const gap = parseFloat(getComputedStyle(el).gap) || 0;
+    const scrollAmount = Math.round(btnRect.height + gap);
+
     const currentScroll = el.scrollTop;
     const targetScroll = direction === 'down'
       ? currentScroll + scrollAmount
       : Math.max(0, currentScroll - scrollAmount);
-    // v43: Direct scrollTop assignment — works on ALL browsers including iOS Safari PWA
+    // Direct scrollTop assignment — works on ALL browsers including iOS Safari PWA
     el.scrollTop = targetScroll;
   }, []);
 
