@@ -9,6 +9,7 @@ import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineB
 import { PWAInstallBanner } from "@/components/shared/PWAInstallBanner";
 import { SWUpdateNotifier } from "@/components/shared/SWUpdateNotifier";
 import { SWCustomRegister } from "@/components/shared/SWCustomRegister";
+import { OrientationLock } from "@/components/shared/OrientationLock";
 import { CookieConsentProvider } from "@/components/shared/CookieConsentProvider";
 import CookieConsentBanner from "@/components/shared/CookieConsentBanner";
 import { StoragePersistenceInit } from "@/components/shared/StoragePersistenceProvider";
@@ -538,6 +539,7 @@ export default async function RootLayout({
             <OfflineBanner />
             <BrowserCompatBanner />
             <SWCustomRegister />
+            <OrientationLock />
             <SWUpdateNotifier />
             <PWAAnalyticsInit />
             <GoogleAnalytics />
