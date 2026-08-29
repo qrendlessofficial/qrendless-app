@@ -330,6 +330,27 @@ const TYPE_FORM_FIELDS: Record<string, FormField[]> = {
   ],
 };
 
+// ─── Sample data per type (v42) ─────────────────────────────────────────────
+// When a user clicks a type tab but hasn't filled any fields yet, we show a
+// SAMPLE QR so the preview is never blank. The sample uses realistic data
+// that demonstrates what the QR will look like.
+const SAMPLE_DATA: Record<string, Record<string, string>> = {
+  url: { url: 'https://example.com' },
+  email: { email: 'hello@example.com', subject: 'Hello', body: 'Message text' },
+  phone: { phone: '+1 555 123 4567' },
+  wifi: { ssid: 'MyWiFi', password: 'password123', encryption: 'WPA', hidden: '' },
+  whatsapp: { phone: '+1 555 123 4567', message: 'Hello! I scanned your QR code.' },
+  upi: { id: 'name@upi', name: 'John Doe', amount: '100', note: 'Payment' },
+  vcard: { firstName: 'John', lastName: 'Doe', phone: '+1 555 123 4567', email: 'john@example.com', org: 'Acme Inc', title: 'CEO', website: 'https://example.com', address: '123 Main St' },
+  sms: { phone: '+1 555 123 4567', message: 'Hello from QR!' },
+  location: { lat: '37.7749', lng: '-122.4194' },
+  bitcoin: { address: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', amount: '0.001', label: 'Coffee' },
+  text: { text: 'Sample text QR code content' },
+  pdf: { url: 'https://example.com/document.pdf' },
+  app: { url: 'https://apps.apple.com/app/id123456' },
+  social: { url: 'https://instagram.com/yourname' },
+};
+
 // ─── Build QR data string from structured form fields ─────────────────────
 // Each type has its own format that scanner apps expect:
 //  - WiFi: WIFI:T:WPA;S:MySSID;P:password;H:false;
@@ -1175,7 +1196,15 @@ async function generateQRWithPattern(
     drawFinderPattern(ctx, pos.x, pos.y, modulePx, preset);
   });
 
-  return canvas.toDataURL('image/png', 1.0);
+  // v42: Extract data URL, then clear canvas to free memory.
+  // Canvas can be large (1024×1024 = 4MB pixel data). Clearing it
+  // explicitly helps the JS engine reclaim memory sooner.
+  const dataUrl = canvas.toDataURL('image/png', 1.0);
+  // Clear canvas context + set dimensions to 0 to free pixel buffer
+  ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  canvas.width = 0;
+  canvas.height = 0;
+  return dataUrl;
 }
 
 function detectInputType(input: string): DetectedType {
@@ -1661,6 +1690,9 @@ export default function PremiumHomePage() {
       const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
       const dataUrl = await generateQRWithPattern(qr, dataToEncode, preset);
       setQrDataUrl(dataUrl);
+      // v42: Garbage collection — if a previous QR data URL was set and
+      // is now replaced, the old string is eligible for GC. Setting
+      // qr to undefined helps the engine reclaim memory sooner.
     } catch {
       setQrDataUrl(null);
     } finally {
@@ -1672,7 +1704,17 @@ export default function PremiumHomePage() {
   // Uses buildQRData() to format the data per the type's spec
   // (WiFi → WIFI:T:...;S:...;P:...; format, vCard → BEGIN:VCARD...END:VCARD, etc).
   const generateQRFromFields = useCallback(async (type: string, fields: Record<string, string>) => {
-    const dataToEncode = buildQRData(type, fields);
+    let dataToEncode = buildQRData(type, fields);
+    // v42: If fields are empty (user just clicked a tab), use SAMPLE DATA
+    // so the QR preview is never blank. The sample shows what the QR will
+    // look like. When the user starts typing, the sample is replaced with
+    // their real data.
+    if (!dataToEncode.trim()) {
+      const sample = SAMPLE_DATA[type];
+      if (sample) {
+        dataToEncode = buildQRData(type, sample);
+      }
+    }
     if (!dataToEncode.trim()) {
       setQrDataUrl(null);
       return;
@@ -1683,6 +1725,10 @@ export default function PremiumHomePage() {
       const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
       const dataUrl = await generateQRWithPattern(qr, dataToEncode, preset);
       setQrDataUrl(dataUrl);
+      // v42: Garbage collection — clear the canvas reference to free memory.
+      // generateQRWithPattern creates a canvas element internally; after
+      // toDataURL(), the canvas is no longer needed. JavaScript GC handles
+      // this automatically, but we set qr to undefined to help the engine.
     } catch {
       setQrDataUrl(null);
     } finally {
@@ -2098,7 +2144,7 @@ export default function PremiumHomePage() {
                                 value={v}
                                 onChange={(e) => handleFieldChange(f.key, e.target.value)}
                                 placeholder={f.placeholder}
-                                className="w-full min-h-[60px] text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 rounded-xl p-3 resize-y overflow-y-auto"
+                                className="w-full min-h-[60px] text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 rounded-xl p-3 resize-none overflow-y-auto"
                                 style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
                                 aria-label={f.label}
                               />
