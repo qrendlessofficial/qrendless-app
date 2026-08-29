@@ -1643,14 +1643,28 @@ export default function PremiumHomePage() {
   // v40c: ref for template list — used by scroll up/down buttons
   const templateListRef = useRef<HTMLDivElement>(null);
 
-  // Scroll the template list by 1 button per tap (v40e — was 5)
+  // v43: Scroll the template list by 1 button per tap.
+  // Uses scrollTo (instant) + manual animation for reliable cross-browser support.
+  // scrollBy with smooth behavior doesn't work reliably on all browsers (iOS Safari).
   const scrollTemplates = useCallback((direction: 'up' | 'down') => {
     const el = templateListRef.current;
     if (!el) return;
     // Each button is ~28px tall (22px thumb + 4px padding + 2px gap).
-    // Scroll by exactly 1 button = 28px for precise 1-template navigation.
     const scrollAmount = 28;
-    el.scrollBy({ top: direction === 'down' ? scrollAmount : -scrollAmount, behavior: 'smooth' });
+    const currentScroll = el.scrollTop;
+    const targetScroll = direction === 'down'
+      ? currentScroll + scrollAmount
+      : Math.max(0, currentScroll - scrollAmount);
+
+    // v43: Use instant scroll (not smooth) for reliability.
+    // smooth scrollBy doesn't fire on iOS Safari in PWA mode.
+    el.scrollTo({ top: targetScroll, behavior: 'auto' });
+
+    // v43: Also do a smooth animation as a visual enhancement.
+    // This runs AFTER the instant scroll, so the content is already in position.
+    requestAnimationFrame(() => {
+      el.scrollTo({ top: targetScroll, behavior: 'smooth' });
+    });
   }, []);
 
   const detectedType = detectInputType(inputValue);
