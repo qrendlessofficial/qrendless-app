@@ -42,6 +42,10 @@ const INITIAL_CHECK_DELAY = 1500; // 1.5s after mount
 const VERSION_CHECK_DELAY = 2000; // 2s after mount
 const VERSION_CHECK_INTERVAL = 2 * 60 * 1000; // 2 minutes
 const HTML_CHECK_INTERVAL = 2 * 60 * 1000; // 2 minutes
+// v41: Auto-update after 3 seconds (like Twitter/X).
+// Shows the update banner briefly, then auto-applies.
+// This ensures ALL PWA users get the update — even if they don't click.
+const AUTO_UPDATE_DELAY = 3000; // 3 seconds after showing notification
 
 const UPDATE_DISMISSED_KEY = 'qrendless-sw-update-dismissed';
 const HTML_HASH_KEY = 'qrendless-html-hash';
@@ -85,6 +89,20 @@ export function SWUpdateNotifier() {
     setUpdateAvailable(true);
     setShowBanner(true); // v26: Show full-screen banner
     setShowBadge(false);
+
+    // v41: AUTO-UPDATE after 3 seconds (like Twitter/X).
+    // This ensures ALL PWA users get the update — even if they don't click.
+    // The banner shows for 3 seconds so the user knows what's happening,
+    // then the page automatically reloads with the new version.
+    // This is critical for iOS where the SW update is throttled to 24h —
+    // the only reliable way to update is to unregister the SW + reload.
+    setTimeout(() => {
+      // Only auto-update if the user hasn't dismissed or clicked yet
+      if (toastIdRef.current || showBanner) {
+        console.warn('[SWUpdateNotifier] Auto-applying update (v41)');
+        handleUpdateNow();
+      }
+    }, AUTO_UPDATE_DELAY);
 
     // Also show a toast (for desktop where banner is less intrusive)
     toastIdRef.current = toast(
@@ -146,10 +164,7 @@ export function SWUpdateNotifier() {
       localStorage.removeItem(HTML_HASH_KEY);
     } catch {}
 
-    // v40m: Clear ALL SW caches from the client side BEFORE reloading.
-    // This ensures the next page load fetches fresh HTML/JS from the network,
-    // not stale content from the SW cache. Without this, normal refresh after
-    // update still serves old HTML from the SW cache → user sees old version.
+    // v41: Clear ALL SW caches from the client side BEFORE reloading.
     try {
       if ('caches' in window) {
         const cacheNames = await caches.keys();
@@ -160,44 +175,44 @@ export function SWUpdateNotifier() {
       console.warn('[SWUpdateNotifier] Failed to clear caches:', e);
     }
 
-    // v40m: Send SKIP_WAITING to the waiting SW so it activates immediately.
-    // v40n: Changed to CLEAR_CACHES_AND_SKIP_WAITING — the custom-sw.js handler
-    // clears ALL SW caches before calling skipWaiting(). This ensures no stale
-    // HTML/JS persists in the SW cache after the update.
+    // v41: Send CLEAR_CACHES_AND_SKIP_WAITING to the waiting SW (if exists).
     if (waitingSWRef.current) {
       waitingSWRef.current.postMessage({ type: 'CLEAR_CACHES_AND_SKIP_WAITING' });
     }
 
-    // v40m: Wait for the new SW to take control, then reload.
-    // Listen for controllerchange — when the new SW activates, reload.
-    if (navigator.serviceWorker) {
-      const reloadOnControllerChange = () => {
-        navigator.serviceWorker.removeEventListener('controllerchange', reloadOnControllerChange);
-        // v40m: Use location.replace() with cache-busting to force a fresh
-        // network request. location.replace() replaces the current history entry
-        // so the user can't go "back" to the old version.
-        // The cache-busting query param (t=timestamp) forces the browser to
-        // fetch fresh HTML instead of using its HTTP cache.
-        const url = new URL(window.location.href);
-        url.searchParams.set('_sw_refresh', Date.now().toString());
-        window.location.replace(url.toString());
-      };
-      navigator.serviceWorker.addEventListener('controllerchange', reloadOnControllerChange);
+    // v41 CRITICAL FIX: UNREGISTER the current SW.
+    // ROOT CAUSE of mobile PWA showing old version:
+    //   On iOS Safari, the browser has a 24h hard throttle on SW updates.
+    //   Even with updateViaCache:'none' and reg.update(), iOS won't download
+    //   the new sw.js within 24h of the last check.
+    //   This means: there may be NO waiting SW. skipWaiting() goes to the
+    //   OLD SW (which is already active). controllerchange never fires.
+    //   The 2s fallback timeout reloads the page, but the OLD SW is still
+    //   active and serves old content.
+    //   FIX: UNREGISTER the current SW. This forces the browser to register
+    //   a FRESH SW on next page load, which downloads the latest sw.js from
+    //   the network. The fresh SW installs with the latest precache.
+    //   This is the SAME approach Twitter/X uses for their PWA updates.
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const reg of regs) {
+        await reg.unregister();
+        console.warn('[SWUpdateNotifier] Unregistered SW:', reg.scope);
+      }
+    } catch (e) {
+      console.warn('[SWUpdateNotifier] Failed to unregister SW:', e);
+    }
 
-      // v40m: Fallback — if controllerchange doesn't fire within 2s, reload anyway.
-      // This handles the case where the SW is already active (no waiting SW).
-      setTimeout(() => {
-        navigator.serviceWorker.removeEventListener('controllerchange', reloadOnControllerChange);
-        const url = new URL(window.location.href);
-        url.searchParams.set('_sw_refresh', Date.now().toString());
-        window.location.replace(url.toString());
-      }, 2000);
-    } else {
-      // No SW — just reload with cache-busting
+    // v41: Reload with cache-busting. Use location.replace() so the user
+    // can't go "back" to the old version. The _sw_refresh param forces
+    // the browser to fetch fresh HTML from the network (bypasses HTTP cache).
+    // After the page loads, the browser registers a FRESH SW (since we
+    // unregistered the old one), which downloads the latest sw.js.
+    setTimeout(() => {
       const url = new URL(window.location.href);
       url.searchParams.set('_sw_refresh', Date.now().toString());
       window.location.replace(url.toString());
-    }
+    }, 200);
   }, []);
 
   const handleDismiss = useCallback(() => {
@@ -247,18 +262,17 @@ export function SWUpdateNotifier() {
     });
 
     // ── 1. controllerchange ─────────────────────────────────────────────
-    // v40m: When a new SW takes control, clear ALL caches and reload with
-    // cache-busting to ensure the user sees the latest version.
-    // Previously this used window.location.reload() which hits the browser's
-    // HTTP cache → stale HTML → old version. Now uses location.replace()
-    // with cache-busting query param to force a fresh network fetch.
+    // v41: When a new SW takes control, clear ALL caches and reload with
+    // cache-busting. This fires when:
+    //   a. The user clicks "Update Now" → handleUpdateNow unregisters SW →
+    //      page reloads → fresh SW registers → controllerchange fires
+    //   b. Auto-update fires (3s after notification) → same flow
+    //   c. Browser auto-updates the SW (desktop Chrome)
     const handleControllerChange = () => {
       if (!sw.controller) return;
       // Only auto-reload on controllerchange if we already showed the update
-      // notification (user clicked "Update Now" and we're waiting for the new SW).
-      // Don't auto-reload on the very first SW activation (initial install).
+      // notification. Don't auto-reload on the very first SW activation.
       if (updateAvailable || toastIdRef.current || showBanner) {
-        // Clear all SW caches before reloading
         const doReload = () => {
           const u = new URL(window.location.href);
           u.searchParams.set('_sw_refresh', Date.now().toString());
