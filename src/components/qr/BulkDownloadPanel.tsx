@@ -10,6 +10,21 @@ async function getJSZip() {
 async function getQRCode() {
   return QRCodeMod as unknown as QRCodeModule;
 }
+
+// v50b FIX: yieldToMainThread — used 5 times in this file but was never defined.
+// This caused 'Download failed: yieldToMainThread is not defined' error.
+// Yields to the main thread so the UI stays responsive during batch processing.
+function yieldToMainThread(): Promise<void> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      channel.port2.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+}
 import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
 import { downloadBlob } from '@/lib/download-utils';
 import { getTypeById } from '@/lib/qr-types';
