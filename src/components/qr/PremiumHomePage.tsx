@@ -1617,6 +1617,45 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
   );
 }
 
+// ─── TemplateThumbnailMobile (v45) ──────────────────────────────────────────
+// Same as TemplateThumbnail but with 28px size for mobile (bigger, easier to see).
+// Shares the same data URL generation logic but renders at 28px instead of 22px.
+function TemplateThumbnailMobile({ preset }: { preset: QRPreset }) {
+  const [dataUrl, setDataUrl] = useState<string>('');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const qr = await getQRCode();
+        const url = await generateQRWithPattern(qr, 'https://qr.pro', preset, 256);
+        if (!cancelled) setDataUrl(url);
+      } catch {
+        if (!cancelled) setDataUrl('');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [preset.key, preset.dark, preset.light, preset.dot, preset.cornerSquare, preset.cornerDot]);
+
+  if (!dataUrl) {
+    return (
+      <div
+        className="w-7 h-7 rounded shrink-0 border border-white/30"
+        style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
+      />
+    );
+  }
+
+  return (
+    <img
+      src={dataUrl}
+      alt={preset.label}
+      className="w-7 h-7 rounded shrink-0 border border-white/30 object-cover"
+      style={{ imageRendering: 'auto' }}
+    />
+  );
+}
+
 // ─── Main PremiumHomePage Component ─────────────────────────────────────────
 
 export default function PremiumHomePage() {
@@ -2446,17 +2485,15 @@ export default function PremiumHomePage() {
                 </div>
 
                 {/* ── MOBILE LAYOUT: QR LEFT + horizontal template scroller + downloads ──
-                    v44: Mobile template scroller is now HORIZONTAL (like the-qrcode-generator.com).
-                    Horizontal swipe is native touch scroll — smooth, no shake, no jitter.
-                    No JavaScript scroll buttons needed. Each template shows mini QR preview. */}
+                    v45: Bigger QR preview (240px) + bigger preset thumbnails (64px) for
+                    attention-grabbing clean preview + easy tap/swipe on mobile. */}
                 <div className="sm:hidden mt-3">
-                  {/* Row 1: QR Preview (LEFT) + Templates horizontal (BELOW) */}
-                  {/* QR Preview - 200×200 centered */}
+                  {/* Row 1: QR Preview — BIGGER (240×240) for clean attention-grabbing preview */}
                   <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
-                      <div className="w-[200px] h-[200px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                      <div className="w-[240px] h-[240px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
                         {isGenerating ? (
-                          <Loader2 className="h-10 w-10 text-white/55 animate-spin" />
+                          <Loader2 className="h-12 w-12 text-white/55 animate-spin" />
                         ) : qrDataUrl ? (
                           <img
                             src={qrDataUrl}
@@ -2465,14 +2502,14 @@ export default function PremiumHomePage() {
                           />
                         ) : (
                           <div className="flex flex-col items-center gap-1.5 text-white/60">
-                            <QrCode className="h-10 w-10" />
-                            <span className="text-[10px] font-medium">QR Preview</span>
+                            <QrCode className="h-12 w-12" />
+                            <span className="text-[11px] font-medium">QR Preview</span>
                           </div>
                         )}
                       </div>
                       {qrDataUrl && (
-                        <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-white" />
+                        <div className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
+                          <CheckCircle2 className="h-4 w-4 text-white" />
                         </div>
                       )}
                     </div>
@@ -2483,29 +2520,28 @@ export default function PremiumHomePage() {
                     {(() => {
                       const activePreset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset);
                       return activePreset ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-[9px] text-white font-semibold">
-                          <Palette className="h-2.5 w-2.5" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] text-white font-semibold">
+                          <Palette className="h-3 w-3" />
                           {activePreset.label}
                         </span>
                       ) : null;
                     })()}
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[8px] text-emerald-300/80 font-semibold">
-                      <CheckCircle2 className="h-2 w-2" />
+                    <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[9px] text-emerald-300/80 font-semibold">
+                      <CheckCircle2 className="h-2.5 w-2.5" />
                       Scan
                     </span>
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/25 text-[8px] text-cyan-300/80 font-semibold">
-                      <Shield className="h-2 w-2" />
+                    <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/25 text-[9px] text-cyan-300/80 font-semibold">
+                      <Shield className="h-2.5 w-2.5" />
                       No Expiry
                     </span>
                   </div>
 
-                  {/* v44: HORIZONTAL template scroller — native touch scroll, no shake.
-                      Like the-qrcode-generator.com mobile: swipe left/right to browse
-                      all 12 templates. Each shows mini QR preview + name. */}
+                  {/* v45: HORIZONTAL template scroller — BIGGER thumbnails (64px) for easy tap/swipe.
+                      Each shows bigger mini QR preview (28px) + name. */}
                   <div className="mb-2">
-                    <p className="text-[8px] text-white/40 font-bold uppercase mb-1">Templates (swipe →)</p>
+                    <p className="text-[9px] text-white/40 font-bold uppercase mb-1.5">Templates (swipe →)</p>
                     <div
-                      className="flex gap-1.5 overflow-x-auto pb-1.5 scrollbar-hide overscroll-x-contain"
+                      className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide overscroll-x-contain"
                       style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
                     >
                       {QR_STYLE_PRESETS.map((preset) => {
@@ -2514,17 +2550,18 @@ export default function PremiumHomePage() {
                           <button
                             key={preset.key}
                             onClick={() => setSelectedStylePreset(preset.key)}
-                            className={`shrink-0 flex flex-col items-center gap-0.5 px-1.5 py-1.5 rounded-lg transition-all active:scale-90 ${
+                            className={`shrink-0 flex flex-col items-center gap-1 px-2 py-2 rounded-xl transition-all active:scale-90 ${
                               isActive
                                 ? 'bg-white/15 ring-1 ring-white/40'
                                 : 'bg-white/[0.04] hover:bg-white/[0.08]'
                             }`}
-                            style={{ touchAction: 'manipulation', minWidth: '52px' }}
+                            style={{ touchAction: 'manipulation', minWidth: '64px' }}
                             aria-label={`Template: ${preset.label}`}
                             aria-pressed={isActive}
                           >
-                            <TemplateThumbnail preset={preset} />
-                            <span className={`text-[8px] font-semibold whitespace-nowrap ${isActive ? 'text-white' : 'text-white/70'}`}>
+                            {/* v45: Bigger thumbnail (28px instead of 22px) */}
+                            <TemplateThumbnailMobile preset={preset} />
+                            <span className={`text-[9px] font-semibold whitespace-nowrap ${isActive ? 'text-white' : 'text-white/70'}`}>
                               {preset.label}
                             </span>
                           </button>
