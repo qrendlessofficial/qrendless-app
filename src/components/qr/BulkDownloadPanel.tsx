@@ -417,6 +417,10 @@ export default function BulkDownloadPanel() {
       batchUpdateRowStatus(generatingUpdates);
     }
 
+    // v49 CRITICAL FIX: Wrap generation loop in try/finally so setIsGenerating(false)
+    // ALWAYS runs — even if an unexpected error throws. Without this, a crash
+    // during generation leaves isGenerating=true → download button permanently disabled.
+    try {
     // Process only rowsToProcess in parallel batches with yieldToMainThread for smooth UI
     for (let batchStart = 0; batchStart < rowsToProcess.length; batchStart += adaptiveBatchSize) {
       // ─── Step 4: Pause/Resume Check ────────────────────────────────────
@@ -518,7 +522,7 @@ export default function BulkDownloadPanel() {
     }
 
     setGeneratedCount(count);
-    setIsGenerating(false);
+    // v49: setIsGenerating(false) moved to finally block below for safety
     setGenerationSpeed(0); // Reset speed display
     // ✅ CRITICAL FIX: Only mark as "done" if generation wasn't cancelled
     // If user cancelled mid-loop, showing "Done ✓" with 100% progress is misleading —
@@ -557,6 +561,16 @@ export default function BulkDownloadPanel() {
       }
     }
     setScannabilityMap(scanResults);
+
+    } finally {
+      // v49 CRITICAL FIX: ALWAYS reset isGenerating — even if generation crashed.
+      // Without this, a crash leaves isGenerating=true → download button
+      // permanently disabled → user can't download their QR codes.
+      setIsGenerating(false);
+      if (typeof document !== 'undefined') {
+        document.title = 'QREndlessPro';
+      }
+    }
   }, [batchUpdateRowStatus, setIsGenerating, setGeneratedCount, setGenerationProgress, setGenerationCancelled, setGenerationSpeed, benchmarkDevice, forceGCHint, generationStartTime]);
 
   // Auto-generate on mount if needed (only triggers once)
