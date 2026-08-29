@@ -1641,13 +1641,24 @@ export default function PremiumHomePage() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   // v40c: ref for template list — used by scroll up/down buttons
-  const templateListRef = useRef<HTMLDivElement>(null);
+  // v43: SEPARATE refs for desktop and mobile — both are always in the DOM
+  // (one hidden via display:none, one visible). If we use a single ref, React
+  // assigns it to the LAST mounted element (mobile), so scroll buttons would
+  // scroll the hidden mobile list instead of the visible desktop list.
+  const templateListDesktopRef = useRef<HTMLDivElement>(null);
+  const templateListMobileRef = useRef<HTMLDivElement>(null);
 
   // v43: Scroll the template list by 1 button per tap.
-  // Uses scrollTo (instant) + manual animation for reliable cross-browser support.
-  // scrollBy with smooth behavior doesn't work reliably on all browsers (iOS Safari).
+  // Uses direct scrollTop manipulation — most reliable cross-browser method.
+  // scrollTo/scrollBy with behavior options don't work reliably on iOS Safari.
   const scrollTemplates = useCallback((direction: 'up' | 'down') => {
-    const el = templateListRef.current;
+    // Find which ref is currently visible (not display:none)
+    const desktopEl = templateListDesktopRef.current;
+    const mobileEl = templateListMobileRef.current;
+    // Use whichever element is visible (offsetParent is non-null when visible)
+    const el = (desktopEl && desktopEl.offsetParent !== null) ? desktopEl
+             : (mobileEl && mobileEl.offsetParent !== null) ? mobileEl
+             : desktopEl || mobileEl;
     if (!el) return;
     // Each button is ~28px tall (22px thumb + 4px padding + 2px gap).
     const scrollAmount = 28;
@@ -1655,16 +1666,8 @@ export default function PremiumHomePage() {
     const targetScroll = direction === 'down'
       ? currentScroll + scrollAmount
       : Math.max(0, currentScroll - scrollAmount);
-
-    // v43: Use instant scroll (not smooth) for reliability.
-    // smooth scrollBy doesn't fire on iOS Safari in PWA mode.
-    el.scrollTo({ top: targetScroll, behavior: 'auto' });
-
-    // v43: Also do a smooth animation as a visual enhancement.
-    // This runs AFTER the instant scroll, so the content is already in position.
-    requestAnimationFrame(() => {
-      el.scrollTo({ top: targetScroll, behavior: 'smooth' });
-    });
+    // v43: Direct scrollTop assignment — works on ALL browsers including iOS Safari PWA
+    el.scrollTop = targetScroll;
   }, []);
 
   const detectedType = detectInputType(inputValue);
@@ -2345,9 +2348,9 @@ export default function PremiumHomePage() {
                         <ChevronUp className="h-3 w-3" />
                       </button>
 
-                      {/* Template list — 9 visible, scrollable for remaining 3 */}
+                      {/* Template list — desktop ref (v43: separate from mobile) */}
                       <div
-                        ref={templateListRef}
+                        ref={templateListDesktopRef}
                         className="flex flex-col gap-0.5 flex-1 overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide min-h-0"
                         style={{ touchAction: 'pan-y' }}
                       >
@@ -2503,9 +2506,9 @@ export default function PremiumHomePage() {
                         <ChevronUp className="h-3 w-3" />
                       </button>
 
-                      {/* Template list — 5 visible, scrollable for remaining 7 */}
+                      {/* Template list — mobile ref (v43: separate from desktop) */}
                       <div
-                        ref={templateListRef}
+                        ref={templateListMobileRef}
                         className="flex flex-col gap-0.5 flex-1 overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide min-h-0"
                         style={{ touchAction: 'pan-y' }}
                       >
