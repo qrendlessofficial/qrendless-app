@@ -478,11 +478,10 @@ async function tryMainThreadBarcodeDetector(
 }
 
 // ─── Dedup Cooldown ────────────────────────────────────────────────────────
-// v51: Lowered from 3000ms → 500ms for faster re-detection of multiple QR codes.
-// 3000ms made the scanner feel "dead" after first detection — users thought
-// it stopped working. 500ms is fast enough for multi-code scanning while
-// still preventing duplicate entries from the same code held in view.
-const DEDUP_COOLDOWN_MS = 500;
+// v51b: Reverted from 500ms back to 1500ms — 500ms caused too many duplicate
+// detections flooding the UI (history, sound, flash all fired rapidly).
+// 1500ms is a balance: faster than original 3000ms but not flooding.
+const DEDUP_COOLDOWN_MS = 1500;
 
 // ─── Camera Scanner ────────────────────────────────────────────────────────
 
@@ -837,10 +836,11 @@ function CameraScanner() {
         return;
       }
 
-      // v51 Fix 5: Adaptive throttle — 16ms (60fps) when CPU is idle,
-      // 42ms (24fps) when busy. Checks if BD or worker is still in flight.
+      // v51b: Fixed throttle at 42ms (~24fps) — adaptive throttle (16ms/60fps)
+      // caused too many getImageData() calls which flooded the main thread.
+      // 42ms is the proven stable value that works on all devices.
       const now = performance.now();
-      const minInterval = (!bdInFlightRef.current && !workerInFlightRef.current) ? 16 : 42;
+      const minInterval = 42;
       if (now - lastScanTime.current < minInterval) {
         animationRef.current = requestAnimationFrame(tick);
         return;
