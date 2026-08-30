@@ -794,6 +794,8 @@ export default function BulkScanner() {
       }
 
       // Downscale to prevent OOM
+      // v56: Use MAX_IMAGE_DIMENSION (4096) for BD (hardware-accelerated, handles large images)
+      // But for jsQR, cap at 720px (same as camera) — jsQR on 4096px takes 500-2000ms!
       const { canvas, width, height, ctx } = downscaleImage(img, MAX_IMAGE_DIMENSION);
 
       if (!ctx) {
@@ -802,12 +804,42 @@ export default function BulkScanner() {
         );
       }
 
-      // ── INSTANT SCAN: Parallel BD + Worker race ──
-      // Previously sequential BD → worker = 150-700ms.
-      // Now parallel: both scan simultaneously — first result wins = 5-50ms.
+      // v56: Create a SMALL (720px) version for jsQR — it's 50× faster than 4096px
+      const MAX_JSQR_DIM = 720;
+      let jsqrCanvas = canvas;
+      let jsqrW = width;
+      let jsqrH = height;
+      if (Math.max(width, height) > MAX_JSQR_DIM) {
+        const jsqrScale = MAX_JSQR_DIM / Math.max(width, height);
+        jsqrW = Math.round(width * jsqrScale);
+        jsqrH = Math.round(height * jsqrScale);
+        jsqrCanvas = document.createElement('canvas');
+        jsqrCanvas.width = jsqrW;
+        jsqrCanvas.height = jsqrH;
+        const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+        if (jsqrCtx) {
+          jsqrCtx.drawImage(canvas, 0, 0, jsqrW, jsqrH);
+        } else {
+          jsqrCanvas = canvas; // fallback to full-size if small canvas fails
+          jsqrW = width;
+          jsqrH = height;
+        }
+      }
+
+      // v56: BD uses full-size canvas (hardware-accelerated, handles 4096px).
+      // jsQR uses the 720px version (fast — <5ms instead of 500-2000ms).
       const scanImageData = ctx.getImageData(0, 0, width, height);
       if (scanImageData.data.buffer.byteLength === 0) {
         throw new Error('Canvas image data is empty — cannot scan.');
+      }
+
+      // v56: Get image data from the SMALL canvas for jsQR
+      let jsqrImageData = scanImageData;
+      if (jsqrCanvas !== canvas) {
+        const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+        if (jsqrCtx) {
+          jsqrImageData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+        }
       }
 
       const formatMap: Record<string, string> = {
@@ -852,7 +884,8 @@ export default function BulkScanner() {
       // jsQR runs directly on main thread — <5ms for standard QRs.
       const jsqrPromise = (async (): Promise<DecodedResult[]> => {
         try {
-          const code = jsQR(scanImageData.data, width, height, {
+          // v56: Use the 720px version — 50× faster than full-size
+          const code = jsQR(jsqrImageData.data, jsqrW, jsqrH, {
             inversionAttempts: 'attemptBoth',
           });
           if (code?.data) {
@@ -921,6 +954,11 @@ export default function BulkScanner() {
       // v55 Fix C2: Clean up ObjectURL if we created it
       if (shouldRevokeObjectUrl) {
         try { URL.revokeObjectURL(objectUrl); } catch {}
+      }
+      // v56: Clean up the small jsQR canvas to free memory
+      if (jsqrCanvas !== canvas && jsqrCanvas.width > 0) {
+        jsqrCanvas.width = 0;
+        jsqrCanvas.height = 0;
       }
     }
   }, []);
