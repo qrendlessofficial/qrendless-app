@@ -733,14 +733,18 @@ export default function BulkScanner() {
 
   // ─── Process a single job ────────────────────────────────────────────────
 
-  const processJob = useCallback(async (job: BulkJob, abortSignal: AbortSignal): Promise<void> => {
+  const processJob = useCallback(async (jobId: string, abortSignal: AbortSignal): Promise<void> => {
     // Check abort before starting
     if (abortSignal.aborted) return;
+
+    // v61: Read fresh job from store (not stale snapshot from startBulkScan)
+    const job = useScannerStore.getState().bulkJobs.find((j) => j.id === jobId);
+    if (!job) return;
 
     try {
       useScannerStore.getState().updateBulkJob(job.id, { status: 'processing' });
 
-      // Load image
+      // Load image — use previewUrl if available, otherwise create from file
       const img = document.createElement('img');
       const objectUrl = job.previewUrl || URL.createObjectURL(job.file);
       const shouldRevokeObjectUrl = !job.previewUrl; // v55 Fix C2: only revoke if we created it
@@ -969,13 +973,12 @@ export default function BulkScanner() {
 
     // v60: Process ALL jobs sequentially (1 at a time) — simpler, no race condition,
     // no missed jobs. jsQR is <5ms per image so sequential is fast enough.
-    // Previous concurrency=4 caused the last image to be missed due to race
-    // condition in queue.shift() + setTimeout(0) yield.
+    // v61: Pass jobId (not job object) so processJob reads fresh state from store.
     let completed = 0;
-    const queue = [...pendingJobs];
-    for (const job of queue) {
+    const queue = pendingJobs.map((j) => j.id);
+    for (const jobId of queue) {
       if (abortController.signal.aborted || !mountedRef.current) break;
-      await processJob(job, abortController.signal);
+      await processJob(jobId, abortController.signal);
       completed++;
       if (mountedRef.current) {
         setProgressCompleted(completed);
@@ -1299,16 +1302,11 @@ export default function BulkScanner() {
         )}
       </AnimatePresence>
 
-      {/* ── Results Grid ─────────────────────────────────────────────────── */}
+      {/* ── Results — v61: 2-panel split: QR preview LEFT, decoded data RIGHT ── */}
       {hasFiles && (
         <div
-          // v58: On mobile use 1 column (bigger, easier to read).
-          // On sm+ use 3 columns. On lg use 4.
-          // Original was grid-cols-2 which was too cramped on mobile.
-          className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 px-3 pb-2 overflow-y-auto"
-          style={{
-            scrollbarWidth: 'thin',
-          }}
+          className="flex-1 min-h-0 flex flex-col gap-2 px-3 pb-2 overflow-y-auto"
+          style={{ scrollbarWidth: 'thin' }}
           role="list"
           aria-label="Bulk scan results"
         >
@@ -1317,8 +1315,8 @@ export default function BulkScanner() {
               <motion.div
                 key={job.id}
                 layout
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.8 }}
                 transition={{ duration: 0.2 }}
                 className="relative group"
