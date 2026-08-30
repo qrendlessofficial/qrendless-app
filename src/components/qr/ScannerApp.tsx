@@ -55,6 +55,7 @@ import {
   type BarcodeFormat,
 } from '@/lib/scanner-store';
 import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@/lib/worker-pool';
+import jsQR from 'jsqr'; // v53: Direct import — same as enhancer, no async/worker overhead
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import BulkScanner from '@/components/qr/BulkScanner';
@@ -826,10 +827,7 @@ function CameraScanner() {
     // v51 Fix 3: Pre-warm BarcodeDetector on scan start (eliminates cold-start)
     preWarmBarcodeDetector();
 
-    // v53: Pre-load jsQR module (cached after first import — ~5ms one-time cost)
-    let jsqrModule: any = null;
-    import('jsqr').then(m => { jsqrModule = m.default; }).catch(() => {});
-
+    // v53: jsQR is statically imported at top of file — always available, no async loading
     const tick = () => {
       if (!scanLoopActive.current) return;
 
@@ -925,14 +923,12 @@ function CameraScanner() {
         }
       }
 
-      // v53: Replaced worker pool with DIRECT jsQR call on main thread.
-      // Same approach as the enhancer tool — jsQR runs directly, no worker overhead.
-      // Worker pool was the bottleneck: postMessage 2MB/frame + 5s timeout + queue backlog.
-      // Now: BD (5ms) + jsQR (5ms) = 10ms total per frame, no postMessage.
-      if (!bdFoundThisFrameRef.current && jsqrModule) {
+      // v53: Direct jsQR call — same as enhancer, no worker pool overhead.
+      // jsQR is <5ms for standard QRs, runs synchronously on main thread.
+      if (!bdFoundThisFrameRef.current) {
         try {
           const imageData = ctx.getImageData(0, 0, w, h);
-          const code = jsqrModule(imageData.data, w, h, {
+          const code = jsQR(imageData.data, w, h, {
             inversionAttempts: 'attemptBoth',
           });
           if (code?.data) {
