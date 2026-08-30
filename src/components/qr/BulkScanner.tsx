@@ -428,10 +428,12 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: 
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.2 }}
-      className={`rounded-xl border-2 ${borderColor} ${bgColor} overflow-hidden transition-colors`}
+      // v58: flex-row on mobile (thumbnail LEFT, info RIGHT — wider text area)
+      // flex-col on sm+ (thumbnail TOP, info BOTTOM — card style)
+      className={`rounded-xl border-2 ${borderColor} ${bgColor} overflow-hidden transition-colors flex flex-row sm:flex-col`}
     >
       {/* Thumbnail */}
-      <div className="relative aspect-square bg-muted/30 overflow-hidden">
+      <div className="relative aspect-square bg-muted/30 overflow-hidden shrink-0 w-24 sm:w-full">
         {job.previewUrl ? (
           <img
             src={job.previewUrl}
@@ -455,10 +457,10 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: 
         )}
       </div>
 
-      {/* Info */}
-      <div className="p-2 space-y-1.5">
+      {/* Info — v58: flex-1 so it takes remaining space on mobile (flex-row) */}
+      <div className="p-2 sm:p-2 space-y-1.5 flex-1 min-w-0">
         <div className="flex items-start justify-between gap-1">
-          <p className="text-[10px] font-medium text-foreground truncate min-w-0" title={job.fileName}>
+          <p className="text-[11px] sm:text-[10px] font-medium text-foreground truncate min-w-0" title={job.fileName}>
             {job.fileName}
           </p>
           <JobStatusBadge status={job.status} resultCount={job.results.length} />
@@ -466,7 +468,8 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: 
 
         {/* Decoded results — rich display with type icon, label, PII masking, actions */}
         {job.results.length > 0 && (
-          <div className="space-y-1.5 max-h-40 overflow-y-auto overscroll-y-contain scrollbar-thin">
+          // v58: Bigger max-height on mobile so results are readable
+          <div className="space-y-1.5 max-h-48 sm:max-h-40 overflow-y-auto overscroll-y-contain scrollbar-thin">
             {job.results.map((result, idx) => {
               const detectedType = detectQRType(result.content);
               const parsed = parseContent(result.content, detectedType);
@@ -489,13 +492,13 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: 
                     )}
                     <span className="ml-auto text-[8px] text-muted-foreground font-mono">#{idx + 1}</span>
                   </div>
-                  {/* Parsed human-readable label */}
-                  <p className="text-[10px] font-semibold text-foreground truncate min-w-0" title={parsed.label}>
+                  {/* Parsed human-readable label — v58: bigger text on mobile */}
+                  <p className="text-[11px] sm:text-[10px] font-semibold text-foreground truncate min-w-0" title={parsed.label}>
                     {parsed.label}
                   </p>
-                  {/* PII-masked content preview */}
+                  {/* PII-masked content preview — v58: bigger text + more lines on mobile */}
                   {result.content.length > 40 && (
-                    <p className="text-[8px] text-muted-foreground break-all leading-tight line-clamp-2 font-mono" title={result.content}>
+                    <p className="text-[9px] sm:text-[8px] text-muted-foreground break-all leading-tight line-clamp-3 sm:line-clamp-2 font-mono" title={result.content}>
                       {maskSensitiveData(sanitizeContent(result.content))}
                     </p>
                   )}
@@ -1001,6 +1004,10 @@ export default function BulkScanner() {
         completed++;
         if (mountedRef.current) {
           setProgressCompleted(completed);
+          // v58: Yield to main thread so React can paint the progress bar update.
+          // jsQR runs synchronously, blocking the main thread — without this yield,
+          // the progress bar stays at 0% until ALL jobs complete.
+          await new Promise(r => setTimeout(r, 0));
         }
       }
     };
@@ -1317,7 +1324,10 @@ export default function BulkScanner() {
       {/* ── Results Grid ─────────────────────────────────────────────────── */}
       {hasFiles && (
         <div
-          className="flex-1 min-h-0 grid grid-cols-2 sm:grid-cols-3 gap-2 px-3 pb-2 overflow-y-auto"
+          // v58: On mobile use 1 column (bigger, easier to read).
+          // On sm+ use 3 columns. On lg use 4.
+          // Original was grid-cols-2 which was too cramped on mobile.
+          className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 px-3 pb-2 overflow-y-auto"
           style={{
             scrollbarWidth: 'thin',
           }}
