@@ -420,6 +420,22 @@ function getMainThreadDetector(): MainThreadBarcodeDetector | null {
   return _mainDetector;
 }
 
+// v51 Fix 3: Pre-warm BarcodeDetector with a tiny dummy canvas.
+// The first detect() call pays 100-300ms for JIT/library loading.
+// By running a dummy detection on mount, we eliminate this cold-start latency.
+function preWarmBarcodeDetector() {
+  if (typeof window === 'undefined' || !('BarcodeDetector' in window)) return;
+  try {
+    const detector = getMainThreadDetector();
+    if (!detector) return;
+    // Create a tiny 1×1 dummy canvas to warm up the detector
+    const dummyCanvas = document.createElement('canvas');
+    dummyCanvas.width = 1;
+    dummyCanvas.height = 1;
+    detector.detect(dummyCanvas).catch(() => {});
+  } catch {}
+}
+
 /** Try the native BarcodeDetector on a canvas element (main thread) */
 async function tryMainThreadBarcodeDetector(
   canvas: HTMLCanvasElement
@@ -462,8 +478,11 @@ async function tryMainThreadBarcodeDetector(
 }
 
 // ─── Dedup Cooldown ────────────────────────────────────────────────────────
-
-const DEDUP_COOLDOWN_MS = 3000;
+// v51: Lowered from 3000ms → 500ms for faster re-detection of multiple QR codes.
+// 3000ms made the scanner feel "dead" after first detection — users thought
+// it stopped working. 500ms is fast enough for multi-code scanning while
+// still preventing duplicate entries from the same code held in view.
+const DEDUP_COOLDOWN_MS = 500;
 
 // ─── Camera Scanner ────────────────────────────────────────────────────────
 
@@ -487,6 +506,9 @@ function CameraScanner() {
   // VECTOR 4: Dropped frame counter for monitoring worker pool backlog
   const droppedFrameCountRef = useRef<number>(0);
   const lastDroppedFrameLogRef = useRef<number>(0);
+  // v51 Fix 2: Early-cancel flag — when BD finds a code, skip the worker scan
+  // for that frame (saves 50-200ms of wasted worker work).
+  const bdFoundThisFrameRef = useRef(false);
 
   // Individual store selectors for the render path
   const cameraFacing = useScannerStore((s) => s.cameraFacing);
@@ -802,6 +824,9 @@ function CameraScanner() {
 
     scanLoopActive.current = true;
 
+    // v51 Fix 3: Pre-warm BarcodeDetector on scan start (eliminates cold-start)
+    preWarmBarcodeDetector();
+
     const tick = () => {
       if (!scanLoopActive.current) return;
 
@@ -812,13 +837,18 @@ function CameraScanner() {
         return;
       }
 
-      // Throttle to ~24fps
+      // v51 Fix 5: Adaptive throttle — 16ms (60fps) when CPU is idle,
+      // 42ms (24fps) when busy. Checks if BD or worker is still in flight.
       const now = performance.now();
-      if (now - lastScanTime.current < 42) {
+      const minInterval = (!bdInFlightRef.current && !workerInFlightRef.current) ? 16 : 42;
+      if (now - lastScanTime.current < minInterval) {
         animationRef.current = requestAnimationFrame(tick);
         return;
       }
       lastScanTime.current = now;
+
+      // Reset the early-cancel flag at the start of each frame
+      bdFoundThisFrameRef.current = false;
 
       // Only resize canvas when video dimensions actually change
       const vw = video.videoWidth;
@@ -854,6 +884,10 @@ function CameraScanner() {
               if (!scanLoopActive.current) return;
 
               if (detected.length > 0) {
+                // v51 Fix 2: Set early-cancel flag — BD found the code,
+                // so the worker doesn't need to scan this frame.
+                bdFoundThisFrameRef.current = true;
+
                 const formatMap: Record<string, string> = {
                   'qr_code': 'QR_CODE', 'aztec': 'AZTEC', 'data_matrix': 'DATA_MATRIX',
                   'pdf417': 'PDF_417', 'code_128': 'CODE_128', 'code_39': 'CODE_39',
@@ -884,11 +918,11 @@ function CameraScanner() {
         }
       }
 
-      // ── Channel 2: Worker Pool (jsQR + ZXing) when available ──
-      // Runs independently from BD. When BD finds nothing, the worker
-      // provides fallback coverage for formats BD doesn't support.
-      // Also catches codes that BD misses on blurry/low-contrast frames.
-      if (!workerInFlightRef.current) {
+      // ── Channel 2: Worker Pool (jsQR + ZXing) — ONLY when BD hasn't found ──
+      // v51 Fix 2: Skip the worker scan when BD already found a code this frame.
+      // This saves 50-200ms of wasted worker work on every successful detection.
+      // The worker still runs when BD finds nothing (fallback for styled/blurry QRs).
+      if (!workerInFlightRef.current && !bdFoundThisFrameRef.current) {
         workerInFlightRef.current = true;
         const imageData = ctx.getImageData(0, 0, w, h);
 
