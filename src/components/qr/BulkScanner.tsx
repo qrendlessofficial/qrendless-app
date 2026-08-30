@@ -34,6 +34,7 @@ import {
 } from '@/lib/scanner-store';
 import { type QRContentType, detectQRType, getBarcodeFormatLabel } from '@/lib/barcode-types';
 import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@/lib/worker-pool';
+import jsQR from 'jsqr'; // v54: Direct import — same fix as camera scanner (v53b)
 import { downloadString } from '@/lib/download-utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -842,12 +843,36 @@ export default function BulkScanner() {
         }
       })();
 
-      const workerPromise = getScannerPool().scan(scanImageData, width, height, true, abortSignal);
+      // v54: Direct jsQR call (same as camera scanner v53b + enhancer).
+      // Worker pool was the bottleneck: postMessage + 5s timeout + queue backlog.
+      // jsQR runs directly on main thread — <5ms for standard QRs.
+      const jsqrPromise = (async (): Promise<DecodedResult[]> => {
+        try {
+          const code = jsQR(scanImageData.data, width, height, {
+            inversionAttempts: 'attemptBoth',
+          });
+          if (code?.data) {
+            return [{
+              content: code.data,
+              format: 'QR_CODE',
+              bounds: [
+                { x: code.location.topLeftCorner.x, y: code.location.topLeftCorner.y },
+                { x: code.location.topRightCorner.x, y: code.location.topRightCorner.y },
+                { x: code.location.bottomRightCorner.x, y: code.location.bottomRightCorner.y },
+                { x: code.location.bottomLeftCorner.x, y: code.location.bottomLeftCorner.y },
+              ],
+            }];
+          }
+        } catch {
+          // jsQR failed — BD may still find it
+        }
+        return [];
+      })();
 
       // Race: first engine to find codes wins
       const raceResult = await Promise.race([
         bdPromise.then(r => ({ source: 'bd' as const, results: r })),
-        workerPromise.then(r => ({ source: 'worker' as const, results: r })),
+        jsqrPromise.then(r => ({ source: 'jsqr' as const, results: r })),
       ]);
 
       let decodedResults: DecodedResult[] = raceResult.results;
@@ -855,7 +880,7 @@ export default function BulkScanner() {
       // If the first engine found nothing, use the other engine's result
       if (decodedResults.length === 0) {
         const otherResult = raceResult.source === 'bd'
-          ? await workerPromise
+          ? await jsqrPromise
           : await bdPromise;
         decodedResults = otherResult;
       }
@@ -914,8 +939,9 @@ export default function BulkScanner() {
     setProgressCompleted(0);
     setProgressTotal(total);
 
-    // Process with concurrency = worker count
-    const concurrency = Math.max(2, getScannerPool().workerCount || 4);
+    // v54: No longer limited by worker count — jsQR runs on main thread.
+    // Use 4 concurrent jobs (balance between speed and not freezing the UI).
+    const concurrency = 4;
     let completed = 0;
 
     // Use a semaphore-like pattern: process N at a time
