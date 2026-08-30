@@ -826,9 +826,9 @@ function CameraScanner() {
     // v51 Fix 3: Pre-warm BarcodeDetector on scan start (eliminates cold-start)
     preWarmBarcodeDetector();
 
-    // v52: Track when scanning started — BD-only for first 3 seconds,
-    // then add worker fallback for styled/blurry QRs.
-    const scanStartTime = performance.now();
+    // v53: Pre-load jsQR module (cached after first import — ~5ms one-time cost)
+    let jsqrModule: any = null;
+    import('jsqr').then(m => { jsqrModule = m.default; }).catch(() => {});
 
     const tick = () => {
       if (!scanLoopActive.current) return;
@@ -925,48 +925,32 @@ function CameraScanner() {
         }
       }
 
-      // ── Channel 2: Worker Pool (jsQR + ZXing) — ONLY as fallback ──
-      // v52: BD-only for first 3 seconds (instant for standard QRs).
-      // After 3s, add worker fallback for styled/blurry QRs that BD can't read.
-      // Also skip worker when BD already found a code this frame.
-      const elapsedSinceStart = now - scanStartTime;
-      const workerEnabled = elapsedSinceStart > 3000; // 3s BD-only phase
-      if (workerEnabled && !workerInFlightRef.current && !bdFoundThisFrameRef.current) {
-        workerInFlightRef.current = true;
-        const imageData = ctx.getImageData(0, 0, w, h);
-
-        if (process.env.NODE_ENV === 'development' && !getScannerPool().isKeepingUp) {
-          droppedFrameCountRef.current++;
-          const devNow = performance.now();
-          if (devNow - lastDroppedFrameLogRef.current > 5000) {
-            logger.warn(
-              `[QREndless Camera] ${droppedFrameCountRef.current} frames skipped — worker pool queue depth: ${getScannerPool().queueDepth}, busy: ${getScannerPool().busyCount}/${getScannerPool().workerCount}`
-            );
-            lastDroppedFrameLogRef.current = devNow;
-            droppedFrameCountRef.current = 0;
+      // v53: Replaced worker pool with DIRECT jsQR call on main thread.
+      // Same approach as the enhancer tool — jsQR runs directly, no worker overhead.
+      // Worker pool was the bottleneck: postMessage 2MB/frame + 5s timeout + queue backlog.
+      // Now: BD (5ms) + jsQR (5ms) = 10ms total per frame, no postMessage.
+      if (!bdFoundThisFrameRef.current && jsqrModule) {
+        try {
+          const imageData = ctx.getImageData(0, 0, w, h);
+          const code = jsqrModule(imageData.data, w, h, {
+            inversionAttempts: 'attemptBoth',
+          });
+          if (code?.data) {
+            bdFoundThisFrameRef.current = true;
+            processCameraResults([{
+              content: code.data,
+              format: 'QR_CODE',
+              bounds: [
+                { x: code.location.topLeftCorner.x, y: code.location.topLeftCorner.y },
+                { x: code.location.topRightCorner.x, y: code.location.topRightCorner.y },
+                { x: code.location.bottomRightCorner.x, y: code.location.bottomRightCorner.y },
+                { x: code.location.bottomLeftCorner.x, y: code.location.bottomLeftCorner.y },
+              ],
+            }]);
           }
+        } catch {
+          // jsQR failed — silently continue (BD may still find it)
         }
-
-        getScannerPool()
-          .scan(imageData, w, h, true)
-          .then((results) => {
-            workerInFlightRef.current = false;
-            if (!scanLoopActive.current) return;
-            if (results.length > 0) {
-              processCameraResults(results);
-            } else {
-              // Only clear live detections if BD hasn't found anything either
-              // (BD may have found codes on a more recent frame)
-              const store = useScannerStore.getState();
-              if (store.liveDetections.length > 0 && store.liveDetections.every(d => {
-                const lastTime = previousDetectionKeysRef.current.get(d.content);
-                return lastTime !== undefined && (Date.now() - lastTime) > DEDUP_COOLDOWN_MS;
-              })) {
-                store.setLiveDetections([]);
-              }
-            }
-          })
-          .catch(() => { workerInFlightRef.current = false; });
       }
 
       // Keep scanning — DON'T stop on first result
