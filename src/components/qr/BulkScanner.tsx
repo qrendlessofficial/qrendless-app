@@ -695,17 +695,17 @@ export default function BulkScanner() {
   }, [isBulkProcessing, validateAndAddFiles]);
 
   // ── Mount tracking ──
-  // INSTANT: Pre-warm worker pool on mount, clean up on unmount
+  // v55 Fix X1: Removed getScannerPool().preWarm() — BulkScanner no longer uses the worker pool
+  // (switched to direct jsQR in v54). Only reset bulk detector on unmount.
   useEffect(() => {
     mountedRef.current = true;
-    getScannerPool().preWarm();
     return () => {
       mountedRef.current = false;
       const store = useScannerStore.getState();
       if (store.isBulkProcessing && store.bulkAbortController) {
         store.bulkAbortController.abort();
       }
-      resetScannerPoolSingleton();
+      // v55: Don't reset scanner pool here — ScannerApp (parent) manages it
       resetBulkDetector();
       objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
       objectUrlsRef.current.clear();
@@ -762,6 +762,7 @@ export default function BulkScanner() {
       // Load image
       const img = document.createElement('img');
       const objectUrl = job.previewUrl || URL.createObjectURL(job.file);
+      const shouldRevokeObjectUrl = !job.previewUrl; // v55 Fix C2: only revoke if we created it
 
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
@@ -769,7 +770,10 @@ export default function BulkScanner() {
         img.src = objectUrl;
       });
 
-      if (abortSignal.aborted) return;
+      if (abortSignal.aborted) {
+        if (shouldRevokeObjectUrl) URL.revokeObjectURL(objectUrl); // v55 Fix C2
+        return;
+      }
 
       // ── Smart Image Validation (v12 — No False Positives) ──
       const pixelArea = img.naturalWidth * img.naturalHeight;
@@ -913,6 +917,11 @@ export default function BulkScanner() {
         results: [],
         error: message,
       });
+    } finally {
+      // v55 Fix C2: Clean up ObjectURL if we created it
+      if (shouldRevokeObjectUrl) {
+        try { URL.revokeObjectURL(objectUrl); } catch {}
+      }
     }
   }, []);
 
