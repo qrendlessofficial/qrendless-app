@@ -428,111 +428,69 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: 
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.2 }}
-      // v58: flex-row on mobile (thumbnail LEFT, info RIGHT — wider text area)
-      // flex-col on sm+ (thumbnail TOP, info BOTTOM — card style)
-      className={`rounded-xl border-2 ${borderColor} ${bgColor} overflow-hidden transition-colors flex flex-row sm:flex-col`}
+      className={`rounded-xl border-2 ${borderColor} ${bgColor} overflow-hidden transition-colors flex flex-row`}
     >
       {/* Thumbnail */}
-      <div className="relative aspect-square bg-muted/30 overflow-hidden shrink-0 w-24 sm:w-full">
+      <div className="relative bg-muted/30 overflow-hidden shrink-0 w-20 h-20 sm:w-24 sm:h-24">
         {job.previewUrl ? (
-          <img
-            src={job.previewUrl}
-            alt={`Preview of ${job.fileName}`}
-            width={512}
-            height={512}
-            className="w-full h-full object-cover"
-            loading="lazy"
-          />
+          <img src={job.previewUrl} alt={`Preview of ${job.fileName}`} width={256} height={256} className="w-full h-full object-cover" loading="lazy" />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
+            <ImageIcon className="h-6 w-6 text-muted-foreground/40" />
           </div>
         )}
-
-        {/* Status overlay */}
         {job.status === 'processing' && (
           <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-            <Loader2 className="h-6 w-6 text-white animate-spin" />
+            <Loader2 className="h-5 w-5 text-white animate-spin" />
           </div>
         )}
       </div>
 
-      {/* Info — v58: flex-1 so it takes remaining space on mobile (flex-row) */}
-      <div className="p-2 sm:p-2 space-y-1.5 flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-1">
-          <p className="text-[11px] sm:text-[10px] font-medium text-foreground truncate min-w-0" title={job.fileName}>
-            {job.fileName}
-          </p>
+      {/* Data area */}
+      <div className="flex-1 min-w-0 p-2.5 space-y-1.5">
+        <div className="flex items-center justify-between gap-1">
+          <p className="text-[11px] font-medium text-foreground truncate min-w-0" title={job.fileName}>{job.fileName}</p>
           <JobStatusBadge status={job.status} resultCount={job.results.length} />
         </div>
 
-        {/* Decoded results — rich display with type icon, label, PII masking, actions */}
-        {job.results.length > 0 && (
-          // v58: Bigger max-height on mobile so results are readable
-          <div className="space-y-1.5 max-h-48 sm:max-h-40 overflow-y-auto overscroll-y-contain scrollbar-thin">
+        {job.results.length > 0 ? (
+          <div className="space-y-1.5">
             {job.results.map((result, idx) => {
               const detectedType = detectQRType(result.content);
               const parsed = parseContent(result.content, detectedType);
               return (
-                <div
-                  key={result.id}
-                  className="px-2 py-1.5 rounded-lg bg-white/60 dark:bg-black/20 space-y-1"
-                >
-                  {/* Type icon + label + format badge */}
+                <div key={result.id} className="px-2 py-1.5 rounded-lg bg-white/60 dark:bg-black/20 space-y-1">
                   <div className="flex items-center gap-1.5">
-                    <div className={`shrink-0 h-5 w-5 rounded flex items-center justify-center ${getTypeColor(detectedType)}`}>
-                      {getTypeIcon(detectedType, 11)}
-                    </div>
-                    <Badge variant="secondary" className="text-[8px] px-1 py-0 h-4">{getTypeLabel(detectedType)}</Badge>
-                    {result.format && result.format !== 'UNKNOWN' && (
-                      <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 gap-0.5 border-primary/30 text-primary">
-                        <Layers className="h-2 w-2" />
-                        {getBarcodeFormatLabel(result.format)}
-                      </Badge>
-                    )}
-                    <span className="ml-auto text-[8px] text-muted-foreground font-mono">#{idx + 1}</span>
-                  </div>
-                  {/* Parsed human-readable label — v58: bigger text on mobile */}
-                  <p className="text-[11px] sm:text-[10px] font-semibold text-foreground truncate min-w-0" title={parsed.label}>
-                    {parsed.label}
-                  </p>
-                  {/* PII-masked content preview — v58: bigger text + more lines on mobile */}
-                  {result.content.length > 40 && (
-                    <p className="text-[9px] sm:text-[8px] text-muted-foreground break-all leading-tight line-clamp-3 sm:line-clamp-2 font-mono" title={result.content}>
-                      {maskSensitiveData(sanitizeContent(result.content))}
-                    </p>
-                  )}
-                  {/* Actions */}
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => onCopy(result.content)}
-                      className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                      aria-label={`Copy result ${idx + 1}`}
-                    >
+                    <span className={`shrink-0 h-4 w-4 rounded flex items-center justify-center text-[10px] ${getTypeColor(detectedType)}`}>{getTypeIcon(detectedType, 10)}</span>
+                    <span className="text-[10px] font-bold text-foreground">{getTypeLabel(detectedType)}</span>
+                    <button onClick={() => onCopy(result.content)} className="ml-auto flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" aria-label="Copy">
                       <Copy className="h-2.5 w-2.5" /> Copy
                     </button>
                     {parsed.link && (
-                      <button
-                        onClick={() => { const u = getSafeUrl(parsed.link!); if (u) window.open(u, '_blank', 'noopener,noreferrer'); }}
-                        className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 transition-colors"
-                        aria-label={`Open link ${idx + 1}`}
-                      >
+                      <button onClick={() => { const u = getSafeUrl(parsed.link!); if (u) window.open(u, '_blank', 'noopener,noreferrer'); }} className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 transition-colors" aria-label="Open link">
                         <ExternalLink className="h-2.5 w-2.5" /> Open
                       </button>
                     )}
                   </div>
+                  <p className="text-[12px] font-semibold text-foreground break-all leading-tight" title={result.content}>
+                    {parsed.label || maskSensitiveData(sanitizeContent(result.content))}
+                  </p>
+                  {parsed.label && result.content !== parsed.label && result.content.length > 20 && (
+                    <p className="text-[10px] text-muted-foreground break-all leading-tight font-mono line-clamp-2" title={result.content}>
+                      {maskSensitiveData(sanitizeContent(result.content))}
+                    </p>
+                  )}
                 </div>
               );
             })}
           </div>
-        )}
-
-        {/* Error message */}
-        {job.error && (
-          <p className="text-[9px] text-red-600 dark:text-red-400 truncate" title={job.error}>
-            {job.error}
-          </p>
-        )}
+        ) : job.status === 'no-code' ? (
+          <p className="text-[11px] text-muted-foreground italic">No QR code found in this image</p>
+        ) : job.status === 'error' ? (
+          <p className="text-[11px] text-red-500 italic">{job.error || 'Scan failed'}</p>
+        ) : job.status === 'pending' ? (
+          <p className="text-[11px] text-muted-foreground italic">Waiting to scan...</p>
+        ) : null}
       </div>
     </motion.div>
   );
@@ -1009,36 +967,22 @@ export default function BulkScanner() {
     setProgressCompleted(0);
     setProgressTotal(total);
 
-    // v54: No longer limited by worker count — jsQR runs on main thread.
-    // Use 4 concurrent jobs (balance between speed and not freezing the UI).
-    const concurrency = 4;
+    // v60: Process ALL jobs sequentially (1 at a time) — simpler, no race condition,
+    // no missed jobs. jsQR is <5ms per image so sequential is fast enough.
+    // Previous concurrency=4 caused the last image to be missed due to race
+    // condition in queue.shift() + setTimeout(0) yield.
     let completed = 0;
-
-    // Use a semaphore-like pattern: process N at a time
     const queue = [...pendingJobs];
-
-    const processNext = async (): Promise<void> => {
-      while (queue.length > 0 && !abortController.signal.aborted && mountedRef.current) {
-        const job = queue.shift()!;
-        await processJob(job, abortController.signal);
-        completed++;
-        if (mountedRef.current) {
-          setProgressCompleted(completed);
-          // v58: Yield to main thread so React can paint the progress bar update.
-          // jsQR runs synchronously, blocking the main thread — without this yield,
-          // the progress bar stays at 0% until ALL jobs complete.
-          await new Promise(r => setTimeout(r, 0));
-        }
+    for (const job of queue) {
+      if (abortController.signal.aborted || !mountedRef.current) break;
+      await processJob(job, abortController.signal);
+      completed++;
+      if (mountedRef.current) {
+        setProgressCompleted(completed);
+        // Yield to main thread so React can paint progress bar
+        await new Promise(r => setTimeout(r, 0));
       }
-    };
-
-    // Launch concurrent workers
-    const workers: Promise<void>[] = [];
-    for (let i = 0; i < Math.min(concurrency, queue.length); i++) {
-      workers.push(processNext());
     }
-
-    await Promise.all(workers);
 
     // Clean up
     if (mountedRef.current) {
