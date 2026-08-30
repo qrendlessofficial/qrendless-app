@@ -64,7 +64,7 @@ import {
   MapPin,
   ExternalLink,
   Copy,
-  Globe,
+  // Globe, // v59: unused — removed
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -637,20 +637,27 @@ export default function BulkScanner() {
       }
 
       if (validFiles.length > 0) {
+        // v59: Create preview URLs BEFORE adding jobs — prevents race condition
+        // where job.previewUrl is undefined when scanning starts
+        const jobsWithPreviews = validFiles.map((file) => {
+          const url = URL.createObjectURL(file);
+          objectUrlsRef.current.add(url);
+          return { file, previewUrl: url };
+        });
+
+        // Add files to store
         const prevCount = useScannerStore.getState().bulkJobs.length;
         addBulkFiles(validFiles);
 
-        // Generate preview URLs for each new file
+        // Set preview URLs on the newly added jobs
         const store = useScannerStore.getState();
         const currentJobs = store.bulkJobs;
         const actuallyAdded = currentJobs.length - prevCount;
         const newJobStart = prevCount;
         for (let i = 0; i < actuallyAdded; i++) {
           const job = currentJobs[newJobStart + i];
-          if (job) {
-            const url = URL.createObjectURL(validFiles[i]);
-            objectUrlsRef.current.add(url);
-            useScannerStore.getState().updateBulkJob(job.id, { previewUrl: url });
+          if (job && jobsWithPreviews[i]) {
+            useScannerStore.getState().updateBulkJob(job.id, { previewUrl: jobsWithPreviews[i].previewUrl });
           }
         }
 
@@ -747,10 +754,23 @@ export default function BulkScanner() {
   const handleFileInput = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files ? Array.from(e.target.files) : [];
-      if (files.length > 0) validateAndAddFiles(files);
+      if (files.length > 0) {
+        // v59: Auto-clear old results if there are completed jobs
+        const hasCompleted = useScannerStore.getState().bulkJobs.some(
+          (j) => j.status === 'success' || j.status === 'error' || j.status === 'no-code'
+        );
+        if (hasCompleted && !isBulkProcessing) {
+          objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+          objectUrlsRef.current.clear();
+          clearBulkJobs();
+          setProgressCompleted(0);
+          setProgressTotal(0);
+        }
+        validateAndAddFiles(files);
+      }
       e.target.value = ''; // Reset so same files can be re-selected
     },
-    [validateAndAddFiles]
+    [validateAndAddFiles, isBulkProcessing, clearBulkJobs]
   );
 
   // ─── Process a single job ────────────────────────────────────────────────
@@ -1271,6 +1291,20 @@ export default function BulkScanner() {
               >
                 <StopCircle className="h-3.5 w-3.5" />
                 Cancel
+              </Button>
+            )}
+
+            {/* v59: Always-visible Clear All button when results exist */}
+            {hasCompletedWork && !isBulkProcessing && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs h-8 text-destructive border-destructive/30 hover:bg-destructive/5"
+                onClick={handleClearAll}
+                aria-label="Clear all results"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Clear All</span>
               </Button>
             )}
           </div>
