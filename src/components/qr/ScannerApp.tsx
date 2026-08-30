@@ -847,6 +847,10 @@ function CameraScanner() {
       }
       lastScanTime.current = now;
 
+      // v55 Fix C1: Reset early-cancel flag at the START of each frame.
+      // Without this, jsQR was permanently disabled after first BD success.
+      bdFoundThisFrameRef.current = false;
+
       // Only resize canvas when video dimensions actually change
       const vw = video.videoWidth;
       const vh = video.videoHeight;
@@ -955,10 +959,25 @@ function CameraScanner() {
 
     animationRef.current = requestAnimationFrame(tick);
 
+    // v55 Fix H1: Pause scanning when tab is hidden to save battery + prevent camera lock
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        scanLoopActive.current = false;
+      } else if (document.visibilityState === 'visible' && status === 'scanning') {
+        // Resume scanning when tab becomes visible again
+        scanLoopActive.current = true;
+        lastScanTime.current = 0; // Reset throttle
+        animationRef.current = requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
     return () => {
       scanLoopActive.current = false;
       bdInFlightRef.current = false;
       workerInFlightRef.current = false;
+      bdFoundThisFrameRef.current = false;
+      document.removeEventListener('visibilitychange', handleVisibility);
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
         animationRef.current = 0;
