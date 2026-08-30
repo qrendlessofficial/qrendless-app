@@ -1366,18 +1366,61 @@ function UploadScanner() {
         throw new Error('Canvas image data is empty — cannot scan.');
       }
 
-      // Race BarcodeDetector + Worker Pool in parallel
+      // v57: Same fix as camera (v53b) + bulk (v54/v56) — direct jsQR, no worker pool.
+      // Worker pool was the bottleneck: postMessage + 5s timeout + queue backlog.
+      // Also use 720px for jsQR (same as camera + bulk) — 50× faster than 4096px.
+      const MAX_JSQR_DIM = 720;
+      let jsqrW = scanW;
+      let jsqrH = scanH;
+      let jsqrImageData = scanImageData;
+      if (Math.max(scanW, scanH) > MAX_JSQR_DIM) {
+        const jsqrScale = MAX_JSQR_DIM / Math.max(scanW, scanH);
+        jsqrW = Math.round(scanW * jsqrScale);
+        jsqrH = Math.round(scanH * jsqrScale);
+        const jsqrCanvas = document.createElement('canvas');
+        jsqrCanvas.width = jsqrW;
+        jsqrCanvas.height = jsqrH;
+        const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+        if (jsqrCtx) {
+          jsqrCtx.drawImage(scanCanvas, 0, 0, jsqrW, jsqrH);
+          jsqrImageData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+        }
+        // Clean up small canvas immediately
+        jsqrCanvas.width = 0;
+        jsqrCanvas.height = 0;
+      }
+
+      // Race BarcodeDetector (full-size) + jsQR (720px) in parallel
       const bdPromise = (async (): Promise<DecodedResult[]> => {
         const bdResults = await tryMainThreadBarcodeDetector(scanCanvas);
         return bdResults.map(r => ({ content: r.content, format: r.format, bounds: r.bounds }));
       })();
 
-      const workerPromise = getScannerPool().scan(scanImageData, scanW, scanH, true);
+      const jsqrPromise = (async (): Promise<DecodedResult[]> => {
+        try {
+          const code = jsQR(jsqrImageData.data, jsqrW, jsqrH, {
+            inversionAttempts: 'attemptBoth',
+          });
+          if (code?.data) {
+            return [{
+              content: code.data,
+              format: 'QR_CODE',
+              bounds: [
+                { x: code.location.topLeftCorner.x, y: code.location.topLeftCorner.y },
+                { x: code.location.topRightCorner.x, y: code.location.topRightCorner.y },
+                { x: code.location.bottomRightCorner.x, y: code.location.bottomRightCorner.y },
+                { x: code.location.bottomLeftCorner.x, y: code.location.bottomLeftCorner.y },
+              ],
+            }];
+          }
+        } catch {}
+        return [];
+      })();
 
       // Race: first engine to find codes wins
       const raceResult = await Promise.race([
         bdPromise.then(r => ({ source: 'bd' as const, results: r })),
-        workerPromise.then(r => ({ source: 'worker' as const, results: r })),
+        jsqrPromise.then(r => ({ source: 'jsqr' as const, results: r })),
       ]);
 
       let decodedResults: DecodedResult[] = raceResult.results;
@@ -1385,7 +1428,7 @@ function UploadScanner() {
       // If the first engine found nothing, use the other engine's result
       if (decodedResults.length === 0) {
         const otherResult = raceResult.source === 'bd'
-          ? await workerPromise
+          ? await jsqrPromise
           : await bdPromise;
         decodedResults = otherResult;
       }
