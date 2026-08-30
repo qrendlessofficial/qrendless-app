@@ -826,6 +826,10 @@ function CameraScanner() {
     // v51 Fix 3: Pre-warm BarcodeDetector on scan start (eliminates cold-start)
     preWarmBarcodeDetector();
 
+    // v52: Track when scanning started — BD-only for first 3 seconds,
+    // then add worker fallback for styled/blurry QRs.
+    const scanStartTime = performance.now();
+
     const tick = () => {
       if (!scanLoopActive.current) return;
 
@@ -836,9 +840,7 @@ function CameraScanner() {
         return;
       }
 
-      // v51b: Fixed throttle at 42ms (~24fps) — adaptive throttle (16ms/60fps)
-      // caused too many getImageData() calls which flooded the main thread.
-      // 42ms is the proven stable value that works on all devices.
+      // v51b: Fixed throttle at 42ms (~24fps)
       const now = performance.now();
       const minInterval = 42;
       if (now - lastScanTime.current < minInterval) {
@@ -847,15 +849,22 @@ function CameraScanner() {
       }
       lastScanTime.current = now;
 
-      // Reset the early-cancel flag at the start of each frame
-      bdFoundThisFrameRef.current = false;
-
       // Only resize canvas when video dimensions actually change
       const vw = video.videoWidth;
       const vh = video.videoHeight;
       if (vw !== lastVideoDimensions.current.w || vh !== lastVideoDimensions.current.h) {
-        canvas.width = vw;
-        canvas.height = vh;
+        // v52: Cap canvas at 720px max dimension for getImageData speed.
+        // Full 1080p = 8.3MB per getImageData → 200MB/sec at 24fps → main thread
+        // freezes. Capping at 720px = 2MB per getImageData — 4× faster.
+        const MAX_SCAN_DIMENSION = 720;
+        let cw = vw, ch = vh;
+        if (Math.max(vw, vh) > MAX_SCAN_DIMENSION) {
+          const scale = MAX_SCAN_DIMENSION / Math.max(vw, vh);
+          cw = Math.round(vw * scale);
+          ch = Math.round(vh * scale);
+        }
+        canvas.width = cw;
+        canvas.height = ch;
         lastVideoDimensions.current = { w: vw, h: vh };
         ctxRef.current = canvas.getContext('2d', { willReadFrequently: true });
       }
@@ -884,8 +893,6 @@ function CameraScanner() {
               if (!scanLoopActive.current) return;
 
               if (detected.length > 0) {
-                // v51 Fix 2: Set early-cancel flag — BD found the code,
-                // so the worker doesn't need to scan this frame.
                 bdFoundThisFrameRef.current = true;
 
                 const formatMap: Record<string, string> = {
@@ -918,11 +925,13 @@ function CameraScanner() {
         }
       }
 
-      // ── Channel 2: Worker Pool (jsQR + ZXing) — ONLY when BD hasn't found ──
-      // v51 Fix 2: Skip the worker scan when BD already found a code this frame.
-      // This saves 50-200ms of wasted worker work on every successful detection.
-      // The worker still runs when BD finds nothing (fallback for styled/blurry QRs).
-      if (!workerInFlightRef.current && !bdFoundThisFrameRef.current) {
+      // ── Channel 2: Worker Pool (jsQR + ZXing) — ONLY as fallback ──
+      // v52: BD-only for first 3 seconds (instant for standard QRs).
+      // After 3s, add worker fallback for styled/blurry QRs that BD can't read.
+      // Also skip worker when BD already found a code this frame.
+      const elapsedSinceStart = now - scanStartTime;
+      const workerEnabled = elapsedSinceStart > 3000; // 3s BD-only phase
+      if (workerEnabled && !workerInFlightRef.current && !bdFoundThisFrameRef.current) {
         workerInFlightRef.current = true;
         const imageData = ctx.getImageData(0, 0, w, h);
 
