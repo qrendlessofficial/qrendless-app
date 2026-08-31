@@ -549,6 +549,7 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
 // ─── Auto-Save (draft persistence) ──────────────────────────────────────────
 // One-line auto-save. Restore on app load happens in ScannerApp via
 // restoreAutoSave(). Camera runtime flags are excluded (never restored).
+// v55 Fix H4: Exclude bulkJobs — blob URLs in previewUrl don't survive reload
 createAutoSave(useScannerStore, 'qrendless-autosave-scanner', {
-  exclude: ['cameraActive', 'flashActive', 'torchActive', 'liveDetections', 'isBulkProcessing'],
+  exclude: ['cameraActive', 'flashActive', 'torchActive', 'liveDetections', 'isBulkProcessing', 'bulkJobs', 'bulkAbortController'],
 });

@@ -49,6 +49,8 @@ class ScannerWorkerPool {
   private busyWorkers: Set<Worker> = new Set();
   private taskQueue: QueuedScan[] = [];
   private pendingTasks: Map<string, PendingTask> = new Map();
+  // v55 Fix C3: Track worker→task mapping so onerror can resolve the promise
+  private taskMap: Map<Worker, { id: string; resolve: (result: DecodedResult[]) => void }> = new Map();
   private initialized = false;
   private initPromise: Promise<void> | null = null;
   terminated = false;
@@ -92,7 +94,17 @@ class ScannerWorkerPool {
             if (process.env.NODE_ENV === 'development') {
               logger.warn('[QREndless] Worker runtime error:', err);
             }
+            // v55 Fix C3: Resolve the pending task for this worker with empty result.
+            // Without this, the await pool.scan() promise hangs forever after a crash.
             this.busyWorkers.delete(worker);
+            // Find and resolve any pending task assigned to this worker
+            for (const [taskKey, task] of this.taskMap.entries()) {
+              if (task.workerId === worker) {
+                task.resolve([]);
+                this.taskMap.delete(taskKey);
+                break;
+              }
+            }
             this.processQueue();
           };
           this.workers.push(worker);
@@ -245,6 +257,11 @@ class ScannerWorkerPool {
     }
 
     // Transfer the buffer — worker takes ownership (zero-copy)
+    // v55 Fix C3: Track which task is assigned to this worker for onerror recovery
+    const pending = this.pendingTasks.get(task.id);
+    if (pending) {
+      this.taskMap.set(worker, { id: task.id, resolve: pending.resolve });
+    }
     worker.postMessage(
       { id: task.id, imageBuffer: task.imageBuffer, width: task.width, height: task.height, scanMultiple: task.scanMultiple },
       [task.imageBuffer]
@@ -254,14 +271,17 @@ class ScannerWorkerPool {
   /** Handle a result coming back from a worker */
   private handleResult(worker: Worker, data: { id: string; status: string; results: DecodedResult[]; error?: string }): void {
     this.busyWorkers.delete(worker);
+    // v55 Fix C3: Clean up task mapping
+    this.taskMap.delete(worker);
 
     const pending = this.pendingTasks.get(data.id);
     if (pending) {
       this.pendingTasks.delete(data.id);
 
-      // Clean up abort listener
-      if (pending.abortHandler) {
-        pending.abortHandler = undefined; // GC
+      // v55 Fix H5: Remove abort listener properly
+      if (pending.abortSignal && pending.abortHandler) {
+        pending.abortSignal.removeEventListener('abort', pending.abortHandler);
+        pending.abortHandler = undefined;
       }
 
       // Always resolve (never reject) — empty results indicate no code found or error

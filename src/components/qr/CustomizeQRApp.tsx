@@ -1417,6 +1417,14 @@ export function CustomizeQRApp() {
   // For enter-data/download steps, use fixed height with internal scroll.
   const isChoosingType = step === 'choose-type';
 
+  // v30: Toggle ToolSeoContent visibility
+  useEffect(() => {
+    const seoContent = document.getElementById('tool-seo-content');
+    if (seoContent) {
+      seoContent.style.display = isChoosingType ? '' : 'none';
+    }
+  }, [isChoosingType]);
+
   return (
     <QRErrorBoundary toolLabel="QR Customizer" logPrefix="[CustomizeQR ErrorBoundary]" onReset={() => useCustomizeStore.getState().resetAll()}>
       <div className={isChoosingType ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'} data-scroll-pass>
