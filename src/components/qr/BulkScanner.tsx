@@ -836,34 +836,42 @@ export default function BulkScanner() {
       }
 
       if (validFiles.length > 0) {
-        // v72 PERMANENT FIX: Create preview URLs BEFORE addBulkFiles and pass them directly.
-        // This eliminates the race condition where jobs were created with previewUrl: undefined
-        // and then updated after — causing blank thumbnails on first render.
-        const previewUrls = validFiles.map((file) => {
-          const url = URL.createObjectURL(file);
-          objectUrlsRef.current.add(url);
-          return url;
+        // v74 PERMANENT FIX: Use DATA URLs (base64) instead of blob URLs for previews.
+        // Blob URLs depend on the File object's lifetime — if the File is invalidated
+        // (e.g., by clearing the input value, GC, or browser internals), the blob URL
+        // becomes dangling and images show "broken image icon".
+        // Data URLs are self-contained base64 strings that NEVER expire and don't
+        // depend on File object lifetime. This is the permanent fix for:
+        //   "Failed to load image. File may be corrupted."
+        //   "both side doesn't working anything" (broken thumbnails)
+        const previewPromises = validFiles.map((file) => {
+          return new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = () => {
+              // Fallback to blob URL if data URL fails (very rare)
+              const url = URL.createObjectURL(file);
+              objectUrlsRef.current.add(url);
+              resolve(url);
+            };
+            reader.readAsDataURL(file);
+          });
         });
 
-        // Add files WITH preview URLs already set — no race condition
-        addBulkFiles(validFiles, previewUrls);
+        // Wait for all data URLs to be created, then add files
+        Promise.all(previewPromises).then((previewUrls) => {
+          addBulkFiles(validFiles, previewUrls);
 
-        toast.success(`${validFiles.length} image${validFiles.length === 1 ? '' : 's'} added`);
+          toast.success(`${validFiles.length} image${validFiles.length === 1 ? '' : 's'} added`);
 
-        // PENTEST FIX 1.3: Warn if some files were truncated by the cap
-        if (validFiles.length < validFiles.length) {
-          toast.warning(`${validFiles.length - validFiles.length} file(s) skipped: maximum ${MAX_BULK_FILES} images allowed`);
-        }
-
-        // v71c: Auto-scan via CustomEvent — dispatch immediately for instant scan
-        // (reduced from 500ms → 100ms → 0ms for "super fast instant" experience)
-        const store = useScannerStore.getState();
-        if (!store.isBulkProcessing && store.bulkJobs.some((j) => j.status === 'pending')) {
-          // Use requestAnimationFrame for next-frame dispatch (faster than setTimeout)
+          // v71c: Auto-scan via CustomEvent — dispatch immediately for instant scan
           requestAnimationFrame(() => {
-            window.dispatchEvent(new CustomEvent('bulk-scanner-autostart'));
+            const store = useScannerStore.getState();
+            if (!store.isBulkProcessing && store.bulkJobs.some((j) => j.status === 'pending')) {
+              window.dispatchEvent(new CustomEvent('bulk-scanner-autostart'));
+            }
           });
-        }
+        });
       }
 
       if (invalidTypeCount > 0) {
@@ -918,7 +926,7 @@ export default function BulkScanner() {
       }
       resetScannerPoolSingleton();
       resetBulkDetector();
-      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrlsRef.current.forEach((url) => { if(!url.startsWith("data:")) URL.revokeObjectURL(url); });
       objectUrlsRef.current.clear();
     };
   }, []);
@@ -956,14 +964,13 @@ export default function BulkScanner() {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files ? Array.from(e.target.files) : [];
       if (files.length > 0) validateAndAddFiles(files);
-      // v73 FIX: Defer input reset to NEXT TICK.
-      // Clearing e.target.value immediately can INVALIDATE File objects in some
-      // browsers — their internal data references are freed when the FileList is
-      // cleared. This causes blob URLs (created from those File objects) to fail
-      // loading with "Failed to load image. File may be corrupted."
-      // By deferring to the next microtask, we ensure all blob URLs are fully
-      // resolved before the input is cleared.
-      setTimeout(() => { e.target.value = ''; }, 0);
+      // v73 PERMANENT FIX: DO NOT clear e.target.value.
+      // Clearing the input's FileList (even via setTimeout) can INVALIDATE the
+      // File objects in some browsers — their internal data references are freed
+      // when the FileList is cleared. This causes ALL blob URLs created from those
+      // File objects to fail loading → broken image icons in both preview + result.
+      // The input will be naturally replaced when the user navigates away or
+      // clicks Back/Reset (which clears all jobs and re-renders the drop zone).
     },
     [validateAndAddFiles]
   );
@@ -980,8 +987,8 @@ export default function BulkScanner() {
       // Load image
       const img = document.createElement('img');
 
-      // v73: Try previewUrl first; if it fails, create a FRESH blob URL from job.file
-      // This handles cases where the original blob URL was invalidated
+      // v74: previewUrl is now a DATA URL (base64) — loads directly, never expires.
+      // If it's missing or fails, fall back to creating a fresh blob URL from job.file.
       let objectUrl = job.previewUrl;
       let shouldRevokeObjectUrl = false;
 
@@ -1259,7 +1266,10 @@ export default function BulkScanner() {
     (id: string) => {
       const job = useScannerStore.getState().bulkJobs.find((j) => j.id === id);
       if (job?.previewUrl) {
-        URL.revokeObjectURL(job.previewUrl);
+        // v74: Only revoke blob URLs, not data URLs
+        if (!job.previewUrl.startsWith('data:')) {
+          URL.revokeObjectURL(job.previewUrl);
+        }
         objectUrlsRef.current.delete(job.previewUrl);
       }
       removeBulkJob(id);
@@ -1270,7 +1280,7 @@ export default function BulkScanner() {
   // ── Clear All Jobs ───────────────────────────────────────────────────────
 
   const handleClearAll = useCallback(() => {
-    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    objectUrlsRef.current.forEach((url) => { if(!url.startsWith("data:")) URL.revokeObjectURL(url); });
     objectUrlsRef.current.clear();
     clearBulkJobs();
     setProgressCompleted(0);
@@ -1334,7 +1344,7 @@ export default function BulkScanner() {
       toast.warning('Please wait — scan in progress, or click Cancel first');
       return;
     }
-    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    objectUrlsRef.current.forEach((url) => { if(!url.startsWith("data:")) URL.revokeObjectURL(url); });
     objectUrlsRef.current.clear();
     clearBulkJobs();
     setProgressCompleted(0);
