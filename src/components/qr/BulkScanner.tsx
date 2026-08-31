@@ -64,6 +64,7 @@ import {
   ExternalLink,
   Copy,
   Globe,
+  ArrowLeft,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -1141,18 +1142,17 @@ export default function BulkScanner() {
         </div>
       )}
 
-      {/* ── v66: 2-column download-page layout (matches QR Generator download page) ── */}
-      {/* Desktop: LEFT gradient showcase (thumbnails) + RIGHT scrollable controls (results) */}
-      {/* Mobile: top showcase (35vh) + bottom scrollable controls */}
-      {/* NOT a modal, NOT a separated box — integrated full-height like QR Generator */}
+      {/* ── v67: 2-column download-page layout (EXACT match to QR Generator download page) ── */}
+      {/* Desktop: LEFT gradient showcase (thumbnails) + RIGHT scrollable results */}
+      {/* Mobile: top showcase (42vh) + bottom scrollable controls with rounded top */}
+      {/* NO "Back to Scanner" top bar — back button is inside the right panel */}
       {hasFiles && (
         <div className="h-full flex flex-col md:flex-row">
-          {/* ════════ LEFT / TOP — Showcase (gradient bg with thumbnails) ════════ */}
+          {/* ════════ Desktop LEFT — Gradient Showcase with Thumbnails ════════ */}
           <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-            {/* Showcase content */}
             <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-10 py-6 overflow-y-auto">
               {/* Title */}
-              <div className="text-center mb-4">
+              <div className="text-center mb-5">
                 <div className="inline-flex items-center gap-2 mb-2">
                   <div className="h-9 w-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-lg">
                     <Scan className="h-5 w-5 text-white" />
@@ -1161,12 +1161,12 @@ export default function BulkScanner() {
                 </div>
                 <p className="text-white/80 text-xs sm:text-sm">
                   {bulkJobs.length} image{bulkJobs.length === 1 ? '' : 's'} uploaded
-                  {allResults.length > 0 && ` · ${allResults.length} code${allResults.length === 1 ? '' : 's'} found`}
+                  {allResults.length > 0 && ` \u00b7 ${allResults.length} code${allResults.length === 1 ? '' : 's'} found`}
                 </p>
               </div>
 
-              {/* Thumbnail grid — all uploaded images with status indicators */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-2.5 max-h-[50vh] overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+              {/* Thumbnail grid — images ARE visible (no full-cover overlay) */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-2.5 max-h-[45vh] overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
                 {bulkJobs.map((job) => (
                   <div key={job.id} className="relative rounded-lg overflow-hidden bg-white/10 backdrop-blur-sm border border-white/20 aspect-square">
                     {job.previewUrl ? (
@@ -1176,19 +1176,24 @@ export default function BulkScanner() {
                         <ImageIcon className="h-5 w-5 text-white/40" />
                       </div>
                     )}
-                    {/* Status overlay */}
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                      {job.status === 'processing' && <Loader2 className="h-5 w-5 text-white animate-spin" />}
-                      {job.status === 'success' && <Check className="h-5 w-5 text-emerald-400 drop-shadow-lg" />}
-                      {job.status === 'no-code' && <Search className="h-4 w-4 text-gray-300 drop-shadow-lg" />}
-                      {job.status === 'error' && <AlertTriangle className="h-5 w-5 text-red-400 drop-shadow-lg" />}
-                      {job.status === 'pending' && <ImageIcon className="h-4 w-4 text-white/60 drop-shadow-lg" />}
+                    {/* Status badge — small corner badge, NOT full-cover overlay */}
+                    <div className="absolute top-1 right-1 h-5 w-5 rounded-full flex items-center justify-center shadow-md ${
+                      job.status === 'success' ? 'bg-emerald-500' :
+                      job.status === 'error' ? 'bg-red-500' :
+                      job.status === 'no-code' ? 'bg-gray-500' :
+                      job.status === 'processing' ? 'bg-primary' :
+                      'bg-white/30'
+                    }">
+                      {job.status === 'processing' && <Loader2 className="h-3 w-3 text-white animate-spin" />}
+                      {job.status === 'success' && <Check className="h-3 w-3 text-white" />}
+                      {job.status === 'no-code' && <Search className="h-2.5 w-2.5 text-white" />}
+                      {job.status === 'error' && <AlertTriangle className="h-3 w-3 text-white" />}
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Progress bar — in showcase */}
+              {/* Progress bar */}
               {isBulkProcessing && progressTotal > 0 && (
                 <div className="mt-4 p-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20">
                   <div className="space-y-1.5">
@@ -1207,7 +1212,7 @@ export default function BulkScanner() {
                 </div>
               )}
 
-              {/* Summary stats — in showcase */}
+              {/* Summary stats */}
               {hasCompletedWork && (
                 <div className="mt-4 flex flex-wrap justify-center gap-3 text-xs text-white/90">
                   <span className="flex items-center gap-1"><Check className="h-3 w-3" /> {successfulJobs.length} decoded</span>
@@ -1220,9 +1225,21 @@ export default function BulkScanner() {
             </div>
           </div>
 
-          {/* ════════ RIGHT / BOTTOM — Controls (scrollable results + actions) ════════ */}
+          {/* ════════ Desktop RIGHT — Scrollable Results + Controls ════════ */}
           <div className="hidden md:flex flex-1 flex-col overflow-y-auto bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-            <div className="flex-1 flex flex-col px-6 sm:px-8 xl:px-10 py-5">
+            <div className="flex-1 flex flex-col px-6 sm:px-8 xl:px-10 py-6">
+              {/* Back button — like DownloadPanel's goBack */}
+              <div className="mb-4">
+                <button
+                  onClick={handleCloseModal}
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground transition-colors h-8"
+                  aria-label="Back to scanner"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Back to Scanner
+                </button>
+              </div>
+
               {/* Action header */}
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h3 className="text-base sm:text-lg font-bold text-foreground">Scan Results</h3>
@@ -1282,8 +1299,8 @@ export default function BulkScanner() {
 
           {/* ════════ MOBILE — top showcase + bottom scrollable controls ════════ */}
           <div className="flex-1 min-h-0 flex flex-col md:hidden">
-            {/* Top — showcase (35vh) */}
-            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '35vh' }}>
+            {/* Top — showcase (42vh, same as QR Generator) */}
+            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '42vh' }}>
               <div className="h-full flex flex-col justify-center px-4 py-3">
                 <div className="text-center mb-2">
                   <div className="inline-flex items-center gap-1.5 mb-1">
@@ -1294,20 +1311,23 @@ export default function BulkScanner() {
                   </div>
                   <p className="text-white/80 text-[10px]">
                     {bulkJobs.length} image{bulkJobs.length === 1 ? '' : 's'}
-                    {allResults.length > 0 && ` · ${allResults.length} code${allResults.length === 1 ? '' : 's'}`}
+                    {allResults.length > 0 && ` \u00b7 ${allResults.length} code${allResults.length === 1 ? '' : 's'}`}
                   </p>
                 </div>
-                {/* Thumbnail grid — 4 cols on mobile */}
-                <div className="grid grid-cols-4 gap-1.5 max-h-[20vh] overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+                {/* Thumbnail grid — 4 cols, images visible */}
+                <div className="grid grid-cols-4 gap-1.5 max-h-[22vh] overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
                   {bulkJobs.map((job) => (
                     <div key={job.id} className="relative rounded-md overflow-hidden bg-white/10 border border-white/20 aspect-square">
                       {job.previewUrl ? <img src={job.previewUrl} alt={job.fileName} className="w-full h-full object-cover" loading="lazy" /> : <div className="w-full h-full flex items-center justify-center"><ImageIcon className="h-3 w-3 text-white/40" /></div>}
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                        {job.status === 'processing' && <Loader2 className="h-3 w-3 text-white animate-spin" />}
-                        {job.status === 'success' && <Check className="h-3 w-3 text-emerald-400" />}
-                        {job.status === 'no-code' && <Search className="h-2.5 w-2.5 text-gray-300" />}
-                        {job.status === 'error' && <AlertTriangle className="h-3 w-3 text-red-400" />}
-                        {job.status === 'pending' && <ImageIcon className="h-2.5 w-2.5 text-white/60" />}
+                      {/* Corner badge — NOT full-cover */}
+                      <div className={`absolute top-0.5 right-0.5 h-3.5 w-3.5 rounded-full flex items-center justify-center shadow-sm ${
+                        job.status === 'success' ? 'bg-emerald-500' :
+                        job.status === 'error' ? 'bg-red-500' :
+                        job.status === 'no-code' ? 'bg-gray-500' :
+                        job.status === 'processing' ? 'bg-primary' : 'bg-white/30'
+                      }`}>
+                        {job.status === 'processing' && <Loader2 className="h-2 w-2 text-white animate-spin" />}
+                        {job.status === 'success' && <Check className="h-2 w-2 text-white" />}
                       </div>
                     </div>
                   ))}
@@ -1324,9 +1344,15 @@ export default function BulkScanner() {
                 )}
               </div>
             </div>
-            {/* Bottom — scrollable controls */}
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background rounded-t-[24px] -mt-3 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
-              <div className="px-4 pt-4 pb-4">
+            {/* Bottom — scrollable controls with rounded top (same as QR Generator) */}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background rounded-t-[28px] sm:rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-[max(7rem,env(safe-area-inset-bottom)+6rem)]">
+                {/* Back button */}
+                <div className="mb-3">
+                  <button onClick={handleCloseModal} className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors h-7" aria-label="Back to scanner">
+                    <ArrowLeft className="h-3.5 w-3.5" /> Back
+                  </button>
+                </div>
                 {/* Action header */}
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <h3 className="text-sm font-bold text-foreground">Results</h3>
@@ -1343,7 +1369,6 @@ export default function BulkScanner() {
                     )}
                   </div>
                 </div>
-
                 {/* Results */}
                 <div className="space-y-2" role="list" aria-label="Bulk scan results">
                   <AnimatePresence mode="popLayout">
@@ -1359,7 +1384,6 @@ export default function BulkScanner() {
                     ))}
                   </AnimatePresence>
                 </div>
-
                 {/* Export toolbar */}
                 {hasCompletedWork && (
                   <div className="mt-3 pt-3 border-t border-border/40 flex items-center gap-1.5">
