@@ -1,12 +1,15 @@
 /**
  * QR Generator Type Route — /qr-generator/[category]/[type]
- * v10: Lightweight SEO page (no AppPageShell = no build OOM)
+ * v30: Includes AppPageShell so the tool appears when visiting from Google.
+ * The SEO content (ToolSeoContent + sections) is hidden via JS when
+ * the tool is active (step !== 'choose-type').
  */
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import Link from 'next/link';
+import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 const BASE_URL = 'https://qrendless.pro';
@@ -97,7 +100,8 @@ ${n} QR codes are static, meaning the encoded data is fixed at generation time a
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jl) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(fjl) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(hjl) }} />
-      <div className="min-h-screen bg-background">
+      <AppPageShell initialMode="single" initialCategory={td.categoryId} initialType={td.typeId} />
+      <div id="tool-seo-content" className="min-h-screen bg-background">
         {/* Breadcrumb back to category */}
         <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-20 pb-4">
           <nav className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QREndless - Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="options-page">
+    <header class="header">
+      <img src="../icons/icon48.png" alt="QREndless" class="logo">
+      <div><h1>QREndless QR Toolkit</h1><p class="version">v1.0.0 — All-in-One QR Extension</p></div>
+    </header>
+    <main class="content">
+      <section class="section">
+        <h2>Keyboard Shortcuts</h2>
+        <div class="shortcut-list">
+          <div class="shortcut-item"><kbd>Alt</kbd>+<kbd>Q</kbd><span>Generate QR from current page</span></div>
+          <div class="shortcut-item"><kbd>Alt</kbd>+<kbd>S</kbd><span>Scan QR from right-clicked image</span></div>
+          <div class="shortcut-item"><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd><span>Generate QR from selected text</span></div>
+        </div>
+        <p class="hint">Customize at <strong>chrome://extensions/shortcuts</strong></p>
+      </section>
+      <section class="section">
+        <h2>Context Menu (Right-Click)</h2>
+        <ul class="context-list">
+          <li>Select text → <strong>"Generate QR from text"</strong></li>
+          <li>Right-click image → <strong>"Scan QR with QREndless"</strong></li>
+          <li>Right-click page → <strong>"Generate QR from page URL"</strong></li>
+          <li>Right-click link → <strong>"Generate QR from this link"</strong></li>
+        </ul>
+      </section>
+      <section class="section">
+        <h2>Data & Privacy</h2>
+        <p class="section-desc">All data stored locally. Nothing sent to any server.</p>
+        <div class="data-actions">
+          <button class="btn btn-outline" id="btn-export-all">Export History</button>
+          <button class="btn btn-outline" id="btn-import-history">Import History</button>
+          <button class="btn btn-danger" id="btn-clear-all-data">Clear All Data</button>
+        </div>
+        <input type="file" id="import-file" accept=".json" hidden>
+      </section>
+      <section class="section">
+        <h2>About</h2>
+        <div class="about-info">
+          <p><strong>QREndless QR Toolkit</strong> — Generate, scan, customize & share QR codes instantly from your browser.</p>
+          <ul>
+            <li>100% browser-based — no server, works offline</li>
+            <li>Zero data collection — your data never leaves your device</li>
+            <li>Auto-detect QR type: URL, Phone, Email, SMS, WiFi, vCard</li>
+            <li>Right-click any image to scan its QR code</li>
+            <li>Batch generate up to 50 QR codes at once</li>
+            <li>Export as PNG, SVG, or copy to clipboard</li>
+          </ul>
+          <div class="about-links">
+            <a href="https://qrendless.pro" target="_blank">Full QR Tools →</a>
+            <a href="https://qrendless.pro/privacy" target="_blank">Privacy Policy</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="options.js"></script>
+</body>
+</html>
