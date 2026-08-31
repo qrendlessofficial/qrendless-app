@@ -65,7 +65,7 @@ import {
   Trash2, History, ChevronDown, Shield, Scan, ImageIcon,
   Share2, AlertTriangle, RotateCcw, QrCode, XCircle,
   Layers, Flashlight, FlashlightOff, ZoomIn, ZoomOut,
-  FileSpreadsheet, Braces,
+  FileSpreadsheet, Braces, ArrowLeft,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -1990,7 +1990,7 @@ export function ScannerApp() {
   }, [setMethod, setError, setStatus]);
 
   return (
-    <div className="w-full">
+    <div className="w-full h-full flex flex-col">
       {/* Flash effect on successful scan */}
       <AnimatePresence>
         {flashActive && (
@@ -2004,7 +2004,36 @@ export function ScannerApp() {
         )}
       </AnimatePresence>
 
-      {/* Scanner Tool Area */}
+      {/* ── BULK MODE WITH FILES: Full-height 2-column layout (matches QR Generator download page) ── */}
+      {bulkHasFiles && !currentResult && (
+        <div className="flex-1 min-h-0 flex flex-col">
+          {/* Back to scanner button */}
+          <div className="shrink-0 px-4 sm:px-6 py-2 border-b border-border/40 bg-background/80 backdrop-blur-sm">
+            <button
+              onClick={() => {
+                // Clear bulk jobs + switch back to upload mode
+                useScannerStore.getState().bulkJobs.forEach((j) => {
+                  if (j.previewUrl) URL.revokeObjectURL(j.previewUrl);
+                });
+                useScannerStore.getState().clearBulkJobs();
+                handleMethodChange('upload');
+              }}
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:h-8"
+              aria-label="Back to scanner"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to Scanner
+            </button>
+          </div>
+          {/* Full-height bulk scanner — renders its own 2-column layout internally */}
+          <div className="flex-1 min-h-0">
+            <BulkScanner />
+          </div>
+        </div>
+      )}
+
+      {/* ── NORMAL LAYOUT (upload/camera/empty-bulk) — small box with mode buttons ── */}
+      {!bulkHasFiles && (
       <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
         <div className="max-w-lg mx-auto">
           {/* Scanner Title */}
@@ -2182,6 +2211,7 @@ export function ScannerApp() {
           )}
         </div>
       </div>
+      )}
 
     </div>
   );
