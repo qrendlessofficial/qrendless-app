@@ -1247,16 +1247,25 @@ export default function BulkScanner() {
 
     // v75: Wrap in try/finally to GUARANTEE isBulkProcessing is always reset
     try {
-      // Process with concurrency = worker count
+      // v77: Process with concurrency = worker count, but DYNAMICALLY pick up new jobs
       const concurrency = Math.max(2, getScannerPool().workerCount || 4);
       let completed = 0;
 
-      // Use a semaphore-like pattern: process N at a time
-      const queue = [...pendingJobs];
+      // v77: Dynamic queue — reads pending jobs from STORE each iteration, not a snapshot.
+      // This ensures newly uploaded files (added during scan) are automatically processed
+      // without needing to manually click Scan again.
+      const processingIds = new Set<string>();
 
       const processNext = async (): Promise<void> => {
-        while (queue.length > 0 && !abortController.signal.aborted && mountedRef.current) {
-          const job = queue.shift()!;
+        while (!abortController.signal.aborted && mountedRef.current) {
+          // v77: Dynamically fetch pending jobs from store (not from a snapshot)
+          const currentPending = useScannerStore.getState().bulkJobs.filter(
+            (j) => j.status === 'pending' && !processingIds.has(j.id)
+          );
+          if (currentPending.length === 0) break; // No more pending jobs
+
+          const job = currentPending[0];
+          processingIds.add(job.id);
           await processJob(job, abortController.signal);
           completed++;
           if (mountedRef.current) {
@@ -1267,7 +1276,7 @@ export default function BulkScanner() {
 
       // Launch concurrent workers
       const workers: Promise<void>[] = [];
-      for (let i = 0; i < Math.min(concurrency, queue.length); i++) {
+      for (let i = 0; i < Math.min(concurrency, pendingJobs.length); i++) {
         workers.push(processNext());
       }
 
@@ -1300,11 +1309,20 @@ export default function BulkScanner() {
 
   // v71c: Auto-scan via CustomEvent listener — triggered by validateAndAddFiles
   // Starts scanning automatically when images are uploaded (no manual Scan click needed)
+  // v77: If a scan is already running, the new pending jobs are AUTOMATICALLY picked up
+  // by the existing scan loop (queue.shift() continues until queue is empty).
+  // If no scan is running, start a new one for all pending jobs.
   useEffect(() => {
     const handler = () => {
       if (!mountedRef.current) return;
       const store = useScannerStore.getState();
-      if (store.isBulkProcessing) return;
+      // v77: Don't return early if isBulkProcessing — check if there are NEW pending jobs
+      // that weren't in the original queue. If so, they'll be picked up automatically.
+      if (store.isBulkProcessing) {
+        // Scan already running — new jobs will be processed by the existing loop
+        // because processNext() checks store.bulkJobs for pending status dynamically
+        return;
+      }
       if (store.bulkJobs.some((j) => j.status === 'pending')) {
         startBulkScan();
       }
@@ -1411,27 +1429,23 @@ export default function BulkScanner() {
     setProgressTotal(0);
   }, [clearBulkJobs]);
 
-  // ── Reset handler (v71: RESETS status to pending, KEEPS uploaded images) ──
-  // Unlike handleCloseModal (which clears everything), this resets scan results
-  // but keeps the uploaded images. User stays in the 2-column layout and can
-  // re-scan or Add more images without re-uploading.
+  // ── Reset handler (v77: FULLY clears ALL old QR for fresh upload) ──
+  // Unlike handleCloseModal (which returns to the small scanner box), Reset
+  // clears all jobs AND revokes URLs but STAYS in the 2-column layout ready
+  // for new uploads via the Add button.
   const handleReset = useCallback(() => {
     if (useScannerStore.getState().isBulkProcessing) {
       toast.warning('Please wait — scan in progress, or click Cancel first');
       return;
     }
-    const jobs = useScannerStore.getState().bulkJobs;
-    jobs.forEach((job) => {
-      useScannerStore.getState().updateBulkJob(job.id, {
-        status: 'pending',
-        results: [],
-        error: undefined,
-      });
-    });
+    // v77: Full clear — revoke all URLs, clear all jobs, reset progress
+    objectUrlsRef.current.forEach((url) => { if(!url.startsWith("data:")) URL.revokeObjectURL(url); });
+    objectUrlsRef.current.clear();
+    clearBulkJobs();
     setProgressCompleted(0);
     setProgressTotal(0);
-    toast.info('Results cleared — images kept. Ready to re-scan.');
-  }, []);
+    toast.info('All cleared — ready for fresh upload');
+  }, [clearBulkJobs]);
 
   // ── Render ───────────────────────────────────────────────────────────────
 
@@ -1441,7 +1455,7 @@ export default function BulkScanner() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".png,.jpg,.jpeg,.webp,.gif,.bmp"
+        accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.avif,.tiff,.ico"
         multiple
         onChange={handleFileInput}
         className="hidden"
@@ -1511,7 +1525,7 @@ export default function BulkScanner() {
                 <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
               </div>
               <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                Multiple images · PNG, JPG, WebP, GIF, BMP
+                Multiple images · PNG, JPG, WebP, GIF, BMP, SVG, AVIF, TIFF
               </p>
             </div>
           </div>
