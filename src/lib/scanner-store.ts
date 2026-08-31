@@ -194,9 +194,14 @@ export const MAX_BULK_FILES = 100;
 export const ALLOWED_IMAGE_TYPES = [
   'image/png',
   'image/jpeg',
+  'image/jpg',
   'image/webp',
   'image/gif',
   'image/bmp',
+  'image/svg+xml',
+  'image/avif',
+  'image/tiff',
+  'image/x-icon',
 ];
 
 // ─── CSV / JSON Export Utilities ────────────────────────────────────────────
