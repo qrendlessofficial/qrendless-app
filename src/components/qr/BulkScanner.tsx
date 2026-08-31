@@ -837,42 +837,25 @@ export default function BulkScanner() {
       }
 
       if (validFiles.length > 0) {
-        // v74 PERMANENT FIX: Use DATA URLs (base64) instead of blob URLs for previews.
-        // Blob URLs depend on the File object's lifetime — if the File is invalidated
-        // (e.g., by clearing the input value, GC, or browser internals), the blob URL
-        // becomes dangling and images show "broken image icon".
-        // Data URLs are self-contained base64 strings that NEVER expire and don't
-        // depend on File object lifetime. This is the permanent fix for:
-        //   "Failed to load image. File may be corrupted."
-        //   "both side doesn't working anything" (broken thumbnails)
-        const previewPromises = validFiles.map((file) => {
-          return new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result as string);
-            reader.onerror = () => {
-              // Fallback to blob URL if data URL fails (very rare)
-              const url = URL.createObjectURL(file);
-              objectUrlsRef.current.add(url);
-              resolve(url);
-            };
-            reader.readAsDataURL(file);
-          });
+        // v80c: Use blob URLs for preview + pass File directly to processJob.
+        // Blob URLs work for <img> display. For scanning, processJob creates
+        // a FRESH blob URL from job.file if previewUrl fails to load.
+        // This avoids the slow FileReader (data URLs) while still being reliable.
+        const previewUrls = validFiles.map((file) => {
+          const url = URL.createObjectURL(file);
+          objectUrlsRef.current.add(url);
+          return url;
         });
 
-        // Wait for all data URLs to be created, then add files
-        Promise.all(previewPromises).then((previewUrls) => {
-          addBulkFiles(validFiles, previewUrls);
+        addBulkFiles(validFiles, previewUrls);
 
-          toast.success(`${validFiles.length} image${validFiles.length === 1 ? '' : 's'} added`);
+        toast.success(`${validFiles.length} image${validFiles.length === 1 ? '' : 's'} added`);
 
-          // v71c: Auto-scan via CustomEvent — dispatch immediately for instant scan
-          requestAnimationFrame(() => {
-            const store = useScannerStore.getState();
-            if (!store.isBulkProcessing && store.bulkJobs.some((j) => j.status === 'pending')) {
-              window.dispatchEvent(new CustomEvent('bulk-scanner-autostart'));
-            }
-          });
-        });
+        // v80c: INSTANT auto-scan — dispatch immediately
+        const store = useScannerStore.getState();
+        if (!store.isBulkProcessing && store.bulkJobs.some((j) => j.status === 'pending')) {
+          window.dispatchEvent(new CustomEvent('bulk-scanner-autostart'));
+        }
       }
 
       if (invalidTypeCount > 0) {
@@ -885,7 +868,7 @@ export default function BulkScanner() {
         toast.warning(`${zeroByteCount} file${zeroByteCount === 1 ? '' : 's'} skipped: empty (zero bytes)`);
       }
     },
-    [addBulkFiles, setAutoScanSignal]
+    [addBulkFiles]
   );
 
   // ── Paste from clipboard ──────────────────────────────────────────────
@@ -993,29 +976,48 @@ export default function BulkScanner() {
       // Load image
       const img = document.createElement('img');
 
-      // v74: previewUrl is now a DATA URL (base64) — loads directly, never expires.
-      // If it's missing or fails, fall back to creating a fresh blob URL from job.file.
-      objectUrl = job.previewUrl;
-
+      // v80c: Try previewUrl first; if it fails, try fresh blob URL; if that fails, try FileReader.
+      // Each attempt has a 1-second timeout — prevents hanging forever on broken images.
       try {
         await new Promise<void>((resolve, reject) => {
-          img.onload = () => resolve();
-          img.onerror = () => reject(new Error('_preview_load_failed'));
+          const timer = setTimeout(() => reject(new Error('_preview_load_failed')), 1000);
+          img.onload = () => { clearTimeout(timer); resolve(); };
+          img.onerror = () => { clearTimeout(timer); reject(new Error('_preview_load_failed')); };
           if (objectUrl) {
             img.src = objectUrl;
           } else {
+            clearTimeout(timer);
             reject(new Error('_preview_load_failed'));
           }
         });
       } catch {
-        // Preview URL failed — create a fresh blob URL from the File object
+        // Preview URL failed — try fresh blob URL from File object
         objectUrl = URL.createObjectURL(job.file);
         shouldRevokeObjectUrl = true;
-        await new Promise<void>((resolve, reject) => {
-          img.onload = () => resolve();
-          img.onerror = () => reject(new Error('Failed to load image. File may be corrupted.'));
-          img.src = objectUrl!;
-        });
+        try {
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('_blob_load_failed')), 1000);
+            img.onload = () => { clearTimeout(timer); resolve(); };
+            img.onerror = () => { clearTimeout(timer); reject(new Error('_blob_load_failed')); };
+            img.src = objectUrl!;
+          });
+        } catch {
+          // v80c: Last resort — FileReader to data URL
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = () => reject(new Error('Failed to load image. File may be corrupted.'));
+            reader.readAsDataURL(job.file);
+          });
+          objectUrl = dataUrl;
+          shouldRevokeObjectUrl = false;
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('Failed to load image. File may be corrupted.')), 1000);
+            img.onload = () => { clearTimeout(timer); resolve(); };
+            img.onerror = () => { clearTimeout(timer); reject(new Error('Failed to load image. File may be corrupted.')); };
+            img.src = objectUrl!;
+          });
+        }
       }
 
       if (abortSignal.aborted) return;
@@ -1059,7 +1061,7 @@ export default function BulkScanner() {
       }
 
       // v76: Create SMALL (1024px) canvas for fast first-pass jsQR
-      const MAX_JSQR_DIM = 1024;
+      const MAX_JSQR_DIM = 720; // v80: 720px for instant jsQR (<5ms)
       let jsqrW = width;
       let jsqrH = height;
       // jsqrCanvas is hoisted outside try block (for cleanup in finally)
@@ -1176,48 +1178,35 @@ export default function BulkScanner() {
         return [];
       })();
 
-      // v79: Worker pool (ZXing) — supports ALL barcode formats (EAN, Code128, UPC, etc.)
-      // jsQR only decodes QR codes. ZXing decodes 1D + 2D barcodes.
-      // Uses the 1024px jsqrCanvas data for speed (same as jsQR).
-      const workerPromise = (async (): Promise<DecodedResult[]> => {
-        try {
-          // Use the small canvas data if available, otherwise full-size
-          let workerData = scanImageData;
-          let workerW = width;
-          let workerH = height;
-          if (jsqrCanvas) {
-            const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
-            if (jsqrCtx) {
-              workerData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
-              workerW = jsqrW;
-              workerH = jsqrH;
-            }
-          }
-          const results = await getScannerPool().scan(workerData, workerW, workerH, true, abortSignal);
-          return results;
-        } catch {
-          return [];
-        }
-      })();
-
-      // Race: first engine to find codes wins
-      const raceResult = await Promise.race([
-        bdPromise.then(r => ({ source: 'bd' as const, results: r })),
-        jsqrPromise.then(r => ({ source: 'jsqr' as const, results: r })),
-        workerPromise.then(r => ({ source: 'worker' as const, results: r })),
+      // v80: Race BD + jsQR FIRST (instant), then worker as FALLBACK only.
+      // The worker pool (ZXing) uses postMessage which is slow + can hang.
+      // Strategy: Run BD + jsQR in parallel (both fast). Only if BOTH fail,
+      // try the worker pool for barcode formats (EAN, Code128, etc.).
+      const [bdResult, jsqrResult] = await Promise.all([
+        bdPromise.catch(() => [] as DecodedResult[]),
+        jsqrPromise.catch(() => [] as DecodedResult[]),
       ]);
 
-      let decodedResults: DecodedResult[] = raceResult.results;
+      let decodedResults: DecodedResult[] = bdResult.length > 0
+        ? bdResult
+        : jsqrResult;
 
-      // If the first engine found nothing, wait for ALL engines to complete
+      // v80: If BD + jsQR both failed, try worker pool (ZXing) for barcodes.
+      // This is the ONLY path that can decode EAN-13, Code128, UPC, etc.
+      // Runs as fallback only — doesn't delay QR codes (which jsQR handles instantly).
+      // v80b: 2-second timeout — worker pool can hang; don't block forever.
       if (decodedResults.length === 0) {
-        const [bdResult, jsqrResult, workerResult] = await Promise.all([
-          bdPromise.catch(() => [] as DecodedResult[]),
-          jsqrPromise.catch(() => [] as DecodedResult[]),
-          workerPromise.catch(() => [] as DecodedResult[]),
-        ]);
-        // Use whichever found results (priority: BD > jsQR > worker)
-        decodedResults = bdResult.length > 0 ? bdResult : jsqrResult.length > 0 ? jsqrResult : workerResult;
+        try {
+          const workerScanPromise = getScannerPool().scan(
+            scanImageData, width, height, true, abortSignal
+          );
+          const timeoutPromise = new Promise<DecodedResult[]>((resolve) =>
+            setTimeout(() => resolve([] as DecodedResult[]), 2000)
+          );
+          decodedResults = await Promise.race([workerScanPromise, timeoutPromise]);
+        } catch {
+          // Worker failed — leave as no-code
+        }
       }
 
       if (abortSignal.aborted) return;
