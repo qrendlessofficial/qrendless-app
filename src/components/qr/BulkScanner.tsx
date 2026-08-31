@@ -1117,35 +1117,11 @@ export default function BulkScanner() {
       })();
 
       // v76: jsQR at MULTIPLE resolutions for maximum detection rate
-      // Tries: 1024px (fast) → 2048px (medium) → original (slow but accurate)
+      // Tries: 1024px (fast) → full-size → white-composited (for transparent PNGs)
       const jsqrPromise = (async (): Promise<DecodedResult[]> => {
-        // Resolution 1: 1024px (fastest, good for standard QR codes)
-        if (jsqrCanvas) {
-          const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
-          if (jsqrCtx) {
-            const imgData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
-            try {
-              const code = jsQR(imgData.data, jsqrW, jsqrH, { inversionAttempts: 'attemptBoth' });
-              if (code?.data) {
-                return [{
-                  content: code.data,
-                  format: 'QR_CODE',
-                  bounds: [
-                    { x: code.location.topLeftCorner.x, y: code.location.topLeftCorner.y },
-                    { x: code.location.topRightCorner.x, y: code.location.topRightCorner.y },
-                    { x: code.location.bottomRightCorner.x, y: code.location.bottomRightCorner.y },
-                    { x: code.location.bottomLeftCorner.x, y: code.location.bottomLeftCorner.y },
-                  ],
-                }];
-              }
-            } catch { /* try next resolution */ }
-          }
-        }
-
-        // Resolution 2: Full-size canvas (up to 4096px — accurate for complex QR codes)
-        if (Math.max(width, height) <= 2048 || jsqrCanvas === null) {
+        const tryDecode = (data: Uint8ClampedArray, w: number, h: number): DecodedResult[] | null => {
           try {
-            const code = jsQR(scanImageData.data, width, height, { inversionAttempts: 'attemptBoth' });
+            const code = jsQR(data, w, h, { inversionAttempts: 'attemptBoth' });
             if (code?.data) {
               return [{
                 content: code.data,
@@ -1158,8 +1134,44 @@ export default function BulkScanner() {
                 ],
               }];
             }
-          } catch { /* BD may still find it */ }
+          } catch { /* try next */ }
+          return null;
+        };
+
+        // Resolution 1: 1024px (fastest, good for standard QR codes)
+        if (jsqrCanvas) {
+          const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+          if (jsqrCtx) {
+            const imgData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+            const result = tryDecode(imgData.data, jsqrW, jsqrH);
+            if (result) return result;
+          }
         }
+
+        // Resolution 2: Full-size canvas
+        const result2 = tryDecode(scanImageData.data, width, height);
+        if (result2) return result2;
+
+        // Resolution 3: v78 — White-composited canvas for TRANSPARENT PNGs
+        // Transparent PNGs have alpha=0 pixels that jsQR reads as black → can't decode.
+        // Re-draw image onto a fresh white canvas to eliminate transparency.
+        try {
+          const whiteCanvas = document.createElement('canvas');
+          whiteCanvas.width = width;
+          whiteCanvas.height = height;
+          const whiteCtx = whiteCanvas.getContext('2d', { willReadFrequently: true });
+          if (whiteCtx) {
+            whiteCtx.fillStyle = '#FFFFFF';
+            whiteCtx.fillRect(0, 0, width, height);
+            whiteCtx.drawImage(img, 0, 0, width, height);
+            const whiteData = whiteCtx.getImageData(0, 0, width, height);
+            const result3 = tryDecode(whiteData.data, width, height);
+            if (result3) return result3;
+            // Cleanup
+            whiteCanvas.width = 0;
+            whiteCanvas.height = 0;
+          }
+        } catch { /* BD may still find it */ }
 
         return [];
       })();
