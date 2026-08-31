@@ -1950,6 +1950,11 @@ export function ScannerApp() {
   const setCurrentResult = useScannerStore((s) => s.setCurrentResult);
   const setError = useScannerStore((s) => s.setError);
   const flashActive = useScannerStore((s) => s.flashActive);
+  // v65: Track bulk jobs so the scanner container can EXPAND naturally (no aspect ratio)
+  // when bulk mode has uploaded files. This keeps the bulk results INLINE as part of
+  // the page flow — not a cramped tiny box, not a floating modal covering the header.
+  const bulkJobCount = useScannerStore((s) => s.bulkJobs.length);
+  const bulkHasFiles = method === 'bulk' && bulkJobCount > 0;
 
   // INSTANT: Pre-warm worker pool on mount — eliminates 100-300ms cold-start
   // penalty on first scan. Workers are lightweight until actively decoding.
@@ -2043,9 +2048,11 @@ export function ScannerApp() {
             )}
           </AnimatePresence>
 
-          {/* Scanner Container — consistent size for all modes */}
+          {/* Scanner Container — aspect-[7/4] for upload/camera; EXPANDS naturally for bulk with files (v65) */}
           {!currentResult && (
-            <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+            <div className={`rounded-2xl overflow-hidden relative shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0 ${
+              bulkHasFiles ? 'aspect-auto min-h-[420px] sm:min-h-[480px]' : 'aspect-[7/4]'
+            }`}>
               <AnimatePresence mode="wait">
                 {method === 'upload' && (
                   <motion.div
@@ -2078,7 +2085,10 @@ export function ScannerApp() {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute inset-0"
+                    // v65: When bulk has files, render INLINE (relative) so the container
+                    // expands naturally with content — no absolute positioning, no modal.
+                    // When empty (drop zone only), keep absolute inset-0 to fill the small box.
+                    className={bulkHasFiles ? 'relative w-full' : 'absolute inset-0'}
                   >
                     <BulkScanner />
                   </motion.div>
