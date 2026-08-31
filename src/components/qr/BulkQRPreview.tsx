@@ -3,8 +3,9 @@
 import { useRef, useCallback, useMemo, useState, useEffect } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
-let _qrcode: typeof import('qrcode') | null = null;
-async function getQRCode() { if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; } return _qrcode; }
+import QRCode from 'qrcode';
+// v30: Static import — Turbopack dynamic import fails with ChunkLoadError
+async function getQRCode() { return QRCode as typeof import('qrcode'); }
 import { useBulkStore } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
 import { downloadSizeToVisualFraction } from '@/lib/qr-visual-utils';

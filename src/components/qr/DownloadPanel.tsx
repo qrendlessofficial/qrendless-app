@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
+import QRCode from 'qrcode';
+import JSZip from 'jszip';
 import { useQRStore } from '@/lib/qr-store';
 
 import { getTypeById } from '@/lib/qr-types';
@@ -68,10 +70,9 @@ import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-let _jszip: unknown = null;
-async function getJSZip() { if (!_jszip) { const mod = await import('jszip'); _jszip = mod.default ?? mod; } return _jszip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } }; }
-let _qrcode: unknown = null;
-async function getQRCode() { if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; } return _qrcode as unknown as typeof import('qrcode'); }
+// v30: Static imports — Turbopack dynamic import fails with ChunkLoadError
+async function getJSZip() { return JSZip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } }; }
+async function getQRCode() { return QRCode as unknown as typeof import('qrcode'); }
 
 // ─── Format Config ───────────────────────────────────────────────────────────
 

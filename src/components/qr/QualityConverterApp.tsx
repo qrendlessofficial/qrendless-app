@@ -65,7 +65,9 @@ import {
   copyBase64,
   copyEmbedCode,
 } from '@/lib/qr-generator';
-let _qrcode: unknown = null;
+import QRCodeMod from 'qrcode';
+import JSZipMod from 'jszip';
+// v30: Static imports — Turbopack dynamic import fails with ChunkLoadError
 // Simplified interface for the qrcode module — avoids overload-resolution issues
 interface QRCodeModule {
   create(text: string | unknown[], options?: unknown): unknown;
@@ -73,10 +75,9 @@ interface QRCodeModule {
   toDataURL(text: string | unknown[], options?: unknown): Promise<string>;
   toString(text: string | unknown[], options?: unknown): Promise<string>;
 }
-async function getQRCode() { if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; } return _qrcode as unknown as QRCodeModule; }
+async function getQRCode() { return QRCodeMod as unknown as QRCodeModule; }
 
-let _jszip: unknown = null;
-async function getJSZip() { if (!_jszip) { const mod = await import('jszip'); _jszip = mod.default ?? mod; } return _jszip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } }; }
+async function getJSZip() { return JSZipMod as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } }; }
 import {
   Upload, Download, Zap, Shield, QrCode, Sparkles, Trash2, XCircle,
   Loader2, FileImage, FileCode, FileCode2, Code, AlertCircle,
