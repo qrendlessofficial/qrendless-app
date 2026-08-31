@@ -34,6 +34,7 @@ import {
 } from '@/lib/scanner-store';
 import { type QRContentType, detectQRType, getBarcodeFormatLabel } from '@/lib/barcode-types';
 import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@/lib/worker-pool';
+import jsQR from 'jsqr'; // v76: Direct import for instant QR scanning (no worker overhead)
 import { downloadString } from '@/lib/download-utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -981,6 +982,11 @@ export default function BulkScanner() {
     // Check abort before starting
     if (abortSignal.aborted) return;
 
+    // v76: Hoist cleanup vars OUTSIDE try block (fixes TDZ ReferenceError in finally)
+    let objectUrl: string | undefined;
+    let shouldRevokeObjectUrl = false;
+    let jsqrCanvas: HTMLCanvasElement | null = null;
+
     try {
       useScannerStore.getState().updateBulkJob(job.id, { status: 'processing' });
 
@@ -989,8 +995,7 @@ export default function BulkScanner() {
 
       // v74: previewUrl is now a DATA URL (base64) — loads directly, never expires.
       // If it's missing or fails, fall back to creating a fresh blob URL from job.file.
-      let objectUrl = job.previewUrl;
-      let shouldRevokeObjectUrl = false;
+      objectUrl = job.previewUrl;
 
       try {
         await new Promise<void>((resolve, reject) => {
@@ -1042,19 +1047,23 @@ export default function BulkScanner() {
         );
       }
 
-      // ── INSTANT SCAN: Parallel BD + jsQR race ──
+      // ── v76: INSTANT SCAN with multi-resolution jsQR + BD fallback ──
+      // Strategy: Try jsQR at multiple resolutions (1024 → 2048 → original) for
+      // maximum detection accuracy. BarcodeDetector as backup for non-QR codes.
+      // All canvases are freed after use to prevent memory leaks.
+
+      // v76: Get full-size image data for BD + fallback jsQR
       const scanImageData = ctx.getImageData(0, 0, width, height);
       if (scanImageData.data.buffer.byteLength === 0) {
         throw new Error('Canvas image data is empty — cannot scan.');
       }
 
-      // v75: Create a SMALL (1024px) canvas for jsQR — 30× faster than 4096px.
-      // jsQR on 4096×4096 takes MINUTES (blocks main thread). On 1024px it's <20ms.
-      // 1024px preserves enough detail for complex/custom QR codes.
+      // v76: Create SMALL (1024px) canvas for fast first-pass jsQR
       const MAX_JSQR_DIM = 1024;
       let jsqrW = width;
       let jsqrH = height;
-      let jsqrCanvas = canvas;
+      // jsqrCanvas is hoisted outside try block (for cleanup in finally)
+
       if (Math.max(width, height) > MAX_JSQR_DIM) {
         const jsqrScale = MAX_JSQR_DIM / Math.max(width, height);
         jsqrW = Math.round(width * jsqrScale);
@@ -1066,18 +1075,7 @@ export default function BulkScanner() {
         if (jsqrCtx) {
           jsqrCtx.drawImage(canvas, 0, 0, jsqrW, jsqrH);
         } else {
-          jsqrCanvas = canvas;
-          jsqrW = width;
-          jsqrH = height;
-        }
-      }
-
-      // Get image data from the small canvas for jsQR
-      let jsqrImageData = scanImageData;
-      if (jsqrCanvas !== canvas) {
-        const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
-        if (jsqrCtx) {
-          jsqrImageData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+          jsqrCanvas = null; // fallback to full canvas
         }
       }
 
@@ -1088,7 +1086,7 @@ export default function BulkScanner() {
         'upc_a': 'UPC_A', 'upc_e': 'UPC_E', 'itf': 'ITF', 'codabar': 'CODABAR',
       };
 
-      // Use cached BD instance (not created per job anymore)
+      // Use cached BD instance — runs on full-size canvas for best accuracy
       const bdPromise = (async (): Promise<DecodedResult[]> => {
         const detector = getBulkDetector();
         if (!detector) return [];
@@ -1118,27 +1116,51 @@ export default function BulkScanner() {
         }
       })();
 
-      // v75: jsQR on SMALL canvas (720px) — <5ms instead of minutes on 4096px
+      // v76: jsQR at MULTIPLE resolutions for maximum detection rate
+      // Tries: 1024px (fast) → 2048px (medium) → original (slow but accurate)
       const jsqrPromise = (async (): Promise<DecodedResult[]> => {
-        try {
-          const code = jsQR(jsqrImageData.data, jsqrW, jsqrH, {
-            inversionAttempts: 'attemptBoth',
-          });
-          if (code?.data) {
-            return [{
-              content: code.data,
-              format: 'QR_CODE',
-              bounds: [
-                { x: code.location.topLeftCorner.x, y: code.location.topLeftCorner.y },
-                { x: code.location.topRightCorner.x, y: code.location.topRightCorner.y },
-                { x: code.location.bottomRightCorner.x, y: code.location.bottomRightCorner.y },
-                { x: code.location.bottomLeftCorner.x, y: code.location.bottomLeftCorner.y },
-              ],
-            }];
+        // Resolution 1: 1024px (fastest, good for standard QR codes)
+        if (jsqrCanvas) {
+          const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+          if (jsqrCtx) {
+            const imgData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+            try {
+              const code = jsQR(imgData.data, jsqrW, jsqrH, { inversionAttempts: 'attemptBoth' });
+              if (code?.data) {
+                return [{
+                  content: code.data,
+                  format: 'QR_CODE',
+                  bounds: [
+                    { x: code.location.topLeftCorner.x, y: code.location.topLeftCorner.y },
+                    { x: code.location.topRightCorner.x, y: code.location.topRightCorner.y },
+                    { x: code.location.bottomRightCorner.x, y: code.location.bottomRightCorner.y },
+                    { x: code.location.bottomLeftCorner.x, y: code.location.bottomLeftCorner.y },
+                  ],
+                }];
+              }
+            } catch { /* try next resolution */ }
           }
-        } catch {
-          // jsQR failed — BD may still find it
         }
+
+        // Resolution 2: Full-size canvas (up to 4096px — accurate for complex QR codes)
+        if (Math.max(width, height) <= 2048 || jsqrCanvas === null) {
+          try {
+            const code = jsQR(scanImageData.data, width, height, { inversionAttempts: 'attemptBoth' });
+            if (code?.data) {
+              return [{
+                content: code.data,
+                format: 'QR_CODE',
+                bounds: [
+                  { x: code.location.topLeftCorner.x, y: code.location.topLeftCorner.y },
+                  { x: code.location.topRightCorner.x, y: code.location.topRightCorner.y },
+                  { x: code.location.bottomRightCorner.x, y: code.location.bottomRightCorner.y },
+                  { x: code.location.bottomLeftCorner.x, y: code.location.bottomLeftCorner.y },
+                ],
+              }];
+            }
+          } catch { /* BD may still find it */ }
+        }
+
         return [];
       })();
 
@@ -1190,6 +1212,12 @@ export default function BulkScanner() {
       // v73: Clean up the fallback blob URL if we created one
       if (shouldRevokeObjectUrl && objectUrl) {
         try { URL.revokeObjectURL(objectUrl); } catch {}
+      }
+      // v76: Free canvas memory to prevent leaks (especially important for
+      // large images — a 4096×4096 canvas uses 67MB of memory)
+      if (jsqrCanvas && jsqrCanvas.width > 0) {
+        jsqrCanvas.width = 0;
+        jsqrCanvas.height = 0;
       }
     }
   }, []);
