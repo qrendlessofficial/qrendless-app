@@ -1176,20 +1176,48 @@ export default function BulkScanner() {
         return [];
       })();
 
+      // v79: Worker pool (ZXing) — supports ALL barcode formats (EAN, Code128, UPC, etc.)
+      // jsQR only decodes QR codes. ZXing decodes 1D + 2D barcodes.
+      // Uses the 1024px jsqrCanvas data for speed (same as jsQR).
+      const workerPromise = (async (): Promise<DecodedResult[]> => {
+        try {
+          // Use the small canvas data if available, otherwise full-size
+          let workerData = scanImageData;
+          let workerW = width;
+          let workerH = height;
+          if (jsqrCanvas) {
+            const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+            if (jsqrCtx) {
+              workerData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+              workerW = jsqrW;
+              workerH = jsqrH;
+            }
+          }
+          const results = await getScannerPool().scan(workerData, workerW, workerH, true, abortSignal);
+          return results;
+        } catch {
+          return [];
+        }
+      })();
+
       // Race: first engine to find codes wins
       const raceResult = await Promise.race([
         bdPromise.then(r => ({ source: 'bd' as const, results: r })),
         jsqrPromise.then(r => ({ source: 'jsqr' as const, results: r })),
+        workerPromise.then(r => ({ source: 'worker' as const, results: r })),
       ]);
 
       let decodedResults: DecodedResult[] = raceResult.results;
 
-      // If the first engine found nothing, use the other engine's result
+      // If the first engine found nothing, wait for ALL engines to complete
       if (decodedResults.length === 0) {
-        const otherResult = raceResult.source === 'bd'
-          ? await jsqrPromise
-          : await bdPromise;
-        decodedResults = otherResult;
+        const [bdResult, jsqrResult, workerResult] = await Promise.all([
+          bdPromise.catch(() => [] as DecodedResult[]),
+          jsqrPromise.catch(() => [] as DecodedResult[]),
+          workerPromise.catch(() => [] as DecodedResult[]),
+        ]);
+        // Use whichever found results (priority: BD > jsQR > worker)
+        decodedResults = bdResult.length > 0 ? bdResult : jsqrResult.length > 0 ? jsqrResult : workerResult;
       }
 
       if (abortSignal.aborted) return;
