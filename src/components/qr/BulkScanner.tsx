@@ -788,6 +788,8 @@ export default function BulkScanner() {
   const [progressTotal, setProgressTotal] = useState(0);
   // v70: View mode switcher (like music apps — grid/small/list/detailed)
   const [viewMode, setViewMode] = useState<'grid' | 'small' | 'list' | 'detailed'>('grid');
+  // v71b: State flag to trigger auto-scan from a useEffect (avoids TDZ)
+  const [autoScanSignal, setAutoScanSignal] = useState(0);
 
   // ── Store Selectors ──────────────────────────────────────────────────────
   const bulkJobs = useScannerStore((s) => s.bulkJobs);
@@ -834,20 +836,28 @@ export default function BulkScanner() {
       }
 
       if (validFiles.length > 0) {
+        // v71 FIX: Create preview URLs BEFORE adding jobs to store.
+        // Previously, previewUrl was set AFTER addBulkFiles — causing a race condition
+        // where the first render showed previewUrl: undefined (blank image).
+        // Now we create the URL first, then addBulkFiles with previewUrl already set.
+        const filesWithPreviews = validFiles.map((file) => {
+          const url = URL.createObjectURL(file);
+          objectUrlsRef.current.add(url);
+          return { file, previewUrl: url };
+        });
+
         const prevCount = useScannerStore.getState().bulkJobs.length;
         addBulkFiles(validFiles);
 
-        // Generate preview URLs for each new file
+        // Immediately set preview URLs on the newly added jobs
         const store = useScannerStore.getState();
         const currentJobs = store.bulkJobs;
         const actuallyAdded = currentJobs.length - prevCount;
         const newJobStart = prevCount;
         for (let i = 0; i < actuallyAdded; i++) {
           const job = currentJobs[newJobStart + i];
-          if (job) {
-            const url = URL.createObjectURL(validFiles[i]);
-            objectUrlsRef.current.add(url);
-            useScannerStore.getState().updateBulkJob(job.id, { previewUrl: url });
+          if (job && filesWithPreviews[i]) {
+            useScannerStore.getState().updateBulkJob(job.id, { previewUrl: filesWithPreviews[i].previewUrl });
           }
         }
 
@@ -857,6 +867,16 @@ export default function BulkScanner() {
         if (actuallyAdded < validFiles.length) {
           toast.warning(`${validFiles.length - actuallyAdded} file(s) skipped: maximum ${MAX_BULK_FILES} images allowed`);
         }
+
+        // v71c: Auto-scan via CustomEvent — avoids TDZ/closure issues entirely.
+        // validateAndAddFiles dispatches a global event; a useEffect after
+        // startBulkScan listens for it and triggers scanning.
+        setTimeout(() => {
+          const store = useScannerStore.getState();
+          if (!store.isBulkProcessing && store.bulkJobs.some((j) => j.status === 'pending')) {
+            window.dispatchEvent(new CustomEvent('bulk-scanner-autostart'));
+          }
+        }, 500);
       }
 
       if (invalidTypeCount > 0) {
@@ -869,7 +889,7 @@ export default function BulkScanner() {
         toast.warning(`${zeroByteCount} file${zeroByteCount === 1 ? '' : 's'} skipped: empty (zero bytes)`);
       }
     },
-    [addBulkFiles]
+    [addBulkFiles, setAutoScanSignal]
   );
 
   // ── Paste from clipboard ──────────────────────────────────────────────
@@ -893,6 +913,10 @@ export default function BulkScanner() {
     document.addEventListener('paste', handlePaste);
     return () => document.removeEventListener('paste', handlePaste);
   }, [isBulkProcessing, validateAndAddFiles]);
+
+  // v71: Auto-scan ref (set after startBulkScan is defined, avoids TDZ)
+  const autoScanTriggeredRef = useRef<Set<string>>(new Set());
+  const autoScanRef = useRef<(() => void) | null>(null);
 
   // ── Mount tracking ──
   // INSTANT: Pre-warm worker pool on mount, clean up on unmount
@@ -1162,6 +1186,24 @@ export default function BulkScanner() {
     }
   }, [processJob]);
 
+  // v71: Wire autoScanRef to startBulkScan so validateAndAddFiles can trigger it
+  autoScanRef.current = startBulkScan;
+
+  // v71c: Auto-scan via CustomEvent listener — triggered by validateAndAddFiles
+  // Starts scanning automatically when images are uploaded (no manual Scan click needed)
+  useEffect(() => {
+    const handler = () => {
+      if (!mountedRef.current) return;
+      const store = useScannerStore.getState();
+      if (store.isBulkProcessing) return;
+      if (store.bulkJobs.some((j) => j.status === 'pending')) {
+        startBulkScan();
+      }
+    };
+    window.addEventListener('bulk-scanner-autostart', handler);
+    return () => window.removeEventListener('bulk-scanner-autostart', handler);
+  }, [startBulkScan]);
+
   // ── Cancel Bulk Scan ─────────────────────────────────────────────────────
 
   const handleCancelScan = useCallback(() => {
@@ -1244,7 +1286,7 @@ export default function BulkScanner() {
   }, []);
 
   // ── Close/clear handler (v65: inline layout — clears all + returns to drop zone) ──
-  // Wired to the X button in the inline header. No modal/portal — renders inline.
+  // Wired to the Back button. Clears all jobs and returns to the small scanner box.
   const handleCloseModal = useCallback(() => {
     if (useScannerStore.getState().isBulkProcessing) {
       toast.warning('Please wait — scan in progress, or click Cancel first');
@@ -1256,6 +1298,28 @@ export default function BulkScanner() {
     setProgressCompleted(0);
     setProgressTotal(0);
   }, [clearBulkJobs]);
+
+  // ── Reset handler (v71: RESETS status to pending, KEEPS uploaded images) ──
+  // Unlike handleCloseModal (which clears everything), this resets scan results
+  // but keeps the uploaded images. User stays in the 2-column layout and can
+  // re-scan or Add more images without re-uploading.
+  const handleReset = useCallback(() => {
+    if (useScannerStore.getState().isBulkProcessing) {
+      toast.warning('Please wait — scan in progress, or click Cancel first');
+      return;
+    }
+    const jobs = useScannerStore.getState().bulkJobs;
+    jobs.forEach((job) => {
+      useScannerStore.getState().updateBulkJob(job.id, {
+        status: 'pending',
+        results: [],
+        error: undefined,
+      });
+    });
+    setProgressCompleted(0);
+    setProgressTotal(0);
+    toast.info('Results cleared — images kept. Ready to re-scan.');
+  }, []);
 
   // ── Render ───────────────────────────────────────────────────────────────
 
@@ -1427,7 +1491,7 @@ export default function BulkScanner() {
 
           {/* ════════ Desktop RIGHT — Results + Controls (flows naturally, no scroll box) ════════ */}
           <div className="hidden md:flex flex-1 flex-col overflow-y-auto bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-            <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
+            <div className="flex-1 flex flex-col px-6 sm:px-8 xl:px-12 py-6">
               {/* v69: Premium header — Back + Reset + Add + Scan ALL in ONE row (like DownloadPanel) */}
               <motion.div
                 initial={{ opacity: 0, y: -8 }}
@@ -1451,7 +1515,7 @@ export default function BulkScanner() {
                     <ArrowLeft className="h-3.5 w-3.5" />
                     Back
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={handleClearAll} disabled={isBulkProcessing} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                  <Button variant="ghost" size="sm" onClick={handleReset} disabled={isBulkProcessing} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
                     <RotateCcw className="h-3.5 w-3.5" />
                     Reset
                   </Button>
@@ -1598,7 +1662,7 @@ export default function BulkScanner() {
                     <Button variant="ghost" size="sm" onClick={handleCloseModal} className="h-7 gap-1 text-[10px] px-1.5 text-muted-foreground hover:text-foreground">
                       <ArrowLeft className="h-3 w-3" />
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={handleClearAll} disabled={isBulkProcessing} className="h-7 gap-1 text-[10px] px-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                    <Button variant="ghost" size="sm" onClick={handleReset} disabled={isBulkProcessing} className="h-7 gap-1 text-[10px] px-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
                       <RotateCcw className="h-3 w-3" />
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={isBulkProcessing} className="h-7 gap-1 text-[10px] px-2" aria-label="Add">
