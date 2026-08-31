@@ -1,0 +1,56 @@
+/**
+ * Shared Route Configuration — Single source of truth for all tool routes.
+ *
+ * Used by:
+ * - sitemap.ts (auto-generates sitemap.xml with all tool URLs)
+ * - page.tsx (MODE_PATH, MODE_CANONICAL, PATH_TO_MODE)
+ * - Any future code that needs to know all tool routes
+ *
+ * ADD A NEW TOOL? Just add one entry here. Everything else auto-updates:
+ * - Sitemap includes it
+ * - Canonical URL is generated
+ * - hreflang is generated
+ * - URL bar updates work
+ */
+
+export const BASE_URL = 'https://qrendless.pro';
+
+export interface ToolRoute {
+  mode: string;
+  path: string;
+  priority: number;
+}
+
+/**
+ * All tool routes — add a new tool here and it appears in:
+ * - /sitemap.xml automatically
+ * - URL bar navigation automatically
+ * - Dynamic SEO canonical/hreflang automatically
+ */
+export const TOOL_ROUTES: ToolRoute[] = [
+  { mode: 'single', path: '/qr-generator/', priority: 0.9 },
+  { mode: 'bulk', path: '/bulk-qr/', priority: 0.9 },
+  { mode: 'customize', path: '/qr-customize/', priority: 0.9 },
+  { mode: 'scanner', path: '/qr-scanner/', priority: 0.9 },
+  { mode: 'converter', path: '/qr-enhancer/', priority: 0.9 },
+  { mode: 'decoder', path: '/qr-decoder/', priority: 0.9 },
+  { mode: 'logo-remover', path: '/qr-logo-remover/', priority: 0.9 },
+];
+
+/**
+ * Utility pages — rarely change, lower priority
+ */
+export const UTILITY_ROUTES: ToolRoute[] = [
+  { mode: 'about', path: '/about/', priority: 0.5 },
+  { mode: 'contact', path: '/contact/', priority: 0.5 },
+  { mode: 'sitemap-page', path: '/sitemap-page/', priority: 0.5 },
+  { mode: 'privacy', path: '/privacy/', priority: 0.4 },
+  { mode: 'terms', path: '/terms/', priority: 0.4 },
+  { mode: 'disclaimer', path: '/disclaimer/', priority: 0.4 },
+  { mode: 'cookies', path: '/cookies/', priority: 0.4 },
+];
+
+/**
+ * All non-home routes combined (tools + utility)
+ */
+export const ALL_ROUTES: ToolRoute[] = [...TOOL_ROUTES, ...UTILITY_ROUTES];

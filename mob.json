@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "1) Usable: No horizontal overflow; tabs (Dots/Eyes/Colors/Gradient/Logo) are accessible (touch-friendly).  \n2) Footer: No footer visible at bottom.  \n3) Layout problems: None (content fits 375px, elements spaced appropriately).",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1781787286,
+  "id": "202606182054424493d2c9dbc2463b",
+  "model": "glm-4.6v",
+  "object": "chat.completion",
+  "request_id": "202606182054424493d2c9dbc2463b",
+  "usage": {
+    "completion_tokens": 61,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 447,
+    "prompt_tokens_details": {
+      "cached_tokens": 6
+    },
+    "total_tokens": 508
+  }
+}
