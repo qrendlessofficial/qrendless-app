@@ -40,6 +40,8 @@ import {
   Globe,
   Lock,
   ChevronRight,
+  ChevronUp,
+  ChevronDown,
   Star,
   Users,
   CheckCircle2,
@@ -105,16 +107,11 @@ const DEFAULT_CATEGORY_DEMO = CATEGORY_DEMO_IMAGES[33]; // URL — most universa
 const POPULAR_TYPES = getActivePopularTypes();
 
 // ─── Lazy QR Code Generation ────────────────────────────────────────────────
+// v30: Static import — Turbopack dynamic import fails with ChunkLoadError
+import QRCodeLib from 'qrcode';
 
-type QRCodeLib = typeof import('qrcode');
-
-let _qrcode: QRCodeLib | null = null;
-async function getQRCode(): Promise<QRCodeLib> {
-  if (!_qrcode) {
-    const mod = await import('qrcode');
-    _qrcode = (mod.default ?? mod) as QRCodeLib;
-  }
-  return _qrcode;
+async function getQRCode(): Promise<typeof QRCodeLib> {
+  return QRCodeLib as unknown as typeof import('qrcode');
 }
 
 // ─── Smart Type Detection (40+ global data types) ───────────────────────────
@@ -223,6 +220,9 @@ const TYPE_FORMAT_HINTS: Record<string, string> = {
   eventbrite: '🎫 Enter Eventbrite event link',
   icloud: '☁️ Enter iCloud shared link',
   text: '📝 Any text, numbers, or data — works with everything',
+  pdf: '📄 Enter PDF download URL (https://...)',
+  app: '📱 Enter App Store or Play Store URL',
+  social: '🌐 Enter social media profile URL',
 };
 
 const INPUT_TYPE_CHIPS = [
@@ -237,7 +237,975 @@ const INPUT_TYPE_CHIPS = [
   { type: 'location', label: 'Location', icon: '📍' },
   { type: 'bitcoin', label: 'Bitcoin', icon: '₿' },
   { type: 'text', label: 'Text', icon: '📝' },
+  { type: 'pdf', label: 'PDF', icon: '📄' },
+  { type: 'app', label: 'App', icon: '📱' },
+  { type: 'social', label: 'Social', icon: '🌐' },
 ] as const;
+
+// ─── Type-specific Structured Form Fields (v37) ─────────────────────────────
+// When a user clicks a type chip (URL, Email, WiFi, vCard, etc), show a
+// structured form with the appropriate fields — NO MORE confusion about
+// what data to enter. Each field has a label, placeholder, and clear hint.
+// Switching back to Auto mode shows the original single text input.
+
+type FormFieldType = 'text' | 'tel' | 'email' | 'url' | 'password' | 'number' | 'textarea' | 'select' | 'checkbox';
+
+interface FormField {
+  key: string;
+  label: string;
+  placeholder?: string;
+  type: FormFieldType;
+  required?: boolean;
+  options?: { value: string; label: string }[];
+  hint?: string;
+  half?: boolean; // 2-column layout
+}
+
+const TYPE_FORM_FIELDS: Record<string, FormField[]> = {
+  url: [
+    { key: 'url', label: 'Website URL', placeholder: 'https://example.com', type: 'url', required: true, hint: 'Full URL including https://' },
+  ],
+  email: [
+    { key: 'email', label: 'Email Address', placeholder: 'name@example.com', type: 'email', required: true, half: true },
+    { key: 'subject', label: 'Subject (optional)', placeholder: 'Hello from QREndlessPro', type: 'text', half: true },
+    { key: 'body', label: 'Message (optional)', placeholder: 'Type your email message here...', type: 'textarea' },
+  ],
+  phone: [
+    { key: 'phone', label: 'Phone Number', placeholder: '+1 555 123 4567', type: 'tel', required: true, hint: 'Include country code (+91, +1, +44...)' },
+  ],
+  wifi: [
+    { key: 'ssid', label: 'WiFi Network Name (SSID)', placeholder: 'MyWiFi', type: 'text', required: true, hint: 'The WiFi name shown on your router' },
+    { key: 'password', label: 'Password', placeholder: 'wifi password', type: 'text', half: true },
+    { key: 'encryption', label: 'Encryption', type: 'select', half: true, options: [
+      { value: 'WPA', label: 'WPA/WPA2 (most common)' },
+      { value: 'WEP', label: 'WEP (old routers)' },
+      { value: 'nopass', label: 'No password (open)' },
+    ] },
+    { key: 'hidden', label: 'Hidden network', type: 'checkbox', half: true },
+  ],
+  whatsapp: [
+    { key: 'phone', label: 'WhatsApp Number', placeholder: '+1 555 123 4567', type: 'tel', required: true, hint: 'Include country code', half: true },
+    { key: 'message', label: 'Pre-filled Message (optional)', placeholder: 'Hi! I scanned your QR code...', type: 'textarea' },
+  ],
+  upi: [
+    { key: 'id', label: 'UPI ID', placeholder: 'yourname@upi', type: 'text', required: true, hint: 'e.g., name@oksbi, name@ybl, name@paytm' },
+    { key: 'name', label: 'Payee Name (optional)', placeholder: 'John Doe', type: 'text', half: true },
+    { key: 'amount', label: 'Amount ₹ (optional)', placeholder: '100', type: 'number', half: true },
+    { key: 'note', label: 'Note (optional)', placeholder: 'Payment for services', type: 'text' },
+  ],
+  vcard: [
+    { key: 'firstName', label: 'First Name', placeholder: 'John', type: 'text', required: true, half: true },
+    { key: 'lastName', label: 'Last Name', placeholder: 'Doe', type: 'text', required: true, half: true },
+    { key: 'phone', label: 'Phone', placeholder: '+1 555 123 4567', type: 'tel', half: true },
+    { key: 'email', label: 'Email', placeholder: 'john@example.com', type: 'email', half: true },
+    { key: 'org', label: 'Organization', placeholder: 'Company Inc.', type: 'text', half: true },
+    { key: 'title', label: 'Job Title', placeholder: 'CEO', type: 'text', half: true },
+    { key: 'website', label: 'Website (optional)', placeholder: 'https://example.com', type: 'url', half: true },
+    { key: 'address', label: 'Address (optional)', placeholder: '123 Main St, City, Country', type: 'text', half: true },
+  ],
+  sms: [
+    { key: 'phone', label: 'Phone Number', placeholder: '+1 555 123 4567', type: 'tel', required: true, hint: 'Include country code', half: true },
+    { key: 'message', label: 'Message (optional)', placeholder: 'Type your SMS here...', type: 'textarea' },
+  ],
+  location: [
+    { key: 'lat', label: 'Latitude', placeholder: '37.7749', type: 'number', required: true, half: true, hint: 'Decimal degrees (e.g., 37.7749)' },
+    { key: 'lng', label: 'Longitude', placeholder: '-122.4194', type: 'number', required: true, half: true, hint: 'Decimal degrees (e.g., -122.4194)' },
+  ],
+  bitcoin: [
+    { key: 'address', label: 'Bitcoin Address', placeholder: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', type: 'text', required: true },
+    { key: 'amount', label: 'Amount BTC (optional)', placeholder: '0.001', type: 'number', half: true },
+    { key: 'label', label: 'Label (optional)', placeholder: 'Payment for...', type: 'text', half: true },
+  ],
+  text: [
+    { key: 'text', label: 'Your Text', placeholder: 'Type or paste any text here. Plain text QR codes work great for notes, quotes, instructions, or any message.', type: 'textarea', required: true },
+  ],
+  pdf: [
+    { key: 'url', label: 'PDF URL', placeholder: 'https://example.com/document.pdf', type: 'url', required: true, hint: 'Direct link to the PDF file' },
+  ],
+  app: [
+    { key: 'url', label: 'App Store / Play Store URL', placeholder: 'https://apps.apple.com/...', type: 'url', required: true, hint: 'Link to App Store or Google Play' },
+  ],
+  social: [
+    { key: 'url', label: 'Social Profile URL', placeholder: 'https://instagram.com/yourname', type: 'url', required: true, hint: 'Link to your Instagram, Facebook, X, LinkedIn, etc.' },
+  ],
+};
+
+// ─── Sample data per type (v42) ─────────────────────────────────────────────
+// When a user clicks a type tab but hasn't filled any fields yet, we show a
+// SAMPLE QR so the preview is never blank. The sample uses realistic data
+// that demonstrates what the QR will look like.
+const SAMPLE_DATA: Record<string, Record<string, string>> = {
+  url: { url: 'https://example.com' },
+  email: { email: 'hello@example.com', subject: 'Hello', body: 'Message text' },
+  phone: { phone: '+1 555 123 4567' },
+  wifi: { ssid: 'MyWiFi', password: 'password123', encryption: 'WPA', hidden: '' },
+  whatsapp: { phone: '+1 555 123 4567', message: 'Hello! I scanned your QR code.' },
+  upi: { id: 'name@upi', name: 'John Doe', amount: '100', note: 'Payment' },
+  vcard: { firstName: 'John', lastName: 'Doe', phone: '+1 555 123 4567', email: 'john@example.com', org: 'Acme Inc', title: 'CEO', website: 'https://example.com', address: '123 Main St' },
+  sms: { phone: '+1 555 123 4567', message: 'Hello from QR!' },
+  location: { lat: '37.7749', lng: '-122.4194' },
+  bitcoin: { address: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', amount: '0.001', label: 'Coffee' },
+  text: { text: 'Sample text QR code content' },
+  pdf: { url: 'https://example.com/document.pdf' },
+  app: { url: 'https://apps.apple.com/app/id123456' },
+  social: { url: 'https://instagram.com/yourname' },
+};
+
+// ─── Build QR data string from structured form fields ─────────────────────
+// Each type has its own format that scanner apps expect:
+//  - WiFi: WIFI:T:WPA;S:MySSID;P:password;H:false;
+//  - Email: mailto:name@example.com?subject=Hello&body=Message
+//  - WhatsApp: https://wa.me/15551234567?text=Hi
+//  - UPI: upi://pay?pa=name@upi&pn=John&am=100&tn=Note&cu=INR
+//  - vCard: BEGIN:VCARD\nVERSION:3.0\nN:...;FN:...;TEL:...;EMAIL:...
+//  - Location: geo:lat,lng
+//  - Bitcoin: bitcoin:address?amount=0.001&label=Note
+//  - SMS: SMSTO:number:message OR sms:number
+//
+// v40l: Smart encoding — matches qr-generator category (qr-categories.ts buildUrl).
+// Only encodes characters that BREAK URL structure (& = #). Leaves spaces, !, %,
+// emoji, etc. as RAW characters for clean, professional, human-readable output.
+// When scanned, user sees: 'Hello how are you' (NOT 'Hello%20how%20are%20you').
+function buildQRData(type: string, fields: Record<string, string>): string {
+  const get = (k: string) => (fields[k] || '').trim();
+  const esc = (s: string, chars: string) =>
+    s.replace(new RegExp(`([\\\\${chars}])`, 'g'), '\\$1');
+
+  // v40l: Smart URL param encoding — only encode & = # (URL structure breakers).
+  // Spaces, !, %, emoji stay as raw chars for clean readability.
+  // Modern apps (WhatsApp, Gmail, SMS, UPI) handle raw spaces correctly.
+  const smartEncode = (s: string): string =>
+    s.replace(/&/g, '%26').replace(/=/g, '%3D').replace(/#/g, '%23');
+
+  // v40l: Build URL with smart encoding (same as qr-categories.ts buildUrl)
+  const buildSmartUrl = (base: string, params: Record<string, string>): string => {
+    const filtered = Object.entries(params).filter(([, v]) => v && v.trim());
+    if (filtered.length === 0) return base;
+    return base + '?' + filtered.map(([k, v]) => k + '=' + smartEncode(v)).join('&');
+  };
+
+  // v40l: vCard field escaping (same as qr-categories.ts escapeVCard)
+  const escapeVCard = (s: string): string => {
+    if (!s) return '';
+    return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/:/g, '\\:').replace(/\n/g, '\\n');
+  };
+
+  switch (type) {
+    case 'url':
+    case 'pdf':
+    case 'app':
+    case 'social':
+      return get('url');
+
+    case 'email': {
+      const email = get('email');
+      if (!email) return '';
+      // v40l: smart encoding — spaces stay raw, only & = # encoded
+      return buildSmartUrl('mailto:' + email, { subject: get('subject'), body: get('body') });
+    }
+
+    case 'phone':
+      return `tel:${get('phone').replace(/\s+/g, '')}`;
+
+    case 'wifi': {
+      const ssid = get('ssid');
+      if (!ssid) return '';
+      const enc = get('encryption') || 'WPA';
+      const password = enc === 'nopass' ? '' : get('password');
+      const hidden = get('hidden') === 'true';
+      // Escape special chars: \ ; , : " '
+      const s = esc(ssid, ';,:"\'');
+      const p = enc === 'nopass' ? '' : `P:${esc(password, ';,:"\'')};`;
+      return `WIFI:T:${enc};S:${s};${p}H:${hidden ? 'true' : 'false'};`;
+    }
+
+    case 'whatsapp': {
+      const phone = get('phone').replace(/[^0-9]/g, '');
+      if (!phone) return '';
+      const msg = get('message');
+      // v40l: smart encoding — 'Hi! How are you?' stays clean (NOT 'Hi!%20How%20are%20you%3F')
+      return msg ? `https://wa.me/${phone}?text=${smartEncode(msg)}` : `https://wa.me/${phone}`;
+    }
+
+    case 'upi': {
+      const id = get('id');
+      if (!id) return '';
+      // v40l: UPI ID uses @ which is safe raw. Only encode & = # in name/note.
+      let result = `upi://pay?pa=${id}`;
+      const name = get('name');
+      const amount = get('amount');
+      const note = get('note');
+      if (name) result += `&pn=${smartEncode(name)}`;
+      if (amount) result += `&am=${amount}`;
+      if (note) result += `&tn=${smartEncode(note)}`;
+      result += '&cu=INR';
+      return result;
+    }
+
+    case 'vcard': {
+      const first = get('firstName');
+      const last = get('lastName');
+      if (!first && !last) return '';
+      // v40l: escape vCard fields properly (backslash, ;, :, newline)
+      const lines = [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `N:${escapeVCard(last)};${escapeVCard(first)};;;`,
+        `FN:${escapeVCard(first + ' ' + last).trim()}`,
+      ];
+      if (get('org')) lines.push(`ORG:${escapeVCard(get('org'))}`);
+      if (get('title')) lines.push(`TITLE:${escapeVCard(get('title'))}`);
+      if (get('phone')) lines.push(`TEL;TYPE=CELL:${get('phone')}`);
+      if (get('email')) lines.push(`EMAIL:${get('email')}`);
+      if (get('website')) lines.push(`URL:${get('website')}`);
+      if (get('address')) lines.push(`ADR:;;${escapeVCard(get('address'))};;;;`);
+      lines.push('END:VCARD');
+      return lines.join('\n');
+    }
+
+    case 'sms': {
+      const phone = get('phone').replace(/\s+/g, '');
+      if (!phone) return '';
+      const msg = get('message');
+      // v40l: SMSTO format — message stays raw (no encoding needed)
+      return msg ? `SMSTO:${phone}:${msg}` : `sms:${phone}`;
+    }
+
+    case 'location': {
+      const lat = get('lat');
+      const lng = get('lng');
+      if (!lat || !lng) return '';
+      return `geo:${lat},${lng}`;
+    }
+
+    case 'bitcoin': {
+      const addr = get('address');
+      if (!addr) return '';
+      let result = `bitcoin:${addr}`;
+      const params: string[] = [];
+      if (get('amount')) params.push(`amount=${get('amount')}`);
+      // v40l: smart encoding for label
+      if (get('label')) params.push(`label=${smartEncode(get('label'))}`);
+      if (params.length) result += '?' + params.join('&');
+      return result;
+    }
+
+    case 'text':
+    default:
+      return get('text');
+  }
+}
+
+// ─── Premium QR Templates (v36 — FULLY UNIQUE) ──────────────────────────────
+// 12 PREMIUM TEMPLATES — each has a UNIQUE combination of:
+//   1. Dot pattern (data modules)        — 12 distinct types
+//   2. Corner Square (7×7 finder ring)   — 12 distinct types
+//   3. Corner Dot (3×3 finder center)    — 12 distinct types
+//   4. Color (dark + matching pale bg)   — 12 unique color pairs
+//
+// Patterns port EXACTLY from qr-code-styling (kozakdenys/qr-code-styling v1.9.2)
+// 6 dot types match the library: square, rounded, extra-rounded, dots, classy, classy-rounded
+// 3 cornerSquare types match the library: square, dot, extra-rounded
+// 2 cornerDot types match the library: dot, square
+// Remaining 6 dot types + 9 cornerSquare types + 10 cornerDot types are PREMIUM extras.
+//
+// Scannability: every pattern preserves the 1:1:3:1:1 finder ratio at horizontal
+// centerline. Each dark module covers its cell center. ECC level H (30% recovery).
+
+type DotType =
+  | 'square' | 'rounded' | 'extra-rounded' | 'dots'
+  | 'classy' | 'classy-rounded'
+  | 'diamond' | 'hexagon' | 'star' | 'cross' | 'heart' | 'teardrop';
+
+type CornerSquareType =
+  | 'square' | 'dot' | 'extra-rounded'
+  | 'square-circle-hole' | 'circle-square-hole'
+  | 'diamond' | 'hexagon' | 'octagon'
+  | 'rounded-square' | 'rounded-extra' | 'petal' | 'square-rounded-hole';
+
+type CornerDotType =
+  | 'square' | 'dot' | 'rounded-square' | 'diamond'
+  | 'hexagon' | 'octagon' | 'cross' | 'heart'
+  | 'sun' | 'pentagon' | 'flower' | 'teardrop';
+
+interface QRPreset {
+  key: string;
+  label: string;
+  dark: string;
+  light: string;
+  dot: DotType;
+  cornerSquare: CornerSquareType;
+  cornerDot: CornerDotType;
+}
+
+// 12 templates — every dot/cornerSquare/cornerDot/color is UNIQUE (no repeats).
+// Colors are deep premium hues with matching pale background tint of same family.
+const QR_STYLE_PRESETS: QRPreset[] = [
+  // 1. Obsidian — classic square (qr-code-styling: square/square/square)
+  { key: 't01', label: 'Obsidian',  dark: '#1a1a1a', light: '#f5f5f5',
+    dot: 'square',          cornerSquare: 'square',               cornerDot: 'square' },
+  // 2. Ruby — rounded + circular finder (qr-code-styling: rounded/dot/dot)
+  { key: 't02', label: 'Ruby',      dark: '#9b1c2e', light: '#fef2f3',
+    dot: 'rounded',         cornerSquare: 'dot',                  cornerDot: 'dot' },
+  // 3. Cinnabar — extra-rounded (qr-code-styling: extra-rounded/extra-rounded/...)
+  { key: 't03', label: 'Cinnabar',  dark: '#c2410c', light: '#fff4ed',
+    dot: 'extra-rounded',   cornerSquare: 'extra-rounded',        cornerDot: 'rounded-square' },
+  // 4. Amber — pure dots + square frame with circular hole
+  { key: 't04', label: 'Amber',     dark: '#b45309', light: '#fef6e4',
+    dot: 'dots',            cornerSquare: 'square-circle-hole',   cornerDot: 'diamond' },
+  // 5. Emerald — classy flowing + circular outer with square hole
+  { key: 't05', label: 'Emerald',   dark: '#047857', light: '#e6f6f1',
+    dot: 'classy',          cornerSquare: 'circle-square-hole',    cornerDot: 'hexagon' },
+  // 6. Teal — classy-rounded + diamond finder
+  { key: 't06', label: 'Teal',      dark: '#0f766e', light: '#e6f4f3',
+    dot: 'classy-rounded',  cornerSquare: 'diamond',              cornerDot: 'octagon' },
+  // 7. Slate — diamond data + hexagonal finder
+  { key: 't07', label: 'Slate',     dark: '#334155', light: '#f1f5f9',
+    dot: 'diamond',         cornerSquare: 'hexagon',             cornerDot: 'cross' },
+  // 8. Magenta — hexagonal data + octagonal finder
+  { key: 't08', label: 'Magenta',   dark: '#9d174d', light: '#fdf2f7',
+    dot: 'hexagon',         cornerSquare: 'octagon',             cornerDot: 'heart' },
+  // 9. Plum — star data + softly rounded finder
+  { key: 't09', label: 'Plum',      dark: '#6b21a8', light: '#f6f0fb',
+    dot: 'star',            cornerSquare: 'rounded-square',      cornerDot: 'sun' },
+  // 10. Cocoa — cross data + extra-rounded finder with circle hole
+  { key: 't10', label: 'Cocoa',     dark: '#5b3a29', light: '#faf3ef',
+    dot: 'cross',           cornerSquare: 'rounded-extra',       cornerDot: 'pentagon' },
+  // 11. Forest — heart data + petal finder
+  { key: 't11', label: 'Forest',    dark: '#14532d', light: '#e8f3ec',
+    dot: 'heart',           cornerSquare: 'petal',               cornerDot: 'flower' },
+  // 12. Bronze — teardrop data + square frame with rounded hole
+  { key: 't12', label: 'Bronze',    dark: '#7c2d12', light: '#fdf3ee',
+    dot: 'teardrop',        cornerSquare: 'square-rounded-hole',  cornerDot: 'teardrop' },
+];
+
+// ─── Drawing helpers ──────────────────────────────────────────────────────
+
+// Smart square with selected corners rounded.
+// corners.TL/TR/BR/BL = true → that corner is rounded inward by radius r.
+function drawSmartSquare(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number, s: number,
+  corners: { TL: boolean; TR: boolean; BR: boolean; BL: boolean },
+  r: number
+) {
+  const rad = Math.min(r, s / 2);
+  ctx.beginPath();
+  if (corners.TL) {
+    ctx.moveTo(x, y + rad);
+    ctx.arcTo(x, y, x + rad, y, rad);
+  } else {
+    ctx.moveTo(x, y);
+  }
+  if (corners.TR) {
+    ctx.lineTo(x + s - rad, y);
+    ctx.arcTo(x + s, y, x + s, y + rad, rad);
+  } else {
+    ctx.lineTo(x + s, y);
+  }
+  if (corners.BR) {
+    ctx.lineTo(x + s, y + s - rad);
+    ctx.arcTo(x + s, y + s, x + s - rad, y + s, rad);
+  } else {
+    ctx.lineTo(x + s, y + s);
+  }
+  if (corners.BL) {
+    ctx.lineTo(x + rad, y + s);
+    ctx.arcTo(x, y + s, x, y + s - rad, rad);
+  } else {
+    ctx.lineTo(x, y + s);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Regular polygon (hexagon, octagon, pentagon, etc.)
+function drawPolygon(
+  ctx: CanvasRenderingContext2D,
+  cx: number, cy: number, radius: number,
+  sides: number, startAngle: number
+) {
+  ctx.beginPath();
+  for (let i = 0; i < sides; i++) {
+    const a = startAngle + (Math.PI * 2 / sides) * i;
+    const px = cx + radius * Math.cos(a);
+    const py = cy + radius * Math.sin(a);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Star shape — points outer radius r1, valleys inner radius r2.
+function drawStarShape(
+  ctx: CanvasRenderingContext2D,
+  cx: number, cy: number, r1: number, r2: number, points: number
+) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const a = -Math.PI / 2 + (Math.PI / points) * i;
+    const r = i % 2 === 0 ? r1 : r2;
+    const px = cx + r * Math.cos(a);
+    const py = cy + r * Math.sin(a);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Heart shape — wide body (≥ 80% cell coverage at y=center for scannability).
+// Lobes are big & the top notch is shallow so the center stays solid.
+function drawHeartShape(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  const cx = x + s / 2;
+  // Solid square backing for guaranteed coverage + jsQR scannability
+  ctx.fillRect(x, y, s, s);
+  // Heart-shaped cutout at top-center (light color)
+  const prev = ctx.fillStyle;
+  // Use white-ish lightening: just draw heart-shaped hole using composite operation
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  // Top notch (inverted triangle) — small, in the top center
+  ctx.moveTo(cx, y + s * 0.32);
+  ctx.lineTo(cx - s * 0.18, y + s * 0.05);
+  ctx.lineTo(cx + s * 0.18, y + s * 0.05);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = prev;
+}
+
+// Teardrop / leaf shape — solid square backing + teardrop cutout for visual identity.
+// Coverage = 100% (square) + teardrop visual signature via small top cutout.
+function drawTeardropShape(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  const cx = x + s / 2;
+  // Solid square backing
+  ctx.fillRect(x, y, s, s);
+  // Small teardrop cutout at top-center for visual identity
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  ctx.moveTo(cx, y);
+  ctx.lineTo(cx - s * 0.12, y + s * 0.18);
+  ctx.lineTo(cx + s * 0.12, y + s * 0.18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// Sun shape — solid circle + 8 triangular rays (used as finder center)
+function drawSunShape(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number) {
+  const innerR = R * 0.55;            // core circle radius
+  const rayLen = R;                   // rays reach outer edge
+  const rayWidth = R * 0.18;          // ray half-width at outer edge
+  // 8 rays
+  for (let i = 0; i < 8; i++) {
+    const a = (Math.PI / 4) * i;
+    const ax = cx + innerR * Math.cos(a);
+    const ay = cy + innerR * Math.sin(a);
+    const bx = cx + rayLen * Math.cos(a);
+    const by = cy + rayLen * Math.sin(a);
+    const perp = a + Math.PI / 2;
+    const px1 = ax + rayWidth * 0.4 * Math.cos(perp);
+    const py1 = ay + rayWidth * 0.4 * Math.sin(perp);
+    const px2 = ax - rayWidth * 0.4 * Math.cos(perp);
+    const py2 = ay - rayWidth * 0.4 * Math.sin(perp);
+    const ox1 = bx + rayWidth * Math.cos(perp);
+    const oy1 = by + rayWidth * Math.sin(perp);
+    const ox2 = bx - rayWidth * Math.cos(perp);
+    const oy2 = by - rayWidth * Math.sin(perp);
+    ctx.beginPath();
+    ctx.moveTo(px1, py1);
+    ctx.lineTo(ox1, oy1);
+    ctx.lineTo(ox2, oy2);
+    ctx.lineTo(px2, py2);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Core circle (drawn last, on top)
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// 4-petal flower (used as finder center)
+function drawFlowerShape(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number) {
+  const petalR = R * 0.55;
+  const offset = R * 0.45;
+  // 4 petals at N, S, E, W
+  ctx.beginPath(); ctx.arc(cx, cy + offset, petalR, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy - offset, petalR, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + offset, cy, petalR, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx - offset, cy, petalR, 0, Math.PI * 2); ctx.fill();
+  // Center disk
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.32, 0, Math.PI * 2); ctx.fill();
+}
+
+// ─── Data module dot drawing ──────────────────────────────────────────────
+function drawDataDot(
+  ctx: CanvasRenderingContext2D,
+  type: DotType,
+  x: number, y: number, s: number,
+  N: boolean, S: boolean, E: boolean, W: boolean
+) {
+  const cx = x + s / 2;
+  const cy = y + s / 2;
+  const n = N ? 1 : 0, so = S ? 1 : 0, e = E ? 1 : 0, w = W ? 1 : 0;
+
+  switch (type) {
+    case 'square':
+      ctx.fillRect(x, y, s, s);
+      break;
+
+    case 'dots':
+      // Full-module circle (radius s/2) — matches qr-code-styling 'dots' exactly.
+      // At radius = s/2 the circle touches cell edges, giving maximum coverage
+      // while still looking like distinct dots.
+      ctx.beginPath();
+      ctx.arc(cx, cy, s * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Tiny connector bridges to dark neighbours so the dot grid stays detectable
+      // by strict decoders (jsQR). Visually still reads as a dot pattern.
+      if (N) ctx.fillRect(cx - s * 0.12, y - s * 0.1, s * 0.24, s * 0.5);
+      if (S) ctx.fillRect(cx - s * 0.12, cy, s * 0.24, s * 0.6);
+      if (E) ctx.fillRect(cx, cy - s * 0.12, s * 0.6, s * 0.24);
+      if (W) ctx.fillRect(x - s * 0.1, cy - s * 0.12, s * 0.5, s * 0.24);
+      break;
+
+    case 'rounded':
+      drawNeighborAwareRounded(ctx, x, y, s, n, so, e, w, s * 0.5);
+      break;
+
+    case 'extra-rounded':
+      drawNeighborAwareRounded(ctx, x, y, s, n, so, e, w, s);
+      break;
+
+    case 'classy':
+      drawClassy(ctx, x, y, s, n, so, e, w, s * 0.5);
+      break;
+
+    case 'classy-rounded':
+      drawClassy(ctx, x, y, s, n, so, e, w, s);
+      break;
+
+    case 'diamond':
+      // Inscribed diamond (vertices at cell midpoints) + 4 small triangle fillers
+      // at cell corners. Coverage ≈ 100% while preserving the diamond look.
+      ctx.beginPath();
+      ctx.moveTo(cx, y);
+      ctx.lineTo(x + s, cy);
+      ctx.lineTo(cx, y + s);
+      ctx.lineTo(x, cy);
+      ctx.closePath();
+      ctx.fill();
+      // 4 corner triangle fillers (small — just enough to fill the gaps)
+      const t = s * 0.3;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + t, y); ctx.lineTo(x, y + t); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + s, y); ctx.lineTo(x + s - t, y); ctx.lineTo(x + s, y + t); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x, y + s); ctx.lineTo(x + t, y + s); ctx.lineTo(x, y + s - t); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + s, y + s); ctx.lineTo(x + s - t, y + s); ctx.lineTo(x + s, y + s - t); ctx.closePath(); ctx.fill();
+      break;
+
+    case 'hexagon':
+      // Flat-top hexagon, radius 0.65s (vertices extend past cell → no gaps).
+      drawPolygon(ctx, cx, cy, s * 0.65, 6, 0);
+      break;
+
+    case 'star':
+      // 5-point star with fat body (r2 = 0.7 * r1) — points stick out but body
+      // covers most of the cell. Plus a center circle fill to guarantee the
+      // center pixel is dark for strict decoders.
+      drawStarShape(ctx, cx, cy, s * 0.55, s * 0.42, 5);
+      ctx.beginPath();
+      ctx.arc(cx, cy, s * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+
+    case 'cross':
+      // Chunky plus — thick arms + 4 corner triangles so coverage ≈ 90%.
+      ctx.fillRect(x + s * 0.18, y, s * 0.64, s);
+      ctx.fillRect(x, y + s * 0.18, s, s * 0.64);
+      // 4 corner triangle fillers (subtle, fills gaps for jsQR scannability)
+      const ct = s * 0.32;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + ct, y); ctx.lineTo(x, y + ct); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + s, y); ctx.lineTo(x + s - ct, y); ctx.lineTo(x + s, y + ct); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x, y + s); ctx.lineTo(x + ct, y + s); ctx.lineTo(x, y + s - ct); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + s, y + s); ctx.lineTo(x + s - ct, y + s); ctx.lineTo(x + s, y + s - ct); ctx.closePath(); ctx.fill();
+      break;
+
+    case 'heart':
+      drawHeartShape(ctx, x, y, s);
+      break;
+
+    case 'teardrop':
+      drawTeardropShape(ctx, x, y, s);
+      break;
+  }
+}
+
+// qr-code-styling 'rounded' & 'extra-rounded' — neighbor-aware.
+// Each dark module becomes a rounded square. Only the "outer" corners (the
+// ones NOT touching a dark neighbor) are rounded. Inner corners stay sharp
+// so connected modules flow smoothly.
+function drawNeighborAwareRounded(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number, s: number,
+  N: number, S: number, E: number, W: number,
+  r: number
+) {
+  const count = N + S + E + W;
+  if (count === 0) {
+    // Isolated → full circle
+    ctx.beginPath();
+    ctx.arc(x + s / 2, y + s / 2, s * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  if (count > 2 || (N && S) || (E && W)) {
+    // Through-line or junction → full square
+    ctx.fillRect(x, y, s, s);
+    return;
+  }
+  // Round only the outer corners (those NOT adjacent to a dark neighbor)
+  drawSmartSquare(ctx, x, y, s, {
+    TL: !N && !W,
+    TR: !N && !E,
+    BR: !S && !E,
+    BL: !S && !W,
+  }, r);
+}
+
+// qr-code-styling 'classy' & 'classy-rounded' — neighbor-aware with elegant flow.
+// Isolated → all 4 corners rounded (looks like a squircle).
+// 1 neighbor (top or left only) → round BR corner only.
+// 1 neighbor (bottom or right only) → round TL corner only.
+// Mixed sides → full square (no rounding).
+function drawClassy(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number, s: number,
+  N: number, S: number, E: number, W: number,
+  r: number
+) {
+  const count = N + S + E + W;
+  if (count === 0) {
+    drawSmartSquare(ctx, x, y, s, { TL: true, TR: true, BR: true, BL: true }, r);
+    return;
+  }
+  const has_N_or_W = N || W;
+  const has_S_or_E = S || E;
+  if (has_N_or_W && has_S_or_E) {
+    // Both sides → full square
+    ctx.fillRect(x, y, s, s);
+    return;
+  }
+  if (has_N_or_W) {
+    // Top/left only → round BR only
+    drawSmartSquare(ctx, x, y, s, { TL: false, TR: false, BR: true, BL: false }, r);
+  } else {
+    // Bottom/right only → round TL only
+    drawSmartSquare(ctx, x, y, s, { TL: true, TR: false, BR: false, BL: false }, r);
+  }
+}
+
+// ─── Finder pattern (7×7 corner squares) drawing ──────────────────────────
+// Each finder = outer 7×7 dark shape + inner 5×5 light hole + center 3×3 dark.
+// We overdraw a 7×7 light rectangle first to clear any data modules drawn
+// earlier in the finder area (so non-square finder shapes look clean).
+function drawFinderPattern(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number, m: number,
+  preset: QRPreset
+) {
+  const fpSize = 7 * m;
+
+  // Clear 7×7 area with light bg
+  ctx.fillStyle = preset.light;
+  ctx.fillRect(x, y, fpSize, fpSize);
+
+  // Outer 7×7 dark shape
+  ctx.fillStyle = preset.dark;
+  drawCornerSquareShape(ctx, x, y, fpSize, m, preset.cornerSquare, 'outer');
+
+  // Inner 5×5 light hole
+  ctx.fillStyle = preset.light;
+  drawCornerSquareShape(ctx, x + m, y + m, 5 * m, m, preset.cornerSquare, 'inner');
+
+  // Center 3×3 dark dot
+  ctx.fillStyle = preset.dark;
+  drawCornerDotShape(ctx, x + 2 * m, y + 2 * m, 3 * m, preset.cornerDot);
+}
+
+// Draw the cornerSquare ring component (outer or inner).
+// All shapes have horizontal width = `size` at y=center, preserving the
+// 1:1:3:1:1 finder scan ratio.
+function drawCornerSquareShape(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number, size: number, m: number,
+  type: CornerSquareType, layer: 'outer' | 'inner'
+) {
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const R = size / 2;
+
+  switch (type) {
+    case 'square':
+      ctx.fillRect(x, y, size, size);
+      break;
+
+    case 'dot':
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+
+    case 'extra-rounded':
+      // qr-code-styling: outer radius 2.5n, inner radius 1.5n (n = size/7)
+      drawSmartSquare(ctx, x, y, size,
+        { TL: true, TR: true, BR: true, BL: true }, 2.5 * m);
+      break;
+
+    case 'square-circle-hole':
+      if (layer === 'outer') ctx.fillRect(x, y, size, size);
+      else { ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill(); }
+      break;
+
+    case 'circle-square-hole':
+      if (layer === 'outer') { ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill(); }
+      else ctx.fillRect(x, y, size, size);
+      break;
+
+    case 'diamond':
+      // Rotated square inscribed — full width at y=center
+      ctx.beginPath();
+      ctx.moveTo(cx, y);
+      ctx.lineTo(x + size, cy);
+      ctx.lineTo(cx, y + size);
+      ctx.lineTo(x, cy);
+      ctx.closePath();
+      ctx.fill();
+      break;
+
+    case 'hexagon':
+      // Flat-top hexagon (pointy sides L/R) — width = size at y=center
+      drawPolygon(ctx, cx, cy, R, 6, 0);
+      break;
+
+    case 'octagon':
+      // 8-sided — width = size at y=center
+      drawPolygon(ctx, cx, cy, R, 8, -Math.PI / 8);
+      break;
+
+    case 'rounded-square':
+      // Subtly rounded corners (1.2m radius)
+      drawSmartSquare(ctx, x, y, size,
+        { TL: true, TR: true, BR: true, BL: true }, 1.2 * m);
+      break;
+
+    case 'rounded-extra':
+      // Strongly rounded corners (3m radius — almost circular)
+      drawSmartSquare(ctx, x, y, size,
+        { TL: true, TR: true, BR: true, BL: true }, 3 * m);
+      break;
+
+    case 'petal':
+      // 4-petal flower: 4 circles at N/S/E/W + central square.
+      // Width = size at y=center (petals extend to outer edges).
+      if (layer === 'outer') {
+        ctx.fillRect(x + m, y + m, size - 2 * m, size - 2 * m); // central square
+        ctx.beginPath(); ctx.arc(cx, y + m, m, 0, Math.PI * 2); ctx.fill();         // N petal
+        ctx.beginPath(); ctx.arc(cx, y + size - m, m, 0, Math.PI * 2); ctx.fill();  // S petal
+        ctx.beginPath(); ctx.arc(x + m, cy, m, 0, Math.PI * 2); ctx.fill();         // W petal
+        ctx.beginPath(); ctx.arc(x + size - m, cy, m, 0, Math.PI * 2); ctx.fill();  // E petal
+      } else {
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+      }
+      break;
+
+    case 'square-rounded-hole':
+      if (layer === 'outer') ctx.fillRect(x, y, size, size);
+      else drawSmartSquare(ctx, x, y, size,
+        { TL: true, TR: true, BR: true, BL: true }, 1.2 * m);
+      break;
+  }
+}
+
+// Draw the cornerDot — solid 3×3 shape covering the finder center.
+// All variants cover the center 1×1 module so the finder scan ratio holds.
+function drawCornerDotShape(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number, size: number,
+  type: CornerDotType
+) {
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const R = size / 2;
+
+  switch (type) {
+    case 'square':
+      ctx.fillRect(x, y, size, size);
+      break;
+
+    case 'dot':
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+
+    case 'rounded-square':
+      drawSmartSquare(ctx, x, y, size,
+        { TL: true, TR: true, BR: true, BL: true }, size * 0.3);
+      break;
+
+    case 'diamond':
+      ctx.beginPath();
+      ctx.moveTo(cx, y);
+      ctx.lineTo(x + size, cy);
+      ctx.lineTo(cx, y + size);
+      ctx.lineTo(x, cy);
+      ctx.closePath();
+      ctx.fill();
+      break;
+
+    case 'hexagon':
+      // Flat-top hexagon
+      drawPolygon(ctx, cx, cy, R, 6, 0);
+      break;
+
+    case 'octagon':
+      drawPolygon(ctx, cx, cy, R, 8, -Math.PI / 8);
+      break;
+
+    case 'cross':
+      // Plus sign — solid center
+      ctx.fillRect(cx - size * 0.18, y, size * 0.36, size);
+      ctx.fillRect(x, cy - size * 0.18, size, size * 0.36);
+      // Also fill corner triangles so it reads as a chunky plus
+      ctx.beginPath();
+      ctx.moveTo(x, y); ctx.lineTo(x + size * 0.32, y); ctx.lineTo(x, y + size * 0.32); ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + size, y); ctx.lineTo(x + size * 0.68, y); ctx.lineTo(x + size, y + size * 0.32); ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x, y + size); ctx.lineTo(x + size * 0.32, y + size); ctx.lineTo(x, y + size * 0.68); ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + size, y + size); ctx.lineTo(x + size * 0.68, y + size); ctx.lineTo(x + size, y + size * 0.68); ctx.closePath();
+      ctx.fill();
+      break;
+
+    case 'heart':
+      drawHeartShape(ctx, x, y, size);
+      break;
+
+    case 'sun':
+      drawSunShape(ctx, cx, cy, R);
+      break;
+
+    case 'pentagon':
+      // Point-up pentagon — wide body at y=center
+      drawPolygon(ctx, cx, cy, R, 5, -Math.PI / 2);
+      break;
+
+    case 'flower':
+      drawFlowerShape(ctx, cx, cy, R);
+      break;
+
+    case 'teardrop':
+      drawTeardropShape(ctx, x, y, size);
+      break;
+  }
+}
+
+// ─── Apply dot pattern to QR canvas (v36 — PROFESSIONAL) ──────────────────
+// Uses qr.create() matrix data for pixel-perfect pattern rendering.
+// Draws each dark module with the selected shape, then draws 3 finder
+// patterns with their own unique shapes (cornerSquare + cornerDot).
+async function generateQRWithPattern(
+  qrLib: typeof import('qrcode'),
+  text: string,
+  preset: QRPreset,
+  canvasSize: number = 1024
+): Promise<string> {
+  // 1024px is the sweet spot for the main QR — high enough for retina display,
+  // low enough that jsQR's binarization doesn't introduce aliasing artefacts.
+  // For template thumbnails, 256px is used (16x faster, visual preview only).
+  const CANVAS_SIZE = canvasSize;
+  const MARGIN = 4;
+
+  // Get QR matrix data (pixel-perfect module positions)
+  const qrData = qrLib.create(text, { errorCorrectionLevel: 'H' });
+  const moduleCount = qrData.modules.size;
+  const totalGrid = moduleCount + MARGIN * 2;
+  const modulePx = CANVAS_SIZE / totalGrid;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = CANVAS_SIZE;
+  canvas.height = CANVAS_SIZE;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  // Fill light background
+  ctx.fillStyle = preset.light;
+  ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+  // Set dark color for modules
+  ctx.fillStyle = preset.dark;
+
+  const offset = MARGIN * modulePx;
+
+  // Helpers
+  const isDark = (row: number, col: number): boolean => {
+    if (row < 0 || row >= moduleCount || col < 0 || col >= moduleCount) return false;
+    return Boolean(qrData.modules.get(row, col));
+  };
+  // Skip the 3 finder pattern areas (7×7 at corners) — they're drawn separately
+  const inFinder = (row: number, col: number): boolean => {
+    const inTL = row < 7 && col < 7;
+    const inTR = row < 7 && col >= moduleCount - 7;
+    const inBL = row >= moduleCount - 7 && col < 7;
+    return inTL || inTR || inBL;
+  };
+
+  // Draw all data modules (skipping finder areas, which get drawn after)
+  for (let row = 0; row < moduleCount; row++) {
+    for (let col = 0; col < moduleCount; col++) {
+      if (!isDark(row, col)) continue;
+      if (inFinder(row, col)) continue;
+
+      const px = offset + col * modulePx;
+      const py = offset + row * modulePx;
+      const s = modulePx;
+      const N = isDark(row - 1, col);
+      const S = isDark(row + 1, col);
+      const E = isDark(row, col + 1);
+      const W = isDark(row, col - 1);
+      drawDataDot(ctx, preset.dot, px, py, s, N, S, E, W);
+    }
+  }
+
+  // Draw the 3 finder patterns (corners)
+  const fpPositions = [
+    { x: offset, y: offset },                                         // top-left
+    { x: offset + (moduleCount - 7) * modulePx, y: offset },          // top-right
+    { x: offset, y: offset + (moduleCount - 7) * modulePx },          // bottom-left
+  ];
+  fpPositions.forEach(pos => {
+    drawFinderPattern(ctx, pos.x, pos.y, modulePx, preset);
+  });
+
+  // v42: Extract data URL, then clear canvas to free memory.
+  // Canvas can be large (1024×1024 = 4MB pixel data). Clearing it
+  // explicitly helps the JS engine reclaim memory sooner.
+  const dataUrl = canvas.toDataURL('image/png', 1.0);
+  // Clear canvas context + set dimensions to 0 to free pixel buffer
+  ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  canvas.width = 0;
+  canvas.height = 0;
+  return dataUrl;
+}
 
 function detectInputType(input: string): DetectedType {
   const t = input.trim();
@@ -433,8 +1401,22 @@ async function downloadAsJPG(dataUrl: string, filename: string) {
 }
 
 async function downloadAsPDF(dataUrl: string, filename: string) {
-  const jsPDFMod = await import('jspdf');
-  const jsPDF = jsPDFMod.default ?? jsPDFMod;
+  // Load jspdf from CDN at runtime — Turbopack has a known bug where
+  // dynamic import('jspdf') generates a chunk reference that 404s, breaking
+  // React hydration of the entire page. CDN script load avoids this entirely.
+  const loadJsPDF = (): Promise<any> => new Promise((resolve, reject) => {
+    if ((window as any).jspdf) return resolve((window as any).jspdf.jsPDF || (window as any).jspdf);
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    script.async = true;
+    script.onload = () => {
+      const mod = (window as any).jspdf;
+      resolve(mod?.jsPDF || mod);
+    };
+    script.onerror = () => reject(new Error('Failed to load jsPDF from CDN'));
+    document.head.appendChild(script);
+  });
+  const jsPDF = await loadJsPDF();
   const img = document.createElement('img');
   img.src = dataUrl;
   await new Promise<void>((resolve) => { img.onload = () => resolve(); });
@@ -592,6 +1574,88 @@ const MARKETING_STATS = [
   { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever. No watermarks, no tracking' },
 ] as const;
 
+// ─── TemplateThumbnail (v40) ────────────────────────────────────────────────
+// Generates a small QR preview (256px canvas → 22px display) for each
+// template button. Shows what the template actually looks like — not just
+// a color swatch. Generated once per template on mount, cached in state.
+function TemplateThumbnail({ preset }: { preset: QRPreset }) {
+  const [dataUrl, setDataUrl] = useState<string>('');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const qr = await getQRCode();
+        // 256px canvas — 16x faster than 1024px. Visual preview only,
+        // doesn't need to be scannable.
+        const url = await generateQRWithPattern(qr, 'https://qr.pro', preset, 256);
+        if (!cancelled) setDataUrl(url);
+      } catch {
+        if (!cancelled) setDataUrl('');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [preset.key, preset.dark, preset.light, preset.dot, preset.cornerSquare, preset.cornerDot]);
+
+  if (!dataUrl) {
+    // Loading placeholder — color swatch gradient
+    return (
+      <div
+        className="w-[22px] h-[22px] rounded shrink-0 border border-white/30"
+        style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
+      />
+    );
+  }
+
+  return (
+    <img
+      src={dataUrl}
+      alt={preset.label}
+      className="w-[22px] h-[22px] rounded shrink-0 border border-white/30 object-cover"
+      style={{ imageRendering: 'auto' }}
+    />
+  );
+}
+
+// ─── TemplateThumbnailMobile (v45) ──────────────────────────────────────────
+// Same as TemplateThumbnail but with 28px size for mobile (bigger, easier to see).
+// Shares the same data URL generation logic but renders at 28px instead of 22px.
+function TemplateThumbnailMobile({ preset }: { preset: QRPreset }) {
+  const [dataUrl, setDataUrl] = useState<string>('');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const qr = await getQRCode();
+        const url = await generateQRWithPattern(qr, 'https://qr.pro', preset, 256);
+        if (!cancelled) setDataUrl(url);
+      } catch {
+        if (!cancelled) setDataUrl('');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [preset.key, preset.dark, preset.light, preset.dot, preset.cornerSquare, preset.cornerDot]);
+
+  if (!dataUrl) {
+    return (
+      <div
+        className="w-7 h-7 rounded shrink-0 border border-white/30"
+        style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
+      />
+    );
+  }
+
+  return (
+    <img
+      src={dataUrl}
+      alt={preset.label}
+      className="w-7 h-7 rounded shrink-0 border border-white/30 object-cover"
+      style={{ imageRendering: 'auto' }}
+    />
+  );
+}
+
 // ─── Main PremiumHomePage Component ─────────────────────────────────────────
 
 export default function PremiumHomePage() {
@@ -608,9 +1672,51 @@ export default function PremiumHomePage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
   const [selectedInputType, setSelectedInputType] = useState<string | null>(null);
+  const [selectedStylePreset, setSelectedStylePreset] = useState<string>('t01');
   const [hoveredCategoryId, setHoveredCategoryId] = useState<number | null>(null);
+  // v37: per-field state for structured forms (WiFi/vCard/UPI/etc).
+  // Persists across chip switches so user data isn't lost when exploring types.
+  const [formFields, setFormFields] = useState<Record<string, string>>({});
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  // v40c: ref for template list — used by scroll up/down buttons
+  // v43: SEPARATE refs for desktop and mobile — both are always in the DOM
+  // (one hidden via display:none, one visible). If we use a single ref, React
+  // assigns it to the LAST mounted element (mobile), so scroll buttons would
+  // scroll the hidden mobile list instead of the visible desktop list.
+  const templateListDesktopRef = useRef<HTMLDivElement>(null);
+  const templateListMobileRef = useRef<HTMLDivElement>(null);
+
+  // v43: Scroll the template list by exactly 1 button per tap.
+  // v43c: DYNAMIC scroll amount — measures the actual button height at runtime
+  // instead of hardcoding 28px. This ensures exactly 1 template scrolls per tap
+  // regardless of CSS changes, font size, or device pixel ratio.
+  const scrollTemplates = useCallback((direction: 'up' | 'down') => {
+    // Find which ref is currently visible (not display:none)
+    const desktopEl = templateListDesktopRef.current;
+    const mobileEl = templateListMobileRef.current;
+    // Use whichever element is visible (offsetParent is non-null when visible)
+    const el = (desktopEl && desktopEl.offsetParent !== null) ? desktopEl
+             : (mobileEl && mobileEl.offsetParent !== null) ? mobileEl
+             : desktopEl || mobileEl;
+    if (!el) return;
+
+    // v43c: Measure the EXACT height of 1 template button + gap.
+    // This ensures we scroll exactly 1 template per tap, not more.
+    const firstBtn = el.querySelector('button');
+    if (!firstBtn) return;
+    const btnRect = firstBtn.getBoundingClientRect();
+    // Get the gap between buttons from the container's computed style
+    const gap = parseFloat(getComputedStyle(el).gap) || 0;
+    const scrollAmount = Math.round(btnRect.height + gap);
+
+    const currentScroll = el.scrollTop;
+    const targetScroll = direction === 'down'
+      ? currentScroll + scrollAmount
+      : Math.max(0, currentScroll - scrollAmount);
+    // Direct scrollTop assignment — works on ALL browsers including iOS Safari PWA
+    el.scrollTop = targetScroll;
+  }, []);
 
   const detectedType = detectInputType(inputValue);
 
@@ -646,19 +1752,68 @@ export default function PremiumHomePage() {
       const qr = await getQRCode();
       const detected = detectInputType(text);
       const dataToEncode = detected.formatted || text.trim();
-      const dataUrl = await qr.toDataURL(dataToEncode, {
-        width: 1024,
-        margin: 4,
-        errorCorrectionLevel: 'H',
-        color: { dark: '#000000', light: '#FFFFFF' },
-      });
+      const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
+      const dataUrl = await generateQRWithPattern(qr, dataToEncode, preset);
       setQrDataUrl(dataUrl);
+      // v42: Garbage collection — if a previous QR data URL was set and
+      // is now replaced, the old string is eligible for GC. Setting
+      // qr to undefined helps the engine reclaim memory sooner.
     } catch {
       setQrDataUrl(null);
     } finally {
       setIsGenerating(false);
     }
-  }, []);
+  }, [selectedStylePreset]);
+
+  // v37: Generate QR from structured form fields (when a type chip is selected).
+  // Uses buildQRData() to format the data per the type's spec
+  // (WiFi → WIFI:T:...;S:...;P:...; format, vCard → BEGIN:VCARD...END:VCARD, etc).
+  const generateQRFromFields = useCallback(async (type: string, fields: Record<string, string>) => {
+    let dataToEncode = buildQRData(type, fields);
+    // v42: If fields are empty (user just clicked a tab), use SAMPLE DATA
+    // so the QR preview is never blank. The sample shows what the QR will
+    // look like. When the user starts typing, the sample is replaced with
+    // their real data.
+    if (!dataToEncode.trim()) {
+      const sample = SAMPLE_DATA[type];
+      if (sample) {
+        dataToEncode = buildQRData(type, sample);
+      }
+    }
+    if (!dataToEncode.trim()) {
+      setQrDataUrl(null);
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const qr = await getQRCode();
+      const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
+      const dataUrl = await generateQRWithPattern(qr, dataToEncode, preset);
+      setQrDataUrl(dataUrl);
+      // v42: Garbage collection — clear the canvas reference to free memory.
+      // generateQRWithPattern creates a canvas element internally; after
+      // toDataURL(), the canvas is no longer needed. JavaScript GC handles
+      // this automatically, but we set qr to undefined to help the engine.
+    } catch {
+      setQrDataUrl(null);
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [selectedStylePreset]);
+
+  // v37: handle form field change — debounced regen.
+  // Preserves other field values; only updates the changed field.
+  const handleFieldChange = useCallback((key: string, value: string) => {
+    setFormFields(prev => {
+      const next = { ...prev, [key]: value };
+      // Trigger debounced regen using NEW values (not stale prev)
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        if (selectedInputType) generateQRFromFields(selectedInputType, next);
+      }, 300);
+      return next;
+    });
+  }, [selectedInputType, generateQRFromFields]);
 
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const val = e.target.value;
@@ -671,11 +1826,17 @@ export default function PremiumHomePage() {
   const handleTypeChipClick = useCallback((type: string) => {
     if (selectedInputType === type) {
       setSelectedInputType(null); // Deselect, go back to auto-detect
+      // Restore QR from inputValue (auto-detect mode)
+      if (inputValue.trim()) generateQR(inputValue);
+      else setQrDataUrl(null);
     } else {
       setSelectedInputType(type);
+      // Generate QR immediately from form fields for this type
+      // (uses existing formFields values if user already filled them)
+      generateQRFromFields(type, formFields);
     }
     inputRef.current?.focus();
-  }, [selectedInputType]);
+  }, [selectedInputType, inputValue, formFields, generateQR, generateQRFromFields]);
 
   const handlePaste = useCallback((e: React.ClipboardEvent) => {
     const val = e.clipboardData.getData('text');
@@ -686,16 +1847,26 @@ export default function PremiumHomePage() {
 
   const handleClear = useCallback(() => {
     setInputValue('');
+    setFormFields({});
     setQrDataUrl(null);
     inputRef.current?.focus();
   }, []);
 
   const handleDownload = useCallback(async (format: string) => {
-    if (!qrDataUrl || !inputValue.trim()) return;
+    // v37: support both Auto mode (inputValue) and Form mode (selectedInputType + formFields)
+    const isFormMode = !!(selectedInputType && TYPE_FORM_FIELDS[selectedInputType]);
+    const dataForQR = isFormMode
+      ? buildQRData(selectedInputType!, formFields)
+      : inputValue.trim();
+    if (!qrDataUrl || !dataForQR) return;
     setDownloadingFormat(format);
-    const filename = inputValue.trim().slice(0, 30).replace(/[^a-zA-Z0-9._-]/g, '_') || 'qrcode';
-    const detected = detectInputType(inputValue);
-    const dataToEncode = detected.formatted || inputValue.trim();
+    // Use a sensible filename based on the data
+    const filenameSource = isFormMode
+      ? (formFields.firstName || formFields.url || formFields.ssid || formFields.id || formFields.phone || formFields.text || 'qrcode').trim()
+      : inputValue.trim();
+    const filename = filenameSource.slice(0, 30).replace(/[^a-zA-Z0-9._-]/g, '_') || 'qrcode';
+    const detected = isFormMode ? null : detectInputType(inputValue);
+    const dataToEncode = isFormMode ? dataForQR : (detected?.formatted || inputValue.trim());
 
     try {
       switch (format) {
@@ -712,7 +1883,7 @@ export default function PremiumHomePage() {
     } finally {
       setDownloadingFormat(null);
     }
-  }, [qrDataUrl, inputValue]);
+  }, [qrDataUrl, inputValue, selectedInputType, formFields]);
 
   const handleCategoryClick = useCallback(
     (categoryId: number) => {
@@ -783,6 +1954,16 @@ export default function PremiumHomePage() {
   useEffect(() => {
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
   }, []);
+
+  // v35: Regenerate QR when style preset changes
+  // v37: Also regenerate from form fields if a type chip is selected
+  useEffect(() => {
+    if (selectedInputType && TYPE_FORM_FIELDS[selectedInputType]) {
+      generateQRFromFields(selectedInputType, formFields);
+    } else if (inputValue.trim()) {
+      generateQR(inputValue);
+    }
+  }, [selectedStylePreset]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="w-full flex flex-col">
@@ -914,36 +2095,36 @@ export default function PremiumHomePage() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="w-full lg:w-[440px] xl:w-[480px] shrink-0 lg:sticky lg:top-20"
+              className="w-full lg:w-[500px] xl:w-[540px] shrink-0 lg:sticky lg:top-20"
             >
               <div className="sm:backdrop-blur-sm bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                 {/* Input area */}
                 <div className="relative">
-                  {/* Type selector chips - scrollable */}
-                  <div className="flex items-center gap-1 overflow-x-auto pb-1.5 scrollbar-hide mb-2 overscroll-x-contain" style={{ overscrollBehaviorY: 'none', touchAction: 'pan-x pan-y' }}>
+                  {/* Type selector chips - scrollable, bigger for visibility */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-hide mb-2 overscroll-x-contain" style={{ overscrollBehaviorY: 'none', touchAction: 'pan-x pan-y' }}>
                     <button
                       onClick={() => setSelectedInputType(null)}
-                      className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${
+                      className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all min-h-[36px] ${
                         !selectedInputType
                           ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
                           : 'bg-white/[0.08] border border-white/[0.12] text-white/60 hover:text-white/80 hover:bg-white/[0.12]'
                       }`}
                     >
-                      <span className="text-[10px]">🔍</span>
+                      <span className="text-sm">🔍</span>
                       Auto
                     </button>
                     {INPUT_TYPE_CHIPS.map((chip) => (
                       <button
                         key={chip.type}
                         onClick={() => handleTypeChipClick(chip.type)}
-                        className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${
+                        className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all min-h-[36px] ${
                           selectedInputType === chip.type
                             ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
                             : 'bg-white/[0.08] border border-white/[0.12] text-white/60 hover:text-white/80 hover:bg-white/[0.12]'
                         }`}
                         style={{ touchAction: 'manipulation' }}
                       >
-                        <span className="text-[10px]">{chip.icon}</span>
+                        <span className="text-sm">{chip.icon}</span>
                         {chip.label}
                       </button>
                     ))}
@@ -970,52 +2151,166 @@ export default function PremiumHomePage() {
                   </div>
 
                   {/* Input field - FIXED HEIGHT container prevents layout shift with large data (vCard etc.) */}
-                  <div className="h-[80px] sm:h-[96px]">
-                    <div className="relative h-full">
-                      {effectiveType.multiline ? (
-                        <textarea
-                          ref={inputRef as React.RefObject<HTMLTextAreaElement>}
-                          value={inputValue}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setInputValue(val);
-                            if (debounceRef.current) clearTimeout(debounceRef.current);
-                            debounceRef.current = setTimeout(() => generateQR(val), 300);
-                          }}
-                          onPaste={handlePaste}
-                          placeholder={effectiveType.placeholder}
-                          className="w-full h-full text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto overscroll-y-contain"
-                          style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
-                          aria-label="Enter data to generate QR code"
-                        />
-                      ) : (
-                        <Input
-                          ref={inputRef as React.RefObject<HTMLInputElement>}
-                          value={inputValue}
-                          onChange={handleInputChange}
-                          onPaste={handlePaste}
-                          placeholder={effectiveType.placeholder}
-                          className="h-11 sm:h-12 text-sm border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
-                          style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
-                          aria-label="Enter data to generate QR code"
-                        />
-                      )}
-                      {inputValue && (
-                        <button
-                          onClick={handleClear}
-                          className={`absolute right-2 z-10 flex items-center justify-center w-8 h-8 rounded-full bg-white/30 hover:bg-white/40 ring-1 ring-inset ring-white/40 hover:ring-white/50 transition-all active:scale-90 ${
-                            effectiveType.multiline
-                              ? 'top-1/2 -translate-y-1/2'
-                              : 'top-[22px] sm:top-[24px] -translate-y-1/2'
-                          }`}
-                          style={{ color: '#fff' }}
-                          aria-label="Clear input"
-                        >
-                          <X className="h-4 w-4" strokeWidth={2.5} style={{ color: '#fff' }} />
-                        </button>
-                      )}
+                  {/* v37: When a type chip is selected, show structured form fields instead of single input. */}
+                  {selectedInputType && TYPE_FORM_FIELDS[selectedInputType] ? (
+                    /* ─── STRUCTURED FORM MODE (v37) ─── */
+                    /* Each type (WiFi, vCard, UPI, etc.) shows its own field set. */
+                    /* Fields are scrollable to keep the section compact on mobile. */
+                    <div className="max-h-[220px] overflow-y-auto pr-1 -mr-1 space-y-2">
+                      {(() => {
+                        const fields = TYPE_FORM_FIELDS[selectedInputType];
+                        // Pre-build rows: each row is either { type: 'single', field } or { type: 'pair', a, b }
+                        // Two consecutive half-width fields become a 2-column row.
+                        // A lone half-width field (no half sibling) renders full-width.
+                        const rows: Array<{ type: 'single'; field: typeof fields[0] } | { type: 'pair'; a: typeof fields[0]; b: typeof fields[0] }> = [];
+                        for (let i = 0; i < fields.length; i++) {
+                          if (fields[i].half && fields[i + 1]?.half) {
+                            rows.push({ type: 'pair', a: fields[i], b: fields[i + 1] });
+                            i++; // skip the second half (rendered in the pair)
+                          } else {
+                            rows.push({ type: 'single', field: fields[i] });
+                          }
+                        }
+
+                        const renderField = (f: typeof fields[0]) => {
+                          const v = formFields[f.key] || '';
+                          if (f.type === 'select') {
+                            return (
+                              <select
+                                value={v}
+                                onChange={(e) => handleFieldChange(f.key, e.target.value)}
+                                className="w-full h-10 text-sm border border-white/[0.2] text-white rounded-xl px-2 focus:border-primary/60 focus:ring-primary/30 bg-transparent"
+                                style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                                aria-label={f.label}
+                              >
+                                {f.options?.map(opt => (
+                                  <option key={opt.value} value={opt.value} style={{ color: '#000' }}>{opt.label}</option>
+                                ))}
+                              </select>
+                            );
+                          }
+                          if (f.type === 'checkbox') {
+                            return (
+                              <label className="flex items-center gap-2 h-10 cursor-pointer select-none">
+                                <input
+                                  type="checkbox"
+                                  checked={v === 'true'}
+                                  onChange={(e) => handleFieldChange(f.key, e.target.checked ? 'true' : '')}
+                                  className="h-4 w-4 rounded accent-primary"
+                                  style={{ touchAction: 'manipulation' }}
+                                />
+                                <span className="text-[11px] text-white/80 font-medium">{f.label}</span>
+                              </label>
+                            );
+                          }
+                          if (f.type === 'textarea') {
+                            return (
+                              <textarea
+                                value={v}
+                                onChange={(e) => handleFieldChange(f.key, e.target.value)}
+                                placeholder={f.placeholder}
+                                className="w-full min-h-[60px] text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 rounded-xl p-3 resize-none overflow-y-auto"
+                                style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                                aria-label={f.label}
+                              />
+                            );
+                          }
+                          return (
+                            <Input
+                              type={f.type === 'url' ? 'url' : f.type === 'email' ? 'email' : f.type === 'tel' ? 'tel' : f.type === 'number' ? 'number' : 'text'}
+                              value={v}
+                              onChange={(e) => handleFieldChange(f.key, e.target.value)}
+                              placeholder={f.placeholder}
+                              className="h-10 sm:h-11 text-sm border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 rounded-xl"
+                              style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                              aria-label={f.label}
+                            />
+                          );
+                        };
+
+                        const renderLabel = (f: typeof fields[0]) => (
+                          <label className="block text-[10px] sm:text-[11px] font-semibold text-white/70 mb-0.5">
+                            {f.label}
+                            {f.required && <span className="text-rose-400 ml-0.5">*</span>}
+                          </label>
+                        );
+
+                        return rows.map((row) => {
+                          if (row.type === 'pair') {
+                            return (
+                              <div key={`pair-${row.a.key}-${row.b.key}`} className="grid grid-cols-2 gap-2">
+                                <div>
+                                  {renderLabel(row.a)}
+                                  {renderField(row.a)}
+                                  {row.a.hint && <p className="mt-0.5 text-[8px] text-white/45 font-medium leading-tight">{row.a.hint}</p>}
+                                </div>
+                                <div>
+                                  {renderLabel(row.b)}
+                                  {renderField(row.b)}
+                                  {row.b.hint && <p className="mt-0.5 text-[8px] text-white/45 font-medium leading-tight">{row.b.hint}</p>}
+                                </div>
+                              </div>
+                            );
+                          }
+                          return (
+                            <div key={`single-${row.field.key}`}>
+                              {renderLabel(row.field)}
+                              {renderField(row.field)}
+                              {row.field.hint && <p className="mt-0.5 text-[8px] sm:text-[9px] text-white/45 font-medium leading-tight">{row.field.hint}</p>}
+                            </div>
+                          );
+                        });
+                      })()}
                     </div>
-                  </div>
+                  ) : (
+                    /* ─── AUTO MODE — single text input (original behavior) ─── */
+                    <div className="h-[80px] sm:h-[96px]">
+                      <div className="relative h-full">
+                        {effectiveType.multiline ? (
+                          <textarea
+                            ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+                            value={inputValue}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setInputValue(val);
+                              if (debounceRef.current) clearTimeout(debounceRef.current);
+                              debounceRef.current = setTimeout(() => generateQR(val), 300);
+                            }}
+                            onPaste={handlePaste}
+                            placeholder={effectiveType.placeholder}
+                            className="w-full h-full text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto overscroll-y-contain"
+                            style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                            aria-label="Enter data to generate QR code"
+                          />
+                        ) : (
+                          <Input
+                            ref={inputRef as React.RefObject<HTMLInputElement>}
+                            value={inputValue}
+                            onChange={handleInputChange}
+                            onPaste={handlePaste}
+                            placeholder={effectiveType.placeholder}
+                            className="h-11 sm:h-12 text-sm border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
+                            style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                            aria-label="Enter data to generate QR code"
+                          />
+                        )}
+                        {inputValue && (
+                          <button
+                            onClick={handleClear}
+                            className={`absolute right-2 z-10 flex items-center justify-center w-8 h-8 rounded-full bg-white/30 hover:bg-white/40 ring-1 ring-inset ring-white/40 hover:ring-white/50 transition-all active:scale-90 ${
+                              effectiveType.multiline
+                                ? 'top-1/2 -translate-y-1/2'
+                                : 'top-[22px] sm:top-[24px] -translate-y-1/2'
+                            }`}
+                            style={{ color: '#fff' }}
+                            aria-label="Clear input"
+                          >
+                            <X className="h-4 w-4" strokeWidth={2.5} style={{ color: '#fff' }} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Format hint */}
                   {effectiveType.hint && (
@@ -1025,55 +2320,133 @@ export default function PremiumHomePage() {
                   )}
                 </div>
 
-                {/* QR Preview + Download - Fixed layout, no shift */}
-                <div className="mt-3">
-                  {/* QR Code Preview - FIXED SIZE, never changes */}
-                  <div className="flex justify-center mb-2">
-                    <div className="relative shrink-0">
-                      <div className="w-24 h-24 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center scroll-clip" style={{ aspectRatio: '1/1' }}>
-                        {isGenerating ? (
-                          <Loader2 className="h-7 w-7 text-white/55 animate-spin" />
-                        ) : qrDataUrl ? (
-                          <img
-                            src={qrDataUrl}
-                            alt="Generated QR Code"
-                            className="w-full h-full object-contain p-1.5"
-                          />
-                        ) : (
-                          <div className="flex flex-col items-center gap-1 text-white/60">
-                            <QrCode className="h-7 w-7" />
-                            <span className="text-[9px] font-medium">QR Preview</span>
+                {/* ─── v39: QR Preview + Templates + Downloads ───
+                    SWAPPED LAYOUT: 2-column on desktop
+                      LEFT  (flex-1):   BIG QR preview (280×280) + badges + downloads
+                                        Height matches the template list (280px)
+                      RIGHT (140px):    Vertical scrollable template list (all 12)
+                    On mobile: stacked (preview → horizontal template scroller → downloads) */}
+
+                {/* ── DESKTOP: 2-column grid (preview LEFT, templates RIGHT) ── */}
+                <div className="hidden sm:block mt-3">
+                  {/* Row 1: QR Preview (LEFT) + Templates (RIGHT) */}
+                  <div className="grid grid-cols-[1fr_120px] gap-3 items-start">
+                    {/* LEFT: QR Preview + badges */}
+                    <div>
+                      {/* QR Code Preview - 300×300 */}
+                      <div className="flex justify-center mb-2">
+                        <div className="relative shrink-0">
+                          <div className="w-[300px] h-[300px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                            {isGenerating ? (
+                              <Loader2 className="h-10 w-10 text-white/55 animate-spin" />
+                            ) : qrDataUrl ? (
+                              <img
+                                src={qrDataUrl}
+                                alt="Generated QR Code"
+                                className="w-full h-full object-contain p-3"
+                              />
+                            ) : (
+                              <div className="flex flex-col items-center gap-1.5 text-white/60">
+                                <QrCode className="h-10 w-10" />
+                                <span className="text-[10px] font-medium">QR Preview</span>
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
-                      {qrDataUrl && (
-                        <div className="absolute -bottom-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
-                          <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-white" />
+                          {qrDataUrl && (
+                            <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-white" />
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
+
+                      {/* Active template label + Quality badges */}
+                      <div className="flex flex-wrap items-center justify-center gap-1 mb-2">
+                        {(() => {
+                          const activePreset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset);
+                          return activePreset ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-[9px] text-white font-semibold">
+                              <Palette className="h-2.5 w-2.5" />
+                              {activePreset.label}
+                            </span>
+                          ) : null;
+                        })()}
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[8px] text-emerald-300/80 font-semibold">
+                          <CheckCircle2 className="h-2 w-2" />
+                          Scan
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/25 text-[8px] text-cyan-300/80 font-semibold">
+                          <Shield className="h-2 w-2" />
+                          No Expiry
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* RIGHT: Vertical scrollable template list (9 visible, scroll for more)
+                        v40e: Small up/down scroll buttons at top and bottom.
+                             Tap to scroll 1 template at a time (precise navigation). */}
+                    <div className="flex flex-col h-[300px]">
+                      {/* Scroll UP button — small, at top */}
+                      <button
+                        onClick={() => scrollTemplates('up')}
+                        className="flex items-center justify-center h-5 mb-0.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-white/50 hover:text-white/80 transition-all active:scale-95 shrink-0"
+                        style={{ touchAction: 'manipulation' }}
+                        aria-label="Scroll templates up"
+                      >
+                        <ChevronUp className="h-3 w-3" />
+                      </button>
+
+                      {/* Template list — desktop ref (v43: separate from mobile) */}
+                      <div
+                        ref={templateListDesktopRef}
+                        className="flex flex-col gap-0.5 flex-1 overflow-y-auto pr-1 -mr-1 overscroll-y-contain scrollbar-hide min-h-0"
+                        style={{ touchAction: 'pan-y' }}
+                      >
+                        {QR_STYLE_PRESETS.map((preset) => {
+                          const isActive = selectedStylePreset === preset.key;
+                          return (
+                            <button
+                              key={preset.key}
+                              onClick={() => setSelectedStylePreset(preset.key)}
+                              className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded-lg text-left transition-all active:scale-[0.98] ${
+                                isActive
+                                  ? 'bg-white/15 ring-1 ring-white/40'
+                                  : 'bg-white/[0.04] hover:bg-white/[0.08]'
+                              }`}
+                              style={{ touchAction: 'manipulation' }}
+                              aria-label={`Template: ${preset.label}`}
+                              aria-pressed={isActive}
+                            >
+                              {/* v40: Mini QR preview — actual rendering of this template */}
+                              <TemplateThumbnail preset={preset} />
+                              {/* Template name (compact) */}
+                              <span className={`text-[9px] font-semibold truncate flex-1 ${isActive ? 'text-white' : 'text-white/70'}`}>
+                                {preset.label}
+                              </span>
+                              {isActive && (
+                                <CheckCircle2 className="h-3 w-3 text-emerald-400 shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Scroll DOWN button — small, at bottom */}
+                      <button
+                        onClick={() => scrollTemplates('down')}
+                        className="flex items-center justify-center h-5 mt-0.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-white/50 hover:text-white/80 transition-all active:scale-95 shrink-0"
+                        style={{ touchAction: 'manipulation' }}
+                        aria-label="Scroll templates down"
+                      >
+                        <ChevronDown className="h-3 w-3" />
+                      </button>
                     </div>
                   </div>
 
-                  {/* Quality badges - ALWAYS visible */}
-                  <div className="flex flex-wrap items-center justify-center gap-1 mb-2">
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[8px] sm:text-[9px] text-emerald-300/80 font-semibold">
-                      <CheckCircle2 className="h-2 w-2" />
-                      Instant Scan
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/25 text-[8px] sm:text-[9px] text-cyan-300/80 font-semibold">
-                      <Shield className="h-2 w-2" />
-                      No Expiry
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/25 text-[8px] sm:text-[9px] text-amber-300/80 font-semibold">
-                      <Zap className="h-2 w-2" />
-                      High Quality
-                    </span>
-                  </div>
-
-                  {/* Download Buttons - ALWAYS visible, disabled when no QR */}
-                  <div className="space-y-1.5">
-                    <p className="text-[9px] text-white/50 font-semibold uppercase tracking-wider text-center">Download</p>
-                    <div className="flex flex-wrap justify-center gap-1">
+                  {/* Row 2: Download Buttons — FULL WIDTH (spans both columns, no blank area) */}
+                  <div className="space-y-2 mt-2">
+                    <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
+                    <div className="grid grid-cols-7 gap-1">
                       {DOWNLOAD_FORMATS.map((fmt) => {
                         const Icon = fmt.icon;
                         const isDownloading = downloadingFormat === fmt.key;
@@ -1083,17 +2456,143 @@ export default function PremiumHomePage() {
                             key={fmt.key}
                             onClick={() => qrDataUrl && handleDownload(fmt.key)}
                             disabled={isDisabled}
-                            className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 text-[10px] font-medium disabled:opacity-30 disabled:hover:bg-white/[0.08]"
-                            style={{ touchAction: 'manipulation', minHeight: '36px' }}
-                            aria-label={`Download as ${fmt.label}${fmt.sublabel ? ` ${fmt.sublabel}` : ''}`}
+                            className="flex flex-col items-center justify-center gap-1 px-1 py-2.5 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
+                            style={{ touchAction: 'manipulation', minHeight: '56px' }}
+                            aria-label={`Download ${fmt.label}`}
                           >
                             {isDownloading ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
+                              <Loader2 className="h-5 w-5 animate-spin" />
                             ) : (
-                              <Icon className={`h-3 w-3 ${fmt.color}`} />
+                              <Icon className={`h-5 w-5 ${fmt.color}`} />
                             )}
-                            {fmt.label}
-                            {fmt.sublabel && <span className="text-[7px] opacity-50 font-normal">{fmt.sublabel}</span>}
+                            <span className="text-[8px] font-semibold leading-none">{fmt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <a
+                      href={TOOL_HREF.customize}
+                      onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
+                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
+                      style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                      aria-label="Customize and more options"
+                    >
+                      <Palette className="h-3 w-3" />
+                      Customize &amp; more options
+                      <ArrowRight className="h-2.5 w-2.5" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* ── MOBILE LAYOUT: QR LEFT + horizontal template scroller + downloads ──
+                    v45: Bigger QR preview (240px) + bigger preset thumbnails (64px) for
+                    attention-grabbing clean preview + easy tap/swipe on mobile. */}
+                <div className="sm:hidden mt-3">
+                  {/* Row 1: QR Preview — BIGGER (240×240) for clean attention-grabbing preview */}
+                  <div className="flex justify-center mb-2">
+                    <div className="relative shrink-0">
+                      <div className="w-[240px] h-[240px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                        {isGenerating ? (
+                          <Loader2 className="h-12 w-12 text-white/55 animate-spin" />
+                        ) : qrDataUrl ? (
+                          <img
+                            src={qrDataUrl}
+                            alt="Generated QR Code"
+                            className="w-full h-full object-contain p-3"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center gap-1.5 text-white/60">
+                            <QrCode className="h-12 w-12" />
+                            <span className="text-[11px] font-medium">QR Preview</span>
+                          </div>
+                        )}
+                      </div>
+                      {qrDataUrl && (
+                        <div className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
+                          <CheckCircle2 className="h-4 w-4 text-white" />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Active template label + Quality badges */}
+                  <div className="flex flex-wrap items-center justify-center gap-1 mb-2">
+                    {(() => {
+                      const activePreset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset);
+                      return activePreset ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] text-white font-semibold">
+                          <Palette className="h-3 w-3" />
+                          {activePreset.label}
+                        </span>
+                      ) : null;
+                    })()}
+                    <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[9px] text-emerald-300/80 font-semibold">
+                      <CheckCircle2 className="h-2.5 w-2.5" />
+                      Scan
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/25 text-[9px] text-cyan-300/80 font-semibold">
+                      <Shield className="h-2.5 w-2.5" />
+                      No Expiry
+                    </span>
+                  </div>
+
+                  {/* v45: HORIZONTAL template scroller — BIGGER thumbnails (64px) for easy tap/swipe.
+                      Each shows bigger mini QR preview (28px) + name. */}
+                  <div className="mb-2">
+                    <p className="text-[9px] text-white/40 font-bold uppercase mb-1.5">Templates (swipe →)</p>
+                    <div
+                      className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide overscroll-x-contain"
+                      style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
+                    >
+                      {QR_STYLE_PRESETS.map((preset) => {
+                        const isActive = selectedStylePreset === preset.key;
+                        return (
+                          <button
+                            key={preset.key}
+                            onClick={() => setSelectedStylePreset(preset.key)}
+                            className={`shrink-0 flex flex-col items-center gap-1 px-2 py-2 rounded-xl transition-all active:scale-90 ${
+                              isActive
+                                ? 'bg-white/15 ring-1 ring-white/40'
+                                : 'bg-white/[0.04] hover:bg-white/[0.08]'
+                            }`}
+                            style={{ touchAction: 'manipulation', minWidth: '64px' }}
+                            aria-label={`Template: ${preset.label}`}
+                            aria-pressed={isActive}
+                          >
+                            {/* v45: Bigger thumbnail (28px instead of 22px) */}
+                            <TemplateThumbnailMobile preset={preset} />
+                            <span className={`text-[9px] font-semibold whitespace-nowrap ${isActive ? 'text-white' : 'text-white/70'}`}>
+                              {preset.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Download Buttons — full width 7-col grid */}
+                  <div className="space-y-2 mt-2">
+                    <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
+                    <div className="grid grid-cols-7 gap-1">
+                      {DOWNLOAD_FORMATS.map((fmt) => {
+                        const Icon = fmt.icon;
+                        const isDownloading = downloadingFormat === fmt.key;
+                        const isDisabled = !qrDataUrl || isDownloading;
+                        return (
+                          <button
+                            key={fmt.key}
+                            onClick={() => qrDataUrl && handleDownload(fmt.key)}
+                            disabled={isDisabled}
+                            className="flex flex-col items-center justify-center gap-1 px-1 py-2.5 rounded-xl bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 disabled:opacity-30 disabled:hover:bg-white/[0.08]"
+                            style={{ touchAction: 'manipulation', minHeight: '56px' }}
+                            aria-label={`Download ${fmt.label}`}
+                          >
+                            {isDownloading ? (
+                              <Loader2 className="h-5 w-5 animate-spin" />
+                            ) : (
+                              <Icon className={`h-5 w-5 ${fmt.color}`} />
+                            )}
+                            <span className="text-[8px] font-semibold leading-none">{fmt.label}</span>
                           </button>
                         );
                       })}

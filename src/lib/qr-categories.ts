@@ -106,17 +106,21 @@ export const POPULAR_TYPE_IDS = [1, 2, 3, 5, 16, 33, 49, 50, 83, 203];
 export function buildUrl(base: string, params: Record<string, string>): string {
   const filtered = Object.entries(params).filter(([, v]) => v && v.trim());
   if (filtered.length === 0) return base;
-  // v23: Use + for spaces instead of %20 in query string values.
-  // This makes the QR-encoded URL more readable when scanned:
-  //   Before: wa.me/123?text=hello%20how%20are%20you
-  //   After:  wa.me/123?text=hello+how+are+you
-  // Both are valid URL encoding, but + is:
-  //   1. More compact (3 bytes vs 5 bytes per space → smaller QR code)
-  //   2. More human-readable when the scanner shows the raw URL
-  //   3. What WhatsApp's official wa.me generator uses
-  //   4. Standard form encoding (application/x-www-form-urlencoded)
-  //   5. Compatible with all URL parsers (mailto:, sms:, upi:, https:, etc.)
-  return base + '?' + filtered.map(([k, v]) => k + '=' + encodeURIComponent(v).replace(/%20/g, '+')).join('&');
+  // v29: Use RAW SPACES (no encoding) for clean, professional output.
+  // QR codes can encode any byte sequence including spaces.
+  // When scanned, the user sees: wa.me/123?text=Hello how are you
+  // (clean, readable, no + or %20 confusion)
+  //
+  // Modern apps (WhatsApp, Gmail, SMS, UPI) handle raw spaces in URLs
+  // correctly — they decode them automatically when opening the link.
+  // This works on ALL modern platforms (iOS, Android, Mac, Windows, Linux).
+  //
+  // Only encode characters that would BREAK the URL structure:
+  // & (parameter separator) and = (key-value separator) and # (fragment)
+  // Everything else (including spaces) stays as-is for maximum readability.
+  return base + '?' + filtered.map(([k, v]) =>
+    k + '=' + v.replace(/&/g, '%26').replace(/=/g, '%3D').replace(/#/g, '%23')
+  ).join('&');
 }
 
 export function escapeVCard(s: string): string {
