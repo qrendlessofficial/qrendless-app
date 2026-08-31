@@ -67,6 +67,10 @@ import {
   ArrowLeft,
   CheckCircle2,
   RotateCcw,
+  LayoutGrid,
+  Grid3x3,
+  List as ListIcon,
+  Rows3,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -404,9 +408,9 @@ function JobStatusBadge({ status, resultCount }: { status: BulkJob['status']; re
   }
 }
 
-// ─── Result Card Component ──────────────────────────────────────────────────
+// ─── Result Card Component (v70: 4 view modes — grid/small/list/detailed) ──
 
-const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: BulkJob; onCopy: (text: string) => void }) {
+const JobResultCard = React.memo(function JobResultCard({ job, onCopy, viewMode = 'grid' }: { job: BulkJob; onCopy: (text: string) => void; viewMode?: 'grid' | 'small' | 'list' | 'detailed' }) {
   const borderColor =
     job.status === 'success'
       ? 'border-primary'
@@ -425,6 +429,198 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy }: { job: 
           ? 'bg-gray-50 dark:bg-gray-800/40'
           : 'bg-card';
 
+  // ── SMALL mode: compact grid (small thumbnail + filename only) ──
+  if (viewMode === 'small') {
+    return (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.15 }}
+        className={`rounded-lg border ${borderColor} ${bgColor} overflow-hidden transition-colors cursor-pointer`}
+      >
+        <div className="relative aspect-square bg-muted/30 overflow-hidden">
+          {job.previewUrl ? (
+            <img src={job.previewUrl} alt={job.fileName} className="w-full h-full object-cover" loading="lazy" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <ImageIcon className="h-5 w-5 text-muted-foreground/40" />
+            </div>
+          )}
+          {job.status === 'processing' && (
+            <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+              <Loader2 className="h-4 w-4 text-white animate-spin" />
+            </div>
+          )}
+          {/* Status corner dot */}
+          <div className={`absolute top-1 right-1 h-2.5 w-2.5 rounded-full shadow-sm ${
+            job.status === 'success' ? 'bg-emerald-500' :
+            job.status === 'error' ? 'bg-red-500' :
+            job.status === 'no-code' ? 'bg-gray-400' :
+            job.status === 'processing' ? 'bg-primary animate-pulse' : 'bg-white/40'
+          }`} />
+        </div>
+        <div className="p-1.5">
+          <p className="text-[9px] font-medium text-foreground truncate" title={job.fileName}>{job.fileName}</p>
+          {job.results.length > 0 && (
+            <p className="text-[8px] text-primary font-semibold truncate">
+              {(() => { const t = detectQRType(job.results[0].content); return getTypeLabel(t); })()}
+            </p>
+          )}
+        </div>
+      </motion.div>
+    );
+  }
+
+  // ── LIST mode: horizontal row (small thumbnail LEFT + data RIGHT) ──
+  if (viewMode === 'list') {
+    return (
+      <motion.div
+        initial={{ opacity: 0, x: -8 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.15 }}
+        className={`rounded-lg border ${borderColor} ${bgColor} overflow-hidden transition-colors flex flex-row`}
+      >
+        {/* Thumbnail — left, fixed size */}
+        <div className="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-muted/30 overflow-hidden">
+          {job.previewUrl ? (
+            <img src={job.previewUrl} alt={job.fileName} className="w-full h-full object-cover" loading="lazy" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <ImageIcon className="h-5 w-5 text-muted-foreground/40" />
+            </div>
+          )}
+          {job.status === 'processing' && (
+            <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+              <Loader2 className="h-4 w-4 text-white animate-spin" />
+            </div>
+          )}
+        </div>
+        {/* Data — right */}
+        <div className="flex-1 min-w-0 p-2 sm:p-2.5 flex flex-col justify-center">
+          <div className="flex items-center justify-between gap-1.5 mb-0.5">
+            <p className="text-[11px] font-medium text-foreground truncate min-w-0" title={job.fileName}>{job.fileName}</p>
+            <JobStatusBadge status={job.status} resultCount={job.results.length} />
+          </div>
+          {job.results.length > 0 ? (
+            job.results.slice(0, 1).map((result) => {
+              const detectedType = detectQRType(result.content);
+              const parsed = parseContent(result.content, detectedType);
+              return (
+                <div key={result.id} className="min-w-0">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <div className={`shrink-0 h-4 w-4 rounded flex items-center justify-center ${getTypeColor(detectedType)}`}>
+                      {getTypeIcon(detectedType, 10)}
+                    </div>
+                    <Badge variant="secondary" className="text-[8px] px-1 py-0 h-3.5">{getTypeLabel(detectedType)}</Badge>
+                    <button onClick={() => onCopy(result.content)} className="ml-auto px-1 py-0.5 rounded text-[8px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0">
+                      <Copy className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                  <p className="text-[10px] font-semibold text-foreground truncate" title={parsed.label}>{parsed.label || maskSensitiveData(sanitizeContent(result.content))}</p>
+                </div>
+              );
+            })
+          ) : job.status === 'no-code' ? (
+            <p className="text-[10px] text-muted-foreground italic">No QR code found</p>
+          ) : job.status === 'error' ? (
+            <p className="text-[10px] text-red-500 italic truncate">{job.error || 'Scan failed'}</p>
+          ) : job.status === 'pending' ? (
+            <p className="text-[10px] text-muted-foreground italic">Waiting to scan...</p>
+          ) : null}
+        </div>
+      </motion.div>
+    );
+  }
+
+  // ── DETAILED mode: expanded card with full content (all results visible) ──
+  if (viewMode === 'detailed') {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.15 }}
+        className={`rounded-xl border-2 ${borderColor} ${bgColor} overflow-hidden transition-colors flex flex-row`}
+      >
+        {/* Thumbnail — left, larger */}
+        <div className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 bg-muted/30 overflow-hidden">
+          {job.previewUrl ? (
+            <img src={job.previewUrl} alt={job.fileName} className="w-full h-full object-cover" loading="lazy" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
+            </div>
+          )}
+          {job.status === 'processing' && (
+            <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+              <Loader2 className="h-6 w-6 text-white animate-spin" />
+            </div>
+          )}
+        </div>
+        {/* Full data — right, expanded */}
+        <div className="flex-1 min-w-0 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-foreground truncate min-w-0" title={job.fileName}>{job.fileName}</p>
+            <JobStatusBadge status={job.status} resultCount={job.results.length} />
+          </div>
+          {/* Show ALL results, fully expanded */}
+          {job.results.length > 0 ? (
+            <div className="space-y-2">
+              {job.results.map((result, idx) => {
+                const detectedType = detectQRType(result.content);
+                const parsed = parseContent(result.content, detectedType);
+                return (
+                  <div key={result.id} className="px-2.5 py-2 rounded-lg bg-white/70 dark:bg-black/20 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <div className={`shrink-0 h-5 w-5 rounded flex items-center justify-center ${getTypeColor(detectedType)}`}>
+                        {getTypeIcon(detectedType, 12)}
+                      </div>
+                      <Badge variant="secondary" className="text-[9px] px-1.5 py-0 h-4">{getTypeLabel(detectedType)}</Badge>
+                      {result.format && result.format !== 'UNKNOWN' && (
+                        <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 gap-0.5 border-primary/30 text-primary">
+                          <Layers className="h-2 w-2" />
+                          {getBarcodeFormatLabel(result.format)}
+                        </Badge>
+                      )}
+                      <span className="ml-auto text-[8px] text-muted-foreground font-mono">#{idx + 1}</span>
+                    </div>
+                    <p className="text-xs font-semibold text-foreground break-all leading-snug" title={result.content}>
+                      {parsed.label || maskSensitiveData(sanitizeContent(result.content))}
+                    </p>
+                    {result.content !== parsed.label && (
+                      <p className="text-[10px] text-muted-foreground break-all leading-tight font-mono" title={result.content}>
+                        {maskSensitiveData(sanitizeContent(result.content))}
+                      </p>
+                    )}
+                    <div className="flex items-center gap-1.5 pt-0.5">
+                      <button onClick={() => onCopy(result.content)} className="flex items-center gap-1 px-2 py-1 rounded text-[10px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+                        <Copy className="h-3 w-3" /> Copy
+                      </button>
+                      {parsed.link && (
+                        <button onClick={() => { const u = getSafeUrl(parsed.link!); if (u) window.open(u, '_blank', 'noopener,noreferrer'); }} className="flex items-center gap-1 px-2 py-1 rounded text-[10px] text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 transition-colors">
+                          <ExternalLink className="h-3 w-3" /> Open
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : job.status === 'no-code' ? (
+            <p className="text-xs text-muted-foreground italic">No QR code found in this image</p>
+          ) : job.status === 'error' ? (
+            <p className="text-xs text-red-500 italic">{job.error || 'Scan failed'}</p>
+          ) : job.status === 'pending' ? (
+            <p className="text-xs text-muted-foreground italic flex items-center gap-1.5">
+              <Loader2 className="h-3 w-3 animate-spin opacity-50" />
+              Waiting to scan...
+            </p>
+          ) : null}
+        </div>
+      </motion.div>
+    );
+  }
+
+  // ── GRID mode (default — current large icon + details below) ──
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -590,6 +786,8 @@ export default function BulkScanner() {
   const [dragActive, setDragActive] = useState(false);
   const [progressCompleted, setProgressCompleted] = useState(0);
   const [progressTotal, setProgressTotal] = useState(0);
+  // v70: View mode switcher (like music apps — grid/small/list/detailed)
+  const [viewMode, setViewMode] = useState<'grid' | 'small' | 'list' | 'detailed'>('grid');
 
   // ── Store Selectors ──────────────────────────────────────────────────────
   const bulkJobs = useScannerStore((s) => s.bulkJobs);
@@ -1276,15 +1474,49 @@ export default function BulkScanner() {
                 </div>
               </motion.div>
 
-              {/* v69: Results list — flows NATURALLY (no scroll box, no fixed height) */}
-              <div className="space-y-2.5" role="list" aria-label="Bulk scan results">
+              {/* v70: View Mode Switcher + Results — like music apps */}
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Results</span>
+                {/* View mode toggle — grid/small/list/detailed */}
+                <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-muted/50 border border-border/30">
+                  {([
+                    { mode: 'grid', icon: LayoutGrid, label: 'Grid' },
+                    { mode: 'small', icon: Grid3x3, label: 'Small' },
+                    { mode: 'list', icon: ListIcon, label: 'List' },
+                    { mode: 'detailed', icon: Rows3, label: 'Detailed' },
+                  ] as const).map(({ mode, icon: Icon, label }) => (
+                    <button
+                      key={mode}
+                      onClick={() => setViewMode(mode)}
+                      className={`flex items-center justify-center h-6 w-6 rounded transition-all ${
+                        viewMode === mode
+                          ? 'bg-background shadow-sm text-primary'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                      aria-label={`${label} view`}
+                      aria-pressed={viewMode === mode}
+                      title={`${label} view`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* v70: Results — grid CSS changes based on viewMode, flows naturally */}
+              <div className={
+                viewMode === 'small' ? 'grid grid-cols-3 sm:grid-cols-4 gap-2'
+                : viewMode === 'list' ? 'flex flex-col gap-2'
+                : viewMode === 'detailed' ? 'flex flex-col gap-2.5'
+                : 'grid grid-cols-2 gap-2.5' // grid (default)
+              } role="list" aria-label="Bulk scan results">
                 {bulkJobs.length === 0 ? (
-                  <div className="text-center text-muted-foreground py-10 text-sm">No images yet</div>
+                  <div className="col-span-full text-center text-muted-foreground py-10 text-sm">No images yet</div>
                 ) : (
                   <AnimatePresence mode="popLayout">
                     {bulkJobs.map((job) => (
                       <motion.div key={job.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.15 }} role="listitem">
-                        <JobResultCard job={job} onCopy={handleCopyResult} />
+                        <JobResultCard job={job} onCopy={handleCopyResult} viewMode={viewMode} />
                       </motion.div>
                     ))}
                   </AnimatePresence>
@@ -1384,12 +1616,38 @@ export default function BulkScanner() {
                     )}
                   </div>
                 </div>
-                {/* v69: Results — flow naturally (no scroll box) */}
-                <div className="space-y-2" role="list" aria-label="Bulk scan results">
+                {/* v70: View Mode Switcher (mobile) — compact icons */}
+                <div className="mb-2 flex items-center justify-end gap-0.5 p-0.5 rounded-lg bg-muted/50 border border-border/30 w-fit ml-auto">
+                  {([
+                    { mode: 'grid', icon: LayoutGrid },
+                    { mode: 'small', icon: Grid3x3 },
+                    { mode: 'list', icon: ListIcon },
+                    { mode: 'detailed', icon: Rows3 },
+                  ] as const).map(({ mode, icon: Icon }) => (
+                    <button
+                      key={mode}
+                      onClick={() => setViewMode(mode)}
+                      className={`flex items-center justify-center h-6 w-6 rounded transition-all ${
+                        viewMode === mode ? 'bg-background shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                      aria-label={`${mode} view`}
+                      aria-pressed={viewMode === mode}
+                    >
+                      <Icon className="h-3 w-3" />
+                    </button>
+                  ))}
+                </div>
+                {/* v70: Results — grid CSS changes based on viewMode */}
+                <div className={
+                  viewMode === 'small' ? 'grid grid-cols-3 gap-1.5'
+                  : viewMode === 'list' ? 'flex flex-col gap-1.5'
+                  : viewMode === 'detailed' ? 'flex flex-col gap-2'
+                  : 'grid grid-cols-2 gap-2'
+                } role="list" aria-label="Bulk scan results">
                   <AnimatePresence mode="popLayout">
                     {bulkJobs.map((job) => (
                       <motion.div key={job.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.15 }} role="listitem">
-                        <JobResultCard job={job} onCopy={handleCopyResult} />
+                        <JobResultCard job={job} onCopy={handleCopyResult} viewMode={viewMode} />
                       </motion.div>
                     ))}
                   </AnimatePresence>
