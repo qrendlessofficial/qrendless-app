@@ -418,9 +418,17 @@ function UploadZone() {
         // Track decode event in GA4
         trackQRScan({ method: 'upload', tool: 'decoder' });
 
-        // Save original uploaded image for preview (especially for barcodes)
+        // v47: Save the ACTUAL ORIGINAL uploaded file (not the downscaled canvas).
+        // Previous code: canvas.toDataURL('image/png') → stored downscaled + white-flattened
+        // version which destroyed transparent PNGs, custom colors, logos, dots.
+        // Fix: Use FileReader to read the original file as data URL.
         try {
-          const origDataUrl = canvas.toDataURL('image/png');
+          const origDataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = () => reject(new Error('FileReader failed'));
+            reader.readAsDataURL(file);
+          });
           setOriginalImage(origDataUrl);
         } catch (error) { console.warn('[DecoderApp] originalImage extraction failed:', error); }
 
@@ -623,9 +631,11 @@ function QRPreviewShowcase() {
   const formatLabel = getBarcodeFormatLabel(barcodeFormat);
   const typeLabel = getTypeLabel(detectedType);
 
-  // Preview: for barcodes always show original image; for QR codes show regenerated QR
-  const previewImage = isBarcode ? (originalImage || null) : qrDataUrl;
-  const previewAlt = isBarcode ? `Decoded ${formatLabel} barcode image` : 'Regenerated QR code from decoded data';
+  // v47: Always show the ORIGINAL uploaded image (not regenerated QR).
+  // User uploads original QR → we decode it → we show the ORIGINAL image.
+  // The regenerated QR is available in the download/export section if needed.
+  const previewImage = originalImage || qrDataUrl;
+  const previewAlt = `Decoded ${formatLabel || 'QR'} image — original upload`;
 
   // Whether QR capacity was exceeded (qrDataUrl null + content present + specific error)
   const qrCapacityExceeded = !qrDataUrl && !!content && !!error && error.includes('too long for QR');
