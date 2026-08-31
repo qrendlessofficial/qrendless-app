@@ -584,11 +584,15 @@ export function BulkQREndlessApp() {
   useBulkKeyboardShortcuts();
   useSessionPersistence();
 
-  // When on the landing page (choose-type with no category selected),
-  // render without overflow constraints so the parent scroll container
-  // can scroll through the category grid AND the SEO content below.
-  // When in data/download steps, use fixed-height layout with own scroll.
   const isLanding = step === 'choose-type' && selectedCategoryId === null;
+
+  // v30: Toggle ToolSeoContent visibility
+  useEffect(() => {
+    const seoContent = document.getElementById('tool-seo-content');
+    if (seoContent) {
+      seoContent.style.display = isLanding ? '' : 'none';
+    }
+  }, [isLanding]);
 
   return (
     <QRErrorBoundary toolLabel="Bulk QR Generator" logPrefix="[BulkQR ErrorBoundary]" onReset={() => useBulkStore.getState().resetAll()}>
