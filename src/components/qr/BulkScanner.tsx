@@ -956,7 +956,14 @@ export default function BulkScanner() {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files ? Array.from(e.target.files) : [];
       if (files.length > 0) validateAndAddFiles(files);
-      e.target.value = ''; // Reset so same files can be re-selected
+      // v73 FIX: Defer input reset to NEXT TICK.
+      // Clearing e.target.value immediately can INVALIDATE File objects in some
+      // browsers — their internal data references are freed when the FileList is
+      // cleared. This causes blob URLs (created from those File objects) to fail
+      // loading with "Failed to load image. File may be corrupted."
+      // By deferring to the next microtask, we ensure all blob URLs are fully
+      // resolved before the input is cleared.
+      setTimeout(() => { e.target.value = ''; }, 0);
     },
     [validateAndAddFiles]
   );
@@ -972,13 +979,32 @@ export default function BulkScanner() {
 
       // Load image
       const img = document.createElement('img');
-      const objectUrl = job.previewUrl || URL.createObjectURL(job.file);
 
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error('Failed to load image. File may be corrupted.'));
-        img.src = objectUrl;
-      });
+      // v73: Try previewUrl first; if it fails, create a FRESH blob URL from job.file
+      // This handles cases where the original blob URL was invalidated
+      let objectUrl = job.previewUrl;
+      let shouldRevokeObjectUrl = false;
+
+      try {
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error('_preview_load_failed'));
+          if (objectUrl) {
+            img.src = objectUrl;
+          } else {
+            reject(new Error('_preview_load_failed'));
+          }
+        });
+      } catch {
+        // Preview URL failed — create a fresh blob URL from the File object
+        objectUrl = URL.createObjectURL(job.file);
+        shouldRevokeObjectUrl = true;
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error('Failed to load image. File may be corrupted.'));
+          img.src = objectUrl!;
+        });
+      }
 
       if (abortSignal.aborted) return;
 
@@ -1124,6 +1150,11 @@ export default function BulkScanner() {
         results: [],
         error: message,
       });
+    } finally {
+      // v73: Clean up the fallback blob URL if we created one
+      if (shouldRevokeObjectUrl && objectUrl) {
+        try { URL.revokeObjectURL(objectUrl); } catch {}
+      }
     }
   }, []);
 
