@@ -893,12 +893,14 @@ function PersistentTool({
   autoSaveKey,
   toolKey,
   scrollable = false,
+  hideDraftBanner = false,
   children,
 }: {
   store: AutoSaveStoreApi<unknown>;
   autoSaveKey: string;
   toolKey: string;
   scrollable?: boolean;
+  hideDraftBanner?: boolean;
   children: React.ReactNode;
 }) {
   const persistence = useAutoSaveRestore(store, autoSaveKey, { toolKey });
@@ -908,6 +910,7 @@ function PersistentTool({
       persistence={persistence}
       toolKey={toolKey}
       scrollable={scrollable}
+      hideDraftBanner={hideDraftBanner}
     >
       {children}
     </ToolPersistenceUI>
@@ -927,6 +930,8 @@ function ToolContentRouter() {
   }
 
   // Scanner: scrollable landing page with embedded scanner + SEO content
+  // v67: hideDraftBanner — scanner doesn't benefit from draft restoration
+  // (scanning is transient, not a creative draft). Suppresses the amber banner.
   if (mode === 'scanner') {
     return (
       <PersistentTool
@@ -934,6 +939,7 @@ function ToolContentRouter() {
         autoSaveKey="qrendless-autosave-scanner"
         toolKey="scanner"
         scrollable
+        hideDraftBanner
       >
         <ScannerLandingPage />
       </PersistentTool>

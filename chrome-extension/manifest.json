@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "QREndless - All-in-One QR Toolkit",
+  "version": "1.0.0",
+  "description": "Generate, scan, customize & share QR codes instantly from your browser. WiFi, vCard, Batch QR & more — 100% offline, no server needed.",
+  "author": "QREndless",
+  "homepage_url": "https://qrendless.pro",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    },
+    "default_title": "QREndless QR Toolkit"
+  },
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content/content-script.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "contextMenus",
+    "storage",
+    "clipboardWrite"
+  ],
+  "commands": {
+    "generate-page-qr": {
+      "suggested_key": {
+        "default": "Alt+Q",
+        "mac": "Alt+Q"
+      },
+      "description": "Generate QR from current page URL"
+    },
+    "scan-qr-from-image": {
+      "suggested_key": {
+        "default": "Alt+S",
+        "mac": "Alt+S"
+      },
+      "description": "Scan QR from right-clicked image"
+    },
+    "qr-from-selection": {
+      "suggested_key": {
+        "default": "Alt+Shift+Q",
+        "mac": "Alt+Shift+Q"
+      },
+      "description": "Generate QR from selected text"
+    }
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  }
+}

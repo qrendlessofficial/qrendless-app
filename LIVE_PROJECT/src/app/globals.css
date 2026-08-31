@@ -1,0 +1,652 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --breakpoint-xs: 360px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-gradient-from: var(--primary-gradient-from);
+  --color-primary-gradient-via: var(--primary-gradient-via);
+  --color-primary-gradient-to: var(--primary-gradient-to);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.625rem;
+  /* ─── Light Mode: Pure Indigo #2224d4 (oklch 0.42 0.251 269) ─── */
+  --background: oklch(0.995 0.002 269);
+  --foreground: oklch(0.14 0.015 269);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.14 0.015 269);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.14 0.015 269);
+  --primary: oklch(0.42 0.251 269);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-gradient-from: oklch(0.42 0.251 269);
+  --primary-gradient-via: oklch(0.42 0.251 269);
+  --primary-gradient-to: oklch(0.42 0.251 269);
+  --secondary: oklch(0.965 0.01 269);
+  --secondary-foreground: oklch(0.20 0.02 269);
+  --muted: oklch(0.965 0.008 269);
+  --muted-foreground: oklch(0.45 0.03 269);
+  --accent: oklch(0.955 0.02 269);
+  --accent-foreground: oklch(0.20 0.02 269);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.915 0.012 269);
+  --input: oklch(0.915 0.012 269);
+  --ring: oklch(0.42 0.251 269);
+  --header-height: 57px; /* h-14 (56px) + 1px border-b */
+}
+
+.dark {
+  /* ─── Dark Mode: Lighter Indigo for text/icon visibility (oklch 0.65 0.20 269 ≈ #818cf8) ─── */
+  /* Gradient colors stay dark for hero/CTA sections that use text-white */
+  --background: oklch(0.13 0.015 269);
+  --foreground: oklch(0.96 0.01 269);
+  --card: oklch(0.18 0.02 269);
+  --card-foreground: oklch(0.96 0.01 269);
+  --popover: oklch(0.18 0.02 269);
+  --popover-foreground: oklch(0.96 0.01 269);
+  --primary: oklch(0.65 0.20 269);
+  --primary-foreground: oklch(0.13 0.015 269);
+  --primary-gradient-from: oklch(0.42 0.251 269);
+  --primary-gradient-via: oklch(0.42 0.251 269);
+  --primary-gradient-to: oklch(0.42 0.251 269);
+  --secondary: oklch(0.24 0.02 269);
+  --secondary-foreground: oklch(0.96 0.01 269);
+  --muted: oklch(0.24 0.02 269);
+  --muted-foreground: oklch(0.70 0.02 269);
+  --accent: oklch(0.26 0.03 269);
+  --accent-foreground: oklch(0.96 0.01 269);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.65 0.20 269);
+  --header-height: 57px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Scrollbars hidden globally — iOS-style, appear only while actively scrolling via overlay */
+  /* All scrollable containers still scroll, but no persistent scrollbar bar is shown */
+  * {
+    scrollbar-width: none; /* Firefox: hide scrollbar */
+    -ms-overflow-style: none; /* IE/Edge: hide scrollbar */
+  }
+  *::-webkit-scrollbar {
+    display: none; /* Chrome/Safari/Opera: hide scrollbar */
+  }
+  /* Re-enable thin scrollbar ONLY for explicitly tagged elements (code boxes, small panels) */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.7 0 0 / 30%) transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar {
+    display: block;
+    width: 5px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: oklch(0.7 0 0 / 30%);
+    border-radius: 3px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: oklch(0.6 0 0 / 50%);
+  }
+  .dark .custom-scrollbar {
+    scrollbar-color: oklch(0.5 0 0 / 30%) transparent;
+  }
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: oklch(0.5 0 0 / 30%);
+  }
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: oklch(0.5 0 0 / 50%);
+  }
+  /* Prevent overscroll bounce on iOS */
+  html, body {
+    overscroll-behavior: none;
+  }
+
+  /* Safe area insets REMOVED from body — the app uses h-dvh on its root div
+     which already accounts for dynamic viewport height (safe areas).
+     Adding body padding on top of h-dvh caused double-inset spacing,
+     squeezing the scroll area on notched iPhones (X/11/12+/14+). */
+
+  /* Respect reduced motion preference — disable all animations for accessibility */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Mobile touch & interaction improvements */
+  @media (max-width: 767px) {
+    /* Remove tap highlight on mobile for cleaner UX */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom scrollbar for code panels on mobile */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    /* Better input zoom prevention - inputs should use font-size >= 16px to prevent iOS auto-zoom */
+    input[type="text"],
+    input[type="url"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="search"],
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+
+    /* Enable touch scroll delegation to nested overflow-y-auto containers.
+       NOTE: -webkit-overflow-scrolling: touch is REMOVED — modern iOS 13+ uses
+       momentum scroll by default, and this property causes scroll nesting conflicts
+       when multiple scroll containers are nested (rubber-band clashes, scroll chaining). */
+    .overflow-y-auto {
+      touch-action: pan-y;
+      overscroll-behavior-y: contain;
+    }
+
+    /* Prevent horizontal scroll containers from stealing vertical touch scroll.
+       Add overscroll-behavior-y: none to prevent vertical scroll chaining
+       from non-overflowing horizontal containers.
+       v21 FIX: touch-action must be 'pan-x pan-y' (BOTH directions) so the
+       browser allows horizontal swipe-scrolling on mobile. Previously was 'pan-y'
+       which BLOCKED horizontal panning — chip sliders like the home page
+       type selector (URL, SMS, WiFi, etc.) couldn't be swiped on mobile. */
+    .overflow-x-auto {
+      overscroll-behavior-x: contain;
+      overscroll-behavior-y: none;
+      touch-action: pan-x pan-y;
+    }
+
+    /* Prevent pull-to-refresh on the main container */
+    .overflow-hidden {
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+    }
+
+    /* overflow: clip containers pass scroll through — ensure touch-action allows it */
+    .scroll-clip {
+      touch-action: pan-y;
+    }
+
+    /* Elements marked with data-scroll-pass should never block touch scroll passthrough */
+    [data-scroll-pass] {
+      touch-action: pan-y;
+    }
+  }
+}
+
+/* ─── Horizontal-only ScrollArea: prevent vertical scroll trap ────────
+   Radix ScrollArea viewport has overflow:scroll in both axes.
+   On ALL viewports, overflow-y:scroll traps vertical scroll events even
+   when there's no vertical overflow — the browser tries to scroll the
+   viewport vertically (nothing happens) and doesn't propagate the
+   event to the parent scroll container. This makes scroll feel "stuck"
+   when the mouse/finger is inside a horizontal ScrollArea (e.g., popular
+   types row in category grids).
+
+   Fix: Force overflow-y:hidden on viewports inside .scroll-area-x,
+   so vertical scroll events pass through to the parent. The viewport
+   still scrolls horizontally via overflow-x:scroll.
+   NOTE: This rule is OUTSIDE the mobile media query — it's needed on
+   ALL viewports (desktop wheel events get trapped too). */
+.scroll-area-x [data-slot="scroll-area-viewport"] {
+  overflow-y: hidden !important;
+  overscroll-behavior-y: none !important;
+}
+
+/* Scroll architecture: The main tool app (page.tsx) uses its own
+   h-dvh overflow-hidden wrapper to lock the viewport. Utility pages
+   (about, privacy, blog, etc.) use normal document flow and scroll
+   naturally via <body>. Removed html { height: 100% } and body
+   overflow-hidden from layout.tsx to allow content pages to scroll.
+   AdSense <INS> elements are handled by the tool app's own
+   overflow-hidden wrapper, not by body-level constraints. */
+
+/* overflow: clip — clips visual overflow like overflow:hidden but does NOT
+   create a scroll container, so touch/wheel scroll events pass through to
+   the parent scrollable ancestor. Used on hero/CTA sections with decorative
+   absolute-positioned elements that need clipping but must not block scroll.
+   Fallback: overflow:hidden for browsers that don't support overflow:clip. */
+@supports (overflow: clip) {
+  .scroll-clip {
+    overflow: clip;
+  }
+}
+@supports not (overflow: clip) {
+  .scroll-clip {
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+}
+
+/* Prevent double-tap zoom on interactive elements — mobile only */
+@media (max-width: 767px) {
+  button, a, input, select, textarea, [role="button"] {
+    touch-action: manipulation;
+  }
+}
+
+/* ─── PWA Install Banner Animations (pure CSS, no framer-motion) ─── */
+/* Matches the original spring animation: slide up from bottom + fade in */
+@keyframes pwa-banner-in {
+  0% {
+    transform: translateY(80px);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(2px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes pwa-banner-out {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(80px);
+    opacity: 0;
+  }
+}
+
+.animate-pwa-banner-in {
+  animation: pwa-banner-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-pwa-banner-out {
+  animation: pwa-banner-out 0.25s ease-in forwards;
+}
+
+/* ─── SW Update Badge Animations ─── */
+/* Bounce-in animation for the update badge (similar to Twitter's update pill) */
+@keyframes bounce-in {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.15);
+  }
+  70% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ─── SW Update Toast Styling ─── */
+/* Custom styling for the service worker update toast notification */
+.sw-update-toast {
+  border-radius: 12px !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12), 0 0 0 1px oklch(from var(--border) l c h / 0.1) !important;
+}
+
+/* ─── Font Swap CLS Fix ─── */
+/* Geist Sans has specific metrics that differ from the default system sans-serif.
+   This @font-face overrides the fallback font's metrics to match Geist Sans,
+   preventing layout shift when the web font finishes loading. */
+@font-face {
+  font-family: 'Geist Sans Fallback';
+  src: local('Arial');
+  size-adjust: 105.3%;
+  ascent-override: 93%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   SCROLL PERFORMANCE — CSS Scroll-Driven Animations + Containment
+   ═══════════════════════════════════════════════════════════════════════════════
+   These rules enable compositor-thread scroll animations (no JS per frame)
+   and CSS containment to limit layout/paint scope during scroll. */
+
+/* Hero fade-on-scroll: CSS scroll-driven animation (Chrome 115+).
+   Runs entirely on the compositor thread — zero JS per scroll frame.
+   Falls back to Framer Motion useScroll/useTransform on unsupported browsers. */
+@keyframes scroll-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+[data-scroll-fade="hero"] {
+  animation: scroll-fade-out linear both;
+  animation-timeline: scroll();
+  animation-range: entry 0% entry 50%;
+}
+
+/* ─── CSS Containment for scroll sections ───────────────────────────────────
+   NOTE: content-visibility: auto with contain-intrinsic-size causes
+   WRONG-DIRECTION scroll jumps when the intrinsic size estimate doesn't
+   match the actual rendered height. This happens because the browser
+   adjusts scrollTop to compensate for height changes as sections enter/
+   leave the viewport, but the adjustment can go in the wrong direction
+   when the estimate is inaccurate.
+
+   Instead, we use `contain: content` which provides layout/paint
+   isolation WITHOUT the height estimation problem. This still gives
+   significant performance benefits (isolated layout/paint per section)
+   while keeping scroll position stable. */
+[data-scroll-section] {
+  contain: content;
+}
+
+/* ─── GPU Compositing Hints ─────────────────────────────────────────────────
+   Elements that animate during scroll should be promoted to their own
+   compositor layer. will-change is removed after animation completes
+   by Framer Motion, so this only applies during the animation. */
+[data-scroll-fade],
+[data-scroll-section] {
+  will-change: auto; /* Let the browser decide — don't force layer promotion */
+}
+
+/* ─── Mobile: Disable backdrop-filter for scroll performance ────────────────
+   backdrop-filter: blur() requires GPU read-back of composited content behind
+   the element, then blur + re-composite. On mobile GPUs, this costs 5-10ms
+   per frame. Since these elements are visible during scroll, they cause jank.
+   On mobile, replace with solid backgrounds. */
+@media (max-width: 767px) {
+  [data-mobile-solid-bg] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   REDUCE MOTION — Disable all scroll-linked animations for accessibility
+   ═══════════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  [data-scroll-fade="hero"] {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  [data-scroll-section] {
+    contain: none !important;
+  }
+}
+
+/* ─── Premium Blog Prose Styling (Cloudflare / Google / Vercel-inspired) ─── */
+.blog-prose {
+  /* Headings — bold, visually layered, with subtle accent underline */
+  & h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    color: var(--foreground);
+    letter-spacing: -0.02em;
+    position: relative;
+  }
+
+
+  & h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+    color: var(--foreground);
+    letter-spacing: -0.01em;
+  }
+
+  /* Paragraphs — comfortable reading width, generous spacing */
+  & p {
+    font-size: 1rem;
+    line-height: 1.75;
+    margin-bottom: 1.25rem;
+    color: var(--muted-foreground);
+  }
+
+  /* Links — primary color, subtle underline on hover */
+  & a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 500;
+    border-bottom: 1px solid oklch(0.42 0.251 269 / 30%);
+    transition: border-color 0.2s, color 0.2s;
+  }
+  & a:hover {
+    border-bottom-color: var(--primary);
+  }
+  .dark & a {
+    border-bottom-color: oklch(0.65 0.20 269 / 30%);
+  }
+  .dark & a:hover {
+    border-bottom-color: oklch(0.65 0.20 269);
+  }
+
+  /* Lists — styled markers, comfortable spacing */
+  & ul {
+    list-style-type: disc;
+    padding-left: 1.5rem;
+    margin-bottom: 1.25rem;
+    margin-top: 0.5rem;
+  }
+  & ol {
+    list-style-type: decimal;
+    padding-left: 1.5rem;
+    margin-bottom: 1.25rem;
+    margin-top: 0.5rem;
+  }
+  & li {
+    font-size: 1rem;
+    line-height: 1.75;
+    color: var(--muted-foreground);
+    margin-bottom: 0.5rem;
+    padding-left: 0.25rem;
+  }
+  & li::marker {
+    color: var(--primary);
+  }
+  .dark & li::marker {
+    color: oklch(0.65 0.20 269);
+  }
+
+  /* Strong text — foreground color for emphasis */
+  & strong {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  /* Blockquotes — callout-style with left accent border */
+  & blockquote {
+    border-left: 3px solid var(--primary);
+    padding: 1rem 1.25rem;
+    margin: 1.5rem 0;
+    background: oklch(0.42 0.251 269 / 5%);
+    border-radius: 0 0.5rem 0.5rem 0;
+    font-style: italic;
+    color: var(--foreground);
+  }
+  .dark & blockquote {
+    background: oklch(0.65 0.20 269 / 8%);
+  }
+
+  /* Code — subtle inline highlight */
+  & code {
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.875rem;
+    background: oklch(0.42 0.251 269 / 8%);
+    color: var(--primary);
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.25rem;
+  }
+  .dark & code {
+    background: oklch(0.65 0.20 269 / 12%);
+  }
+
+  /* Pre/code blocks — styled container */
+  & pre {
+    background: oklch(0.13 0.015 269);
+    border: 1px solid oklch(1 0 0 / 10%);
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+  & pre code {
+    background: none;
+    padding: 0;
+    color: var(--foreground);
+  }
+
+  /* Horizontal rules — subtle divider */
+  & hr {
+    border: none;
+    border-top: 1px solid oklch(1 0 0 / 10%);
+    margin: 2rem 0;
+  }
+  .dark & hr {
+    border-top-color: oklch(1 0 0 / 15%);
+  }
+
+  /* Tables — clean, bordered */
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+  }
+  & th {
+    font-weight: 600;
+    color: var(--foreground);
+    text-align: left;
+    padding: 0.75rem;
+    border-bottom: 2px solid oklch(0.42 0.251 269 / 15%);
+  }
+  & td {
+    padding: 0.75rem;
+    border-bottom: 1px solid oklch(1 0 0 / 10%);
+    color: var(--muted-foreground);
+  }
+
+  /* FAQ / Tip sections — special callout boxes (Cloudflare/Vercel-style) */
+  .tip-box {
+    background: oklch(0.42 0.251 269 / 6%);
+    border: 1px solid oklch(0.42 0.251 269 / 15%);
+    border-left: 4px solid var(--primary);
+    border-radius: 0.75rem;
+    padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0;
+  }
+  .dark .tip-box {
+    background: oklch(0.65 0.20 269 / 8%);
+    border-color: oklch(0.65 0.20 269 / 20%);
+    border-left-color: oklch(0.65 0.20 269);
+  }
+  .tip-box strong {
+    display: block;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.02em;
+  }
+
+  .faq-item {
+    border-bottom: 1px solid oklch(0.42 0.251 269 / 10%);
+    padding: 1.25rem 0;
+    margin-bottom: 0;
+  }
+  &:first-child .faq-item,
+  .faq-item:first-child {
+    border-top: 1px solid oklch(0.42 0.251 269 / 10%);
+  }
+  .dark .faq-item {
+    border-bottom-color: oklch(0.65 0.20 269 / 12%);
+  }
+  .dark .faq-item:first-child,
+  .dark &:first-child .faq-item {
+    border-top-color: oklch(0.65 0.20 269 / 12%);
+  }
+  .faq-question {
+    font-weight: 700;
+    color: var(--foreground);
+    font-size: 1.1rem;
+    margin-bottom: 0.6rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .faq-question::before {
+    content: "Q";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: 0.375rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    flex-shrink: 0;
+  }
+  .faq-answer {
+    color: var(--muted-foreground);
+    line-height: 1.65;
+    padding-left: 2rem;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}

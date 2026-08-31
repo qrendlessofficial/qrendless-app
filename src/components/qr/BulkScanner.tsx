@@ -814,8 +814,12 @@ export default function BulkScanner() {
         // v80c: INSTANT auto-scan — dispatch immediately
         const store = useScannerStore.getState();
         if (!store.isBulkProcessing && store.bulkJobs.some((j) => j.status === 'pending')) {
+<<<<<<< HEAD
           window.dispatchEvent(new CustomEvent('bulk-scanner-autostart'));
         }
+=======
+          window.dispatchEvent(new CustomEvent('bulk-scanner-autostart'));        }
+>>>>>>> 23c750951891350ba3409ff8937b5c6b27ce19ca
       }
 
       if (invalidTypeCount > 0) {
@@ -925,10 +929,13 @@ export default function BulkScanner() {
     // Check abort before starting
     if (abortSignal.aborted) return;
 
+<<<<<<< HEAD
     // v81: Fetch fresh job from store (not stale closure)
     const job = useScannerStore.getState().bulkJobs.find((j) => j.id === jobId);
     if (!job) return;
 
+=======
+>>>>>>> 23c750951891350ba3409ff8937b5c6b27ce19ca
     // v76: Hoist cleanup vars OUTSIDE try block (fixes TDZ ReferenceError in finally)
     let objectUrl: string | undefined;
     let shouldRevokeObjectUrl = false;
@@ -1262,7 +1269,11 @@ export default function BulkScanner() {
 
           const job = currentPending[0];
           processingIds.add(job.id);
+<<<<<<< HEAD
           await processJob(job.id, abortController.signal);
+=======
+          await processJob(job, abortController.signal);
+>>>>>>> 23c750951891350ba3409ff8937b5c6b27ce19ca
           completed++;
           if (mountedRef.current) {
             setProgressCompleted(completed);
@@ -1278,8 +1289,12 @@ export default function BulkScanner() {
 
       await Promise.all(workers);
     } finally {
+<<<<<<< HEAD
       // v75: ALWAYS reset isBulkProcessing — even if Promise.all throws or hangs
       useScannerStore.getState().setIsBulkProcessing(false);
+=======
+      // v75: ALWAYS reset isBulkProcessing — even if Promise.all throws or hangs      useScannerStore.getState().setIsBulkProcessing(false);
+>>>>>>> 23c750951891350ba3409ff8937b5c6b27ce19ca
       useScannerStore.getState().setBulkAbortController(null);
 
       if (mountedRef.current) {
