@@ -2005,30 +2005,11 @@ export function ScannerApp() {
       </AnimatePresence>
 
       {/* ── BULK MODE WITH FILES: Full-height 2-column layout (matches QR Generator download page) ── */}
+      {/* v67: NO "Back to Scanner" top bar — QR Generator doesn't have one. */}
+      {/* Back/Clear button is inside BulkScanner's right panel (like DownloadPanel's goBack). */}
       {bulkHasFiles && !currentResult && (
-        <div className="flex-1 min-h-0 flex flex-col">
-          {/* Back to scanner button */}
-          <div className="shrink-0 px-4 sm:px-6 py-2 border-b border-border/40 bg-background/80 backdrop-blur-sm">
-            <button
-              onClick={() => {
-                // Clear bulk jobs + switch back to upload mode
-                useScannerStore.getState().bulkJobs.forEach((j) => {
-                  if (j.previewUrl) URL.revokeObjectURL(j.previewUrl);
-                });
-                useScannerStore.getState().clearBulkJobs();
-                handleMethodChange('upload');
-              }}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:h-8"
-              aria-label="Back to scanner"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Scanner
-            </button>
-          </div>
-          {/* Full-height bulk scanner — renders its own 2-column layout internally */}
-          <div className="flex-1 min-h-0">
-            <BulkScanner />
-          </div>
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <BulkScanner />
         </div>
       )}
 
