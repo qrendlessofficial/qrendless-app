@@ -65,6 +65,8 @@ import {
   Copy,
   Globe,
   ArrowLeft,
+  CheckCircle2,
+  RotateCcw,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -1227,42 +1229,53 @@ export default function BulkScanner() {
 
           {/* ════════ Desktop RIGHT — Scrollable Results + Controls ════════ */}
           <div className="hidden md:flex flex-1 flex-col overflow-y-auto bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
-            <div className="flex-1 flex flex-col px-6 sm:px-8 xl:px-10 py-6">
-              {/* Back button — like DownloadPanel's goBack */}
-              <div className="mb-4">
-                <button
-                  onClick={handleCloseModal}
-                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground transition-colors h-8"
-                  aria-label="Back to scanner"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to Scanner
-                </button>
-              </div>
-
-              {/* Action header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <h3 className="text-base sm:text-lg font-bold text-foreground">Scan Results</h3>
-                <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs h-9 px-3" onClick={() => fileInputRef.current?.click()} disabled={isBulkProcessing} aria-label="Add more images">
-                    <Plus className="h-4 w-4" /> Add
-                  </Button>
-                  {!isBulkProcessing && bulkJobs.some((j) => j.status === 'pending') && (
-                    <Button size="sm" className="gap-1.5 text-xs h-9 px-4 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm" onClick={startBulkScan} aria-label="Start bulk scan">
-                      <Search className="h-4 w-4" /> Start Scan
-                    </Button>
-                  )}
-                  {isBulkProcessing && (
-                    <Button size="sm" className="gap-1.5 text-xs h-9 px-4 bg-red-500 hover:bg-red-600 text-white" onClick={handleCancelScan} aria-label="Cancel bulk scan">
-                      <StopCircle className="h-4 w-4" /> Cancel
-                    </Button>
-                  )}
-                  {!isBulkProcessing && (
-                    <Button variant="ghost" size="sm" className="gap-1.5 text-xs h-9 px-2 text-muted-foreground hover:text-destructive hover:bg-destructive/5" onClick={handleCloseModal} aria-label="Clear all and close">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  )}
+            <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-12 py-6">
+              {/* v68: Premium header — EXACT match to DownloadPanel structure */}
+              {/* motion.div with flex items-center justify-between gap-3 */}
+              {/* icon + title + subtitle on LEFT, Back + Reset buttons on RIGHT */}
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-center justify-between gap-3 mb-4"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/30">
+                    <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-[13px] sm:text-sm font-bold text-foreground leading-tight">Bulk Scanner Ready</h2>
+                    <p className="text-[10px] text-muted-foreground truncate">
+                      {bulkJobs.length} image{bulkJobs.length === 1 ? '' : 's'} · {allResults.length} code{allResults.length === 1 ? '' : 's'} found
+                    </p>
+                  </div>
                 </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button variant="ghost" size="sm" onClick={handleCloseModal} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-foreground">
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Back
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={handleClearAll} disabled={isBulkProcessing} className="h-8 gap-1.5 text-[11px] px-2.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset All
+                  </Button>
+                </div>
+              </motion.div>
+
+              {/* Action buttons row */}
+              <div className="flex items-center gap-2 mb-4">
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs h-9 px-3" onClick={() => fileInputRef.current?.click()} disabled={isBulkProcessing} aria-label="Add more images">
+                  <Plus className="h-4 w-4" /> Add
+                </Button>
+                {!isBulkProcessing && bulkJobs.some((j) => j.status === 'pending') && (
+                  <Button size="sm" className="gap-1.5 text-xs h-9 px-4 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm" onClick={startBulkScan} aria-label="Start bulk scan">
+                    <Search className="h-4 w-4" /> Start Scan
+                  </Button>
+                )}
+                {isBulkProcessing && (
+                  <Button size="sm" className="gap-1.5 text-xs h-9 px-4 bg-red-500 hover:bg-red-600 text-white" onClick={handleCancelScan} aria-label="Cancel bulk scan">
+                    <StopCircle className="h-4 w-4" /> Cancel
+                  </Button>
+                )}
               </div>
 
               {/* Results list */}
@@ -1290,8 +1303,6 @@ export default function BulkScanner() {
                 <div className="mt-4 pt-4 border-t border-border/40 flex flex-wrap items-center gap-2">
                   <Button variant="outline" size="sm" className="gap-1.5 text-xs h-8" onClick={handleExportCSV} disabled={isBulkProcessing} aria-label="Export CSV"><FileSpreadsheet className="h-3.5 w-3.5" /> CSV</Button>
                   <Button variant="outline" size="sm" className="gap-1.5 text-xs h-8" onClick={handleExportJSON} disabled={isBulkProcessing} aria-label="Export JSON"><Braces className="h-3.5 w-3.5" /> JSON</Button>
-                  <div className="flex-1" />
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs h-8 text-destructive hover:bg-destructive/10" onClick={handleClearAll} disabled={isBulkProcessing} aria-label="Clear all"><Trash2 className="h-3.5 w-3.5" /> Clear All</Button>
                 </div>
               )}
             </div>
