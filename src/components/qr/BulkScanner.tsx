@@ -1141,217 +1141,237 @@ export default function BulkScanner() {
         </div>
       )}
 
-      {/* ── Inline Bulk Scanner (shown when files exist) — v65 integrated layout ─── */}
-      {/* NOT a modal. NOT a floating box. Renders INLINE as part of the page flow. */}
-      {/* The scanner container expands naturally (aspect-auto) to fit this content. */}
+      {/* ── v66: 2-column download-page layout (matches QR Generator download page) ── */}
+      {/* Desktop: LEFT gradient showcase (thumbnails) + RIGHT scrollable controls (results) */}
+      {/* Mobile: top showcase (35vh) + bottom scrollable controls */}
+      {/* NOT a modal, NOT a separated box — integrated full-height like QR Generator */}
       {hasFiles && (
-        <div className="flex flex-col w-full h-full min-h-0">
-          {/* Header bar — title + actions */}
-          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-border/40 bg-muted/20">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shrink-0">
-                <Scan className="h-3.5 w-3.5 text-primary-foreground" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-xs sm:text-sm font-bold text-foreground leading-tight truncate">Bulk Scanner</h3>
-                <p className="text-[10px] text-muted-foreground leading-tight">
-                  {bulkJobs.length} image{bulkJobs.length === 1 ? '' : 's'}
-                  {allResults.length > 0 && ` · ${allResults.length} code${allResults.length === 1 ? '' : 's'}`}
+        <div className="h-full flex flex-col md:flex-row">
+          {/* ════════ LEFT / TOP — Showcase (gradient bg with thumbnails) ════════ */}
+          <div className="hidden md:flex md:w-[45%] xl:w-[43%] flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+            {/* Showcase content */}
+            <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 xl:px-10 py-6 overflow-y-auto">
+              {/* Title */}
+              <div className="text-center mb-4">
+                <div className="inline-flex items-center gap-2 mb-2">
+                  <div className="h-9 w-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-lg">
+                    <Scan className="h-5 w-5 text-white" />
+                  </div>
+                  <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">Bulk Scanner</h2>
+                </div>
+                <p className="text-white/80 text-xs sm:text-sm">
+                  {bulkJobs.length} image{bulkJobs.length === 1 ? '' : 's'} uploaded
+                  {allResults.length > 0 && ` · ${allResults.length} code${allResults.length === 1 ? '' : 's'} found`}
                 </p>
               </div>
-            </div>
 
-            <div className="flex items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1 text-[11px] sm:text-xs h-8 px-2"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isBulkProcessing}
-                aria-label="Add more images"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Add</span>
-              </Button>
+              {/* Thumbnail grid — all uploaded images with status indicators */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-2.5 max-h-[50vh] overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+                {bulkJobs.map((job) => (
+                  <div key={job.id} className="relative rounded-lg overflow-hidden bg-white/10 backdrop-blur-sm border border-white/20 aspect-square">
+                    {job.previewUrl ? (
+                      <img src={job.previewUrl} alt={job.fileName} className="w-full h-full object-cover" loading="lazy" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ImageIcon className="h-5 w-5 text-white/40" />
+                      </div>
+                    )}
+                    {/* Status overlay */}
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                      {job.status === 'processing' && <Loader2 className="h-5 w-5 text-white animate-spin" />}
+                      {job.status === 'success' && <Check className="h-5 w-5 text-emerald-400 drop-shadow-lg" />}
+                      {job.status === 'no-code' && <Search className="h-4 w-4 text-gray-300 drop-shadow-lg" />}
+                      {job.status === 'error' && <AlertTriangle className="h-5 w-5 text-red-400 drop-shadow-lg" />}
+                      {job.status === 'pending' && <ImageIcon className="h-4 w-4 text-white/60 drop-shadow-lg" />}
+                    </div>
+                  </div>
+                ))}
+              </div>
 
-              {!isBulkProcessing && bulkJobs.some((j) => j.status === 'pending') && (
-                <Button
-                  size="sm"
-                  className="gap-1 text-[11px] sm:text-xs h-8 px-3 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
-                  onClick={startBulkScan}
-                  aria-label="Start bulk scan"
-                >
-                  <Search className="h-3.5 w-3.5" />
-                  Scan
-                </Button>
-              )}
-
-              {isBulkProcessing && (
-                <Button
-                  size="sm"
-                  className="gap-1 text-[11px] sm:text-xs h-8 px-3 bg-red-500 hover:bg-red-600 text-white"
-                  onClick={handleCancelScan}
-                  aria-label="Cancel bulk scan"
-                >
-                  <StopCircle className="h-3.5 w-3.5" />
-                  Cancel
-                </Button>
-              )}
-
-              {!isBulkProcessing && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="gap-1 text-[11px] sm:text-xs h-8 px-2 text-muted-foreground hover:text-destructive hover:bg-destructive/5"
-                  onClick={handleCloseModal}
-                  aria-label="Clear all and close"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Progress bar — inline, not floating */}
-          <AnimatePresence>
-            {isBulkProcessing && progressTotal > 0 && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.2 }}
-                className="shrink-0 px-3 sm:px-4"
-              >
-                <div className="my-2 p-2.5 rounded-lg bg-muted/40 border border-border/30">
+              {/* Progress bar — in showcase */}
+              {isBulkProcessing && progressTotal > 0 && (
+                <div className="mt-4 p-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20">
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] sm:text-xs">
-                      <span className="font-medium text-foreground flex items-center gap-1.5">
-                        <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                    <div className="flex items-center justify-between text-xs text-white">
+                      <span className="font-medium flex items-center gap-1.5">
+                        <Loader2 className="h-3 w-3 animate-spin" />
                         Processing...
                       </span>
-                      <span className="text-muted-foreground tabular-nums">
-                        {progressCompleted}/{progressTotal} ({progressPercent}%)
-                      </span>
+                      <span className="tabular-nums text-white/80">{progressCompleted}/{progressTotal} ({progressPercent}%)</span>
                     </div>
                     <Progress
                       value={progressPercent}
-                      className="h-1.5 [&>[data-slot=progress-indicator]]:bg-primary"
-                      aria-label={`Bulk scan progress: ${progressPercent}%`}
-                      aria-valuenow={progressPercent}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
+                      className="h-1.5 bg-white/20 [&>[data-slot=progress-indicator]]:bg-white"
                     />
                   </div>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              )}
 
-          {/* Results — responsive grid, scrollable if many */}
-          <div
-            className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 py-2.5"
-            style={{ scrollbarWidth: 'thin', maxHeight: '60vh' }}
-            role="list"
-            aria-label="Bulk scan results"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
-              <AnimatePresence mode="popLayout">
-                {bulkJobs.map((job) => (
-                  <motion.div
-                    key={job.id}
-                    layout
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    transition={{ duration: 0.15 }}
-                    className="relative group"
-                    role="listitem"
-                  >
-                    <JobResultCard job={job} onCopy={handleCopyResult} />
-
-                    {!isBulkProcessing && (
-                      <button
-                        onClick={() => handleRemoveJob(job.id)}
-                        className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-sm hover:bg-destructive/90 z-10"
-                        aria-label={`Remove ${job.fileName}`}
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    )}
-                  </motion.div>
-                ))}
-              </AnimatePresence>
+              {/* Summary stats — in showcase */}
+              {hasCompletedWork && (
+                <div className="mt-4 flex flex-wrap justify-center gap-3 text-xs text-white/90">
+                  <span className="flex items-center gap-1"><Check className="h-3 w-3" /> {successfulJobs.length} decoded</span>
+                  <span className="flex items-center gap-1"><Search className="h-3 w-3" /> {bulkJobs.filter((j) => j.status === 'no-code').length} empty</span>
+                  {bulkJobs.filter((j) => j.status === 'error').length > 0 && (
+                    <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> {bulkJobs.filter((j) => j.status === 'error').length} err</span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Bottom toolbar — summary + export, inline */}
-          {hasCompletedWork && (
-            <div className="shrink-0 px-3 sm:px-4 py-2.5 border-t border-border/40 bg-muted/20">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] sm:text-[11px] text-muted-foreground mb-2">
-                <span className="flex items-center gap-1">
-                  <Check className="h-3 w-3 text-primary" />
-                  <span className="font-medium text-foreground">{successfulJobs.length}</span> decoded
-                </span>
-                <span className="flex items-center gap-1">
-                  <Search className="h-3 w-3 text-gray-400" />
-                  <span className="font-medium text-foreground">{bulkJobs.filter((j) => j.status === 'no-code').length}</span> empty
-                </span>
-                <span className="flex items-center gap-1">
-                  <AlertTriangle className="h-3 w-3 text-red-400" />
-                  <span className="font-medium text-foreground">{bulkJobs.filter((j) => j.status === 'error').length}</span> err
-                </span>
-                {allResults.length > 0 && (
-                  <span className="flex items-center gap-1 ml-auto">
-                    {(() => {
-                      const formats = [...new Set(allResults.map((r) => r.format))];
-                      return formats.map((f) => (
-                        <Badge key={f} variant="outline" className="text-[8px] px-1 py-0 h-3.5">
-                          {formatLabel(f)}
-                        </Badge>
-                      ));
-                    })()}
-                  </span>
+          {/* ════════ RIGHT / BOTTOM — Controls (scrollable results + actions) ════════ */}
+          <div className="hidden md:flex flex-1 flex-col overflow-y-auto bg-gradient-to-bl from-slate-50 via-white to-primary-gradient-to/30 dark:from-slate-950 dark:via-background dark:to-primary-gradient-to/10 relative">
+            <div className="flex-1 flex flex-col px-6 sm:px-8 xl:px-10 py-5">
+              {/* Action header */}
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 className="text-base sm:text-lg font-bold text-foreground">Scan Results</h3>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" className="gap-1.5 text-xs h-9 px-3" onClick={() => fileInputRef.current?.click()} disabled={isBulkProcessing} aria-label="Add more images">
+                    <Plus className="h-4 w-4" /> Add
+                  </Button>
+                  {!isBulkProcessing && bulkJobs.some((j) => j.status === 'pending') && (
+                    <Button size="sm" className="gap-1.5 text-xs h-9 px-4 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm" onClick={startBulkScan} aria-label="Start bulk scan">
+                      <Search className="h-4 w-4" /> Start Scan
+                    </Button>
+                  )}
+                  {isBulkProcessing && (
+                    <Button size="sm" className="gap-1.5 text-xs h-9 px-4 bg-red-500 hover:bg-red-600 text-white" onClick={handleCancelScan} aria-label="Cancel bulk scan">
+                      <StopCircle className="h-4 w-4" /> Cancel
+                    </Button>
+                  )}
+                  {!isBulkProcessing && (
+                    <Button variant="ghost" size="sm" className="gap-1.5 text-xs h-9 px-2 text-muted-foreground hover:text-destructive hover:bg-destructive/5" onClick={handleCloseModal} aria-label="Clear all and close">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {/* Results list */}
+              <div className="flex-1 min-h-0 space-y-2.5" role="list" aria-label="Bulk scan results">
+                {bulkJobs.length === 0 ? (
+                  <div className="text-center text-muted-foreground py-10 text-sm">No images yet</div>
+                ) : (
+                  <AnimatePresence mode="popLayout">
+                    {bulkJobs.map((job) => (
+                      <motion.div key={job.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.15 }} className="relative group" role="listitem">
+                        <JobResultCard job={job} onCopy={handleCopyResult} />
+                        {!isBulkProcessing && (
+                          <button onClick={() => handleRemoveJob(job.id)} className="absolute -top-1.5 -right-1.5 h-6 w-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-md hover:bg-destructive/90 z-10" aria-label={`Remove ${job.fileName}`}>
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1 text-[10px] sm:text-[11px] h-7 px-2"
-                  onClick={handleExportCSV}
-                  disabled={isBulkProcessing}
-                  aria-label="Export results as CSV"
-                >
-                  <FileSpreadsheet className="h-3 w-3" />
-                  CSV
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1 text-[10px] sm:text-[11px] h-7 px-2"
-                  onClick={handleExportJSON}
-                  disabled={isBulkProcessing}
-                  aria-label="Export results as JSON"
-                >
-                  <Braces className="h-3 w-3" />
-                  JSON
-                </Button>
-                <div className="flex-1" />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1 text-[10px] sm:text-[11px] h-7 px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
-                  onClick={handleClearAll}
-                  disabled={isBulkProcessing}
-                  aria-label="Clear all results"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  Clear
-                </Button>
+              {/* Export toolbar */}
+              {hasCompletedWork && (
+                <div className="mt-4 pt-4 border-t border-border/40 flex flex-wrap items-center gap-2">
+                  <Button variant="outline" size="sm" className="gap-1.5 text-xs h-8" onClick={handleExportCSV} disabled={isBulkProcessing} aria-label="Export CSV"><FileSpreadsheet className="h-3.5 w-3.5" /> CSV</Button>
+                  <Button variant="outline" size="sm" className="gap-1.5 text-xs h-8" onClick={handleExportJSON} disabled={isBulkProcessing} aria-label="Export JSON"><Braces className="h-3.5 w-3.5" /> JSON</Button>
+                  <div className="flex-1" />
+                  <Button variant="outline" size="sm" className="gap-1.5 text-xs h-8 text-destructive hover:bg-destructive/10" onClick={handleClearAll} disabled={isBulkProcessing} aria-label="Clear all"><Trash2 className="h-3.5 w-3.5" /> Clear All</Button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ════════ MOBILE — top showcase + bottom scrollable controls ════════ */}
+          <div className="flex-1 min-h-0 flex flex-col md:hidden">
+            {/* Top — showcase (35vh) */}
+            <div className="shrink-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to relative overflow-hidden" style={{ height: '35vh' }}>
+              <div className="h-full flex flex-col justify-center px-4 py-3">
+                <div className="text-center mb-2">
+                  <div className="inline-flex items-center gap-1.5 mb-1">
+                    <div className="h-7 w-7 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                      <Scan className="h-3.5 w-3.5 text-white" />
+                    </div>
+                    <h2 className="text-sm font-extrabold text-white">Bulk Scanner</h2>
+                  </div>
+                  <p className="text-white/80 text-[10px]">
+                    {bulkJobs.length} image{bulkJobs.length === 1 ? '' : 's'}
+                    {allResults.length > 0 && ` · ${allResults.length} code${allResults.length === 1 ? '' : 's'}`}
+                  </p>
+                </div>
+                {/* Thumbnail grid — 4 cols on mobile */}
+                <div className="grid grid-cols-4 gap-1.5 max-h-[20vh] overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+                  {bulkJobs.map((job) => (
+                    <div key={job.id} className="relative rounded-md overflow-hidden bg-white/10 border border-white/20 aspect-square">
+                      {job.previewUrl ? <img src={job.previewUrl} alt={job.fileName} className="w-full h-full object-cover" loading="lazy" /> : <div className="w-full h-full flex items-center justify-center"><ImageIcon className="h-3 w-3 text-white/40" /></div>}
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                        {job.status === 'processing' && <Loader2 className="h-3 w-3 text-white animate-spin" />}
+                        {job.status === 'success' && <Check className="h-3 w-3 text-emerald-400" />}
+                        {job.status === 'no-code' && <Search className="h-2.5 w-2.5 text-gray-300" />}
+                        {job.status === 'error' && <AlertTriangle className="h-3 w-3 text-red-400" />}
+                        {job.status === 'pending' && <ImageIcon className="h-2.5 w-2.5 text-white/60" />}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {/* Mobile progress */}
+                {isBulkProcessing && progressTotal > 0 && (
+                  <div className="mt-2 px-1">
+                    <div className="flex items-center justify-between text-[10px] text-white mb-0.5">
+                      <span>{progressCompleted}/{progressTotal}</span>
+                      <span>{progressPercent}%</span>
+                    </div>
+                    <Progress value={progressPercent} className="h-1 bg-white/20 [&>[data-slot=progress-indicator]]:bg-white" />
+                  </div>
+                )}
               </div>
             </div>
-          )}
+            {/* Bottom — scrollable controls */}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background rounded-t-[24px] -mt-3 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
+              <div className="px-4 pt-4 pb-4">
+                {/* Action header */}
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h3 className="text-sm font-bold text-foreground">Results</h3>
+                  <div className="flex items-center gap-1.5">
+                    <Button variant="outline" size="sm" className="gap-1 text-[11px] h-8 px-2" onClick={() => fileInputRef.current?.click()} disabled={isBulkProcessing} aria-label="Add"><Plus className="h-3.5 w-3.5" /></Button>
+                    {!isBulkProcessing && bulkJobs.some((j) => j.status === 'pending') && (
+                      <Button size="sm" className="gap-1 text-[11px] h-8 px-3 bg-primary hover:bg-primary/90 text-primary-foreground" onClick={startBulkScan} aria-label="Start scan"><Search className="h-3.5 w-3.5" /> Scan</Button>
+                    )}
+                    {isBulkProcessing && (
+                      <Button size="sm" className="gap-1 text-[11px] h-8 px-3 bg-red-500 hover:bg-red-600 text-white" onClick={handleCancelScan} aria-label="Cancel"><StopCircle className="h-3.5 w-3.5" /> Stop</Button>
+                    )}
+                    {!isBulkProcessing && (
+                      <Button variant="ghost" size="sm" className="gap-1 text-[11px] h-8 px-2 text-muted-foreground hover:text-destructive hover:bg-destructive/5" onClick={handleCloseModal} aria-label="Clear all"><Trash2 className="h-3.5 w-3.5" /></Button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Results */}
+                <div className="space-y-2" role="list" aria-label="Bulk scan results">
+                  <AnimatePresence mode="popLayout">
+                    {bulkJobs.map((job) => (
+                      <motion.div key={job.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.15 }} className="relative group" role="listitem">
+                        <JobResultCard job={job} onCopy={handleCopyResult} />
+                        {!isBulkProcessing && (
+                          <button onClick={() => handleRemoveJob(job.id)} className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-sm hover:bg-destructive/90 z-10" aria-label={`Remove ${job.fileName}`}>
+                            <X className="h-3 w-3" />
+                          </button>
+                        )}
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </div>
+
+                {/* Export toolbar */}
+                {hasCompletedWork && (
+                  <div className="mt-3 pt-3 border-t border-border/40 flex items-center gap-1.5">
+                    <Button variant="outline" size="sm" className="gap-1 text-[10px] h-7 px-2" onClick={handleExportCSV} disabled={isBulkProcessing}><FileSpreadsheet className="h-3 w-3" /> CSV</Button>
+                    <Button variant="outline" size="sm" className="gap-1 text-[10px] h-7 px-2" onClick={handleExportJSON} disabled={isBulkProcessing}><Braces className="h-3 w-3" /> JSON</Button>
+                    <div className="flex-1" />
+                    <Button variant="outline" size="sm" className="gap-1 text-[10px] h-7 px-2 text-destructive hover:bg-destructive/10" onClick={handleClearAll} disabled={isBulkProcessing}><Trash2 className="h-3 w-3" /> Clear</Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
