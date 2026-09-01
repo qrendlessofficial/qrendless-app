@@ -34,7 +34,7 @@ import {
 } from '@/lib/scanner-store';
 import { type QRContentType, detectQRType, getBarcodeFormatLabel } from '@/lib/barcode-types';
 import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@/lib/worker-pool';
-import jsQR from 'jsqr';
+import jsQR from 'jsqr'; // v76: Direct import for instant QR scanning (no worker overhead)
 import { downloadString } from '@/lib/download-utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -71,7 +71,8 @@ import {
   LayoutGrid,
   Grid3x3,
   List as ListIcon,
-  Rows3,} from 'lucide-react';
+  Rows3,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 
@@ -626,69 +627,108 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy, viewMode 
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.2 }}
-      className={`rounded-xl border-2 ${borderColor} ${bgColor} overflow-hidden transition-colors flex flex-row`}
+      className={`rounded-xl border-2 ${borderColor} ${bgColor} overflow-hidden transition-colors`}
     >
       {/* Thumbnail */}
-      <div className="relative bg-muted/30 overflow-hidden shrink-0 w-20 h-20 sm:w-24 sm:h-24">
+      <div className="relative aspect-square bg-muted/30 overflow-hidden">
         {job.previewUrl ? (
-          <img src={job.previewUrl} alt={`Preview of ${job.fileName}`} width={256} height={256} className="w-full h-full object-cover" loading="lazy" />
+          <img
+            src={job.previewUrl}
+            alt={`Preview of ${job.fileName}`}
+            width={512}
+            height={512}
+            className="w-full h-full object-cover"
+            loading="lazy"
+          />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <ImageIcon className="h-6 w-6 text-muted-foreground/40" />
+            <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
           </div>
         )}
+
+        {/* Status overlay */}
         {job.status === 'processing' && (
           <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-            <Loader2 className="h-5 w-5 text-white animate-spin" />
+            <Loader2 className="h-6 w-6 text-white animate-spin" />
           </div>
         )}
       </div>
 
-      {/* Data area */}
-      <div className="flex-1 min-w-0 p-2.5 space-y-1.5">
-        <div className="flex items-center justify-between gap-1">
-          <p className="text-[11px] font-medium text-foreground truncate min-w-0" title={job.fileName}>{job.fileName}</p>
+      {/* Info */}
+      <div className="p-2 space-y-1.5">
+        <div className="flex items-start justify-between gap-1">
+          <p className="text-[10px] font-medium text-foreground truncate min-w-0" title={job.fileName}>
+            {job.fileName}
+          </p>
           <JobStatusBadge status={job.status} resultCount={job.results.length} />
         </div>
 
-        {job.results.length > 0 ? (
-          <div className="space-y-1.5">
+        {/* Decoded results — rich display with type icon, label, PII masking, actions */}
+        {job.results.length > 0 && (
+          <div className="space-y-1.5 max-h-40 overflow-y-auto overscroll-y-contain scrollbar-thin">
             {job.results.map((result, idx) => {
               const detectedType = detectQRType(result.content);
               const parsed = parseContent(result.content, detectedType);
               return (
-                <div key={result.id} className="px-2 py-1.5 rounded-lg bg-white/60 dark:bg-black/20 space-y-1">
+                <div
+                  key={result.id}
+                  className="px-2 py-1.5 rounded-lg bg-white/60 dark:bg-black/20 space-y-1"
+                >
+                  {/* Type icon + label + format badge */}
                   <div className="flex items-center gap-1.5">
-                    <span className={`shrink-0 h-4 w-4 rounded flex items-center justify-center text-[10px] ${getTypeColor(detectedType)}`}>{getTypeIcon(detectedType, 10)}</span>
-                    <span className="text-[10px] font-bold text-foreground">{getTypeLabel(detectedType)}</span>
-                    <button onClick={() => onCopy(result.content)} className="ml-auto flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" aria-label="Copy">
+                    <div className={`shrink-0 h-5 w-5 rounded flex items-center justify-center ${getTypeColor(detectedType)}`}>
+                      {getTypeIcon(detectedType, 11)}
+                    </div>
+                    <Badge variant="secondary" className="text-[8px] px-1 py-0 h-4">{getTypeLabel(detectedType)}</Badge>
+                    {result.format && result.format !== 'UNKNOWN' && (
+                      <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 gap-0.5 border-primary/30 text-primary">
+                        <Layers className="h-2 w-2" />
+                        {getBarcodeFormatLabel(result.format)}
+                      </Badge>
+                    )}
+                    <span className="ml-auto text-[8px] text-muted-foreground font-mono">#{idx + 1}</span>
+                  </div>
+                  {/* Parsed human-readable label */}
+                  <p className="text-[10px] font-semibold text-foreground truncate min-w-0" title={parsed.label}>
+                    {parsed.label}
+                  </p>
+                  {/* PII-masked content preview */}
+                  {result.content.length > 40 && (
+                    <p className="text-[8px] text-muted-foreground break-all leading-tight line-clamp-2 font-mono" title={result.content}>
+                      {maskSensitiveData(sanitizeContent(result.content))}
+                    </p>
+                  )}
+                  {/* Actions */}
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => onCopy(result.content)}
+                      className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                      aria-label={`Copy result ${idx + 1}`}
+                    >
                       <Copy className="h-2.5 w-2.5" /> Copy
                     </button>
                     {parsed.link && (
-                      <button onClick={() => { const u = getSafeUrl(parsed.link!); if (u) window.open(u, '_blank', 'noopener,noreferrer'); }} className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 transition-colors" aria-label="Open link">
+                      <button
+                        onClick={() => { const u = getSafeUrl(parsed.link!); if (u) window.open(u, '_blank', 'noopener,noreferrer'); }}
+                        className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 transition-colors"
+                        aria-label={`Open link ${idx + 1}`}
+                      >
                         <ExternalLink className="h-2.5 w-2.5" /> Open
                       </button>
                     )}
                   </div>
-                  <p className="text-[12px] font-semibold text-foreground break-all leading-tight" title={result.content}>
-                    {parsed.label || maskSensitiveData(sanitizeContent(result.content))}
-                  </p>
-                  {parsed.label && result.content !== parsed.label && result.content.length > 20 && (
-                    <p className="text-[10px] text-muted-foreground break-all leading-tight font-mono line-clamp-2" title={result.content}>
-                      {maskSensitiveData(sanitizeContent(result.content))}
-                    </p>
-                  )}
                 </div>
               );
             })}
           </div>
-        ) : job.status === 'no-code' ? (
-          <p className="text-[11px] text-muted-foreground italic">No QR code found in this image</p>
-        ) : job.status === 'error' ? (
-          <p className="text-[11px] text-red-500 italic">{job.error || 'Scan failed'}</p>
-        ) : job.status === 'pending' ? (
-          <p className="text-[11px] text-muted-foreground italic">Waiting to scan...</p>
-        ) : null}
+        )}
+
+        {/* Error message */}
+        {job.error && (
+          <p className="text-[9px] text-red-600 dark:text-red-400 truncate" title={job.error}>
+            {job.error}
+          </p>
+        )}
       </div>
     </motion.div>
   );
@@ -797,31 +837,23 @@ export default function BulkScanner() {
       }
 
       if (validFiles.length > 0) {
-<<<<<<< HEAD
-        // v82: Create blob URLs BEFORE addBulkFiles — no race condition, no blank thumbnails
-=======
         // v80c: Use blob URLs for preview + pass File directly to processJob.
         // Blob URLs work for <img> display. For scanning, processJob creates
         // a FRESH blob URL from job.file if previewUrl fails to load.
         // This avoids the slow FileReader (data URLs) while still being reliable.
->>>>>>> d7c8c136f8bd3a4aa321a2da3dc116abb5310b94
         const previewUrls = validFiles.map((file) => {
           const url = URL.createObjectURL(file);
           objectUrlsRef.current.add(url);
           return url;
         });
 
-<<<<<<< HEAD
-        // Add files WITH preview URLs already set
-=======
->>>>>>> d7c8c136f8bd3a4aa321a2da3dc116abb5310b94
         addBulkFiles(validFiles, previewUrls);
 
         toast.success(`${validFiles.length} image${validFiles.length === 1 ? '' : 's'} added`);
 
-<<<<<<< HEAD
-        // v82: Auto-scan — dispatch after a short delay to allow React re-render
-        // (ScannerApp switches from small-box to 2-column layout, which remounts BulkScanner)
+        // v82: Auto-scan with 100ms delay — allows React to re-render
+        // (ScannerApp switches from small-box to 2-column layout on first upload,
+        // which remounts BulkScanner. The delay ensures the event listener is ready.)
         setTimeout(() => {
           const store = useScannerStore.getState();
           if (!store.isBulkProcessing && store.bulkJobs.some((j) => j.status === 'pending')) {
@@ -829,13 +861,6 @@ export default function BulkScanner() {
           }
         }, 100);
       }
-=======
-        // v80c: INSTANT auto-scan — dispatch immediately
-        const store = useScannerStore.getState();
-        if (!store.isBulkProcessing && store.bulkJobs.some((j) => j.status === 'pending')) {
-          window.dispatchEvent(new CustomEvent('bulk-scanner-autostart'));
-        }      }
->>>>>>> d7c8c136f8bd3a4aa321a2da3dc116abb5310b94
 
       if (invalidTypeCount > 0) {
         toast.warning(`${invalidTypeCount} file${invalidTypeCount === 1 ? '' : 's'} skipped: unsupported format`);
@@ -877,17 +902,17 @@ export default function BulkScanner() {
   const autoScanRef = useRef<(() => void) | null>(null);
 
   // ── Mount tracking ──
-  // v55 Fix X1: Removed getScannerPool().preWarm() — BulkScanner no longer uses the worker pool
-  // (switched to direct jsQR in v54). Only reset bulk detector on unmount.
+  // INSTANT: Pre-warm worker pool on mount, clean up on unmount
   useEffect(() => {
     mountedRef.current = true;
+    getScannerPool().preWarm();
     return () => {
       mountedRef.current = false;
       const store = useScannerStore.getState();
       if (store.isBulkProcessing && store.bulkAbortController) {
         store.bulkAbortController.abort();
       }
-      // v55: Don't reset scanner pool here — ScannerApp (parent) manages it
+      resetScannerPoolSingleton();
       resetBulkDetector();
       objectUrlsRef.current.forEach((url) => { if(!url.startsWith("data:")) URL.revokeObjectURL(url); });
       objectUrlsRef.current.clear();
@@ -927,10 +952,6 @@ export default function BulkScanner() {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files ? Array.from(e.target.files) : [];
       if (files.length > 0) validateAndAddFiles(files);
-<<<<<<< HEAD
-      // v82: DO NOT clear e.target.value — it invalidates File objects in some browsers
-      // The input will be naturally replaced when user clicks Back/Reset
-=======
       // v73 PERMANENT FIX: DO NOT clear e.target.value.
       // Clearing the input's FileList (even via setTimeout) can INVALIDATE the
       // File objects in some browsers — their internal data references are freed
@@ -938,20 +959,347 @@ export default function BulkScanner() {
       // File objects to fail loading → broken image icons in both preview + result.
       // The input will be naturally replaced when the user navigates away or
       // clicks Back/Reset (which clears all jobs and re-renders the drop zone).
->>>>>>> d7c8c136f8bd3a4aa321a2da3dc116abb5310b94
     },
-    [validateAndAddFiles, isBulkProcessing, clearBulkJobs]
+    [validateAndAddFiles]
   );
 
   // ─── Process a single job ────────────────────────────────────────────────
 
-  const processJob = useCallback(async (jobId: string, abortSignal: AbortSignal): Promise<void> => {
+  const processJob = useCallback(async (job: BulkJob, abortSignal: AbortSignal): Promise<void> => {
     // Check abort before starting
     if (abortSignal.aborted) return;
 
-    // v81: Fetch fresh job from store (not stale closure)
-    const job = useScannerStore.getState().bulkJobs.find((j) => j.id === jobId);
-    if (!job) return;
+    // v76: Hoist cleanup vars OUTSIDE try block (fixes TDZ ReferenceError in finally)
+    let objectUrl: string | undefined;
+    let shouldRevokeObjectUrl = false;
+    let jsqrCanvas: HTMLCanvasElement | null = null;
+
+    try {
+      useScannerStore.getState().updateBulkJob(job.id, { status: 'processing' });
+
+      // Load image
+      const img = document.createElement('img');
+
+      // v80c: Try previewUrl first; if it fails, try fresh blob URL; if that fails, try FileReader.
+      // Each attempt has a 1-second timeout — prevents hanging forever on broken images.
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('_preview_load_failed')), 1000);
+          img.onload = () => { clearTimeout(timer); resolve(); };
+          img.onerror = () => { clearTimeout(timer); reject(new Error('_preview_load_failed')); };
+          if (objectUrl) {
+            img.src = objectUrl;
+          } else {
+            clearTimeout(timer);
+            reject(new Error('_preview_load_failed'));
+          }
+        });
+      } catch {
+        // Preview URL failed — try fresh blob URL from File object
+        objectUrl = URL.createObjectURL(job.file);
+        shouldRevokeObjectUrl = true;
+        try {
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('_blob_load_failed')), 1000);
+            img.onload = () => { clearTimeout(timer); resolve(); };
+            img.onerror = () => { clearTimeout(timer); reject(new Error('_blob_load_failed')); };
+            img.src = objectUrl!;
+          });
+        } catch {
+          // v80c: Last resort — FileReader to data URL
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = () => reject(new Error('Failed to load image. File may be corrupted.'));
+            reader.readAsDataURL(job.file);
+          });
+          objectUrl = dataUrl;
+          shouldRevokeObjectUrl = false;
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('Failed to load image. File may be corrupted.')), 1000);
+            img.onload = () => { clearTimeout(timer); resolve(); };
+            img.onerror = () => { clearTimeout(timer); reject(new Error('Failed to load image. File may be corrupted.')); };
+            img.src = objectUrl!;
+          });
+        }
+      }
+
+      if (abortSignal.aborted) return;
+
+      // ── Smart Image Validation (v12 — No False Positives) ──
+      const pixelArea = img.naturalWidth * img.naturalHeight;
+      const canvasBytes = pixelArea * 4;
+
+      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+        throw new Error('Invalid image dimensions.');
+      }
+      if (img.naturalWidth > ABSOLUTE_MAX_DIM || img.naturalHeight > ABSOLUTE_MAX_DIM) {
+        throw new Error(
+          `Image too large (${img.naturalWidth}×${img.naturalHeight}). Maximum dimension is ${ABSOLUTE_MAX_DIM.toLocaleString()}px.`
+        );
+      }
+      if (canvasBytes > MAX_CANVAS_BYTES) {
+        throw new Error(
+          `Image requires too much memory (${(canvasBytes / 1024 / 1024).toFixed(0)}MB). Maximum is ${MAX_CANVAS_BYTES / 1024 / 1024}MB.`
+        );
+      }
+
+      // Downscale to prevent OOM
+      const { canvas, width, height, ctx } = downscaleImage(img, MAX_IMAGE_DIMENSION);
+
+      if (!ctx) {
+        throw new Error(
+          'Canvas blank or unavailable — image may not have fully decoded before scanning. Try again.'
+        );
+      }
+
+      // ── v76: INSTANT SCAN with multi-resolution jsQR + BD fallback ──
+      // Strategy: Try jsQR at multiple resolutions (1024 → 2048 → original) for
+      // maximum detection accuracy. BarcodeDetector as backup for non-QR codes.
+      // All canvases are freed after use to prevent memory leaks.
+
+      // v76: Get full-size image data for BD + fallback jsQR
+      const scanImageData = ctx.getImageData(0, 0, width, height);
+      if (scanImageData.data.buffer.byteLength === 0) {
+        throw new Error('Canvas image data is empty — cannot scan.');
+      }
+
+      // v76: Create SMALL (1024px) canvas for fast first-pass jsQR
+      const MAX_JSQR_DIM = 720; // v80: 720px for instant jsQR (<5ms)
+      let jsqrW = width;
+      let jsqrH = height;
+      // jsqrCanvas is hoisted outside try block (for cleanup in finally)
+
+      if (Math.max(width, height) > MAX_JSQR_DIM) {
+        const jsqrScale = MAX_JSQR_DIM / Math.max(width, height);
+        jsqrW = Math.round(width * jsqrScale);
+        jsqrH = Math.round(height * jsqrScale);
+        jsqrCanvas = document.createElement('canvas');
+        jsqrCanvas.width = jsqrW;
+        jsqrCanvas.height = jsqrH;
+        const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+        if (jsqrCtx) {
+          jsqrCtx.drawImage(canvas, 0, 0, jsqrW, jsqrH);
+        } else {
+          jsqrCanvas = null; // fallback to full canvas
+        }
+      }
+
+      const formatMap: Record<string, string> = {
+        'qr_code': 'QR_CODE', 'aztec': 'AZTEC', 'data_matrix': 'DATA_MATRIX',
+        'pdf417': 'PDF_417', 'code_128': 'CODE_128', 'code_39': 'CODE_39',
+        'code_93': 'CODE_93', 'ean_13': 'EAN_13', 'ean_8': 'EAN_8',
+        'upc_a': 'UPC_A', 'upc_e': 'UPC_E', 'itf': 'ITF', 'codabar': 'CODABAR',
+      };
+
+      // Use cached BD instance — runs on full-size canvas for best accuracy
+      const bdPromise = (async (): Promise<DecodedResult[]> => {
+        const detector = getBulkDetector();
+        if (!detector) return [];
+        try {
+          const detected = await detector.detect(canvas);
+          if (detected.length > 0) {
+            return detected.filter((b) => b.rawValue).map((b) => {
+              const corners = b.cornerPoints && b.cornerPoints.length >= 4
+                ? b.cornerPoints.map((pt) => ({ x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100 }))
+                : [
+                    { x: b.boundingBox.x, y: b.boundingBox.y },
+                    { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y },
+                    { x: b.boundingBox.x + b.boundingBox.width, y: b.boundingBox.y + b.boundingBox.height },
+                    { x: b.boundingBox.x, y: b.boundingBox.y + b.boundingBox.height },
+                  ];
+              return {
+                content: b.rawValue,
+                format: formatMap[b.format] || b.format.toUpperCase(),
+                bounds: corners,
+              };
+            });
+          }
+          return [];
+        } catch (error) {
+          console.warn('[BulkScanner] BarcodeDetector scan failed:', error);
+          return [];
+        }
+      })();
+
+      // v76: jsQR at MULTIPLE resolutions for maximum detection rate
+      // Tries: 1024px (fast) → full-size → white-composited (for transparent PNGs)
+      const jsqrPromise = (async (): Promise<DecodedResult[]> => {
+        const tryDecode = (data: Uint8ClampedArray, w: number, h: number): DecodedResult[] | null => {
+          try {
+            const code = jsQR(data, w, h, { inversionAttempts: 'attemptBoth' });
+            if (code?.data) {
+              return [{
+                content: code.data,
+                format: 'QR_CODE',
+                bounds: [
+                  { x: code.location.topLeftCorner.x, y: code.location.topLeftCorner.y },
+                  { x: code.location.topRightCorner.x, y: code.location.topRightCorner.y },
+                  { x: code.location.bottomRightCorner.x, y: code.location.bottomRightCorner.y },
+                  { x: code.location.bottomLeftCorner.x, y: code.location.bottomLeftCorner.y },
+                ],
+              }];
+            }
+          } catch { /* try next */ }
+          return null;
+        };
+
+        // Resolution 1: 1024px (fastest, good for standard QR codes)
+        if (jsqrCanvas) {
+          const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+          if (jsqrCtx) {
+            const imgData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+            const result = tryDecode(imgData.data, jsqrW, jsqrH);
+            if (result) return result;
+          }
+        }
+
+        // Resolution 2: Full-size canvas
+        const result2 = tryDecode(scanImageData.data, width, height);
+        if (result2) return result2;
+
+        // Resolution 3: v78 — White-composited canvas for TRANSPARENT PNGs
+        // Transparent PNGs have alpha=0 pixels that jsQR reads as black → can't decode.
+        // Re-draw image onto a fresh white canvas to eliminate transparency.
+        try {
+          const whiteCanvas = document.createElement('canvas');
+          whiteCanvas.width = width;
+          whiteCanvas.height = height;
+          const whiteCtx = whiteCanvas.getContext('2d', { willReadFrequently: true });
+          if (whiteCtx) {
+            whiteCtx.fillStyle = '#FFFFFF';
+            whiteCtx.fillRect(0, 0, width, height);
+            whiteCtx.drawImage(img, 0, 0, width, height);
+            const whiteData = whiteCtx.getImageData(0, 0, width, height);
+            const result3 = tryDecode(whiteData.data, width, height);
+            if (result3) return result3;
+            // Cleanup
+            whiteCanvas.width = 0;
+            whiteCanvas.height = 0;
+          }
+        } catch { /* BD may still find it */ }
+
+        return [];
+      })();
+
+      // v80: Race BD + jsQR FIRST (instant), then worker as FALLBACK only.
+      // The worker pool (ZXing) uses postMessage which is slow + can hang.
+      // Strategy: Run BD + jsQR in parallel (both fast). Only if BOTH fail,
+      // try the worker pool for barcode formats (EAN, Code128, etc.).
+      const [bdResult, jsqrResult] = await Promise.all([
+        bdPromise.catch(() => [] as DecodedResult[]),
+        jsqrPromise.catch(() => [] as DecodedResult[]),
+      ]);
+
+      let decodedResults: DecodedResult[] = bdResult.length > 0
+        ? bdResult
+        : jsqrResult;
+
+      // v80: If BD + jsQR both failed, try worker pool (ZXing) for barcodes.
+      // This is the ONLY path that can decode EAN-13, Code128, UPC, etc.
+      // Runs as fallback only — doesn't delay QR codes (which jsQR handles instantly).
+      // v80b: 2-second timeout — worker pool can hang; don't block forever.
+      if (decodedResults.length === 0) {
+        try {
+          const workerScanPromise = getScannerPool().scan(
+            scanImageData, width, height, true, abortSignal
+          );
+          const timeoutPromise = new Promise<DecodedResult[]>((resolve) =>
+            setTimeout(() => resolve([] as DecodedResult[]), 2000)
+          );
+          decodedResults = await Promise.race([workerScanPromise, timeoutPromise]);
+        } catch {
+          // Worker failed — leave as no-code
+        }
+      }
+
+      if (abortSignal.aborted) return;
+
+      if (decodedResults.length > 0) {
+        const scanResults: ScanResult[] = decodedResults.map((dr) =>
+          createScanResult(dr.content, 'bulk', dr.format as BarcodeFormat, dr.bounds)
+        );
+
+        useScannerStore.getState().updateBulkJob(job.id, {
+          status: 'success',
+          results: scanResults,
+          error: undefined,
+        });
+      } else {
+        useScannerStore.getState().updateBulkJob(job.id, {
+          status: 'no-code',
+          results: [],
+          error: 'No barcode or QR code found in this image',
+        });
+      }
+    } catch (err: unknown) {
+      if (abortSignal.aborted) return;
+
+      const message = err instanceof Error ? err.message : 'Unknown error processing image';
+      useScannerStore.getState().updateBulkJob(job.id, {
+        status: 'error',
+        results: [],
+        error: message,
+      });
+    } finally {
+      // v73: Clean up the fallback blob URL if we created one
+      if (shouldRevokeObjectUrl && objectUrl) {
+        try { URL.revokeObjectURL(objectUrl); } catch {}
+      }
+      // v76: Free canvas memory to prevent leaks (especially important for
+      // large images — a 4096×4096 canvas uses 67MB of memory)
+      if (jsqrCanvas && jsqrCanvas.width > 0) {
+        jsqrCanvas.width = 0;
+        jsqrCanvas.height = 0;
+      }
+    }
+  }, []);
+
+  // ── Bulk Processing (v5: Parallel with concurrency control) ──────────────
+
+  const startBulkScan = useCallback(async () => {
+    const store = useScannerStore.getState();
+    const jobs = store.bulkJobs;
+    const pendingJobs = jobs.filter((j) => j.status === 'pending');
+
+    if (pendingJobs.length === 0) {
+      toast.info('No pending images to scan');
+      return;
+    }
+
+    if (store.isBulkProcessing) return;
+
+    // Create AbortController for this bulk scan session
+    const abortController = new AbortController();
+    store.setBulkAbortController(abortController);
+    store.setIsBulkProcessing(true);
+
+    const total = pendingJobs.length;
+    setProgressCompleted(0);
+    setProgressTotal(total);
+
+    // v75: Wrap in try/finally to GUARANTEE isBulkProcessing is always reset
+    try {
+      // v77: Process with concurrency = worker count, but DYNAMICALLY pick up new jobs
+      const concurrency = Math.max(2, getScannerPool().workerCount || 4);
+      let completed = 0;
+
+      // v77: Dynamic queue — reads pending jobs from STORE each iteration, not a snapshot.
+      // This ensures newly uploaded files (added during scan) are automatically processed
+      // without needing to manually click Scan again.
+      const processingIds = new Set<string>();
+
+      const processNext = async (): Promise<void> => {
+        while (!abortController.signal.aborted && mountedRef.current) {
+          // v77: Dynamically fetch pending jobs from store (not from a snapshot)
+          const currentPending = useScannerStore.getState().bulkJobs.filter(
+            (j) => j.status === 'pending' && !processingIds.has(j.id)
+          );
+          if (currentPending.length === 0) break; // No more pending jobs
+
+          const job = currentPending[0];
+          processingIds.add(job.id);
+          await processJob(job, abortController.signal);
           completed++;
           if (mountedRef.current) {
             setProgressCompleted(completed);
@@ -968,7 +1316,8 @@ export default function BulkScanner() {
       await Promise.all(workers);
     } finally {
       // v75: ALWAYS reset isBulkProcessing — even if Promise.all throws or hangs
-      useScannerStore.getState().setIsBulkProcessing(false);      useScannerStore.getState().setBulkAbortController(null);
+      useScannerStore.getState().setIsBulkProcessing(false);
+      useScannerStore.getState().setBulkAbortController(null);
 
       if (mountedRef.current) {
         const finalJobs = useScannerStore.getState().bulkJobs;
@@ -1022,20 +1371,6 @@ export default function BulkScanner() {
     toast.info('Cancelling bulk scan...');
   }, [cancelBulkScan]);
 
-  // v82: Auto-scan listener — triggered by validateAndAddFiles
-  useEffect(() => {
-    const handler = () => {
-      if (!mountedRef.current) return;
-      const store = useScannerStore.getState();
-      if (store.isBulkProcessing) return;
-      if (store.bulkJobs.some((j) => j.status === 'pending')) {
-        startBulkScan();
-      }
-    };
-    window.addEventListener('bulk-scanner-autostart', handler);
-    return () => window.removeEventListener('bulk-scanner-autostart', handler);
-  }, [startBulkScan]);
-
   // ── Remove Job (revoke ObjectURL) ───────────────────────────────────────
 
   const handleRemoveJob = useCallback(
@@ -1062,33 +1397,6 @@ export default function BulkScanner() {
     setProgressCompleted(0);
     setProgressTotal(0);
     toast.info('All results cleared');
-  }, [clearBulkJobs]);
-
-  // v82: Back button — clears all + returns to drop zone
-  const handleCloseModal = useCallback(() => {
-    if (useScannerStore.getState().isBulkProcessing) {
-      toast.warning('Please wait — scan in progress, or click Cancel first');
-      return;
-    }
-    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-    objectUrlsRef.current.clear();
-    clearBulkJobs();
-    setProgressCompleted(0);
-    setProgressTotal(0);
-  }, [clearBulkJobs]);
-
-  // v82: Reset button — fully clears for fresh upload (stays in 2-col layout)
-  const handleReset = useCallback(() => {
-    if (useScannerStore.getState().isBulkProcessing) {
-      toast.warning('Please wait — scan in progress, or click Cancel first');
-      return;
-    }
-    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-    objectUrlsRef.current.clear();
-    clearBulkJobs();
-    setProgressCompleted(0);
-    setProgressTotal(0);
-    toast.info('All cleared — ready for fresh upload');
   }, [clearBulkJobs]);
 
   // ── Export Handlers ──────────────────────────────────────────────────────
@@ -1272,7 +1580,8 @@ export default function BulkScanner() {
                   <div className="h-9 w-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-lg">
                     <Scan className="h-5 w-5 text-white" />
                   </div>
-                  <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">Bulk Scanner</h2>                </div>
+                  <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">Bulk Scanner</h2>
+                </div>
                 <p className="text-white/80 text-xs sm:text-sm">
                   {bulkJobs.length} image{bulkJobs.length === 1 ? '' : 's'} uploaded
                   {allResults.length > 0 && ` \u00b7 ${allResults.length} code${allResults.length === 1 ? '' : 's'} found`}
@@ -1306,6 +1615,7 @@ export default function BulkScanner() {
                   </div>
                 ))}
               </div>
+
               {/* Progress bar */}
               {isBulkProcessing && progressTotal > 0 && (
                 <div className="mt-4 p-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20">
