@@ -25,6 +25,7 @@
  */
 
 import { useRef, useState, useCallback, useEffect } from 'react';
+import QRCode from 'qrcode'; // v30: static import — fixes ChunkLoadError
 import {
   Upload,
   Download,
@@ -344,7 +345,7 @@ export default function LogoRemoverApp() {
     if (!result?.success || !result.data) return;
 
     try {
-      const QRCode = await import('qrcode');
+      const QRCodeMod = QRCode;
       const svgString: string = await QRCode.toString(result.data, {
         type: 'svg',
         errorCorrectionLevel: 'M',
@@ -369,7 +370,7 @@ export default function LogoRemoverApp() {
       setProcessing(true);
       setProcessingStage('⏳ Generating clean QR from decoded data...');
 
-      const QRCodeLib = await import('qrcode');
+      const QRCodeLib = QRCode;
       const canvas = document.createElement('canvas');
       await QRCodeLib.toCanvas(canvas, payload, {
         errorCorrectionLevel: 'M',

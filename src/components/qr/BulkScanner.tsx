@@ -633,29 +633,26 @@ export default function BulkScanner() {
       }
 
       if (validFiles.length > 0) {
-        const prevCount = useScannerStore.getState().bulkJobs.length;
-        addBulkFiles(validFiles);
+        // v82: Create blob URLs BEFORE addBulkFiles — no race condition, no blank thumbnails
+        const previewUrls = validFiles.map((file) => {
+          const url = URL.createObjectURL(file);
+          objectUrlsRef.current.add(url);
+          return url;
+        });
 
-        // Generate preview URLs for each new file
-        const store = useScannerStore.getState();
-        const currentJobs = store.bulkJobs;
-        const actuallyAdded = currentJobs.length - prevCount;
-        const newJobStart = prevCount;
-        for (let i = 0; i < actuallyAdded; i++) {
-          const job = currentJobs[newJobStart + i];
-          if (job) {
-            const url = URL.createObjectURL(validFiles[i]);
-            objectUrlsRef.current.add(url);
-            useScannerStore.getState().updateBulkJob(job.id, { previewUrl: url });
+        // Add files WITH preview URLs already set
+        addBulkFiles(validFiles, previewUrls);
+
+        toast.success(`${validFiles.length} image${validFiles.length === 1 ? '' : 's'} added`);
+
+        // v82: Auto-scan — dispatch after a short delay to allow React re-render
+        // (ScannerApp switches from small-box to 2-column layout, which remounts BulkScanner)
+        setTimeout(() => {
+          const store = useScannerStore.getState();
+          if (!store.isBulkProcessing && store.bulkJobs.some((j) => j.status === 'pending')) {
+            window.dispatchEvent(new CustomEvent('bulk-scanner-autostart'));
           }
-        }
-
-        toast.success(`${actuallyAdded} image${actuallyAdded === 1 ? '' : 's'} added`);
-
-        // PENTEST FIX 1.3: Warn if some files were truncated by the cap
-        if (actuallyAdded < validFiles.length) {
-          toast.warning(`${validFiles.length - actuallyAdded} file(s) skipped: maximum ${MAX_BULK_FILES} images allowed`);
-        }
+        }, 100);
       }
 
       if (invalidTypeCount > 0) {
@@ -744,7 +741,8 @@ export default function BulkScanner() {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files ? Array.from(e.target.files) : [];
       if (files.length > 0) validateAndAddFiles(files);
-      e.target.value = ''; // Reset so same files can be re-selected
+      // v82: DO NOT clear e.target.value — it invalidates File objects in some browsers
+      // The input will be naturally replaced when user clicks Back/Reset
     },
     [validateAndAddFiles]
   );
@@ -968,6 +966,20 @@ export default function BulkScanner() {
     toast.info('Cancelling bulk scan...');
   }, [cancelBulkScan]);
 
+  // v82: Auto-scan listener — triggered by validateAndAddFiles
+  useEffect(() => {
+    const handler = () => {
+      if (!mountedRef.current) return;
+      const store = useScannerStore.getState();
+      if (store.isBulkProcessing) return;
+      if (store.bulkJobs.some((j) => j.status === 'pending')) {
+        startBulkScan();
+      }
+    };
+    window.addEventListener('bulk-scanner-autostart', handler);
+    return () => window.removeEventListener('bulk-scanner-autostart', handler);
+  }, [startBulkScan]);
+
   // ── Remove Job (revoke ObjectURL) ───────────────────────────────────────
 
   const handleRemoveJob = useCallback(
@@ -991,6 +1003,33 @@ export default function BulkScanner() {
     setProgressCompleted(0);
     setProgressTotal(0);
     toast.info('All results cleared');
+  }, [clearBulkJobs]);
+
+  // v82: Back button — clears all + returns to drop zone
+  const handleCloseModal = useCallback(() => {
+    if (useScannerStore.getState().isBulkProcessing) {
+      toast.warning('Please wait — scan in progress, or click Cancel first');
+      return;
+    }
+    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    objectUrlsRef.current.clear();
+    clearBulkJobs();
+    setProgressCompleted(0);
+    setProgressTotal(0);
+  }, [clearBulkJobs]);
+
+  // v82: Reset button — fully clears for fresh upload (stays in 2-col layout)
+  const handleReset = useCallback(() => {
+    if (useScannerStore.getState().isBulkProcessing) {
+      toast.warning('Please wait — scan in progress, or click Cancel first');
+      return;
+    }
+    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    objectUrlsRef.current.clear();
+    clearBulkJobs();
+    setProgressCompleted(0);
+    setProgressTotal(0);
+    toast.info('All cleared — ready for fresh upload');
   }, [clearBulkJobs]);
 
   // ── Export Handlers ──────────────────────────────────────────────────────

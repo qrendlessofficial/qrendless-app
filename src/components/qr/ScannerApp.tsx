@@ -55,6 +55,7 @@ import {
   type BarcodeFormat,
 } from '@/lib/scanner-store';
 import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@/lib/worker-pool';
+import jsQR from 'jsqr'; // v53: Direct import — same as enhancer, no async/worker overhead
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import BulkScanner from '@/components/qr/BulkScanner';
@@ -64,7 +65,7 @@ import {
   Trash2, History, ChevronDown, Shield, Scan, ImageIcon,
   Share2, AlertTriangle, RotateCcw, QrCode, XCircle,
   Layers, Flashlight, FlashlightOff, ZoomIn, ZoomOut,
-  FileSpreadsheet, Braces,
+  FileSpreadsheet, Braces, ArrowLeft,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -420,6 +421,22 @@ function getMainThreadDetector(): MainThreadBarcodeDetector | null {
   return _mainDetector;
 }
 
+// v51 Fix 3: Pre-warm BarcodeDetector with a tiny dummy canvas.
+// The first detect() call pays 100-300ms for JIT/library loading.
+// By running a dummy detection on mount, we eliminate this cold-start latency.
+function preWarmBarcodeDetector() {
+  if (typeof window === 'undefined' || !('BarcodeDetector' in window)) return;
+  try {
+    const detector = getMainThreadDetector();
+    if (!detector) return;
+    // Create a tiny 1×1 dummy canvas to warm up the detector
+    const dummyCanvas = document.createElement('canvas');
+    dummyCanvas.width = 1;
+    dummyCanvas.height = 1;
+    detector.detect(dummyCanvas).catch(() => {});
+  } catch {}
+}
+
 /** Try the native BarcodeDetector on a canvas element (main thread) */
 async function tryMainThreadBarcodeDetector(
   canvas: HTMLCanvasElement
@@ -462,8 +479,10 @@ async function tryMainThreadBarcodeDetector(
 }
 
 // ─── Dedup Cooldown ────────────────────────────────────────────────────────
-
-const DEDUP_COOLDOWN_MS = 3000;
+// v51b: Reverted from 500ms back to 1500ms — 500ms caused too many duplicate
+// detections flooding the UI (history, sound, flash all fired rapidly).
+// 1500ms is a balance: faster than original 3000ms but not flooding.
+const DEDUP_COOLDOWN_MS = 1500;
 
 // ─── Camera Scanner ────────────────────────────────────────────────────────
 
@@ -487,6 +506,9 @@ function CameraScanner() {
   // VECTOR 4: Dropped frame counter for monitoring worker pool backlog
   const droppedFrameCountRef = useRef<number>(0);
   const lastDroppedFrameLogRef = useRef<number>(0);
+  // v51 Fix 2: Early-cancel flag — when BD finds a code, skip the worker scan
+  // for that frame (saves 50-200ms of wasted worker work).
+  const bdFoundThisFrameRef = useRef(false);
 
   // Individual store selectors for the render path
   const cameraFacing = useScannerStore((s) => s.cameraFacing);
@@ -802,6 +824,10 @@ function CameraScanner() {
 
     scanLoopActive.current = true;
 
+    // v51 Fix 3: Pre-warm BarcodeDetector on scan start (eliminates cold-start)
+    preWarmBarcodeDetector();
+
+    // v53: jsQR is statically imported at top of file — always available, no async loading
     const tick = () => {
       if (!scanLoopActive.current) return;
 
@@ -812,20 +838,35 @@ function CameraScanner() {
         return;
       }
 
-      // Throttle to ~24fps
+      // v51b: Fixed throttle at 42ms (~24fps)
       const now = performance.now();
-      if (now - lastScanTime.current < 42) {
+      const minInterval = 42;
+      if (now - lastScanTime.current < minInterval) {
         animationRef.current = requestAnimationFrame(tick);
         return;
       }
       lastScanTime.current = now;
 
+      // v55 Fix C1: Reset early-cancel flag at the START of each frame.
+      // Without this, jsQR was permanently disabled after first BD success.
+      bdFoundThisFrameRef.current = false;
+
       // Only resize canvas when video dimensions actually change
       const vw = video.videoWidth;
       const vh = video.videoHeight;
       if (vw !== lastVideoDimensions.current.w || vh !== lastVideoDimensions.current.h) {
-        canvas.width = vw;
-        canvas.height = vh;
+        // v52: Cap canvas at 720px max dimension for getImageData speed.
+        // Full 1080p = 8.3MB per getImageData → 200MB/sec at 24fps → main thread
+        // freezes. Capping at 720px = 2MB per getImageData — 4× faster.
+        const MAX_SCAN_DIMENSION = 720;
+        let cw = vw, ch = vh;
+        if (Math.max(vw, vh) > MAX_SCAN_DIMENSION) {
+          const scale = MAX_SCAN_DIMENSION / Math.max(vw, vh);
+          cw = Math.round(vw * scale);
+          ch = Math.round(vh * scale);
+        }
+        canvas.width = cw;
+        canvas.height = ch;
         lastVideoDimensions.current = { w: vw, h: vh };
         ctxRef.current = canvas.getContext('2d', { willReadFrequently: true });
       }
@@ -854,6 +895,8 @@ function CameraScanner() {
               if (!scanLoopActive.current) return;
 
               if (detected.length > 0) {
+                bdFoundThisFrameRef.current = true;
+
                 const formatMap: Record<string, string> = {
                   'qr_code': 'QR_CODE', 'aztec': 'AZTEC', 'data_matrix': 'DATA_MATRIX',
                   'pdf417': 'PDF_417', 'code_128': 'CODE_128', 'code_39': 'CODE_39',
@@ -884,46 +927,30 @@ function CameraScanner() {
         }
       }
 
-      // ── Channel 2: Worker Pool (jsQR + ZXing) when available ──
-      // Runs independently from BD. When BD finds nothing, the worker
-      // provides fallback coverage for formats BD doesn't support.
-      // Also catches codes that BD misses on blurry/low-contrast frames.
-      if (!workerInFlightRef.current) {
-        workerInFlightRef.current = true;
-        const imageData = ctx.getImageData(0, 0, w, h);
-
-        if (process.env.NODE_ENV === 'development' && !getScannerPool().isKeepingUp) {
-          droppedFrameCountRef.current++;
-          const devNow = performance.now();
-          if (devNow - lastDroppedFrameLogRef.current > 5000) {
-            logger.warn(
-              `[QREndless Camera] ${droppedFrameCountRef.current} frames skipped — worker pool queue depth: ${getScannerPool().queueDepth}, busy: ${getScannerPool().busyCount}/${getScannerPool().workerCount}`
-            );
-            lastDroppedFrameLogRef.current = devNow;
-            droppedFrameCountRef.current = 0;
+      // v53: Direct jsQR call — same as enhancer, no worker pool overhead.
+      // jsQR is <5ms for standard QRs, runs synchronously on main thread.
+      if (!bdFoundThisFrameRef.current) {
+        try {
+          const imageData = ctx.getImageData(0, 0, w, h);
+          const code = jsQR(imageData.data, w, h, {
+            inversionAttempts: 'attemptBoth',
+          });
+          if (code?.data) {
+            bdFoundThisFrameRef.current = true;
+            processCameraResults([{
+              content: code.data,
+              format: 'QR_CODE',
+              bounds: [
+                { x: code.location.topLeftCorner.x, y: code.location.topLeftCorner.y },
+                { x: code.location.topRightCorner.x, y: code.location.topRightCorner.y },
+                { x: code.location.bottomRightCorner.x, y: code.location.bottomRightCorner.y },
+                { x: code.location.bottomLeftCorner.x, y: code.location.bottomLeftCorner.y },
+              ],
+            }]);
           }
+        } catch {
+          // jsQR failed — silently continue (BD may still find it)
         }
-
-        getScannerPool()
-          .scan(imageData, w, h, true)
-          .then((results) => {
-            workerInFlightRef.current = false;
-            if (!scanLoopActive.current) return;
-            if (results.length > 0) {
-              processCameraResults(results);
-            } else {
-              // Only clear live detections if BD hasn't found anything either
-              // (BD may have found codes on a more recent frame)
-              const store = useScannerStore.getState();
-              if (store.liveDetections.length > 0 && store.liveDetections.every(d => {
-                const lastTime = previousDetectionKeysRef.current.get(d.content);
-                return lastTime !== undefined && (Date.now() - lastTime) > DEDUP_COOLDOWN_MS;
-              })) {
-                store.setLiveDetections([]);
-              }
-            }
-          })
-          .catch(() => { workerInFlightRef.current = false; });
       }
 
       // Keep scanning — DON'T stop on first result
@@ -932,10 +959,25 @@ function CameraScanner() {
 
     animationRef.current = requestAnimationFrame(tick);
 
+    // v55 Fix H1: Pause scanning when tab is hidden to save battery + prevent camera lock
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        scanLoopActive.current = false;
+      } else if (document.visibilityState === 'visible' && status === 'scanning') {
+        // Resume scanning when tab becomes visible again
+        scanLoopActive.current = true;
+        lastScanTime.current = 0; // Reset throttle
+        animationRef.current = requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
     return () => {
       scanLoopActive.current = false;
       bdInFlightRef.current = false;
       workerInFlightRef.current = false;
+      bdFoundThisFrameRef.current = false;
+      document.removeEventListener('visibilitychange', handleVisibility);
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
         animationRef.current = 0;
@@ -1324,18 +1366,61 @@ function UploadScanner() {
         throw new Error('Canvas image data is empty — cannot scan.');
       }
 
-      // Race BarcodeDetector + Worker Pool in parallel
+      // v57: Same fix as camera (v53b) + bulk (v54/v56) — direct jsQR, no worker pool.
+      // Worker pool was the bottleneck: postMessage + 5s timeout + queue backlog.
+      // Also use 720px for jsQR (same as camera + bulk) — 50× faster than 4096px.
+      const MAX_JSQR_DIM = 720;
+      let jsqrW = scanW;
+      let jsqrH = scanH;
+      let jsqrImageData = scanImageData;
+      if (Math.max(scanW, scanH) > MAX_JSQR_DIM) {
+        const jsqrScale = MAX_JSQR_DIM / Math.max(scanW, scanH);
+        jsqrW = Math.round(scanW * jsqrScale);
+        jsqrH = Math.round(scanH * jsqrScale);
+        const jsqrCanvas = document.createElement('canvas');
+        jsqrCanvas.width = jsqrW;
+        jsqrCanvas.height = jsqrH;
+        const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+        if (jsqrCtx) {
+          jsqrCtx.drawImage(scanCanvas, 0, 0, jsqrW, jsqrH);
+          jsqrImageData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+        }
+        // Clean up small canvas immediately
+        jsqrCanvas.width = 0;
+        jsqrCanvas.height = 0;
+      }
+
+      // Race BarcodeDetector (full-size) + jsQR (720px) in parallel
       const bdPromise = (async (): Promise<DecodedResult[]> => {
         const bdResults = await tryMainThreadBarcodeDetector(scanCanvas);
         return bdResults.map(r => ({ content: r.content, format: r.format, bounds: r.bounds }));
       })();
 
-      const workerPromise = getScannerPool().scan(scanImageData, scanW, scanH, true);
+      const jsqrPromise = (async (): Promise<DecodedResult[]> => {
+        try {
+          const code = jsQR(jsqrImageData.data, jsqrW, jsqrH, {
+            inversionAttempts: 'attemptBoth',
+          });
+          if (code?.data) {
+            return [{
+              content: code.data,
+              format: 'QR_CODE',
+              bounds: [
+                { x: code.location.topLeftCorner.x, y: code.location.topLeftCorner.y },
+                { x: code.location.topRightCorner.x, y: code.location.topRightCorner.y },
+                { x: code.location.bottomRightCorner.x, y: code.location.bottomRightCorner.y },
+                { x: code.location.bottomLeftCorner.x, y: code.location.bottomLeftCorner.y },
+              ],
+            }];
+          }
+        } catch {}
+        return [];
+      })();
 
       // Race: first engine to find codes wins
       const raceResult = await Promise.race([
         bdPromise.then(r => ({ source: 'bd' as const, results: r })),
-        workerPromise.then(r => ({ source: 'worker' as const, results: r })),
+        jsqrPromise.then(r => ({ source: 'jsqr' as const, results: r })),
       ]);
 
       let decodedResults: DecodedResult[] = raceResult.results;
@@ -1343,7 +1428,7 @@ function UploadScanner() {
       // If the first engine found nothing, use the other engine's result
       if (decodedResults.length === 0) {
         const otherResult = raceResult.source === 'bd'
-          ? await workerPromise
+          ? await jsqrPromise
           : await bdPromise;
         decodedResults = otherResult;
       }
@@ -1865,6 +1950,11 @@ export function ScannerApp() {
   const setCurrentResult = useScannerStore((s) => s.setCurrentResult);
   const setError = useScannerStore((s) => s.setError);
   const flashActive = useScannerStore((s) => s.flashActive);
+  // v65: Track bulk jobs so the scanner container can EXPAND naturally (no aspect ratio)
+  // when bulk mode has uploaded files. This keeps the bulk results INLINE as part of
+  // the page flow — not a cramped tiny box, not a floating modal covering the header.
+  const bulkJobCount = useScannerStore((s) => s.bulkJobs.length);
+  const bulkHasFiles = method === 'bulk' && bulkJobCount > 0;
 
   // INSTANT: Pre-warm worker pool on mount — eliminates 100-300ms cold-start
   // penalty on first scan. Workers are lightweight until actively decoding.
@@ -1900,7 +1990,7 @@ export function ScannerApp() {
   }, [setMethod, setError, setStatus]);
 
   return (
-    <div className="w-full">
+    <div className="w-full h-full flex flex-col">
       {/* Flash effect on successful scan */}
       <AnimatePresence>
         {flashActive && (
@@ -1914,7 +2004,17 @@ export function ScannerApp() {
         )}
       </AnimatePresence>
 
-      {/* Scanner Tool Area */}
+      {/* ── BULK MODE WITH FILES: Full-height 2-column layout (matches QR Generator download page) ── */}
+      {/* v67: NO "Back to Scanner" top bar — QR Generator doesn't have one. */}
+      {/* Back/Clear button is inside BulkScanner's right panel (like DownloadPanel's goBack). */}
+      {bulkHasFiles && !currentResult && (
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <BulkScanner />
+        </div>
+      )}
+
+      {/* ── NORMAL LAYOUT (upload/camera/empty-bulk) — small box with mode buttons ── */}
+      {!bulkHasFiles && (
       <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
         <div className="max-w-lg mx-auto">
           {/* Scanner Title */}
@@ -1958,9 +2058,11 @@ export function ScannerApp() {
             )}
           </AnimatePresence>
 
-          {/* Scanner Container — consistent size for all modes */}
+          {/* Scanner Container — aspect-[7/4] for upload/camera; EXPANDS naturally for bulk with files (v65) */}
           {!currentResult && (
-            <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+            <div className={`rounded-2xl overflow-hidden relative shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0 ${
+              bulkHasFiles ? 'aspect-auto min-h-[420px] sm:min-h-[480px]' : 'aspect-[7/4]'
+            }`}>
               <AnimatePresence mode="wait">
                 {method === 'upload' && (
                   <motion.div
@@ -1993,7 +2095,10 @@ export function ScannerApp() {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute inset-0"
+                    // v65: When bulk has files, render INLINE (relative) so the container
+                    // expands naturally with content — no absolute positioning, no modal.
+                    // When empty (drop zone only), keep absolute inset-0 to fill the small box.
+                    className={bulkHasFiles ? 'relative w-full' : 'absolute inset-0'}
                   >
                     <BulkScanner />
                   </motion.div>
@@ -2087,6 +2192,7 @@ export function ScannerApp() {
           )}
         </div>
       </div>
+      )}
 
     </div>
   );
