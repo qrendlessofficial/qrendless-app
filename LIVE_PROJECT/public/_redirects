@@ -1,0 +1,41 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# QREndlessPro — Cloudflare Pages _redirects
+# Domain: qrendless.pro
+# ═══════════════════════════════════════════════════════════════════════════
+# Trailing slash consistency: canonical URLs use trailing slashes.
+# Redirect non-trailing-slash URLs to trailing-slash versions (301).
+# This prevents duplicate content (same page at two URLs).
+# ═══════════════════════════════════════════════════════════════════════════
+
+# Tool pages
+/qr-generator  /qr-generator/  301
+/bulk-qr       /bulk-qr/       301
+/qr-customize  /qr-customize/  301
+/qr-scanner    /qr-scanner/    301
+/qr-enhancer   /qr-enhancer/   301
+/qr-decoder    /qr-decoder/    301
+
+# Blog
+/blog          /blog/          301
+
+# Utility pages
+/about         /about/         301
+/contact       /contact/       301
+/privacy       /privacy/       301
+/terms         /terms/         301
+/disclaimer    /disclaimer/    301
+/cookies       /cookies/       301
+
+# HTML sitemap
+/sitemap-page  /sitemap-page/  301
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SEO slug migrations (301 permanent redirects)
+# Category names changed from "Ecosystem" to "Services" for legal safety
+# ═══════════════════════════════════════════════════════════════════════════
+/qr-generator/google-ecosystem    /qr-generator/google-services/    301
+/qr-generator/google-ecosystem/   /qr-generator/google-services/    301
+/qr-generator/microsoft-ecosystem /qr-generator/microsoft-services/ 301
+/qr-generator/microsoft-ecosystem/ /qr-generator/microsoft-services/ 301
+/qr-generator/apple-ecosystem     /qr-generator/apple-services/     301
+/qr-generator/apple-ecosystem/    /qr-generator/apple-services/     301

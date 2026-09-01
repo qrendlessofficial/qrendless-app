@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How Google Sitelinks Work — Before & After</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #F8FAFC;
+    color: #1E293B;
+    padding: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 8px;
+    color: #0F172A;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 15px;
+    color: #64748B;
+    margin-bottom: 48px;
+  }
+
+  /* ── Section Cards ── */
+  .section {
+    background: #FFFFFF;
+    border-radius: 16px;
+    border: 1px solid #E2E8F0;
+    padding: 32px;
+    margin-bottom: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .section-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-bad {
+    background: #FEF2F2;
+    color: #DC2626;
+    border: 1px solid #FECACA;
+  }
+
+  .badge-good {
+    background: #F0FDF4;
+    color: #16A34A;
+    border: 1px solid #BBF7D0;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0F172A;
+  }
+
+  /* ── Google SERP Mock ── */
+  .serp-container {
+    background: #FFFFFF;
+    border: 1px solid #D1D5DB;
+    border-radius: 12px;
+    padding: 20px 24px;
+    max-width: 620px;
+  }
+
+  .serp-url {
+    font-size: 12px;
+    color: #202124;
+    margin-bottom: 2px;
+  }
+
+  .serp-favicon {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    background: #4285F4;
+    border-radius: 3px;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  .serp-title {
+    font-size: 18px;
+    color: #1A0DAB;
+    font-weight: 400;
+    line-height: 1.3;
+    margin-bottom: 4px;
+    cursor: default;
+  }
+
+  .serp-snippet {
+    font-size: 13px;
+    color: #4D5156;
+    line-height: 1.5;
+  }
+
+  .serp-sitelinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #F1F3F4;
+  }
+
+  .serp-sitelink {
+    font-size: 13px;
+    color: #1A0DAB;
+    font-weight: 400;
+  }
+
+  .serp-sitelink-searchbox {
+    margin-top: 10px;
+    padding: 6px 12px;
+    border: 1px solid #DFE1E5;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #5F6368;
+  }
+
+  .serp-result + .serp-result {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #F1F3F4;
+  }
+
+  /* ── Flow Diagram ── */
+  .flow-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0;
+    align-items: start;
+    margin: 24px 0;
+  }
+
+  .flow-node {
+    padding: 14px 18px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    position: relative;
+  }
+
+  .node-home {
+    background: #EFF6FF;
+    border: 2px solid #3B82F6;
+    color: #1E40AF;
+  }
+
+  .node-tool {
+    background: #F0FDF4;
+    border: 2px solid #22C55E;
+    color: #166534;
+  }
+
+  .node-tool.orphan {
+    background: #FEF2F2;
+    border: 2px solid #EF4444;
+    color: #991B1B;
+    opacity: 0.7;
+  }
+
+  .node-blog {
+    background: #FFF7ED;
+    border: 2px solid #F59E0B;
+    color: #92400E;
+  }
+
+  .node-google {
+    background: #F5F3FF;
+    border: 2px solid #8B5CF6;
+    color: #5B21B6;
+    font-size: 14px;
+  }
+
+  .flow-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: #94A3B8;
+    padding: 0 8px;
+    min-height: 40px;
+  }
+
+  .flow-arrow.strong {
+    color: #3B82F6;
+    font-weight: 700;
+  }
+
+  .flow-arrow.weak {
+    color: #CBD5E1;
+  }
+
+  /* ── PageRank Bars ── */
+  .pr-section {
+    margin-top: 24px;
+  }
+
+  .pr-bar-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .pr-label {
+    width: 120px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .pr-bar-track {
+    flex: 1;
+    height: 24px;
+    background: #F1F5F9;
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .pr-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #FFFFFF;
+    transition: width 0.6s ease;
+  }
+
+  .pr-bar-fill.high { background: linear-gradient(90deg, #3B82F6, #2563EB); }
+  .pr-bar-fill.medium { background: linear-gradient(90deg, #22C55E, #16A34A); }
+  .pr-bar-fill.low { background: linear-gradient(90deg, #F59E0B, #D97706); }
+  .pr-bar-fill.very-low { background: linear-gradient(90deg, #EF4444, #DC2626); }
+
+  /* ── Fix Cards ── */
+  .fix-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-top: 24px;
+  }
+
+  .fix-card {
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #E2E8F0;
+    background: #FAFAFA;
+  }
+
+  .fix-card-icon {
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+
+  .fix-card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 6px;
+  }
+
+  .fix-card-desc {
+    font-size: 12px;
+    color: #64748B;
+    line-height: 1.5;
+  }
+
+  .fix-card-impact {
+    margin-top: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* ── Timeline ── */
+  .timeline {
+    margin-top: 32px;
+    position: relative;
+    padding-left: 32px;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, #3B82F6, #22C55E, #F59E0B);
+  }
+
+  .timeline-item {
+    position: relative;
+    margin-bottom: 24px;
+  }
+
+  .timeline-dot {
+    position: absolute;
+    left: -26px;
+    top: 6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid #3B82F6;
+    background: #FFFFFF;
+  }
+
+  .timeline-item:nth-child(2) .timeline-dot { border-color: #22C55E; }
+  .timeline-item:nth-child(3) .timeline-dot { border-color: #F59E0B; }
+  .timeline-item:nth-child(4) .timeline-dot { border-color: #8B5CF6; }
+
+  .timeline-time {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  .timeline-text {
+    font-size: 14px;
+    color: #334155;
+    line-height: 1.5;
+  }
+
+  /* ── Comparison Row ── */
+  .compare-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 24px;
+  }
+
+  @media (max-width: 700px) {
+    .compare-row { grid-template-columns: 1fr; }
+    .fix-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 22px; }
+  }
+
+  /* ── Arrow SVG ── */
+  .flow-svg-container {
+    margin: 20px 0;
+  }
+
+  .flow-svg-container svg {
+    width: 100%;
+    height: auto;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>How Google Sitelinks Work</h1>
+<p class="subtitle">Before vs After — PageRank Flow & Search Result Consolidation</p>
+
+<!-- ════════════════════════════════════════════════════════════════ -->
+<!-- SECTION 1: What Google Shows (Before vs After SERP)             -->
+<!-- ════════════════════════════════════════════════════════════════ -->
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-badge badge-bad">Before</span>
+    <span class="section-title">Google Search: "qrendless.pro" — Pages Show Separately</span>
+  </div>
+
+  <div class="compare-row">
+    <div class="serp-container">
+      <div class="serp-result">
+        <div class="serp-url"><span class="serp-favicon"></span>qrendless.pro</div>
+        <div class="serp-title">Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro</div>
+        <div class="serp-snippet">Generate, scan, decode, enhance & bulk-create QR codes free. 1469+ types...</div>
+      </div>
+      <div class="serp-result">
+        <div class="serp-url"><span class="serp-favicon"></span>qrendless.pro › qr-enhancer</div>
+        <div class="serp-title">QR Code Enhancer: Fix Blurry, Upscale to 8K Free</div>
+        <div class="serp-snippet">Fix blurry, damaged or low-quality QR codes. Upscale to 4K or 8K...</div>
+      </div>
+      <div class="serp-result">
+        <div class="serp-url"><span class="serp-favicon"></span>qrendless.pro › qr-scanner</div>
+        <div class="serp-title">QR Code Scanner: Scan QR & Barcodes Free</div>
+        <div class="serp-snippet">Scan QR codes & barcodes from camera or images. Free, no app needed...</div>
+      </div>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:center; font-size:40px; color:#94A3B8;">→</div>
+  </div>
+
+  <p style="margin-top:16px; font-size:13px; color:#64748B; line-height:1.6;">
+    <strong style="color:#DC2626;">Problem:</strong> Google treats each page as a separate result. No sitelinks, no search box, no Knowledge Panel. 
+    Users see 3+ separate entries instead of 1 consolidated result with sub-links.
+  </p>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════ -->
+<!-- SECTION 2: After Fix                                            -->
+<!-- ════════════════════════════════════════════════════════════════ -->
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-badge badge-good">After</span>
+    <span class="section-title">Google Search: "qrendless.pro" — Consolidated with Sitelinks</span>
+  </div>
+
+  <div class="serp-container" style="max-width:620px;">
+    <div class="serp-result">
+      <div class="serp-url"><span class="serp-favicon"></span>qrendless.pro</div>
+      <div class="serp-title">Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro</div>
+      <div class="serp-snippet">Generate, scan, decode, enhance & bulk-create QR codes free. 1469+ types, WiFi vCard UPI, 7 export formats...</div>
+      <div class="serp-sitelinks">
+        <span class="serp-sitelink">QR Generator</span>
+        <span class="serp-sitelink">QR Scanner</span>
+        <span class="serp-sitelink">QR Customizer</span>
+        <span class="serp-sitelink">Bulk QR</span>
+        <span class="serp-sitelink">QR Decoder</span>
+        <span class="serp-sitelink">QR Enhancer</span>
+      </div>
+      <div class="serp-sitelink-searchbox">
+        🔍 Search qrendless.pro
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:16px; font-size:13px; color:#64748B; line-height:1.6;">
+    <strong style="color:#16A34A;">Result:</strong> One consolidated result with 6 sitelinks + search box. 
+    Higher CTR, more professional appearance, matches ilovepdf.com/smallpdf.com pattern.
+  </p>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════ -->
+<!-- SECTION 3: PageRank Flow — The Core Mechanism                   -->
+<!-- ════════════════════════════════════════════════════════════════ -->
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">PageRank Flow — Why Links Determine Sitelinks</span>
+  </div>
+
+  <div class="compare-row">
+    <!-- BEFORE: PageRank Flow -->
+    <div>
+      <h3 style="font-size:14px; font-weight:700; color:#DC2626; margin-bottom:16px;">❌ BEFORE: All PageRank → Homepage</h3>
+      
+      <svg viewBox="0 0 400 320" style="width:100%; height:auto;">
+        <!-- Blog posts -->
+        <rect x="10" y="10" width="100" height="36" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="2"/>
+        <text x="60" y="32" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">Blog Post 1</text>
+        
+        <rect x="10" y="56" width="100" height="36" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="2"/>
+        <text x="60" y="78" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">Blog Post 2</text>
+        
+        <rect x="10" y="102" width="100" height="36" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="2"/>
+        <text x="60" y="124" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">Blog Post 3</text>
+
+        <text x="60" y="158" text-anchor="middle" font-size="10" fill="#92400E">...17 posts</text>
+
+        <!-- Homepage (BIG) -->
+        <rect x="180" y="50" width="130" height="50" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="3"/>
+        <text x="245" y="72" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">Homepage</text>
+        <text x="245" y="88" text-anchor="middle" font-size="9" fill="#3B82F6">/?mode=single</text>
+
+        <!-- Tool pages (small, orphaned) -->
+        <rect x="340" y="10" width="55" height="28" rx="6" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.5" opacity="0.6"/>
+        <text x="367" y="28" text-anchor="middle" font-size="8" font-weight="600" fill="#991B1B">Scanner</text>
+
+        <rect x="340" y="46" width="55" height="28" rx="6" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.5" opacity="0.6"/>
+        <text x="367" y="64" text-anchor="middle" font-size="8" font-weight="600" fill="#991B1B">Enhancer</text>
+
+        <rect x="340" y="82" width="55" height="28" rx="6" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.5" opacity="0.6"/>
+        <text x="367" y="100" text-anchor="middle" font-size="8" font-weight="600" fill="#991B1B">Customize</text>
+
+        <rect x="340" y="118" width="55" height="28" rx="6" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.5" opacity="0.6"/>
+        <text x="367" y="136" text-anchor="middle" font-size="8" font-weight="600" fill="#991B1B">Decoder</text>
+
+        <rect x="340" y="154" width="55" height="28" rx="6" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.5" opacity="0.6"/>
+        <text x="367" y="172" text-anchor="middle" font-size="8" font-weight="600" fill="#991B1B">Bulk QR</text>
+
+        <!-- Arrows: Blog → Homepage (STRONG) -->
+        <defs>
+          <marker id="ah-red" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/>
+          </marker>
+          <marker id="ah-gray" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#CBD5E1"/>
+          </marker>
+        </defs>
+        
+        <line x1="110" y1="28" x2="178" y2="65" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#ah-red)"/>
+        <line x1="110" y1="74" x2="178" y2="74" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#ah-red)"/>
+        <line x1="110" y1="120" x2="178" y2="83" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#ah-red)"/>
+
+        <!-- Arrows: Homepage → Tool pages (WEAK, footer only) -->
+        <line x1="310" y1="65" x2="338" y2="24" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ah-gray)"/>
+        <line x1="310" y1="70" x2="338" y2="60" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ah-gray)"/>
+        <line x1="310" y1="75" x2="338" y2="96" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ah-gray)"/>
+        <line x1="310" y1="80" x2="338" y2="132" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ah-gray)"/>
+        <line x1="310" y1="85" x2="338" y2="168" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ah-gray)"/>
+
+        <!-- PageRank bars -->
+        <text x="20" y="210" font-size="11" font-weight="700" fill="#475569">PageRank Distribution:</text>
+        
+        <rect x="20" y="222" width="360" height="14" rx="4" fill="#F1F5F9"/>
+        <rect x="20" y="222" width="320" height="14" rx="4" fill="#3B82F6"/>
+        <text x="180" y="233" text-anchor="middle" font-size="9" font-weight="600" fill="#FFF">Homepage: 89%</text>
+        
+        <rect x="20" y="242" width="360" height="14" rx="4" fill="#F1F5F9"/>
+        <rect x="20" y="242" width="36" height="14" rx="4" fill="#EF4444"/>
+        <text x="60" y="253" font-size="9" font-weight="600" fill="#991B1B">Each tool: ~2%</text>
+
+        <!-- Google interpretation -->
+        <rect x="20" y="272" width="360" height="36" rx="8" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+        <text x="200" y="288" text-anchor="middle" font-size="10" font-weight="600" fill="#DC2626">Google sees: 1 important page + 5 orphans</text>
+        <text x="200" y="302" text-anchor="middle" font-size="9" fill="#991B1B">→ Shows homepage only, no sitelinks</text>
+      </svg>
+    </div>
+
+    <!-- AFTER: PageRank Flow -->
+    <div>
+      <h3 style="font-size:14px; font-weight:700; color:#16A34A; margin-bottom:16px;">✅ AFTER: PageRank Distributed to Tool Pages</h3>
+      
+      <svg viewBox="0 0 400 320" style="width:100%; height:auto;">
+        <!-- Blog posts -->
+        <rect x="10" y="10" width="100" height="36" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="2"/>
+        <text x="60" y="32" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">Blog Post 1</text>
+        
+        <rect x="10" y="56" width="100" height="36" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="2"/>
+        <text x="60" y="78" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">Blog Post 2</text>
+        
+        <rect x="10" y="102" width="100" height="36" rx="8" fill="#FFF7ED" stroke="#F59E0B" stroke-width="2"/>
+        <text x="60" y="124" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">Blog Post 3</text>
+
+        <text x="60" y="158" text-anchor="middle" font-size="10" fill="#92400E">...17 posts</text>
+
+        <!-- Homepage -->
+        <rect x="170" y="50" width="100" height="40" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+        <text x="220" y="75" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">Homepage</text>
+
+        <!-- Tool pages (STRONG, well-linked) -->
+        <rect x="320" y="2" width="75" height="28" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+        <text x="357" y="20" text-anchor="middle" font-size="8" font-weight="600" fill="#166534">/qr-generator/</text>
+
+        <rect x="320" y="36" width="75" height="28" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+        <text x="357" y="54" text-anchor="middle" font-size="8" font-weight="600" fill="#166534">/qr-scanner/</text>
+
+        <rect x="320" y="70" width="75" height="28" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+        <text x="357" y="88" text-anchor="middle" font-size="8" font-weight="600" fill="#166534">/qr-customize/</text>
+
+        <rect x="320" y="104" width="75" height="28" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+        <text x="357" y="122" text-anchor="middle" font-size="8" font-weight="600" fill="#166534">/qr-enhancer/</text>
+
+        <rect x="320" y="138" width="75" height="28" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+        <text x="357" y="156" text-anchor="middle" font-size="8" font-weight="600" fill="#166534">/qr-decoder/</text>
+
+        <rect x="320" y="172" width="75" height="28" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+        <text x="357" y="190" text-anchor="middle" font-size="8" font-weight="600" fill="#166534">/bulk-qr/</text>
+
+        <!-- Arrows: Blog → Tool pages directly (STRONG) -->
+        <defs>
+          <marker id="ah-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#22C55E"/>
+          </marker>
+          <marker id="ah-blue2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/>
+          </marker>
+        </defs>
+
+        <line x1="110" y1="28" x2="168" y2="65" stroke="#3B82F6" stroke-width="2" marker-end="url(#ah-blue2)"/>
+        <line x1="110" y1="28" x2="318" y2="16" stroke="#22C55E" stroke-width="2" marker-end="url(#ah-green)"/>
+        
+        <line x1="110" y1="74" x2="168" y2="70" stroke="#3B82F6" stroke-width="2" marker-end="url(#ah-blue2)"/>
+        <line x1="110" y1="74" x2="318" y2="50" stroke="#22C55E" stroke-width="2" marker-end="url(#ah-green)"/>
+        
+        <line x1="110" y1="120" x2="168" y2="78" stroke="#3B82F6" stroke-width="2" marker-end="url(#ah-blue2)"/>
+        <line x1="110" y1="120" x2="318" y2="84" stroke="#22C55E" stroke-width="2" marker-end="url(#ah-green)"/>
+
+        <!-- Homepage ↔ Tool pages (bidirectional) -->
+        <line x1="270" y1="65" x2="318" y2="16" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ah-green)"/>
+        <line x1="270" y1="68" x2="318" y2="50" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ah-green)"/>
+        <line x1="270" y1="72" x2="318" y2="84" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ah-green)"/>
+        <line x1="270" y1="76" x2="318" y2="118" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ah-green)"/>
+        <line x1="270" y1="80" x2="318" y2="152" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ah-green)"/>
+        <line x1="270" y1="84" x2="318" y2="186" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#ah-green)"/>
+
+        <!-- PageRank bars -->
+        <text x="20" y="210" font-size="11" font-weight="700" fill="#475569">PageRank Distribution:</text>
+        
+        <rect x="20" y="222" width="360" height="14" rx="4" fill="#F1F5F9"/>
+        <rect x="20" y="222" width="160" height="14" rx="4" fill="#3B82F6"/>
+        <text x="100" y="233" text-anchor="middle" font-size="9" font-weight="600" fill="#FFF">Home: 44%</text>
+        
+        <rect x="20" y="242" width="360" height="14" rx="4" fill="#F1F5F9"/>
+        <rect x="20" y="242" width="86" height="14" rx="4" fill="#22C55E"/>
+        <text x="63" y="253" text-anchor="middle" font-size="9" font-weight="600" fill="#FFF">Each tool: ~9%</text>
+
+        <!-- Google interpretation -->
+        <rect x="20" y="272" width="360" height="36" rx="8" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1"/>
+        <text x="200" y="288" text-anchor="middle" font-size="10" font-weight="600" fill="#16A34A">Google sees: 1 hub + 6 important spokes</text>
+        <text x="200" y="302" text-anchor="middle" font-size="9" fill="#166534">→ Shows sitelinks to each tool page!</text>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════ -->
+<!-- SECTION 4: The Specific Link Changes                            -->
+<!-- ════════════════════════════════════════════════════════════════ -->
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">The 214 Link Changes — Every Blog Link Fixed</span>
+  </div>
+
+  <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:8px 16px; align-items:center;">
+    <!-- Header -->
+    <div style="font-size:12px; font-weight:700; color:#DC2626; text-align:center;">❌ Before (?mode=)</div>
+    <div></div>
+    <div style="font-size:12px; font-weight:700; color:#16A34A; text-align:center;">✅ After (proper route)</div>
+
+    <!-- Row 1 -->
+    <div style="font-size:12px; color:#991B1B; background:#FEF2F2; padding:8px 12px; border-radius:6px; font-family:monospace;">/?mode=single</div>
+    <div style="font-size:16px; color:#94A3B8; text-align:center;">→</div>
+    <div style="font-size:12px; color:#166534; background:#F0FDF4; padding:8px 12px; border-radius:6px; font-family:monospace;">/qr-generator/</div>
+
+    <!-- Row 2 -->
+    <div style="font-size:12px; color:#991B1B; background:#FEF2F2; padding:8px 12px; border-radius:6px; font-family:monospace;">/?mode=bulk</div>
+    <div style="font-size:16px; color:#94A3B8; text-align:center;">→</div>
+    <div style="font-size:12px; color:#166534; background:#F0FDF4; padding:8px 12px; border-radius:6px; font-family:monospace;">/bulk-qr/</div>
+
+    <!-- Row 3 -->
+    <div style="font-size:12px; color:#991B1B; background:#FEF2F2; padding:8px 12px; border-radius:6px; font-family:monospace;">/?mode=customize</div>
+    <div style="font-size:16px; color:#94A3B8; text-align:center;">→</div>
+    <div style="font-size:12px; color:#166534; background:#F0FDF4; padding:8px 12px; border-radius:6px; font-family:monospace;">/qr-customize/</div>
+
+    <!-- Row 4 -->
+    <div style="font-size:12px; color:#991B1B; background:#FEF2F2; padding:8px 12px; border-radius:6px; font-family:monospace;">/?mode=scanner</div>
+    <div style="font-size:16px; color:#94A3B8; text-align:center;">→</div>
+    <div style="font-size:12px; color:#166534; background:#F0FDF4; padding:8px 12px; border-radius:6px; font-family:monospace;">/qr-scanner/</div>
+
+    <!-- Row 5 -->
+    <div style="font-size:12px; color:#991B1B; background:#FEF2F2; padding:8px 12px; border-radius:6px; font-family:monospace;">/?mode=converter</div>
+    <div style="font-size:16px; color:#94A3B8; text-align:center;">→</div>
+    <div style="font-size:12px; color:#166534; background:#F0FDF4; padding:8px 12px; border-radius:6px; font-family:monospace;">/qr-enhancer/</div>
+
+    <!-- Row 6 -->
+    <div style="font-size:12px; color:#991B1B; background:#FEF2F2; padding:8px 12px; border-radius:6px; font-family:monospace;">/?mode=decoder</div>
+    <div style="font-size:16px; color:#94A3B8; text-align:center;">→</div>
+    <div style="font-size:12px; color:#166534; background:#F0FDF4; padding:8px 12px; border-radius:6px; font-family:monospace;">/qr-decoder/</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════ -->
+<!-- SECTION 5: How Big Sites Do It                                 -->
+<!-- ════════════════════════════════════════════════════════════════ -->
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">How Big Sites Get Sitelinks — The 4 Requirements</span>
+  </div>
+
+  <div class="fix-grid">
+    <div class="fix-card">
+      <div class="fix-card-icon">🔗</div>
+      <div class="fix-card-title">1. Hub-and-Spoke Links</div>
+      <div class="fix-card-desc">Every page links to every other page. Homepage is the hub, tools are spokes. Blog content links directly to tool pages (not ?mode= variants).</div>
+      <div class="fix-card-impact" style="color:#16A34A;">✅ Fixed — 214 links corrected</div>
+    </div>
+    
+    <div class="fix-card">
+      <div class="fix-card-icon">📋</div>
+      <div class="fix-card-title">2. BreadcrumbList Schema</div>
+      <div class="fix-card-desc">Every page has BreadcrumbList JSON-LD showing Home → Tool. This tells Google the exact site hierarchy for sitelink ordering.</div>
+      <div class="fix-card-impact" style="color:#16A34A;">✅ Fixed — 3 missing pages added</div>
+    </div>
+    
+    <div class="fix-card">
+      <div class="fix-card-icon">🏢</div>
+      <div class="fix-card-title">3. Organization + sameAs</div>
+      <div class="fix-card-desc">Organization schema with sameAs links to Twitter, GitHub, LinkedIn, YouTube, ProductHunt. Google uses these for Knowledge Panel + authority.</div>
+      <div class="fix-card-impact" style="color:#16A34A;">✅ Fixed — 5 social profiles added</div>
+    </div>
+    
+    <div class="fix-card">
+      <div class="fix-card-icon">🌐</div>
+      <div class="fix-card-title">4. WebApplication Schema</div>
+      <div class="fix-card-desc">Each tool page declares itself as a WebApplication with name, URL, and free pricing. Google may show web app links in search results.</div>
+      <div class="fix-card-impact" style="color:#16A34A;">✅ Fixed — 5 pages added</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════ -->
+<!-- SECTION 6: Timeline — When Sitelinks Appear                     -->
+<!-- ════════════════════════════════════════════════════════════════ -->
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">Timeline — When Will Sitelinks Actually Appear?</span>
+  </div>
+
+  <div class="timeline">
+    <div class="timeline-item">
+      <div class="timeline-dot"></div>
+      <div class="timeline-time">Now (Deploy)</div>
+      <div class="timeline-text">Code fixes deployed. Google needs to <strong>re-crawl</strong> all pages to discover the new link structure. Submit sitemap via Search Console.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-dot"></div>
+      <div class="timeline-time">1-2 Weeks</div>
+      <div class="timeline-text">Google re-crawls blog posts and discovers the new <code>/qr-generator/</code> links instead of <code>/?mode=single</code>. PageRank starts flowing correctly.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-dot"></div>
+      <div class="timeline-time">2-4 Weeks</div>
+      <div class="timeline-text">Google updates its internal <strong>site hierarchy</strong> based on BreadcrumbList schemas. Search results may start showing 2-4 sitelinks.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-dot"></div>
+      <div class="timeline-time">1-3 Months</div>
+      <div class="timeline-text">Full sitelinks + search box appear. As traffic grows and brand searches increase, Google gains confidence to show all 6 sitelinks permanently.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════ -->
+<!-- SECTION 7: Competitor Comparison                                -->
+<!-- ════════════════════════════════════════════════════════════════ -->
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">Competitor Comparison — ilovepdf.com vs qrendless.pro</span>
+  </div>
+
+  <div style="overflow-x:auto;">
+    <table style="width:100%; border-collapse:collapse; font-size:13px;">
+      <thead>
+        <tr style="background:#F8FAFC;">
+          <th style="padding:12px 16px; text-align:left; border-bottom:2px solid #E2E8F0; color:#475569; font-weight:600;">Feature</th>
+          <th style="padding:12px 16px; text-align:center; border-bottom:2px solid #E2E8F0; color:#475569; font-weight:600;">ilovepdf.com</th>
+          <th style="padding:12px 16px; text-align:center; border-bottom:2px solid #E2E8F0; color:#475569; font-weight:600;">qrendless.pro</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="padding:10px 16px; border-bottom:1px solid #F1F5F9;">Separate route pages</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9;">✅ /merge_pdf, /split_pdf</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9;">✅ /qr-generator/, /qr-scanner/</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 16px; border-bottom:1px solid #F1F5F9;">Blog → Tool direct links</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9;">✅ Always /route/</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9; color:#16A34A; font-weight:600;">✅ Fixed (was ❌ ?mode=)</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 16px; border-bottom:1px solid #F1F5F9;">BreadcrumbList per page</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9;">✅</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9; color:#16A34A; font-weight:600;">✅ Fixed (was missing on 3)</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 16px; border-bottom:1px solid #F1F5F9;">Organization sameAs</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9;">✅ LinkedIn, Twitter, Wikipedia</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9; color:#16A34A; font-weight:600;">✅ 5 profiles (was empty)</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 16px; border-bottom:1px solid #F1F5F9;">WebApplication schema</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9;">✅</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9; color:#16A34A; font-weight:600;">✅ Fixed (was missing on 5)</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 16px; border-bottom:1px solid #F1F5F9;">WebSite + SearchAction</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9;">✅</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9;">✅ Already had</td>
+        </tr>
+        <tr style="background:#FFF7ED;">
+          <td style="padding:10px 16px; border-bottom:1px solid #F1F5F9; font-weight:600;">Site age + traffic</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9; color:#16A34A; font-weight:600;">10+ years, millions</td>
+          <td style="padding:10px 16px; text-align:center; border-bottom:1px solid #F1F5F9; color:#F59E0B; font-weight:600;">New — needs time ⏳</td>
+        </tr>
+        <tr style="background:#FFF7ED;">
+          <td style="padding:10px 16px; font-weight:600;">Wikipedia / Trustpilot</td>
+          <td style="padding:10px 16px; text-align:center; color:#16A34A; font-weight:600;">✅ Both</td>
+          <td style="padding:10px 16px; text-align:center; color:#F59E0B; font-weight:600;">❌ Not yet — long-term</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

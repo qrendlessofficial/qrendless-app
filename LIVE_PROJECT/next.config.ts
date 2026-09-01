@@ -1,0 +1,267 @@
+import type { NextConfig } from "next";
+import withPWAInit from "@ducanh2912/next-pwa";
+
+const isDev = process.env.NODE_ENV === "development";
+
+const ONE_YEAR = 365 * 24 * 60 * 60; // 31,536,000 seconds
+
+const nextConfig: NextConfig = {
+  // ── Output Mode ────────────────────────────────────────────────────────────
+  // Static export — generates pure HTML/CSS/JS files in the `out/` directory.
+  // Perfect for Cloudflare Pages free plan (no Workers needed, no API tokens,
+  // no environment variables). All QR code tools run 100% in the browser.
+  //
+  // In DEVELOPMENT, we skip static export so the Next.js dev server works
+  // properly. In production, static export is used for Cloudflare Pages.
+  // Contact form is handled by Cloudflare Pages Functions → D1 database.
+  ...(isDev ? {} : { output: 'export' as const }),
+
+  // ── Trailing Slash ────────────────────────────────────────────────────────
+  // Ensures Cloudflare Pages serves directory-index.html for clean URLs.
+  trailingSlash: true,
+
+  // ─── Bundler Selection ────────────────────────────────────────────────────
+  // Next.js 16 defaults to Turbopack for BOTH dev and production builds.
+  // However, our PWA plugin (@ducanh2912/next-pwa) injects webpack configuration
+  // (workbox-webpack-plugin) which Turbopack cannot consume.
+  // Solution: Turbopack is used in dev (fast HMR, no PWA wrapper applied).
+  // Production builds use --webpack flag explicitly (see build script in package.json).
+  turbopack: {},
+
+   allowedDevOrigins: [
+    // Sandbox preview panel sends requests from these origins
+    "preview-chat-73718452-1d9a-4a05-98cc-24e5d01d333c.space-z.ai",
+  ],
+
+  // ─── Image Optimization ───────────────────────────────────────────────────
+  // Static export doesn't support server-side image optimization.
+  // Use unoptimized images — they're served as-is from the static files.
+  images: {
+    unoptimized: true,
+  },
+
+  // Skip TypeScript checking during build to reduce memory usage
+  // (the dev server already checks types in real-time)
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+
+  // ─── Disable Next.js Dev Indicators ──────────────────────────────────────
+  // Removes the floating "N" icon + "1 Issue" toast that appears in the
+  // bottom-left corner during development. This overlay is a built-in
+  // Next.js dev mode feature but is visually intrusive and not needed
+  // in our sandbox preview. Production builds never show it anyway.
+  devIndicators: false,
+
+  // ─── ESM-only packages that break webpack ──────────────────────────────────
+  // lru-cache@11+ is ESM-only and webpack's require() interop fails with
+  // "_lruCache is not a constructor". These packages are only needed at runtime
+  // on Cloudflare Workers (not in the static export bundle), so we exclude them
+  // from the webpack bundle entirely.
+  serverExternalPackages: [
+    '@opennextjs/cloudflare',
+    'lru-cache',
+    'glob',
+    'path-scurry',
+    '@asamuzakjp/css-color',
+    '@asamuzakjp/dom-selector',
+    'jsdom',
+  ],
+
+  // ─── Webpack externals for static export ──────────────────────────────────
+  // Prevent webpack from bundling ESM-only packages that are only needed
+  // at runtime on Cloudflare Workers. These packages use `export default`
+  // which webpack's require() interop can't handle.
+  webpack: (config, { isServer }) => {
+    // Exclude ESM-only packages that break webpack's require() interop.
+    // These are only used at runtime on Cloudflare Workers (not in the
+    // static export bundle). lru-cache@11+ is ESM-only and causes
+    // "_lruCache is not a constructor" when webpack tries to bundle it.
+    config.resolve = config.resolve || {};
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      // Redirect lru-cache to an empty module for the client bundle.
+      // It's only needed by @opennextjs/cloudflare (dev tool) and jsdom
+      // (removed) — neither of which are imported in the source code.
+      'lru-cache': false,
+    };
+    return config;
+  },
+};
+
+// ─── PWA Configuration ───────────────────────────────────────────────────────
+//
+// Uses @ducanh2912/next-pwa v10 — the actively-maintained successor to the
+// original shadowwalker/next-pwa. Required for Next.js 16 + App Router.
+//
+// API structure (v10 changed from earlier versions):
+//   • Top-level PluginOptions: dest, register, disable, fallbacks, workboxOptions
+//   • workboxOptions (GenerateSWOptions): skipWaiting, clientsClaim, runtimeCaching
+//     — these MUST be nested inside workboxOptions, not at the top level
+//
+// IMPORTANT: The PWA wrapper is only applied in PRODUCTION. In dev we export
+// the plain config so Turbopack runs without a conflicting webpack-config
+// injection (next-pwa uses workbox-webpack-plugin, which Turbopack can't consume).
+//
+// CRITICAL: Next.js 16 defaults to Turbopack for ALL builds. Production builds
+// MUST use --webpack flag. The build script already includes this:
+//   "build": "next build --webpack"
+//
+// Runtime caching (CacheFirst with 365-day expiry) covers ALL current and
+// future tools automatically because the app is a single-page client app:
+// every JS chunk, CSS file, font, and static asset that any tool loads is
+// intercepted by these URL patterns regardless of which tool is active.
+
+const withPWA = withPWAInit({
+  dest: "public",
+  register: true,
+  disable: isDev,
+  // Precache the start URL (the home page) so offline works immediately
+  // after the PWA is installed — no first-visit requirement.
+  dynamicStartUrl: false,
+  // Offline fallback: when a navigation request fails AND there's no cached
+  // page, serve /offline.html instead of the browser's default error page.
+  // The fallbacks.document option generates a fallback-*.js helper that
+  // self.fallback() can use when handlerDidError fires on a matched route.
+  fallbacks: { document: "/offline.html" },
+  // ── publicExcludes: prevent Cloudflare config files from being precached ──
+  // Cloudflare Pages config files (_headers, _routes.json, _redirects) should
+  // NOT be precached by the SW:
+  //   1. _headers contains the full CSP — serving it to users is info disclosure
+  //   2. If these files 403/404 on the deployed site, SW install fails
+  //   3. _routes.json controls Pages Functions routing — not user content
+  // publicExcludes uses fast-glob syntax: "!" prefix = exclusion pattern.
+  // The files still deploy to Cloudflare (they read them at the edge),
+  // but the service worker won't try to precache them.
+  publicExcludes: ["!_headers", "!_routes.json", "!_redirects", "!version.json"],
+  // workboxOptions contains all GenerateSW-specific configuration.
+  // In @ducanh2912/next-pwa v10, these MUST be nested here — not at top level.
+  workboxOptions: {
+    skipWaiting: true,
+    clientsClaim: true,
+
+    // ── navigateFallback: NOT SET (explicitly) ───────────────────────────
+    // navigateFallback creates a NavigationRoute that ALWAYS serves the
+    // fallback URL from precache — even when online. For multi-page static
+    // exports (Next.js output: 'export'), this hijacks ALL navigation requests
+    // and shows the offline page instead of the real page.
+    //
+    // Instead, offline is handled by:
+    //   1. Precache: All HTML pages are injected into precache via
+    //      scripts/inject-html-precache.mjs (post-build script). This means
+    //      Workbox's precacheAndRoute() serves them instantly from cache.
+    //   2. Runtime fallback: The SPA Navigation route (below) uses NetworkFirst
+    //      with handlerDidError → self.fallback() → /offline.html for any
+    //      navigation that's NOT in precache (e.g. dynamic blog routes).
+
+    // Runtime caching (CacheFirst with 365-day expiry) covers ALL current and
+    // future tools automatically — the app is single-page, every JS chunk, CSS
+    // file, font, and static asset is intercepted by these URL patterns.
+    runtimeCaching: [
+      // ── 0. SPA Navigation: cache HTML pages on first visit ──────────────
+      // Uses a callback function instead of a RegExp because Workbox tests
+      // urlPattern regexes against FULL URLs (e.g. "https://qrendless.pro/"),
+      // not pathnames. A regex like /^\/…$/ anchored to "/" would never match
+      // a full URL starting with "https://". The callback checks sameOrigin,
+      // request.mode === 'navigate' (only HTML page loads, not subresources),
+      // and excludes internal paths (/_next/, /api/).
+      // Strategy: NetworkFirst — fetches from network when online (caches the
+      // response), serves from cache when offline. If both fail, handlerDidError
+      // (auto-added by fallbacks.document) → self.fallback() → /offline.html.
+      {
+        urlPattern: ({ url, sameOrigin, request }: { url: URL; sameOrigin: boolean; request: Request }) => {
+          if (!sameOrigin) return false;
+          // Only match navigation requests (address bar, link clicks, form GET).
+          // This excludes subresource fetches (JS, CSS, images, XHR).
+          if (request.mode !== 'navigate') return false;
+          const { pathname } = url;
+          return !pathname.startsWith('/_next/') && !pathname.startsWith('/api/');
+        },
+        handler: "NetworkFirst",
+        options: {
+          cacheName: "spa-navigation",
+          networkTimeoutSeconds: 1,
+          expiration: {
+            maxEntries: 50,
+            maxAgeSeconds: ONE_YEAR,
+          },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
+      // ── 1. Next.js static chunks (hashed, immutable) → CacheFirst, 1 year ──
+      {
+        urlPattern: /\/_next\/static\/.+\.(?:js|css|woff2?|ttf|eot)$/i,
+        handler: "CacheFirst",
+        options: {
+          cacheName: "next-static-chunks",
+          expiration: {
+            maxEntries: 200,
+            maxAgeSeconds: ONE_YEAR,
+          },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
+      // ── 2. Next.js image/static assets → CacheFirst, 1 year ──
+      {
+        urlPattern: /\/_next\/static\/.+\.(?:png|jpg|jpeg|gif|webp|svg|ico|avif)$/i,
+        handler: "CacheFirst",
+        options: {
+          cacheName: "next-static-images",
+          expiration: {
+            maxEntries: 150,
+            maxAgeSeconds: ONE_YEAR,
+          },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
+      // ── 3. Public static assets → CacheFirst, 1 year ──
+      {
+        urlPattern: /\.(?:png|jpg|jpeg|gif|webp|svg|ico|avif|woff2?|ttf|eot|css|js)$/i,
+        handler: "CacheFirst",
+        options: {
+          cacheName: "static-assets",
+          expiration: {
+            maxEntries: 150,
+            maxAgeSeconds: ONE_YEAR,
+          },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
+      // ── 4. Google Fonts → CacheFirst, 1 year ──
+      {
+        urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
+        handler: "CacheFirst",
+        options: {
+          cacheName: "google-fonts",
+          expiration: {
+            maxEntries: 60,
+            maxAgeSeconds: ONE_YEAR,
+          },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
+    ],
+    // ── manifestTransforms: belt-and-suspenders filter for /_headers ───────
+    // Even though publicExcludes prevents /_headers from being scanned,
+    // we keep this transform as a safety net in case the file gets added
+    // by another path (e.g. additionalManifestEntries, globImports).
+    // Also filters /_redirects and /_routes.json (other Cloudflare config).
+    manifestTransforms: [
+      (manifest: { url: string }[]) => ({
+        manifest: manifest.filter(
+          (entry) =>
+            ![
+              "/_headers",
+              "/_redirects",
+              "/_routes.json",
+            ].includes(entry.url)
+        ),
+        warnings: [],
+      }),
+    ],
+  },
+});
+
+// In dev, skip the PWA wrapper entirely to avoid the Turbopack/webpack
+// conflict. In production, wrap the config so the SW is generated at build.
+export default isDev ? nextConfig : withPWA(nextConfig);

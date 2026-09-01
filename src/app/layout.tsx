@@ -8,10 +8,10 @@ import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineBanner";
 import { PWAInstallBanner } from "@/components/shared/PWAInstallBanner";
 import { SWUpdateNotifier } from "@/components/shared/SWUpdateNotifier";
+import { SWCustomRegister } from "@/components/shared/SWCustomRegister";
 import { CookieConsentProvider } from "@/components/shared/CookieConsentProvider";
 import CookieConsentBanner from "@/components/shared/CookieConsentBanner";
 import { StoragePersistenceInit } from "@/components/shared/StoragePersistenceProvider";
-import { initPWAAnalytics } from "@/lib/pwa-analytics";
 import { PWAAnalyticsInit } from "@/components/shared/PWAAnalyticsInit";
 import { GoogleAnalytics } from "@/components/shared/GoogleAnalytics";
 
@@ -537,6 +537,7 @@ export default async function RootLayout({
             <StoragePersistenceInit />
             <OfflineBanner />
             <BrowserCompatBanner />
+            <SWCustomRegister />
             <SWUpdateNotifier />
             <PWAAnalyticsInit />
             <GoogleAnalytics />
