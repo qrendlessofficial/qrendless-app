@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "1) Yes, corner eyes are clover - shaped with a clover center. 2) Yes, the outer ring is cleanly separated from the inner clover center. 3) Yes, it looks clean and premium.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1781787241,
+  "id": "20260618205359cca08f82944b40ba",
+  "model": "glm-4.6v",
+  "object": "chat.completion",
+  "request_id": "20260618205359cca08f82944b40ba",
+  "usage": {
+    "completion_tokens": 49,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1049,
+    "prompt_tokens_details": {
+      "cached_tokens": 5
+    },
+    "total_tokens": 1098
+  }
+}

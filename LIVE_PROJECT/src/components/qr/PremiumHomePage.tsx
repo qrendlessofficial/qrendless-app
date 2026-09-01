@@ -1,0 +1,1781 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import { motion } from 'framer-motion';
+import { useInViewViewport } from '@/lib/scroll-root-context';
+import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import { useQRStore } from '@/lib/qr-store';
+import { useModeStore } from '@/lib/mode-store';
+import { CATEGORIES, QR_TYPES, getActivePopularTypes, getTypeById } from '@/lib/qr-types';
+import { getCategorySlugById } from '@/lib/category-seo-config';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+
+// v16: Tool-to-URL mapping (mirrors MODE_PATH in AppPageShell) for URL updates
+// on click. Lets us push the right URL synchronously without waiting for RSC.
+const TOOL_URL_PATH: Record<string, string> = {
+  home: '/',
+  single: '/qr-generator/',
+  bulk: '/bulk-qr/',
+  customize: '/qr-customize/',
+  scanner: '/qr-scanner/',
+  converter: '/qr-enhancer/',
+  decoder: '/qr-decoder/',
+  'logo-remover': '/qr-logo-remover/',
+};
+import {
+  QrCode,
+  Zap,
+  Shield,
+  Palette,
+  Layers,
+  ScanLine,
+  Sparkles,
+  Code2,
+  ArrowRight,
+  Globe,
+  Lock,
+  ChevronRight,
+  Star,
+  Users,
+  CheckCircle2,
+  Image as ImageIcon,
+  FileText,
+  FileCode2,
+  Loader2,
+  X,
+} from 'lucide-react';
+import { fadeUp, staggerContainer } from '@/lib/animation-variants';
+import PremiumFooter from '@/components/shared/PremiumFooter';
+
+// ─── Constants ──────────────────────────────────────────────────────────────
+
+const TOTAL_TYPES = QR_TYPES.length;
+const TOTAL_CATEGORIES = CATEGORIES.filter((c) => c.id !== 39).length;
+
+// ─── Tool href mapping for Googlebot crawlability ────────────────────────────
+const TOOL_HREF: Record<string, string> = {
+  single: '/qr-generator/',
+  bulk: '/bulk-qr/',
+  customize: '/qr-customize/',
+  scanner: '/qr-scanner/',
+  converter: '/qr-enhancer/',
+  decoder: '/qr-decoder/',
+};
+
+const QUICK_CATEGORIES = [
+  { id: 1, icon: '💬', name: 'Communication', types: 24 },
+  { id: 33, icon: '🌐', name: 'URL & Website', types: 20 },
+  { id: 3, icon: '💳', name: 'Payment', types: 24 },
+  { id: 9, icon: '🍽️', name: 'Food & Restaurant', types: 162 },
+  { id: 4, icon: '🏢', name: 'Business', types: 28 },
+  { id: 2, icon: '📱', name: 'Social Media', types: 22 },
+  { id: 5, icon: '👤', name: 'Networking', types: 25 },
+  { id: 28, icon: '🤖', name: 'AI & Automation', types: 31 },
+  { id: 12, icon: '🏠', name: 'Real Estate', types: 96 },
+  { id: 29, icon: '📈', name: 'Marketing', types: 86 },
+  { id: 10, icon: '📦', name: 'Smart Packaging', types: 106 },
+  { id: 13, icon: '🚗', name: 'Automotive', types: 102 },
+] as const;
+
+// ─── Category Demo Images — static QR demos for SEO + UX ─────────────────────
+// Maps category id → demo image path + descriptive alt text (SEO-critical)
+const CATEGORY_DEMO_IMAGES: Record<number, { src: string; alt: string; label: string }> = {
+  1:  { src: '/images/category-demos/communication.png', alt: 'QR code for email communication — scan to send email instantly', label: 'Email QR Code' },
+  33: { src: '/images/category-demos/url-website.png', alt: 'QR code for website URL — scan to open qrendless.pro', label: 'Website URL QR Code' },
+  3:  { src: '/images/category-demos/payment.png', alt: 'QR code for UPI payment — scan to pay ₹100 via UPI', label: 'UPI Payment QR Code' },
+  9:  { src: '/images/category-demos/food-restaurant.png', alt: 'QR code for restaurant menu — scan to view digital menu', label: 'Restaurant Menu QR Code' },
+  4:  { src: '/images/category-demos/business.png', alt: 'QR code for business vCard — scan to save contact details', label: 'Business vCard QR Code' },
+  2:  { src: '/images/category-demos/social-media.png', alt: 'QR code for Instagram social media — scan to follow profile', label: 'Social Media QR Code' },
+  5:  { src: '/images/category-demos/networking.png', alt: 'QR code for networking contact — scan to connect on LinkedIn', label: 'Networking QR Code' },
+  28: { src: '/images/category-demos/ai-automation.png', alt: 'QR code for AI automation API — scan to trigger smart action', label: 'AI Automation QR Code' },
+  12: { src: '/images/category-demos/real-estate.png', alt: 'QR code for real estate virtual tour — scan to view property', label: 'Real Estate QR Code' },
+  29: { src: '/images/category-demos/marketing.png', alt: 'QR code for marketing campaign — scan to claim special offer', label: 'Marketing QR Code' },
+  10: { src: '/images/category-demos/smart-packaging.png', alt: 'QR code for smart packaging — scan to track shipment', label: 'Packaging QR Code' },
+  13: { src: '/images/category-demos/automotive.png', alt: 'QR code for automotive service — scan to view vehicle info', label: 'Automotive QR Code' },
+};
+
+// Default demo shown when no category is hovered
+const DEFAULT_CATEGORY_DEMO = CATEGORY_DEMO_IMAGES[33]; // URL — most universal
+
+const POPULAR_TYPES = getActivePopularTypes();
+
+// ─── Lazy QR Code Generation ────────────────────────────────────────────────
+
+type QRCodeLib = typeof import('qrcode');
+
+let _qrcode: QRCodeLib | null = null;
+async function getQRCode(): Promise<QRCodeLib> {
+  if (!_qrcode) {
+    const mod = await import('qrcode');
+    _qrcode = (mod.default ?? mod) as QRCodeLib;
+  }
+  return _qrcode;
+}
+
+// ─── Smart Type Detection (40+ global data types) ───────────────────────────
+
+interface DetectedType {
+  type: string;
+  label: string;
+  icon: string;
+  formatted: string;
+  placeholder: string;
+  hint: string;
+  multiline: boolean;
+}
+
+const TYPE_PLACEHOLDERS: Record<string, string> = {
+  url: 'https://example.com',
+  email: 'hello@example.com',
+  'email-full': 'mailto:hello@example.com?subject=Hi',
+  phone: '+1 555 123 4567',
+  wifi: 'WIFI:T:WPA;S:MyNetwork;P:MyPassword;;',
+  vcard: 'BEGIN:VCARD\nVERSION:3.0\nN:Last;First\nTEL:+1234\nEND:VCARD',
+  mecard: 'MECARD:N:Last,First;TEL:+1234;;',
+  sms: '+1 555 123 4567',
+  whatsapp: '+91 98765 43210',
+  telegram: 't.me/username',
+  signal: 'sgnl://signal.me/#p/+1234567890',
+  discord: 'discord.gg/invitecode',
+  slack: 'slack://channel?team=T123&id=C123',
+  skype: 'skype:username?call',
+  zoom: 'zoom.us/j/123456789',
+  googlemeet: 'meet.google.com/abc-defg-hij',
+  teams: 'teams.microsoft.com/l/meetup/19:meeting',
+  upi: 'upi://pay?pa=name@upi&pn=Name',
+  paytm: 'paytm://pay?pa=name@paytm',
+  phonepe: 'phonepe://pay?pa=name@phonepe',
+  gpay: 'pay.google.com/',
+  paypal: 'paypal.me/username',
+  bitcoin: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+  ethereum: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F',
+  location: 'geo:40.7128,-74.0060',
+  maps: 'maps.google.com/?q=40.7128,-74.0060',
+  event: 'BEGIN:VEVENT\nSUMMARY:Meeting\nDTSTART:20240101T090000Z\nEND:VEVENT',
+  appstore: 'apps.apple.com/app/id123456789',
+  playstore: 'play.google.com/store/apps/details?id=com.app',
+  youtube: 'youtube.com/watch?v=dQw4w9WgXcQ',
+  spotify: 'open.spotify.com/track/abc123',
+  twitter: 'twitter.com/username',
+  instagram: 'instagram.com/username',
+  linkedin: 'linkedin.com/in/username',
+  facebook: 'facebook.com/username',
+  tiktok: 'tiktok.com/@username',
+  pinterest: 'pinterest.com/username',
+  reddit: 'reddit.com/r/subreddit',
+  snapchat: 'snapchat.com/add/username',
+  github: 'github.com/username',
+  amazon: 'amazon.com/dp/B0EXAMPLE',
+  isbn: 'ISBN:978-3-16-148410-0',
+  eventbrite: 'eventbrite.com/e/event-name',
+  icloud: 'icloud.com/sharedalbum/abc',
+  text: 'Type or paste any data...',
+};
+
+const TYPE_FORMAT_HINTS: Record<string, string> = {
+  url: '🔗 Enter any web URL — auto-adds https://',
+  email: '📧 Enter email address — auto-formats as mailto:',
+  'email-full': '📧 Full email with subject/body — mailto: format',
+  phone: '📞 Include country code (+1, +91, +44, etc.)',
+  wifi: '📶 Use format: WIFI:T:WPA;S:NetworkName;P:Password;;',
+  vcard: '👤 Paste vCard data or use structured format',
+  mecard: '👤 MeCard format: MECARD:N:Name;TEL:+1234;;',
+  sms: '💬 Enter phone number with country code',
+  whatsapp: '💚 Enter phone with country code',
+  telegram: '✈️ Enter Telegram username or t.me link',
+  signal: '📡 Enter Signal link or sgnl:// URI',
+  discord: '🎮 Enter Discord invite or server link',
+  slack: '💼 Enter Slack deep link',
+  skype: '📞 Enter Skype username or link',
+  zoom: '📹 Enter Zoom meeting link',
+  googlemeet: '📹 Enter Google Meet link',
+  teams: '📹 Enter Microsoft Teams meeting link',
+  upi: '💳 Enter UPI ID (name@upi) or full UPI link',
+  paytm: '💳 Enter Paytm link or UPI ID',
+  phonepe: '💳 Enter PhonePe link or UPI ID',
+  gpay: '💳 Enter Google Pay link or UPI ID',
+  paypal: '💰 Enter PayPal.me link or PayPal URL',
+  bitcoin: '₿ Enter Bitcoin address or bitcoin: URI',
+  ethereum: '⟠ Enter Ethereum address or ethereum: URI',
+  location: '📍 Enter geo:lat,lng or Google Maps link',
+  maps: '📍 Enter Google Maps link or share URL',
+  event: '📅 Paste iCalendar VEVENT data',
+  appstore: '🍎 Enter Apple App Store link',
+  playstore: '🤖 Enter Google Play Store link or market:// URI',
+  youtube: '▶️ Enter YouTube video URL',
+  spotify: '🎵 Enter Spotify link or spotify: URI',
+  twitter: '🐦 Enter Twitter/X profile or tweet URL',
+  instagram: '📸 Enter Instagram profile or post URL',
+  linkedin: '💼 Enter LinkedIn profile URL',
+  facebook: '👤 Enter Facebook profile or page URL',
+  tiktok: '🎵 Enter TikTok profile or video URL',
+  pinterest: '📌 Enter Pinterest profile or pin URL',
+  reddit: '🤖 Enter Reddit post or subreddit URL',
+  snapchat: '👻 Enter Snapchat profile or deep link',
+  github: '🐙 Enter GitHub profile or repo URL',
+  amazon: '📦 Enter Amazon product link',
+  isbn: '📚 Enter ISBN number (10 or 13 digits)',
+  eventbrite: '🎫 Enter Eventbrite event link',
+  icloud: '☁️ Enter iCloud shared link',
+  text: '📝 Any text, numbers, or data — works with everything',
+};
+
+const INPUT_TYPE_CHIPS = [
+  { type: 'url', label: 'URL', icon: '🔗' },
+  { type: 'email', label: 'Email', icon: '📧' },
+  { type: 'phone', label: 'Phone', icon: '📞' },
+  { type: 'wifi', label: 'WiFi', icon: '📶' },
+  { type: 'whatsapp', label: 'WhatsApp', icon: '💚' },
+  { type: 'upi', label: 'UPI', icon: '💳' },
+  { type: 'vcard', label: 'vCard', icon: '👤' },
+  { type: 'sms', label: 'SMS', icon: '💬' },
+  { type: 'location', label: 'Location', icon: '📍' },
+  { type: 'bitcoin', label: 'Bitcoin', icon: '₿' },
+  { type: 'text', label: 'Text', icon: '📝' },
+] as const;
+
+function detectInputType(input: string): DetectedType {
+  const t = input.trim();
+  const empty: DetectedType = {
+    type: 'empty', label: 'Smart Detect', icon: '🔍', formatted: '',
+    placeholder: 'Paste any data — URL, email, phone, WiFi, text...',
+    hint: 'Auto-detects 40+ data types instantly', multiline: false,
+  };
+  if (!t) return empty;
+
+  // 1. URL (https, http, ftp, www.)
+  if (/^https?:\/\//i.test(t)) {
+    // Check for specific URL-based types first
+    if (/^https?:\/\/(wa\.me|api\.whatsapp\.com)/i.test(t)) return { type: 'whatsapp', label: 'WhatsApp', icon: '💚', formatted: t, placeholder: TYPE_PLACEHOLDERS.whatsapp, hint: TYPE_FORMAT_HINTS.whatsapp, multiline: false };
+    if (/^https?:\/\/t\.me\//i.test(t)) return { type: 'telegram', label: 'Telegram', icon: '✈️', formatted: t, placeholder: TYPE_PLACEHOLDERS.telegram, hint: TYPE_FORMAT_HINTS.telegram, multiline: false };
+    if (/^https?:\/\/(discord\.gg|discord\.com)\//i.test(t)) return { type: 'discord', label: 'Discord', icon: '🎮', formatted: t, placeholder: TYPE_PLACEHOLDERS.discord, hint: TYPE_FORMAT_HINTS.discord, multiline: false };
+    if (/^https?:\/\/(zoom\.us|zoom\.com)\//i.test(t)) return { type: 'zoom', label: 'Zoom', icon: '📹', formatted: t, placeholder: TYPE_PLACEHOLDERS.zoom, hint: TYPE_FORMAT_HINTS.zoom, multiline: false };
+    if (/^https?:\/\/meet\.google\.com\//i.test(t)) return { type: 'googlemeet', label: 'Google Meet', icon: '📹', formatted: t, placeholder: TYPE_PLACEHOLDERS.googlemeet, hint: TYPE_FORMAT_HINTS.googlemeet, multiline: false };
+    if (/^https?:\/\/teams\.microsoft\.com\//i.test(t)) return { type: 'teams', label: 'Teams', icon: '📹', formatted: t, placeholder: TYPE_PLACEHOLDERS.teams, hint: TYPE_FORMAT_HINTS.teams, multiline: false };
+    if (/^https?:\/\/(maps\.google|goo\.gl\/maps|maps\.app\.goo\.gl)/i.test(t)) return { type: 'maps', label: 'Google Maps', icon: '📍', formatted: t, placeholder: TYPE_PLACEHOLDERS.maps, hint: TYPE_FORMAT_HINTS.maps, multiline: false };
+    if (/^https?:\/\/(youtube\.com|youtu\.be|m\.youtube\.com)\//i.test(t)) return { type: 'youtube', label: 'YouTube', icon: '▶️', formatted: t, placeholder: TYPE_PLACEHOLDERS.youtube, hint: TYPE_FORMAT_HINTS.youtube, multiline: false };
+    if (/^https?:\/\/open\.spotify\.com\//i.test(t)) return { type: 'spotify', label: 'Spotify', icon: '🎵', formatted: t, placeholder: TYPE_PLACEHOLDERS.spotify, hint: TYPE_FORMAT_HINTS.spotify, multiline: false };
+    if (/^https?:\/\/(twitter\.com|x\.com)\//i.test(t)) return { type: 'twitter', label: 'Twitter/X', icon: '🐦', formatted: t, placeholder: TYPE_PLACEHOLDERS.twitter, hint: TYPE_FORMAT_HINTS.twitter, multiline: false };
+    if (/^https?:\/\/instagram\.com\//i.test(t)) return { type: 'instagram', label: 'Instagram', icon: '📸', formatted: t, placeholder: TYPE_PLACEHOLDERS.instagram, hint: TYPE_FORMAT_HINTS.instagram, multiline: false };
+    if (/^https?:\/\/(linkedin\.com|www\.linkedin\.com)\//i.test(t)) return { type: 'linkedin', label: 'LinkedIn', icon: '💼', formatted: t, placeholder: TYPE_PLACEHOLDERS.linkedin, hint: TYPE_FORMAT_HINTS.linkedin, multiline: false };
+    if (/^https?:\/\/(facebook\.com|fb\.com)\//i.test(t)) return { type: 'facebook', label: 'Facebook', icon: '👤', formatted: t, placeholder: TYPE_PLACEHOLDERS.facebook, hint: TYPE_FORMAT_HINTS.facebook, multiline: false };
+    if (/^https?:\/\/tiktok\.com\//i.test(t)) return { type: 'tiktok', label: 'TikTok', icon: '🎵', formatted: t, placeholder: TYPE_PLACEHOLDERS.tiktok, hint: TYPE_FORMAT_HINTS.tiktok, multiline: false };
+    if (/^https?:\/\/pinterest\.com\//i.test(t)) return { type: 'pinterest', label: 'Pinterest', icon: '📌', formatted: t, placeholder: TYPE_PLACEHOLDERS.pinterest, hint: TYPE_FORMAT_HINTS.pinterest, multiline: false };
+    if (/^https?:\/\/reddit\.com\//i.test(t)) return { type: 'reddit', label: 'Reddit', icon: '🤖', formatted: t, placeholder: TYPE_PLACEHOLDERS.reddit, hint: TYPE_FORMAT_HINTS.reddit, multiline: false };
+    if (/^https?:\/\/(snapchat\.com)\//i.test(t)) return { type: 'snapchat', label: 'Snapchat', icon: '👻', formatted: t, placeholder: TYPE_PLACEHOLDERS.snapchat, hint: TYPE_FORMAT_HINTS.snapchat, multiline: false };
+    if (/^https?:\/\/github\.com\//i.test(t)) return { type: 'github', label: 'GitHub', icon: '🐙', formatted: t, placeholder: TYPE_PLACEHOLDERS.github, hint: TYPE_FORMAT_HINTS.github, multiline: false };
+    if (/^https?:\/\/(amazon\.|amzn\.to\/|amzn\.com\/)/i.test(t)) return { type: 'amazon', label: 'Amazon', icon: '📦', formatted: t, placeholder: TYPE_PLACEHOLDERS.amazon, hint: TYPE_FORMAT_HINTS.amazon, multiline: false };
+    if (/^https?:\/\/apps\.apple\.com\//i.test(t)) return { type: 'appstore', label: 'App Store', icon: '🍎', formatted: t, placeholder: TYPE_PLACEHOLDERS.appstore, hint: TYPE_FORMAT_HINTS.appstore, multiline: false };
+    if (/^https?:\/\/play\.google\.com\//i.test(t)) return { type: 'playstore', label: 'Play Store', icon: '🤖', formatted: t, placeholder: TYPE_PLACEHOLDERS.playstore, hint: TYPE_FORMAT_HINTS.playstore, multiline: false };
+    if (/^https?:\/\/(paypal\.me|paypal\.com)\//i.test(t)) return { type: 'paypal', label: 'PayPal', icon: '💰', formatted: t, placeholder: TYPE_PLACEHOLDERS.paypal, hint: TYPE_FORMAT_HINTS.paypal, multiline: false };
+    if (/^https?:\/\/pay\.google\.com\//i.test(t)) return { type: 'gpay', label: 'Google Pay', icon: '💳', formatted: t, placeholder: TYPE_PLACEHOLDERS.gpay, hint: TYPE_FORMAT_HINTS.gpay, multiline: false };
+    if (/^https?:\/\/(eventbrite\.|eb:\/\/)/i.test(t)) return { type: 'eventbrite', label: 'Eventbrite', icon: '🎫', formatted: t, placeholder: TYPE_PLACEHOLDERS.eventbrite, hint: TYPE_FORMAT_HINTS.eventbrite, multiline: false };
+    if (/^https?:\/\/icloud\.com\//i.test(t)) return { type: 'icloud', label: 'iCloud', icon: '☁️', formatted: t, placeholder: TYPE_PLACEHOLDERS.icloud, hint: TYPE_FORMAT_HINTS.icloud, multiline: false };
+    if (/^https?:\/\/join\.skype\.com\//i.test(t)) return { type: 'skype', label: 'Skype', icon: '📞', formatted: t, placeholder: TYPE_PLACEHOLDERS.skype, hint: TYPE_FORMAT_HINTS.skype, multiline: false };
+    // Generic URL
+    return { type: 'url', label: 'URL', icon: '🔗', formatted: t, placeholder: TYPE_PLACEHOLDERS.url, hint: TYPE_FORMAT_HINTS.url, multiline: false };
+  }
+  if (/^ftp:\/\//i.test(t)) return { type: 'url', label: 'URL', icon: '🔗', formatted: t, placeholder: TYPE_PLACEHOLDERS.url, hint: TYPE_FORMAT_HINTS.url, multiline: false };
+
+  // 2. Email with subject/body (mailto:...?subject=...)
+  if (/^mailto:.*\?.+/i.test(t)) return { type: 'email-full', label: 'Email (Full)', icon: '📧', formatted: t, placeholder: TYPE_PLACEHOLDERS['email-full'], hint: TYPE_FORMAT_HINTS['email-full'], multiline: true };
+
+  // 3. Email (mailto: prefix or plain email)
+  if (/^mailto:/i.test(t)) return { type: 'email', label: 'Email', icon: '📧', formatted: t, placeholder: TYPE_PLACEHOLDERS.email, hint: TYPE_FORMAT_HINTS.email, multiline: false };
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return { type: 'email', label: 'Email', icon: '📧', formatted: `mailto:${t}`, placeholder: TYPE_PLACEHOLDERS.email, hint: TYPE_FORMAT_HINTS.email, multiline: false };
+
+  // 4. Phone (tel: prefix or international phone)
+  if (/^tel:/i.test(t)) return { type: 'phone', label: 'Phone', icon: '📞', formatted: t, placeholder: TYPE_PLACEHOLDERS.phone, hint: TYPE_FORMAT_HINTS.phone, multiline: false };
+  if (/^\+?[\d\s\-().]{7,15}$/.test(t)) return { type: 'phone', label: 'Phone', icon: '📞', formatted: `tel:${t}`, placeholder: TYPE_PLACEHOLDERS.phone, hint: TYPE_FORMAT_HINTS.phone, multiline: false };
+
+  // 5. WiFi
+  if (/^WIFI:/i.test(t)) return { type: 'wifi', label: 'WiFi', icon: '📶', formatted: t, placeholder: TYPE_PLACEHOLDERS.wifi, hint: TYPE_FORMAT_HINTS.wifi, multiline: true };
+
+  // 6. vCard
+  if (/^BEGIN:VCARD/i.test(t)) return { type: 'vcard', label: 'vCard', icon: '👤', formatted: t, placeholder: TYPE_PLACEHOLDERS.vcard, hint: TYPE_FORMAT_HINTS.vcard, multiline: true };
+
+  // 7. MeCard
+  if (/^MECARD:/i.test(t)) return { type: 'mecard', label: 'MeCard', icon: '👤', formatted: t, placeholder: TYPE_PLACEHOLDERS.mecard, hint: TYPE_FORMAT_HINTS.mecard, multiline: true };
+
+  // 8. SMS
+  if (/^sms:/i.test(t) || /^smsto:/i.test(t)) return { type: 'sms', label: 'SMS', icon: '💬', formatted: t, placeholder: TYPE_PLACEHOLDERS.sms, hint: TYPE_FORMAT_HINTS.sms, multiline: false };
+
+  // 9. WhatsApp (wa.me)
+  if (/^wa\.me\//i.test(t)) return { type: 'whatsapp', label: 'WhatsApp', icon: '💚', formatted: `https://${t}`, placeholder: TYPE_PLACEHOLDERS.whatsapp, hint: TYPE_FORMAT_HINTS.whatsapp, multiline: false };
+
+  // 10. Telegram (t.me/)
+  if (/^t\.me\//i.test(t)) return { type: 'telegram', label: 'Telegram', icon: '✈️', formatted: `https://${t}`, placeholder: TYPE_PLACEHOLDERS.telegram, hint: TYPE_FORMAT_HINTS.telegram, multiline: false };
+
+  // 11. Signal
+  if (/^sgnl:\/\//i.test(t)) return { type: 'signal', label: 'Signal', icon: '📡', formatted: t, placeholder: TYPE_PLACEHOLDERS.signal, hint: TYPE_FORMAT_HINTS.signal, multiline: false };
+
+  // 12. Discord
+  if (/^discord\.gg\//i.test(t)) return { type: 'discord', label: 'Discord', icon: '🎮', formatted: `https://${t}`, placeholder: TYPE_PLACEHOLDERS.discord, hint: TYPE_FORMAT_HINTS.discord, multiline: false };
+
+  // 13. Slack
+  if (/^slack:\/\//i.test(t)) return { type: 'slack', label: 'Slack', icon: '💼', formatted: t, placeholder: TYPE_PLACEHOLDERS.slack, hint: TYPE_FORMAT_HINTS.slack, multiline: false };
+
+  // 14. Skype
+  if (/^skype:/i.test(t)) return { type: 'skype', label: 'Skype', icon: '📞', formatted: t, placeholder: TYPE_PLACEHOLDERS.skype, hint: TYPE_FORMAT_HINTS.skype, multiline: false };
+
+  // 15. Zoom
+  if (/^zoommtg:\/\//i.test(t)) return { type: 'zoom', label: 'Zoom', icon: '📹', formatted: t, placeholder: TYPE_PLACEHOLDERS.zoom, hint: TYPE_FORMAT_HINTS.zoom, multiline: false };
+
+  // 16. UPI
+  if (/^upi:\/\//i.test(t)) return { type: 'upi', label: 'UPI', icon: '💳', formatted: t, placeholder: TYPE_PLACEHOLDERS.upi, hint: TYPE_FORMAT_HINTS.upi, multiline: false };
+
+  // 17. Paytm
+  if (/^paytm:\/\//i.test(t)) return { type: 'paytm', label: 'Paytm', icon: '💳', formatted: t, placeholder: TYPE_PLACEHOLDERS.paytm, hint: TYPE_FORMAT_HINTS.paytm, multiline: false };
+
+  // 18. PhonePe
+  if (/^phonepe:\/\//i.test(t)) return { type: 'phonepe', label: 'PhonePe', icon: '💳', formatted: t, placeholder: TYPE_PLACEHOLDERS.phonepe, hint: TYPE_FORMAT_HINTS.phonepe, multiline: false };
+
+  // 19. Google Pay
+  if (/^gpay:\/\//i.test(t)) return { type: 'gpay', label: 'Google Pay', icon: '💳', formatted: t, placeholder: TYPE_PLACEHOLDERS.gpay, hint: TYPE_FORMAT_HINTS.gpay, multiline: false };
+
+  // 20. PayPal
+  if (/^paypal\.me\//i.test(t)) return { type: 'paypal', label: 'PayPal', icon: '💰', formatted: `https://${t}`, placeholder: TYPE_PLACEHOLDERS.paypal, hint: TYPE_FORMAT_HINTS.paypal, multiline: false };
+
+  // 21. Bitcoin
+  if (/^bitcoin:/i.test(t)) return { type: 'bitcoin', label: 'Bitcoin', icon: '₿', formatted: t, placeholder: TYPE_PLACEHOLDERS.bitcoin, hint: TYPE_FORMAT_HINTS.bitcoin, multiline: false };
+  if (/^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$/.test(t)) return { type: 'bitcoin', label: 'Bitcoin', icon: '₿', formatted: `bitcoin:${t}`, placeholder: TYPE_PLACEHOLDERS.bitcoin, hint: TYPE_FORMAT_HINTS.bitcoin, multiline: false };
+  if (/^bc1[a-zA-HJ-NP-Z0-9]{25,39}$/.test(t)) return { type: 'bitcoin', label: 'Bitcoin', icon: '₿', formatted: `bitcoin:${t}`, placeholder: TYPE_PLACEHOLDERS.bitcoin, hint: TYPE_FORMAT_HINTS.bitcoin, multiline: false };
+
+  // 22. Ethereum
+  if (/^ethereum:/i.test(t)) return { type: 'ethereum', label: 'Ethereum', icon: '⟠', formatted: t, placeholder: TYPE_PLACEHOLDERS.ethereum, hint: TYPE_FORMAT_HINTS.ethereum, multiline: false };
+  if (/^0x[a-fA-F0-9]{40}$/.test(t)) return { type: 'ethereum', label: 'Ethereum', icon: '⟠', formatted: `ethereum:${t}`, placeholder: TYPE_PLACEHOLDERS.ethereum, hint: TYPE_FORMAT_HINTS.ethereum, multiline: false };
+
+  // 23. Location
+  if (/^geo:/i.test(t)) return { type: 'location', label: 'Location', icon: '📍', formatted: t, placeholder: TYPE_PLACEHOLDERS.location, hint: TYPE_FORMAT_HINTS.location, multiline: false };
+
+  // 24. Calendar Event
+  if (/^BEGIN:VEVENT/i.test(t)) return { type: 'event', label: 'Event', icon: '📅', formatted: t, placeholder: TYPE_PLACEHOLDERS.event, hint: TYPE_FORMAT_HINTS.event, multiline: true };
+
+  // 25. Play Store (market://)
+  if (/^market:\/\//i.test(t)) return { type: 'playstore', label: 'Play Store', icon: '🤖', formatted: t, placeholder: TYPE_PLACEHOLDERS.playstore, hint: TYPE_FORMAT_HINTS.playstore, multiline: false };
+
+  // 26. Facebook deep link
+  if (/^fb:\/\//i.test(t)) return { type: 'facebook', label: 'Facebook', icon: '👤', formatted: t, placeholder: TYPE_PLACEHOLDERS.facebook, hint: TYPE_FORMAT_HINTS.facebook, multiline: false };
+
+  // 27. Snapchat deep link
+  if (/^snapchat:\/\//i.test(t)) return { type: 'snapchat', label: 'Snapchat', icon: '👻', formatted: t, placeholder: TYPE_PLACEHOLDERS.snapchat, hint: TYPE_FORMAT_HINTS.snapchat, multiline: false };
+
+  // 28. Spotify URI
+  if (/^spotify:/i.test(t)) return { type: 'spotify', label: 'Spotify', icon: '🎵', formatted: t, placeholder: TYPE_PLACEHOLDERS.spotify, hint: TYPE_FORMAT_HINTS.spotify, multiline: false };
+
+  // 29. Eventbrite deep link
+  if (/^eb:\/\//i.test(t)) return { type: 'eventbrite', label: 'Eventbrite', icon: '🎫', formatted: t, placeholder: TYPE_PLACEHOLDERS.eventbrite, hint: TYPE_FORMAT_HINTS.eventbrite, multiline: false };
+
+  // 30. ISBN
+  if (/^ISBN:/i.test(t)) return { type: 'isbn', label: 'ISBN', icon: '📚', formatted: t, placeholder: TYPE_PLACEHOLDERS.isbn, hint: TYPE_FORMAT_HINTS.isbn, multiline: false };
+  if (/^(?:ISBN[- ]?)?(?:\d[- ]?){9}[\dXx]$/.test(t)) return { type: 'isbn', label: 'ISBN', icon: '📚', formatted: `ISBN:${t}`, placeholder: TYPE_PLACEHOLDERS.isbn, hint: TYPE_FORMAT_HINTS.isbn, multiline: false };
+
+  // 31. WiFi construct: SSID:Password format
+  if (/^[^:\s]+:[^:\s]+$/.test(t) && !/[:@]/.test(t.split(':')[0]) && t.includes(':') && t.split(':').length === 2) {
+    const parts = t.split(':');
+    const ssid = parts[0];
+    const password = parts[1];
+    if (ssid.length >= 1 && password.length >= 1) {
+      return { type: 'wifi', label: 'WiFi', icon: '📶', formatted: `WIFI:T:WPA;S:${ssid};P:${password};;`, placeholder: TYPE_PLACEHOLDERS.wifi, hint: TYPE_FORMAT_HINTS.wifi, multiline: true };
+    }
+  }
+
+  // 32. www. prefix (URL without protocol)
+  if (/^www\./i.test(t)) return { type: 'url', label: 'URL', icon: '🔗', formatted: `https://${t}`, placeholder: TYPE_PLACEHOLDERS.url, hint: TYPE_FORMAT_HINTS.url, multiline: false };
+
+  // 33. Fallback: Text
+  return { type: 'text', label: 'Text', icon: '📝', formatted: t, placeholder: TYPE_PLACEHOLDERS.text, hint: TYPE_FORMAT_HINTS.text, multiline: false };
+}
+
+// ─── Download Helpers ────────────────────────────────────────────────────────
+
+async function downloadAsPNG(dataUrl: string, filename: string) {
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = `${filename}.png`;
+  a.click();
+}
+
+async function downloadAsSVG(text: string, filename: string) {
+  const qr = await getQRCode();
+  const svgString = await qr.toString(text, { type: 'svg', margin: 4, width: 1024, errorCorrectionLevel: 'H' });
+  const blob = new Blob([svgString], { type: 'image/svg+xml' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${filename}.svg`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function downloadAsJPG(dataUrl: string, filename: string) {
+  const img = document.createElement('img');
+  img.src = dataUrl;
+  await new Promise<void>((resolve) => { img.onload = () => resolve(); });
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0);
+  const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+  const a = document.createElement('a');
+  a.href = jpgDataUrl;
+  a.download = `${filename}.jpg`;
+  a.click();
+}
+
+async function downloadAsPDF(dataUrl: string, filename: string) {
+  const jsPDFMod = await import('jspdf');
+  const jsPDF = jsPDFMod.default ?? jsPDFMod;
+  const img = document.createElement('img');
+  img.src = dataUrl;
+  await new Promise<void>((resolve) => { img.onload = () => resolve(); });
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pdfSize = 120;
+  const x = (210 - pdfSize) / 2;
+  const y = (297 - pdfSize) / 2;
+  pdf.addImage(dataUrl, 'PNG', x, y, pdfSize, pdfSize);
+  pdf.save(`${filename}.pdf`);
+}
+
+async function downloadAsWebP(dataUrl: string, filename: string) {
+  const img = document.createElement('img');
+  img.src = dataUrl;
+  await new Promise<void>((resolve) => { img.onload = () => resolve(); });
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.drawImage(img, 0, 0);
+  const webpDataUrl = canvas.toDataURL('image/webp', 0.95);
+  const a = document.createElement('a');
+  a.href = webpDataUrl;
+  a.download = `${filename}.webp`;
+  a.click();
+}
+
+async function downloadAsTransparent(text: string, filename: string) {
+  const qr = await getQRCode();
+  const canvas = document.createElement('canvas');
+  await qr.toCanvas(canvas, text, {
+    width: 1024,
+    margin: 4,
+    errorCorrectionLevel: 'H',
+    color: { dark: '#000000', light: '#ffffff' },
+  });
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const pxData = imageData.data;
+  for (let i = 0; i < pxData.length; i += 4) {
+    if (pxData[i] > 240 && pxData[i + 1] > 240 && pxData[i + 2] > 240) {
+      pxData[i + 3] = 0;
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+  const pngDataUrl = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = pngDataUrl;
+  a.download = `${filename}_transparent.png`;
+  a.click();
+}
+
+async function downloadAsEPS(text: string, filename: string) {
+  const qr = await getQRCode();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const qrData = (qr as any).create(text, { errorCorrectionLevel: 'H' });
+  const size = qrData.modules.size;
+  const modData = qrData.modules.data;
+  const scale = 10;
+  const margin = 4 * scale;
+  const epsW = size * scale + margin * 2;
+  const epsH = size * scale + margin * 2;
+  let eps = `%!PS-Adobe-3.0 EPSF-3.0\n`;
+  eps += `%%BoundingBox: 0 0 ${epsW} ${epsH}\n`;
+  eps += `%%Title: ${filename}\n`;
+  eps += `%%Creator: QREndlessPro\n`;
+  eps += `%%EndComments\n`;
+  eps += `0 0 0 setrgbcolor\n`;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      if (modData[row * size + col]) {
+        const x = margin + col * scale;
+        const y = margin + (size - 1 - row) * scale;
+        eps += `${x} ${y} ${scale} ${scale} rectfill\n`;
+      }
+    }
+  }
+  eps += `%%EOF\n`;
+  const blob = new Blob([eps], { type: 'application/postscript' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${filename}.eps`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const DOWNLOAD_FORMATS = [
+  { key: 'png', label: 'PNG', sublabel: '', icon: ImageIcon, color: 'text-blue-400' },
+  { key: 'svg', label: 'SVG', sublabel: '', icon: FileCode2, color: 'text-orange-400' },
+  { key: 'jpg', label: 'JPG', sublabel: '', icon: ImageIcon, color: 'text-amber-400' },
+  { key: 'pdf', label: 'PDF', sublabel: '', icon: FileText, color: 'text-rose-400' },
+  { key: 'webp', label: 'WebP', sublabel: 'Modern', icon: Globe, color: 'text-cyan-400' },
+  { key: 'transparent', label: 'Trans.', sublabel: 'No BG', icon: ScanLine, color: 'text-emerald-400' },
+  { key: 'eps', label: 'EPS', sublabel: 'Pro', icon: FileCode2, color: 'text-purple-400' },
+] as const;
+
+
+
+// ─── Feature Cards ──────────────────────────────────────────────────────────
+
+// ─── Tool Cards — each maps to a real tool the user can open ────────────────
+const FEATURE_CARDS = [
+  {
+    icon: QrCode,
+    title: 'Generate QR Code',
+    description: 'Create any QR code for free — URL, WiFi, UPI, vCard, email, SMS & 1,459+ more types. No watermark.',
+    color: 'from-primary-gradient-from to-primary-gradient-to',
+    mode: 'single' as const,
+  },
+  {
+    icon: Palette,
+    title: 'Customize QR Design',
+    description: 'Add logo, change colors, pick dot styles, add frames & gradients. Branded QR codes for business.',
+    color: 'from-fuchsia-600 to-fuchsia-500',
+    mode: 'customize' as const,
+  },
+  {
+    icon: Layers,
+    title: 'Bulk QR Generator',
+    description: 'Create up to 5,000 QR codes at once from CSV data. Sequential numbering, split-ZIP downloads.',
+    color: 'from-amber-600 to-amber-500',
+    mode: 'bulk' as const,
+  },
+  {
+    icon: ScanLine,
+    title: 'QR Code Scanner',
+    description: 'Scan QR codes & barcodes with camera or image upload. URL validation, PII masking & bulk scan.',
+    color: 'from-teal-600 to-teal-500',
+    mode: 'scanner' as const,
+  },
+  {
+    icon: Code2,
+    title: 'QR Code Decoder',
+    description: 'Decode QR codes from images — extract data, analyze encoding, export to 9 formats including JSON & SVG.',
+    color: 'from-rose-600 to-rose-500',
+    mode: 'decoder' as const,
+  },
+  {
+    icon: Sparkles,
+    title: 'QR Code Enhancer',
+    description: 'Fix blurry QR codes, upscale to 4K, force B&W contrast, repair quiet zones. Restore scannability.',
+    color: 'from-violet-600 to-violet-500',
+    mode: 'converter' as const,
+  },
+] as const;
+
+// ─── Marketing Stats — non-clickable, informational only ────────────────────
+const MARKETING_STATS = [
+  { icon: Zap, label: '1,459+ QR Types', detail: 'Biggest free type library online' },
+  { icon: Layers, label: '38 Categories', detail: 'Payment, Business, AI, Real Estate & more' },
+  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing. Your data stays on device' },
+  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever. No watermarks, no tracking' },
+] as const;
+
+// ─── Main PremiumHomePage Component ─────────────────────────────────────────
+
+export default function PremiumHomePage() {
+  const isMobile = useIsMobile();
+  const setSelectedCategory = useQRStore((s) => s.setSelectedCategory);
+  const setSelectedType = useQRStore((s) => s.setSelectedType);
+  const setStep = useQRStore((s) => s.setStep);
+  const setShowCategoryGrid = useQRStore((s) => s.setShowCategoryGrid);
+  const setMode = useModeStore((s) => s.setMode);
+
+  // QR generator state
+  const [inputValue, setInputValue] = useState('');
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
+  const [selectedInputType, setSelectedInputType] = useState<string | null>(null);
+  const [hoveredCategoryId, setHoveredCategoryId] = useState<number | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+
+  const detectedType = detectInputType(inputValue);
+
+  // When a chip is selected, use its placeholder/hint/multiline; otherwise use auto-detect
+  const effectiveType: DetectedType = selectedInputType && (!inputValue.trim() || detectedType.type === 'empty' || detectedType.type === 'text')
+    ? {
+        type: selectedInputType,
+        label: selectedInputType.charAt(0).toUpperCase() + selectedInputType.slice(1),
+        icon: TYPE_PLACEHOLDERS[selectedInputType] ? (INPUT_TYPE_CHIPS.find(c => c.type === selectedInputType)?.icon ?? '📝') : '📝',
+        formatted: '',
+        placeholder: TYPE_PLACEHOLDERS[selectedInputType] || 'Type or paste any data...',
+        hint: TYPE_FORMAT_HINTS[selectedInputType] || '',
+        multiline: ['wifi', 'vcard', 'mecard', 'event', 'email-full'].includes(selectedInputType),
+      }
+    : detectedType;
+
+  // Viewport config for whileInView
+  const vp50 = useInViewViewport({ once: true, margin: '-50px' });
+  const vp30 = useInViewViewport({ once: true, margin: '-30px' });
+  const vpSimple = useInViewViewport({ once: true });
+
+  // Hero parallax fade: handled by ScrollFadeSection (CSS scroll-driven
+  // animation on Chrome 115+, Framer Motion fallback on other browsers).
+  // No JS runs per scroll frame on supported browsers.
+
+  const generateQR = useCallback(async (text: string) => {
+    if (!text.trim()) {
+      setQrDataUrl(null);
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const qr = await getQRCode();
+      const detected = detectInputType(text);
+      const dataToEncode = detected.formatted || text.trim();
+      const dataUrl = await qr.toDataURL(dataToEncode, {
+        width: 1024,
+        margin: 4,
+        errorCorrectionLevel: 'H',
+        color: { dark: '#000000', light: '#FFFFFF' },
+      });
+      setQrDataUrl(dataUrl);
+    } catch {
+      setQrDataUrl(null);
+    } finally {
+      setIsGenerating(false);
+    }
+  }, []);
+
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const val = e.target.value;
+    setInputValue(val);
+    setSelectedInputType(null); // Auto-detect mode when user types
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => generateQR(val), 300);
+  }, [generateQR]);
+
+  const handleTypeChipClick = useCallback((type: string) => {
+    if (selectedInputType === type) {
+      setSelectedInputType(null); // Deselect, go back to auto-detect
+    } else {
+      setSelectedInputType(type);
+    }
+    inputRef.current?.focus();
+  }, [selectedInputType]);
+
+  const handlePaste = useCallback((e: React.ClipboardEvent) => {
+    const val = e.clipboardData.getData('text');
+    setInputValue(val);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => generateQR(val), 100);
+  }, [generateQR]);
+
+  const handleClear = useCallback(() => {
+    setInputValue('');
+    setQrDataUrl(null);
+    inputRef.current?.focus();
+  }, []);
+
+  const handleDownload = useCallback(async (format: string) => {
+    if (!qrDataUrl || !inputValue.trim()) return;
+    setDownloadingFormat(format);
+    const filename = inputValue.trim().slice(0, 30).replace(/[^a-zA-Z0-9._-]/g, '_') || 'qrcode';
+    const detected = detectInputType(inputValue);
+    const dataToEncode = detected.formatted || inputValue.trim();
+
+    try {
+      switch (format) {
+        case 'png': await downloadAsPNG(qrDataUrl, filename); break;
+        case 'svg': await downloadAsSVG(dataToEncode, filename); break;
+        case 'jpg': await downloadAsJPG(qrDataUrl, filename); break;
+        case 'pdf': await downloadAsPDF(qrDataUrl, filename); break;
+        case 'webp': await downloadAsWebP(qrDataUrl, filename); break;
+        case 'transparent': await downloadAsTransparent(dataToEncode, filename); break;
+        case 'eps': await downloadAsEPS(dataToEncode, filename); break;
+      }
+    } catch (err) {
+      console.error('Download failed:', err);
+    } finally {
+      setDownloadingFormat(null);
+    }
+  }, [qrDataUrl, inputValue]);
+
+  const handleCategoryClick = useCallback(
+    (categoryId: number) => {
+      // v17: Sync state + pushState for INSTANT cross-tool nav.
+      // pushState updates the URL bar WITHOUT fetching a new RSC payload —
+      // no re-mount, no blink. The existing AppPageShell reacts to the
+      // Zustand mode change and renders the QR Generator tool instantly.
+      // SEO is preserved: each URL is a real crawlable route (Googlebot
+      // gets the full RSC payload on direct visit).
+      setSelectedCategory(categoryId);
+      setMode('single');
+      const slug = getCategorySlugById(categoryId);
+      if (slug) {
+        window.history.pushState({}, '', `/qr-generator/${slug}/`);
+      }
+    },
+    [setSelectedCategory, setMode]
+  );
+
+  const handlePopularTypeClick = useCallback(
+    (typeId: number) => {
+      // v17: pushState for instant nav
+      setSelectedType(typeId);
+      setStep('enter-data');
+      setMode('single');
+      const typeData = getTypeById(typeId);
+      if (typeData) {
+        const catSlug = getCategorySlugById(typeData.categoryId);
+        if (catSlug && typeData.filenamePrefix) {
+          window.history.pushState({}, '', `/qr-generator/${catSlug}/${typeData.filenamePrefix}/`);
+        } else {
+          window.history.pushState({}, '', '/qr-generator/');
+        }
+      }
+    },
+    [setSelectedType, setStep, setMode]
+  );
+
+  const handleFeatureClick = useCallback(
+    (mode: string) => {
+      if (mode === 'single') {
+        const qrState = useQRStore.getState();
+        if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
+          useQRStore.getState().setShowCategoryGrid(true);
+        }
+      }
+      setMode(mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'decoder' | 'converter');
+      // v17: pushState for instant nav (no RSC fetch, no re-mount blink)
+      const targetMode = mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'decoder' | 'converter';
+      const targetPath = TOOL_URL_PATH[targetMode];
+      if (targetPath && typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    },
+    [setMode]
+  );
+
+  const handleGetStarted = useCallback(() => {
+    // v17: pushState for instant nav
+    const qr = useQRStore.getState();
+    qr.setSelectedCategory(null);
+    qr.setStep('choose-type');
+    setShowCategoryGrid(true);
+    setMode('single');
+    window.history.pushState({}, '', '/qr-generator/');
+  }, [setShowCategoryGrid, setMode]);
+
+  useEffect(() => {
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, []);
+
+  return (
+    <div className="w-full flex flex-col">
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 1: HERO + QR GENERATOR — Unified
+          Mobile: stacked (hero text → QR generator → CTA + stats)
+          Desktop: side-by-side (hero text left | QR generator right) + CTA + stats below
+          ═══════════════════════════════════════════════════════════════════ */}
+      <ScrollFadeSection
+        className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
+      >
+        {/* Decorative glow — radial-gradient instead of blur-3xl to avoid GPU compositing layers during scroll */}
+        <div className="absolute top-0 right-0 w-64 h-64 sm:w-96 sm:h-96 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
+        <div className="absolute bottom-0 left-0 w-48 h-48 sm:w-72 sm:h-72 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
+
+        <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-6 md:py-8 lg:py-10">
+          {/* ── Two-column layout on desktop ── */}
+          <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-8">
+
+            {/* ═══ LEFT SIDE: Marketing Text ═══ */}
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="text-center lg:text-left lg:max-w-md xl:max-w-lg"
+            >
+              {/* ── Social Proof + Trust (combined, compact) ── */}
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                className="flex justify-center lg:justify-start mb-2 sm:mb-3"
+              >
+                <div className="flex items-center gap-1.5 sm:gap-2 sm:backdrop-blur-sm rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                    <Users className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-indigo-300" />
+                    50K+
+                  </span>
+                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" />
+                    4.9★
+                  </span>
+                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
+                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                    Free · No Signup
+                  </span>
+                </div>
+              </motion.div>
+
+              {/* ── Headline ── */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+                className="mb-1 sm:mb-2"
+              >
+                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight text-white leading-[1.1]">
+                  Free QR Code{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">Generator, Scanner & Decoder</span>
+                </h1>
+              </motion.div>
+
+              {/* ── Subtitle ── */}
+              <motion.p
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                className="text-xs sm:text-sm text-white/70 max-w-md mx-auto lg:mx-0 leading-snug"
+              >
+                {TOTAL_TYPES.toLocaleString()}+ QR types · Generate, scan, decode, customize & bulk-create — URL, WiFi, vCard, UPI & more
+              </motion.p>
+
+              {/* ── CTA Buttons (desktop only — on mobile, shown in separate section below) ── */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.3 }}
+                className="hidden lg:flex mt-4 flex-row items-center lg:justify-start justify-center gap-2.5"
+              >
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-11 px-6 text-sm font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform"
+                >
+                  <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
+                    <QrCode className="h-4.5 w-4.5 mr-2" />
+                    Create QR Code
+                    <ArrowRight className="h-4 w-4 ml-1.5" />
+                  </a>
+                </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-11 px-6 text-sm font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all sm:backdrop-blur-sm"
+                >
+                  <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
+                    <Palette className="h-4 w-4 mr-2" />
+                    Customize Design
+                  </a>
+                </Button>
+              </motion.div>
+
+              {/* ── Stats Row (desktop only — on mobile, shown in separate section below) ── */}
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.5 }}
+                className="hidden lg:grid mt-4 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs"
+              >
+                {[
+                  { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types' },
+                  { value: TOTAL_CATEGORIES.toString(), label: 'Categories' },
+                  { value: '6', label: 'Power Tools' },
+                  { value: '100%', label: 'Browser-Based' },
+                ].map((stat) => (
+                  <div key={stat.label} className="flex flex-col items-start gap-0.5">
+                    <span className="text-lg font-bold text-white tabular-nums">
+                      {stat.value}
+                    </span>
+                    <span className="text-[10px] text-white/60 font-medium leading-tight">{stat.label}</span>
+                  </div>
+                ))}
+              </motion.div>
+            </motion.div>
+
+            {/* ═══ RIGHT SIDE: Instant QR Generator ═══ */}
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="w-full lg:w-[440px] xl:w-[480px] shrink-0 lg:sticky lg:top-20"
+            >
+              <div className="sm:backdrop-blur-sm bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+                {/* Input area */}
+                <div className="relative">
+                  {/* Type selector chips - scrollable */}
+                  <div className="flex items-center gap-1 overflow-x-auto pb-1.5 scrollbar-hide mb-2 overscroll-x-contain" style={{ overscrollBehaviorY: 'none', touchAction: 'pan-x pan-y' }}>
+                    <button
+                      onClick={() => setSelectedInputType(null)}
+                      className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${
+                        !selectedInputType
+                          ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
+                          : 'bg-white/[0.08] border border-white/[0.12] text-white/60 hover:text-white/80 hover:bg-white/[0.12]'
+                      }`}
+                    >
+                      <span className="text-[10px]">🔍</span>
+                      Auto
+                    </button>
+                    {INPUT_TYPE_CHIPS.map((chip) => (
+                      <button
+                        key={chip.type}
+                        onClick={() => handleTypeChipClick(chip.type)}
+                        className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-full text-[9px] sm:text-[10px] font-semibold transition-all ${
+                          selectedInputType === chip.type
+                            ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
+                            : 'bg-white/[0.08] border border-white/[0.12] text-white/60 hover:text-white/80 hover:bg-white/[0.12]'
+                        }`}
+                        style={{ touchAction: 'manipulation' }}
+                      >
+                        <span className="text-[10px]">{chip.icon}</span>
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Type indicator + auto-detect badge */}
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="text-sm sm:text-base" aria-hidden="true">{effectiveType.icon}</span>
+                    <span className="text-[9px] sm:text-[10px] font-semibold text-white/80 uppercase tracking-wider">
+                      {effectiveType.label}
+                    </span>
+                    {inputValue && detectedType.type !== 'text' && detectedType.type !== 'empty' && !selectedInputType && (
+                      <span className="text-[9px] text-emerald-300 font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="h-2.5 w-2.5" />
+                        Auto-detected
+                      </span>
+                    )}
+                    {selectedInputType && (
+                      <span className="text-[9px] text-primary-foreground/70 font-semibold flex items-center gap-1">
+                        <ScanLine className="h-2.5 w-2.5" />
+                        Manual mode
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Input field - FIXED HEIGHT container prevents layout shift with large data (vCard etc.) */}
+                  <div className="h-[80px] sm:h-[96px]">
+                    <div className="relative h-full">
+                      {effectiveType.multiline ? (
+                        <textarea
+                          ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+                          value={inputValue}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setInputValue(val);
+                            if (debounceRef.current) clearTimeout(debounceRef.current);
+                            debounceRef.current = setTimeout(() => generateQR(val), 300);
+                          }}
+                          onPaste={handlePaste}
+                          placeholder={effectiveType.placeholder}
+                          className="w-full h-full text-sm border border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl p-3 resize-none overflow-y-auto overscroll-y-contain"
+                          style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                          aria-label="Enter data to generate QR code"
+                        />
+                      ) : (
+                        <Input
+                          ref={inputRef as React.RefObject<HTMLInputElement>}
+                          value={inputValue}
+                          onChange={handleInputChange}
+                          onPaste={handlePaste}
+                          placeholder={effectiveType.placeholder}
+                          className="h-11 sm:h-12 text-sm border-white/[0.2] text-white placeholder:text-white/60 focus:border-primary/60 focus:ring-primary/30 pr-10 rounded-xl"
+                          style={{ touchAction: 'manipulation', backgroundColor: 'rgba(255,255,255,0.06)', color: '#fff' }}
+                          aria-label="Enter data to generate QR code"
+                        />
+                      )}
+                      {inputValue && (
+                        <button
+                          onClick={handleClear}
+                          className={`absolute right-2 z-10 flex items-center justify-center w-8 h-8 rounded-full bg-white/30 hover:bg-white/40 ring-1 ring-inset ring-white/40 hover:ring-white/50 transition-all active:scale-90 ${
+                            effectiveType.multiline
+                              ? 'top-1/2 -translate-y-1/2'
+                              : 'top-[22px] sm:top-[24px] -translate-y-1/2'
+                          }`}
+                          style={{ color: '#fff' }}
+                          aria-label="Clear input"
+                        >
+                          <X className="h-4 w-4" strokeWidth={2.5} style={{ color: '#fff' }} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Format hint */}
+                  {effectiveType.hint && (
+                    <p className="mt-1 text-[8px] sm:text-[9px] text-white/55 font-medium leading-tight">
+                      {effectiveType.hint}
+                    </p>
+                  )}
+                </div>
+
+                {/* QR Preview + Download - Fixed layout, no shift */}
+                <div className="mt-3">
+                  {/* QR Code Preview - FIXED SIZE, never changes */}
+                  <div className="flex justify-center mb-2">
+                    <div className="relative shrink-0">
+                      <div className="w-24 h-24 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center scroll-clip" style={{ aspectRatio: '1/1' }}>
+                        {isGenerating ? (
+                          <Loader2 className="h-7 w-7 text-white/55 animate-spin" />
+                        ) : qrDataUrl ? (
+                          <img
+                            src={qrDataUrl}
+                            alt="Generated QR Code"
+                            className="w-full h-full object-contain p-1.5"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center gap-1 text-white/60">
+                            <QrCode className="h-7 w-7" />
+                            <span className="text-[9px] font-medium">QR Preview</span>
+                          </div>
+                        )}
+                      </div>
+                      {qrDataUrl && (
+                        <div className="absolute -bottom-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg">
+                          <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-white" />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Quality badges - ALWAYS visible */}
+                  <div className="flex flex-wrap items-center justify-center gap-1 mb-2">
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[8px] sm:text-[9px] text-emerald-300/80 font-semibold">
+                      <CheckCircle2 className="h-2 w-2" />
+                      Instant Scan
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/25 text-[8px] sm:text-[9px] text-cyan-300/80 font-semibold">
+                      <Shield className="h-2 w-2" />
+                      No Expiry
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/25 text-[8px] sm:text-[9px] text-amber-300/80 font-semibold">
+                      <Zap className="h-2 w-2" />
+                      High Quality
+                    </span>
+                  </div>
+
+                  {/* Download Buttons - ALWAYS visible, disabled when no QR */}
+                  <div className="space-y-1.5">
+                    <p className="text-[9px] text-white/50 font-semibold uppercase tracking-wider text-center">Download</p>
+                    <div className="flex flex-wrap justify-center gap-1">
+                      {DOWNLOAD_FORMATS.map((fmt) => {
+                        const Icon = fmt.icon;
+                        const isDownloading = downloadingFormat === fmt.key;
+                        const isDisabled = !qrDataUrl || isDownloading;
+                        return (
+                          <button
+                            key={fmt.key}
+                            onClick={() => qrDataUrl && handleDownload(fmt.key)}
+                            disabled={isDisabled}
+                            className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.12] text-white/80 hover:bg-white/[0.15] hover:text-white transition-all active:scale-95 text-[10px] font-medium disabled:opacity-30 disabled:hover:bg-white/[0.08]"
+                            style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                            aria-label={`Download as ${fmt.label}${fmt.sublabel ? ` ${fmt.sublabel}` : ''}`}
+                          >
+                            {isDownloading ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Icon className={`h-3 w-3 ${fmt.color}`} />
+                            )}
+                            {fmt.label}
+                            {fmt.sublabel && <span className="text-[7px] opacity-50 font-normal">{fmt.sublabel}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <a
+                      href={TOOL_HREF.customize}
+                      onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
+                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
+                      style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                      aria-label="Customize and more options"
+                    >
+                      <Palette className="h-3 w-3" />
+                      Customize &amp; more options
+                      <ArrowRight className="h-2.5 w-2.5" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* Quick type hints */}
+                <p className="mt-2 text-center text-[9px] sm:text-[10px] text-white/35 font-medium tracking-wide">
+                  🌍 40+ auto-detect types · Paste any data · Works globally
+                </p>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Bottom gradient fade */}
+        <div className="absolute bottom-0 left-0 right-0 h-12 sm:h-16 bg-gradient-to-t from-background to-transparent" />
+      </ScrollFadeSection>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 2: CTA + STATS (mobile only — on desktop, these are in the hero)
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section className="relative bg-background lg:hidden">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
+          <div className="flex flex-col items-center">
+            {/* CTA Buttons */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-2.5 mb-4 sm:mb-6">
+              <Button
+                asChild
+                size="lg"
+                className="h-11 px-6 text-sm font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
+              >
+                <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
+                  <QrCode className="h-4.5 w-4.5 mr-2" />
+                  Create QR Code
+                  <ArrowRight className="h-4 w-4 ml-1.5" />
+                </a>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                className="h-11 px-6 text-sm font-semibold bg-muted border-2 border-border text-foreground hover:bg-accent hover:border-border/80 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
+              >
+                <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
+                  <Palette className="h-4 w-4 mr-2" />
+                  Customize Design
+                </a>
+              </Button>
+            </div>
+
+            {/* Stats Row */}
+            <div className="grid grid-cols-4 gap-2 sm:gap-4 max-w-sm sm:max-w-md w-full">
+              {[
+                { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types', icon: QrCode },
+                { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
+                { value: '6', label: 'Power Tools', icon: Zap },
+                { value: '100%', label: 'Browser-Based', icon: Shield },
+              ].map((stat) => {
+                const Icon = stat.icon;
+                return (
+                  <div key={stat.label} className="flex flex-col items-center gap-0.5 text-center">
+                    <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-primary/10">
+                      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
+                    </div>
+                    <span className="text-xs sm:text-lg font-bold text-foreground tabular-nums">
+                      {stat.value}
+                    </span>
+                    <span className="text-[8px] sm:text-[10px] text-muted-foreground font-medium leading-tight">{stat.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 3: TOOL CARDS + MARKETING STATS — Mobile-First
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section className="relative bg-muted/30">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          <SectionHeader
+            badge="6 Free Tools"
+            title="Everything You Need to Create QR Codes"
+            subtitle="Professional QR code tools, completely free. Click any tool to get started — no sign-up, no watermarks."
+          />
+
+          {/* Tool cards — all clickable, open real tools */}
+          <motion.div
+            variants={staggerContainer}
+            initial="visible"
+            whileInView="visible"
+            viewport={vp50}
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-2.5 sm:gap-4 mt-5 sm:mt-8"
+          >
+            {FEATURE_CARDS.map((feature, i) => {
+              const Icon = feature.icon;
+              return (
+                <motion.a
+                  key={feature.title}
+                  href={TOOL_HREF[feature.mode]}
+                  variants={fadeUp}
+                  custom={i}
+                  onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
+                  className="group flex flex-col items-center sm:items-start gap-2 sm:gap-3 p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:bg-accent/50 hover:border-border/80 transition-all text-center sm:text-left active:scale-[0.98] no-underline"
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${feature.color} text-white shadow-sm`}>
+                    <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-[11px] sm:text-sm font-bold text-foreground mb-0.5 sm:mb-1">{feature.title}</h3>
+                    <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-relaxed hidden sm:block">{feature.description}</p>
+                    <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-snug sm:hidden line-clamp-2">{feature.description}</p>
+                  </div>
+                </motion.a>
+              );
+            })}
+          </motion.div>
+
+          {/* Marketing stats — non-clickable, informational only */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-5 sm:mt-6">
+            {MARKETING_STATS.map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div
+                  key={stat.label}
+                  className="flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-lg bg-card/60 border border-border/20"
+                >
+                  <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{stat.label}</span>
+                    <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{stat.detail}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 4: CATEGORIES — Split layout: grid left + demo QR right
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section id="categories-section" className="relative bg-background scroll-mt-14">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          <SectionHeader
+            badge={`${TOTAL_CATEGORIES} Categories`}
+            title="Choose Your QR Code Category"
+            subtitle="QR codes for payments, packaging, social media, business cards, WiFi, restaurants, healthcare, and more."
+          />
+
+          <div className="mt-5 sm:mt-8 flex flex-col lg:flex-row gap-5 sm:gap-6">
+            {/* Left: Category grid — v15: 3 columns on mobile too (was 2) */}
+            <motion.div
+              variants={staggerContainer}
+              initial="visible"
+              whileInView="visible"
+              viewport={vp30}
+              className="flex-1 min-w-0 grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-3 gap-1.5 sm:gap-3"
+            >
+              {QUICK_CATEGORIES.map((cat, i) => (
+                <motion.button
+                  key={cat.id}
+                  variants={fadeUp}
+                  custom={i}
+                  onClick={() => {
+                    // v15: Single tap opens tool on ALL devices (mobile + desktop)
+                    handleCategoryClick(cat.id);
+                  }}
+                  onMouseEnter={() => !isMobile && setHoveredCategoryId(cat.id)}
+                  onMouseLeave={() => !isMobile && setHoveredCategoryId(null)}
+                  onFocus={() => !isMobile && setHoveredCategoryId(cat.id)}
+                  onBlur={() => !isMobile && setHoveredCategoryId(null)}
+                  className={`group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border transition-all text-left active:scale-[0.98] min-h-[52px] sm:min-h-[60px] ${
+                    hoveredCategoryId === cat.id
+                      ? 'border-primary/60 bg-primary/5 shadow-sm'
+                      : 'border-border/40 bg-card hover:bg-accent/40 hover:border-border/80'
+                  }`}
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  <span className="text-lg sm:text-2xl shrink-0 mt-0.5">{cat.icon}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] sm:text-xs font-semibold text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
+                        {cat.name}
+                      </span>
+                      <ChevronRight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </div>
+                    <span className="text-[9px] sm:text-[10px] text-muted-foreground/60 tabular-nums">
+                      {cat.types} types
+                    </span>
+                  </div>
+                  {/* Hidden crawlable link for Googlebot — points to specific category URL */}
+                  <a href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
+                </motion.button>
+              ))}
+            </motion.div>
+
+            {/* Right: Demo QR image — changes on hover, static for SEO */}
+            <div className="lg:w-[280px] xl:w-[300px] shrink-0">
+              <div className="sticky top-20 rounded-xl border border-border/40 bg-card p-4 sm:p-5 text-center">
+                {/* QR demo image with SEO alt text */}
+                <figure className="relative">
+                  <div className="relative w-full aspect-square rounded-lg scroll-clip bg-muted/20 border border-border/20">
+                    <Image
+                      src={(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).src}
+                      alt={(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).alt}
+                      fill
+                      sizes="280px"
+                      className="object-contain p-3 transition-all duration-300"
+                      priority
+                    />
+                  </div>
+                  <figcaption className="mt-3 text-xs sm:text-sm font-semibold text-foreground">
+                    {(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).label}
+                  </figcaption>
+                  <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
+                    <span className="md:hidden">Tap a category to preview, tap again to open</span>
+                    <span className="hidden md:inline">Hover a category to preview its QR code type</span>
+                  </p>
+                </figure>
+                {/* Hidden SEO images — all category demos rendered for crawler discovery */}
+                <div className="sr-only" aria-hidden="true">
+                  {QUICK_CATEGORIES.map((cat) => {
+                    const demo = CATEGORY_DEMO_IMAGES[cat.id];
+                    return demo ? (
+                      <Image key={cat.id} src={demo.src} alt={demo.alt} width={400} height={400} loading="lazy" />
+                    ) : null;
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* View all categories button */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={vpSimple}
+            className="mt-4 sm:mt-6 flex justify-center"
+          >
+            <Button
+              variant="outline"
+              onClick={() => {
+                const el = document.getElementById('all-categories');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className="gap-2 text-xs sm:text-sm rounded-xl active:scale-95 transition-transform"
+            >
+              View All {TOTAL_CATEGORIES} Categories
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 5: POPULAR QR TYPES
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section className="relative bg-muted/20">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          <SectionHeader
+            badge="Popular Types"
+            title="Most Used QR Code Types"
+            subtitle="The most popular QR code types people search for — URL, WiFi, vCard, UPI, email, and more. Click any to create instantly."
+          />
+
+          <motion.div
+            variants={staggerContainer}
+            initial="visible"
+            whileInView="visible"
+            viewport={vp30}
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-1.5 sm:gap-2 mt-5 sm:mt-8"
+          >
+            {POPULAR_TYPES.slice(0, 18).map((type, i) => (
+              <motion.button
+                key={type.id}
+                variants={fadeUp}
+                custom={i}
+                onClick={() => handlePopularTypeClick(type.id)}
+                className="group flex items-center gap-2 p-2 sm:p-2.5 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px]"
+                style={{ touchAction: 'manipulation' }}
+              >
+                <span className="text-sm sm:text-base shrink-0">{type.icon}</span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
+                  {type.name}
+                </span>
+                {/* Hidden crawlable link for Googlebot */}
+                <a href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</a>
+              </motion.button>
+            ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 6: ALL CATEGORIES GRID (Expanded)
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section id="all-categories" className="relative bg-background scroll-mt-14">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          <SectionHeader
+            badge="Browse All"
+            title="All QR Code Categories"
+            subtitle="Browse all 38 QR code categories — from payments and WiFi to healthcare and smart cities."
+          />
+
+          <motion.div
+            variants={staggerContainer}
+            initial="visible"
+            whileInView="visible"
+            viewport={vp30}
+            className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-2.5 mt-5 sm:mt-8"
+          >
+            {CATEGORIES.filter((c) => c.id !== 39).map((cat, _i) => (
+              <motion.button
+                key={cat.id}
+                variants={fadeUp}
+                onClick={() => handleCategoryClick(cat.id)}
+                className="group flex items-center gap-2 p-2 sm:p-3 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px]"
+                style={{ touchAction: 'manipulation' }}
+              >
+                <span className="text-base sm:text-xl shrink-0">{cat.icon}</span>
+                <div className="flex-1 min-w-0">
+                  <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate block group-hover:text-primary dark:group-hover:text-primary transition-colors">
+                    {cat.name}
+                  </span>
+                  <span className="text-[9px] sm:text-[10px] text-muted-foreground/50 tabular-nums">
+                    {cat.typeCount} types
+                  </span>
+                </div>
+                {/* Hidden crawlable link for Googlebot — points to specific category URL */}
+                <a href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
+              </motion.button>
+            ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 7: TRUST & PRIVACY
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section className="relative bg-muted/30">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          <SectionHeader
+            badge="Privacy First"
+            title="Your Data Stays Yours — 100% Browser-Based Privacy"
+            subtitle="Zero server processing. Everything runs in your browser — no tracking, no data collection, no sign-up, no watermarks."
+          />
+
+          <motion.div
+            variants={staggerContainer}
+            initial="visible"
+            whileInView="visible"
+            viewport={vp50}
+            className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-5 sm:mt-8"
+          >
+            {[
+              {
+                icon: Lock,
+                title: 'Privacy-First Processing',
+                desc: 'QR codes are generated entirely in your browser. No data ever leaves your device.',
+                color: 'text-primary',
+              },
+              {
+                icon: Shield,
+                title: 'Zero Server Processing',
+                desc: 'We don\'t have servers processing your data. There\'s literally nothing to hack or leak.',
+                color: 'text-primary',
+              },
+              {
+                icon: Globe,
+                title: 'Works Offline',
+                desc: 'Once loaded, the app works without internet. True progressive web app experience.',
+                color: 'text-primary',
+              },
+            ].map((item, i) => {
+              const Icon = item.icon;
+              return (
+                <motion.div key={item.title} variants={fadeUp} custom={i}>
+                  <Card className="h-full border-border/30 text-center">
+                    <CardContent className="p-4 sm:p-6 flex flex-col items-center">
+                      <div className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-muted/60 mb-2 sm:mb-3`}>
+                        <Icon className={`h-5 w-5 sm:h-5.5 sm:w-5.5 ${item.color}`} />
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1 sm:mb-1.5">{item.title}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{item.desc}</p>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 8: WHAT IS A QR CODE? (Educational)
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section className="relative bg-background">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          <div className="max-w-3xl mx-auto">
+            <SectionHeader
+              badge="Learn"
+              title="What Is a QR Code?"
+              subtitle="A simple guide to QR codes — what they are, how they work, and why they matter."
+            />
+
+            <div className="space-y-4 sm:space-y-6 text-sm sm:text-base text-muted-foreground leading-relaxed mt-5 sm:mt-8">
+              <p>
+                A QR code (Quick Response code) is a square barcode that stores information. When you scan it with your phone camera, it opens a website, connects to WiFi, makes a payment, or shows contact details — instantly.
+              </p>
+              <p>
+                QR codes were invented in 1994 by a Japanese company called Denso Wave. They were originally used to track car parts in factories. Today, you see QR codes everywhere — on restaurant menus, business cards, product packaging, event tickets, and payment apps.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 my-4 sm:my-6">
+                <Card className="border-border/40">
+                  <CardContent className="p-3 sm:p-4">
+                    <h4 className="text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">Static QR Codes</h4>
+                    <p className="text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                      The data inside a static QR code is fixed. Once you create it, the content cannot be changed. Static QR codes are best for WiFi passwords, contact details, and permanent links.
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="border-border/40">
+                  <CardContent className="p-3 sm:p-4">
+                    <h4 className="text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">How QR Codes Work</h4>
+                    <p className="text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                      A QR code stores data as black and white squares in a grid pattern. Your phone camera reads these squares and decodes the information. Error correction lets QR codes work even when partially damaged.
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 pt-2">
+                {/* Left column: Use Cases */}
+                <div>
+                  <h3 className="text-sm sm:text-lg font-bold text-foreground">QR Code Use Cases</h3>
+                  <ul className="space-y-1.5 sm:space-y-2 mt-2">
+                    {[
+                      'Website links — Scan to open a webpage without typing',
+                      'WiFi sharing — Let guests connect to your WiFi instantly',
+                      'UPI payments — Accept digital payments by scanning',
+                      'Business cards — Share your contact info with one scan',
+                      'Restaurant menus — Show your menu on phones',
+                      'Event tickets — Scan to enter events and venues',
+                      'Product info — Show details, reviews, and origin',
+                      'App downloads — Link directly to app stores',
+                      'Real estate — Property listings & virtual tours',
+                      'Marketing — Track scans with UTM parameters',
+                      'Healthcare — Patient info & prescriptions',
+                      'Education — Course links & attendance',
+                      'Retail — Product pages & reviews',
+                      'Packaging — Authenticity & instructions',
+                      'Logistics — Shipment tracking & delivery updates',
+                      'Tourism — Attraction info & audio guides',
+                      'Construction — Safety data & inspection reports',
+                      'Government — ID verification & document access',
+                      'Automotive — Vehicle history & VIN lookup',
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
+                        <span className="text-[11px] sm:text-sm">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                {/* Right column: Supported Formats */}
+                <div>
+                  <h3 className="text-sm sm:text-lg font-bold text-foreground">Supported QR Types & Formats</h3>
+                  <ul className="space-y-1.5 sm:space-y-2 mt-2">
+                    {[
+                      'URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, Plain text',
+                      'PNG, SVG, PDF, EPS, JPEG, WebP, Base64 — 7 export formats',
+                      '1,459+ QR code types across 38 categories',
+                      'Error correction L, M, Q, H — Level H for logo overlay',
+                      'Custom dot styles, finder patterns, frame templates',
+                      'Bulk generate 5,000+ QR codes with Grid PDFs & labels',
+                      'Decode to JSON, Python, JS, SVG, HTML, CSS, Markdown, Base64',
+                      '14 barcode formats — Data Matrix, Aztec, PDF417, EAN-13, UPC-A, Code 128 & more',
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
+                        <span className="text-[11px] sm:text-sm">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <div className="pt-3 space-y-2">
+                <p>
+                  QREndlessPro lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+                </p>
+                <h3 className="text-sm sm:text-lg font-bold text-foreground pt-1">Why Choose QREndlessPro</h3>
+                <ul className="space-y-1.5 sm:space-y-2">
+                  {[
+                    '100% free forever — no sign-up, no subscription, no hidden fees',
+                    'No watermarks — your brand, your QR code',
+                    'No expiry — QR codes work forever, no subscription renewal',
+                    'High scannability — error correction Level H for reliable scans',
+                    '100% browser-based — data never leaves your device',
+                    'Works offline as PWA — generate QR codes without internet',
+                    'WASM-powered decoding — fast, accurate barcode reading',
+                    'Privacy-first — no data collection, no tracking, no accounts',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
+                      <span className="text-[11px] sm:text-sm">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 9: FINAL CTA
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+        {/* Decorative elements — radial-gradient instead of blur-3xl */}
+        <div className="hidden md:block absolute inset-0 pointer-events-none">
+          <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%)' }} />
+          <div className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
+        </div>
+
+        <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          <div className="flex flex-col items-center text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={vpSimple}
+              transition={{ duration: 0.5 }}
+            >
+              <Badge className="bg-white/15 text-white/90 border-white/20 gap-1.5 mb-3 sm:mb-4 sm:backdrop-blur-sm text-[10px] sm:text-[11px] min-h-[32px]">
+                <Zap className="h-3 w-3" />
+                Start Creating — It&apos;s Free
+              </Badge>
+
+              <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
+                Ready to Create Your QR Code?
+              </h2>
+              <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/80 max-w-lg mx-auto">
+                No sign-up. No limits. No cost. Create any QR code free in your browser.
+              </p>
+
+              <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
+                >
+                  <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
+                    <QrCode className="h-5 w-5 mr-2" />
+                    Create QR Code Now
+                  </a>
+                </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
+                >
+                  <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
+                    <Layers className="h-4.5 w-4.5 mr-2" />
+                    Try Bulk Mode
+                  </a>
+                </Button>
+              </div>
+
+              {/* Trust line */}
+              <div className="mt-4 sm:mt-6 flex flex-col items-center gap-2">
+                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:gap-4 text-[10px] sm:text-[11px] text-white/70">
+                  <span className="flex items-center gap-1 min-h-[28px]">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
+                    No signup
+                  </span>
+                  <span className="flex items-center gap-1 min-h-[28px]">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
+                    No watermarks
+                  </span>
+                  <span className="flex items-center gap-1 min-h-[28px]">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
+                    No data collection
+                  </span>
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-white/60">
+                  Need many codes at once? Try our <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</a>
+                </p>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          HIDDEN SEO NAV — crawlable <a href> links for Googlebot
+          Visible section with crawlable links to all tools + popular categories.
+          Googlebot can follow these real <a href> links to discover all pages.
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section className="relative bg-muted/20" aria-label="QR code tools and categories">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+          <h2 className="text-sm sm:text-base font-bold text-foreground mb-3 sm:mb-4">QR Code Tools &amp; Categories</h2>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs sm:text-sm text-muted-foreground">
+            {FEATURE_CARDS.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <a
+                  key={feature.mode}
+                  href={TOOL_HREF[feature.mode]}
+                  onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
+                  className="inline-flex items-center gap-1 hover:text-primary transition-colors no-underline text-muted-foreground"
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {feature.title}
+                </a>
+              );
+            })}
+          </div>
+          <div className="mt-3 sm:mt-4 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-muted-foreground/70">
+            {QUICK_CATEGORIES.map((cat) => (
+              <a
+                key={cat.id}
+                href={TOOL_HREF.single}
+                onClick={(e) => { e.preventDefault(); handleCategoryClick(cat.id); }}
+                className="inline-flex items-center gap-1 hover:text-primary transition-colors no-underline text-muted-foreground/70"
+              >
+                <span>{cat.icon}</span>
+                {cat.name} QR Codes
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Premium AdSense-Approval Footer */}
+      <PremiumFooter />
+    </div>
+  );
+}
+
+// ─── Reusable Section Header ────────────────────────────────────────────────
+
+function SectionHeader({
+  badge,
+  title,
+  subtitle,
+}: {
+  badge: string;
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <div className="text-center max-w-2xl mx-auto">
+      <Badge
+        variant="secondary"
+        className="mb-2 sm:mb-3 text-[10px] sm:text-[10px] font-medium gap-1 px-2.5 py-0.5"
+      >
+        {badge}
+      </Badge>
+      <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+        {title}
+      </h2>
+      <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+        {subtitle}
+      </p>
+    </div>
+  );
+}
