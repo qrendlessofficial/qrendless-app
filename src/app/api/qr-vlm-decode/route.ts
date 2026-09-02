@@ -9,6 +9,10 @@
  * when the image is too stylized/corrupted for standard decoders.
  *
  * Security: Image data is sent to the VLM API, but is NOT stored.
+ *
+ * v82 FIX: The z-ai SDK sometimes returns SSE (Server-Sent Events) streaming
+ * format instead of JSON, causing "SyntaxError: Unexpected token 'd'".
+ * This route now handles BOTH JSON and SSE responses safely.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -45,7 +49,7 @@ export async function POST(req: NextRequest) {
           content: [
             {
               type: 'text',
-              text: `This is a QR code image that standard decoders cannot read (likely due to a logo overlay or custom styling). 
+              text: `This is a QR code image that standard decoders cannot read (likely due to a logo overlay or custom styling).
 
 Your task: Read and extract the exact data encoded in this QR code.
 
@@ -70,7 +74,47 @@ Rules:
       thinking: { type: 'disabled' },
     });
 
-    const content = response.choices?.[0]?.message?.content?.trim();
+    // v82 FIX: Handle BOTH JSON response AND SSE streaming response
+    // The z-ai SDK sometimes returns streaming format (data: {"da"...) instead of JSON.
+    // This was causing: SyntaxError: Unexpected token 'd', "data: {"da"... is not valid JSON
+    let content: string | null = null;
+
+    if (response && typeof response === 'object') {
+      // Check if it's a ReadableStream (SSE streaming response)
+      if (response instanceof ReadableStream) {
+        // Parse SSE stream: read all chunks, extract the last data: line
+        const reader = response.getReader();
+        const decoder = new TextDecoder();
+        let fullText = '';
+        let done = false;
+        while (!done) {
+          const { value, done: readerDone } = await reader.read();
+          done = readerDone;
+          if (value) {
+            fullText += decoder.decode(value, { stream: !done });
+          }
+        }
+        // Parse SSE lines: "data: {"choices":[{"message":{"content":"..."}}]}"
+        const lines = fullText.split('\n').filter(l => l.startsWith('data: ') && !l.includes('[DONE]'));
+        if (lines.length > 0) {
+          // Try to parse the last data line
+          const lastLine = lines[lines.length - 1].replace('data: ', '');
+          try {
+            const parsed = JSON.parse(lastLine);
+            content = parsed.choices?.[0]?.message?.content?.trim() || null;
+          } catch {
+            // If JSON parse fails, try to extract content directly from text
+            const contentMatch = fullText.match(/"content"\s*:\s*"([^"]+)"/);
+            if (contentMatch) {
+              content = contentMatch[1];
+            }
+          }
+        }
+      } else {
+        // Normal JSON response
+        content = response.choices?.[0]?.message?.content?.trim() || null;
+      }
+    }
 
     if (!content || content === 'CANNOT_DECODE') {
       return NextResponse.json({
