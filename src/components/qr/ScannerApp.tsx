@@ -1955,6 +1955,11 @@ export function ScannerApp() {
   // the page flow — not a cramped tiny box, not a floating modal covering the header.
   const bulkJobCount = useScannerStore((s) => s.bulkJobs.length);
   const bulkHasFiles = method === 'bulk' && bulkJobCount > 0;
+  // v84: When true, BulkScanner fills the screen (full-height, no title/buttons).
+  // Used to keep BulkScanner in a STABLE tree position — prevents unmount/remount
+  // when bulkHasFiles flips on first upload (which previously revoked all blob URLs
+  // via the unmount cleanup, breaking preview images).
+  const isBulkExpanded = bulkHasFiles && !currentResult;
 
   // INSTANT: Pre-warm worker pool on mount — eliminates 100-300ms cold-start
   // penalty on first scan. Workers are lightweight until actively decoding.
@@ -2004,41 +2009,39 @@ export function ScannerApp() {
         )}
       </AnimatePresence>
 
-      {/* ── BULK MODE WITH FILES: Full-height 2-column layout (matches QR Generator download page) ── */}
-      {/* v67: NO "Back to Scanner" top bar — QR Generator doesn't have one. */}
-      {/* Back/Clear button is inside BulkScanner's right panel (like DownloadPanel's goBack). */}
-      {bulkHasFiles && !currentResult && (
-        <div className="flex-1 min-h-0 overflow-hidden">
-          <BulkScanner />
-        </div>
-      )}
-
-      {/* ── NORMAL LAYOUT (upload/camera/empty-bulk) — small box with mode buttons ── */}
-      {!bulkHasFiles && (
-      <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3">
-        <div className="max-w-lg mx-auto">
-          {/* Scanner Title */}
-          <div className="text-center mb-3">
-            <div className="inline-flex items-center gap-1.5 mb-1.5">
-              <div className="h-6 w-6 rounded-md bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
-                <Scan className="h-3 w-3 text-primary-foreground" />
+      {/* ── v84: SINGLE ADAPTIVE LAYOUT — prevents BulkScanner unmount/remount ── */}
+      {/* Previously, two mutually exclusive branches rendered <BulkScanner/> in */}
+      {/* different tree positions. When bulkHasFiles flipped (false→true on first */}
+      {/* upload), React unmounted the small-box BulkScanner and mounted a fresh */}
+      {/* full-layout instance. The unmount cleanup revoked ALL blob URLs, leaving */}
+      {/* the store's bulkJobs[].previewUrl dangling → broken preview images. */}
+      {/* Now: ONE branch, adaptive CSS. BulkScanner stays at the same tree position. */}
+      <div className={isBulkExpanded ? "flex-1 min-h-0 overflow-hidden" : "px-4 sm:px-6 pt-3 sm:pt-5 pb-3"}>
+        <div className={isBulkExpanded ? "h-full" : "max-w-lg mx-auto"}>
+          {/* Scanner Title — hidden when bulk is expanded */}
+          {!isBulkExpanded && (
+            <div className="text-center mb-3">
+              <div className="inline-flex items-center gap-1.5 mb-1.5">
+                <div className="h-6 w-6 rounded-md bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
+                  <Scan className="h-3 w-3 text-primary-foreground" />
+                </div>
+                <h2 className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
+                  QR & Barcode Scanner
+                </h2>
               </div>
-              <h2 className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
-                QR & Barcode Scanner
-              </h2>
+              <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-sm mx-auto">
+                Scan any QR code or barcode — upload, camera, or batch-process.
+              </p>
+              <div className="flex justify-center mt-2.5">
+                <UploadJsonButton
+                  store={useScannerStore}
+                  label="Scanner"
+                  size="sm"
+                  className="text-[11px] sm:text-xs"
+                />
+              </div>
             </div>
-            <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-sm mx-auto">
-              Scan any QR code or barcode — upload, camera, or batch-process.
-            </p>
-            <div className="flex justify-center mt-2.5">
-              <UploadJsonButton
-                store={useScannerStore}
-                label="Scanner"
-                size="sm"
-                className="text-[11px] sm:text-xs"
-              />
-            </div>
-          </div>
+          )}
 
           {/* Scan result overlay — appears over scanner area */}
           <AnimatePresence>
@@ -2058,10 +2061,12 @@ export function ScannerApp() {
             )}
           </AnimatePresence>
 
-          {/* Scanner Container — aspect-[7/4] for upload/camera; EXPANDS naturally for bulk with files (v65) */}
+          {/* Scanner Container — adaptive: full-height when bulk expanded, aspect-[7/4] otherwise */}
           {!currentResult && (
-            <div className={`rounded-2xl overflow-hidden relative shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0 ${
-              bulkHasFiles ? 'aspect-auto min-h-[420px] sm:min-h-[480px]' : 'aspect-[7/4]'
+            <div className={`overflow-hidden relative ${
+              isBulkExpanded
+                ? 'h-full'
+                : 'rounded-2xl shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0 aspect-[7/4]'
             }`}>
               <AnimatePresence mode="wait">
                 {method === 'upload' && (
@@ -2095,10 +2100,9 @@ export function ScannerApp() {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.15 }}
-                    // v65: When bulk has files, render INLINE (relative) so the container
-                    // expands naturally with content — no absolute positioning, no modal.
-                    // When empty (drop zone only), keep absolute inset-0 to fill the small box.
-                    className={bulkHasFiles ? 'relative w-full' : 'absolute inset-0'}
+                    // v84: When bulk expanded, fill container (relative h-full).
+                    // When empty (drop zone only), fill small box (absolute inset-0).
+                    className={isBulkExpanded ? 'relative w-full h-full' : 'absolute inset-0'}
                   >
                     <BulkScanner />
                   </motion.div>
@@ -2107,8 +2111,8 @@ export function ScannerApp() {
             </div>
           )}
 
-          {/* Mode Switching Buttons — below scanner container */}
-          {!currentResult && (
+          {/* Mode Switching Buttons — hidden when bulk is expanded */}
+          {!isBulkExpanded && !currentResult && (
             <div className="flex items-center justify-center gap-1.5 mt-2">
               <Button
                 variant={method === 'upload' ? 'default' : 'outline'}
@@ -2155,11 +2159,11 @@ export function ScannerApp() {
             </div>
           )}
 
-          {/* Scan History Panel */}
-          <ScanHistoryPanel />
+          {/* Scan History Panel — hidden when bulk is expanded */}
+          {!isBulkExpanded && <ScanHistoryPanel />}
 
-          {/* QR Type Pills — what types the scanner can detect */}
-          {!currentResult && (
+          {/* QR Type Pills — hidden when bulk is expanded */}
+          {!isBulkExpanded && !currentResult && (
             <div className="flex items-center justify-center gap-2 flex-wrap mt-4">
               {[
                 { icon: Wifi, label: 'WiFi' },
@@ -2181,8 +2185,8 @@ export function ScannerApp() {
             </div>
           )}
 
-          {/* Privacy Badge */}
-          {!currentResult && (
+          {/* Privacy Badge — hidden when bulk is expanded */}
+          {!isBulkExpanded && !currentResult && (
             <div className="flex items-center justify-center mt-4">
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-primary/5 dark:bg-primary/10 text-primary border border-primary/20 dark:border-primary/30">
                 <Shield className="h-3.5 w-3.5" />
@@ -2192,7 +2196,6 @@ export function ScannerApp() {
           )}
         </div>
       </div>
-      )}
 
     </div>
   );
