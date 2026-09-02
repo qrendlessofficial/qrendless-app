@@ -7,8 +7,8 @@
  * Advanced Logo with shapes/borders/shadows, and 30+ Style Templates
  */
 
-let _qrcode: unknown = null;
-async function getQRCode() { if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; } return _qrcode as unknown as typeof import('qrcode'); }
+import * as QRCodeStatic from 'qrcode'; // v30: static import — fixes ChunkLoadError
+async function getQRCode() { return QRCodeStatic as unknown as typeof import('qrcode'); }
 import LZString from 'lz-string';
 import type { DotStyle, FinderStyle, FinderInnerStyle, GradientType, FrameStyle, StyleTemplate, LogoBgShape, BackgroundPattern, DotArrangement } from './customize-store';
 import type { QRFrameTemplate } from './qr-frame-templates';

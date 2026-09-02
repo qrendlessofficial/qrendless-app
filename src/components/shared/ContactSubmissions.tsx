@@ -51,35 +51,40 @@ export function ContactSubmissions() {
     setSendingReply(true);
     setReplyStatus(null);
 
-    try {
-      const res = await fetch('/api/reply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: submission.email,
-          toName: submission.name,
-          replyMessage: replyMessage.trim(),
-          originalMessage: submission.message,
-        }),
-      });
+    // v32: Generate a clean mailto: link that works in all browsers.
+    // Newlines MUST be encoded as %0D%0A (mailto: spec) — raw newlines
+    // break window.open() in Chrome/Safari/Firefox.
+    // Spaces stay as raw spaces (readable, no %20).
+    // @ stays as raw @ (works in mailto: body values).
+    const subject = `Re: Your message to Qrendless`;
+    const bodyText = [
+      `Hi ${submission.name},`,
+      ``,
+      replyMessage.trim(),
+      ``,
+      `---`,
+      `Your original message:`,
+      submission.message,
+      ``,
+      `Best regards,`,
+      `Qrendless Support Team`,
+      `support@qrendless.pro`,
+    ].join('\r\n');
 
-      const data = await res.json();
+    // Encode ONLY newlines (%0D%0A) — keep spaces and @ as raw characters
+    const encodedBody = bodyText.replace(/\r\n/g, '%0D%0A');
+    const mailtoLink = `mailto:${submission.email}?subject=${subject}&body=${encodedBody}`;
 
-      if (res.ok && data.success) {
-        setReplyStatus({ type: 'success', message: `Reply sent to ${submission.email} from support@qrendless.pro` });
-        setReplyMessage('');
-        setTimeout(() => {
-          setReplyingTo(null);
-          setReplyStatus(null);
-        }, 3000);
-      } else {
-        setReplyStatus({ type: 'error', message: data.error || 'Failed to send reply.' });
-      }
-    } catch {
-      setReplyStatus({ type: 'error', message: 'Network error. Please try again.' });
-    } finally {
-      setSendingReply(false);
-    }
+    // Open Gmail compose in a new tab
+    window.open(mailtoLink, '_blank');
+
+    setReplyStatus({ type: 'success', message: 'Opening Gmail compose...' });
+    setReplyMessage('');
+    setSendingReply(false);
+    setTimeout(() => {
+      setReplyingTo(null);
+      setReplyStatus(null);
+    }, 3000);
   };
 
   const formatDate = (dateStr: string) => {

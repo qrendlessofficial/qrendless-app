@@ -194,9 +194,14 @@ export const MAX_BULK_FILES = 100;
 export const ALLOWED_IMAGE_TYPES = [
   'image/png',
   'image/jpeg',
+  'image/jpg',
   'image/webp',
   'image/gif',
   'image/bmp',
+  'image/svg+xml',
+  'image/avif',
+  'image/tiff',
+  'image/x-icon',
 ];
 
 // ─── CSV / JSON Export Utilities ────────────────────────────────────────────
@@ -329,7 +334,7 @@ interface ScannerState {
   bulkJobs: BulkJob[];
   isBulkProcessing: boolean;
   bulkAbortController: AbortController | null;
-  addBulkFiles: (files: File[]) => void;
+  addBulkFiles: (files: File[], previewUrls?: string[]) => void;
   updateBulkJob: (id: string, update: Partial<BulkJob>) => void;
   removeBulkJob: (id: string) => void;
   clearBulkJobs: () => void;
@@ -468,21 +473,24 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
   bulkJobs: [],
   isBulkProcessing: false,
   bulkAbortController: null,
-  addBulkFiles: (files) => {
+  addBulkFiles: (files, previewUrls?) => {
     // PENTEST FIX 1.3: Cap total bulk jobs to prevent memory exhaustion
     const currentCount = get().bulkJobs.length;
     const remaining = Math.max(0, MAX_BULK_FILES - currentCount);
     if (remaining === 0) return; // Already at cap
     const filesToAdd = files.slice(0, remaining);
 
-    const newJobs: BulkJob[] = filesToAdd.map((file) => ({
+    // v72 FIX: Set previewUrl IMMEDIATELY when creating the job — no race condition.
+    // Previously, previewUrl was set AFTER addBulkFiles via updateBulkJob, causing a
+    // render window where previewUrl was undefined (blank image on first render).
+    const newJobs: BulkJob[] = filesToAdd.map((file, i) => ({
       id: generateId(),
       file,
       fileName: file.name,
       fileSize: file.size,
       status: 'pending' as const,
       results: [],
-      previewUrl: undefined,
+      previewUrl: previewUrls ? previewUrls[i] : undefined,
     }));
     set((state) => ({
       bulkJobs: [...state.bulkJobs, ...newJobs],
@@ -549,6 +557,7 @@ export const useScannerStore = create<ScannerState>((set, get) => ({
 // ─── Auto-Save (draft persistence) ──────────────────────────────────────────
 // One-line auto-save. Restore on app load happens in ScannerApp via
 // restoreAutoSave(). Camera runtime flags are excluded (never restored).
+// v55 Fix H4: Exclude bulkJobs — blob URLs in previewUrl don't survive reload
 createAutoSave(useScannerStore, 'qrendless-autosave-scanner', {
-  exclude: ['cameraActive', 'flashActive', 'torchActive', 'liveDetections', 'isBulkProcessing'],
+  exclude: ['cameraActive', 'flashActive', 'torchActive', 'liveDetections', 'isBulkProcessing', 'bulkJobs', 'bulkAbortController'],
 });

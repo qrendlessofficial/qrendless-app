@@ -186,8 +186,28 @@ export default {
         });
 
         if (!result.success) {
-          return new Response(JSON.stringify({ error: result.error || 'Failed to send reply email' }), {
-            status: 500,
+          // v30: MailChannels is dead — send a clean notification email to admin
+          // with a READABLE mailto: link (raw spaces, no encoding)
+          const cleanMailtoLink = `mailto:${cleanTo}?subject=Re: Your message to Qrendless&body=Hi ${cleanToName},\n\n${cleanReply}\n\n---\nYour original message:\n${cleanOriginal}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`;
+
+          // Send a clean notification email to admin
+          try {
+            await env.SEND_EMAIL.send({
+              from: 'hello@qrendless.pro',
+              to: 'qrendless.official@gmail.com',
+              subject: `Reply ready for ${cleanToName} — click to send`,
+              text: `You have a reply ready for ${cleanToName} (${cleanTo}).\n\nYour reply:\n${cleanReply}\n\n---\nOriginal message:\n${cleanOriginal}\n\n---\nClick to send reply:\n${cleanMailtoLink}\n\nOr manually compose to: ${cleanTo}`,
+            });
+          } catch {
+            // If email notification also fails, return the link in the response
+          }
+
+          return new Response(JSON.stringify({
+            success: false,
+            mailtoLink: cleanMailtoLink,
+            error: 'Reply service unavailable — opening Gmail compose instead.',
+          }), {
+            status: 200,
             headers: { 'Content-Type': 'application/json' },
           });
         }
@@ -199,7 +219,7 @@ export default {
 
       } else {
         // ─── NOTIFICATION EMAIL (User → Admin) via send_email binding ─────
-        const { name, email, message } = body;
+        const { name, email, message, replyLink } = body as { name: string; email: string; message: string; replyLink?: string };
 
         if (!name || !email || !message) {
           return new Response(JSON.stringify({ error: 'Missing required fields: name, email, message' }), {
@@ -216,7 +236,7 @@ export default {
           from: 'hello@qrendless.pro',
           to: 'qrendless.official@gmail.com',
           subject: `New Contact Message from ${cleanName}`,
-          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply from: support@qrendless.pro`,
+          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply: ${replyLink || 'mailto:' + cleanEmail}`,
         });
 
         return new Response(JSON.stringify({ success: true, type: 'notify' }), {

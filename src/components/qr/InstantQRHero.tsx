@@ -33,18 +33,13 @@ import {
 import { useModeStore } from '@/lib/mode-store';
 import { useQRStore } from '@/lib/qr-store';
 import { CATEGORIES } from '@/lib/qr-types';
+import QRCodeLib from 'qrcode';
 
 // ─── Lazy QR Code Generation ────────────────────────────────────────────────
+// v30: Static import — Turbopack dynamic import fails with ChunkLoadError
 
-type QRCodeLib = typeof import('qrcode');
-
-let _qrcode: QRCodeLib | null = null;
-async function getQRCode(): Promise<QRCodeLib> {
-  if (!_qrcode) {
-    const mod = await import('qrcode');
-    _qrcode = (mod.default ?? mod) as QRCodeLib;
-  }
-  return _qrcode;
+async function getQRCode(): Promise<typeof QRCodeLib> {
+  return QRCodeLib as unknown as typeof import('qrcode');
 }
 
 // ─── Smart Type Detection ───────────────────────────────────────────────────

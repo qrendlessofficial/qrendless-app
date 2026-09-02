@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "1) QR preview visible? Yes. 3 corner eye finder patterns: cleanly separated (outer ring vs inner dot).  \n2) Finder Pattern (outer eye ring) and Inner Eye style grids: visible with preview tiles.  \n3) Tiles: clear and distinguishable.  \n4) No visibility problems.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1781786754,
+  "id": "20260618204551a5c137a072254f3b",
+  "model": "glm-4.6v",
+  "object": "chat.completion",
+  "request_id": "20260618204551a5c137a072254f3b",
+  "usage": {
+    "completion_tokens": 65,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1067,
+    "prompt_tokens_details": {
+      "cached_tokens": 10
+    },
+    "total_tokens": 1132
+  }
+}
