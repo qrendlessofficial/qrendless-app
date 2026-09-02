@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
     const zai = await ZAI.create();
 
     const response = await zai.chat.completions.createVision({
+      model: 'glm-5.3', // v82: Upgrade to GLM 5.3 (was using API default 5.2)
       messages: [
         {
           role: 'user',
