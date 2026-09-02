@@ -1554,13 +1554,14 @@ function FinalCTASection() {
 export default function ScannerLandingPage() {
   const currentResult = useScannerStore((s) => s.currentResult);
   const history = useScannerStore((s) => s.history);
+  const bulkJobCount = useScannerStore((s) => s.bulkJobs.length);
 
   // When the user hasn't scanned anything yet (initial state), let the
   // scanner render at natural height so the tool is visible, then show
   // comprehensive SEO content below. The entire page scrolls together.
-  // Once they start scanning, give the scanner full viewport height and
-  // hide SEO content so they can focus on scanning results.
-  const isInitialState = history.length === 0 && !currentResult;
+  // Once they start scanning OR upload bulk files, give the scanner full
+  // viewport height (matching QR Generator download page) and hide SEO content.
+  const isInitialState = history.length === 0 && !currentResult && bulkJobCount === 0;
 
   return (
     <div className="flex flex-col bg-background text-foreground">

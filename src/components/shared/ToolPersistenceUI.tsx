@@ -66,6 +66,9 @@ export interface ToolPersistenceUIProps {
   defaultState?: Record<string, unknown>;
   /** If true, the content area scrolls (for landing pages). Default false. */
   scrollable?: boolean;
+  /** v67: If true, suppress the amber draft-restore banner.
+   * Used by tools that don't benefit from draft restoration (e.g. scanner). */
+  hideDraftBanner?: boolean;
   /** The tool component(s) to render between the banners. */
   children: ReactNode;
 }
@@ -76,6 +79,7 @@ export function ToolPersistenceUI({
   persistence,
   defaultState,
   scrollable = false,
+  hideDraftBanner = false,
   children,
 }: ToolPersistenceUIProps) {
   const [showResetModal, setShowResetModal] = useState(false);
@@ -266,9 +270,9 @@ export function ToolPersistenceUI({
     <>
       <div className="flex-1 min-h-0 flex flex-col">
         {/* ── Top Banners ── */}
-        {/* Draft age banner (amber) */}
+        {/* Draft age banner (amber) — suppressed when hideDraftBanner=true (v67) */}
         <AnimatePresence>
-          {persistence.draftAge && (
+          {persistence.draftAge && !hideDraftBanner && (
             <motion.div
               key="draft-banner"
               initial={{ opacity: 0 }}

@@ -650,6 +650,17 @@ export function QREndlessApp() {
   // For enter-data/download steps, use fixed height with internal scroll.
   const isChoosingType = step === 'choose-type';
 
+  // v30: Toggle ToolSeoContent visibility — hide SEO content when tool is active
+  // (enter-data / download steps). Only show when on category grid (choose-type).
+  // The ToolSeoContent is server-rendered in page.tsx (always in DOM for SEO),
+  // but we hide it on the client when the user is actively using the tool.
+  useEffect(() => {
+    const seoContent = document.getElementById('tool-seo-content');
+    if (seoContent) {
+      seoContent.style.display = isChoosingType ? '' : 'none';
+    }
+  }, [isChoosingType]);
+
   return (
     <QRErrorBoundary toolLabel="QR Generator" logPrefix={`[${BRAND.displayName} ErrorBoundary]`} onReset={() => useQRStore.getState().resetAll()}>
       <div className={isChoosingType ? 'flex flex-col' : 'flex-1 min-h-0 overflow-hidden flex flex-col'} data-scroll-pass>

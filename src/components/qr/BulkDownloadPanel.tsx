@@ -2,33 +2,28 @@
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-
-// ─── Enterprise: Yield to main thread to prevent UI freezing ────────────────────
-const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve, 0));
-// ─── Lazy-loaded heavy libraries (deferred from initial bundle) ─────────────────
-// JSZip (~920KB) and qrcode (~260KB) are only needed during download/export.
-// Using lazy singletons so they load once on first use, not on page mount.
-
-// Simplified interface for the QRCode module (promise-style overloads only).
-// The full @types/qrcode has callback+promise overloads that produce an
-// intersection type (void & Promise) unusable for promise-based calls.
-interface QRCodeModule {
-  toCanvas(text: string | Array<unknown>, options?: Record<string, unknown>): Promise<HTMLCanvasElement>;
-  toDataURL(text: string | Array<unknown>, options?: Record<string, unknown>): Promise<string>;
-  toString(text: string | Array<unknown>, options?: Record<string, unknown>): Promise<string>;
-  create(text: string | Array<unknown>, options?: Record<string, unknown>): { modules: { size: number; data: Uint8Array; get: (row: number, col: number) => number } };
-}
-
-let _jszip: unknown = null;
+import QRCodeMod from 'qrcode';
+import JSZip from 'jszip';
 async function getJSZip() {
-  if (!_jszip) { const mod = await import('jszip'); _jszip = mod.default ?? mod; }
-  // jszip uses export = JSZip; fallback ensures interop works across Turbopack, webpack, and Cloudflare.
-  return _jszip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } };
+  return JSZip as unknown as { new(): { file: (name: string, data: unknown, opts?: unknown) => void; generateAsync: (opts: unknown) => Promise<unknown> } };
 }
-let _qrcode: unknown = null;
 async function getQRCode() {
-  if (!_qrcode) { const mod = await import('qrcode'); _qrcode = mod.default ?? mod; }
-  return _qrcode as QRCodeModule;
+  return QRCodeMod as unknown as QRCodeModule;
+}
+
+// v50b FIX: yieldToMainThread — used 5 times in this file but was never defined.
+// This caused 'Download failed: yieldToMainThread is not defined' error.
+// Yields to the main thread so the UI stays responsive during batch processing.
+function yieldToMainThread(): Promise<void> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      channel.port2.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
 }
 import { useBulkStore, getBulkTier, MAX_BULK_ROWS, MAX_ALL_FORMATS_ROWS, MAX_EPS_ROWS, MAX_PDF_SINGLE_ROWS, validateFilenameTemplate } from '@/lib/bulk-store';
 import { downloadBlob } from '@/lib/download-utils';
@@ -437,6 +432,10 @@ export default function BulkDownloadPanel() {
       batchUpdateRowStatus(generatingUpdates);
     }
 
+    // v49 CRITICAL FIX: Wrap generation loop in try/finally so setIsGenerating(false)
+    // ALWAYS runs — even if an unexpected error throws. Without this, a crash
+    // during generation leaves isGenerating=true → download button permanently disabled.
+    try {
     // Process only rowsToProcess in parallel batches with yieldToMainThread for smooth UI
     for (let batchStart = 0; batchStart < rowsToProcess.length; batchStart += adaptiveBatchSize) {
       // ─── Step 4: Pause/Resume Check ────────────────────────────────────
@@ -538,7 +537,7 @@ export default function BulkDownloadPanel() {
     }
 
     setGeneratedCount(count);
-    setIsGenerating(false);
+    // v49: setIsGenerating(false) moved to finally block below for safety
     setGenerationSpeed(0); // Reset speed display
     // ✅ CRITICAL FIX: Only mark as "done" if generation wasn't cancelled
     // If user cancelled mid-loop, showing "Done ✓" with 100% progress is misleading —
@@ -577,6 +576,16 @@ export default function BulkDownloadPanel() {
       }
     }
     setScannabilityMap(scanResults);
+
+    } finally {
+      // v49 CRITICAL FIX: ALWAYS reset isGenerating — even if generation crashed.
+      // Without this, a crash leaves isGenerating=true → download button
+      // permanently disabled → user can't download their QR codes.
+      setIsGenerating(false);
+      if (typeof document !== 'undefined') {
+        document.title = 'QREndlessPro';
+      }
+    }
   }, [batchUpdateRowStatus, setIsGenerating, setGeneratedCount, setGenerationProgress, setGenerationCancelled, setGenerationSpeed, benchmarkDevice, forceGCHint, generationStartTime]);
 
   // Auto-generate on mount if needed (only triggers once)
@@ -600,6 +609,31 @@ export default function BulkDownloadPanel() {
   const validRows = useMemo(() => rows.filter((r) => r.encodedContent), [rows]);
   const errorRows = useMemo(() => rows.filter((r) => r.status === 'error'), [rows]);
   const pendingRows = useMemo(() => rows.filter((r) => r.status === 'pending' && !r.encodedContent), [rows]);
+
+  // v50 CRITICAL FIX: Safety reset on mount — if isGenerating is stuck true
+  // from a previous crash/navigation, reset it so the download button works.
+  // This catches the case where:
+  // 1. User starts generation → isGenerating=true
+  // 2. User navigates away or tab crashes
+  // 3. User returns → isGenerating is still true (persisted in Zustand)
+  // 4. Download button is disabled forever
+  useEffect(() => {
+    if (isGenerating && !useBulkStore.getState().generationCancelled) {
+      // Check if generation is actually running (rows in 'generating' status)
+      const hasGeneratingRows = useBulkStore.getState().rows.some(r => r.status === 'generating');
+      if (!hasGeneratingRows) {
+        // No rows are actively generating → isGenerating is stuck → reset it
+        setIsGenerating(false);
+        // Reset any stuck rows back to pending
+        const stuckRows = useBulkStore.getState().rows
+          .filter(r => r.status === 'generating')
+          .map(r => ({ id: r.id, status: 'pending' as const }));
+        if (stuckRows.length > 0) {
+          batchUpdateRowStatus(stuckRows);
+        }
+      }
+    }
+  }, []); // Run once on mount only
 
   // Compute bulk metadata
   const totalDataSize = useMemo(() => {
@@ -1108,7 +1142,13 @@ export default function BulkDownloadPanel() {
 
           if (downloadFormat === 'png') {
             // Enterprise: Always generate just-in-time (dataUrl is null in bulk state)
-            let canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: effectiveSize, margin: qrMargin });
+            let canvas;
+            try {
+              canvas = await QRCode.toCanvas(row.encodedContent, { ...qrOpts, width: effectiveSize, margin: qrMargin });
+            } catch (err) {
+              console.error('[BulkDownload] QRCode.toCanvas FAILED for row', i, ':', err);
+              throw err;
+            }
             // ─── Label Mode: Burn text below QR for offline identification ──────
             if (includeLabel) {
               canvas = addLabelToCanvas(canvas, getLabelText(row, i), qrOpts.color.dark, qrOpts.color.light);
@@ -2800,7 +2840,7 @@ export default function BulkDownloadPanel() {
         ) : (
           <Button
             onClick={handleDownload}
-            disabled={isGenerating || validRows.length === 0}
+            disabled={isGenerating || validRows.length === 0 || downloading}
             data-download-btn
             className="flex-1 h-10 sm:h-11 rounded-lg text-[13px] sm:text-[13px] font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 disabled:opacity-50"
           >

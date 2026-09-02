@@ -110,6 +110,7 @@
  */
 
 import jsQR from 'jsqr';
+import * as QRCodeStatic from 'qrcode'; // v30: static import — fixes ChunkLoadError
 import {
   MultiFormatReader,
   LuminanceSource,
@@ -2063,7 +2064,7 @@ async function generateReferenceGrid(
   origImageData: Uint8ClampedArray,
 ): Promise<ModuleGrid | null> {
   try {
-    const QRCode = await import('qrcode');
+    const QRCode = QRCodeStatic as any;
     const ecLevels = ['M', 'H', 'Q', 'L'] as const;
 
     for (const ecLevel of ecLevels) {
@@ -3155,7 +3156,7 @@ async function regenerateCleanQR(
   height: number,
 ): Promise<HTMLCanvasElement | null> {
   try {
-    const QRCode = await import('qrcode');
+    const QRCode = QRCodeStatic as any;
 
     const canvas = document.createElement('canvas');
     canvas.width = width;
