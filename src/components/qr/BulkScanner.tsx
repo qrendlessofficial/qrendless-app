@@ -970,7 +970,7 @@ export default function BulkScanner() {
     if (abortSignal.aborted) return;
 
     // v76: Hoist cleanup vars OUTSIDE try block (fixes TDZ ReferenceError in finally)
-    let objectUrl: string | undefined;
+    let objectUrl: string | undefined = job.previewUrl;  // v83: Initialize with previewUrl!
     let shouldRevokeObjectUrl = false;
     let jsqrCanvas: HTMLCanvasElement | null = null;
 
@@ -1154,26 +1154,30 @@ export default function BulkScanner() {
           }
         }
 
-        // Resolution 2: Full-size canvas
-        const result2 = tryDecode(scanImageData.data, width, height);
-        if (result2) return result2;
+        // Resolution 2: Full-size canvas — ONLY if image is small enough (< 2048px)
+        // jsQR on 4096×4096 takes MINUTES and blocks the main thread.
+        // For large images, 720px (Resolution 1) is sufficient for 99% of QR codes.
+        if (Math.max(width, height) <= 2048) {
+          const result2 = tryDecode(scanImageData.data, width, height);
+          if (result2) return result2;
+        }
 
         // Resolution 3: v78 — White-composited canvas for TRANSPARENT PNGs
-        // Transparent PNGs have alpha=0 pixels that jsQR reads as black → can't decode.
-        // Re-draw image onto a fresh white canvas to eliminate transparency.
+        // Uses 720px size (same as Resolution 1) for speed — jsQR on 4096px takes minutes.
         try {
+          const wW = jsqrCanvas ? jsqrW : Math.min(width, 720);
+          const wH = jsqrCanvas ? jsqrH : Math.min(height, 720);
           const whiteCanvas = document.createElement('canvas');
-          whiteCanvas.width = width;
-          whiteCanvas.height = height;
+          whiteCanvas.width = wW;
+          whiteCanvas.height = wH;
           const whiteCtx = whiteCanvas.getContext('2d', { willReadFrequently: true });
           if (whiteCtx) {
             whiteCtx.fillStyle = '#FFFFFF';
-            whiteCtx.fillRect(0, 0, width, height);
-            whiteCtx.drawImage(img, 0, 0, width, height);
-            const whiteData = whiteCtx.getImageData(0, 0, width, height);
-            const result3 = tryDecode(whiteData.data, width, height);
+            whiteCtx.fillRect(0, 0, wW, wH);
+            whiteCtx.drawImage(img, 0, 0, wW, wH);
+            const whiteData = whiteCtx.getImageData(0, 0, wW, wH);
+            const result3 = tryDecode(whiteData.data, wW, wH);
             if (result3) return result3;
-            // Cleanup
             whiteCanvas.width = 0;
             whiteCanvas.height = 0;
           }
