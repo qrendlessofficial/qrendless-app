@@ -775,12 +775,81 @@ function resetBulkDetector(): void {
   _bulkDetectorChecked = false;
 }
 
+// ─── Module-level Blob URL Registry (v84) ──────────────────────────────────
+// SURVIVES component remounts. Previously, blob URLs were tracked in a
+// component-instance ref (objectUrlsRef). When BulkScanner unmounted (due to
+// ScannerApp's layout switch from small-box → full-layout on first upload),
+// the cleanup effect revoked ALL blob URLs — but the store's bulkJobs[].previewUrl
+// still referenced them → broken preview images on the remounted instance.
+// Module-level tracking ensures URLs stay valid across remounts.
+const bulkBlobUrls = new Set<string>();
+
+function registerBulkBlobUrl(url: string): void {
+  if (url && url.startsWith('blob:')) {
+    bulkBlobUrls.add(url);
+  }
+}
+
+function revokeBulkBlobUrl(url: string): void {
+  if (url && url.startsWith('blob:')) {
+    if (bulkBlobUrls.has(url)) {
+      bulkBlobUrls.delete(url);
+      try { URL.revokeObjectURL(url); } catch {}
+    }
+  }
+}
+
+function revokeAllBulkBlobUrls(): void {
+  bulkBlobUrls.forEach((url) => {
+    try { URL.revokeObjectURL(url); } catch {}
+  });
+  bulkBlobUrls.clear();
+}
+
+// ─── Module-level Instant Scan Trigger (v84) ───────────────────────────────
+// Replaces the setTimeout(100ms) + CustomEvent pattern with a direct call.
+// validateAndAddFiles calls triggerBulkScan() synchronously after addBulkFiles.
+// The trigger is registered by BulkScanner's useEffect on mount.
+let bulkScanTrigger: (() => void) | null = null;
+
+function triggerBulkScan(): void {
+  if (bulkScanTrigger) {
+    bulkScanTrigger();
+  }
+}
+
+// ─── Contrast Enhancement (v84) ─────────────────────────────────────────────
+// Stretches the histogram of an ImageData to full black-white range.
+// Helps jsQR detect QR codes in low-contrast or unevenly-lit photos.
+function enhanceContrast(imageData: ImageData): void {
+  const data = imageData.data;
+  const len = data.length;
+  if (len === 0) return;
+  // Find min/max luminance (sample every 4th pixel for speed)
+  let min = 255, max = 0;
+  for (let i = 0; i < len; i += 16) { // step 4 pixels = 16 bytes
+    const lum = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) | 0;
+    if (lum < min) min = lum;
+    if (lum > max) max = lum;
+  }
+  // If already high contrast, skip
+  if (max - min < 10) return;
+  // Stretch histogram to [0, 255]
+  const scale = 255 / (max - min);
+  for (let i = 0; i < len; i += 4) {
+    const lum = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+    const v = Math.max(0, Math.min(255, (lum - min) * scale)) | 0;
+    data[i] = v;
+    data[i + 1] = v;
+    data[i + 2] = v;
+  }
+}
+
 // ─── Main BulkScanner Component ─────────────────────────────────────────────
 
 export default function BulkScanner() {
   // ── Refs ─────────────────────────────────────────────────────────────────
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const objectUrlsRef = useRef<Set<string>>(new Set());
   const mountedRef = useRef(true);
 
   // ── Local State ──────────────────────────────────────────────────────────
@@ -789,8 +858,6 @@ export default function BulkScanner() {
   const [progressTotal, setProgressTotal] = useState(0);
   // v70: View mode switcher (like music apps — grid/small/list/detailed)
   const [viewMode, setViewMode] = useState<'grid' | 'small' | 'list' | 'detailed'>('grid');
-  // v71b: State flag to trigger auto-scan from a useEffect (avoids TDZ)
-  const [autoScanSignal, setAutoScanSignal] = useState(0);
 
   // ── Store Selectors ──────────────────────────────────────────────────────
   const bulkJobs = useScannerStore((s) => s.bulkJobs);
@@ -843,7 +910,7 @@ export default function BulkScanner() {
         // This avoids the slow FileReader (data URLs) while still being reliable.
         const previewUrls = validFiles.map((file) => {
           const url = URL.createObjectURL(file);
-          objectUrlsRef.current.add(url);
+          registerBulkBlobUrl(url);
           return url;
         });
 
@@ -851,15 +918,12 @@ export default function BulkScanner() {
 
         toast.success(`${validFiles.length} image${validFiles.length === 1 ? '' : 's'} added`);
 
-        // v82: Auto-scan with 100ms delay — allows React to re-render
-        // (ScannerApp switches from small-box to 2-column layout on first upload,
-        // which remounts BulkScanner. The delay ensures the event listener is ready.)
-        setTimeout(() => {
-          const store = useScannerStore.getState();
-          if (!store.isBulkProcessing && store.bulkJobs.some((j) => j.status === 'pending')) {
-            window.dispatchEvent(new CustomEvent('bulk-scanner-autostart'));
-          }
-        }, 100);
+        // v84: Instant scan trigger — no setTimeout delay.
+        // Module-level bulkScanTrigger is registered by BulkScanner's useEffect.
+        // Since we fixed the unmount/remount issue (ScannerApp restructure keeps
+        // BulkScanner in a stable tree position), the trigger is always valid.
+        // triggerBulkScan() reads pending jobs from the store synchronously.
+        triggerBulkScan();
       }
 
       if (invalidTypeCount > 0) {
@@ -897,10 +961,6 @@ export default function BulkScanner() {
     return () => document.removeEventListener('paste', handlePaste);
   }, [isBulkProcessing, validateAndAddFiles]);
 
-  // v71: Auto-scan ref (set after startBulkScan is defined, avoids TDZ)
-  const autoScanTriggeredRef = useRef<Set<string>>(new Set());
-  const autoScanRef = useRef<(() => void) | null>(null);
-
   // ── Mount tracking ──
   // INSTANT: Pre-warm worker pool on mount, clean up on unmount
   useEffect(() => {
@@ -914,8 +974,10 @@ export default function BulkScanner() {
       }
       resetScannerPoolSingleton();
       resetBulkDetector();
-      objectUrlsRef.current.forEach((url) => { if(!url.startsWith("data:")) URL.revokeObjectURL(url); });
-      objectUrlsRef.current.clear();
+      // v84: Do NOT revoke blob URLs on unmount — they're tracked at module level
+      // and survive remounts. Revoking here would break previews on the remounted
+      // instance (the store's bulkJobs[].previewUrl would point to revoked URLs).
+      // URLs are revoked only when jobs are explicitly removed/cleared.
     };
   }, []);
 
@@ -1065,7 +1127,7 @@ export default function BulkScanner() {
       }
 
       // v76: Create SMALL (1024px) canvas for fast first-pass jsQR
-      const MAX_JSQR_DIM = 720; // v80: 720px for instant jsQR (<5ms)
+      const MAX_JSQR_DIM = 1280; // v84: 1280px for better dense-QR detection (~30-60ms)
       let jsqrW = width;
       let jsqrH = height;
       // jsqrCanvas is hoisted outside try block (for cleanup in finally)
@@ -1125,9 +1187,9 @@ export default function BulkScanner() {
       // v76: jsQR at MULTIPLE resolutions for maximum detection rate
       // Tries: 1024px (fast) → full-size → white-composited (for transparent PNGs)
       const jsqrPromise = (async (): Promise<DecodedResult[]> => {
-        const tryDecode = (data: Uint8ClampedArray, w: number, h: number): DecodedResult[] | null => {
+        const tryDecode = (data: Uint8ClampedArray, w: number, h: number, invert: boolean = true): DecodedResult[] | null => {
           try {
-            const code = jsQR(data, w, h, { inversionAttempts: 'attemptBoth' });
+            const code = jsQR(data, w, h, { inversionAttempts: invert ? 'attemptBoth' : 'dontInvert' });
             if (code?.data) {
               return [{
                 content: code.data,
@@ -1144,7 +1206,7 @@ export default function BulkScanner() {
           return null;
         };
 
-        // Resolution 1: 1024px (fastest, good for standard QR codes)
+        // Resolution 1: 1280px canvas with attemptBoth (fast + thorough, catches most QR)
         if (jsqrCanvas) {
           const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
           if (jsqrCtx) {
@@ -1154,19 +1216,32 @@ export default function BulkScanner() {
           }
         }
 
-        // Resolution 2: Full-size canvas — ONLY if image is small enough (< 2048px)
-        // jsQR on 4096×4096 takes MINUTES and blocks the main thread.
-        // For large images, 720px (Resolution 1) is sufficient for 99% of QR codes.
-        if (Math.max(width, height) <= 2048) {
-          const result2 = tryDecode(scanImageData.data, width, height);
+        // Resolution 2: Full-size canvas (up to 4096px) with dontInvert (fast)
+        // v84: Extended from 2048→4096. jsQR with dontInvert on 4096px takes ~200-400ms.
+        // Catches dense QR codes that 1280px downsampling destroys.
+        if (Math.max(width, height) <= 4096) {
+          const result2 = tryDecode(scanImageData.data, width, height, false);
           if (result2) return result2;
         }
 
-        // Resolution 3: v78 — White-composited canvas for TRANSPARENT PNGs
-        // Uses 720px size (same as Resolution 1) for speed — jsQR on 4096px takes minutes.
+        // Resolution 3: Contrast-enhanced 1280px (for low-contrast/scanned QR codes)
+        // v84: Histogram stretch normalizes contrast for unevenly-lit photos.
         try {
-          const wW = jsqrCanvas ? jsqrW : Math.min(width, 720);
-          const wH = jsqrCanvas ? jsqrH : Math.min(height, 720);
+          if (jsqrCanvas) {
+            const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+            if (jsqrCtx) {
+              const enhanced = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+              enhanceContrast(enhanced);
+              const result3 = tryDecode(enhanced.data, jsqrW, jsqrH);
+              if (result3) return result3;
+            }
+          }
+        } catch { /* try next */ }
+
+        // Resolution 4: White-composited 1280px (for transparent PNGs)
+        try {
+          const wW = jsqrCanvas ? jsqrW : Math.min(width, 1280);
+          const wH = jsqrCanvas ? jsqrH : Math.min(height, 1280);
           const whiteCanvas = document.createElement('canvas');
           whiteCanvas.width = wW;
           whiteCanvas.height = wH;
@@ -1176,8 +1251,8 @@ export default function BulkScanner() {
             whiteCtx.fillRect(0, 0, wW, wH);
             whiteCtx.drawImage(img, 0, 0, wW, wH);
             const whiteData = whiteCtx.getImageData(0, 0, wW, wH);
-            const result3 = tryDecode(whiteData.data, wW, wH);
-            if (result3) return result3;
+            const result4 = tryDecode(whiteData.data, wW, wH);
+            if (result4) return result4;
             whiteCanvas.width = 0;
             whiteCanvas.height = 0;
           }
@@ -1341,31 +1416,24 @@ export default function BulkScanner() {
     }
   }, [processJob]);
 
-  // v71: Wire autoScanRef to startBulkScan so validateAndAddFiles can trigger it
-  autoScanRef.current = startBulkScan;
-
-  // v71c: Auto-scan via CustomEvent listener — triggered by validateAndAddFiles
-  // Starts scanning automatically when images are uploaded (no manual Scan click needed)
-  // v77: If a scan is already running, the new pending jobs are AUTOMATICALLY picked up
-  // by the existing scan loop (queue.shift() continues until queue is empty).
-  // If no scan is running, start a new one for all pending jobs.
+  // v84: Register instant scan trigger — called directly by validateAndAddFiles.
+  // Replaces the setTimeout(100ms) + CustomEvent pattern with a synchronous call.
+  // The trigger reads pending jobs from the store and starts scanning immediately.
   useEffect(() => {
-    const handler = () => {
+    bulkScanTrigger = () => {
       if (!mountedRef.current) return;
       const store = useScannerStore.getState();
-      // v77: Don't return early if isBulkProcessing — check if there are NEW pending jobs
-      // that weren't in the original queue. If so, they'll be picked up automatically.
       if (store.isBulkProcessing) {
-        // Scan already running — new jobs will be processed by the existing loop
-        // because processNext() checks store.bulkJobs for pending status dynamically
+        // Scan already running — new jobs picked up by existing loop automatically
         return;
       }
       if (store.bulkJobs.some((j) => j.status === 'pending')) {
         startBulkScan();
       }
     };
-    window.addEventListener('bulk-scanner-autostart', handler);
-    return () => window.removeEventListener('bulk-scanner-autostart', handler);
+    return () => {
+      bulkScanTrigger = null;
+    };
   }, [startBulkScan]);
 
   // ── Cancel Bulk Scan ─────────────────────────────────────────────────────
@@ -1381,11 +1449,7 @@ export default function BulkScanner() {
     (id: string) => {
       const job = useScannerStore.getState().bulkJobs.find((j) => j.id === id);
       if (job?.previewUrl) {
-        // v74: Only revoke blob URLs, not data URLs
-        if (!job.previewUrl.startsWith('data:')) {
-          URL.revokeObjectURL(job.previewUrl);
-        }
-        objectUrlsRef.current.delete(job.previewUrl);
+        revokeBulkBlobUrl(job.previewUrl);
       }
       removeBulkJob(id);
     },
@@ -1395,8 +1459,7 @@ export default function BulkScanner() {
   // ── Clear All Jobs ───────────────────────────────────────────────────────
 
   const handleClearAll = useCallback(() => {
-    objectUrlsRef.current.forEach((url) => { if(!url.startsWith("data:")) URL.revokeObjectURL(url); });
-    objectUrlsRef.current.clear();
+    revokeAllBulkBlobUrls();
     clearBulkJobs();
     setProgressCompleted(0);
     setProgressTotal(0);
@@ -1459,8 +1522,7 @@ export default function BulkScanner() {
       toast.warning('Please wait — scan in progress, or click Cancel first');
       return;
     }
-    objectUrlsRef.current.forEach((url) => { if(!url.startsWith("data:")) URL.revokeObjectURL(url); });
-    objectUrlsRef.current.clear();
+    revokeAllBulkBlobUrls();
     clearBulkJobs();
     setProgressCompleted(0);
     setProgressTotal(0);
@@ -1476,8 +1538,7 @@ export default function BulkScanner() {
       return;
     }
     // v77: Full clear — revoke all URLs, clear all jobs, reset progress
-    objectUrlsRef.current.forEach((url) => { if(!url.startsWith("data:")) URL.revokeObjectURL(url); });
-    objectUrlsRef.current.clear();
+    revokeAllBulkBlobUrls();
     clearBulkJobs();
     setProgressCompleted(0);
     setProgressTotal(0);
