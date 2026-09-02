@@ -430,14 +430,17 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy, viewMode 
           ? 'bg-gray-50 dark:bg-gray-800/40'
           : 'bg-card';
 
-  // ── SMALL mode: compact grid (small thumbnail + filename only) ──
+  // ── SMALL mode: compact grid (small thumbnail + filename + decoded result) ──
   if (viewMode === 'small') {
+    const firstResult = job.results[0];
+    const detectedType = firstResult ? detectQRType(firstResult.content) : null;
+    const parsed = firstResult ? parseContent(firstResult.content, detectedType!) : null;
     return (
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.15 }}
-        className={`rounded-lg border ${borderColor} ${bgColor} overflow-hidden transition-colors cursor-pointer`}
+        className={`rounded-lg border ${borderColor} ${bgColor} overflow-hidden transition-colors cursor-pointer flex flex-col`}
       >
         <div className="relative aspect-square bg-muted/30 overflow-hidden">
           {job.previewUrl ? (
@@ -460,29 +463,40 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy, viewMode 
             job.status === 'processing' ? 'bg-primary animate-pulse' : 'bg-white/40'
           }`} />
         </div>
-        <div className="p-1.5">
+        <div className="p-1.5 flex flex-col gap-0.5 flex-1 min-h-0">
           <p className="text-[9px] font-medium text-foreground truncate" title={job.fileName}>{job.fileName}</p>
-          {job.results.length > 0 && (
-            <p className="text-[8px] text-primary font-semibold truncate">
-              {(() => { const t = detectQRType(job.results[0].content); return getTypeLabel(t); })()}
-            </p>
+          {detectedType && (
+            <p className="text-[8px] text-primary font-semibold truncate">{getTypeLabel(detectedType)}</p>
           )}
+          {/* v85: Show decoded result content (truncated) — makes result clearly visible in small view */}
+          {firstResult && parsed ? (
+            <p className="text-[8px] text-muted-foreground truncate leading-tight" title={firstResult.content}>
+              {parsed.label || maskSensitiveData(sanitizeContent(firstResult.content))}
+            </p>
+          ) : job.status === 'no-code' ? (
+            <p className="text-[8px] text-muted-foreground/70 italic truncate">No code found</p>
+          ) : job.status === 'error' ? (
+            <p className="text-[8px] text-red-500 italic truncate">Error</p>
+          ) : job.status === 'pending' ? (
+            <p className="text-[8px] text-muted-foreground/70 italic truncate">Waiting...</p>
+          ) : null}
         </div>
       </motion.div>
     );
   }
 
   // ── LIST mode: horizontal row (small thumbnail LEFT + data RIGHT) ──
+  // v85: Thumbnail stretches to full card height (items-stretch) for proper alignment
   if (viewMode === 'list') {
     return (
       <motion.div
         initial={{ opacity: 0, x: -8 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.15 }}
-        className={`rounded-lg border ${borderColor} ${bgColor} overflow-hidden transition-colors flex flex-row`}
+        className={`rounded-lg border ${borderColor} ${bgColor} overflow-hidden transition-colors flex flex-row items-stretch`}
       >
-        {/* Thumbnail — left, fixed size */}
-        <div className="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-muted/30 overflow-hidden">
+        {/* Thumbnail — left, fixed size, stretches to full height */}
+        <div className="relative w-16 sm:w-20 shrink-0 bg-muted/30 overflow-hidden self-stretch">
           {job.previewUrl ? (
             <img src={job.previewUrl} alt={job.fileName} className="w-full h-full object-cover" loading="lazy" />
           ) : (
@@ -534,16 +548,19 @@ const JobResultCard = React.memo(function JobResultCard({ job, onCopy, viewMode 
   }
 
   // ── DETAILED mode: expanded card with full content (all results visible) ──
+  // v85: Thumbnail stretches to full card height (items-stretch) so QR image and
+  // result text are properly aligned side-by-side — not a tiny square at top-left
+  // with text flowing below it.
   if (viewMode === 'detailed') {
     return (
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.15 }}
-        className={`rounded-xl border-2 ${borderColor} ${bgColor} overflow-hidden transition-colors flex flex-row`}
+        className={`rounded-xl border-2 ${borderColor} ${bgColor} overflow-hidden transition-colors flex flex-row items-stretch`}
       >
-        {/* Thumbnail — left, larger */}
-        <div className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 bg-muted/30 overflow-hidden">
+        {/* Thumbnail — left, stretches to full card height (v85: was h-24 fixed, now self-stretch) */}
+        <div className="relative w-24 sm:w-28 shrink-0 bg-muted/30 overflow-hidden self-stretch">
           {job.previewUrl ? (
             <img src={job.previewUrl} alt={job.fileName} className="w-full h-full object-cover" loading="lazy" />
           ) : (
