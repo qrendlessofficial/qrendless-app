@@ -1,10 +1,17 @@
 /**
  * Dynamic robots.txt — Next.js App Router auto-generates /robots.txt
  *
- * Replaces the static /public/robots.txt. Next.js serves this at /robots.txt
- * automatically when this file exists in src/app/.
+ * AI BOT POLICY (verified against 2026 Cloudflare AI Crawl Control docs +
+ * ai.robots.txt project):
+ *   - ALLOW retrieval/search bots → site gets cited in ChatGPT/Claude/Perplexity/
+ *     Gemini/Siri/Copilot/Meta AI answers (high-intent tool-query traffic)
+ *   - BLOCK training-only bots → protects original content from model training
  *
- * Allows all crawlers, blocks internal paths, and links to the dynamic sitemap.
+ * ⚠️  CLOUDFLARE DASHBOARD OVERRIDE:
+ *   Cloudflare's managed AI Crawl Control may override this file at the network
+ *   level. After deploy, verify at https://qrendless.pro/robots.txt and in
+ *   Cloudflare Dashboard → Zone → Security → Bots → AI Crawl Control.
+ *   Flip the same Allow/Block choices there if the managed block persists.
  */
 
 import type { MetadataRoute } from 'next';
@@ -15,15 +22,20 @@ export const dynamic = 'force-static';
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
+      // ─── Default: allow all, block internal paths ───
       {
         userAgent: '*',
         allow: '/',
         disallow: ['/api/', '/_next/'],
       },
-      // ─── AI RETRIEVAL/SEARCH BOTS — ALLOW (makes site recommendable) ───
-      // These bots fetch pages LIVE when a user asks ChatGPT/Perplexity/Claude
-      // "best free QR code generator" — allowing them means QREndlessPro can be
-      // cited with a link in AI answers. Blocking = competitors win.
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 🟢 AI RETRIEVAL/SEARCH BOTS — ALLOW (makes site recommendable)
+      // These fetch pages LIVE when a user asks an AI "best free QR code
+      // generator" — allowing them = QREndlessPro gets cited with a link.
+      // ═══════════════════════════════════════════════════════════════════════
+
+      // ─── OpenAI / ChatGPT ───
       {
         userAgent: 'GPTBot',
         allow: '/',
@@ -35,15 +47,29 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/api/', '/_next/'],
       },
       {
+        userAgent: 'ChatGPT-User',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+
+      // ─── Anthropic / Claude ───
+      {
         userAgent: 'ClaudeBot',
         allow: '/',
         disallow: ['/api/', '/_next/'],
       },
       {
-        userAgent: 'Claude-Web',
+        userAgent: 'Claude-User',
         allow: '/',
         disallow: ['/api/', '/_next/'],
       },
+      {
+        userAgent: 'Claude-SearchBot',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+
+      // ─── Perplexity ───
       {
         userAgent: 'PerplexityBot',
         allow: '/',
@@ -54,24 +80,92 @@ export default function robots(): MetadataRoute.Robots {
         allow: '/',
         disallow: ['/api/', '/_next/'],
       },
+
+      // ─── Google AI (retrieval/grounding) ───
+      // NOTE: Google-Extended is now BLOCKED (see below) — Gemini follows
+      // Googlebot (allowed via * default), so blocking Google-Extended does
+      // NOT remove you from Gemini answers anymore.
       {
-        userAgent: 'Google-Extended',
+        userAgent: 'Googlebot',
         allow: '/',
         disallow: ['/api/', '/_next/'],
       },
-      // ─── AI TRAINING-ONLY BOTS — BLOCK (protect content from model training) ───
-      // These collect content to TEACH models — no user-facing citation benefit.
-      // Blocking them protects original text/images from "becoming" part of a model.
+      {
+        userAgent: 'Google-Agent',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'Google-NotebookLM',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+
+      // ─── Microsoft / Copilot ───
+      {
+        userAgent: 'Bingbot',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+
+      // ─── Apple (Siri + Apple Intelligence + Spotlight) ───
+      // ⚠️  NEVER block the main Applebot — it powers Siri/Spotlight.
+      //    Only Applebot-Extended (training) is blocked below.
+      {
+        userAgent: 'Applebot',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+
+      // ─── Meta AI (Facebook/Instagram/WhatsApp) ───
+      {
+        userAgent: 'meta-externalagent',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'Meta-ExternalFetcher',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+
+      // ─── Other AI search engines ───
+      {
+        userAgent: 'YouBot',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'MistralAI-User',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'MistralBot',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'DuckAssistBot',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'Bravebot',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+
+      // ═══════════════════════════════════════════════════════════════════════
+      // 🔴 AI TRAINING-ONLY BOTS — BLOCK (protect content from model training)
+      // These collect content to TEACH models — no user-facing citation.
+      // ═══════════════════════════════════════════════════════════════════════
       {
         userAgent: 'CCBot',
         disallow: '/',
       },
       {
-        userAgent: 'Bytespider',
-        disallow: '/',
-      },
-      {
-        userAgent: 'Amazonbot',
+        userAgent: 'Google-Extended',
         disallow: '/',
       },
       {
@@ -79,9 +173,54 @@ export default function robots(): MetadataRoute.Robots {
         disallow: '/',
       },
       {
-        userAgent: 'meta-externalagent',
+        userAgent: 'Amazonbot',
         disallow: '/',
       },
+      {
+        userAgent: 'Bytespider',
+        disallow: '/',
+      },
+      {
+        userAgent: 'Webzio-Extended',
+        disallow: '/',
+      },
+      {
+        userAgent: 'PanguBot',
+        disallow: '/',
+      },
+      {
+        userAgent: 'ImagesiftBot',
+        disallow: '/',
+      },
+      {
+        userAgent: 'Diffbot',
+        disallow: '/',
+      },
+      {
+        userAgent: 'Omgilibot',
+        disallow: '/',
+      },
+      {
+        userAgent: 'Omgili',
+        disallow: '/',
+      },
+      {
+        userAgent: 'Timpibot',
+        disallow: '/',
+      },
+      {
+        userAgent: 'VelenPublicWebCrawler',
+        disallow: '/',
+      },
+      {
+        userAgent: 'iaskspider',
+        disallow: '/',
+      },
+      {
+        userAgent: 'CloudflareBrowserRenderingCrawler',
+        disallow: '/',
+      },
+
       // ─── Social media crawlers — full access for link previews ───
       {
         userAgent: 'Twitterbot',
