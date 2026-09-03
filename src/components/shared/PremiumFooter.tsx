@@ -60,7 +60,6 @@ const TOOLS_LIST = [
   { icon: ScanLine, label: 'Scanner', mode: 'scanner' as const },
   { icon: Sparkles, label: 'Enhancer', mode: 'converter' as const },
   { icon: Code2, label: 'Decoder', mode: 'decoder' as const },
-  { icon: Eraser, label: 'Logo Remover', mode: 'logo-remover' as const },
 ];
 
 // Top 8 popular categories for footer (excluding Customize QR id=39)
@@ -73,7 +72,6 @@ const TOOL_HREF: Record<string, string> = {
   scanner: '/qr-scanner/',
   converter: '/qr-enhancer/',
   decoder: '/qr-decoder/',
-  'logo-remover': '/qr-logo-remover/',
 };
 
 const LEGAL_HREF: Record<string, string> = {

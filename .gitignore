@@ -120,3 +120,15 @@ QRFORGE_PRO_BACKUP/
 .deploy-nudge
 .persistence_test
 public/og-image.png.bak
+
+# v88: Prevent cache/screenshot images at repo root
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
+/*.gif
+/screenshots/
+/test-screenshots/
+/download/
+# Allow public/ images (deployed assets)
+!public/
