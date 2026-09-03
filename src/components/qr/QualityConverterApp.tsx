@@ -98,7 +98,6 @@ import {
 } from '@/components/ui/tooltip';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { useLogoRemoverWorker } from '@/lib/use-logo-remover-worker';
 import {
   calculateScanDistance,
   downloadSizeToVisualFraction,
@@ -1237,10 +1236,6 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
   const [downloading, setDownloading] = useState(false);
   const [batchDownloading, setBatchDownloading] = useState(false);
-  const [removingLogo, setRemovingLogo] = useState(false);
-
-  // Logo remover worker — 1-click logo removal
-  const { processImage: processLogoRemoval, processing: logoWorkerProcessing } = useLogoRemoverWorker();
 
   // Copy mode — local state for cycling between copy formats
   const [copyMode, setCopyMode] = useState<'image' | 'raw' | 'svg' | 'base64' | 'embed'>('image');
@@ -1596,146 +1591,6 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
       printQRUtil(hqDataUrl, item.hqSvgString ?? undefined, pxToMmNum(downloadSize));
     }
   }, [item.hqBlobKey, item.id, item.hqSvgString, item.decodedContent, downloadSize]);
-
-  // 1-click logo removal handler (memory-safe: caps working resolution to prevent OOM)
-  const handleRemoveLogo = useCallback(async () => {
-    console.log('[handleRemoveLogo] Starting logo removal, hqBlobKey:', item.hqBlobKey, 'originalDataUrl:', !!item.originalDataUrl);
-    if (!item.hqBlobKey && !item.originalDataUrl) return;
-    setRemovingLogo(true);
-
-    // Memory safety: maximum working resolution for logo removal.
-    // QR logo detection works perfectly at 1024px — larger sizes just waste RAM.
-    // A 3840×3840 image needs ~59MB ImageData alone, plus worker copies = OOM.
-    // At 1024×1024, ImageData is only ~4MB — safe for all devices.
-    const LOGO_REMOVAL_MAX_PX = 1024;
-
-    try {
-      // Step 1: Load the original image
-      const hqBlob = item.hqBlobKey ? blobCache.getBlob(item.hqBlobKey) : null;
-      console.log('[handleRemoveLogo] Blob available:', !!hqBlob, 'size:', hqBlob?.size);
-      if (!hqBlob) {
-        toast.error('Image data expired — please re-upload');
-        setRemovingLogo(false);
-        return;
-      }
-
-      const blobUrl = URL.createObjectURL(hqBlob);
-      const img = new Image();
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error('Failed to load image'));
-        img.src = blobUrl;
-      });
-      URL.revokeObjectURL(blobUrl);
-
-      // Step 1b: Downscale to safe working resolution (prevents OOM crash)
-      const origW = img.naturalWidth;
-      const origH = img.naturalHeight;
-      const maxDim = Math.max(origW, origH);
-      const needsDownscale = maxDim > LOGO_REMOVAL_MAX_PX;
-      const scale = needsDownscale ? LOGO_REMOVAL_MAX_PX / maxDim : 1;
-      const workW = Math.max(1, Math.round(origW * scale));
-      const workH = Math.max(1, Math.round(origH * scale));
-      console.log('[handleRemoveLogo] Image:', origW, 'x', origH, '→ working:', workW, 'x', workH);
-
-      // Draw to canvas at SAFE working resolution
-      const canvas = document.createElement('canvas');
-      canvas.width = workW;
-      canvas.height = workH;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) throw new Error('Canvas context unavailable');
-      ctx.imageSmoothingEnabled = false; // crisp pixels for QR
-      ctx.drawImage(img, 0, 0, workW, workH);
-      const imageData = ctx.getImageData(0, 0, workW, workH);
-
-      // Release the full-res img reference to free memory early
-      img.src = '';
-
-      // Step 2: Run logo remover worker at safe resolution
-      console.log('[handleRemoveLogo] Sending to worker, imageData:', imageData.width, 'x', imageData.height);
-      toast.info('Detecting & removing logo...', { duration: 2000 });
-      const result = await processLogoRemoval(imageData);
-      console.log('[handleRemoveLogo] Worker result:', result.success, 'logosRemoved:', result.logosRemoved, 'error:', result.error);
-
-      // Step 3: Update the item with cleaned image
-      if (result.success && result.outputImageData) {
-        const { outputImageData } = result;
-
-        // Debug: check if output has any yellow pixels (logo indicator)
-        const outSample = outputImageData.data;
-        let outYellow = 0;
-        for (let j = 0; j < outSample.length; j += 4) {
-          if (outSample[j] > 200 && outSample[j+1] > 200 && outSample[j+2] < 50) outYellow++;
-        }
-        console.log('[handleRemoveLogo] Output image:', outputImageData.width, 'x', outputImageData.height, 'yellow pixels:', outYellow, '/', (outSample.length/4));
-
-        // Convert cleaned ImageData to PNG blob
-        const outCanvas = document.createElement('canvas');
-        outCanvas.width = outputImageData.width;
-        outCanvas.height = outputImageData.height;
-        const outCtx = outCanvas.getContext('2d');
-        if (!outCtx) throw new Error('Output canvas context unavailable');
-        outCtx.putImageData(outputImageData, 0, 0);
-
-        const cleanedBlob = await new Promise<Blob>((resolve) => {
-          outCanvas.toBlob((b) => resolve(b!), 'image/png');
-        });
-
-        // Update blob cache with cleaned image
-        const cleanedBlobKey = blobCache.cacheBlob(cleanedBlob);
-
-        // Create preview (512px JPEG) — draw directly from outCanvas to avoid another Image load
-        const pvCanvas = document.createElement('canvas');
-        const maxPx = 512;
-        const pvRatio = Math.min(maxPx / outputImageData.width, maxPx / outputImageData.height, 1);
-        const tw = Math.max(1, Math.round(outputImageData.width * pvRatio));
-        const th = Math.max(1, Math.round(outputImageData.height * pvRatio));
-        pvCanvas.width = tw;
-        pvCanvas.height = th;
-        const pvCtx = pvCanvas.getContext('2d');
-        if (pvCtx) {
-          pvCtx.imageSmoothingEnabled = false;
-          pvCtx.drawImage(outCanvas, 0, 0, tw, th);
-          const previewDataUrl = pvCanvas.toDataURL('image/jpeg', 0.7);
-
-          // Create thumbnail for compare mode (192px)
-          const thCanvas = document.createElement('canvas');
-          const thMaxPx = 192;
-          const thRatio = Math.min(thMaxPx / outputImageData.width, thMaxPx / outputImageData.height, 1);
-          const thW = Math.max(1, Math.round(outputImageData.width * thRatio));
-          const thH = Math.max(1, Math.round(outputImageData.height * thRatio));
-          thCanvas.width = thW;
-          thCanvas.height = thH;
-          const thCtx = thCanvas.getContext('2d');
-          const originalDataUrl = thCtx ? (thCtx.imageSmoothingEnabled = false, thCtx.drawImage(outCanvas, 0, 0, thW, thH), thCanvas.toDataURL('image/jpeg', 0.5)) : null;
-
-          // Update the item in the store
-          updateItem(item.id, {
-            previewDataUrl,
-            originalDataUrl: originalDataUrl ?? item.originalDataUrl,
-            hqBlobKey: cleanedBlobKey,
-            originalWidth: outputImageData.width,
-            originalHeight: outputImageData.height,
-          });
-        }
-
-        if (result.logosRemoved > 0) {
-          toast.success(`Logo removed! ${result.logosRemoved} region(s) cleaned`, {
-            description: result.payloadMatch ? 'QR data verified ✓' : 'QR re-scanned after cleanup',
-            duration: 4000,
-          });
-        } else {
-          toast.info('No logo detected — QR is already clean', { duration: 3000 });
-        }
-      } else {
-        toast.error(result.error || 'Logo removal failed');
-      }
-    } catch (err) {
-      toast.error('Logo removal failed', { description: err instanceof Error ? err.message : 'Unknown error' });
-    } finally {
-      setRemovingLogo(false);
-    }
-  }, [item.id, item.hqBlobKey, item.originalDataUrl, processLogoRemoval, updateItem]);
 
   // Copy mode cycle
   const handleCycleCopyMode = useCallback(() => {

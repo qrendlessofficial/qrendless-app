@@ -39,3 +39,7 @@
 /qr-generator/microsoft-ecosystem/ /qr-generator/microsoft-services/ 301
 /qr-generator/apple-ecosystem     /qr-generator/apple-services/     301
 /qr-generator/apple-ecosystem/    /qr-generator/apple-services/     301
+
+# v88: Logo Remover tool removed — redirect to QR Enhancer (Google safety)
+/qr-logo-remover       /qr-enhancer/    301
+/qr-logo-remover/      /qr-enhancer/    301

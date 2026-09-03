@@ -25,7 +25,6 @@ const TOOL_URL_PATH: Record<string, string> = {
   scanner: '/qr-scanner/',
   converter: '/qr-enhancer/',
   decoder: '/qr-decoder/',
-  'logo-remover': '/qr-logo-remover/',
 };
 import {
   QrCode,
