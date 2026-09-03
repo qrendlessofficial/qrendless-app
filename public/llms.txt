@@ -1,0 +1,47 @@
+# QREndlessPro
+
+> Free QR Code Generator, Scanner, and Bulk Creator — 100% browser-based, no signup, no server processing. Create custom QR codes with logos, colors, and frames. Scan QR/barcodes from camera or images. Bulk-generate up to 100 QR codes at once. All tools work offline after load.
+
+QREndlessPro is a privacy-first QR code platform that runs entirely in your browser. No accounts, no data collection, no server-side processing — your data never leaves your device. Generate QR codes for URLs, WiFi, vCards, SMS, email, phone, locations, and 1400+ specialized types. Customize with dot styles, colors, logos, and frames. Scan any QR or barcode format. Bulk-process 100 images at once with parallel web workers.
+
+## Main Tools
+
+- [QR Code Generator](https://qrendless.pro/qr-generator/): Create custom QR codes for URLs, WiFi, vCards, and 1400+ types. Choose dot style, colors, eye shape, add logos. Export as PNG, SVG, or PDF. 100% free, no signup.
+- [Bulk QR Code Generator](https://qrendless.pro/bulk-qr/): Generate up to 100 QR codes at once from CSV or manual entry. Download as a ZIP of PNGs. Perfect for events, packaging, menus, and business cards.
+- [QR Code Customizer](https://qrendless.pro/qr-customize/): Advanced QR styling — dot patterns (square, rounded, dots, classy), gradient colors, frame templates with call-to-action, logo upload with background removal.
+- [QR Code Scanner](https://qrendless.pro/qr-scanner/): Scan QR codes and barcodes from camera, uploaded images, or bulk-batch 100+ images. Supports QR, EAN-13, UPC-A, Code 128, Data Matrix, Aztec, PDF417, and more. Instant decode with jsQR + ZXing + BarcodeDetector.
+- [QR Code Enhancer](https://qrendless.pro/qr-enhancer/): Improve low-quality, blurry, or damaged QR codes. Upscale to 4K, increase error correction, clean noise, and re-render crisp.
+- [QR Code Decoder](https://qrendless.pro/qr-decoder/): Extract data from QR code images. Upload any QR image and get the decoded content with type detection (URL, WiFi, vCard, etc.).
+
+## Key Features
+
+- **100% Browser-Based**: All processing happens in your browser. No data sent to servers. Works offline after first load.
+- **No Signup Required**: Use every tool without creating an account.
+- **Privacy First**: Uploaded images never leave your device. PII masking in scan results.
+- **1400+ QR Types**: URLs, WiFi, vCards, SMS, email, phone, locations, crypto wallets, app store links, and hundreds of industry-specific types.
+- **Bulk Processing**: Generate or scan up to 100 QR codes simultaneously with parallel web workers.
+- **Export Formats**: PNG, SVG, PDF, CSV, JSON. UTF-8 BOM for Excel compatibility.
+- **PWA Installable**: Add to home screen on mobile or desktop. Works offline.
+- **13+ Barcode Formats**: QR, Micro QR, Data Matrix, Aztec, PDF417, Code 128/39/93, EAN-13/8, UPC-A/E, ITF, Codabar.
+
+## Popular Guides
+
+- [How QR Codes Work](https://qrendless.pro/blog/how-qr-codes-work/): The technology behind QR codes — encoding, error correction, and scanning.
+- [Free QR Code Generator](https://qrendless.pro/blog/free-qr-code-generator/): Complete guide to creating QR codes for free.
+- [Bulk QR Code Generator](https://qrendless.pro/blog/bulk-qr-code-generator/): How to generate 100+ QR codes at once.
+- [QR Code Customizer](https://qrendless.pro/blog/qr-code-customizer/): Design custom QR codes with logos, colors, and frames.
+- [QR Code Scanner Guide](https://qrendless.pro/blog/qr-code-scanner/): Scan QR and barcodes from camera or images.
+- [WiFi QR Code Generator](https://qrendless.pro/blog/wifi-qr-code/): Create WiFi QR codes for guests — one scan connects.
+- [Do QR Codes Expire?](https://qrendless.pro/blog/do-qr-codes-expire/): Static vs dynamic QR codes and longevity.
+- [Static vs Dynamic QR Codes](https://qrendless.pro/blog/static-vs-dynamic-qr-code/): Which type is right for your use case.
+- [QR Code Error Correction](https://qrendless.pro/blog/qr-code-error-correction/): Understand L, M, Q, H error correction levels.
+- [Is Your QR Code Secure?](https://qrendless.pro/blog/is-your-qr-code-secure/): QR code security best practices.
+- [vCard QR Code](https://qrendless.pro/blog/vcard-qr-code/): Digital business cards with QR codes.
+- [Email QR Code](https://qrendless.pro/blog/email-qr-code/): Pre-filled email QR codes for contact forms.
+
+## Optional
+
+- [About](https://qrendless.pro/about/): About QREndlessPro and our privacy-first mission.
+- [Contact](https://qrendless.pro/contact/): Get in touch with feedback or questions.
+- [Blog](https://qrendless.pro/blog/): QR code guides, tutorials, and best practices.
+- [Sitemap](https://qrendless.pro/sitemap-page/): Full HTML sitemap of all pages.
