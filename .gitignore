@@ -101,3 +101,6 @@ LIVE_PROJECT/
 
 # v86: Conflicts with wrangler.jsonc (Pages config). Causes 'Failed to publish assets'
 wrangler.toml
+
+# v87: Empty _routes.json breaks Cloudflare Pages deploy. Next.js generates it during build.
+public/_routes.json
