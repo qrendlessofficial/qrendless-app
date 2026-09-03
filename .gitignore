@@ -92,3 +92,9 @@ tool-results/
 # Google service account keys (NEVER commit)
 google-indexing-key.json
 *-indexing-key.json
+
+# v86: Large backup/build artifacts — exceed Cloudflare Pages 25MB file limit
+.backups/
+LIVE_PROJECT/
+.wrangler-dry-run/
+*.bundle
