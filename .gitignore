@@ -98,3 +98,6 @@ google-indexing-key.json
 LIVE_PROJECT/
 .wrangler-dry-run/
 *.bundle
+
+# v86: Conflicts with wrangler.jsonc (Pages config). Causes 'Failed to publish assets'
+wrangler.toml
