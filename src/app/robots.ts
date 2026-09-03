@@ -20,7 +20,69 @@ export default function robots(): MetadataRoute.Robots {
         allow: '/',
         disallow: ['/api/', '/_next/'],
       },
-      // Social media crawlers — full access for link previews
+      // ─── AI RETRIEVAL/SEARCH BOTS — ALLOW (makes site recommendable) ───
+      // These bots fetch pages LIVE when a user asks ChatGPT/Perplexity/Claude
+      // "best free QR code generator" — allowing them means QREndlessPro can be
+      // cited with a link in AI answers. Blocking = competitors win.
+      {
+        userAgent: 'GPTBot',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'OAI-SearchBot',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'ClaudeBot',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'Claude-Web',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'PerplexityBot',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'Perplexity-User',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'Google-Extended',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      // ─── AI TRAINING-ONLY BOTS — BLOCK (protect content from model training) ───
+      // These collect content to TEACH models — no user-facing citation benefit.
+      // Blocking them protects original text/images from "becoming" part of a model.
+      {
+        userAgent: 'CCBot',
+        disallow: '/',
+      },
+      {
+        userAgent: 'Bytespider',
+        disallow: '/',
+      },
+      {
+        userAgent: 'Amazonbot',
+        disallow: '/',
+      },
+      {
+        userAgent: 'Applebot-Extended',
+        disallow: '/',
+      },
+      {
+        userAgent: 'meta-externalagent',
+        disallow: '/',
+      },
+      // ─── Social media crawlers — full access for link previews ───
       {
         userAgent: 'Twitterbot',
         allow: '/',
