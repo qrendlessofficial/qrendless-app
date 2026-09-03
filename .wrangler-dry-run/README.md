@@ -1,1 +1,0 @@
-This folder contains the built output assets for the worker "qrendless-app" generated at 2026-07-28T11:06:16.759Z.
