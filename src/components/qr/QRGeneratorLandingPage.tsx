@@ -233,7 +233,7 @@ function JsonLdSchemas() {
         name: 'Does it save my work?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, the tool auto-saves your session. When you return, your previous QR code type, form data, settings, and preferences are automatically restored. QR history also stores up to 50 previously generated codes with thumbnails.',
+          text: 'Yes, the tool auto-saves your session. When you return, your previous QR code type, form data, settings, and preferences are automatically restored.',
         },
       },
       {
@@ -338,7 +338,6 @@ function JsonLdSchemas() {
       'Three-state validation',
       'Drag-to-resize with 8 handles',
       '4 error correction levels (L/M/Q/H)',
-      'QR history with 50 items',
       'Session auto-save and restore',
       'Keyboard shortcuts',
       'Web Share and WhatsApp sharing',
@@ -1207,7 +1206,7 @@ function ProblemsSolvedSection() {
     },
     {
       problem: 'Lost work when browser tab closes',
-      solution: 'Session auto-save restores your QR type, form data, and settings. QR history stores 50 previously generated codes with thumbnails.',
+      solution: 'Session auto-save restores your QR type, form data, and settings.',
     },
     {
       problem: 'Need to share QR codes quickly',
@@ -1276,7 +1275,6 @@ function FreeFeaturesSection() {
     '5 clipboard copy modes',
     'Live real-time preview',
     'Three-state validation',
-    'QR history with 50 items',
     'Session auto-save and restore',
   ];
 
@@ -1382,7 +1380,7 @@ function FAQSection() {
     },
     {
       q: 'Does it save my work?',
-      a: 'Yes, the tool auto-saves your session. When you return, your previous QR code type, form data, settings, and preferences are automatically restored. QR history also stores up to 50 previously generated codes with thumbnails.',
+      a: 'Yes, the tool auto-saves your session. When you return, your previous QR code type, form data, settings, and preferences are automatically restored.',
     },
     {
       q: 'How does search work?',

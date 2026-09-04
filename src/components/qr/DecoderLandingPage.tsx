@@ -234,7 +234,7 @@ function JsonLdSchemas() {
         name: 'What barcode formats are supported?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'The decoder supports 14 barcode formats: QR Code, Data Matrix, Aztec, PDF417 (2D formats) and Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar (1D formats). All formats are auto-detected — no manual selection needed.',
+          text: 'The decoder supports 13 barcode formats: QR Code, Data Matrix, Aztec, PDF417 (2D formats) and Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar (1D formats). All formats are auto-detected — no manual selection needed.',
         },
       },
       {
@@ -242,7 +242,7 @@ function JsonLdSchemas() {
         name: 'Is this QR code decoder free?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card required, no sign-up needed, no watermarks, no feature limits, and no usage caps. All 9 code formats, 14 barcode formats, and deep parsing features are free.',
+          text: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card required, no sign-up needed, no watermarks, no feature limits, and no usage caps. All 9 code formats, 13 barcode formats, and deep parsing features are free.',
         },
       },
       {
@@ -290,7 +290,7 @@ function JsonLdSchemas() {
         name: 'Can I decode barcodes as well as QR codes?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, the decoder automatically detects and decodes 14 barcode formats including 2D codes (QR Code, Data Matrix, Aztec, PDF417) and 1D barcodes (Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar). No format selection is needed.',
+          text: 'Yes, the decoder automatically detects and decodes 13 barcode formats including 2D codes (QR Code, Data Matrix, Aztec, PDF417) and 1D barcodes (Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar). No format selection is needed.',
         },
       },
       {
@@ -360,10 +360,10 @@ function JsonLdSchemas() {
       priceCurrency: 'USD',
     },
     description:
-      'Free online QR code decoder and barcode to code converter. Decode all types of QR codes and barcodes and convert decoded content to 9 code formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript. Supports all 14 barcode formats with deep vCard, WiFi, and URL parsing. 100% browser-based with WASM-powered decoding. Free, unlimited, no sign up.',
+      'Free online QR code decoder and barcode to code converter. Decode all types of QR codes and barcodes and convert decoded content to 9 code formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript. Supports all 13 barcode formats with deep vCard, WiFi, and URL parsing. 100% browser-based with WASM-powered decoding. Free, unlimited, no sign up.',
     featureList: [
       '9 code output formats: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, JavaScript',
-      '14 barcode formats: QR Code, Data Matrix, Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar',
+      '13 barcode formats: QR Code, Data Matrix, Aztec, PDF417, Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar',
       'Deep vCard parsing: name, phone, email, organization, title, URLs, addresses, notes',
       'Deep WiFi parsing: SSID, password, encryption, hidden flag',
       'Deep URL parsing: protocol, hostname, pathname, query, hash',
@@ -409,7 +409,7 @@ function JsonLdSchemas() {
       'Deep vCard QR parsing',
       'Deep WiFi QR parsing',
       'Deep URL QR parsing',
-      '14 barcode format support',
+      '13 barcode format support',
       'WASM-powered decoding',
       '100% browser-based',
     ],
@@ -454,7 +454,7 @@ function JsonLdSchemas() {
         '@type': 'HowToStep',
         position: 2,
         name: 'Instant Decoding',
-        text: 'The WASM-powered ZXing engine decodes your barcode instantly. All 14 barcode types are auto-detected including QR Code, Data Matrix, Aztec, EAN-13, and more. Free and unlimited.',
+        text: 'The WASM-powered ZXing engine decodes your barcode instantly. All 13 barcode types are auto-detected including QR Code, Data Matrix, Aztec, EAN-13, and more. Free and unlimited.',
       },
       {
         '@type': 'HowToStep',
@@ -577,7 +577,7 @@ function TableOfContents() {
     { id: 'content-detection', label: 'Smart Detection' },
     { id: 'deep-parsing', label: 'Deep Parsing' },
     { id: 'security', label: 'Security' },
-    { id: 'barcode-formats', label: 'All 14 Barcode Formats' },
+    { id: 'barcode-formats', label: 'All 13 Barcode Formats' },
     { id: 'why-choose', label: 'Why QREndlessPro' },
     { id: 'use-cases', label: 'Industry Use Cases' },
     { id: 'problems-solved', label: 'Problems Solved' },
@@ -621,7 +621,7 @@ function HeroSection() {
           QR Code & Barcode Decoder
         </h1>
         <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-          Free online QR code and barcode decoder. Decode all 14 barcode types into 9 formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64. Reads vCard, WiFi, URLs. No sign-up, no limits, works offline.
+          Free online QR code and barcode decoder. Decode all 13 barcode types into 9 formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64. Reads vCard, WiFi, URLs. No sign-up, no limits, works offline.
         </p>
       </div>
     </section>
@@ -643,9 +643,9 @@ function HowItWorksSection() {
     {
       num: '02',
       title: 'Instant Decode',
-      description: 'Your barcode is read instantly in your browser. All 14 types are auto-detected — QR, EAN, UPC, Code 128, and more. No waiting, free every time.',
+      description: 'Your barcode is read instantly in your browser. All 13 types are auto-detected — QR, EAN, UPC, Code 128, and more. No waiting, free every time.',
       icon: Zap,
-      details: ['Reads in under 2 seconds', 'All 14 barcode types auto-detected', 'No server uploads — stays on your device', 'Can read slightly damaged codes'],
+      details: ['Reads in under 2 seconds', 'All 13 barcode types auto-detected', 'No server uploads — stays on your device', 'Can read slightly damaged codes'],
     },
     {
       num: '03',
@@ -1107,9 +1107,9 @@ function BarcodeFormatsSection() {
   return (
     <SectionWrapper className="bg-muted/30" id="barcode-formats">
       <SectionHeader
-        badge="All 14 Formats"
+        badge="All 13 Formats"
         title="Read ALL Types of QR Codes & Barcodes — Free & Unlimited"
-        description="No format selection needed. The decoder finds and reads all 14 barcode types automatically. Free, unlimited, and instant."
+        description="No format selection needed. The decoder finds and reads all 13 barcode types automatically. Free, unlimited, and instant."
         badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
       />
       {/* Prominent "ALL types" banner for SEO and user clarity */}
@@ -1201,7 +1201,7 @@ function WhyChooseSection() {
   const comparisons = [
     { feature: 'Price', other: 'Paid or limited free', ours: '100% free, forever' },
     { feature: 'Usage limits', other: 'Daily or monthly caps', ours: 'Unlimited decodes' },
-    { feature: 'Barcode types', other: '1–3 types only', ours: 'All 14 types auto-detected' },
+    { feature: 'Barcode types', other: '1–3 types only', ours: 'All 13 types auto-detected' },
     { feature: 'Output formats', other: 'Plain text only', ours: '9 code formats (JSON, Python, JS, SVG…)' },
     { feature: 'Privacy', other: 'Uploads images to servers', ours: '100% browser-based, zero uploads' },
     { feature: 'Sign up', other: 'Account required', ours: 'No sign up, no email, no card' },
@@ -1441,7 +1441,7 @@ function FreeFeaturesSection() {
   const vp2 = useInViewViewport({ once: true });
   const freeItems = [
     '9 code output formats — all free, no limits',
-    'All 14 barcode types auto-detected — QR, EAN, UPC, Code 128, and more',
+    'All 13 barcode types auto-detected — QR, EAN, UPC, Code 128, and more',
     'Contact card reading — name, phone, email, company, all free',
     'WiFi password reading — network name, password, security type',
     'Web link reading — domain, path, and all details shown',
@@ -1546,11 +1546,11 @@ function FAQSection() {
     },
     {
       q: 'What barcode formats are supported?',
-      a: '14 types — all auto-detected, no manual selection needed. Square codes: QR Code, Data Matrix, Aztec, PDF417. Product/shipping barcodes: Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar.',
+      a: '13 types — all auto-detected, no manual selection needed. Square codes: QR Code, Data Matrix, Aztec, PDF417. Product/shipping barcodes: Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar.',
     },
     {
       q: 'Is this QR code decoder free?',
-      a: 'Yes, everything is 100% free forever. No paid plans, no subscriptions, no credit card, no sign up, no watermarks, no limits, and no usage caps. All 9 code formats and 14 barcode types are completely free.',
+      a: 'Yes, everything is 100% free forever. No paid plans, no subscriptions, no credit card, no sign up, no watermarks, no limits, and no usage caps. All 9 code formats and 13 barcode types are completely free.',
     },
     {
       q: 'Does the decoder work offline?',
@@ -1574,7 +1574,7 @@ function FAQSection() {
     },
     {
       q: 'Can I decode barcodes as well as QR codes?',
-      a: 'Yes! The decoder reads 14 barcode types automatically — square codes (QR, Data Matrix, Aztec, PDF417) and product/shipping barcodes (EAN-13, UPC-A, Code 128, and more). No selection needed.',
+      a: 'Yes! The decoder reads 13 barcode types automatically — square codes (QR, Data Matrix, Aztec, PDF417) and product/shipping barcodes (EAN-13, UPC-A, Code 128, and more). No selection needed.',
     },
     {
       q: 'How to convert QR code to Markdown?',
@@ -1602,7 +1602,7 @@ function FAQSection() {
     },
     {
       q: 'Does this decoder read all types of QR codes and barcodes?',
-      a: 'Yes! It reads all 14 types — QR Code, Data Matrix, Aztec, PDF417 (2D codes), plus Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, and Codabar (1D barcodes). Every type is auto-detected and decoded for free, unlimited.',
+      a: 'Yes! It reads all 13 types — QR Code, Data Matrix, Aztec, PDF417 (2D codes), plus Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, and Codabar (1D barcodes). Every type is auto-detected and decoded for free, unlimited.',
     },
     {
       q: 'Is there a limit on how many QR codes I can decode?',

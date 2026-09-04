@@ -353,7 +353,7 @@ function JsonLdSchemas() {
     '@type': 'WebApplication',
     name: 'QR Code Enhancer',
     description:
-      'Fix blurry, damaged or low-quality QR codes. Upscale to 4K or 8K resolution free.',
+      'Fix blurry, damaged or low-quality QR codes. Upscale to 4K resolution free.',
     url: 'https://qrendless.pro/qr-enhancer/',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Any',
@@ -1335,7 +1335,7 @@ export default function EnhancerLandingPage() {
                 QR Code Enhancer
               </h1>
               <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-                Free online QR code enhancer. Fix blurry QR codes, upscale to 4K/8K resolution, increase error correction. 100% browser-based, no sign-up.
+                Free online QR code enhancer. Fix blurry QR codes, upscale to 4K resolution, increase error correction. 100% browser-based, no sign-up.
               </p>
             </div>
           </section>
