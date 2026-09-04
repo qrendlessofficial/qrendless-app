@@ -1351,11 +1351,9 @@ function UploadScanner() {
         );
       }
 
-      // ── INSTANT SCAN: Parallel BD + Worker race ──
-      // Previously sequential: BD (50-200ms wait) → then worker = 150-700ms.
-      // Now parallel: both scan simultaneously — first result wins = 5-50ms.
-      // Worker uses zero-copy transfer, so scanImageData is consumed after scan()
-      // is called — but we never access it again, so this is safe.
+      // ── INSTANT SCAN: Multi-resolution jsQR + BD (same as bulk scanner) ──
+      // Strategy: Try jsQR at multiple resolutions (1280 → full-size → contrast → white)
+      // for maximum detection accuracy. Same proven approach as BulkScanner.
       const scanCanvas = scanResult.canvas;
       const scanW = scanResult.width;
       const scanH = scanResult.height;
@@ -1366,41 +1364,30 @@ function UploadScanner() {
         throw new Error('Canvas image data is empty — cannot scan.');
       }
 
-      // v57: Same fix as camera (v53b) + bulk (v54/v56) — direct jsQR, no worker pool.
-      // Worker pool was the bottleneck: postMessage + 5s timeout + queue backlog.
-      // Also use 720px for jsQR (same as camera + bulk) — 50× faster than 4096px.
-      const MAX_JSQR_DIM = 720;
+      // v90: Same multi-resolution approach as BulkScanner (proven to work)
+      const MAX_JSQR_DIM = 1280; // 1280px for better dense-QR detection
       let jsqrW = scanW;
       let jsqrH = scanH;
-      let jsqrImageData = scanImageData;
+      let jsqrCanvas: HTMLCanvasElement | null = null;
+
       if (Math.max(scanW, scanH) > MAX_JSQR_DIM) {
         const jsqrScale = MAX_JSQR_DIM / Math.max(scanW, scanH);
         jsqrW = Math.round(scanW * jsqrScale);
         jsqrH = Math.round(scanH * jsqrScale);
-        const jsqrCanvas = document.createElement('canvas');
+        jsqrCanvas = document.createElement('canvas');
         jsqrCanvas.width = jsqrW;
         jsqrCanvas.height = jsqrH;
         const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
         if (jsqrCtx) {
           jsqrCtx.drawImage(scanCanvas, 0, 0, jsqrW, jsqrH);
-          jsqrImageData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+        } else {
+          jsqrCanvas = null; // fallback to full canvas
         }
-        // Clean up small canvas immediately
-        jsqrCanvas.width = 0;
-        jsqrCanvas.height = 0;
       }
 
-      // Race BarcodeDetector (full-size) + jsQR (720px) in parallel
-      const bdPromise = (async (): Promise<DecodedResult[]> => {
-        const bdResults = await tryMainThreadBarcodeDetector(scanCanvas);
-        return bdResults.map(r => ({ content: r.content, format: r.format, bounds: r.bounds }));
-      })();
-
-      const jsqrPromise = (async (): Promise<DecodedResult[]> => {
+      const tryDecode = (data: Uint8ClampedArray, w: number, h: number, invert: boolean = true): DecodedResult[] | null => {
         try {
-          const code = jsQR(jsqrImageData.data, jsqrW, jsqrH, {
-            inversionAttempts: 'attemptBoth',
-          });
+          const code = jsQR(data, w, h, { inversionAttempts: invert ? 'attemptBoth' : 'dontInvert' });
           if (code?.data) {
             return [{
               content: code.data,
@@ -1413,7 +1400,81 @@ function UploadScanner() {
               ],
             }];
           }
-        } catch {}
+        } catch { /* try next */ }
+        return null;
+      };
+
+      // Run BD + jsQR in parallel (both fast)
+      const bdPromise = (async (): Promise<DecodedResult[]> => {
+        const bdResults = await tryMainThreadBarcodeDetector(scanCanvas);
+        return bdResults.map(r => ({ content: r.content, format: r.format, bounds: r.bounds }));
+      })();
+
+      const jsqrPromise = (async (): Promise<DecodedResult[]> => {
+        // Resolution 1: 1280px canvas with attemptBoth (fast + thorough)
+        if (jsqrCanvas) {
+          const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+          if (jsqrCtx) {
+            const imgData = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+            const result = tryDecode(imgData.data, jsqrW, jsqrH);
+            if (result) return result;
+          }
+        }
+
+        // Resolution 2: Full-size canvas (up to 4096px) with dontInvert (fast)
+        if (Math.max(scanW, scanH) <= 4096) {
+          const result2 = tryDecode(scanImageData.data, scanW, scanH, false);
+          if (result2) return result2;
+        }
+
+        // Resolution 3: Contrast-enhanced 1280px (for low-contrast/scanned QR codes)
+        try {
+          if (jsqrCanvas) {
+            const jsqrCtx = jsqrCanvas.getContext('2d', { willReadFrequently: true });
+            if (jsqrCtx) {
+              const enhanced = jsqrCtx.getImageData(0, 0, jsqrW, jsqrH);
+              // Inline contrast enhancement (histogram stretch)
+              const data = enhanced.data;
+              let min = 255, max = 0;
+              for (let i = 0; i < data.length; i += 16) {
+                const lum = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) | 0;
+                if (lum < min) min = lum;
+                if (lum > max) max = lum;
+              }
+              if (max - min >= 10) {
+                const scale = 255 / (max - min);
+                for (let i = 0; i < data.length; i += 4) {
+                  const lum = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+                  const v = Math.max(0, Math.min(255, (lum - min) * scale)) | 0;
+                  data[i] = v; data[i + 1] = v; data[i + 2] = v;
+                }
+                const result3 = tryDecode(enhanced.data, jsqrW, jsqrH);
+                if (result3) return result3;
+              }
+            }
+          }
+        } catch { /* try next */ }
+
+        // Resolution 4: White-composited 1280px (for transparent PNGs)
+        try {
+          const wW = jsqrCanvas ? jsqrW : Math.min(scanW, 1280);
+          const wH = jsqrCanvas ? jsqrH : Math.min(scanH, 1280);
+          const whiteCanvas = document.createElement('canvas');
+          whiteCanvas.width = wW;
+          whiteCanvas.height = wH;
+          const whiteCtx = whiteCanvas.getContext('2d', { willReadFrequently: true });
+          if (whiteCtx) {
+            whiteCtx.fillStyle = '#FFFFFF';
+            whiteCtx.fillRect(0, 0, wW, wH);
+            whiteCtx.drawImage(img, 0, 0, wW, wH);
+            const whiteData = whiteCtx.getImageData(0, 0, wW, wH);
+            const result4 = tryDecode(whiteData.data, wW, wH);
+            if (result4) return result4;
+            whiteCanvas.width = 0;
+            whiteCanvas.height = 0;
+          }
+        } catch { /* BD may still find it */ }
+
         return [];
       })();
 
@@ -1436,6 +1497,12 @@ function UploadScanner() {
       if (decodedResults.length > 0) {
         useScannerStore.getState().addDecodedResults(decodedResults, 'upload');
         return;
+      }
+
+      // Clean up jsqrCanvas if created
+      if (jsqrCanvas) {
+        jsqrCanvas.width = 0;
+        jsqrCanvas.height = 0;
       }
 
       // ── Step 3: Quadrant scan for very large images (optimized) ──
