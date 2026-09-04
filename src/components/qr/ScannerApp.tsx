@@ -1478,21 +1478,16 @@ function UploadScanner() {
         return [];
       })();
 
-      // Race: first engine to find codes wins
-      const raceResult = await Promise.race([
-        bdPromise.then(r => ({ source: 'bd' as const, results: r })),
-        jsqrPromise.then(r => ({ source: 'jsqr' as const, results: r })),
+      // v90: Same as bulk scanner — Promise.all (parallel, no race overhead)
+      // Bulk scanner uses Promise.all for max speed. Race adds unnecessary complexity.
+      const [bdResult, jsqrResult] = await Promise.all([
+        bdPromise.catch(() => [] as DecodedResult[]),
+        jsqrPromise.catch(() => [] as DecodedResult[]),
       ]);
 
-      let decodedResults: DecodedResult[] = raceResult.results;
-
-      // If the first engine found nothing, use the other engine's result
-      if (decodedResults.length === 0) {
-        const otherResult = raceResult.source === 'bd'
-          ? await jsqrPromise
-          : await bdPromise;
-        decodedResults = otherResult;
-      }
+      let decodedResults: DecodedResult[] = bdResult.length > 0
+        ? bdResult
+        : jsqrResult;
 
       // Clean up jsqrCanvas if created
       if (jsqrCanvas) {
@@ -1522,49 +1517,10 @@ function UploadScanner() {
         return;
       }
 
-      // ── Step 3: Quadrant scan for very large images (optimized) ──
-      // Only for images >2000px where the QR code might be off-center and
-      // downscaling may have destroyed it. For smaller images, the parallel
-      // race above (BarcodeDetector + full-image worker scan) is sufficient.
-      //
-      // Optimization: Only try BarcodeDetector on quadrants (hardware-accelerated,
-      // ~5ms each). Skip worker pool per quadrant — the initial full-image worker
-      // scan already covered the entire image, so re-scanning quadrants with the
-      // worker adds 200-1000ms with negligible additional coverage.
-      {
-        const origW = img.naturalWidth;
-        const origH = img.naturalHeight;
-        if (origW > 2000 || origH > 2000) {
-          const quadrantSize = Math.min(origW, origH, MAX_IMAGE_DIMENSION);
-          const regions = [
-            { x: 0, y: 0, w: Math.min(origW, quadrantSize), h: Math.min(origH, quadrantSize) },
-            { x: Math.max(0, origW - quadrantSize), y: 0, w: Math.min(origW, quadrantSize), h: Math.min(origH, quadrantSize) },
-            { x: 0, y: Math.max(0, origH - quadrantSize), w: Math.min(origW, quadrantSize), h: Math.min(origH, quadrantSize) },
-            { x: Math.max(0, origW - quadrantSize), y: Math.max(0, origH - quadrantSize), w: Math.min(origW, quadrantSize), h: Math.min(origH, quadrantSize) },
-          ];
-          for (const region of regions) {
-            const regionCanvas = document.createElement('canvas');
-            regionCanvas.width = region.w;
-            regionCanvas.height = region.h;
-            const regionCtx = regionCanvas.getContext('2d', { willReadFrequently: true });
-            if (!regionCtx) continue;
-            regionCtx.fillStyle = '#FFFFFF';
-            regionCtx.fillRect(0, 0, region.w, region.h);
-            regionCtx.drawImage(img, region.x, region.y, region.w, region.h, 0, 0, region.w, region.h);
-
-            // Only try BarcodeDetector on each quadrant (fast, ~5ms)
-            // Skip worker pool per quadrant — initial full-image worker scan already covered it
-            const regionMainThread = await tryMainThreadBarcodeDetector(regionCanvas);
-            if (regionMainThread.length > 0) {
-              const decodedResults: DecodedResult[] = regionMainThread.map(r => ({
-                content: r.content, format: r.format, bounds: r.bounds,
-              }));
-              useScannerStore.getState().addDecodedResults(decodedResults, 'upload');
-              return;
-            }
-          }
-        }
-      }
+      // v90: Removed quadrant scan — bulk scanner doesn't use it.
+      // The 3-engine approach (BD + jsQR multi-resolution + worker pool) is
+      // sufficient for all images. Quadrant scan added 200-1000ms delay
+      // for large images without improving detection.
 
       useScannerStore.getState().setError('No barcode or QR code found in this image. Try a clearer image with better contrast and lighting.');
     } catch (err: unknown) {
