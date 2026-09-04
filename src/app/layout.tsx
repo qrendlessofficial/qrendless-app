@@ -252,6 +252,26 @@ export default async function RootLayout({
             → Choose HTML tag method → Copy the content value → Replace below */}
         {/* After verifying, you can remove this comment and the meta stays forever */}
         <meta name="google-site-verification" content="ZUq_BJuUt6HrWq3js1FkB3EDpt1E2ReIw0aHhvlcn_8" />
+
+        {/* ─── Bing Webmaster Tools Verification ─── */}
+        {/* To verify: Go to https://www.bing.com/webmasters → Add site →
+            Choose Meta Tag method → Copy the content value → Replace below */}
+        {/* <meta name="msvalidate.01" content="YOUR_BING_VERIFICATION_CODE" /> */}
+
+        {/* ─── Yandex Webmaster Verification ─── */}
+        {/* To verify: Go to https://webmaster.yandex.com → Add site →
+            Choose Meta Tag method → Copy the content value → Replace below */}
+        {/* <meta name="yandex-verification" content="YOUR_YANDEX_CODE" /> */}
+
+        {/* ─── OG Image (explicit — ensures social media previews work) ─── */}
+        {/* Next.js metadata should generate this, but static export sometimes
+            omits it. Adding explicitly as a fallback. */}
+        <meta property="og:image" content="https://qrendless.pro/og-image.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Free QR Code Generator, Scanner & Bulk Tools — QREndlessPro" />
+        <meta name="twitter:image" content="https://qrendless.pro/og-image.png" />
+        <meta name="twitter:image:alt" content="Free QR Code Generator, Scanner & Bulk Tools — QREndlessPro" />
         {/* CSP nonce — exposed via meta tag so client components (ThemeProvider)
             can read it and pass it to their inline <script> tags. The nonce is
             unique per request and validated by the CSP header, so exposing it
