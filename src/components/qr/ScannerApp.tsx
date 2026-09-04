@@ -1494,15 +1494,32 @@ function UploadScanner() {
         decodedResults = otherResult;
       }
 
-      if (decodedResults.length > 0) {
-        useScannerStore.getState().addDecodedResults(decodedResults, 'upload');
-        return;
-      }
-
       // Clean up jsqrCanvas if created
       if (jsqrCanvas) {
         jsqrCanvas.width = 0;
         jsqrCanvas.height = 0;
+      }
+
+      // v90: Worker pool (ZXing) fallback — same as bulk scanner
+      // This is the ONLY path that can decode EAN-13, Code128, UPC, etc.
+      // when both BD and jsQR fail. 2-second timeout prevents hanging.
+      if (decodedResults.length === 0) {
+        try {
+          const workerScanPromise = getScannerPool().scan(
+            scanImageData, scanW, scanH, true, new AbortController().signal
+          );
+          const timeoutPromise = new Promise<DecodedResult[]>((resolve) =>
+            setTimeout(() => resolve([] as DecodedResult[]), 2000)
+          );
+          decodedResults = await Promise.race([workerScanPromise, timeoutPromise]);
+        } catch {
+          // Worker failed — leave as no-code
+        }
+      }
+
+      if (decodedResults.length > 0) {
+        useScannerStore.getState().addDecodedResults(decodedResults, 'upload');
+        return;
       }
 
       // ── Step 3: Quadrant scan for very large images (optimized) ──
