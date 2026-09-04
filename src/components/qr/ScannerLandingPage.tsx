@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import dynamic from 'next/dynamic';
-const ScannerApp = dynamic(() => import('@/components/qr/ScannerApp').then(m => ({ default: m.ScannerApp })), { ssr: false });
+const ScannerApp = dynamic(() => import('@/components/qr/ScannerApp').then(m => ({ default: m.ScannerApp })), { ssr: true });
 import { useScannerStore } from '@/lib/scanner-store';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';

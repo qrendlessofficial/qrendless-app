@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
-const CustomizeQRApp = dynamic(() => import('@/components/qr/CustomizeQRApp').then(m => ({ default: m.CustomizeQRApp })), { ssr: false });
+const CustomizeQRApp = dynamic(() => import('@/components/qr/CustomizeQRApp').then(m => ({ default: m.CustomizeQRApp })), { ssr: true });
 import { useCustomizeStore } from '@/lib/customize-store';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { Badge } from '@/components/ui/badge';
