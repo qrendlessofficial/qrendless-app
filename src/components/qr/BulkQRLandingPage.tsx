@@ -2,7 +2,8 @@
 
 import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
-import { BulkQREndlessApp } from '@/components/qr/BulkQREndlessApp';
+import dynamic from 'next/dynamic';
+const BulkQREndlessApp = dynamic(() => import('@/components/qr/BulkQREndlessApp').then(m => ({ default: m.BulkQREndlessApp })), { ssr: false });
 import { useBulkStore } from '@/lib/bulk-store';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
