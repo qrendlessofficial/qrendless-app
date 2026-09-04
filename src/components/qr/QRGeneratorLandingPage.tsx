@@ -2,7 +2,8 @@
 
 import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
-import { QREndlessApp } from '@/components/qr/QREndlessApp';
+import dynamic from 'next/dynamic';
+const QREndlessApp = dynamic(() => import('@/components/qr/QREndlessApp').then(m => ({ default: m.QREndlessApp })), { ssr: false });
 import { useQRStore } from '@/lib/qr-store';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
