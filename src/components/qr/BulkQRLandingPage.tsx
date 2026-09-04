@@ -137,7 +137,7 @@ function JsonLdSchemas() {
         name: 'What is a Grid PDF for QR codes?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Grid PDFs arrange multiple QR codes in a printable grid layout on A4 paper. Choose from 3×3, 4×4, or 5×5 grids, add custom text labels under each code, and print directly for badges, stickers, or event passes.',
+          text: 'Grid PDFs arrange multiple QR codes in a printable grid layout on A4 paper. Choose from 2×2, 3×3, 4×4, or 6×6 grids, add custom text labels under each code, and print directly for badges, stickers, or event passes.',
         },
       },
       {
@@ -289,7 +289,7 @@ function JsonLdSchemas() {
         name: 'How do I print bulk QR codes on sticker paper?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Use Grid PDF export with 3×3, 4×4, or 5×5 layouts. Print the PDF on A4 sticker paper and cut along the grid lines. Each QR code includes an optional text label for easy identification. Works with any inkjet or laser printer.',
+          text: 'Use Grid PDF export with 2×2, 3×3, 4×4, or 6×6 layouts. Print the PDF on A4 sticker paper and cut along the grid lines. Each QR code includes an optional text label for easy identification. Works with any inkjet or laser printer.',
         },
       },
       {
@@ -329,7 +329,7 @@ function JsonLdSchemas() {
       'CSV import with auto column mapping (up to 5MB)',
       'Power Paste from spreadsheets',
       'UTM Sequencer for marketing URLs',
-      'Grid PDF: 3×3, 4×4, 5×5 printable layouts',
+      'Grid PDF: 2×2, 3×3, 4×4, 6×6 printable layouts',
       'ZIP export: PNG, SVG, JPG, WebP',
       'Mixed Mode: different QR types per row',
       'Repeat ×N for duplicate QR codes',
@@ -378,7 +378,7 @@ function JsonLdSchemas() {
       {
         '@type': 'HowToStep',
         name: 'Download ZIP or Grid PDF',
-        text: 'Export all QR codes as a ZIP archive (PNG, SVG, JPG, WebP) or print-ready Grid PDF (3×3, 4×4, 5×5 layouts). Download error reports for any failed rows.',
+        text: 'Export all QR codes as a ZIP archive (PNG, SVG, JPG, WebP) or print-ready Grid PDF (2×2, 3×3, 4×4, 6×6 layouts). Download error reports for any failed rows.',
         position: 4,
       },
     ],
@@ -475,7 +475,7 @@ function HowItWorksSection() {
     {
       num: '04',
       title: 'Download ZIP or Grid PDF',
-      description: 'Export all QR codes as a ZIP archive or print-ready Grid PDF. 3×3, 4×4, 5×5 badge layouts. Enterprise error reports for failed rows.',
+      description: 'Export all QR codes as a ZIP archive or print-ready Grid PDF. 2×2, 3×3, 4×4, 6×6 badge layouts. Enterprise error reports for failed rows.',
       icon: Download,
       details: ['ZIP: PNG, SVG, JPG, WebP', 'Grid PDF on A4 paper', 'Custom text labels', 'Error report CSV'],
     },
@@ -743,7 +743,7 @@ function GridPDFSection() {
     {
       icon: Grid3x3,
       title: 'Print-Ready Grid PDFs',
-      description: 'Arrange QR codes in 3×3, 4×4, or 5×5 grids on A4 paper. Each cell contains a QR code with an optional text label underneath. Print, cut, and distribute.',
+      description: 'Arrange QR codes in 2×2, 3×3, 4×4, or 6×6 grids on A4 paper. Each cell contains a QR code with an optional text label underneath. Print, cut, and distribute.',
     },
     {
       icon: Printer,
@@ -1164,7 +1164,7 @@ function FeatureComparisonSection() {
     { feature: 'CSV Import', qrendlesspro: '✓ Auto-mapping, 5MB', manual: '✗', competitors: '✓ Limited' },
     { feature: 'Power Paste', qrendlesspro: '✓ From spreadsheets', manual: '✗', competitors: '✗' },
     { feature: 'UTM Sequencer', qrendlesspro: '✓ Up to 1,000 URLs', manual: '✗ Manual creation', competitors: '✗' },
-    { feature: 'Grid PDF Export', qrendlesspro: '✓ 3×3, 4×4, 5×5', manual: '✗', competitors: '✗ / Basic' },
+    { feature: 'Grid PDF Export', qrendlesspro: '✓ 2×2, 3×3, 4×4, 6×6', manual: '✗', competitors: '✗ / Basic' },
     { feature: 'ZIP Export', qrendlesspro: '✓ PNG, SVG, JPG, WebP', manual: '✗ Save one by one', competitors: '✓ PNG only' },
     { feature: 'Mixed Mode', qrendlesspro: '✓ Different types per row', manual: '✗', competitors: '✗' },
     { feature: 'Repeat ×N', qrendlesspro: '✓ Up to 500 copies', manual: '✗ Re-enter data', competitors: '✗' },
@@ -1445,7 +1445,7 @@ function ProblemsSolvedSection() {
     },
     {
       problem: 'Can\'t print multiple QR codes on one page',
-      solution: 'Grid PDFs arrange QR codes in 3×3, 4×4, or 5×5 layouts on A4 paper with custom text labels. Print, cut, and distribute — no design software needed.',
+      solution: 'Grid PDFs arrange QR codes in 2×2, 3×3, 4×4, or 6×6 layouts on A4 paper with custom text labels. Print, cut, and distribute — no design software needed.',
     },
     {
       problem: 'Different QR types needed in the same batch',
@@ -1520,7 +1520,7 @@ function FreeFeaturesSection() {
     'CSV import with auto column mapping',
     'Power Paste from spreadsheets',
     'UTM Sequencer for tracking URLs',
-    'Grid PDF: 3×3, 4×4, 5×5 printable layouts',
+    'Grid PDF: 2×2, 3×3, 4×4, 6×6 printable layouts',
     'ZIP export: PNG, SVG, JPG, WebP',
     'Mixed Mode: different types per row',
     'Repeat ×N for duplicate QR codes',
@@ -1604,7 +1604,7 @@ function FAQSection() {
     },
     {
       q: 'What is a Grid PDF?',
-      a: 'A Grid PDF arranges multiple QR codes in a printable grid layout on A4 paper. Choose from 3×3 (9 codes), 4×4 (16 codes), or 5×5 (25 codes) per page. Each code can have a custom text label underneath. Print, cut, and distribute.',
+      a: 'A Grid PDF arranges multiple QR codes in a printable grid layout on A4 paper. Choose from 3×3 (9 codes), 4×4 (16 codes), or 6×6 (25 codes) per page. Each code can have a custom text label underneath. Print, cut, and distribute.',
     },
     {
       q: 'Can I download all QR codes as a ZIP?',
@@ -1676,7 +1676,7 @@ function FAQSection() {
     },
     {
       q: 'How do I print bulk QR codes on sticker paper?',
-      a: 'Use Grid PDF export with 3×3, 4×4, or 5×5 layouts. Print the PDF on A4 sticker paper and cut along the grid lines. Each QR code includes an optional text label for easy identification. Works with any inkjet or laser printer.',
+      a: 'Use Grid PDF export with 2×2, 3×3, 4×4, or 6×6 layouts. Print the PDF on A4 sticker paper and cut along the grid lines. Each QR code includes an optional text label for easy identification. Works with any inkjet or laser printer.',
     },
     {
       q: 'What error correction level should I use for bulk QR codes?',

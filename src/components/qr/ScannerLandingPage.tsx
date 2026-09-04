@@ -120,7 +120,7 @@ function JsonLdSchemas() {
         name: 'What barcode formats are supported?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'The scanner supports 13+ barcode formats: QR Code, Micro QR, Data Matrix, Aztec Code, PDF417 (2D formats) and Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar (1D formats). Auto-detection means no format selection is needed — just scan and the correct format is identified automatically.',
+          text: 'The scanner supports 13+ barcode formats: QR Code, Data Matrix, Aztec Code, PDF417 (2D formats) and Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar (1D formats). Auto-detection means no format selection is needed — just scan and the correct format is identified automatically.',
         },
       },
       {
@@ -609,7 +609,6 @@ function BarcodeFormatsSection() {
   const vp = useInViewViewport({ once: true, margin: '-40px' });
   const formats2D = [
     { name: 'QR Code', desc: 'The most popular 2D barcode. Used for URLs, WiFi configs, vCards, payments, and more.', use: 'Marketing, payments, WiFi, contact sharing' },
-    { name: 'Micro QR', desc: 'Compact version of QR Code for smaller spaces. Holds less data but takes up less room.', use: 'Small product labels, circuit boards' },
     { name: 'Data Matrix', desc: 'High-density 2D code that can be very small while holding significant data. Extremely robust against damage.', use: 'Healthcare, pharma, manufacturing part marking' },
     { name: 'Aztec Code', desc: '2D barcode that does not require a quiet zone, making it ideal for limited space.', use: 'Transport tickets, boarding passes' },
     { name: 'PDF417', desc: 'Stacked linear barcode format capable of encoding large amounts of data including binary and text.', use: 'ID cards, boarding passes, shipping labels' },
@@ -1381,7 +1380,7 @@ function FAQSection() {
     },
     {
       q: 'What barcode formats are supported?',
-      a: 'The scanner supports 13+ barcode formats: QR Code, Micro QR, Data Matrix, Aztec Code, PDF417 (2D) and Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar (1D). Auto-detection means no format selection is needed.',
+      a: 'The scanner supports 13+ barcode formats: QR Code, Data Matrix, Aztec Code, PDF417 (2D) and Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar (1D). Auto-detection means no format selection is needed.',
     },
     {
       q: 'Is this QR scanner free?',

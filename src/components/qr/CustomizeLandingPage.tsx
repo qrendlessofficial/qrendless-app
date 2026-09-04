@@ -100,7 +100,7 @@ function JsonLdSchemas() {
         name: 'How do I customize QR code dots?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Choose from 61 dot styles including square, rounded, circle, diamond, hexagon, heart, star, and many more. Select any dot style from the Style tab in the customization panel, and your QR code updates in real-time.',
+          text: 'Choose from 75 dot styles including square, rounded, circle, diamond, hexagon, heart, star, and many more. Select any dot style from the Style tab in the customization panel, and your QR code updates in real-time.',
         },
       },
       {
@@ -164,7 +164,7 @@ function JsonLdSchemas() {
         name: 'What dot styles are available?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'There are 61 dot styles including: square, rounded square, circle, diamond, hexagon, heart, star, cross, plus, triangle, pentagon, octagon, arrow, leaf, teardrop, and many more creative shapes. Each style updates the preview instantly.',
+          text: 'There are 75 dot styles including: square, rounded square, circle, diamond, hexagon, heart, star, cross, plus, triangle, pentagon, octagon, arrow, leaf, teardrop, and many more creative shapes. Each style updates the preview instantly.',
         },
       },
       {
@@ -172,7 +172,7 @@ function JsonLdSchemas() {
         name: 'Is QR code customization free?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, every customization feature is completely free forever. All 61 dot styles, 46 finder styles, 25 frame templates, brand templates, color presets, logo upload, and advanced effects — all free with no premium tiers, no sign-up, and no watermarks.',
+          text: 'Yes, every customization feature is completely free forever. All 75 dot styles, 57 finder styles, 150 frame templates, brand templates, color presets, logo upload, and advanced effects — all free with no premium tiers, no sign-up, and no watermarks.',
         },
       },
       {
@@ -278,10 +278,10 @@ function JsonLdSchemas() {
       priceCurrency: 'USD',
     },
     description:
-      'Free online QR code customizer with 61 dot styles, 46 finder patterns, 25 frame templates, brand templates, logo upload with smart ECC protection, smart palette, gradient support, scannability score, and 7 export formats. 100% browser-based, no sign-up required.',
+      'Free online QR code customizer with 75 dot styles, 57 finder patterns, 150 frame templates, brand templates, logo upload with smart ECC protection, smart palette, gradient support, scannability score, and 7 export formats. 100% browser-based, no sign-up required.',
     featureList: [
-      '61 dot styles (square, rounded, circle, diamond, hexagon, heart, star, etc.)',
-      '46 finder/eye styles',
+      '75 dot styles (square, rounded, circle, diamond, hexagon, heart, star, etc.)',
+      '57 finder/eye styles',
       '25 premium SVG frame templates',
       'Brand style templates with one-click apply',
       '30+ color presets + custom color pickers with gradient support',
@@ -387,9 +387,9 @@ function HowItWorksSection() {
     {
       num: '03',
       title: 'Customize Style',
-      description: 'Apply dot styles, finder patterns, colors, logos, frames, and effects. Choose from 61 dot styles, 46 finder styles, 25 frames, and brand templates.',
+      description: 'Apply dot styles, finder patterns, colors, logos, frames, and effects. Choose from 75 dot styles, 57 finder styles, 150 frames, and brand templates.',
       icon: Paintbrush,
-      details: ['61 dot styles', '46 finder patterns', '25 frame templates', 'Brand templates & effects'],
+      details: ['75 dot styles', '57 finder patterns', '150 frame templates', 'Brand templates & effects'],
     },
     {
       num: '04',
@@ -575,7 +575,7 @@ function StyleCustomizationSection() {
       <SectionHeader
         badge="Style Customization"
         title="Make Your QR Code Uniquely Yours"
-        description="61 dot styles, 46 finder patterns, 25 frames, brand templates, colors, and logo — every detail is customizable."
+        description="75 dot styles, 57 finder patterns, 150 frames, brand templates, colors, and logo — every detail is customizable."
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <div className="space-y-12 sm:space-y-16">
@@ -1193,8 +1193,8 @@ function FreeFeaturesSection() {
   const vp1 = useInViewViewport({ once: true, margin: '-40px' });
   const vp2 = useInViewViewport({ once: true });
   const freeItems = [
-    '61 dot styles — all unlocked',
-    '46 finder/eye styles — all free',
+    '75 dot styles — all unlocked',
+    '57 finder/eye styles — all free',
     '25 premium SVG frame templates',
     'Brand style templates — one-click apply',
     '30+ color presets + custom color pickers',
@@ -1273,7 +1273,7 @@ function FAQSection() {
   const faqs = [
     {
       q: 'How do I customize QR code dots?',
-      a: 'Choose from 61 dot styles including square, rounded, circle, diamond, hexagon, heart, star, and many more. Select any dot style from the Style tab in the customization panel, and your QR code updates in real-time.',
+      a: 'Choose from 75 dot styles including square, rounded, circle, diamond, hexagon, heart, star, and many more. Select any dot style from the Style tab in the customization panel, and your QR code updates in real-time.',
     },
     {
       q: 'What are finder patterns in a QR code?',
@@ -1305,11 +1305,11 @@ function FAQSection() {
     },
     {
       q: 'What dot styles are available?',
-      a: 'There are 61 dot styles including: square, rounded square, circle, diamond, hexagon, heart, star, cross, plus, triangle, pentagon, octagon, arrow, leaf, teardrop, and many more creative shapes. Each style updates the preview instantly.',
+      a: 'There are 75 dot styles including: square, rounded square, circle, diamond, hexagon, heart, star, cross, plus, triangle, pentagon, octagon, arrow, leaf, teardrop, and many more creative shapes. Each style updates the preview instantly.',
     },
     {
       q: 'Is QR code customization free?',
-      a: 'Yes, every customization feature is completely free forever. All 61 dot styles, 46 finder styles, 25 frame templates, brand templates, color presets, logo upload, and advanced effects — all free with no premium tiers, no sign-up, and no watermarks.',
+      a: 'Yes, every customization feature is completely free forever. All 75 dot styles, 57 finder styles, 150 frame templates, brand templates, color presets, logo upload, and advanced effects — all free with no premium tiers, no sign-up, and no watermarks.',
     },
     {
       q: 'Does customization affect QR code scanning?',
@@ -1420,7 +1420,7 @@ function FinalCTASection() {
             Ready to Customize Your QR Code?
           </h2>
           <p className="text-white/70 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            61 dot styles. 46 finder patterns. 25 frame templates. Logo upload. Gradients. All free, forever. No sign-up required.
+            75 dot styles. 57 finder patterns. 150 frame templates. Logo upload. Gradients. All free, forever. No sign-up required.
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-3">
