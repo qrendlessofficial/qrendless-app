@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import dynamic from 'next/dynamic';
-const DecoderApp = dynamic(() => import('@/components/qr/DecoderApp').then(m => ({ default: m.DecoderApp })), { ssr: false });
+const DecoderApp = dynamic(() => import('@/components/qr/DecoderApp').then(m => ({ default: m.DecoderApp })), { ssr: true });
 import { useDecoderStore } from '@/lib/decoder-store';
 
 import { Badge } from '@/components/ui/badge';

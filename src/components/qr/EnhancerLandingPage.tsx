@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
-const QualityConverterApp = dynamic(() => import('@/components/qr/QualityConverterApp').then(m => ({ default: m.QualityConverterApp })), { ssr: false });
+const QualityConverterApp = dynamic(() => import('@/components/qr/QualityConverterApp').then(m => ({ default: m.QualityConverterApp })), { ssr: true });
 import { useConverterStore } from '@/lib/converter-store';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
