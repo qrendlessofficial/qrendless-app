@@ -28,8 +28,9 @@ import { Label } from '@/components/ui/label';
 import { trackContactSubmit } from '@/lib/analytics';
 
 // Turnstile site key — public (safe to expose).
+// Falls back to hardcoded key if env var is not set (ensures widget always shows).
 // Get yours at: https://dash.cloudflare.com → Turnstile → Add Site
-const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAEotJEPDIMnOPTPK';
 
 // Turnstile widget ID for reset/cleanup
 let turnstileWidgetId: string | null = null;
