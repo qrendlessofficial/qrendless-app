@@ -14,17 +14,5 @@
       "database_name": "qrendless-db",
       "database_id": "9c4a805d-833c-41ce-8c78-69ec8a2bb0f0"
     }
-  ],
-  // ─── Send Email Binding ──────────────────────────────────────────────────
-  // 100% free — sends email notifications via Cloudflare Email Routing.
-  // Requires Email Routing to be enabled with verified destination address.
-  // destination_address MUST match your verified Gmail in Email Routing.
-  // The notification email goes FROM hello@qrendless.pro TO your Gmail.
-  // Your Gmail is NEVER exposed to the user — they only see hello@qrendless.pro.
-  "send_email": [
-    {
-      "name": "SEND_EMAIL",
-      "destination_address": "qrendless.official@gmail.com"
-    }
   ]
 }

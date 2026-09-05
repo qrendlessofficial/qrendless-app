@@ -34,22 +34,9 @@
 
 interface Env {
   DB?: D1Database;
-  SEND_EMAIL?: SendEmailBinding;
+  EMAIL_WORKER_URL?: string;
+  EMAIL_SECRET?: string;
   TURNSTILE_SECRET_KEY?: string;
-}
-
-// ─── Send Email Binding Type ───────────────────────────────────────────────
-// Cloudflare Pages native email binding — 100% free, no third party.
-// Sends FROM hello@qrendless.pro TO qrendless.official@gmail.com.
-// User's email is never exposed — they only see hello@qrendless.pro.
-interface SendEmailBinding {
-  send: (options: {
-    from: string;
-    to: string;
-    subject: string;
-    text?: string;
-    htmlBody?: string;
-  }) => Promise<void>;
 }
 
 // ─── Rate limit constants ──────────────────────────────────────────────────
@@ -183,19 +170,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
        VALUES (?, ?, ?, ?, datetime('now'))`
     ).bind(cleanName, cleanEmail, cleanMessage, clientIp).run();
 
-    // ─── Send Email Notification (Cloudflare native send_email binding) ────
-    // 100% free, no third party. Uses send_email binding in wrangler.jsonc.
-    // Sends FROM hello@qrendless.pro TO qrendless.official@gmail.com.
+    // ─── Send Email Notification via Email Worker ──────────────────────────
+    // The email worker (cloudflare/email-worker/) has the send_email binding.
+    // It sends FROM hello@qrendless.pro TO qrendless.official@gmail.com.
     // Gmail is never exposed to the user — they only see hello@qrendless.pro.
     //
     // REPLY MECHANISM:
-    // The email includes a prominent "Reply to [user]" button (mailto: link).
+    // The notification email includes a "Reply to [user]" button (mailto: link).
     // When admin clicks it, Gmail opens compose TO the user's email address.
-    // The admin's Gmail (qrendless.official@gmail.com) will be the sender.
-    // This is the ONLY free way to reply without a third-party email service.
-    if (context.env.SEND_EMAIL) {
+    if (context.env.EMAIL_WORKER_URL) {
       try {
-        // Build a clear, professional notification email with reply button
         const replySubject = encodeURIComponent(`Re: Your message to Qrendless`);
         const replyBody = encodeURIComponent(
           `Hi ${cleanName},\n\nThank you for contacting Qrendless!\n\n[Type your reply here]\n\n---\nYour original message:\n${cleanMessage}\n\nBest regards,\nQrendless Support Team`
@@ -248,12 +232,25 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           </div>
         `;
 
-        await context.env.SEND_EMAIL.send({
-          from: 'hello@qrendless.pro',
-          to: 'qrendless.official@gmail.com',
-          subject: `New Contact Message from ${cleanName}`,
-          text: emailText,
-          htmlBody: emailHtml,
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (context.env.EMAIL_SECRET) {
+          headers['X-Email-Secret'] = context.env.EMAIL_SECRET;
+        }
+
+        await fetch(context.env.EMAIL_WORKER_URL, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            type: 'notify',
+            name: cleanName,
+            email: cleanEmail,
+            message: cleanMessage,
+            replyLink: replyUrl,
+            emailText,
+            emailHtml,
+          }),
         });
       } catch (emailErr) {
         // Email failure does NOT block form submission — D1 already saved it
