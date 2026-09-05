@@ -183,31 +183,80 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
        VALUES (?, ?, ?, ?, datetime('now'))`
     ).bind(cleanName, cleanEmail, cleanMessage, clientIp).run();
 
-    // ─── Send Email Notification via Cloudflare Worker ─────────────────────
-    const replySubject = 'Re: Your message to Qrendless';
-    const replyBody = `Hi ${cleanName},\n\nThank you for contacting Qrendless!\n\n[Type your reply here]\n\n---\nOriginal message:\n${cleanMessage}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`;
-    const replyLink = `mailto:${cleanEmail}?subject=${replySubject}&body=${replyBody}`;
-
-    if (context.env.EMAIL_WORKER_URL) {
+    // ─── Send Email Notification (Cloudflare native send_email binding) ────
+    // 100% free, no third party. Uses send_email binding in wrangler.jsonc.
+    // Sends FROM hello@qrendless.pro TO qrendless.official@gmail.com.
+    // Gmail is never exposed to the user — they only see hello@qrendless.pro.
+    //
+    // REPLY MECHANISM:
+    // The email includes a prominent "Reply to [user]" button (mailto: link).
+    // When admin clicks it, Gmail opens compose TO the user's email address.
+    // The admin's Gmail (qrendless.official@gmail.com) will be the sender.
+    // This is the ONLY free way to reply without a third-party email service.
+    if (context.env.SEND_EMAIL) {
       try {
-        const headers: Record<string, string> = {
-          'Content-Type': 'application/json',
-        };
-        if (context.env.EMAIL_SECRET) {
-          headers['X-Email-Secret'] = context.env.EMAIL_SECRET;
-        }
+        // Build a clear, professional notification email with reply button
+        const replySubject = encodeURIComponent(`Re: Your message to Qrendless`);
+        const replyBody = encodeURIComponent(
+          `Hi ${cleanName},\n\nThank you for contacting Qrendless!\n\n[Type your reply here]\n\n---\nYour original message:\n${cleanMessage}\n\nBest regards,\nQrendless Support Team`
+        );
+        const replyUrl = `mailto:${cleanEmail}?subject=${replySubject}&body=${replyBody}`;
 
-        await fetch(context.env.EMAIL_WORKER_URL, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            name: cleanName,
-            email: cleanEmail,
-            message: cleanMessage,
-            replyLink: replyLink,
-          }),
+        const emailText = [
+          `New Contact Message from ${cleanName}`,
+          ``,
+          `Name: ${cleanName}`,
+          `Email: ${cleanEmail}`,
+          `IP: ${clientIp}`,
+          `Time: ${new Date().toISOString()}`,
+          ``,
+          `Message:`,
+          `${cleanMessage}`,
+          ``,
+          `---`,
+          `To reply to this user, click the link below:`,
+          `${replyUrl}`,
+          ``,
+          `Or manually compose an email to: ${cleanEmail}`,
+        ].join('\n');
+
+        const emailHtml = `
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h2 style="color: #1a1a2e; margin-bottom: 16px;">New Contact Message</h2>
+            <div style="background: #f8f9fa; border-left: 4px solid #6366f1; padding: 12px 16px; margin: 16px 0; border-radius: 4px;">
+              <p style="margin: 0 0 8px 0;"><strong>Name:</strong> ${cleanName}</p>
+              <p style="margin: 0 0 8px 0;"><strong>Email:</strong> ${cleanEmail}</p>
+              <p style="margin: 0 0 8px 0;"><strong>Time:</strong> ${new Date().toISOString()}</p>
+            </div>
+            <div style="background: #fff; border: 1px solid #e5e7eb; padding: 12px 16px; margin: 16px 0; border-radius: 8px;">
+              <p style="color: #6b7280; font-size: 13px; margin: 0 0 8px 0;">Message:</p>
+              <p style="margin: 0; white-space: pre-wrap;">${cleanMessage}</p>
+            </div>
+            <div style="margin: 24px 0;">
+              <a href="${replyUrl}" style="display: inline-block; background: #6366f1; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
+                Reply to ${cleanName}
+              </a>
+            </div>
+            <div style="border-top: 1px solid #e5e7eb; padding-top: 12px; margin-top: 16px;">
+              <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+                Or manually compose email to: <a href="mailto:${cleanEmail}" style="color: #6366f1;">${cleanEmail}</a>
+              </p>
+              <p style="color: #9ca3af; font-size: 12px; margin: 8px 0 0 0;">
+                This notification was sent from hello@qrendless.pro via Cloudflare Email Routing.
+              </p>
+            </div>
+          </div>
+        `;
+
+        await context.env.SEND_EMAIL.send({
+          from: 'hello@qrendless.pro',
+          to: 'qrendless.official@gmail.com',
+          subject: `New Contact Message from ${cleanName}`,
+          text: emailText,
+          htmlBody: emailHtml,
         });
       } catch (emailErr) {
+        // Email failure does NOT block form submission — D1 already saved it
         console.error('[api/contact] Email notification failed:', emailErr);
       }
     }
