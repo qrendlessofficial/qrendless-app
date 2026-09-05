@@ -14,7 +14,7 @@ export const metadata: Metadata = {
       'x-default': 'https://qrendless.pro/privacy/',
     },
   },
-  robots: { index: true, follow: true },
+  robots: { index: false, follow: true },
   openGraph: {
     title: 'Privacy Policy | QREndlessPro',
     description: 'Privacy policy for QREndlessPro. Zero server processing, no tracking, no data collection. Your privacy comes first.',
