@@ -2,58 +2,111 @@
  * POST /api/contact
  * ─────────────────────────────────────────────────────────────────────────────
  * Cloudflare Pages Function — saves contact form submissions to D1 database.
- * Sends email notification via a separate Cloudflare Worker (send_email binding).
+ *
+ * Full Spam Protection Stack (same approach as Stripe, Vercel, Cloudflare):
+ *   Layer 1: Cloudflare Turnstile (free CAPTCHA — verifies human)
+ *   Layer 2: Honeypot (hidden field — catches laziest bots)
+ *   Layer 3: Per-IP rate limit (3 submissions/hour — stops flood from one IP)
+ *   Layer 4: Per-email rate limit (2 submissions/hour — stops IP rotation)
  *
  * No third-party services. Everything stays in your Cloudflare account.
  *
- * Setup required:
- *   1. D1 database binding (already configured in wrangler.jsonc)
- *   2. Deploy the email worker: cd cloudflare/email-worker && npx wrangler deploy
- *   3. (Optional) Set EMAIL_SECRET env var in both the Worker and Pages for security
+ * Setup:
+ *   1. D1 database binding (configured in wrangler.jsonc)
+ *   2. Turnstile: Get keys at https://dash.cloudflare.com → Turnstile
+ *      - Site Key (public): set as NEXT_PUBLIC_TURNSTILE_SITE_KEY in .env
+ *      - Secret Key (private): set as TURNSTILE_SECRET_KEY in Cloudflare Pages env
+ *   3. D1 schema: Run the migration SQL (see cloudflare/d1-migration.sql)
+ *   4. Email Worker: cd cloudflare/email-worker && npx wrangler deploy
  *
- * Security:
- * - Input validation (name, email, message)
- * - Honeypot spam protection
- * - Basic XSS sanitization
- * - Generic error messages (no information leakage)
- * - Email sending failure does NOT block form submission
+ * D1 schema (contact_submissions table):
+ *   CREATE TABLE IF NOT EXISTS contact_submissions (
+ *     id INTEGER PRIMARY KEY AUTOINCREMENT,
+ *     name TEXT NOT NULL,
+ *     email TEXT NOT NULL,
+ *     message TEXT NOT NULL,
+ *     ip_address TEXT,
+ *     created_at TEXT DEFAULT (datetime('now'))
+ *   );
+ *   CREATE INDEX IF NOT EXISTS idx_contact_ip ON contact_submissions(ip_address, created_at);
+ *   CREATE INDEX IF NOT EXISTS idx_contact_email ON contact_submissions(email, created_at);
  */
 
 interface Env {
   DB?: D1Database;
   EMAIL_WORKER_URL?: string;
   EMAIL_SECRET?: string;
+  TURNSTILE_SECRET_KEY?: string;
+}
+
+// ─── Rate limit constants ──────────────────────────────────────────────────
+const MAX_SUBMISSIONS_PER_IP_PER_HOUR = 3;
+const MAX_SUBMISSIONS_PER_EMAIL_PER_HOUR = 2;
+
+// ─── Helper: JSON response ─────────────────────────────────────────────────
+function jsonResponse(data: unknown, status: number): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+// ─── Helper: Verify Turnstile token ────────────────────────────────────────
+async function verifyTurnstile(token: string, secret: string, ip: string): Promise<boolean> {
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret,
+        response: token,
+        remoteip: ip,
+      }),
+    });
+    const data = await res.json();
+    return data.success === true;
+  } catch {
+    // If Turnstile verification fails (network error), reject the submission
+    return false;
+  }
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   // ─── Check D1 binding ────────────────────────────────────────────────────
   if (!context.env.DB) {
-    return new Response(JSON.stringify({
+    return jsonResponse({
       error: 'Service temporarily unavailable. Please try again later or email us at support@qrendless.pro',
-    }), {
-      status: 503,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    }, 503);
   }
+
+  // ─── Get client IP (Cloudflare provides this header) ────────────────────
+  const clientIp = context.request.headers.get('CF-Connecting-IP') || 'unknown';
 
   try {
     const body = await context.request.json().catch(() => null);
     if (!body) {
-      return new Response(JSON.stringify({ error: 'Invalid request body.' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return jsonResponse({ error: 'Invalid request body.' }, 400);
     }
 
-    const { name, email, message, honeypot } = body as Record<string, string>;
+    const { name, email, message, honeypot, turnstileToken } = body as Record<string, string>;
 
-    // ─── Honeypot Spam Protection ──────────────────────────────────────────
+    // ─── Layer 2: Honeypot Spam Protection ─────────────────────────────────
     // Hidden field that bots fill but humans don't. If filled, silently accept.
     if (honeypot) {
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return jsonResponse({ success: true }, 200);
+    }
+
+    // ─── Layer 1: Cloudflare Turnstile Verification ────────────────────────
+    // If Turnstile is configured, verify the token server-side.
+    // This catches bots that submit once slowly (no rate limit catches them).
+    if (context.env.TURNSTILE_SECRET_KEY) {
+      if (!turnstileToken) {
+        return jsonResponse({ error: 'Please complete the security check (Turnstile).' }, 400);
+      }
+      const isHuman = await verifyTurnstile(turnstileToken, context.env.TURNSTILE_SECRET_KEY, clientIp);
+      if (!isHuman) {
+        return jsonResponse({ error: 'Security verification failed. Please try again.' }, 403);
+      }
     }
 
     // ─── Validation ────────────────────────────────────────────────────────
@@ -69,10 +122,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
 
     if (errors.length > 0) {
-      return new Response(JSON.stringify({ error: errors[0] }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return jsonResponse({ error: errors[0] }, 400);
     }
 
     // ─── Sanitize (basic XSS prevention) ───────────────────────────────────
@@ -87,13 +137,39 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const cleanEmail = sanitize(email);
     const cleanMessage = sanitize(message);
 
-    // ─── Save to D1 ────────────────────────────────────────────────────────
+    // ─── Layer 3: Per-IP Rate Limit (3 submissions/hour) ──────────────────
+    // Stops a single attacker from flooding from one IP.
+    const ipCount = await context.env.DB.prepare(
+      `SELECT COUNT(*) as count FROM contact_submissions
+       WHERE ip_address = ? AND created_at > datetime('now', '-1 hour')`
+    ).bind(clientIp).first();
+
+    if (ipCount && (ipCount.count as number) >= MAX_SUBMISSIONS_PER_IP_PER_HOUR) {
+      return jsonResponse({
+        error: 'You have reached the submission limit. Please try again later.',
+      }, 429);
+    }
+
+    // ─── Layer 4: Per-Email Rate Limit (2 submissions/hour) ───────────────
+    // Stops an attacker rotating IPs but resubmitting the same email.
+    const emailCount = await context.env.DB.prepare(
+      `SELECT COUNT(*) as count FROM contact_submissions
+       WHERE email = ? AND created_at > datetime('now', '-1 hour')`
+    ).bind(cleanEmail).first();
+
+    if (emailCount && (emailCount.count as number) >= MAX_SUBMISSIONS_PER_EMAIL_PER_HOUR) {
+      return jsonResponse({
+        error: 'This email address has already submitted recently. Please try again later.',
+      }, 429);
+    }
+
+    // ─── Save to D1 (now includes ip_address) ──────────────────────────────
     await context.env.DB.prepare(
-      `INSERT INTO contact_submissions (name, email, message, created_at) VALUES (?, ?, ?, datetime('now'))`
-    ).bind(cleanName, cleanEmail, cleanMessage).run();
+      `INSERT INTO contact_submissions (name, email, message, ip_address, created_at)
+       VALUES (?, ?, ?, ?, datetime('now'))`
+    ).bind(cleanName, cleanEmail, cleanMessage, clientIp).run();
 
     // ─── Send Email Notification via Cloudflare Worker ─────────────────────
-    // v31b: Build clean reply link with RAW SPACES (no encoding)
     const replySubject = 'Re: Your message to Qrendless';
     const replyBody = `Hi ${cleanName},\n\nThank you for contacting Qrendless!\n\n[Type your reply here]\n\n---\nOriginal message:\n${cleanMessage}\n\nBest regards,\nQrendless Support Team\nsupport@qrendless.pro`;
     const replyLink = `mailto:${cleanEmail}?subject=${replySubject}&body=${replyBody}`;
@@ -122,42 +198,29 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       }
     }
 
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return jsonResponse({ success: true }, 200);
   } catch (err) {
     console.error('[api/contact] POST failed:', err);
-    return new Response(JSON.stringify({ error: 'Failed to send message. Please try again.' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return jsonResponse({ error: 'Failed to send message. Please try again.' }, 500);
   }
 };
 
 // GET /api/contact — List submissions (for admin panel)
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!context.env.DB) {
-    return new Response(JSON.stringify({ submissions: [] }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return jsonResponse({ submissions: [] }, 200);
   }
 
   try {
     const { results } = await context.env.DB.prepare(
-      `SELECT id, name, email, message, created_at as createdAt FROM contact_submissions ORDER BY created_at DESC LIMIT 100`
+      `SELECT id, name, email, message, ip_address, created_at as createdAt
+       FROM contact_submissions
+       ORDER BY created_at DESC LIMIT 100`
     ).all();
 
-    return new Response(JSON.stringify({ submissions: results || [] }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return jsonResponse({ submissions: results || [] }, 200);
   } catch (err) {
     console.error('[api/contact] GET failed:', err);
-    return new Response(JSON.stringify({ submissions: [] }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return jsonResponse({ submissions: [] }, 200);
   }
 };
