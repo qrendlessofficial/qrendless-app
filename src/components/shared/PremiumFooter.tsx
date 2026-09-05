@@ -291,7 +291,6 @@ export default function PremiumFooter() {
                 <li>
                   <a
                     href={LEGAL_HREF.about}
-                    onClick={(e) => { e.preventDefault(); openLegalPage('about'); }}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
@@ -301,7 +300,6 @@ export default function PremiumFooter() {
                 <li>
                   <a
                     href={LEGAL_HREF.contact}
-                    onClick={(e) => { e.preventDefault(); openLegalPage('contact'); }}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
@@ -311,7 +309,6 @@ export default function PremiumFooter() {
                 <li>
                   <a
                     href={LEGAL_HREF.privacy}
-                    onClick={(e) => { e.preventDefault(); openLegalPage('privacy'); }}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
@@ -321,7 +318,6 @@ export default function PremiumFooter() {
                 <li>
                   <a
                     href={LEGAL_HREF.terms}
-                    onClick={(e) => { e.preventDefault(); openLegalPage('terms'); }}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
@@ -331,7 +327,6 @@ export default function PremiumFooter() {
                 <li>
                   <a
                     href={LEGAL_HREF.disclaimer}
-                    onClick={(e) => { e.preventDefault(); openLegalPage('disclaimer'); }}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <AlertCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
@@ -341,7 +336,6 @@ export default function PremiumFooter() {
                 <li>
                   <a
                     href={LEGAL_HREF.cookies}
-                    onClick={(e) => { e.preventDefault(); openLegalPage('cookies'); }}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
@@ -379,7 +373,6 @@ export default function PremiumFooter() {
             <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
               <a
                 href={LEGAL_HREF.about}
-                onClick={(e) => { e.preventDefault(); openLegalPage('about'); }}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 About
@@ -387,7 +380,6 @@ export default function PremiumFooter() {
               <span className="text-muted-foreground/30">|</span>
               <a
                 href={LEGAL_HREF.contact}
-                onClick={(e) => { e.preventDefault(); openLegalPage('contact'); }}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Contact Us
@@ -395,7 +387,6 @@ export default function PremiumFooter() {
               <span className="text-muted-foreground/30">|</span>
               <a
                 href={LEGAL_HREF.privacy}
-                onClick={(e) => { e.preventDefault(); openLegalPage('privacy'); }}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Privacy
@@ -403,7 +394,6 @@ export default function PremiumFooter() {
               <span className="text-muted-foreground/30">|</span>
               <a
                 href={LEGAL_HREF.terms}
-                onClick={(e) => { e.preventDefault(); openLegalPage('terms'); }}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Terms
@@ -411,7 +401,6 @@ export default function PremiumFooter() {
               <span className="text-muted-foreground/30">|</span>
               <a
                 href={LEGAL_HREF.disclaimer}
-                onClick={(e) => { e.preventDefault(); openLegalPage('disclaimer'); }}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Disclaimer
@@ -419,7 +408,6 @@ export default function PremiumFooter() {
               <span className="text-muted-foreground/30">|</span>
               <a
                 href={LEGAL_HREF.cookies}
-                onClick={(e) => { e.preventDefault(); openLegalPage('cookies'); }}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Cookies
