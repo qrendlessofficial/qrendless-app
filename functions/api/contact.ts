@@ -34,9 +34,22 @@
 
 interface Env {
   DB?: D1Database;
-  EMAIL_WORKER_URL?: string;
-  EMAIL_SECRET?: string;
+  SEND_EMAIL?: SendEmailBinding;
   TURNSTILE_SECRET_KEY?: string;
+}
+
+// ─── Send Email Binding Type ───────────────────────────────────────────────
+// Cloudflare Pages native email binding — 100% free, no third party.
+// Sends FROM hello@qrendless.pro TO qrendless.official@gmail.com.
+// User's email is never exposed — they only see hello@qrendless.pro.
+interface SendEmailBinding {
+  send: (options: {
+    from: string;
+    to: string;
+    subject: string;
+    text?: string;
+    htmlBody?: string;
+  }) => Promise<void>;
 }
 
 // ─── Rate limit constants ──────────────────────────────────────────────────
