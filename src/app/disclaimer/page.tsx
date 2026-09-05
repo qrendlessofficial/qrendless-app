@@ -15,7 +15,7 @@ export const metadata: Metadata = {
       'x-default': 'https://qrendless.pro/disclaimer/',
     },
   },
-  robots: { index: true, follow: true },
+  robots: { index: false, follow: true },
   openGraph: {
     title: 'Disclaimer | QREndlessPro',
     description: 'Disclaimer for QREndlessPro. Important info about QR scannability, third-party services & content responsibility.',
