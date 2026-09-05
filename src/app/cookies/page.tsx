@@ -14,7 +14,7 @@ export const metadata: Metadata = {
       'x-default': 'https://qrendless.pro/cookies/',
     },
   },
-  robots: { index: false, follow: true },
+  robots: { index: true, follow: true },
   openGraph: {
     title: 'Cookie Policy | QREndlessPro',
     description: 'Cookie policy for QREndlessPro. Learn about cookies we use, consent handling & how to control your preferences.',
