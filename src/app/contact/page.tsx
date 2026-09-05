@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ContactUsContent } from '@/components/shared/LegalContent';
 import { ContactForm } from '@/components/shared/ContactForm';
-import { ContactSubmissions } from '@/components/shared/ContactSubmissions';
 
 export const metadata: Metadata = {
   title: 'Contact Us — QREndlessPro Support & Feedback',
@@ -47,9 +46,6 @@ export default function ContactPage() {
       <main className="flex-1">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 py-6 sm:py-10 pb-[max(2rem,env(safe-area-inset-bottom)+2rem)]">
           <ContactUsContent contactForm={<ContactForm />} />
-          <div className="mt-8">
-            <ContactSubmissions />
-          </div>
           <div className="mt-10 pt-6 border-t border-border/20 text-center">
             <p className="text-[11px] text-muted-foreground/40">
               © {new Date().getFullYear()} QREndlessPro by Digital Tools Inc. All rights reserved.
