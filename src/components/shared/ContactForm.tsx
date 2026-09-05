@@ -1,12 +1,38 @@
 'use client';
 
-import { useState } from 'react';
-import { CheckCircle, AlertCircle, Loader2, Send } from 'lucide-react';
+/**
+ * ContactForm — Full Spam Protection Stack
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Security layers (same approach as Stripe, Vercel, Cloudflare):
+ *   1. Cloudflare Turnstile (free CAPTCHA — stops bots that submit once slowly)
+ *   2. Honeypot (hidden field — catches laziest bots without Turnstile)
+ *   3. Per-IP rate limit (3/hour — stops flood from one IP)
+ *   4. Per-email rate limit (2/hour — stops rotation across IPs)
+ *
+ * Turnstile is FREE and UNLIMITED — made by Cloudflare, not a third party.
+ * No reCAPTCHA, no Google tracking, no privacy concerns.
+ *
+ * Setup:
+ *   1. Go to https://dash.cloudflare.com → Turnstile → Add Site
+ *   2. Add qrendless.pro as the domain
+ *   3. Copy Site Key → set as NEXT_PUBLIC_TURNSTILE_SITE_KEY in .env
+ *   4. Copy Secret Key → set as TURNSTILE_SECRET_KEY in Cloudflare Pages env vars
+ */
+
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { CheckCircle, AlertCircle, Loader2, Send, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { trackContactSubmit } from '@/lib/analytics';
+
+// Turnstile site key — public (safe to expose).
+// Get yours at: https://dash.cloudflare.com → Turnstile → Add Site
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
+
+// Turnstile widget ID for reset/cleanup
+let turnstileWidgetId: string | null = null;
 
 export function ContactForm() {
   const [name, setName] = useState('');
@@ -14,18 +40,79 @@ export function ContactForm() {
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReady, setTurnstileReady] = useState(false);
+  const turnstileContainerRef = useRef<HTMLDivElement>(null);
+
+  // ─── Load Turnstile script ──────────────────────────────────────────────
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY) {
+      // No site key configured — skip Turnstile (honeypot + rate limits still protect)
+      setTurnstileReady(true);
+      return;
+    }
+
+    // Check if script already loaded
+    if (window.turnstile) {
+      renderTurnstile();
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => renderTurnstile();
+    document.head.appendChild(script);
+
+    return () => {
+      // Cleanup widget on unmount
+      if (window.turnstile && turnstileWidgetId) {
+        try {
+          window.turnstile.remove(turnstileWidgetId);
+        } catch {}
+        turnstileWidgetId = null;
+      }
+    };
+  }, []);
+
+  // ─── Render Turnstile widget ────────────────────────────────────────────
+  const renderTurnstile = useCallback(() => {
+    if (!window.turnstile || !turnstileContainerRef.current || turnstileWidgetId) return;
+
+    turnstileWidgetId = window.turnstile.render(turnstileContainerRef.current, {
+      sitekey: TURNSTILE_SITE_KEY,
+      theme: 'light',
+      callback: (token: string) => {
+        setTurnstileToken(token);
+        setTurnstileReady(true);
+      },
+      'expired-callback': () => {
+        setTurnstileToken(null);
+        setTurnstileReady(false);
+      },
+      'error-callback': () => {
+        setTurnstileToken(null);
+        setTurnstileReady(false);
+      },
+    });
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) return;
 
+    // Check Turnstile (if configured)
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setStatus('error');
+      setErrorMsg('Please complete the security check above.');
+      return;
+    }
+
     setStatus('sending');
     setErrorMsg('');
 
     try {
-      // ─── Submit to API → SQLite (local) / D1 (production) ─────────────────
-      // Data is stored in your database (local SQLite or Cloudflare D1).
-      // View submissions via the admin panel or Cloudflare Dashboard.
       const res = await fetch('/api/contact/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -34,6 +121,7 @@ export function ContactForm() {
           email: email.trim(),
           message: message.trim(),
           honeypot: '',  // Anti-spam: bots fill hidden fields, humans don't
+          turnstileToken: turnstileToken || undefined,  // Turnstile token for server verification
         }),
       });
 
@@ -45,9 +133,27 @@ export function ContactForm() {
         setName('');
         setEmail('');
         setMessage('');
+
+        // Reset Turnstile for next submission
+        if (window.turnstile && turnstileWidgetId) {
+          try {
+            window.turnstile.reset(turnstileWidgetId);
+          } catch {}
+          setTurnstileToken(null);
+          setTurnstileReady(false);
+        }
       } else {
         setStatus('error');
         setErrorMsg(data.error || 'Something went wrong. Please try again.');
+
+        // Reset Turnstile on error (token may be consumed)
+        if (window.turnstile && turnstileWidgetId) {
+          try {
+            window.turnstile.reset(turnstileWidgetId);
+          } catch {}
+          setTurnstileToken(null);
+          setTurnstileReady(false);
+        }
       }
     } catch {
       setStatus('error');
@@ -115,6 +221,17 @@ export function ContactForm() {
             />
           </div>
 
+          {/* ─── Cloudflare Turnstile (free CAPTCHA) ─── */}
+          {TURNSTILE_SITE_KEY && (
+            <div className="space-y-1.5">
+              <div ref={turnstileContainerRef} className="min-h-[65px]"></div>
+              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                <ShieldCheck className="h-3 w-3" />
+                Protected by Cloudflare Turnstile — no tracking, no cookies
+              </p>
+            </div>
+          )}
+
           {status === 'error' && (
             <div className="flex items-start gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30">
               <AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
@@ -125,7 +242,7 @@ export function ContactForm() {
           <Button
             type="submit"
             className="w-full sm:w-auto"
-            disabled={status === 'sending'}
+            disabled={status === 'sending' || (TURNSTILE_SITE_KEY && !turnstileReady)}
           >
             {status === 'sending' ? (
               <>
@@ -146,4 +263,21 @@ export function ContactForm() {
       )}
     </section>
   );
+}
+
+// ─── TypeScript declarations for Turnstile ─────────────────────────────────
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (container: HTMLElement, options: {
+        sitekey: string;
+        theme?: 'light' | 'dark' | 'auto';
+        callback?: (token: string) => void;
+        'expired-callback'?: () => void;
+        'error-callback'?: () => void;
+      }) => string;
+      reset: (widgetId: string) => void;
+      remove: (widgetId: string) => void;
+    };
+  }
 }
