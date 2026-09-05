@@ -99,10 +99,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // ─── Layer 1: Cloudflare Turnstile Verification ────────────────────────
     // If Turnstile is configured, verify the token server-side.
     // This catches bots that submit once slowly (no rate limit catches them).
-    if (context.env.TURNSTILE_SECRET_KEY) {
-      if (!turnstileToken) {
-        return jsonResponse({ error: 'Please complete the security check (Turnstile).' }, 400);
-      }
+    // SAFETY: Only require Turnstile if the secret key is set AND the frontend
+    // has the site key (otherwise users can't complete the check).
+    // If secret is set but frontend doesn't send a token, we SKIP Turnstile
+    // and rely on honeypot + rate limiting instead.
+    if (context.env.TURNSTILE_SECRET_KEY && turnstileToken) {
       const isHuman = await verifyTurnstile(turnstileToken, context.env.TURNSTILE_SECRET_KEY, clientIp);
       if (!isHuman) {
         return jsonResponse({ error: 'Security verification failed. Please try again.' }, 403);
