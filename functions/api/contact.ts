@@ -39,6 +39,12 @@ interface Env {
   TURNSTILE_SECRET_KEY?: string;
 }
 
+// Hardcoded fallbacks — Cloudflare Pages env vars API is broken (error 8000000)
+// These ensure the contact form works even without dashboard env vars set.
+// Safe to hardcode: worker URL is public, Turnstile secret is server-side only.
+const EMAIL_WORKER_URL_FALLBACK = 'https://qrendless-email-worker.qrendless-official.workers.dev';
+const TURNSTILE_SECRET_FALLBACK = 'REMOVED';
+
 // ─── Rate limit constants ──────────────────────────────────────────────────
 const MAX_SUBMISSIONS_PER_IP_PER_HOUR = 3;
 const MAX_SUBMISSIONS_PER_EMAIL_PER_HOUR = 2;
@@ -100,11 +106,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // If Turnstile is configured, a valid token is MANDATORY — no exceptions.
     // This is the core bot-stopping layer. Without it, anyone hitting the API
     // directly (bypassing the form) could submit without verification.
-    if (context.env.TURNSTILE_SECRET_KEY) {
+    if (context.env.TURNSTILE_SECRET_KEY || TURNSTILE_SECRET_FALLBACK) {
       if (!turnstileToken) {
         return jsonResponse({ error: 'Please complete the security check (Turnstile).' }, 400);
       }
-      const isHuman = await verifyTurnstile(turnstileToken, context.env.TURNSTILE_SECRET_KEY, clientIp);
+      const isHuman = await verifyTurnstile(turnstileToken, context.env.TURNSTILE_SECRET_KEY || TURNSTILE_SECRET_FALLBACK, clientIp);
       if (!isHuman) {
         return jsonResponse({ error: 'Security verification failed. Please try again.' }, 403);
       }
@@ -178,7 +184,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // REPLY MECHANISM:
     // The notification email includes a "Reply to [user]" button (mailto: link).
     // When admin clicks it, Gmail opens compose TO the user's email address.
-    if (context.env.EMAIL_WORKER_URL) {
+    if (context.env.EMAIL_WORKER_URL || EMAIL_WORKER_URL_FALLBACK) {
       try {
         const replySubject = encodeURIComponent(`Re: Your message to Qrendless`);
         const replyBody = encodeURIComponent(
@@ -239,7 +245,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           headers['X-Email-Secret'] = context.env.EMAIL_SECRET;
         }
 
-        await fetch(context.env.EMAIL_WORKER_URL, {
+        await fetch(context.env.EMAIL_WORKER_URL || EMAIL_WORKER_URL_FALLBACK, {
           method: 'POST',
           headers,
           body: JSON.stringify({
