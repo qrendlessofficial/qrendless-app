@@ -48,6 +48,7 @@ import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
 import LegalPageOverlay from '@/components/qr/LegalPageDialog';
 import { useCookieConsent } from '@/components/shared/CookieConsentProvider';
+import { getCategorySlugById } from '@/lib/category-seo-config';
 
 // ─── Footer Data ───────────────────────────────────────────────────────────
 
@@ -180,20 +181,6 @@ export default function PremiumFooter() {
                   <li key={tool.mode}>
                     <a
                       href={TOOL_HREF[tool.mode]}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        if (tool.mode === 'single') {
-                          const qrState = useQRStore.getState();
-                          if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
-                            useQRStore.getState().setShowCategoryGrid(true);
-                          }
-                        }
-                        setMode(tool.mode as AppMode);
-                        requestAnimationFrame(() => {
-                          const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
-                          if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-                        });
-                      }}
                       className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                     >
                       <ChevronRight className="h-2.5 w-2.5 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
@@ -213,11 +200,7 @@ export default function PremiumFooter() {
                 {FOOTER_CATEGORIES.map((cat) => (
                   <li key={cat.id}>
                     <a
-                      href="/qr-generator/"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handleCategoryClick(cat.id);
-                      }}
+                      href={`/qr-generator/${getCategorySlugById(cat.id) || ''}/`}
                       className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
                     >
                       <span className="text-[13px] leading-none shrink-0">{cat.icon}</span>
@@ -228,20 +211,6 @@ export default function PremiumFooter() {
                 <li>
                   <a
                     href="/qr-generator/"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setMode('single');
-                      const qrState = useQRStore.getState();
-                      if (!qrState.showCategoryGrid) {
-                        useQRStore.getState().setShowCategoryGrid(true);
-                      }
-                      useQRStore.getState().setSelectedCategory(null);
-                      useQRStore.getState().setStep('choose-type');
-                      requestAnimationFrame(() => {
-                        const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
-                        if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-                      });
-                    }}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-primary font-medium hover:text-primary/80 transition-colors min-h-[28px]"
                   >
                     <span className="text-[13px] leading-none shrink-0">📂</span>
