@@ -64,7 +64,7 @@ export const BLOG_POSTS: BlogPost[] = [
 </ul>
 <p>Each of these elements plays a precise role in making sure your phone can read the code quickly and accurately, even under less-than-ideal conditions.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/how-qr-codes-work-content.png" alt="QR code anatomy diagram showing finder patterns, alignment patterns, and data modules" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code anatomy diagram showing finder patterns, alignment patterns, and data modules</figcaption>
 </figure>
@@ -229,7 +229,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p><strong>How QR codes solve it:</strong> A QR code on your print material bridges the gap between physical and digital. Each campaign gets a unique QR code with a UTM-tagged URL, so you can track exactly how many people scanned, when, and from where. A poster in a subway station and a flyer at a trade show can have different QR codes, and you'll know exactly which one drove more traffic.</p>
 <p><strong>Practical tip:</strong> Use UTM parameters on your QR code URLs (e.g., yoursite.com/promo?utm_source=flyer&utm_campaign=spring_sale). This feeds data directly into Google Analytics so you can measure clicks, conversions, and ROI per campaign. Create branded, scannable QR codes with <a href="/qr-customize/">QREndlessPro's QR code customizer</a> to match your campaign's visual identity.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/10-ways-qr-for-business-content.png" alt="QR code business use cases — marketing, payments, inventory, networking" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code business use cases — marketing, payments, inventory, networking</figcaption>
 </figure>
@@ -332,7 +332,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Level H can recover from up to <strong>30% damage</strong> — the highest level of QR code redundancy available. Nearly a third of the QR code can be damaged, obscured, or altered, and the scanner will still decode the data correctly. This level is essential in two critical scenarios: when you're embedding a logo on top of the QR code, and when the QR code must work in extreme conditions.</p>
 <p>Typical use cases: logo-embedded QR codes, industrial environments, medical equipment labeling, financial applications, security badges, and any scenario where scanning failure is not an option.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-error-correction-content.png" alt="QR code error correction levels comparison showing data recovery capability" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code error correction levels comparison showing data recovery capability</figcaption>
 </figure>
@@ -480,7 +480,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Provide context:</strong> Always include text near your QR code that tells people what to expect when they scan it. "Scan to view our menu" is better than a bare QR code — it sets expectations and makes it harder for an attacker to replace the code with a different purpose.</li>
 </ul>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/is-your-qr-code-secure-content.png" alt="QR code security best practices — safe scanning tips and verification" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code security best practices — safe scanning tips and verification</figcaption>
 </figure>
@@ -608,7 +608,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li>Scalable SVG output so frames look crisp at any print size</li>
 </ul>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/creative-qr-code-designs-content.png" alt="Custom QR code design examples — round dots, gradient colors, logo integration, frames" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Custom QR code design examples — round dots, gradient colors, logo integration, frames</figcaption>
 </figure>
@@ -777,7 +777,7 @@ export const BLOG_POSTS: BlogPost[] = [
 </ol>
 <p>If you're generating a QR code that will be printed on business cards or flyers, use Level M (15% recovery). If you plan to add a logo or custom styling later with the <a href="/qr-customize/">QR Code Customizer</a>, generate with Level H (30% recovery) — the logo will cover some modules, and Level H compensates for that. For digital-only use (emails, websites), Level L is fine.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/free-qr-code-generator-content.png" alt="QR code generation process — URL to QR code conversion with multiple QR types" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code generation process — URL to QR code conversion with multiple QR types</figcaption>
 </figure>
@@ -929,7 +929,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Download your batch:</strong> Get all QR codes as individual files, a combined sheet, or a split-ZIP download for large batches.</li>
 </ol>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/bulk-qr-code-generator-content.png" alt="Bulk QR code workflow — CSV data import to multiple QR codes with batch download" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Bulk QR code workflow — CSV data import to multiple QR codes with batch download</figcaption>
 </figure>
@@ -1149,7 +1149,7 @@ export const BLOG_POSTS: BlogPost[] = [
 </ul>
 <p>Every frame is rendered as SVG, so it scales perfectly at any size — from a tiny web badge to a large-format poster. The frame text is fully customizable, so you can match the call-to-action to your specific use case ("Scan for Menu," "Scan to Pay," "Scan for WiFi," etc.).</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-customizer-content.png" alt="QR code customization features — color picker, logo upload, frame designs, dot styles" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code customization features — color picker, logo upload, frame designs, dot styles</figcaption>
 </figure>
@@ -1283,7 +1283,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <h3>Bulk Scan: Decode Up to 100 Images at Once</h3>
 <p>When you have dozens of QR code images that need decoding — product sheets, event tickets, inventory labels — scanning them one by one is tedious. The <a href="/qr-scanner/">Scanner</a> supports bulk upload of up to 100 images simultaneously. Drop all your files at once, and the Scanner decodes every QR code in every image, presenting all results in a single organized view. This is especially useful for quality-checking sheets generated by the <a href="/bulk-qr/">Bulk QR Code Generator</a> or processing large batches of product labels.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-scanner-content.png" alt="QR code scanning process — camera detection, instant results, URL preview after scan" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code scanning process — camera detection, instant results, URL preview after scan</figcaption>
 </figure>
@@ -1498,7 +1498,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li>Research and development — understanding the QR code specification in practice</li>
 </ul>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-decoder-content.png" alt="QR code structure analysis — module breakdown, encoding mode, error correction level" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code structure analysis — module breakdown, encoding mode, error correction level</figcaption>
 </figure>
@@ -1718,7 +1718,7 @@ export const BLOG_POSTS: BlogPost[] = [
 </ul>
 <p>This is especially powerful when combined with the <a href="/bulk-qr/">Bulk Generator</a> — generate in bulk, then batch-convert for different use cases.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-converter-content.png" alt="QR code conversion workflow — transforming QR data between formats with export options" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code conversion workflow — transforming QR data between formats with export options</figcaption>
 </figure>
@@ -1867,7 +1867,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>1,459+ QR Code Types Across 38 Categories</h2>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/unlimited-free-qr-code-generator-content.png" alt="QR code data types and categories — URL, WiFi, vCard, payment, geolocation types" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code data types and categories — URL, WiFi, vCard, payment, geolocation types</figcaption>
 </figure>
@@ -2002,7 +2002,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>What Is a Bulk QR Code Generator?</h2>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/unlimited-free-bulk-qr-code-generator-content.png" alt="Bulk QR code workflow — CSV data import to batch QR code generation" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Bulk QR code workflow — CSV data import to batch QR code generation</figcaption>
 </figure>
@@ -2163,7 +2163,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>Why Custom QR Codes Matter</h2>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/free-custom-qr-code-maker-content.png" alt="Custom QR code design options — dot styles, colors, gradients, logo, and frames" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Custom QR code design options — dot styles, colors, gradients, logo, and frames</figcaption>
 </figure>
@@ -2353,7 +2353,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>Dual-Engine Scanning Architecture</h2>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/free-online-qr-barcode-scanner-content.png" alt="Online QR and barcode scanner — camera scan with instant results" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Online QR and barcode scanner — camera scan with instant results</figcaption>
 </figure>
@@ -2515,7 +2515,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>9 Output Formats</h2>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/free-qr-barcode-decoder-content.png" alt="QR and barcode decoder — extract data in 9 developer output formats" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR and barcode decoder — extract data in 9 developer output formats</figcaption>
 </figure>
@@ -2644,7 +2644,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>How the Enhancer Works</h2>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/free-qr-code-enhancer-content.png" alt="QR code enhancer — blurry to sharp transformation with 4K upscaling" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code enhancer — blurry to sharp transformation with 4K upscaling</figcaption>
 </figure>
@@ -2756,7 +2756,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>How WiFi QR Codes Work — Step by Step</h2>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/wifi-qr-code-content.png" alt="How WiFi QR codes work step by step — create QR code, display it, scan with phone camera, auto-connect to WiFi network" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">How a WiFi QR code works — your phone camera reads the QR code and auto-connects to the network</figcaption>
 </figure>
@@ -3151,7 +3151,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <h2>Static vs. Dynamic WiFi QR Codes — Which Should You Use?</h2>
 <p>When choosing a WiFi QR code, you have two options: <strong>static</strong> and <strong>dynamic</strong>. Understanding the difference is important for getting the right setup for your business.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/wifi-static-vs-dynamic.png" alt="Static vs Dynamic WiFi QR Code comparison — Static encodes data directly in the QR code, Dynamic uses a URL that redirects to current WiFi credentials" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Static WiFi QR codes embed data directly — Dynamic QR codes use a redirect URL so you can update credentials without reprinting</figcaption>
 </figure>
@@ -3353,7 +3353,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <h3>6. The Domain Expires</h3>
 <p>Your dynamic QR codes use a URL on the service's domain. If the service lets their domain registration lapse (yes, this happens), every single dynamic QR code using that domain stops working. This is rare, but it is catastrophic when it occurs.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/do-qr-codes-expire-content.png" alt="Static vs dynamic QR code expiration comparison showing subscription-based expiration timeline and permanent encoding" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Static QR codes last forever. Dynamic QR codes depend on the service.</figcaption>
 </figure>
@@ -3665,7 +3665,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <p>That is what an email QR code does. It is one of the most practical and overlooked types of QR codes. And in this guide, you will learn everything about how to create one, how to format it correctly, and how to use it in real situations.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/email-qr-code-content.png" alt="How email QR codes work — create mailto QR code, scan with phone camera, email app opens with pre-filled fields" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Scan the email QR code, and your email app opens with the recipient, subject, and body pre-filled.</figcaption>
 </figure>
@@ -4267,7 +4267,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>Detailed Comparison: QR Code vs Barcode</h2>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-vs-barcode-content.png" alt="QR code versus barcode side-by-side comparison showing key differences in data capacity, error correction, scan direction, and best use cases for each format" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR codes store up to 4,296 characters, scan from any angle, and survive up to 30% damage. Barcodes hold about 20 characters, scan faster at checkout, and need laser scanners.</figcaption>
 </figure>
@@ -4625,7 +4625,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <h3>Step 5: Entry and Tracking</h3>
 <p>Each scan records the check-in time. Your system updates in real time. You can see how many people have arrived, who is still expected, and whether there are any issues. This data is invaluable for planning future events.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-codes-for-events-content.png" alt="QR code event check-in workflow diagram showing registration, ticket generation, scan, and entry" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code event check-in workflow</figcaption>
 </figure>
@@ -5041,7 +5041,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <p>The type you choose matters a lot. Pick the wrong one, and you could end up wasting money, losing track of your scans, or even having your QR code stop working entirely. This guide will explain everything you need to know about both types so you can make the right choice every time.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/static-vs-dynamic-qr-content.png" alt="Static and dynamic QR code differences illustrated — direct encoding vs server redirect architecture" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Static QR codes store data directly. Dynamic QR codes store a redirect link.</figcaption>
 </figure>
@@ -5522,7 +5522,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>The vCard Format Explained in Detail</h2>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/vcard-qr-code-content.png" alt="vCard QR code format breakdown — vCard vs meCard fields, how to create and scan digital business card QR codes" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">vCard QR code format: each field becomes a line in the vCard text block</figcaption>
 </figure>
@@ -6058,11 +6058,11 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 </ul>
 <p>To check what data is actually inside a QR code, use <a href="/qr-decoder/">QREndlessPro's QR code decoder</a>. Upload the QR code image and it will show you the exact encoded data in seconds.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-not-scanning-content.png" alt="Common QR code scanning problems — small size, low contrast, glare, damage, and how to fix each one" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Common QR code scanning problems and how to fix each one</figcaption>
 </figure>
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-not-scanning-content2.png" alt="qr code not scanning — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code not scanning — practical use case example</figcaption>
 </figure>
@@ -6115,7 +6115,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>If you need to start over, all QREndlessPro tools are free, browser-based, and need no sign-up. You can regenerate a QR code in under a minute.</p>
 
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-not-scanning-content3.png" alt="qr code not scanning — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code not scanning — step by step tutorial guide</figcaption>
 </figure>
@@ -6280,11 +6280,11 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <li><strong>Tip:</strong> For event badges, use Level Q or H error correction. Badges get folded, bent, and sweaty.</li>
 </ul>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-size-guide-content.png" alt="QR code size guide showing recommended sizes for business cards, flyers, posters, billboards, and product packaging" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code size guide — recommended sizes for every printing situation</figcaption>
 </figure>
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-size-guide-content2.png" alt="qr code size guide — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code size guide — practical use case example</figcaption>
 </figure>
@@ -6363,7 +6363,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>For bulk projects (event tickets, product labels, inventory tags), use the <a href="/bulk-qr/">bulk QR code generator</a> to create up to 5,000 codes at once, all at the correct size and format.</p>
 
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-size-guide-content3.png" alt="qr code size guide — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code size guide — step by step tutorial guide</figcaption>
 </figure>
@@ -6532,11 +6532,11 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>In practice, leave about 10% of the QR code width as empty white space on each side. For a 3 cm QR code, that means 3 mm of white space on top, bottom, left, and right — a total printed area of about 3.6 × 3.6 cm.</p>
 <p>Common mistake: designers crop the QR code tight to "save space" and remove the quiet zone. The QR code stops scanning. Always keep the quiet zone. If your existing QR code has been cropped, the <a href="/qr-enhancer/">QR code enhancer</a> can rebuild the quiet zone automatically.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/how-to-print-qr-codes-content.png" alt="QR code printing quality guide showing file formats, DPI, color contrast, materials, and testing" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code printing quality guide — formats, DPI, color, material, and testing</figcaption>
 </figure>
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/how-to-print-qr-codes-content2.png" alt="how to print qr codes — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">how to print qr codes — practical use case example</figcaption>
 </figure>
@@ -6633,7 +6633,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>For label sheets, use the grid PDF export to print directly onto standard label paper. Test one sheet before running the full batch.</p>
 
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/how-to-print-qr-codes-content3.png" alt="how to print qr codes — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">how to print qr codes — step by step tutorial guide</figcaption>
 </figure>
@@ -6842,11 +6842,11 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 </ol>
 <p>If everything works, you are ready to print and distribute. Read our full <a href="/blog/how-to-print-qr-codes">QR code printing guide</a> for tips on formats, DPI, materials, and testing.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-for-pdf-content.png" alt="How to make a QR code for a PDF — upload, get link, generate QR code, customize, test, print" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">How to make a QR code for a PDF — from upload to printed scannable code</figcaption>
 </figure>
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-for-pdf-content2.png" alt="qr code for pdf — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code for pdf — practical use case example</figcaption>
 </figure>
@@ -6912,7 +6912,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 </ul>
 
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-for-pdf-content3.png" alt="qr code for pdf — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code for pdf — step by step tutorial guide</figcaption>
 </figure>
@@ -7069,11 +7069,11 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 </ol>
 <p>Use <a href="/qr-scanner/">QREndlessPro's free scanner</a> for testing — it works on any device with a camera, in any browser. If the QR code does not scan, use the <a href="/qr-decoder/">QR decoder</a> to check if the underlying data is still intact.</p>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-with-logo-content.png" alt="How to create a QR code with a logo — Level H error correction, logo size under 25%, centered placement, quiet zone" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">How to create a QR code with a logo — error correction, logo size, placement, and quiet zone</figcaption>
 </figure>
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-with-logo-content2.png" alt="qr code with logo — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code with logo — practical use case example</figcaption>
 </figure>
@@ -7181,7 +7181,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>In most cases, switching to Level H and shrinking the logo to 15% of the QR code area fixes the problem.</p>
 
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-with-logo-content3.png" alt="qr code with logo — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code with logo — step by step tutorial guide</figcaption>
 </figure>
@@ -7498,17 +7498,17 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 </ol>
 
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-codes-for-retail-content.png" alt="qr codes for retail — key concepts diagram" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for retail — key concepts diagram</figcaption>
 </figure>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-codes-for-retail-content2.png" alt="qr codes for retail — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for retail — practical use case example</figcaption>
 </figure>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-codes-for-retail-content3.png" alt="qr codes for retail — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for retail — step by step tutorial guide</figcaption>
 </figure>
@@ -7808,17 +7808,17 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 </ol>
 
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-codes-for-restaurants-content.png" alt="qr codes for restaurants — key concepts diagram" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for restaurants — key concepts diagram</figcaption>
 </figure>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-codes-for-restaurants-content2.png" alt="qr codes for restaurants — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for restaurants — practical use case example</figcaption>
 </figure>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-codes-for-restaurants-content3.png" alt="qr codes for restaurants — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for restaurants — step by step tutorial guide</figcaption>
 </figure>
@@ -8127,17 +8127,17 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 </ol>
 
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-codes-for-real-estate-content.png" alt="qr codes for real estate — key concepts diagram" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for real estate — key concepts diagram</figcaption>
 </figure>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-codes-for-real-estate-content2.png" alt="qr codes for real estate — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for real estate — practical use case example</figcaption>
 </figure>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-codes-for-real-estate-content3.png" alt="qr codes for real estate — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for real estate — step by step tutorial guide</figcaption>
 </figure>
@@ -8535,17 +8535,17 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 </ol>
 
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-file-formats-content.png" alt="qr code file formats — key concepts diagram" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code file formats — key concepts diagram</figcaption>
 </figure>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-file-formats-content2.png" alt="qr code file formats — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code file formats — practical use case example</figcaption>
 </figure>
 
-<figure style="margin:2rem 0;text-align:center">
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/qr-code-file-formats-content3.png" alt="qr code file formats — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code file formats — step by step tutorial guide</figcaption>
 </figure>
