@@ -5956,7 +5956,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>After the 15 fixes, you will also find a quick checklist, a troubleshooting flow chart, and answers to the most common questions.</p>
 
 <h2>1. The QR Code Is Too Small</h2>
-<p>This is the number one reason QR codes fail in the real world. If the printed code is too small, the camera cannot see the tiny squares (called modules) clearly enough to read them. The phone sees a blurry pattern instead of clean black and white dots.</p>
+<p>This is the top reason QR codes fail in the real world. If the printed code is too small, the camera cannot see the tiny squares (called modules) clearly enough to read them. The phone sees a blurry pattern instead of clean black and white dots.</p>
 <p><strong>How small is too small?</strong> A QR code printed smaller than 2 cm × 2 cm (about 0.8 inches) is risky. Below 1.5 cm, most phones will struggle to scan it, especially older models.</p>
 <p><strong>The fix:</strong> Make sure your QR code is at least 2 cm × 2 cm for close-up scanning (a few centimeters away). If people will scan from farther away — like a poster on a wall or a billboard — make it much bigger. A simple rule: <em>the scanning distance in centimeters should be no more than 10 times the QR code size in centimeters</em>. So a 3 cm QR code works up to about 30 cm away. A 10 cm QR code works up to about 1 meter away.</p>
 <p>If you need to make a small QR code, use a short URL. Less data means fewer modules, which means the dots are bigger for the same printed size. Use <a href="/qr-generator/">QREndlessPro's free QR code generator</a> to create a clean, compact code with the smallest possible version for your data.</p>
@@ -6059,11 +6059,11 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>To check what data is actually inside a QR code, use <a href="/qr-decoder/">QREndlessPro's QR code decoder</a>. Upload the QR code image and it will show you the exact encoded data in seconds.</p>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-not-scanning-content.png" alt="Common QR code scanning problems — small size, low contrast, glare, damage, and how to fix each one" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-not-scanning-content.png" alt="Common QR code scanning problems — small size, low contrast, glare, damage, and how to fix each one" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Common QR code scanning problems and how to fix each one</figcaption>
 </figure>
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-not-scanning-content2.png" alt="qr code not scanning — practical use case example" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-not-scanning-content2.png" alt="qr code not scanning — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code not scanning — practical use case example</figcaption>
 </figure>
 
@@ -6116,7 +6116,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-not-scanning-content3.png" alt="qr code not scanning — step by step tutorial guide" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-not-scanning-content3.png" alt="qr code not scanning — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code not scanning — step by step tutorial guide</figcaption>
 </figure>
 
@@ -6144,10 +6144,10 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>Some scanners can read inverted QR codes, but many cannot. For maximum compatibility, always use dark dots on a light background. If you need a dark theme for design reasons, test on multiple devices before printing.</p>
 
 <h3>How do I know what is inside a QR code that will not scan?</h3>
-<p>Upload the QR code image to <a href="/qr-decoder/">QREndlessPro's QR code decoder</a>. It will extract the encoded data — URL, text, vCard, Wi-Fi credentials, or any other format — and show it to you in seconds. This is the fastest way to verify if the QR code contains what you think it contains.</p>
+<p>Upload the QR code image to <a href="/qr-decoder/">QREndlessPro's QR code decoder</a>. It will extract the encoded data — URL, text, vCard, Wi-Fi credentials, or any other format — and show it to you in seconds. This is the quickest way to verify if the QR code contains what you think it contains.</p>
 
 <h3>Can I make a QR code that always scans?</h3>
-<p>No QR code is 100% ensured, but you can get very close. Use a short URL, Level M or higher error correction, black dots on white, a clean quiet zone, vector format for print, and a size of at least 2 cm × 2 cm. Test on three different devices. Following these rules, your QR code will scan reliably for almost every user.</p>
+<p>No QR code is fully ensured, but you can get very close. Use a short URL, Level M or higher error correction, black dots on white, a clean quiet zone, vector format for print, and a size of at least 2 cm × 2 cm. Test on three different devices. Following these rules, your QR code will scan reliably for almost every user.</p>
 
 <h3>Is there a free tool to test if my QR code is scannable?</h3>
 <p>Yes. Open <a href="/qr-scanner/">QREndlessPro's free QR code scanner</a> in your browser, point your camera at the QR code, or upload the image. If it scans, your code works. You can also use the <a href="/qr-decoder/">QR code decoder</a> to verify the encoded data without scanning.</p>`,
@@ -6281,11 +6281,11 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 </ul>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-size-guide-content.png" alt="QR code size guide showing recommended sizes for business cards, flyers, posters, billboards, and product packaging" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-size-guide-content.png" alt="QR code size guide showing recommended sizes for business cards, flyers, posters, billboards, and product packaging" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code size guide — recommended sizes for every printing situation</figcaption>
 </figure>
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-size-guide-content2.png" alt="qr code size guide — practical use case example" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-size-guide-content2.png" alt="qr code size guide — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code size guide — practical use case example</figcaption>
 </figure>
 
@@ -6364,7 +6364,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-size-guide-content3.png" alt="qr code size guide — step by step tutorial guide" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-size-guide-content3.png" alt="qr code size guide — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code size guide — step by step tutorial guide</figcaption>
 </figure>
 
@@ -6404,7 +6404,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
     slug: 'how-to-print-qr-codes',
     icon: Printer,
     title: "How to Print QR Codes Correctly: A Complete Quality Guide",
-    description: "How to print QR codes correctly — file formats, DPI, color, error correction, materials, and testing. A complete print quality guide for reliable scanning every time.",
+    description: "How to print QR codes correctly — file formats, DPI, color, error correction, materials, and testing. A complete print quality guide for reliable scanning.",
     category: 'Printing Guide',
     readTime: '11 min read',
     publishedAt: '2026-09-04',
@@ -6533,11 +6533,11 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>Common mistake: designers crop the QR code tight to "save space" and remove the quiet zone. The QR code stops scanning. Always keep the quiet zone. If your existing QR code has been cropped, the <a href="/qr-enhancer/">QR code enhancer</a> can rebuild the quiet zone automatically.</p>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/how-to-print-qr-codes-content.png" alt="QR code printing quality guide showing file formats, DPI, color contrast, materials, and testing" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/how-to-print-qr-codes-content.png" alt="QR code printing quality guide showing file formats, DPI, color contrast, materials, and testing" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code printing quality guide — formats, DPI, color, material, and testing</figcaption>
 </figure>
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/how-to-print-qr-codes-content2.png" alt="how to print qr codes — practical use case example" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/how-to-print-qr-codes-content2.png" alt="how to print qr codes — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">how to print qr codes — practical use case example</figcaption>
 </figure>
 
@@ -6576,7 +6576,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>Cause: Low ink coverage or light colors chosen by mistake. Fix: Use pure black for the dots, not gray or any color that contains white.</p>
 
 <h3>Color Shifts (CMYK)</h3>
-<p>Cause: RGB colors look different when printed in CMYK. Fix: Use pure black (K=100%) for the dots and pure white (no ink) for the background.</p>
+<p>Cause: RGB colors look different when printed in CMYK. Fix: Use pure black (K=fully) for the dots and pure white (no ink) for the background.</p>
 
 <h3>Glare</h3>
 <p>Cause: Glossy paper or lamination reflects light. Fix: Use matte paper or matte lamination. If glossy is required, place the QR code away from direct light sources.</p>
@@ -6634,7 +6634,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/how-to-print-qr-codes-content3.png" alt="how to print qr codes — step by step tutorial guide" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/how-to-print-qr-codes-content3.png" alt="how to print qr codes — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">how to print qr codes — step by step tutorial guide</figcaption>
 </figure>
 
@@ -6677,7 +6677,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
     slug: 'qr-code-for-pdf',
     icon: FileText,
     title: "How to Make a QR Code for a PDF: Simple Ways to Share Documents",
-    description: "Learn how to make a QR code for a PDF — host online, share via cloud storage, or link from your own website. Simple step-by-step ways to share PDF documents with QR codes.",
+    description: "Learn how to make a QR code for a PDF — host online, share via cloud storage, or link from your own website. Simple step-by-step ways to share PDF documents.",
     category: 'Tutorials',
     readTime: '9 min read',
     publishedAt: '2026-09-04',
@@ -6843,11 +6843,11 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>If everything works, you are ready to print and distribute. Read our full <a href="/blog/how-to-print-qr-codes">QR code printing guide</a> for tips on formats, DPI, materials, and testing.</p>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-for-pdf-content.png" alt="How to make a QR code for a PDF — upload, get link, generate QR code, customize, test, print" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-for-pdf-content.png" alt="How to make a QR code for a PDF — upload, get link, generate QR code, customize, test, print" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">How to make a QR code for a PDF — from upload to printed scannable code</figcaption>
 </figure>
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-for-pdf-content2.png" alt="qr code for pdf — practical use case example" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-for-pdf-content2.png" alt="qr code for pdf — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code for pdf — practical use case example</figcaption>
 </figure>
 
@@ -6913,7 +6913,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-for-pdf-content3.png" alt="qr code for pdf — step by step tutorial guide" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-for-pdf-content3.png" alt="qr code for pdf — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code for pdf — step by step tutorial guide</figcaption>
 </figure>
 
@@ -6953,7 +6953,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
     slug: 'qr-code-with-logo',
     icon: ImageIcon,
     title: "How to Create a QR Code With a Logo Without Losing Scanability",
-    description: "Learn how to create a QR code with a logo — pick the right error correction level, size the logo correctly, and keep the QR code scannable. Step-by-step guide with best practices.",
+    description: "Learn how to create a QR code with a logo — pick the right error correction level, size the logo correctly, and keep the QR code scannable. Step-by-step.",
     category: 'Design Guide',
     readTime: '10 min read',
     publishedAt: '2026-09-04',
@@ -6965,7 +6965,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <h2>A QR Code With Your Logo Looks Great — Until It Stops Scanning</h2>
 <p>Think about the last time you saw a plain black-and-white QR code. Did you scan it without hesitation? Or did you pause and wonder where it would take you? Most people hesitate — and many do not scan at all.</p>
 <p>Now imagine a QR code with your company logo in the center, your brand colors in the dots, and a clean frame around it. People recognize your brand instantly. They trust it. They scan it. That is the power of a branded QR code. In this guide, you will learn how to add a logo to your QR code without breaking it — and why this simple change can double your scan rates.</p>
-<p>The good news: with the right settings, you can put a logo on a QR code and keep it 100% scannable. The trick is to understand how QR code error correction works, how to size the logo, and where to place it. This guide walks you through every step in plain English.</p>
+<p>The good news: with the right settings, you can put a logo on a QR code and keep it fully scannable. The trick is to understand how QR code error correction works, how to size the logo, and where to place it. This guide walks you through every step in plain English.</p>
 
 <h2>Table of Contents</h2>
 <ol>
@@ -7070,11 +7070,11 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>Use <a href="/qr-scanner/">QREndlessPro's free scanner</a> for testing — it works on any device with a camera, in any browser. If the QR code does not scan, use the <a href="/qr-decoder/">QR decoder</a> to check if the underlying data is still intact.</p>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-with-logo-content.png" alt="How to create a QR code with a logo — Level H error correction, logo size under 25%, centered placement, quiet zone" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-with-logo-content.png" alt="How to create a QR code with a logo — Level H error correction, logo size under 25%, centered placement, quiet zone" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">How to create a QR code with a logo — error correction, logo size, placement, and quiet zone</figcaption>
 </figure>
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-with-logo-content2.png" alt="qr code with logo — practical use case example" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-with-logo-content2.png" alt="qr code with logo — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code with logo — practical use case example</figcaption>
 </figure>
 
@@ -7182,7 +7182,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-with-logo-content3.png" alt="qr code with logo — step by step tutorial guide" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-with-logo-content3.png" alt="qr code with logo — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code with logo — step by step tutorial guide</figcaption>
 </figure>
 
@@ -7221,7 +7221,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
   {
     slug: 'qr-codes-for-retail',
     icon: ShoppingCart,
-    title: "QR Codes for Retail: How Stores Use QR to Boost Sales and Engagement",
+    title: "QR Codes for Retail: Boost Sales and Engagement",
     description: "Learn how retail stores use QR codes to boost sales and engagement — product info, reviews, loyalty, payments, and inventory. Real use cases and step-by-step setup.",
     category: 'Industry Guides',
     readTime: '12 min read',
@@ -7232,7 +7232,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
     contentImageAlt: 'QR Codes for Retail: How Stores Use QR to Boost Sales and Engagement — diagram',
     content: `
 <h2>Why Retail Stores Are Quietly Winning With QR Codes</h2>
-<p>Walk into any modern retail store today. Look closely at the product labels, the shelf tags, the checkout counter. You will see them — small black-and-white squares on everything from cereal boxes to clothing tags. QR codes have quietly taken over retail, and the stores using them are pulling ahead of the ones that are not.</p><p>Why? Because QR codes connect the physical and digital worlds in one scan. A customer points their phone at a product and instantly sees reviews, ingredients, how-to videos, or a discount code. No typing, no searching, no friction. In this guide, you will learn 12 practical ways retail stores use QR codes to boost sales, improve customer experience, and cut costs.</p>
+<p>Walk into any modern retail store today. Look closely at the product labels, the shelf tags, the checkout counter. You will see them — small black-and-white squares on everything from cereal boxes to clothing tags. Why are QR codes everywhere in retail? Because they work. QR codes have quietly taken over retail, and the stores using them are pulling ahead of the ones that are not.</p><p>Why? Because QR codes connect the physical and digital worlds in one scan. A customer points their phone at a product and instantly sees reviews, ingredients, how-to videos, or a discount code. No typing, no searching, no friction. In this guide, you will learn 12 practical ways retail stores use QR codes to boost sales, improve customer experience, and cut costs.</p>
 <p>Why? Because QR codes connect the physical and digital worlds in one scan. A customer points their phone at a product and instantly sees reviews, ingredients, how-to videos, or a discount code. No typing, no searching, no friction. In this guide, you will learn 12 practical ways retail stores use QR codes to boost sales, improve customer experience, and cut costs.</p>
 <p>In this guide, I will walk you through every way retail stores use QR codes today, the exact steps to set them up using QREndlessPro's free tools, the mistakes to avoid, and a clear action plan you can follow this week. No buzzwords. No fluff. Just real, working tactics.</p>
 
@@ -7371,7 +7371,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
   <li><strong>Generate the batch.</strong> The tool creates all 5,000 codes in your browser. Your product data is never uploaded to a server.</li>
   <li><strong>Download the ZIP.</strong> You get individual QR code images plus an index spreadsheet that maps each code to its product.</li>
 </ol>
-<p>This is the fastest way to roll out QR codes across your entire product catalog. A job that used to take days now takes minutes.</p>
+<p>This is the quickest way to roll out QR codes across your entire product catalog. A job that used to take days now takes minutes.</p>
 
 <h2 id="customize-retail-qr">Customizing QR Codes for Your Store Brand</h2>
 <p>Plain black-and-white QR codes work, but they look generic. If you want your QR codes to feel like part of your brand, use <a href="/qr-customize/">QREndlessPro's QR code customizer</a>. You can add your store logo to the center, change the dot style, change the colors, add a frame, and even add a gradient — all while keeping the code scannable.</p>
@@ -7418,7 +7418,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>Reflections and glare can block scanning. If your QR code is inside a window display, test it from outside in daylight and at night.</p>
 
 <h3>Mistake 7: Generating Codes With a Tool That Adds a Watermark</h3>
-<p>Many "free" QR generators add their own logo or watermark to your code, which looks unprofessional. QREndlessPro never adds watermarks. Your codes are 100% yours.</p>
+<p>Many "free" QR generators add their own logo or watermark to your code, which looks unprofessional. QREndlessPro never adds watermarks. Your codes are fully yours.</p>
 
 <h2 id="retail-comparison-table">Retail QR Use Cases at a Glance</h2>
 <p>Use this table to pick the right QR code approach for each retail goal.</p>
@@ -7499,17 +7499,17 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-codes-for-retail-content.png" alt="qr codes for retail — key concepts diagram" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-codes-for-retail-content.png" alt="qr codes for retail — key concepts diagram" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for retail — key concepts diagram</figcaption>
 </figure>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-codes-for-retail-content2.png" alt="qr codes for retail — practical use case example" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-codes-for-retail-content2.png" alt="qr codes for retail — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for retail — practical use case example</figcaption>
 </figure>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-codes-for-retail-content3.png" alt="qr codes for retail — step by step tutorial guide" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-codes-for-retail-content3.png" alt="qr codes for retail — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for retail — step by step tutorial guide</figcaption>
 </figure>
 
@@ -7548,7 +7548,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
   {
     slug: 'qr-codes-for-restaurants',
     icon: UtensilsCrossed,
-    title: "QR Codes for Restaurants: The Complete Guide to Digital Menus and Contactless Ordering",
+    title: "QR Codes for Restaurants: Digital Menus Guide",
     description: "Learn how restaurants use QR codes for digital menus, contactless ordering, payments, WiFi, and loyalty. Step-by-step setup with free tools. Real use cases.",
     category: 'Industry Guides',
     readTime: '13 min read',
@@ -7677,7 +7677,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>For best results, train cashiers to point out the code: "Scan this to leave a quick review and get 10 percent off your next visit." The incentive works.</p>
 
 <h2 id="create-restaurant-qr">How to Create Restaurant QR Codes With QREndlessPro</h2>
-<p>QREndlessPro has two free tools that cover every restaurant QR need. Both are 100% browser-based, so your menu data, customer phone numbers, and payment links never go to a server.</p>
+<p>QREndlessPro has two free tools that cover every restaurant QR need. Both are fully browser-based, so your menu data, customer phone numbers, and payment links never go to a server.</p>
 
 <h3>Single QR Codes: The QR Generator</h3>
 <p>Use <a href="/qr-generator/">QREndlessPro's QR code generator</a> for one-off codes — your menu QR for a single cafe, your WiFi code, your reservation link, your review collection code. The tool supports 1,459+ QR types across 38 categories, including URL, WiFi, vCard, email, SMS, and UPI.</p>
@@ -7809,17 +7809,17 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-codes-for-restaurants-content.png" alt="qr codes for restaurants — key concepts diagram" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-codes-for-restaurants-content.png" alt="qr codes for restaurants — key concepts diagram" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for restaurants — key concepts diagram</figcaption>
 </figure>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-codes-for-restaurants-content2.png" alt="qr codes for restaurants — practical use case example" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-codes-for-restaurants-content2.png" alt="qr codes for restaurants — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for restaurants — practical use case example</figcaption>
 </figure>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-codes-for-restaurants-content3.png" alt="qr codes for restaurants — step by step tutorial guide" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-codes-for-restaurants-content3.png" alt="qr codes for restaurants — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for restaurants — step by step tutorial guide</figcaption>
 </figure>
 
@@ -7858,7 +7858,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
   {
     slug: 'qr-codes-for-real-estate',
     icon: Home,
-    title: "QR Codes for Real Estate: How Agents Use QR to Sell Properties Faster",
+    title: "QR Codes for Real Estate: Sell Properties Faster",
     description: "Learn how real estate agents use QR codes on yard signs, flyers, virtual tours, and business cards. Step-by-step setup with free tools to sell properties faster.",
     category: 'Industry Guides',
     readTime: '12 min read',
@@ -7869,7 +7869,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
     contentImageAlt: 'QR Codes for Real Estate: How Agents Use QR to Sell Properties Faster — diagram',
     content: `
 <h2>The Paper Flyer Is Dead. The QR Code Yard Sign Is King.</h2>
-<p>Imagine driving past a house for sale. You see the sign, but all it says is "For Sale" with a phone number. You do not stop. You do not call. The opportunity is gone — for both you and the seller.</p>
+<p>Imagine driving past a house for sale. You see the sign, but all it says is "For Sale" with a phone number. Why would you stop? You do not call. The opportunity is gone — for both you and the seller.</p>
 <p>Now imagine the same sign with a QR code. You scan it while driving (or parked safely). Instantly, you see 20 photos, a 3D tour, the price, the floor plan, and a schedule a viewing button. That is the power of QR codes in real estate — they turn a passive sign into an active sales tool. In this guide, you will learn 10 ways real estate agents use QR codes to sell properties faster.</p>
 <p>But yard signs are just the start. Real estate agents use QR codes on flyers, open house signs, business cards, property management documents, and even on the lockboxes at each front door. This guide covers every use case, with exact steps to set each one up using free tools. Whether you sell three houses a year or three hundred, this guide will save you hours and help you close more deals.</p>
 
@@ -8128,17 +8128,17 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-codes-for-real-estate-content.png" alt="qr codes for real estate — key concepts diagram" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-codes-for-real-estate-content.png" alt="qr codes for real estate — key concepts diagram" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for real estate — key concepts diagram</figcaption>
 </figure>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-codes-for-real-estate-content2.png" alt="qr codes for real estate — practical use case example" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-codes-for-real-estate-content2.png" alt="qr codes for real estate — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for real estate — practical use case example</figcaption>
 </figure>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-codes-for-real-estate-content3.png" alt="qr codes for real estate — step by step tutorial guide" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-codes-for-real-estate-content3.png" alt="qr codes for real estate — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr codes for real estate — step by step tutorial guide</figcaption>
 </figure>
 
@@ -8177,7 +8177,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
     {
     slug: 'qr-code-file-formats',
     icon: FileImage,
-    title: "QR Code File Formats Explained: PNG vs SVG vs PDF — Which to Use When",
+    title: "QR Code File Formats: PNG vs SVG vs PDF Guide",
     description: "QR code file formats explained — PNG vs SVG vs PDF. Learn which format to use for print, web, and large-format signage. Avoid blurry codes and printing disasters.",
     category: 'Technical Guides',
     readTime: '11 min read',
@@ -8536,17 +8536,17 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-file-formats-content.png" alt="qr code file formats — key concepts diagram" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-file-formats-content.png" alt="qr code file formats — key concepts diagram" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code file formats — key concepts diagram</figcaption>
 </figure>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-file-formats-content2.png" alt="qr code file formats — practical use case example" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-file-formats-content2.png" alt="qr code file formats — practical use case example" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code file formats — practical use case example</figcaption>
 </figure>
 
 <figure style="margin:2rem 0;text-align:center">
-<img src="/blog/qr-code-file-formats-content3.png" alt="qr code file formats — step by step tutorial guide" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-code-file-formats-content3.png" alt="qr code file formats — step by step tutorial guide" style="width:fully;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">qr code file formats — step by step tutorial guide</figcaption>
 </figure>
 
