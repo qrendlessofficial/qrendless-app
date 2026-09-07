@@ -18,9 +18,9 @@ import AppPageShell from '@/components/qr/AppPageShell';
 // specifically for the homepage route.
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro',
+  title: 'Free QR Code Generator & Scanner Online | QREndlessPro',
   description:
-    'The complete free QR code toolkit: generate, scan, decode, enhance, customize & bulk-create QR codes. 1,459+ types, 7 export formats, no sign-up, 100% browser-based.',
+    'Free QR code generator, scanner & decoder online. Create WiFi, vCard, UPI QR codes, customize with logo, bulk-generate 5,000+ — no sign-up, browser-based.',
   alternates: {
     canonical: 'https://qrendless.pro/',
     languages: {
@@ -29,16 +29,16 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro',
+    title: 'Free QR Code Generator & Scanner Online | QREndlessPro',
     description:
-      'The complete free QR code toolkit: generate, scan, decode, enhance, customize & bulk-create QR codes. 1,459+ types, 7 export formats, no sign-up, 100% browser-based.',
+      'Free QR code generator, scanner & decoder online. Create WiFi, vCard, UPI QR codes, customize with logo, bulk-generate 5,000+ — no sign-up, browser-based.',
     url: 'https://qrendless.pro/',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro',
+    title: 'Free QR Code Generator & Scanner Online | QREndlessPro',
     description:
-      'The complete free QR code toolkit: generate, scan, decode, enhance, customize & bulk-create QR codes. 1,459+ types, 7 export formats, no sign-up, 100% browser-based.',
+      'Free QR code generator, scanner & decoder online. Create WiFi, vCard, UPI QR codes, customize with logo, bulk-generate 5,000+ — no sign-up, browser-based.',
   },
 };
 

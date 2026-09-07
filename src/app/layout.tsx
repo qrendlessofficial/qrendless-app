@@ -33,10 +33,10 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://qrendless.pro"),
   // ─── Title: Brand in home only (ilovepdf/smallpdf pattern). Tool pages omit brand for max keyword space. ───
   // ─── Rule: title = og:title = twitter:title on every page (ilovepdf/smallpdf standard) ───
-  title: "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
-  // ─── Description: 155 chars, action-oriented, lists top tools, CTA (ilovepdf pattern) ───
+  title: "Free QR Code Generator & Scanner Online | QREndlessPro",
+  // ─── Description: 154 chars, action-oriented, lists top tools, CTA (ilovepdf pattern) ───
   description:
-    "Generate, scan, decode, enhance & bulk-create QR codes free. 1,459+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
+    "Free QR code generator, scanner & decoder online. Create WiFi, vCard, UPI QR codes, customize with logo, bulk-generate 5,000+ — no sign-up, browser-based.",
   // ─── Keywords: Organized by search intent (Bing/Yahoo still use these) ───
   // Group 1: Core tool names (highest search volume)
   // Group 2: Use-case & industry keywords (long-tail)
@@ -179,9 +179,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
+    title: "Free QR Code Generator & Scanner Online | QREndlessPro",
     description:
-      "Generate, scan, decode & customize QR codes free. 1,459+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
+      "Free QR code generator, scanner & decoder online. Create WiFi, vCard, UPI QR codes, customize with logo, bulk-generate 5,000+ — no sign-up, browser-based.",
     url: "https://qrendless.pro/",
     siteName: "QREndlessPro",
     type: "website",
@@ -504,7 +504,7 @@ export default async function RootLayout({
               "@context": "https://schema.org",
               "@type": "ImageObject",
               name: "Free QR Code Generator online platform by QREndlessPro",
-              description: "Free QR Code Generator online platform by QREndlessPro — create QR codes for 1,459+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K 8K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool",
+              description: "Free QR Code Generator online platform by QREndlessPro — create QR codes for 1,459+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool",
               url: "https://qrendless.pro/demo-images/home-demo.png",
               contentUrl: "https://qrendless.pro/demo-images/home-demo.png",
               width: 864,

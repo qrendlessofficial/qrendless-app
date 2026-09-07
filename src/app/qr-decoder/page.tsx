@@ -14,9 +14,9 @@ import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
-  title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
+  title: 'Free QR Code Decoder Online — Read QR & Export 9 Formats',
   description:
-    'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up, 100% browser-based.',
+    'Free QR code decoder online — read any QR or barcode from images, export to JSON, Python, SVG & 6 more formats. Unlimited, no sign-up, 100% browser-based.',
   keywords: [
     'free QR code decoder',
     'barcode decoder online free',
@@ -60,9 +60,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
+    title: 'Free QR Code Decoder Online — Read QR & Export 9 Formats',
     description:
-      'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up, 100% browser-based.',
+      'Free QR code decoder online — read any QR or barcode from images, export to JSON, Python, SVG & 6 more formats. Unlimited, no sign-up, 100% browser-based.',
     url: 'https://qrendless.pro/qr-decoder/',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -78,9 +78,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
+    title: 'Free QR Code Decoder Online — Read QR & Export 9 Formats',
     description:
-      'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up, 100% browser-based.',
+      'Free QR code decoder online — read any QR or barcode from images, export to JSON, Python, SVG & 6 more formats. Unlimited, no sign-up, 100% browser-based.',
     images: ['/og-image.png'],
   },
 };
@@ -90,7 +90,7 @@ export default function QRDecoderPage() {
     <>
       <AppPageShell initialMode="decoder" />
       <ToolSeoContent
-        h1="QR Code Decoder: Read Any QR, Export to 9 Formats Free"
+        h1="Free QR Code Decoder Online — Read QR & Export 9 Formats"
         description="Decode any QR code or barcode from images and export to 9 developer formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64 & raw text. Parse vCards, WiFi configs, UPI payments & URLs automatically. Free, unlimited, no sign-up."
         features={[
           '9 export formats',
