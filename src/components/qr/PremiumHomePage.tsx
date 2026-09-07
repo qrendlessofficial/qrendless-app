@@ -2103,7 +2103,7 @@ export default function PremiumHomePage() {
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-hide mb-2 overscroll-x-contain" style={{ overscrollBehaviorY: 'none', touchAction: 'pan-x pan-y' }}>
                     <button
                       onClick={() => setSelectedInputType(null)}
-                      className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all min-h-[36px] ${
+                      className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all min-h-[44px] ${
                         !selectedInputType
                           ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
                           : 'bg-white/[0.08] border border-white/[0.12] text-white/60 hover:text-white/80 hover:bg-white/[0.12]'
@@ -2116,7 +2116,7 @@ export default function PremiumHomePage() {
                       <button
                         key={chip.type}
                         onClick={() => handleTypeChipClick(chip.type)}
-                        className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all min-h-[36px] ${
+                        className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all min-h-[44px] ${
                           selectedInputType === chip.type
                             ? 'bg-primary/20 border border-primary/30 text-primary-foreground'
                             : 'bg-white/[0.08] border border-white/[0.12] text-white/60 hover:text-white/80 hover:bg-white/[0.12]'
