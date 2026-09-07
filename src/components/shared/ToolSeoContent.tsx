@@ -10,25 +10,50 @@
  *    meaningful text — not an empty page with only interactive UI.
  * 3. User trust: Professional information section builds credibility and
  *    helps users understand the tool's capabilities at a glance.
+ * 4. Navigation: Visible breadcrumbs (Home > Tool) match big-site pattern.
  *
  * IMPORTANT: We use semantic HTML (<h1>, <h2>, <ul>, <li>) for structured
  * meaning. This is a Server Component — no 'use client' directive.
  */
+
+import Link from 'next/link';
+import { ChevronRight, Home } from 'lucide-react';
 
 interface ToolSeoProps {
   h1: string;
   description: string;
   features: string[];
   useCases?: string[];
+  /** Breadcrumb label (e.g. "QR Generator") — defaults to h1 */
+  breadcrumbLabel?: string;
 }
 
-export default function ToolSeoContent({ h1, description, features, useCases }: ToolSeoProps) {
+export default function ToolSeoContent({ h1, description, features, useCases, breadcrumbLabel }: ToolSeoProps) {
+  const crumbLabel = breadcrumbLabel || h1.split('—')[0].split(':')[0].trim();
   return (
     <section
       id="tool-seo-content"
       aria-label="Tool information"
       className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 border-t border-border/40"
     >
+      {/* Breadcrumbs — visible navigation trail (iLovePDF/Smallpdf pattern) */}
+      <nav aria-label="Breadcrumb" className="mb-4">
+        <ol className="flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
+          <li>
+            <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground transition-colors">
+              <Home className="h-3 w-3" />
+              <span className="sr-only">Home</span>
+            </Link>
+          </li>
+          <li aria-hidden="true">
+            <ChevronRight className="h-3 w-3 text-muted-foreground/40" />
+          </li>
+          <li aria-current="page" className="font-medium text-foreground truncate max-w-[200px] sm:max-w-none">
+            {crumbLabel}
+          </li>
+        </ol>
+      </nav>
+
       {/* H2 — Tool Name (H1 is in the landing page hero above) */}
       <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
         {h1}
