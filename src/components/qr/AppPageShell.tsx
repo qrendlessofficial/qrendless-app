@@ -79,7 +79,7 @@ const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color
   bulk: { label: 'Bulk QR', icon: Layers, color: 'text-primary', gradient: '', title: 'Free Bulk QR Code Generator — Print-Ready Grids' },
   customize: { label: 'Customize', icon: Palette, color: 'text-primary', gradient: '', title: 'Free QR Code Customizer — Logo, Colors, Frames' },
   scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: '', title: 'Free QR Code & Barcode Scanner — 13+ Formats' },
-  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: '', title: 'Free QR Code Enhancer — Fix Blurry, Upscale to 8K' },
+  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: '', title: 'Free QR Code Enhancer — Fix Blurry & Upscale to 4K' },
   decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: '', title: 'Free QR Code & Barcode Decoder — 9 Code Formats' },
 };
 
@@ -1077,9 +1077,9 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
     keywords: 'QR code scanner, barcode scanner, scan QR code from image, camera QR scanner, bulk barcode scanner, QR code reader, barcode reader online, scan QR code free, QR code scanner camera, image QR scanner, EAN scanner, UPC scanner, Code 128 scanner, Data Matrix scanner, Aztec scanner, PDF417 scanner, bulk QR scanner, QR code scanner no sign up, QR code scanner browser, mobile QR scanner, online barcode reader free',
   },
   converter: {
-    title: 'QR Code Enhancer: Fix Blurry, Upscale to 8K Free',
-    description: 'Fix blurry QR codes, upscale to 4K/8K, boost error correction & add quiet zones. Print-ready export. Free & browser-based.',
-    keywords: 'QR code enhancer, fix blurry QR code, upscale QR code, QR code quality improver, QR code repair, enhance QR code resolution, QR code 4K, QR code 8K, QR code error correction, QR code quiet zone, QR code print quality, improve QR code scanning, QR code sharpness, QR code super resolution, blurry QR fix, QR code enhancer free, QR code enhancer online, QR code quality checker',
+    title: 'QR Code Enhancer — Fix Blurry & Upscale to 4K Free Online',
+    description: 'Free QR code enhancer online — fix blurry QR codes, upscale to 4K, boost error correction & quiet zones. Export PNG, SVG, PDF. No sign-up, browser-based.',
+    keywords: 'QR code enhancer, fix blurry QR code, upscale QR code, QR code quality improver, QR code repair, enhance QR code resolution, QR code 4K, QR code error correction, QR code quiet zone, QR code print quality, improve QR code scanning, QR code sharpness, QR code super resolution, blurry QR fix, QR code enhancer free, QR code enhancer online, QR code quality checker',
   },
   decoder: {
     title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',

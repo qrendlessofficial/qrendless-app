@@ -289,7 +289,7 @@ export function AboutUsContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">What Makes Us Different</h3>
         <ul className="list-disc pl-5 space-y-2">
           <li><strong className="text-foreground">1,459+ QR Types:</strong> The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 38 specialized categories.</li>
-          <li><strong className="text-foreground">6 Free Tools:</strong> Generator, Bulk QR (up to 5,000 codes), Customize, Scanner, Decoder (9 code formats), and Enhancer (4K/8K upscale) — all in one platform.</li>
+          <li><strong className="text-foreground">6 Free Tools:</strong> Generator, Bulk QR (up to 5,000 codes), Customize, Scanner, Decoder (9 code formats), and Enhancer (4K upscale) — all in one platform.</li>
           <li><strong className="text-foreground">Premium Customization:</strong> 61 dot styles, 46 finder/eye patterns, 25 frame templates, gradient colors (linear, radial, conic), logo overlay with Smart ECC H, and Scannability Score (0–100%).</li>
           <li><strong className="text-foreground">7 Export Formats:</strong> PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG. Download all formats as ZIP in one click.</li>
           <li><strong className="text-foreground">100% Browser-Based:</strong> All QR code generation, scanning, decoding, and enhancement happens in your browser. No data ever leaves your device (unless you use the optional Share feature, which temporarily stores your design for 30 days so others can view it via a link).</li>
@@ -307,7 +307,7 @@ export function AboutUsContent() {
             { name: 'Customize', desc: 'Design with 61 dot styles, 46 finder patterns, 25 frames, gradient colors, and logo overlay' },
             { name: 'Scanner', desc: 'Scan QR codes & barcodes from camera or images with triple-engine decoding (13+ formats)' },
             { name: 'Decoder', desc: 'Decode any QR/barcode to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw' },
-            { name: 'Enhancer', desc: 'Fix blurry QR codes, upscale to 4K/8K resolution, repair damaged codes with ECC Level H' },
+            { name: 'Enhancer', desc: 'Fix blurry QR codes, upscale to 4K resolution, repair damaged codes with ECC Level H' },
           ].map((tool) => (
             <div key={tool.name} className="p-3 rounded-lg bg-muted/50 border border-border/30">
               <p className="text-foreground font-semibold text-xs">{tool.name}</p>

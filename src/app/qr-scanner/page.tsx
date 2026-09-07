@@ -14,9 +14,9 @@ import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
-  title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
+  title: 'QR Code Scanner Online — Free Camera & Image Scanner',
   description:
-    'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed, 100% browser-based.',
+    'Free QR code scanner online — scan QR & barcodes from camera or image. 13+ formats, bulk scan, CSV export, PII masking. No app, no sign-up, browser-based.',
   keywords: [
     'QR code scanner',
     'barcode scanner',
@@ -56,9 +56,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
+    title: 'QR Code Scanner Online — Free Camera & Image Scanner',
     description:
-      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed, 100% browser-based.',
+      'Free QR code scanner online — scan QR & barcodes from camera or image. 13+ formats, bulk scan, CSV export, PII masking. No app, no sign-up, browser-based.',
     url: 'https://qrendless.pro/qr-scanner/',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -74,9 +74,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'QR Code Scanner: Scan QR & Barcodes Free from Camera',
+    title: 'QR Code Scanner Online — Free Camera & Image Scanner',
     description:
-      'Scan QR codes & barcodes from camera or images. 13+ formats, bulk scan, CSV export, PII masking. Free, no app needed, 100% browser-based.',
+      'Free QR code scanner online — scan QR & barcodes from camera or image. 13+ formats, bulk scan, CSV export, PII masking. No app, no sign-up, browser-based.',
     images: ['/og-image.png'],
   },
 };
@@ -86,7 +86,7 @@ export default function QRScannerPage() {
     <>
       <AppPageShell initialMode="scanner" />
       <ToolSeoContent
-        h1="QR Code Scanner: Scan QR & Barcodes Free from Camera"
+        h1="QR Code Scanner Online — Free Camera & Image Scanner"
         description="Scan QR codes & barcodes directly from your camera or upload images. Supports 13+ barcode formats including QR, EAN-13, UPC-A, Code 128, Data Matrix & Aztec. Bulk scan, CSV export, PII masking — all free, no app needed, 100% browser-based."
         features={[
           'Camera scanning',

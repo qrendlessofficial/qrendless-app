@@ -75,7 +75,7 @@ const ALL_TOOLS: ToolEntry[] = [
     icon: Sparkles,
     name: 'QR Code Enhancer',
     description:
-      'Fix blurry QR codes and make them sharp again. Upscale to 4K/8K size. Free and easy.',
+      'Fix blurry QR codes and make them sharp again. Upscale to 4K size. Free and easy.',
     mode: 'converter',
   },
 ];

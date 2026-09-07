@@ -97,9 +97,9 @@ const DEMO_CONFIGS: Record<string, QRDemoConfig> = {
   },
   converter: {
     imageSrc: '/demo-images/enhancer-demo.png',
-    imageAlt: 'Free QR Code Enhancer and Upscaler online tool illustration showing before and after comparison of fixing blurry QR codes, sharpening to pure black and white pixels, upscaling to 4K 3840px and 8K resolution, repairing damaged codes with ECC Level H 30% recovery, quiet zone injection, logo removal, 7 download formats PNG SVG PDF JPG WebP EPS Transparent PNG, bulk ZIP export up to 500 codes — 100% free, no sign-up, browser-based by QREndlessPro',
+    imageAlt: 'Free QR Code Enhancer and Upscaler online tool illustration showing before and after comparison of fixing blurry QR codes, sharpening to pure black and white pixels, upscaling to 4K 3840px resolution, repairing damaged codes with ECC Level H 30% recovery, quiet zone injection, logo removal, 7 download formats PNG SVG PDF JPG WebP EPS Transparent PNG, bulk ZIP export up to 500 codes — 100% free, no sign-up, browser-based by QREndlessPro',
     title: 'Fix, Enhance, and Upscale Any QR Code',
-    description: 'Sharpen blurry codes, upscale to 4K/8K, repair with ECC H, or apply all three at once. 7 download formats and bulk ZIP export.',
+    description: 'Sharpen blurry codes, upscale to 4K, repair with ECC H, or apply all three at once. 7 download formats and bulk ZIP export.',
     badge: '4K Upscale',
     features: [
       'Sharpen — forces pure black/white, strips JPEG artifacts',
@@ -112,7 +112,7 @@ const DEMO_CONFIGS: Record<string, QRDemoConfig> = {
   },
   home: {
     imageSrc: '/demo-images/home-demo.png',
-    imageAlt: 'Free QR Code Generator online platform by QREndlessPro — create QR codes for 1,459+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K 8K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool',
+    imageAlt: 'Free QR Code Generator online platform by QREndlessPro — create QR codes for 1,459+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool',
     title: 'The Free QR Code Platform for Everything',
     description: '6 powerful tools — Generate, Bulk, Customize, Scan, Decode, Enhance — all 100% free, browser-based, and privacy-first. No sign-up, no watermarks, no limits.',
     badge: 'All-in-One',

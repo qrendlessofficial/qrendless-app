@@ -14,9 +14,9 @@ import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
-  title: 'QR Code Customizer: Add Logo, Colors, Gradients & Frames',
+  title: 'QR Code Customizer with Logo — Free Online Designer',
   description:
-    'Customize QR codes with brand colors, logo, gradients, frames & 35+ fonts. Export PNG, SVG, PDF. Free, no sign-up, no watermarks.',
+    'Free QR code customizer online — add logo, colors, gradients, frames & 35+ fonts. Design branded QRs, export PNG, SVG, PDF. No sign-up, no watermark.',
   keywords: [
     'QR code customizer',
     'custom QR code design',
@@ -56,9 +56,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'QR Code Customizer: Add Logo, Colors, Gradients & Frames',
+    title: 'QR Code Customizer with Logo — Free Online Designer',
     description:
-      'Customize QR codes with brand colors, logo, gradients, frames & 35+ fonts. Export PNG, SVG, PDF. Free, no sign-up, no watermarks.',
+      'Free QR code customizer online — add logo, colors, gradients, frames & 35+ fonts. Design branded QRs, export PNG, SVG, PDF. No sign-up, no watermark.',
     url: 'https://qrendless.pro/qr-customize/',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -74,9 +74,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'QR Code Customizer: Add Logo, Colors, Gradients & Frames',
+    title: 'QR Code Customizer with Logo — Free Online Designer',
     description:
-      'Customize QR codes with brand colors, logo, gradients, frames & 35+ fonts. Export PNG, SVG, PDF. Free, no sign-up, no watermarks.',
+      'Free QR code customizer online — add logo, colors, gradients, frames & 35+ fonts. Design branded QRs, export PNG, SVG, PDF. No sign-up, no watermark.',
     images: ['/og-image.png'],
   },
 };
@@ -86,7 +86,7 @@ export default function QRCustomizePage() {
     <>
       <AppPageShell initialMode="customize" />
       <ToolSeoContent
-        h1="QR Code Customizer: Add Logo, Colors, Gradients & Frames"
+        h1="QR Code Customizer with Logo — Free Online Designer"
         description="Customize QR codes with your brand colors, logo, gradients, frames & 35+ fonts. Choose dot styles, corner shapes, and eye patterns. Export PNG, SVG, PDF. Free, no sign-up, no watermarks — professional QR codes in seconds."
         features={[
           'Logo embedding',

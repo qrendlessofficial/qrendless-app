@@ -14,9 +14,9 @@ import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
-  title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
+  title: 'Bulk QR Code Generator — 5,000+ Codes, CSV, Free Online',
   description:
-    'Generate up to 5,000 QR codes at once. Print-ready Grid PDFs, CSV import, sequential numbering, ZIP download. Free & browser-based.',
+    'Free bulk QR code generator online — create 5,000+ codes from CSV. Print-ready Grid PDFs, sequential numbering, ZIP download. No sign-up required.',
   keywords: [
     'bulk QR code generator',
     'batch QR code maker',
@@ -58,9 +58,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
+    title: 'Bulk QR Code Generator — 5,000+ Codes, CSV, Free Online',
     description:
-      'Generate up to 5,000 QR codes at once. Print-ready Grid PDFs, CSV import, sequential numbering, ZIP download. Free & browser-based.',
+      'Free bulk QR code generator online — create 5,000+ codes from CSV. Print-ready Grid PDFs, sequential numbering, ZIP download. No sign-up required.',
     url: 'https://qrendless.pro/bulk-qr/',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -76,9 +76,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs',
+    title: 'Bulk QR Code Generator — 5,000+ Codes, CSV, Free Online',
     description:
-      'Generate up to 5,000 QR codes at once. Print-ready Grid PDFs, CSV import, sequential numbering, ZIP download. Free & browser-based.',
+      'Free bulk QR code generator online — create 5,000+ codes from CSV. Print-ready Grid PDFs, sequential numbering, ZIP download. No sign-up required.',
     images: ['/og-image.png'],
   },
 };
@@ -88,7 +88,7 @@ export default function BulkQRPage() {
     <>
       <AppPageShell initialMode="bulk" />
       <ToolSeoContent
-        h1="Bulk QR Code Generator: Create 5,000+ Codes with Grid PDFs"
+        h1="Bulk QR Code Generator — 5,000+ Codes, CSV, Free Online"
         description="Generate up to 5,000 QR codes at once from CSV data or sequential numbering. Print-ready Grid PDFs with labels, sticker layouts, and ZIP download. Perfect for restaurants, hotels, real estate & marketing — free & browser-based."
         features={[
           '5,000+ codes at once',
