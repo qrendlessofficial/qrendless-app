@@ -101,6 +101,25 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/api/', '/_next/'],
       },
 
+      // ─── Google AdSense crawlers (explicit allow — AdSense best practice) ───
+      // Mediapartners-Google: AdSense content crawler (determines ad relevance)
+      // AdsBot-Google: AdWords/AdSense ad quality checker
+      {
+        userAgent: 'Mediapartners-Google',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'AdsBot-Google',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+      {
+        userAgent: 'AdsBot-Google-Mobile',
+        allow: '/',
+        disallow: ['/api/', '/_next/'],
+      },
+
       // ─── Microsoft / Copilot ───
       {
         userAgent: 'Bingbot',
