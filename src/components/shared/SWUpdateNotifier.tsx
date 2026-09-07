@@ -1,35 +1,33 @@
 'use client';
 
 /**
- * SWUpdateNotifier — PWA Update Notification System (v26)
+ * SWUpdateNotifier — PWA Update Notification System (v50)
  * ─────────────────────────────────────────────────────────────────────────────
- * v26 CHANGES (user feedback: "doesn't work, doesn't popup update available"):
- *   • Added FULL-SCREEN UPDATE BANNER (not just toast) — more visible on mobile
- *   • Added HTML script-hash detection as PRIMARY mechanism — doesn't depend
- *     on version.json. Fetches the page HTML, extracts <script> chunk hashes,
- *     compares with stored hash. If different → new deploy.
- *   • Added more display-mode checks: minimal-ui, fullscreen (Android edge cases)
- *   • Added console.warn logging for debugging (visible in browser console)
- *   • Toast position changed to "top-center" on mobile for better visibility
+ * v50: DUAL-MODE UPDATE SYSTEM (like Twitter/X, Instagram)
  *
- * Detection mechanisms (v26 — TRIPLE):
- *   1. HTML script-hash check (PRIMARY — fetches page HTML, compares script tags)
- *   2. version.json check (SECONDARY — fetches /version.json, compares buildId)
- *   3. SW events (updatefound, statechange, controllerchange — TERTIARY)
+ *   Mode 1 — MAJOR UPDATE (new features, big UI changes):
+ *     majorVersion changed → Show full-screen banner + toast
+ *     User sees notification → clicks Update → page reloads
  *
- * Why HTML script-hash as primary?
- *   - version.json might be cached by SW or Cloudflare edge
- *   - SW events are throttled on iOS (24h)
- *   - The HTML ALWAYS changes on new deploy (script chunk hashes change)
- *   - This is guaranteed to detect new deploys
+ *   Mode 2 — MINOR UPDATE (daily pushes, bug fixes, content):
+ *     majorVersion SAME → SILENT background update
+ *     SW updates automatically → no popup, no annoyance
+ *     User gets new version on next page load (seamless)
  *
- * Update flow:
- *   1. Developer pushes → new HTML with new <script> chunk hashes
- *   2. PWA user opens app → 1.5s later, fetch page HTML (cache: no-store)
- *   3. Extract script hashes from HTML
- *   4. Compare with localStorage stored hash
- *   5. If different → show FULL-SCREEN BANNER + toast
- *   6. User clicks "Update Now" → reload → new version loads
+ * How it works:
+ *   1. Fetch /version.json (cache: no-store)
+ *   2. Compare majorVersion with stored value
+ *   3. If majorVersion SAME → silent: call reg.update(), skipWaiting, no UI
+ *   4. If majorVersion CHANGED → show banner + toast notification
+ *
+ * To trigger a MAJOR update notification:
+ *   - Increment MAJOR_VERSION in scripts/generate-version.js
+ *   - Push to GitHub → Cloudflare builds → version.json has new majorVersion
+ *   - PWA users see the update banner
+ *
+ * For daily pushes (minor updates):
+ *   - Don't change MAJOR_VERSION
+ *   - Push → build → PWA users get silent background update
  */
 
 import { useEffect, useRef, useState, useCallback } from 'react';
@@ -50,6 +48,7 @@ const AUTO_UPDATE_DELAY = 3000; // 3 seconds after showing notification
 const UPDATE_DISMISSED_KEY = 'qrendless-sw-update-dismissed';
 const HTML_HASH_KEY = 'qrendless-html-hash';
 const VERSION_KEY = 'qrendless-build-version';
+const MAJOR_VERSION_KEY = 'qrendless-major-version'; // v50: Track major version
 
 // ─── Helper: is app running as installed PWA? ────────────────────────────────
 // v26: Added minimal-ui and fullscreen for Android edge cases
@@ -162,6 +161,7 @@ export function SWUpdateNotifier() {
       localStorage.removeItem(UPDATE_DISMISSED_KEY);
       localStorage.removeItem(VERSION_KEY);
       localStorage.removeItem(HTML_HASH_KEY);
+      localStorage.removeItem(MAJOR_VERSION_KEY); // v50: Clear major version too
     } catch {}
 
     // v41: Clear ALL SW caches from the client side BEFORE reloading.
@@ -334,7 +334,10 @@ export function SWUpdateNotifier() {
       } catch {}
     };
 
-    // ── 4b. version.json check ───────────────────────────────────────────
+    // ── 4b. version.json check (v50: DUAL-MODE) ────────────────────────
+    // v50: Check majorVersion to decide:
+    //   - majorVersion SAME → silent background update (no popup)
+    //   - majorVersion CHANGED → show notification banner
     const checkVersion = async () => {
       if (!isRunningAsInstalledPWA()) return;
       if (toastIdRef.current || showBanner) return;
@@ -344,29 +347,51 @@ export function SWUpdateNotifier() {
         if (!response.ok) return;
         const data = await response.json();
         const currentBuildId = data?.buildId;
+        const currentMajorVersion = data?.majorVersion ?? 0; // v50: major version
         if (!currentBuildId) return;
+
         const storedBuildId = localStorage.getItem(VERSION_KEY);
+        const storedMajorVersion = parseInt(localStorage.getItem(MAJOR_VERSION_KEY) || '0', 10);
+
         if (storedBuildId && storedBuildId !== currentBuildId) {
-          console.warn('[SWUpdateNotifier] Version.json mismatch! Old:', storedBuildId, 'New:', currentBuildId);
-          showUpdateToast();
+          // New deploy detected! Check if it's major or minor.
+          if (currentMajorVersion > storedMajorVersion) {
+            // MAJOR UPDATE — show notification banner
+            console.warn('[SWUpdateNotifier] MAJOR update detected! majorVersion:', storedMajorVersion, '→', currentMajorVersion);
+            localStorage.setItem(MAJOR_VERSION_KEY, String(currentMajorVersion));
+            localStorage.setItem(VERSION_KEY, currentBuildId);
+            showUpdateToast();
+          } else {
+            // MINOR UPDATE — silent background SW update (no popup)
+            console.warn('[SWUpdateNotifier] Minor update detected (same majorVersion). Silent SW update.');
+            localStorage.setItem(VERSION_KEY, currentBuildId);
+            // Silently update the SW — user gets new version on next page load
+            try {
+              const reg = await navigator.serviceWorker.getRegistration();
+              if (reg) {
+                await reg.update();
+                // If there's a waiting SW, activate it silently
+                if (reg.waiting) {
+                  reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+              }
+            } catch {}
+          }
         } else if (!storedBuildId) {
+          // First visit — store values
           localStorage.setItem(VERSION_KEY, currentBuildId);
+          localStorage.setItem(MAJOR_VERSION_KEY, String(currentMajorVersion));
         }
       } catch {}
     };
 
-    // ── 4c. HTML script-hash check (PRIMARY — v26) ──────────────────────
-    // Fetches the current page HTML, extracts <script> chunk hashes,
-    // and compares with stored hash. If different → new deploy detected.
-    // This is the MOST RELIABLE detection because:
-    // 1. The HTML ALWAYS changes on new deploy (chunk hashes change)
-    // 2. Doesn't depend on version.json being generated correctly
-    // 3. Doesn't depend on SW update events (which are throttled on iOS)
+    // ── 4c. HTML script-hash check (v50: DUAL-MODE) ─────────────────────
+    // v50: Only show notification for MAJOR updates.
+    // Minor updates (same majorVersion) are handled silently by version.json check.
     const checkHTMLVersion = async () => {
       if (!isRunningAsInstalledPWA()) return;
       if (toastIdRef.current || showBanner) return;
       try {
-        // Fetch the page HTML with cache-busting
         const response = await fetch(window.location.pathname + '?t=' + Date.now(), {
           cache: 'no-store',
           headers: { 'Accept': 'text/html' },
@@ -374,22 +399,52 @@ export function SWUpdateNotifier() {
         if (!response.ok) return;
         const html = await response.text();
 
-        // Extract all Next.js script chunk URLs from the HTML
-        // These change on every deploy because the chunk hash changes
         const scriptMatches = html.match(/\/_next\/static\/chunks\/[^"'\s]+/g) || [];
-        if (scriptMatches.length === 0) return; // No scripts found (unexpected)
+        if (scriptMatches.length === 0) return;
 
-        // Create a hash from the script URLs (sorted for consistency)
-        const currentHash = scriptMatches.sort().join('|').slice(0, 500); // Limit length
-
+        const currentHash = scriptMatches.sort().join('|').slice(0, 500);
         const storedHash = localStorage.getItem(HTML_HASH_KEY);
+
         if (storedHash && storedHash !== currentHash) {
-          console.warn('[SWUpdateNotifier] HTML script hash mismatch! New deploy detected.');
+          // HTML changed — but is it major or minor?
+          // Check majorVersion to decide
+          try {
+            const versionResp = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' });
+            if (versionResp.ok) {
+              const versionData = await versionResp.json();
+              const currentMajor = versionData?.majorVersion ?? 0;
+              const storedMajor = parseInt(localStorage.getItem(MAJOR_VERSION_KEY) || '0', 10);
+
+              if (currentMajor > storedMajor) {
+                // MAJOR update — show notification
+                console.warn('[SWUpdateNotifier] MAJOR update (HTML hash + majorVersion changed)');
+                localStorage.setItem(MAJOR_VERSION_KEY, String(currentMajor));
+                localStorage.setItem(HTML_HASH_KEY, currentHash);
+                showUpdateToast();
+              } else {
+                // MINOR update — silent, just update hash + SW
+                console.warn('[SWUpdateNotifier] Minor update (HTML changed, same majorVersion). Silent.');
+                localStorage.setItem(HTML_HASH_KEY, currentHash);
+                try {
+                  const reg = await navigator.serviceWorker.getRegistration();
+                  if (reg) {
+                    await reg.update();
+                    if (reg.waiting) {
+                      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                    }
+                  }
+                } catch {}
+              }
+              return;
+            }
+          } catch {}
+
+          // Fallback: if version.json check failed, show notification (safe default)
+          console.warn('[SWUpdateNotifier] HTML hash mismatch, version.json check failed. Showing notification.');
+          localStorage.setItem(HTML_HASH_KEY, currentHash);
           showUpdateToast();
         } else if (!storedHash) {
-          // First visit — store the hash
           localStorage.setItem(HTML_HASH_KEY, currentHash);
-          console.warn('[SWUpdateNotifier] Stored initial HTML hash');
         }
       } catch (e) {
         console.warn('[SWUpdateNotifier] HTML version check failed:', e);
