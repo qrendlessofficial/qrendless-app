@@ -1,9 +1,7 @@
-<<<<<<< HEAD
-=======
 {
   "name": "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
   "short_name": "QREndlessPro",
-  "description": "Generate, scan, decode & customize QR codes free. 1,469+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
+  "description": "Generate, scan, decode & customize QR codes free. 1,469+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, fully browser-based.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -67,23 +65,22 @@
       "name": "QR Generator",
       "short_name": "Generate",
       "description": "Create a single QR code instantly",
-      "url": "/?tool=single",
+      "url": "/qr-generator/",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Bulk QR",
       "short_name": "Bulk",
       "description": "Generate thousands of QR codes at once",
-      "url": "/?tool=bulk",
+      "url": "/bulk-qr/",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Scanner",
       "short_name": "Scan",
       "description": "Scan QR codes with your camera",
-      "url": "/?tool=scanner",
+      "url": "/qr-scanner/",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
->>>>>>> 73fecbad071bec969286e54cce4c17921b4258a6
