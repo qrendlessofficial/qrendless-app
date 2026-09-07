@@ -2685,11 +2685,16 @@ export default function PremiumHomePage() {
           ═══════════════════════════════════════════════════════════════════ */}
       <section data-scroll-section className="relative bg-muted/30">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-          <SectionHeader
-            badge="6 Free Tools"
-            title="Everything You Need to Create QR Codes"
-            subtitle="Professional QR code tools, completely free. Click any tool to get started — no sign-up, no watermarks."
-          />
+          {/* Editorial left-aligned header — varies from centered pattern on other sections */}
+          <div className="max-w-2xl mb-5 sm:mb-8">
+            <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">6 Free Tools</div>
+            <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+              Everything You Need to Create QR Codes
+            </h2>
+            <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+              Professional QR code tools, completely free. Click any tool to get started — no sign-up, no watermarks.
+            </p>
+          </div>
 
           {/* Tool cards — all clickable, open real tools */}
           <motion.div
@@ -2950,11 +2955,19 @@ export default function PremiumHomePage() {
           ═══════════════════════════════════════════════════════════════════ */}
       <section data-scroll-section className="relative bg-muted/30">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-          <SectionHeader
-            badge="Privacy First"
-            title="Your Data Stays Yours — 100% Browser-Based Privacy"
-            subtitle="Zero server processing. Everything runs in your browser — no tracking, no data collection, no sign-up, no watermarks."
-          />
+          {/* Editorial left-aligned header — breaks the repetitive centered badge pattern */}
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-2">
+              <Lock className="h-3.5 w-3.5" />
+              Privacy First
+            </div>
+            <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground text-left">
+              Your Data Stays Yours
+            </h2>
+            <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed text-left">
+              Every QR code is generated entirely in your browser. No servers, no tracking, no sign-up — just private, instant results.
+            </p>
+          </div>
 
           <motion.div
             variants={staggerContainer}
@@ -2966,30 +2979,30 @@ export default function PremiumHomePage() {
             {[
               {
                 icon: Lock,
-                title: 'Privacy-First Processing',
-                desc: 'QR codes are generated entirely in your browser. No data ever leaves your device.',
-                color: 'text-primary',
+                title: 'Generated In-Browser',
+                desc: 'QR codes are created on your device using WebAssembly. Your data never touches a server.',
+                accent: 'bg-primary/10 text-primary',
               },
               {
                 icon: Shield,
-                title: 'Zero Server Processing',
-                desc: 'We don\'t have servers processing your data. There\'s literally nothing to hack or leak.',
-                color: 'text-primary',
+                title: 'No Servers to Hack',
+                desc: 'There is no backend storing your inputs. Nothing to breach, nothing to leak, nothing to sell.',
+                accent: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
               },
               {
                 icon: Globe,
                 title: 'Works Offline',
-                desc: 'Once loaded, the app works without internet. True progressive web app experience.',
-                color: 'text-primary',
+                desc: 'Installed as a PWA, the full toolkit runs without internet. Generate QR codes anywhere, anytime.',
+                accent: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
               },
             ].map((item, i) => {
               const Icon = item.icon;
               return (
                 <motion.div key={item.title} variants={fadeUp} custom={i}>
-                  <Card className="h-full border-border/30 text-center">
-                    <CardContent className="p-4 sm:p-6 flex flex-col items-center">
-                      <div className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-muted/60 mb-2 sm:mb-3`}>
-                        <Icon className={`h-5 w-5 sm:h-5.5 sm:w-5.5 ${item.color}`} />
+                  <Card className="h-full border-border/30">
+                    <CardContent className="p-4 sm:p-6 flex flex-col items-start text-left">
+                      <div className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl ${item.accent} mb-2 sm:mb-3`}>
+                        <Icon className="h-5 w-5 sm:h-5.5 sm:w-5.5" />
                       </div>
                       <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1 sm:mb-1.5">{item.title}</h3>
                       <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{item.desc}</p>
@@ -3008,13 +3021,18 @@ export default function PremiumHomePage() {
       <section data-scroll-section className="relative bg-background">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <div className="max-w-3xl mx-auto">
-            <SectionHeader
-              badge="Learn"
-              title="What Is a QR Code?"
-              subtitle="A simple guide to QR codes — what they are, how they work, and why they matter."
-            />
+            {/* Editorial header — magazine-style, not templated badge */}
+            <div className="mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Learn</div>
+              <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+                What Is a QR Code?
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                A short, practical guide — what QR codes are, how they work, and where they are used today.
+              </p>
+            </div>
 
-            <div className="space-y-4 sm:space-y-6 text-sm sm:text-base text-muted-foreground leading-relaxed mt-5 sm:mt-8">
+            <div className="space-y-4 sm:space-y-6 text-sm sm:text-base text-muted-foreground leading-relaxed">
               <p>
                 A QR code (Quick Response code) is a square barcode that stores information. When you scan it with your phone camera, it opens a website, connects to WiFi, makes a payment, or shows contact details — instantly.
               </p>
@@ -3097,28 +3115,29 @@ export default function PremiumHomePage() {
                 </div>
               </div>
 
-              <div className="pt-3 space-y-2">
+              <div className="pt-3 space-y-3">
                 <p>
                   QREndlessPro lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
                 </p>
                 <h3 className="text-sm sm:text-lg font-bold text-foreground pt-1">Why Choose QREndlessPro</h3>
-                <ul className="space-y-1.5 sm:space-y-2">
+                {/* Two-column compact grid — replaces long repetitive bullet list */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 sm:gap-y-2">
                   {[
-                    '100% free forever — no sign-up, no subscription, no hidden fees',
+                    'Free forever — no sign-up or subscription',
                     'No watermarks — your brand, your QR code',
-                    'No expiry — QR codes work forever, no subscription renewal',
-                    'High scannability — error correction Level H for reliable scans',
-                    '100% browser-based — data never leaves your device',
-                    'Works offline as PWA — generate QR codes without internet',
-                    'WASM-powered decoding — fast, accurate barcode reading',
-                    'Privacy-first — no data collection, no tracking, no accounts',
+                    'No expiry — QR codes work permanently',
+                    'Level H error correction for reliable scans',
+                    '100% browser-based — data never leaves device',
+                    'Offline PWA — works without internet',
+                    'WASM-powered decoding for speed',
+                    'No tracking, no accounts, no data collection',
                   ].map((item) => (
-                    <li key={item} className="flex items-start gap-2">
+                    <div key={item} className="flex items-start gap-2">
                       <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary dark:text-foreground shrink-0 mt-0.5" />
                       <span className="text-[11px] sm:text-sm">{item}</span>
-                    </li>
+                    </div>
                   ))}
-                </ul>
+                </div>
               </div>
             </div>
           </div>
