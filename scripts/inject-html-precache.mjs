@@ -31,10 +31,38 @@ const SW_PATHS = [
   join(ROOT, 'public', 'sw.js'),
 ];
 
-// ── Only precache the home page ────────────────────────────────────────────
-// All other HTML pages are cached at RUNTIME (spa-navigation NetworkFirst).
-// This keeps the SW install fast (<1 second) and reliable.
-const CRITICAL_PAGES = ['/'];
+// ── Precache all critical pages (app shell) ────────────────────────────────
+// This is the BIG-SITE PATTERN (Twitter, iLovePDF, Smallpdf):
+// Precache the app shell — all tool pages + legal pages — so the ENTIRE
+// app works offline immediately after SW install.
+//
+// Blog posts (35) are NOT precached (too many) — they're runtime-cached
+// via spa-navigation NetworkFirst when the user visits them.
+//
+// Total: ~15 HTML pages + 116 JS/CSS/assets = ~131 entries
+// SW installs in <2 seconds, activates immediately, FULL app works offline.
+const CRITICAL_PAGES = [
+  // Home
+  '/',
+  // 6 main tools
+  '/qr-generator/',
+  '/qr-customize/',
+  '/bulk-qr/',
+  '/qr-scanner/',
+  '/qr-decoder/',
+  '/qr-enhancer/',
+  // Legal + info pages (required for AdSense + navigation)
+  '/about/',
+  '/contact/',
+  '/privacy/',
+  '/terms/',
+  '/disclaimer/',
+  '/cookies/',
+  // Blog index (individual posts runtime-cached)
+  '/blog/',
+  // Sitemap page
+  '/sitemap-page/',
+];
 
 function md5(content) {
   return createHash('md5').update(content).digest('hex');
