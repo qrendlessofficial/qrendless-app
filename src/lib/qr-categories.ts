@@ -106,20 +106,16 @@ export const POPULAR_TYPE_IDS = [1, 2, 3, 5, 16, 33, 49, 50, 83, 203];
 export function buildUrl(base: string, params: Record<string, string>): string {
   const filtered = Object.entries(params).filter(([, v]) => v && v.trim());
   if (filtered.length === 0) return base;
-  // v29: Use RAW SPACES (no encoding) for clean, professional output.
-  // QR codes can encode any byte sequence including spaces.
-  // When scanned, the user sees: wa.me/123?text=Hello how are you
-  // (clean, readable, no + or %20 confusion)
+  // v53: Use encodeURIComponent for parameter VALUES (standard URL encoding).
+  // This produces valid URLs that all apps (WhatsApp, browsers, email) can parse.
+  // When WhatsApp opens the URL, it decodes %20 back to spaces automatically.
+  // The user sees clean text in the app, not encoded characters.
   //
-  // Modern apps (WhatsApp, Gmail, SMS, UPI) handle raw spaces in URLs
-  // correctly — they decode them automatically when opening the link.
-  // This works on ALL modern platforms (iOS, Android, Mac, Windows, Linux).
-  //
-  // Only encode characters that would BREAK the URL structure:
-  // & (parameter separator) and = (key-value separator) and # (fragment)
-  // Everything else (including spaces) stays as-is for maximum readability.
+  // Previous approach (v29) used raw spaces, which caused some scanners to
+  // display %20 as "20percent" when they tried to encode the URL themselves.
+  // Using encodeURIComponent is the standard, correct approach.
   return base + '?' + filtered.map(([k, v]) =>
-    k + '=' + v.replace(/&/g, '%26').replace(/=/g, '%3D').replace(/#/g, '%23')
+    k + '=' + encodeURIComponent(v)
   ).join('&');
 }
 
