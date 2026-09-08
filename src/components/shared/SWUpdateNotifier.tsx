@@ -226,6 +226,65 @@ export function SWUpdateNotifier() {
     setShowBadge(true);
   }, []);
 
+  // ─── v51: Unified update handler — ALL update paths go through this ───────
+  // Checks majorVersion to decide: show notification (major) or silent (minor)
+  // This replaces direct showUpdateToast() calls in updatefound, checkForUpdate,
+  // and SW message handlers — ensuring minor updates NEVER show a popup.
+  const handleSWUpdate = useCallback(async () => {
+    if (!isRunningAsInstalledPWA()) return;
+    if (toastIdRef.current || showBanner) return; // Already showing
+
+    try {
+      // Fetch version.json to check if this is major or minor
+      const resp = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!resp.ok) {
+        // version.json unavailable — do SILENT update (don't annoy user)
+        console.warn('[SWUpdateNotifier] version.json unavailable — silent update');
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg?.waiting) {
+          reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        }
+        return;
+      }
+
+      const data = await resp.json();
+      const currentMajor = data?.majorVersion ?? 0;
+      const storedMajor = parseInt(localStorage.getItem(MAJOR_VERSION_KEY) || '0', 10);
+      const currentBuildId = data?.buildId;
+      const storedBuildId = localStorage.getItem(VERSION_KEY);
+
+      // Update stored values
+      if (currentBuildId && storedBuildId !== currentBuildId) {
+        localStorage.setItem(VERSION_KEY, currentBuildId);
+      }
+
+      if (currentMajor > storedMajor) {
+        // MAJOR UPDATE — show notification banner
+        console.warn('[SWUpdateNotifier] MAJOR update:', storedMajor, '→', currentMajor);
+        localStorage.setItem(MAJOR_VERSION_KEY, String(currentMajor));
+        showUpdateToast();
+      } else {
+        // MINOR UPDATE — silent background SW update (no popup)
+        console.warn('[SWUpdateNotifier] MINOR update (same majorVersion) — silent');
+        localStorage.setItem(MAJOR_VERSION_KEY, String(currentMajor));
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          await reg.update();
+          if (reg.waiting) {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+        }
+      }
+    } catch {
+      // Any error — do SILENT update (don't annoy user with fallback popup)
+      console.warn('[SWUpdateNotifier] Update check failed — silent fallback');
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg?.waiting) {
+        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+    }
+  }, [showUpdateToast, showBanner]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -290,6 +349,8 @@ export function SWUpdateNotifier() {
     sw.addEventListener('controllerchange', handleControllerChange);
 
     // ── 2. updatefound + statechange ─────────────────────────────────────
+    // v51: Route through handleSWUpdate() which checks majorVersion.
+    // Minor updates → silent. Major updates → notification.
     sw.getRegistration().then((reg) => {
       if (!reg) return;
       const handleUpdateFound = () => {
@@ -298,7 +359,7 @@ export function SWUpdateNotifier() {
         const handleStateChange = () => {
           if (installingSW.state === 'installed') {
             waitingSWRef.current = reg.waiting || installingSW;
-            showUpdateToast();
+            handleSWUpdate(); // v51: checks majorVersion
           }
         };
         installingSW.addEventListener('statechange', handleStateChange);
@@ -307,14 +368,14 @@ export function SWUpdateNotifier() {
       reg.addEventListener('updatefound', handleUpdateFound);
       if (reg.waiting) {
         waitingSWRef.current = reg.waiting;
-        showUpdateToast();
+        handleSWUpdate(); // v51: checks majorVersion
       }
     });
 
     // ── 3. SW → page messages ────────────────────────────────────────────
     const handleMessage = (event: MessageEvent) => {
       if (event.data?.type === 'SW_UPDATE_AVAILABLE') {
-        showUpdateToast();
+        handleSWUpdate(); // v51: checks majorVersion
       }
     };
     sw.addEventListener('message', handleMessage);
@@ -328,7 +389,7 @@ export function SWUpdateNotifier() {
           await reg.update();
           if (reg.waiting && !toastIdRef.current && !showBanner) {
             waitingSWRef.current = reg.waiting;
-            showUpdateToast();
+            handleSWUpdate(); // v51: checks majorVersion
           }
         }
       } catch {}
@@ -385,9 +446,10 @@ export function SWUpdateNotifier() {
       } catch {}
     };
 
-    // ── 4c. HTML script-hash check (v50: DUAL-MODE) ─────────────────────
-    // v50: Only show notification for MAJOR updates.
-    // Minor updates (same majorVersion) are handled silently by version.json check.
+    // ── 4c. HTML script-hash check (v51: DUAL-MODE) ─────────────────────
+    // v51: Only show notification for MAJOR updates.
+    // Minor updates (same majorVersion) are handled silently.
+    // ALL paths now route through handleSWUpdate() which checks majorVersion.
     const checkHTMLVersion = async () => {
       if (!isRunningAsInstalledPWA()) return;
       if (toastIdRef.current || showBanner) return;
@@ -406,43 +468,10 @@ export function SWUpdateNotifier() {
         const storedHash = localStorage.getItem(HTML_HASH_KEY);
 
         if (storedHash && storedHash !== currentHash) {
-          // HTML changed — but is it major or minor?
-          // Check majorVersion to decide
-          try {
-            const versionResp = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' });
-            if (versionResp.ok) {
-              const versionData = await versionResp.json();
-              const currentMajor = versionData?.majorVersion ?? 0;
-              const storedMajor = parseInt(localStorage.getItem(MAJOR_VERSION_KEY) || '0', 10);
-
-              if (currentMajor > storedMajor) {
-                // MAJOR update — show notification
-                console.warn('[SWUpdateNotifier] MAJOR update (HTML hash + majorVersion changed)');
-                localStorage.setItem(MAJOR_VERSION_KEY, String(currentMajor));
-                localStorage.setItem(HTML_HASH_KEY, currentHash);
-                showUpdateToast();
-              } else {
-                // MINOR update — silent, just update hash + SW
-                console.warn('[SWUpdateNotifier] Minor update (HTML changed, same majorVersion). Silent.');
-                localStorage.setItem(HTML_HASH_KEY, currentHash);
-                try {
-                  const reg = await navigator.serviceWorker.getRegistration();
-                  if (reg) {
-                    await reg.update();
-                    if (reg.waiting) {
-                      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-                    }
-                  }
-                } catch {}
-              }
-              return;
-            }
-          } catch {}
-
-          // Fallback: if version.json check failed, show notification (safe default)
-          console.warn('[SWUpdateNotifier] HTML hash mismatch, version.json check failed. Showing notification.');
+          // HTML changed — route through handleSWUpdate() which checks majorVersion
+          console.warn('[SWUpdateNotifier] HTML hash changed — checking majorVersion');
           localStorage.setItem(HTML_HASH_KEY, currentHash);
-          showUpdateToast();
+          handleSWUpdate(); // v51: checks majorVersion, no fallback popup
         } else if (!storedHash) {
           localStorage.setItem(HTML_HASH_KEY, currentHash);
         }
@@ -491,7 +520,7 @@ export function SWUpdateNotifier() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('online', handleOnline);
     };
-  }, [showUpdateToast, updateAvailable, showBanner]);
+  }, [showUpdateToast, handleSWUpdate, updateAvailable, showBanner]);
 
   // ── v26: Full-screen update banner (MORE VISIBLE than toast) ─────────
   if (showBanner) {
