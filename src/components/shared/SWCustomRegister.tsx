@@ -76,6 +76,25 @@ export function SWCustomRegister() {
     // Register on mount
     registerSW();
 
+    // ─── CRITICAL: Handle SW controllerchange ──────────────────────────────
+    // When a SW first activates, it doesn't control the current page until the
+    // NEXT navigation. For PWA users who install + go offline immediately,
+    // this means the SW can't serve cached content → "You are offline" page.
+    //
+    // FIX: Listen for controllerchange. When the SW takes control, reload the
+    // page so the SW intercepts the navigation and serves from cache.
+    // This ensures offline works on the FIRST session after install.
+    if (!navigator.serviceWorker.controller) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // SW just took control — reload so it intercepts this navigation
+        // Only reload once (avoid infinite loop if SW keeps changing)
+        if (!sessionStorage.getItem('sw-reloaded')) {
+          sessionStorage.setItem('sw-reloaded', '1');
+          window.location.reload();
+        }
+      });
+    }
+
     // v40o: Also check for updates on every navigation (page load)
     const checkUpdate = () => {
       navigator.serviceWorker.getRegistration().then((reg) => {
