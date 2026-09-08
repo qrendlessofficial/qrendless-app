@@ -307,7 +307,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'upi_id', label: 'UPI ID', type: 'text', placeholder: 'yourname@upi', required: true, helperText: 'Your UPI ID (VPA) like name@bank' },
       { name: 'payee_name', label: 'Payee Name', type: 'text', placeholder: 'Rahul Sharma', required: true },
-      { name: 'amount', label: 'Amount (₹)', type: 'number', placeholder: '500.00', helperText: 'Leave blank for any amount', min: 0 },
+      { name: 'amount', label: 'Amount (INR)', type: 'number', placeholder: '500.00', helperText: 'Leave blank for any amount', min: 0 },
       { name: 'note', label: 'Transaction Note', type: 'text', placeholder: 'Payment for order #1234', maxLength: 100 },
     ],
     encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.payee_name, am: d.amount, tn: d.note, cu: 'INR' }),
@@ -355,7 +355,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'upi_id', label: 'UPI ID', type: 'text', placeholder: 'name@okbank', required: true },
       { name: 'payee_name', label: 'Payee Name', type: 'text', placeholder: 'Full Name', required: true },
-      { name: 'amount', label: 'Amount (₹)', type: 'number', placeholder: '500.00', min: 0 },
+      { name: 'amount', label: 'Amount (INR)', type: 'number', placeholder: '500.00', min: 0 },
     ],
     encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.payee_name, am: d.amount, cu: 'INR' }),
   },
@@ -365,7 +365,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'upi_id', label: 'UPI ID', type: 'text', placeholder: 'name@ybl', required: true },
       { name: 'payee_name', label: 'Payee Name', type: 'text', placeholder: 'Full Name', required: true },
-      { name: 'amount', label: 'Amount (₹)', type: 'number', placeholder: '500.00', min: 0 },
+      { name: 'amount', label: 'Amount (INR)', type: 'number', placeholder: '500.00', min: 0 },
     ],
     encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.payee_name, am: d.amount, cu: 'INR' }),
   },
@@ -375,7 +375,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'upi_id', label: 'UPI ID', type: 'text', placeholder: 'name@paytm', required: true },
       { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+91 98765 43210' },
-      { name: 'amount', label: 'Amount (₹)', type: 'number', placeholder: '500.00', min: 0 },
+      { name: 'amount', label: 'Amount (INR)', type: 'number', placeholder: '500.00', min: 0 },
     ],
     encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.phone, am: d.amount, cu: 'INR' }),
   },
@@ -384,7 +384,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 3, filenamePrefix: 'gcash',
     formFields: [
       { name: 'phone', label: 'GCash Number', type: 'tel', placeholder: '+63 917 123 4567', required: true },
-      { name: 'amount', label: 'Amount (₱)', type: 'number', placeholder: '500.00', min: 0 },
+      { name: 'amount', label: 'Amount (PHP)', type: 'number', placeholder: '500.00', min: 0 },
     ],
     encodeData: (d) => buildUrl('https://gcash.app/' + d.phone?.replace(/[^0-9]/g, ''), { amount: d.amount }),
   },
@@ -416,7 +416,7 @@ export function getQRTypes(): QRType[] {
       { name: 'pix_key', label: 'PIX Key', type: 'text', placeholder: 'email@example.com or phone', required: true },
       { name: 'pix_type', label: 'Key Type', type: 'select', defaultValue: 'email', options: [{ label: 'Email', value: 'email' }, { label: 'CPF', value: 'cpf' }, { label: 'Phone', value: 'phone' }, { label: 'Random', value: 'evp' }] },
       { name: 'amount', label: 'Amount (R$)', type: 'number', placeholder: '50.00', min: 0 },
-      { name: 'recipient_name', label: 'Recipient Name', type: 'text', placeholder: 'João Silva' },
+      { name: 'recipient_name', label: 'Recipient Name', type: 'text', placeholder: 'John Silva' },
     ],
     encodeData: (d) => buildUrl('pix://' + d.pix_type + '/' + d.pix_key, { amount: d.amount, name: d.recipient_name }),
   },
@@ -583,9 +583,9 @@ export function getQRTypes(): QRType[] {
     id: 69, name: 'Student ID', description: 'Student identification card', icon: '🎓',
     categoryId: 5, filenamePrefix: 'student-id',
     formFields: [
-      { name: 'student_name', label: 'Student Name', type: 'text', required: true },
-      { name: 'student_id', label: 'Student ID', type: 'text', required: true },
-      { name: 'institution', label: 'Institution', type: 'text', required: true },
+      { name: 'student_name', label: 'Student Name', type: 'text', required: true, placeholder: 'John Doe', },
+      { name: 'student_id', label: 'Student ID', type: 'text', required: true, placeholder: '12345', },
+      { name: 'institution', label: 'Institution', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Student ID | ' + (d.student_name || '') + ' | ' + (d.student_id || '') + ' | ' + (d.institution || ''),
   },
@@ -593,9 +593,9 @@ export function getQRTypes(): QRType[] {
     id: 70, name: 'Employee ID', description: 'Employee identification card', icon: '🪪',
     categoryId: 5, filenamePrefix: 'employee-id',
     formFields: [
-      { name: 'employee_name', label: 'Employee Name', type: 'text', required: true },
-      { name: 'employee_id', label: 'Employee ID', type: 'text', required: true },
-      { name: 'company', label: 'Company', type: 'text', required: true },
+      { name: 'employee_name', label: 'Employee Name', type: 'text', required: true, placeholder: 'John Doe', },
+      { name: 'employee_id', label: 'Employee ID', type: 'text', required: true, placeholder: '12345', },
+      { name: 'company', label: 'Company', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Employee ID | ' + (d.employee_name || '') + ' | ' + (d.employee_id || '') + ' | ' + (d.company || ''),
   },
@@ -603,10 +603,10 @@ export function getQRTypes(): QRType[] {
     id: 71, name: 'Medical ID', description: 'Emergency medical information card', icon: '🏥',
     categoryId: 5, filenamePrefix: 'medical-id',
     formFields: [
-      { name: 'name', label: 'Full Name', type: 'text', required: true },
+      { name: 'name', label: 'Full Name', type: 'text', required: true, placeholder: 'John Doe', },
       { name: 'blood_group', label: 'Blood Group', type: 'text', placeholder: 'O+', required: true },
       { name: 'allergies', label: 'Allergies', type: 'textarea', placeholder: 'Penicillin, Peanuts...' },
-      { name: 'emergency_phone', label: 'Emergency Phone', type: 'tel' },
+      { name: 'emergency_phone', label: 'Emergency Phone', type: 'tel', placeholder: '+1 800 555 0100', },
     ],
     encodeData: (d) => 'MEDICAL ID | ' + d.name + ' | Blood: ' + d.blood_group + ' | Allergies: ' + (d.allergies || 'None') + ' | Emergency: ' + d.emergency_phone,
   },
@@ -614,9 +614,9 @@ export function getQRTypes(): QRType[] {
     id: 79, name: 'Library Card', description: 'Library membership card', icon: '📚',
     categoryId: 5, filenamePrefix: 'library-card',
     formFields: [
-      { name: 'member_name', label: 'Member Name', type: 'text', required: true },
-      { name: 'member_id', label: 'Member ID', type: 'text', required: true },
-      { name: 'library_name', label: 'Library Name', type: 'text', required: true },
+      { name: 'member_name', label: 'Member Name', type: 'text', required: true, placeholder: 'John Doe', },
+      { name: 'member_id', label: 'Member ID', type: 'text', required: true, placeholder: '12345', },
+      { name: 'library_name', label: 'Library Name', type: 'text', required: true, placeholder: 'John Doe', },
     ],
     encodeData: (d) => 'Library Card | ' + (d.member_name || '') + ' | ' + (d.member_id || '') + ' | ' + (d.library_name || ''),
   },
@@ -624,9 +624,9 @@ export function getQRTypes(): QRType[] {
     id: 80, name: 'Membership Card', description: 'Organization membership card', icon: '🏆',
     categoryId: 5, filenamePrefix: 'membership-card',
     formFields: [
-      { name: 'member_name', label: 'Member Name', type: 'text', required: true },
-      { name: 'member_id', label: 'Member ID', type: 'text', required: true },
-      { name: 'organization', label: 'Organization', type: 'text', required: true },
+      { name: 'member_name', label: 'Member Name', type: 'text', required: true, placeholder: 'John Doe', },
+      { name: 'member_id', label: 'Member ID', type: 'text', required: true, placeholder: '12345', },
+      { name: 'organization', label: 'Organization', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Member | ' + (d.member_name || '') + ' | ' + (d.member_id || '') + ' | ' + (d.organization || ''),
   },
@@ -650,13 +650,13 @@ export function getQRTypes(): QRType[] {
     id: 84, name: 'Google Calendar', description: 'Add event to Google Calendar', icon: '📅',
     categoryId: 6, filenamePrefix: 'google-calendar',
     formFields: [
-      { name: 'title', label: 'Event Title', type: 'text', required: true },
+      { name: 'title', label: 'Event Title', type: 'text', required: true, placeholder: 'My Title', },
       { name: 'start_date', label: 'Start Date', type: 'date', required: true },
       { name: 'start_time', label: 'Start Time', type: 'time', required: true },
       { name: 'end_date', label: 'End Date', type: 'date' },
       { name: 'end_time', label: 'End Time', type: 'time' },
-      { name: 'location', label: 'Location', type: 'text' },
-      { name: 'description', label: 'Details', type: 'textarea' },
+      { name: 'location', label: 'Location', type: 'text', placeholder: 'Enter text here', },
+      { name: 'description', label: 'Details', type: 'textarea', placeholder: 'Enter details here...', },
     ],
     encodeData: (d) => {
       const startDate = d.start_date?.replace(/-/g,'') || '';
@@ -682,9 +682,9 @@ export function getQRTypes(): QRType[] {
     id: 85, name: 'Event Ticket', description: 'Digital event ticket', icon: '🎫',
     categoryId: 6, filenamePrefix: 'event-ticket',
     formFields: [
-      { name: 'event_name', label: 'Event Name', type: 'text', required: true },
-      { name: 'ticket_id', label: 'Ticket ID', type: 'text', required: true },
-      { name: 'attendee_name', label: 'Attendee', type: 'text', required: true },
+      { name: 'event_name', label: 'Event Name', type: 'text', required: true, placeholder: 'Summer Sale 2026', },
+      { name: 'ticket_id', label: 'Ticket ID', type: 'text', required: true, placeholder: '12345', },
+      { name: 'attendee_name', label: 'Attendee', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'date', label: 'Date', type: 'date' },
     ],
     encodeData: (d) => 'Ticket | ' + (d.event_name || '') + ' | ' + (d.attendee_name || '') + ' | ' + (d.ticket_id || ''),
@@ -693,9 +693,9 @@ export function getQRTypes(): QRType[] {
     id: 86, name: 'Conference Badge', description: 'Conference attendee badge', icon: '🏷️',
     categoryId: 6, filenamePrefix: 'conference-badge',
     formFields: [
-      { name: 'name', label: 'Full Name', type: 'text', required: true },
-      { name: 'company', label: 'Company', type: 'text' },
-      { name: 'event_name', label: 'Event', type: 'text', required: true },
+      { name: 'name', label: 'Full Name', type: 'text', required: true, placeholder: 'John Doe', },
+      { name: 'company', label: 'Company', type: 'text', placeholder: 'Enter text here', },
+      { name: 'event_name', label: 'Event', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Badge | ' + d.name + ' | ' + (d.company||'') + ' | ' + d.event_name,
   },
@@ -705,8 +705,8 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'couple_names', label: 'Couple Names', type: 'text', placeholder: 'Rahul & Priya', required: true },
       { name: 'date', label: 'Date', type: 'date', required: true },
-      { name: 'venue', label: 'Venue', type: 'text', required: true },
-      { name: 'rsvp_url', label: 'RSVP URL', type: 'url' },
+      { name: 'venue', label: 'Venue', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'rsvp_url', label: 'RSVP URL', type: 'url', placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Wedding Invitation', d.couple_names ? 'Couple: ' + d.couple_names : '', d.date ? 'Date: ' + d.date : '', d.venue ? 'Venue: ' + d.venue : '', d.rsvp_url || ''].filter(Boolean).join(' | '),
   },
@@ -714,10 +714,10 @@ export function getQRTypes(): QRType[] {
     id: 88, name: 'Birthday Party', description: 'Birthday party invitation', icon: '🎂',
     categoryId: 6, filenamePrefix: 'birthday-party',
     formFields: [
-      { name: 'person_name', label: 'Birthday Person', type: 'text', required: true },
+      { name: 'person_name', label: 'Birthday Person', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'date', label: 'Date', type: 'date', required: true },
       { name: 'time', label: 'Time', type: 'time', required: true },
-      { name: 'venue', label: 'Venue', type: 'text', required: true },
+      { name: 'venue', label: 'Venue', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Birthday | ' + (d.person_name || '') + ' | ' + (d.date || '') + ' | ' + (d.time || '') + ' | ' + (d.venue || ''),
   },
@@ -725,8 +725,8 @@ export function getQRTypes(): QRType[] {
     id: 89, name: 'Graduation', description: 'Graduation ceremony info', icon: '🎓',
     categoryId: 6, filenamePrefix: 'graduation',
     formFields: [
-      { name: 'graduate_name', label: 'Graduate Name', type: 'text', required: true },
-      { name: 'institution', label: 'Institution', type: 'text', required: true },
+      { name: 'graduate_name', label: 'Graduate Name', type: 'text', required: true, placeholder: 'John Doe', },
+      { name: 'institution', label: 'Institution', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'date', label: 'Date', type: 'date', required: true },
     ],
     encodeData: (d) => 'Graduation | ' + (d.graduate_name || '') + ' | ' + (d.institution || '') + ' | ' + (d.date || ''),
@@ -735,10 +735,10 @@ export function getQRTypes(): QRType[] {
     id: 90, name: 'Concert', description: 'Concert or music event', icon: '🎵',
     categoryId: 6, filenamePrefix: 'concert',
     formFields: [
-      { name: 'event_name', label: 'Event Name', type: 'text', required: true },
+      { name: 'event_name', label: 'Event Name', type: 'text', required: true, placeholder: 'Summer Sale 2026', },
       { name: 'date', label: 'Date', type: 'date', required: true },
-      { name: 'venue', label: 'Venue', type: 'text', required: true },
-      { name: 'ticket_url', label: 'Ticket URL', type: 'url' },
+      { name: 'venue', label: 'Venue', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'ticket_url', label: 'Ticket URL', type: 'url', placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Concert', d.event_name ? 'Event: ' + d.event_name : '', d.date ? 'Date: ' + d.date : '', d.venue ? 'Venue: ' + d.venue : '', d.ticket_url || ''].filter(Boolean).join(' | '),
   },
@@ -746,9 +746,9 @@ export function getQRTypes(): QRType[] {
     id: 91, name: 'Sports Event', description: 'Sports match or tournament', icon: '⚽',
     categoryId: 6, filenamePrefix: 'sports-event',
     formFields: [
-      { name: 'event_name', label: 'Event', type: 'text', required: true },
+      { name: 'event_name', label: 'Event', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'date', label: 'Date', type: 'date', required: true },
-      { name: 'venue', label: 'Venue', type: 'text', required: true },
+      { name: 'venue', label: 'Venue', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Sports | ' + (d.event_name || '') + ' | ' + (d.date || '') + ' | ' + (d.venue || ''),
   },
@@ -756,10 +756,10 @@ export function getQRTypes(): QRType[] {
     id: 92, name: 'Workshop', description: 'Workshop or training event', icon: '🔧',
     categoryId: 6, filenamePrefix: 'workshop',
     formFields: [
-      { name: 'title', label: 'Workshop Title', type: 'text', required: true },
+      { name: 'title', label: 'Workshop Title', type: 'text', required: true, placeholder: 'My Title', },
       { name: 'date', label: 'Date', type: 'date', required: true },
-      { name: 'venue', label: 'Venue', type: 'text' },
-      { name: 'registration_url', label: 'Registration URL', type: 'url' },
+      { name: 'venue', label: 'Venue', type: 'text', placeholder: 'Enter text here', },
+      { name: 'registration_url', label: 'Registration URL', type: 'url', placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Workshop', d.title ? 'Title: ' + d.title : '', d.date ? 'Date: ' + d.date : '', d.venue ? 'Venue: ' + d.venue : '', d.registration_url || ''].filter(Boolean).join(' | '),
   },
@@ -767,9 +767,9 @@ export function getQRTypes(): QRType[] {
     id: 93, name: 'Webinar', description: 'Online webinar link', icon: '💻',
     categoryId: 6, filenamePrefix: 'webinar',
     formFields: [
-      { name: 'title', label: 'Webinar Title', type: 'text', required: true },
+      { name: 'title', label: 'Webinar Title', type: 'text', required: true, placeholder: 'My Title', },
       { name: 'date', label: 'Date', type: 'date', required: true },
-      { name: 'join_url', label: 'Join URL', type: 'url', required: true },
+      { name: 'join_url', label: 'Join URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Webinar', (d.title ? 'Webinar Title: ' + d.title : ''), (d.date ? 'Date: ' + d.date : ''), (d.join_url || '')].filter(Boolean).join(' | '),
   },
@@ -777,10 +777,10 @@ export function getQRTypes(): QRType[] {
     id: 94, name: 'Meetup', description: 'Community meetup event', icon: '👥',
     categoryId: 6, filenamePrefix: 'meetup',
     formFields: [
-      { name: 'title', label: 'Meetup Title', type: 'text', required: true },
+      { name: 'title', label: 'Meetup Title', type: 'text', required: true, placeholder: 'My Title', },
       { name: 'date', label: 'Date', type: 'date', required: true },
-      { name: 'venue', label: 'Venue', type: 'text' },
-      { name: 'rsvp_url', label: 'RSVP URL', type: 'url' },
+      { name: 'venue', label: 'Venue', type: 'text', placeholder: 'Enter text here', },
+      { name: 'rsvp_url', label: 'RSVP URL', type: 'url', placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Meetup', d.title ? 'Title: ' + d.title : '', d.date ? 'Date: ' + d.date : '', d.venue ? 'Venue: ' + d.venue : '', d.rsvp_url || ''].filter(Boolean).join(' | '),
   },
@@ -789,8 +789,8 @@ export function getQRTypes(): QRType[] {
     id: 95, name: 'Course Enrollment', description: 'Link to course enrollment', icon: '📚',
     categoryId: 7, filenamePrefix: 'course-enrollment',
     formFields: [
-      { name: 'course_name', label: 'Course', type: 'text', required: true },
-      { name: 'enrollment_url', label: 'URL', type: 'url', required: true },
+      { name: 'course_name', label: 'Course', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'enrollment_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Course Enrollment', (d.course_name ? 'Course: ' + d.course_name : ''), (d.enrollment_url || '')].filter(Boolean).join(' | '),
   },
@@ -798,8 +798,8 @@ export function getQRTypes(): QRType[] {
     id: 96, name: 'Online Class', description: 'Join an online class', icon: '🖥️',
     categoryId: 7, filenamePrefix: 'online-class',
     formFields: [
-      { name: 'class_url', label: 'Class URL', type: 'url', required: true },
-      { name: 'class_name', label: 'Class Name', type: 'text' },
+      { name: 'class_url', label: 'Class URL', type: 'url', required: true, placeholder: 'https://example.com', },
+      { name: 'class_name', label: 'Class Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Online Class', (d.class_name ? 'Class Name: ' + d.class_name : ''), (d.class_url || '')].filter(Boolean).join(' | '),
   },
@@ -807,7 +807,7 @@ export function getQRTypes(): QRType[] {
     id: 97, name: 'Study Material', description: 'Link to study resources', icon: '📖',
     categoryId: 7, filenamePrefix: 'study-material',
     formFields: [
-      { name: 'material_url', label: 'Material URL', type: 'url', required: true },
+      { name: 'material_url', label: 'Material URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.material_url || ''),
   },
@@ -815,7 +815,7 @@ export function getQRTypes(): QRType[] {
     id: 98, name: 'Exam Schedule', description: 'Exam schedule information', icon: '📝',
     categoryId: 7, filenamePrefix: 'exam-schedule',
     formFields: [
-      { name: 'exam_name', label: 'Exam', type: 'text', required: true },
+      { name: 'exam_name', label: 'Exam', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'date', label: 'Date', type: 'date', required: true },
       { name: 'time', label: 'Time', type: 'time', required: true },
     ],
@@ -825,8 +825,8 @@ export function getQRTypes(): QRType[] {
     id: 99, name: 'Library Book', description: 'Library book information', icon: '📕',
     categoryId: 7, filenamePrefix: 'library-book',
     formFields: [
-      { name: 'book_title', label: 'Book Title', type: 'text', required: true },
-      { name: 'isbn', label: 'ISBN', type: 'text' },
+      { name: 'book_title', label: 'Book Title', type: 'text', required: true, placeholder: 'My Title', },
+      { name: 'isbn', label: 'ISBN', type: 'text', placeholder: '978-3-16-148410-0', },
     ],
     encodeData: (d) => 'Book | ' + (d.book_title || '') + ((d.isbn || '') ? ' | ISBN: ' + (d.isbn || '') : ''),
   },
@@ -834,7 +834,7 @@ export function getQRTypes(): QRType[] {
     id: 100, name: 'Research Paper', description: 'Link to research paper (DOI)', icon: '🔬',
     categoryId: 7, filenamePrefix: 'research-paper',
     formFields: [
-      { name: 'doi', label: 'DOI or URL', type: 'text', required: true },
+      { name: 'doi', label: 'DOI or URL', type: 'text', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => d.doi?.startsWith('http') ? d.doi : 'https://doi.org/' + d.doi,
   },
@@ -842,8 +842,8 @@ export function getQRTypes(): QRType[] {
     id: 101, name: 'Scholarship', description: 'Scholarship application link', icon: '🎓',
     categoryId: 7, filenamePrefix: 'scholarship',
     formFields: [
-      { name: 'scholarship_name', label: 'Scholarship', type: 'text', required: true },
-      { name: 'application_url', label: 'URL', type: 'url', required: true },
+      { name: 'scholarship_name', label: 'Scholarship', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'application_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Scholarship', (d.scholarship_name ? 'Scholarship: ' + d.scholarship_name : ''), (d.application_url || '')].filter(Boolean).join(' | '),
   },
@@ -851,7 +851,7 @@ export function getQRTypes(): QRType[] {
     id: 102, name: 'Campus Map', description: 'Interactive campus map', icon: '🗺️',
     categoryId: 7, filenamePrefix: 'campus-map',
     formFields: [
-      { name: 'map_url', label: 'Map URL', type: 'url', required: true },
+      { name: 'map_url', label: 'Map URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.map_url || ''),
   },
@@ -859,7 +859,7 @@ export function getQRTypes(): QRType[] {
     id: 103, name: 'Academic Calendar', description: 'Academic calendar link', icon: '📆',
     categoryId: 7, filenamePrefix: 'academic-calendar',
     formFields: [
-      { name: 'calendar_url', label: 'Calendar URL', type: 'url', required: true },
+      { name: 'calendar_url', label: 'Calendar URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.calendar_url || ''),
   },
@@ -867,8 +867,8 @@ export function getQRTypes(): QRType[] {
     id: 104, name: 'Certificate Link QR', description: 'Certificate link page', icon: '✅',
     categoryId: 7, filenamePrefix: 'certificate-verify',
     formFields: [
-      { name: 'certificate_id', label: 'Certificate ID', type: 'text', required: true },
-      { name: 'verification_url', label: 'Verify URL', type: 'url', required: true },
+      { name: 'certificate_id', label: 'Certificate ID', type: 'text', required: true, placeholder: '12345', },
+      { name: 'verification_url', label: 'Verify URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Certificate Link QR', (d.certificate_id ? 'Certificate ID: ' + d.certificate_id : ''), (d.verification_url || '')].filter(Boolean).join(' | '),
   },
@@ -877,8 +877,8 @@ export function getQRTypes(): QRType[] {
     id: 108, name: 'Hospital Directory', description: 'Hospital directory link', icon: '🏥',
     categoryId: 8, filenamePrefix: 'hospital-directory',
     formFields: [
-      { name: 'hospital_name', label: 'Hospital', type: 'text', required: true },
-      { name: 'directory_url', label: 'URL', type: 'url', required: true },
+      { name: 'hospital_name', label: 'Hospital', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'directory_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Hospital Directory', (d.hospital_name ? 'Hospital: ' + d.hospital_name : ''), (d.directory_url || '')].filter(Boolean).join(' | '),
   },
@@ -886,7 +886,7 @@ export function getQRTypes(): QRType[] {
     id: 109, name: 'Doctor Appointment', description: 'Book a doctor appointment', icon: '👨‍⚕️',
     categoryId: 8, filenamePrefix: 'doctor-appointment',
     formFields: [
-      { name: 'doctor_name', label: 'Doctor', type: 'text', required: true },
+      { name: 'doctor_name', label: 'Doctor', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'date', label: 'Date', type: 'date', required: true },
       { name: 'time', label: 'Time', type: 'time', required: true },
     ],
@@ -897,7 +897,7 @@ export function getQRTypes(): QRType[] {
     id: 112, name: 'Pharmacy Locator', description: 'Find nearby pharmacies', icon: '💊',
     categoryId: 8, filenamePrefix: 'pharmacy-locator',
     formFields: [
-      { name: 'pharmacy_url', label: 'Pharmacy URL', type: 'url', required: true },
+      { name: 'pharmacy_url', label: 'Pharmacy URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.pharmacy_url || ''),
   },
@@ -905,7 +905,7 @@ export function getQRTypes(): QRType[] {
     id: 113, name: 'Blood Bank', description: 'Blood bank information', icon: '🩸',
     categoryId: 8, filenamePrefix: 'blood-bank',
     formFields: [
-      { name: 'blood_bank_url', label: 'URL', type: 'url', required: true },
+      { name: 'blood_bank_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.blood_bank_url || ''),
   },
@@ -914,7 +914,7 @@ export function getQRTypes(): QRType[] {
     id: 115, name: 'Fitness Tracker', description: 'Fitness profile link', icon: '🏃',
     categoryId: 8, filenamePrefix: 'fitness-tracker',
     formFields: [
-      { name: 'profile_url', label: 'Profile URL', type: 'url', required: true },
+      { name: 'profile_url', label: 'Profile URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.profile_url || ''),
   },
@@ -922,7 +922,7 @@ export function getQRTypes(): QRType[] {
     id: 116, name: 'Diet Plan', description: 'Diet plan link or info', icon: '🥗',
     categoryId: 8, filenamePrefix: 'diet-plan',
     formFields: [
-      { name: 'plan_url', label: 'Plan URL', type: 'url', required: true },
+      { name: 'plan_url', label: 'Plan URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.plan_url || ''),
   },
@@ -931,9 +931,9 @@ export function getQRTypes(): QRType[] {
     id: 117, name: 'Hotel Check-in', description: 'Hotel check-in QR', icon: '🏨',
     categoryId: 9, filenamePrefix: 'hotel-check-in', subcategory: 'Hotel & Travel',
     formFields: [
-      { name: 'hotel_name', label: 'Hotel', type: 'text', required: true },
-      { name: 'booking_id', label: 'Booking ID', type: 'text', required: true },
-      { name: 'guest_name', label: 'Guest', type: 'text', required: true },
+      { name: 'hotel_name', label: 'Hotel', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'booking_id', label: 'Booking ID', type: 'text', required: true, placeholder: '12345', },
+      { name: 'guest_name', label: 'Guest', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Check-in | ' + (d.hotel_name || '') + ' | ' + (d.booking_id || '') + ' | ' + (d.guest_name || ''),
   },
@@ -941,10 +941,10 @@ export function getQRTypes(): QRType[] {
     id: 118, name: 'Restaurant Reservation', description: 'Restaurant booking', icon: '🍽️',
     categoryId: 9, filenamePrefix: 'restaurant-reservation', subcategory: 'Hotel & Travel',
     formFields: [
-      { name: 'restaurant_name', label: 'Restaurant', type: 'text', required: true },
+      { name: 'restaurant_name', label: 'Restaurant', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'date', label: 'Date', type: 'date', required: true },
       { name: 'time', label: 'Time', type: 'time', required: true },
-      { name: 'guests', label: 'Guests', type: 'number' },
+      { name: 'guests', label: 'Guests', type: 'number', placeholder: '100', },
     ],
     encodeData: (d) => 'Reservation | ' + d.restaurant_name + ' | ' + d.date + ' | ' + d.time + ' | ' + (d.guests||1) + ' guests',
   },
@@ -952,7 +952,7 @@ export function getQRTypes(): QRType[] {
     id: 119, name: 'Airbnb Listing', description: 'Airbnb property link', icon: '🏠',
     categoryId: 9, filenamePrefix: 'airbnb-listing', subcategory: 'Hotel & Travel',
     formFields: [
-      { name: 'listing_url', label: 'Airbnb URL', type: 'url', required: true },
+      { name: 'listing_url', label: 'Airbnb URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.listing_url || ''),
   },
@@ -960,7 +960,7 @@ export function getQRTypes(): QRType[] {
     id: 120, name: 'Tourist Attraction', description: 'Tourist spot information', icon: '🏛️',
     categoryId: 9, filenamePrefix: 'tourist-attraction', subcategory: 'Hotel & Travel',
     formFields: [
-      { name: 'attraction_url', label: 'URL', type: 'url', required: true },
+      { name: 'attraction_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.attraction_url || ''),
   },
@@ -968,7 +968,7 @@ export function getQRTypes(): QRType[] {
     id: 121, name: 'City Guide', description: 'City guide and maps', icon: '🗺️',
     categoryId: 9, filenamePrefix: 'city-guide', subcategory: 'Hotel & Travel',
     formFields: [
-      { name: 'guide_url', label: 'Guide URL', type: 'url', required: true },
+      { name: 'guide_url', label: 'Guide URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.guide_url || ''),
   },
@@ -976,7 +976,7 @@ export function getQRTypes(): QRType[] {
     id: 122, name: 'Travel Itinerary', description: 'Travel itinerary link', icon: '✈️',
     categoryId: 9, filenamePrefix: 'travel-itinerary', subcategory: 'Hotel & Travel',
     formFields: [
-      { name: 'itinerary_url', label: 'URL', type: 'url', required: true },
+      { name: 'itinerary_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.itinerary_url || ''),
   },
@@ -984,8 +984,8 @@ export function getQRTypes(): QRType[] {
     id: 123, name: 'Boarding Pass', description: 'Flight boarding pass', icon: '✈️',
     categoryId: 9, filenamePrefix: 'boarding-pass', subcategory: 'Hotel & Travel',
     formFields: [
-      { name: 'flight_number', label: 'Flight', type: 'text', required: true },
-      { name: 'passenger_name', label: 'Passenger', type: 'text', required: true },
+      { name: 'flight_number', label: 'Flight', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'passenger_name', label: 'Passenger', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Boarding | ' + (d.flight_number || '') + ' | ' + (d.passenger_name || ''),
   },
@@ -993,7 +993,7 @@ export function getQRTypes(): QRType[] {
     id: 125, name: 'Currency Exchange', description: 'Currency exchange info', icon: '💱',
     categoryId: 9, filenamePrefix: 'currency-exchange', subcategory: 'Hotel & Travel',
     formFields: [
-      { name: 'exchange_url', label: 'URL', type: 'url', required: true },
+      { name: 'exchange_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.exchange_url || ''),
   },
@@ -1001,7 +1001,7 @@ export function getQRTypes(): QRType[] {
     id: 126, name: 'Taxi / Ride Share', description: 'Book a ride', icon: '🚕',
     categoryId: 9, filenamePrefix: 'taxi-ride-share', subcategory: 'Hotel & Travel',
     formFields: [
-      { name: 'booking_url', label: 'Booking URL', type: 'url', required: true },
+      { name: 'booking_url', label: 'Booking URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.booking_url || ''),
   },
@@ -1096,7 +1096,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'bar-menu-qr', subcategory: 'Restaurant Types',
     formFields: [
       { name: 'menu_url', label: 'Bar Menu URL', type: 'url', placeholder: 'https://bar.com/drinks', required: true },
-      { name: 'happy_hour', label: 'Happy Hour Info', type: 'text' },
+      { name: 'happy_hour', label: 'Happy Hour Info', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Bar Menu QR', (d.happy_hour ? 'Happy Hour Info: ' + d.happy_hour : ''), (d.menu_url || '')].filter(Boolean).join(' | '),
   },
@@ -1168,7 +1168,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'table-number-qr', subcategory: 'Dining Table',
     formFields: [
       { name: 'table_number', label: 'Table Number', type: 'text', placeholder: '5', required: true },
-      { name: 'section', label: 'Section / Zone', type: 'text' },
+      { name: 'section', label: 'Section / Zone', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Table: ' + (d.table_number || '') + ((d.section || '') ? ' | Section: ' + (d.section || '') : ''),
   },
@@ -1195,7 +1195,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'table-reservation-qr', subcategory: 'Dining Table',
     formFields: [
       { name: 'reservation_url', label: 'Reservation URL', type: 'url', placeholder: 'https://restaurant.com/reserve', required: true },
-      { name: 'table_number', label: 'Table Number', type: 'text' },
+      { name: 'table_number', label: 'Table Number', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Table Reservation QR', (d.table_number ? 'Table Number: ' + d.table_number : ''), (d.reservation_url || '')].filter(Boolean).join(' | '),
   },
@@ -1257,7 +1257,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'quick-order-qr', subcategory: 'Ordering',
     formFields: [
       { name: 'ordering_url', label: 'Quick Order URL', type: 'url', placeholder: 'https://restaurant.com/quick-order', required: true },
-      { name: 'favorite_id', label: 'Favorite Order ID', type: 'text' },
+      { name: 'favorite_id', label: 'Favorite Order ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Quick Order QR', (d.favorite_id ? 'Favorite Order ID: ' + d.favorite_id : ''), (d.ordering_url || '')].filter(Boolean).join(' | '),
   },
@@ -1266,7 +1266,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'combo-order-qr', subcategory: 'Ordering',
     formFields: [
       { name: 'ordering_url', label: 'Combo Order URL', type: 'url', placeholder: 'https://restaurant.com/combo', required: true },
-      { name: 'combo_id', label: 'Combo ID', type: 'text' },
+      { name: 'combo_id', label: 'Combo ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Combo Order QR', (d.combo_id ? 'Combo ID: ' + d.combo_id : ''), (d.ordering_url || '')].filter(Boolean).join(' | '),
   },
@@ -1276,7 +1276,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'delivery-qr', subcategory: 'Delivery',
     formFields: [
       { name: 'delivery_url', label: 'Delivery URL', type: 'url', placeholder: 'https://restaurant.com/delivery', required: true },
-      { name: 'order_id', label: 'Order ID', type: 'text' },
+      { name: 'order_id', label: 'Order ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Delivery QR', (d.order_id ? 'Order ID: ' + d.order_id : ''), (d.delivery_url || '')].filter(Boolean).join(' | '),
   },
@@ -1285,7 +1285,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'food-pickup-qr', subcategory: 'Delivery',
     formFields: [
       { name: 'pickup_url', label: 'Pickup URL', type: 'url', placeholder: 'https://restaurant.com/pickup', required: true },
-      { name: 'order_id', label: 'Order ID', type: 'text' },
+      { name: 'order_id', label: 'Order ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Food Pickup QR', (d.order_id ? 'Order ID: ' + d.order_id : ''), (d.pickup_url || '')].filter(Boolean).join(' | '),
   },
@@ -1302,7 +1302,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'delivery-status-qr', subcategory: 'Delivery',
     formFields: [
       { name: 'tracking_url', label: 'Tracking URL', type: 'url', placeholder: 'https://restaurant.com/track', required: true },
-      { name: 'order_id', label: 'Order ID', type: 'text' },
+      { name: 'order_id', label: 'Order ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Delivery Status QR', (d.order_id ? 'Order ID: ' + d.order_id : ''), (d.tracking_url || '')].filter(Boolean).join(' | '),
   },
@@ -1311,7 +1311,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'delivery-staff-qr', subcategory: 'Delivery',
     formFields: [
       { name: 'staff_url', label: 'Staff Portal URL', type: 'url', placeholder: 'https://restaurant.com/delivery-staff', required: true },
-      { name: 'staff_id', label: 'Staff ID', type: 'text' },
+      { name: 'staff_id', label: 'Staff ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Delivery Staff QR', (d.staff_id ? 'Staff ID: ' + d.staff_id : ''), (d.staff_url || '')].filter(Boolean).join(' | '),
   },
@@ -1320,7 +1320,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'parcel-qr', subcategory: 'Delivery',
     formFields: [
       { name: 'parcel_url', label: 'Parcel Tracking URL', type: 'url', placeholder: 'https://restaurant.com/parcel', required: true },
-      { name: 'parcel_id', label: 'Parcel ID', type: 'text' },
+      { name: 'parcel_id', label: 'Parcel ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Parcel QR', (d.parcel_id ? 'Parcel ID: ' + d.parcel_id : ''), (d.parcel_url || '')].filter(Boolean).join(' | '),
   },
@@ -1338,7 +1338,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'restaurant-payment-qr', subcategory: 'Checkout',
     formFields: [
       { name: 'payment_url', label: 'Payment URL', type: 'url', placeholder: 'https://restaurant.com/pay', required: true },
-      { name: 'amount', label: 'Amount', type: 'number' },
+      { name: 'amount', label: 'Amount', type: 'number', placeholder: '99.99', },
     ],
     encodeData: (d) => ['Restaurant Payment QR', (d.amount ? 'Amount: ' + d.amount : ''), (d.payment_url || '')].filter(Boolean).join(' | '),
   },
@@ -1347,7 +1347,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'bill-payment-qr', subcategory: 'Checkout',
     formFields: [
       { name: 'payment_url', label: 'Bill Payment URL', type: 'url', placeholder: 'https://restaurant.com/bill-pay', required: true },
-      { name: 'bill_id', label: 'Bill Number', type: 'text' },
+      { name: 'bill_id', label: 'Bill Number', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Bill Payment QR', (d.bill_id ? 'Bill Number: ' + d.bill_id : ''), (d.payment_url || '')].filter(Boolean).join(' | '),
   },
@@ -1357,7 +1357,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'payment_url', label: 'Split Payment URL', type: 'url', placeholder: 'https://restaurant.com/split-pay', required: true },
       { name: 'split_count', label: 'Number of People', type: 'number', placeholder: '2', required: true },
-      { name: 'bill_id', label: 'Bill Number', type: 'text' },
+      { name: 'bill_id', label: 'Bill Number', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Split Payment QR', (d.split_count ? 'Number of People: ' + d.split_count : ''), (d.bill_id ? 'Bill Number: ' + d.bill_id : ''), (d.payment_url || '')].filter(Boolean).join(' | '),
   },
@@ -1366,8 +1366,8 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'tip-qr', subcategory: 'Checkout',
     formFields: [
       { name: 'tip_url', label: 'Tip URL', type: 'url', placeholder: 'https://restaurant.com/tip', required: true },
-      { name: 'amount', label: 'Tip Amount', type: 'number' },
-      { name: 'server_name', label: 'Server Name', type: 'text' },
+      { name: 'amount', label: 'Tip Amount', type: 'number', placeholder: '99.99', },
+      { name: 'server_name', label: 'Server Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Tip QR', (d.amount ? 'Tip Amount: ' + d.amount : ''), (d.server_name ? 'Server Name: ' + d.server_name : ''), (d.tip_url || '')].filter(Boolean).join(' | '),
   },
@@ -1394,7 +1394,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'recipe-qr', subcategory: 'Kitchen Workflow',
     formFields: [
       { name: 'recipe_url', label: 'Recipe URL', type: 'url', placeholder: 'https://restaurant.com/recipe', required: true },
-      { name: 'recipe_name', label: 'Recipe Name', type: 'text' },
+      { name: 'recipe_name', label: 'Recipe Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Recipe QR', (d.recipe_name ? 'Recipe Name: ' + d.recipe_name : ''), (d.recipe_url || '')].filter(Boolean).join(' | '),
   },
@@ -1403,7 +1403,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'ingredient-qr', subcategory: 'Kitchen Workflow',
     formFields: [
       { name: 'ingredient_url', label: 'Ingredient Info URL', type: 'url', placeholder: 'https://restaurant.com/ingredient', required: true },
-      { name: 'ingredient_name', label: 'Ingredient Name', type: 'text' },
+      { name: 'ingredient_name', label: 'Ingredient Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Ingredient QR', (d.ingredient_name ? 'Ingredient Name: ' + d.ingredient_name : ''), (d.ingredient_url || '')].filter(Boolean).join(' | '),
   },
@@ -1412,7 +1412,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'cooking-instruction-qr', subcategory: 'Kitchen Workflow',
     formFields: [
       { name: 'instruction_url', label: 'Instructions URL', type: 'url', placeholder: 'https://restaurant.com/cooking-instructions', required: true },
-      { name: 'dish_name', label: 'Dish Name', type: 'text' },
+      { name: 'dish_name', label: 'Dish Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Cooking Instruction QR', (d.dish_name ? 'Dish Name: ' + d.dish_name : ''), (d.instruction_url || '')].filter(Boolean).join(' | '),
   },
@@ -1439,7 +1439,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'stock-qr', subcategory: 'Inventory & Supply',
     formFields: [
       { name: 'stock_url', label: 'Stock URL', type: 'url', placeholder: 'https://restaurant.com/stock', required: true },
-      { name: 'item_name', label: 'Item Name', type: 'text' },
+      { name: 'item_name', label: 'Item Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Stock QR', (d.item_name ? 'Item Name: ' + d.item_name : ''), (d.stock_url || '')].filter(Boolean).join(' | '),
   },
@@ -1448,7 +1448,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'supplier-qr', subcategory: 'Inventory & Supply',
     formFields: [
       { name: 'supplier_url', label: 'Supplier Portal URL', type: 'url', placeholder: 'https://restaurant.com/supplier', required: true },
-      { name: 'supplier_name', label: 'Supplier Name', type: 'text' },
+      { name: 'supplier_name', label: 'Supplier Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Supplier QR', (d.supplier_name ? 'Supplier Name: ' + d.supplier_name : ''), (d.supplier_url || '')].filter(Boolean).join(' | '),
   },
@@ -1457,7 +1457,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'warehouse-qr', subcategory: 'Inventory & Supply',
     formFields: [
       { name: 'warehouse_url', label: 'Warehouse URL', type: 'url', placeholder: 'https://restaurant.com/warehouse', required: true },
-      { name: 'zone', label: 'Zone', type: 'text' },
+      { name: 'zone', label: 'Zone', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Warehouse QR', (d.zone ? 'Zone: ' + d.zone : ''), (d.warehouse_url || '')].filter(Boolean).join(' | '),
   },
@@ -1466,7 +1466,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'expiry-information-qr', subcategory: 'Inventory & Supply',
     formFields: [
       { name: 'expiry_url', label: 'Expiry Info URL', type: 'url', placeholder: 'https://restaurant.com/expiry', required: true },
-      { name: 'item_name', label: 'Item Name', type: 'text' },
+      { name: 'item_name', label: 'Item Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Expiry Information QR', (d.item_name ? 'Item Name: ' + d.item_name : ''), (d.expiry_url || '')].filter(Boolean).join(' | '),
   },
@@ -1476,7 +1476,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'food-traceability-qr', subcategory: 'Food Safety',
     formFields: [
       { name: 'trace_url', label: 'Traceability URL', type: 'url', placeholder: 'https://restaurant.com/trace', required: true },
-      { name: 'batch_id', label: 'Batch ID', type: 'text' },
+      { name: 'batch_id', label: 'Batch ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Food Traceability QR', (d.batch_id ? 'Batch ID: ' + d.batch_id : ''), (d.trace_url || '')].filter(Boolean).join(' | '),
   },
@@ -1485,7 +1485,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'batch-qr', subcategory: 'Food Safety',
     formFields: [
       { name: 'batch_url', label: 'Batch URL', type: 'url', placeholder: 'https://restaurant.com/batch', required: true },
-      { name: 'batch_id', label: 'Batch ID', type: 'text' },
+      { name: 'batch_id', label: 'Batch ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Batch QR', (d.batch_id ? 'Batch ID: ' + d.batch_id : ''), (d.batch_url || '')].filter(Boolean).join(' | '),
   },
@@ -1529,7 +1529,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'food-review-qr', subcategory: 'Reviews & Feedback',
     formFields: [
       { name: 'review_url', label: 'Food Review URL', type: 'url', placeholder: 'https://restaurant.com/food-review', required: true },
-      { name: 'dish_name', label: 'Dish Name', type: 'text' },
+      { name: 'dish_name', label: 'Dish Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Food Review QR', (d.dish_name ? 'Dish Name: ' + d.dish_name : ''), (d.review_url || '')].filter(Boolean).join(' | '),
   },
@@ -1573,7 +1573,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'loyalty-qr', subcategory: 'Loyalty & Retention',
     formFields: [
       { name: 'loyalty_url', label: 'Loyalty Program URL', type: 'url', placeholder: 'https://restaurant.com/loyalty', required: true },
-      { name: 'member_id', label: 'Member ID', type: 'text' },
+      { name: 'member_id', label: 'Member ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Loyalty QR', (d.member_id ? 'Member ID: ' + d.member_id : ''), (d.loyalty_url || '')].filter(Boolean).join(' | '),
   },
@@ -1582,7 +1582,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'reward-qr', subcategory: 'Loyalty & Retention',
     formFields: [
       { name: 'reward_url', label: 'Rewards URL', type: 'url', placeholder: 'https://restaurant.com/rewards', required: true },
-      { name: 'points', label: 'Points to Redeem', type: 'number' },
+      { name: 'points', label: 'Points to Redeem', type: 'number', placeholder: '100', },
     ],
     encodeData: (d) => ['Reward QR', (d.points ? 'Points to Redeem: ' + d.points : ''), (d.reward_url || '')].filter(Boolean).join(' | '),
   },
@@ -1591,7 +1591,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'membership-qr', subcategory: 'Loyalty & Retention',
     formFields: [
       { name: 'membership_url', label: 'Membership URL', type: 'url', placeholder: 'https://restaurant.com/membership', required: true },
-      { name: 'member_id', label: 'Member ID', type: 'text' },
+      { name: 'member_id', label: 'Member ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Membership QR', (d.member_id ? 'Member ID: ' + d.member_id : ''), (d.membership_url || '')].filter(Boolean).join(' | '),
   },
@@ -1653,7 +1653,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'wifi-qr', subcategory: 'Engagement',
     formFields: [
       { name: 'ssid', label: 'WiFi Network Name', type: 'text', placeholder: 'Restaurant_WiFi', required: true },
-      { name: 'password', label: 'WiFi Password', type: 'text' },
+      { name: 'password', label: 'WiFi Password', type: 'text', placeholder: 'MyPassword123', },
       { name: 'encryption', label: 'Encryption', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
     ],
     encodeData: (d) => 'WIFI:T:' + (d.encryption || 'WPA') + ';S:' + d.ssid + ';P:' + (d.password || '') + ';;',
@@ -1672,7 +1672,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'offer-qr', subcategory: 'Promotions',
     formFields: [
       { name: 'offer_url', label: 'Offer URL', type: 'url', placeholder: 'https://restaurant.com/offers', required: true },
-      { name: 'offer_code', label: 'Offer Code', type: 'text' },
+      { name: 'offer_code', label: 'Offer Code', type: 'text', placeholder: 'ABC123', },
     ],
     encodeData: (d) => ['Offer QR', (d.offer_code ? 'Offer Code: ' + d.offer_code : ''), (d.offer_url || '')].filter(Boolean).join(' | '),
   },
@@ -1681,7 +1681,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'festival-offer-qr', subcategory: 'Promotions',
     formFields: [
       { name: 'offer_url', label: 'Festival Offer URL', type: 'url', placeholder: 'https://restaurant.com/festival-offer', required: true },
-      { name: 'festival', label: 'Festival', type: 'text' },
+      { name: 'festival', label: 'Festival', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Festival Offer QR', (d.festival ? 'Festival: ' + d.festival : ''), (d.offer_url || '')].filter(Boolean).join(' | '),
   },
@@ -1804,7 +1804,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'staff-attendance-qr', subcategory: 'Staff Management',
     formFields: [
       { name: 'attendance_url', label: 'Attendance URL', type: 'url', placeholder: 'https://restaurant.com/attendance', required: true },
-      { name: 'staff_id', label: 'Staff ID', type: 'text' },
+      { name: 'staff_id', label: 'Staff ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Staff Attendance QR', (d.staff_id ? 'Staff ID: ' + d.staff_id : ''), (d.attendance_url || '')].filter(Boolean).join(' | '),
   },
@@ -1813,7 +1813,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'employee-qr', subcategory: 'Staff Management',
     formFields: [
       { name: 'employee_url', label: 'Employee Portal URL', type: 'url', placeholder: 'https://restaurant.com/employee', required: true },
-      { name: 'employee_id', label: 'Employee ID', type: 'text' },
+      { name: 'employee_id', label: 'Employee ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Employee QR', (d.employee_id ? 'Employee ID: ' + d.employee_id : ''), (d.employee_url || '')].filter(Boolean).join(' | '),
   },
@@ -1840,7 +1840,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'delivery-staff-ops-qr', subcategory: 'Staff Management',
     formFields: [
       { name: 'ops_url', label: 'Operations URL', type: 'url', placeholder: 'https://restaurant.com/delivery-ops', required: true },
-      { name: 'staff_id', label: 'Staff ID', type: 'text' },
+      { name: 'staff_id', label: 'Staff ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Delivery Staff Ops QR', (d.staff_id ? 'Staff ID: ' + d.staff_id : ''), (d.ops_url || '')].filter(Boolean).join(' | '),
   },
@@ -1859,7 +1859,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'restaurant-training-qr', subcategory: 'Internal Systems',
     formFields: [
       { name: 'training_url', label: 'Training URL', type: 'url', placeholder: 'https://restaurant.com/training', required: true },
-      { name: 'module', label: 'Training Module', type: 'text' },
+      { name: 'module', label: 'Training Module', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Restaurant Training QR', (d.module ? 'Training Module: ' + d.module : ''), (d.training_url || '')].filter(Boolean).join(' | '),
   },
@@ -1885,7 +1885,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'emergency-contact-qr', subcategory: 'Internal Systems',
     formFields: [
       { name: 'emergency_url', label: 'Emergency Info URL', type: 'url', placeholder: 'https://restaurant.com/emergency', required: true },
-      { name: 'contact_number', label: 'Emergency Number', type: 'tel' },
+      { name: 'contact_number', label: 'Emergency Number', type: 'tel', placeholder: '+1 800 555 0100', },
     ],
     encodeData: (d) => ['Emergency Contact QR', (d.contact_number ? 'Emergency Number: ' + d.contact_number : ''), (d.emergency_url || '')].filter(Boolean).join(' | '),
   },
@@ -1911,7 +1911,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'purchase-order-qr', subcategory: 'Management',
     formFields: [
       { name: 'po_url', label: 'Purchase Order URL', type: 'url', placeholder: 'https://restaurant.com/purchase-orders', required: true },
-      { name: 'po_number', label: 'PO Number', type: 'text' },
+      { name: 'po_number', label: 'PO Number', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Purchase Order QR', (d.po_number ? 'PO Number: ' + d.po_number : ''), (d.po_url || '')].filter(Boolean).join(' | '),
   },
@@ -1938,7 +1938,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'virtual-restaurant-qr', subcategory: 'Cloud Kitchen',
     formFields: [
       { name: 'brand_url', label: 'Virtual Brand URL', type: 'url', placeholder: 'https://virtualrestaurant.com', required: true },
-      { name: 'brand_name', label: 'Brand Name', type: 'text' },
+      { name: 'brand_name', label: 'Brand Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Virtual Restaurant QR', (d.brand_name ? 'Brand Name: ' + d.brand_name : ''), (d.brand_url || '')].filter(Boolean).join(' | '),
   },
@@ -1997,7 +1997,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'delivery-confirmation-qr', subcategory: 'Delivery Operations',
     formFields: [
       { name: 'confirm_url', label: 'Confirmation URL', type: 'url', placeholder: 'https://restaurant.com/delivery-confirm', required: true },
-      { name: 'order_id', label: 'Order ID', type: 'text', required: true },
+      { name: 'order_id', label: 'Order ID', type: 'text', required: true, placeholder: '12345', },
     ],
     encodeData: (d) => ['Delivery Confirmation QR', (d.order_id ? 'Order ID: ' + d.order_id : ''), (d.confirm_url || '')].filter(Boolean).join(' | '),
   },
@@ -2006,7 +2006,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'pickup-confirmation-qr', subcategory: 'Delivery Operations',
     formFields: [
       { name: 'confirm_url', label: 'Pickup Confirmation URL', type: 'url', placeholder: 'https://restaurant.com/pickup-confirm', required: true },
-      { name: 'order_id', label: 'Order ID', type: 'text', required: true },
+      { name: 'order_id', label: 'Order ID', type: 'text', required: true, placeholder: '12345', },
     ],
     encodeData: (d) => ['Pickup Confirmation QR', (d.order_id ? 'Order ID: ' + d.order_id : ''), (d.confirm_url || '')].filter(Boolean).join(' | '),
   },
@@ -2016,7 +2016,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'franchise-qr', subcategory: 'Franchise',
     formFields: [
       { name: 'franchise_url', label: 'Franchise URL', type: 'url', placeholder: 'https://brand.com/franchise', required: true },
-      { name: 'brand_name', label: 'Brand Name', type: 'text' },
+      { name: 'brand_name', label: 'Brand Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Franchise QR', (d.brand_name ? 'Brand Name: ' + d.brand_name : ''), (d.franchise_url || '')].filter(Boolean).join(' | '),
   },
@@ -2025,7 +2025,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'branch-qr', subcategory: 'Franchise',
     formFields: [
       { name: 'branch_url', label: 'Branch URL', type: 'url', placeholder: 'https://brand.com/branch', required: true },
-      { name: 'branch_name', label: 'Branch Name', type: 'text' },
+      { name: 'branch_name', label: 'Branch Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Branch QR', (d.branch_name ? 'Branch Name: ' + d.branch_name : ''), (d.branch_url || '')].filter(Boolean).join(' | '),
   },
@@ -2059,7 +2059,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'branch-menu-qr', subcategory: 'Location Systems',
     formFields: [
       { name: 'menu_url', label: 'Branch Menu URL', type: 'url', placeholder: 'https://brand.com/branch-menu', required: true },
-      { name: 'branch_id', label: 'Branch ID', type: 'text' },
+      { name: 'branch_id', label: 'Branch ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Branch Menu QR', (d.branch_id ? 'Branch ID: ' + d.branch_id : ''), (d.menu_url || '')].filter(Boolean).join(' | '),
   },
@@ -2068,7 +2068,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'branch-review-qr', subcategory: 'Location Systems',
     formFields: [
       { name: 'review_url', label: 'Branch Review URL', type: 'url', placeholder: 'https://brand.com/branch-review', required: true },
-      { name: 'branch_name', label: 'Branch Name', type: 'text' },
+      { name: 'branch_name', label: 'Branch Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Branch Review QR', (d.branch_name ? 'Branch Name: ' + d.branch_name : ''), (d.review_url || '')].filter(Boolean).join(' | '),
   },
@@ -2077,7 +2077,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'regional-offer-qr', subcategory: 'Location Systems',
     formFields: [
       { name: 'offer_url', label: 'Regional Offer URL', type: 'url', placeholder: 'https://brand.com/regional-offer', required: true },
-      { name: 'region', label: 'Region', type: 'text' },
+      { name: 'region', label: 'Region', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Regional Offer QR', (d.region ? 'Region: ' + d.region : ''), (d.offer_url || '')].filter(Boolean).join(' | '),
   },
@@ -2087,7 +2087,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'food-package-qr', subcategory: 'Packaging',
     formFields: [
       { name: 'package_url', label: 'Package Info URL', type: 'url', placeholder: 'https://brand.com/package', required: true },
-      { name: 'product_name', label: 'Product Name', type: 'text' },
+      { name: 'product_name', label: 'Product Name', type: 'text', placeholder: 'Product Name', },
     ],
     encodeData: (d) => ['Food Package QR', (d.product_name ? 'Product Name: ' + d.product_name : ''), (d.package_url || '')].filter(Boolean).join(' | '),
   },
@@ -2096,7 +2096,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'beverage-qr', subcategory: 'Packaging',
     formFields: [
       { name: 'beverage_url', label: 'Beverage Info URL', type: 'url', placeholder: 'https://brand.com/beverage', required: true },
-      { name: 'beverage_name', label: 'Beverage Name', type: 'text' },
+      { name: 'beverage_name', label: 'Beverage Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Beverage QR', (d.beverage_name ? 'Beverage Name: ' + d.beverage_name : ''), (d.beverage_url || '')].filter(Boolean).join(' | '),
   },
@@ -2105,7 +2105,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'bottle-qr', subcategory: 'Packaging',
     formFields: [
       { name: 'bottle_url', label: 'Bottle Info URL', type: 'url', placeholder: 'https://brand.com/bottle', required: true },
-      { name: 'batch_id', label: 'Batch ID', type: 'text' },
+      { name: 'batch_id', label: 'Batch ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Bottle QR', (d.batch_id ? 'Batch ID: ' + d.batch_id : ''), (d.bottle_url || '')].filter(Boolean).join(' | '),
   },
@@ -2122,7 +2122,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'grocery-qr', subcategory: 'Packaging',
     formFields: [
       { name: 'grocery_url', label: 'Grocery Info URL', type: 'url', placeholder: 'https://brand.com/grocery', required: true },
-      { name: 'sku', label: 'SKU / Product Code', type: 'text' },
+      { name: 'sku', label: 'SKU / Product Code', type: 'text', placeholder: 'ABC123', },
     ],
     encodeData: (d) => ['Grocery QR', (d.sku ? 'SKU / Product Code: ' + d.sku : ''), (d.grocery_url || '')].filter(Boolean).join(' | '),
   },
@@ -2132,7 +2132,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'nutrition-qr', subcategory: 'Information',
     formFields: [
       { name: 'nutrition_url', label: 'Nutrition Info URL', type: 'url', placeholder: 'https://brand.com/nutrition', required: true },
-      { name: 'serving_size', label: 'Serving Size', type: 'text' },
+      { name: 'serving_size', label: 'Serving Size', type: 'text', placeholder: '12px', },
     ],
     encodeData: (d) => ['Nutrition QR', (d.serving_size ? 'Serving Size: ' + d.serving_size : ''), (d.nutrition_url || '')].filter(Boolean).join(' | '),
   },
@@ -2158,7 +2158,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'expiry_url', label: 'Expiry Info URL', type: 'url', placeholder: 'https://brand.com/expiry', required: true },
       { name: 'expiry_date', label: 'Expiry Date', type: 'date' },
-      { name: 'storage', label: 'Storage Instructions', type: 'text' },
+      { name: 'storage', label: 'Storage Instructions', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Expiry QR', (d.expiry_date ? 'Expiry Date: ' + d.expiry_date : ''), (d.storage ? 'Storage Instructions: ' + d.storage : ''), (d.expiry_url || '')].filter(Boolean).join(' | '),
   },
@@ -2167,7 +2167,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'allergy-info-qr', subcategory: 'Information',
     formFields: [
       { name: 'allergy_url', label: 'Allergy Info URL', type: 'url', placeholder: 'https://brand.com/allergens', required: true },
-      { name: 'allergens', label: 'Contains', type: 'text' },
+      { name: 'allergens', label: 'Contains', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Allergy Info QR', (d.allergens ? 'Contains: ' + d.allergens : ''), (d.allergy_url || '')].filter(Boolean).join(' | '),
   },
@@ -2177,7 +2177,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'authenticity-qr', subcategory: 'Trust & Compliance',
     formFields: [
       { name: 'auth_url', label: 'Authenticity URL', type: 'url', placeholder: 'https://brand.com/verify', required: true },
-      { name: 'serial_number', label: 'Serial Number', type: 'text' },
+      { name: 'serial_number', label: 'Serial Number', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Authenticity Info QR', (d.serial_number ? 'Serial Number: ' + d.serial_number : ''), (d.auth_url || '')].filter(Boolean).join(' | '),
   },
@@ -2195,7 +2195,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'source-information-qr', subcategory: 'Trust & Compliance',
     formFields: [
       { name: 'source_url', label: 'Source Info URL', type: 'url', placeholder: 'https://brand.com/source', required: true },
-      { name: 'origin', label: 'Country of Origin', type: 'text' },
+      { name: 'origin', label: 'Country of Origin', type: 'text', placeholder: 'United States', },
     ],
     encodeData: (d) => ['Source Information QR', (d.origin ? 'Country of Origin: ' + d.origin : ''), (d.source_url || '')].filter(Boolean).join(' | '),
   },
@@ -2205,7 +2205,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'dynamic-qr', subcategory: 'Analytics',
     formFields: [
       { name: 'dynamic_url', label: 'Dynamic URL', type: 'url', placeholder: 'https://restaurant.com/dynamic', required: true },
-      { name: 'campaign_id', label: 'Campaign ID', type: 'text' },
+      { name: 'campaign_id', label: 'Campaign ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Dynamic QR', (d.campaign_id ? 'Campaign ID: ' + d.campaign_id : ''), (d.dynamic_url || '')].filter(Boolean).join(' | '),
   },
@@ -2256,7 +2256,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'personalized-menu-qr', subcategory: 'Smart Systems',
     formFields: [
       { name: 'personal_url', label: 'Personalized Menu URL', type: 'url', placeholder: 'https://restaurant.com/personalized', required: true },
-      { name: 'customer_id', label: 'Customer ID', type: 'text' },
+      { name: 'customer_id', label: 'Customer ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Personalized Menu QR', (d.customer_id ? 'Customer ID: ' + d.customer_id : ''), (d.personal_url || '')].filter(Boolean).join(' | '),
   },
@@ -2274,7 +2274,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'smart-table-qr', subcategory: 'Smart Systems',
     formFields: [
       { name: 'smart_url', label: 'Smart Table URL', type: 'url', placeholder: 'https://restaurant.com/smart-table', required: true },
-      { name: 'table_id', label: 'Table ID', type: 'text' },
+      { name: 'table_id', label: 'Table ID', type: 'text', placeholder: '12345', },
     ],
     encodeData: (d) => ['Smart Table QR', (d.table_id ? 'Table ID: ' + d.table_id : ''), (d.smart_url || '')].filter(Boolean).join(' | '),
   },
@@ -2283,7 +2283,7 @@ export function getQRTypes(): QRType[] {
     id: 127, name: 'Product QR', description: 'Product page link', icon: '📦',
     categoryId: 10, filenamePrefix: 'product-qr', subcategory: 'Retail',
     formFields: [
-      { name: 'product_url', label: 'Product URL', type: 'url', required: true },
+      { name: 'product_url', label: 'Product URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.product_url || ''),
   },
@@ -2291,8 +2291,8 @@ export function getQRTypes(): QRType[] {
     id: 128, name: 'Price Tag', description: 'Product pricing label', icon: '🏷️',
     categoryId: 10, filenamePrefix: 'price-tag', subcategory: 'Retail',
     formFields: [
-      { name: 'product_name', label: 'Product', type: 'text', required: true },
-      { name: 'price', label: 'Price', type: 'text', required: true },
+      { name: 'product_name', label: 'Product', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'price', label: 'Price', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => (d.product_name || '') + ' | ' + (d.price || ''),
   },
@@ -2300,8 +2300,8 @@ export function getQRTypes(): QRType[] {
     id: 129, name: 'Inventory Tag', description: 'Inventory tracking tag', icon: '📋',
     categoryId: 10, filenamePrefix: 'inventory-tag', subcategory: 'Retail',
     formFields: [
-      { name: 'sku', label: 'SKU', type: 'text', required: true },
-      { name: 'product_name', label: 'Product', type: 'text', required: true },
+      { name: 'sku', label: 'SKU', type: 'text', required: true, placeholder: 'SKU-001', },
+      { name: 'product_name', label: 'Product', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'SKU: ' + (d.sku || '') + ' | ' + (d.product_name || ''),
   },
@@ -2309,8 +2309,8 @@ export function getQRTypes(): QRType[] {
     id: 130, name: 'Warranty Card', description: 'Product warranty information', icon: '🛡️',
     categoryId: 10, filenamePrefix: 'warranty-card', subcategory: 'Retail',
     formFields: [
-      { name: 'product_name', label: 'Product', type: 'text', required: true },
-      { name: 'serial_number', label: 'Serial Number', type: 'text', required: true },
+      { name: 'product_name', label: 'Product', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'serial_number', label: 'Serial Number', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'purchase_date', label: 'Purchase Date', type: 'date', required: true },
     ],
     encodeData: (d) => 'Warranty | ' + (d.product_name || '') + ' | SN: ' + (d.serial_number || '') + ' | ' + (d.purchase_date || ''),
@@ -2319,8 +2319,8 @@ export function getQRTypes(): QRType[] {
     id: 132, name: 'Gift Card', description: 'Gift card information', icon: '🎁',
     categoryId: 10, filenamePrefix: 'gift-card', subcategory: 'Retail',
     formFields: [
-      { name: 'card_number', label: 'Card Number', type: 'text', required: true },
-      { name: 'amount', label: 'Amount', type: 'text', required: true },
+      { name: 'card_number', label: 'Card Number', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'amount', label: 'Amount', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Gift Card | ' + (d.card_number || '') + ' | ' + (d.amount || ''),
   },
@@ -2328,7 +2328,7 @@ export function getQRTypes(): QRType[] {
     id: 134, name: 'Product Review', description: 'Product review link', icon: '⭐',
     categoryId: 10, filenamePrefix: 'product-review', subcategory: 'Retail',
     formFields: [
-      { name: 'review_url', label: 'Review URL', type: 'url', required: true },
+      { name: 'review_url', label: 'Review URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.review_url || ''),
   },
@@ -2336,7 +2336,7 @@ export function getQRTypes(): QRType[] {
     id: 135, name: 'Size Guide', description: 'Product size guide', icon: '📏',
     categoryId: 10, filenamePrefix: 'size-guide', subcategory: 'Retail',
     formFields: [
-      { name: 'guide_url', label: 'Guide URL', type: 'url', required: true },
+      { name: 'guide_url', label: 'Guide URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.guide_url || ''),
   },
@@ -2344,7 +2344,7 @@ export function getQRTypes(): QRType[] {
     id: 136, name: 'Care Instructions', description: 'Product care instructions', icon: '👔',
     categoryId: 10, filenamePrefix: 'care-instructions', subcategory: 'Retail',
     formFields: [
-      { name: 'instructions_text', label: 'Instructions', type: 'textarea', required: true },
+      { name: 'instructions_text', label: 'Instructions', type: 'textarea', required: true, placeholder: 'Enter details here...', },
     ],
     encodeData: (d) => (d.instructions_text || ''),
   },
@@ -2352,8 +2352,8 @@ export function getQRTypes(): QRType[] {
     id: 138, name: 'Nutritional Info', description: 'Nutritional information', icon: '🥗',
     categoryId: 10, filenamePrefix: 'nutritional-info', subcategory: 'Retail',
     formFields: [
-      { name: 'product_name', label: 'Product', type: 'text', required: true },
-      { name: 'info_url', label: 'Info URL', type: 'url' },
+      { name: 'product_name', label: 'Product', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'info_url', label: 'Info URL', type: 'url', placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Nutritional Info', d.product_name ? 'Product: ' + d.product_name : '', d.info_url || ''].filter(Boolean).join(' | '),
   },
@@ -2362,7 +2362,7 @@ export function getQRTypes(): QRType[] {
     id: 142, name: 'Utility Bill', description: 'Utility bill payment link', icon: '💡',
     categoryId: 11, filenamePrefix: 'utility-bill',
     formFields: [
-      { name: 'bill_url', label: 'Bill URL', type: 'url', required: true },
+      { name: 'bill_url', label: 'Bill URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.bill_url || ''),
   },
@@ -2370,7 +2370,7 @@ export function getQRTypes(): QRType[] {
     id: 143, name: 'Public Transport', description: 'Public transport routes/schedule', icon: '🚌',
     categoryId: 11, filenamePrefix: 'public-transport',
     formFields: [
-      { name: 'route_url', label: 'Route URL', type: 'url', required: true },
+      { name: 'route_url', label: 'Route URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.route_url || ''),
   },
@@ -2379,7 +2379,7 @@ export function getQRTypes(): QRType[] {
     id: 148, name: 'Land Record', description: 'Land/property record', icon: '🏡',
     categoryId: 11, filenamePrefix: 'land-record',
     formFields: [
-      { name: 'survey_number', label: 'Survey Number', type: 'text', required: true },
+      { name: 'survey_number', label: 'Survey Number', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Land | ' + (d.survey_number || ''),
   },
@@ -2387,7 +2387,7 @@ export function getQRTypes(): QRType[] {
     id: 149, name: 'Driving Test', description: 'Driving test application', icon: '🚗',
     categoryId: 11, filenamePrefix: 'driving-test',
     formFields: [
-      { name: 'application_url', label: 'URL', type: 'url', required: true },
+      { name: 'application_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.application_url || ''),
   },
@@ -2395,8 +2395,8 @@ export function getQRTypes(): QRType[] {
     id: 150, name: 'Tourist Visa', description: 'Tourist visa information', icon: '🛂',
     categoryId: 11, filenamePrefix: 'tourist-visa',
     formFields: [
-      { name: 'visa_number', label: 'Visa Number', type: 'text', required: true },
-      { name: 'country', label: 'Issuing Country', type: 'text', required: true },
+      { name: 'visa_number', label: 'Visa Number', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'country', label: 'Issuing Country', type: 'text', required: true, placeholder: 'United States', },
       { name: 'valid_until', label: 'Valid Until', type: 'date' },
     ],
     encodeData: (d) => 'Tourist Visa | ' + d.visa_number + ' | ' + d.country + ' | ' + (d.valid_until || ''),
@@ -2406,15 +2406,15 @@ export function getQRTypes(): QRType[] {
     id: 151, name: 'Property Listing', description: 'Property for sale/rent', icon: '🏠',
     categoryId: 12, filenamePrefix: 'property-listing', subcategory: 'Property & Listing',
     formFields: [
-      { name: 'listing_url', label: 'Listing URL', type: 'url', required: true },
+      { name: 'listing_url', label: 'Listing URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.listing_url || ''),
   },
 {
-    id: 152, name: 'Virtual Tour', description: '360° virtual property tour', icon: '👀',
+    id: 152, name: 'Virtual Tour', description: '360 deg virtual property tour', icon: '👀',
     categoryId: 12, filenamePrefix: 'virtual-tour', subcategory: 'Property & Listing',
     formFields: [
-      { name: 'tour_url', label: 'Tour URL', type: 'url', required: true },
+      { name: 'tour_url', label: 'Tour URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.tour_url || ''),
   },
@@ -2422,7 +2422,7 @@ export function getQRTypes(): QRType[] {
     id: 153, name: 'Floor Plan', description: 'Property floor plan', icon: '📐',
     categoryId: 12, filenamePrefix: 'floor-plan', subcategory: 'Property & Listing',
     formFields: [
-      { name: 'plan_url', label: 'Plan URL', type: 'url', required: true },
+      { name: 'plan_url', label: 'Plan URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.plan_url || ''),
   },
@@ -2430,7 +2430,7 @@ export function getQRTypes(): QRType[] {
     id: 154, name: 'Mortgage Calculator', description: 'Mortgage calculation tool', icon: '🧮',
     categoryId: 12, filenamePrefix: 'mortgage-calculator', subcategory: 'Property & Listing',
     formFields: [
-      { name: 'calculator_url', label: 'URL', type: 'url', required: true },
+      { name: 'calculator_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.calculator_url || ''),
   },
@@ -2438,8 +2438,8 @@ export function getQRTypes(): QRType[] {
     id: 155, name: 'Agent Contact', description: 'Real estate agent contact', icon: '🤝',
     categoryId: 12, filenamePrefix: 'agent-contact', subcategory: 'Property & Listing',
     formFields: [
-      { name: 'agent_name', label: 'Agent', type: 'text', required: true },
-      { name: 'phone', label: 'Phone', type: 'tel', required: true },
+      { name: 'agent_name', label: 'Agent', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'phone', label: 'Phone', type: 'tel', required: true, placeholder: '+1 555 123 4567', },
     ],
     encodeData: (d) => 'Agent | ' + (d.agent_name || '') + ' | ' + (d.phone || ''),
   },
@@ -2447,7 +2447,7 @@ export function getQRTypes(): QRType[] {
     id: 156, name: 'Open House', description: 'Open house event', icon: '🏡',
     categoryId: 12, filenamePrefix: 'open-house', subcategory: 'Property & Listing',
     formFields: [
-      { name: 'property_address', label: 'Address', type: 'text', required: true },
+      { name: 'property_address', label: 'Address', type: 'text', required: true, placeholder: '123 Main Street, City, Country', },
       { name: 'date', label: 'Date', type: 'date', required: true },
     ],
     encodeData: (d) => 'Open House | ' + (d.property_address || '') + ' | ' + (d.date || ''),
@@ -2456,7 +2456,7 @@ export function getQRTypes(): QRType[] {
     id: 157, name: 'Property Documents', description: 'Property documents link', icon: '📄',
     categoryId: 12, filenamePrefix: 'property-documents', subcategory: 'Property & Listing',
     formFields: [
-      { name: 'document_url', label: 'URL', type: 'url', required: true },
+      { name: 'document_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.document_url || ''),
   },
@@ -2464,7 +2464,7 @@ export function getQRTypes(): QRType[] {
     id: 158, name: 'HOA Info', description: 'Homeowners association info', icon: '🏘️',
     categoryId: 12, filenamePrefix: 'hoa-info', subcategory: 'Property & Listing',
     formFields: [
-      { name: 'hoa_url', label: 'HOA URL', type: 'url', required: true },
+      { name: 'hoa_url', label: 'HOA URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.hoa_url || ''),
   },
@@ -2473,8 +2473,8 @@ export function getQRTypes(): QRType[] {
     id: 159, name: 'Shipping Label', description: 'Shipping label QR code', icon: '📮',
     categoryId: 13, filenamePrefix: 'shipping-label', subcategory: 'Logistics & Transport',
     formFields: [
-      { name: 'tracking_number', label: 'Tracking #', type: 'text', required: true },
-      { name: 'carrier', label: 'Carrier', type: 'text' },
+      { name: 'tracking_number', label: 'Tracking #', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'carrier', label: 'Carrier', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Ship | ' + (d.carrier||'') + ' | ' + d.tracking_number,
   },
@@ -2482,7 +2482,7 @@ export function getQRTypes(): QRType[] {
     id: 160, name: 'Package Tracking', description: 'Track a package', icon: '📦',
     categoryId: 13, filenamePrefix: 'package-tracking', subcategory: 'Logistics & Transport',
     formFields: [
-      { name: 'tracking_number', label: 'Tracking #', type: 'text', required: true },
+      { name: 'tracking_number', label: 'Tracking #', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'carrier', label: 'Carrier', type: 'select', required: true, options: [{ label: 'FedEx', value: 'fedex' }, { label: 'UPS', value: 'ups' }, { label: 'DHL', value: 'dhl' }, { label: 'USPS', value: 'usps' }, { label: 'Other', value: 'other' }] },
     ],
     encodeData: (d) => { const u: Record<string, string> = { fedex: 'https://fedex.com/tracking/', ups: 'https://ups.com/track?trackNums=', dhl: 'https://dhl.com/tracking/', usps: 'https://tools.usps.com/go/TrackConfirmAction?tLabels=' }; return (u[d.carrier]||'') + d.tracking_number; },
@@ -2491,8 +2491,8 @@ export function getQRTypes(): QRType[] {
     id: 161, name: 'Warehouse Location', description: 'Warehouse bin location', icon: '🏭',
     categoryId: 13, filenamePrefix: 'warehouse-location', subcategory: 'Logistics & Transport',
     formFields: [
-      { name: 'warehouse_id', label: 'Warehouse ID', type: 'text', required: true },
-      { name: 'location_code', label: 'Location Code', type: 'text', required: true },
+      { name: 'warehouse_id', label: 'Warehouse ID', type: 'text', required: true, placeholder: '12345', },
+      { name: 'location_code', label: 'Location Code', type: 'text', required: true, placeholder: 'ABC123', },
     ],
     encodeData: (d) => 'WH | ' + (d.warehouse_id || '') + ' | ' + (d.location_code || ''),
   },
@@ -2500,7 +2500,7 @@ export function getQRTypes(): QRType[] {
     id: 162, name: 'Delivery Route', description: 'Delivery route map', icon: '🗺️',
     categoryId: 13, filenamePrefix: 'delivery-route', subcategory: 'Logistics & Transport',
     formFields: [
-      { name: 'route_url', label: 'Route URL', type: 'url', required: true },
+      { name: 'route_url', label: 'Route URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.route_url || ''),
   },
@@ -2508,7 +2508,7 @@ export function getQRTypes(): QRType[] {
     id: 163, name: 'Return Shipment', description: 'Return shipping label', icon: '↩️',
     categoryId: 13, filenamePrefix: 'return-shipment', subcategory: 'Logistics & Transport',
     formFields: [
-      { name: 'return_url', label: 'Return URL', type: 'url', required: true },
+      { name: 'return_url', label: 'Return URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.return_url || ''),
   },
@@ -2516,8 +2516,8 @@ export function getQRTypes(): QRType[] {
     id: 164, name: 'Freight Bill', description: 'Freight bill of lading', icon: '🚛',
     categoryId: 13, filenamePrefix: 'freight-bill', subcategory: 'Logistics & Transport',
     formFields: [
-      { name: 'bill_number', label: 'Bill #', type: 'text', required: true },
-      { name: 'carrier', label: 'Carrier', type: 'text', required: true },
+      { name: 'bill_number', label: 'Bill #', type: 'text', required: true, placeholder: 'Enter text here', },
+      { name: 'carrier', label: 'Carrier', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Freight | ' + (d.bill_number || '') + ' | ' + (d.carrier || ''),
   },
@@ -2525,7 +2525,7 @@ export function getQRTypes(): QRType[] {
     id: 165, name: 'Customs Declaration', description: 'Customs declaration form', icon: '🛃',
     categoryId: 13, filenamePrefix: 'customs-declaration', subcategory: 'Logistics & Transport',
     formFields: [
-      { name: 'declaration_number', label: 'Declaration #', type: 'text', required: true },
+      { name: 'declaration_number', label: 'Declaration #', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Customs | ' + (d.declaration_number || ''),
   },
@@ -2533,7 +2533,7 @@ export function getQRTypes(): QRType[] {
     id: 166, name: 'Supply Chain', description: 'Supply chain tracking', icon: '🔗',
     categoryId: 13, filenamePrefix: 'supply-chain', subcategory: 'Logistics & Transport',
     formFields: [
-      { name: 'product_id', label: 'Product ID', type: 'text', required: true },
+      { name: 'product_id', label: 'Product ID', type: 'text', required: true, placeholder: '12345', },
     ],
     encodeData: (d) => 'Supply | ' + (d.product_id || ''),
   },
@@ -3390,7 +3390,7 @@ export function getQRTypes(): QRType[] {
     id: 171, name: 'Terms of Service', description: 'Terms of service page', icon: '📋',
     categoryId: 14, filenamePrefix: 'terms-of-service',
     formFields: [
-      { name: 'tos_url', label: 'ToS URL', type: 'url', required: true },
+      { name: 'tos_url', label: 'ToS URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.tos_url || ''),
   },
@@ -3398,7 +3398,7 @@ export function getQRTypes(): QRType[] {
     id: 172, name: 'Privacy Policy', description: 'Privacy policy page', icon: '🔒',
     categoryId: 14, filenamePrefix: 'privacy-policy',
     formFields: [
-      { name: 'policy_url', label: 'Policy URL', type: 'url', required: true },
+      { name: 'policy_url', label: 'Policy URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.policy_url || ''),
   },
@@ -3407,7 +3407,7 @@ export function getQRTypes(): QRType[] {
     id: 173, name: 'Carbon Footprint', description: 'Carbon footprint calculator', icon: '🌍',
     categoryId: 15, filenamePrefix: 'carbon-footprint',
     formFields: [
-      { name: 'calculator_url', label: 'URL', type: 'url', required: true },
+      { name: 'calculator_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.calculator_url || ''),
   },
@@ -3415,7 +3415,7 @@ export function getQRTypes(): QRType[] {
     id: 174, name: 'Recycling Guide', description: 'Local recycling information', icon: '♻️',
     categoryId: 15, filenamePrefix: 'recycling-guide',
     formFields: [
-      { name: 'guide_url', label: 'Guide URL', type: 'url', required: true },
+      { name: 'guide_url', label: 'Guide URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.guide_url || ''),
   },
@@ -3423,7 +3423,7 @@ export function getQRTypes(): QRType[] {
     id: 175, name: 'Energy Usage', description: 'Energy usage tracker', icon: '⚡',
     categoryId: 15, filenamePrefix: 'energy-usage',
     formFields: [
-      { name: 'usage_url', label: 'URL', type: 'url', required: true },
+      { name: 'usage_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.usage_url || ''),
   },
@@ -3431,7 +3431,7 @@ export function getQRTypes(): QRType[] {
     id: 176, name: 'Water Conservation', description: 'Water saving tips', icon: '💧',
     categoryId: 15, filenamePrefix: 'water-conservation',
     formFields: [
-      { name: 'tips_url', label: 'Tips URL', type: 'url', required: true },
+      { name: 'tips_url', label: 'Tips URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.tips_url || ''),
   },
@@ -3439,7 +3439,7 @@ export function getQRTypes(): QRType[] {
     id: 177, name: 'Tree Planting', description: 'Tree planting initiative', icon: '🌳',
     categoryId: 15, filenamePrefix: 'tree-planting',
     formFields: [
-      { name: 'planting_url', label: 'URL', type: 'url', required: true },
+      { name: 'planting_url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.planting_url || ''),
   },
@@ -3447,7 +3447,7 @@ export function getQRTypes(): QRType[] {
     id: 178, name: 'Green Certificate', description: 'Green/eco certification', icon: '🌿',
     categoryId: 15, filenamePrefix: 'green-certificate',
     formFields: [
-      { name: 'certificate_id', label: 'Certificate ID', type: 'text', required: true },
+      { name: 'certificate_id', label: 'Certificate ID', type: 'text', required: true, placeholder: '12345', },
     ],
     encodeData: (d) => 'Green Cert | ' + (d.certificate_id || ''),
   },
@@ -3456,8 +3456,8 @@ export function getQRTypes(): QRType[] {
     id: 179, name: 'Software Activation QR', description: 'Software license key or verification', icon: '🔑',
     categoryId: 16, filenamePrefix: 'software-license',
     formFields: [
-      { name: 'license_key', label: 'License Key', type: 'text', required: true },
-      { name: 'product', label: 'Product Name', type: 'text', required: true },
+      { name: 'license_key', label: 'License Key', type: 'text', required: true, placeholder: 'API_KEY_HERE', },
+      { name: 'product', label: 'Product Name', type: 'text', required: true, placeholder: 'Product Name', },
       { name: 'expiry', label: 'Expiry Date', type: 'date' },
     ],
     encodeData: (d) => 'License | ' + d.product + ' | ' + d.license_key + ' | ' + (d.expiry || ''),
@@ -3466,7 +3466,7 @@ export function getQRTypes(): QRType[] {
     id: 180, name: 'Developer API Reference QR', description: 'API endpoint documentation link', icon: '🔗',
     categoryId: 16, filenamePrefix: 'api-endpoint',
     formFields: [
-      { name: 'api_url', label: 'API URL', type: 'url', required: true },
+      { name: 'api_url', label: 'API URL', type: 'url', required: true, placeholder: 'https://example.com', },
       { name: 'method', label: 'HTTP Method', type: 'select', defaultValue: 'GET', options: [{ label: 'GET', value: 'GET' }, { label: 'POST', value: 'POST' }, { label: 'PUT', value: 'PUT' }, { label: 'DELETE', value: 'DELETE' }] },
     ],
     encodeData: (d) => (d.method || '') + ' ' + (d.api_url || ''),
@@ -3475,7 +3475,7 @@ export function getQRTypes(): QRType[] {
     id: 181, name: 'DevOps Dashboard QR', description: 'CI/CD pipeline status link', icon: '🔄',
     categoryId: 16, filenamePrefix: 'devops-pipeline',
     formFields: [
-      { name: 'pipeline_url', label: 'Pipeline URL', type: 'url', required: true },
+      { name: 'pipeline_url', label: 'Pipeline URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.pipeline_url || ''),
   },
@@ -3483,7 +3483,7 @@ export function getQRTypes(): QRType[] {
     id: 182, name: 'Cloud Dashboard QR', description: 'Cloud service dashboard link', icon: '☁️',
     categoryId: 16, filenamePrefix: 'cloud-service',
     formFields: [
-      { name: 'dashboard_url', label: 'Dashboard URL', type: 'url', required: true },
+      { name: 'dashboard_url', label: 'Dashboard URL', type: 'url', required: true, placeholder: 'https://example.com', },
       { name: 'provider', label: 'Provider', type: 'select', defaultValue: 'aws', options: [{ label: 'AWS', value: 'aws' }, { label: 'Azure', value: 'azure' }, { label: 'GCP', value: 'gcp' }, { label: 'Other', value: 'other' }] },
     ],
     encodeData: (d) => ['Cloud Dashboard QR', (d.provider ? 'Provider: ' + d.provider : ''), (d.dashboard_url || '')].filter(Boolean).join(' | '),
@@ -3492,7 +3492,7 @@ export function getQRTypes(): QRType[] {
     id: 183, name: 'Database Status Page QR', description: 'Database connection reference', icon: '🗄️',
     categoryId: 16, filenamePrefix: 'database-connection',
     formFields: [
-      { name: 'db_name', label: 'Database Name', type: 'text', required: true },
+      { name: 'db_name', label: 'Database Name', type: 'text', required: true, placeholder: 'John Doe', },
       { name: 'db_type', label: 'Database Type', type: 'select', defaultValue: 'postgresql', options: [{ label: 'PostgreSQL', value: 'postgresql' }, { label: 'MySQL', value: 'mysql' }, { label: 'MongoDB', value: 'mongodb' }, { label: 'Redis', value: 'redis' }] },
     ],
     encodeData: (d) => 'DB | ' + (d.db_type || '') + ' | ' + (d.db_name || ''),
@@ -3501,7 +3501,7 @@ export function getQRTypes(): QRType[] {
     id: 184, name: 'Server Status Dashboard QR', description: 'Server or service health check link', icon: '🖥️',
     categoryId: 16, filenamePrefix: 'server-status',
     formFields: [
-      { name: 'status_url', label: 'Status Page URL', type: 'url', required: true },
+      { name: 'status_url', label: 'Status Page URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.status_url || ''),
   },
@@ -3510,7 +3510,7 @@ export function getQRTypes(): QRType[] {
     id: 188, name: 'Podcast', description: 'Podcast link', icon: '🎙️',
     categoryId: 16, filenamePrefix: 'podcast',
     formFields: [
-      { name: 'podcast_url', label: 'Podcast URL', type: 'url', required: true },
+      { name: 'podcast_url', label: 'Podcast URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.podcast_url || ''),
   },
@@ -3519,7 +3519,7 @@ export function getQRTypes(): QRType[] {
     id: 190, name: 'Gallery', description: 'Photo/design gallery', icon: '🖼️',
     categoryId: 16, filenamePrefix: 'gallery',
     formFields: [
-      { name: 'gallery_url', label: 'Gallery URL', type: 'url', required: true },
+      { name: 'gallery_url', label: 'Gallery URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.gallery_url || ''),
   },
@@ -3535,7 +3535,7 @@ export function getQRTypes(): QRType[] {
     id: 193, name: 'Wish List', description: 'Gift wish list link', icon: '💝',
     categoryId: 16, filenamePrefix: 'wish-list',
     formFields: [
-      { name: 'wishlist_url', label: 'Wish List URL', type: 'url', required: true },
+      { name: 'wishlist_url', label: 'Wish List URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.wishlist_url || ''),
   },
@@ -3552,7 +3552,7 @@ export function getQRTypes(): QRType[] {
     id: 195, name: 'Artwork', description: 'Digital artwork or gallery', icon: '🎨',
     categoryId: 17, subcategory: 'Creative Platforms', filenamePrefix: 'artwork',
     formFields: [
-      { name: 'artwork_url', label: 'Artwork URL', type: 'url', required: true },
+      { name: 'artwork_url', label: 'Artwork URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.artwork_url || ''),
   },
@@ -3560,7 +3560,7 @@ export function getQRTypes(): QRType[] {
     id: 196, name: 'Music Track', description: 'Music track or album link', icon: '🎵',
     categoryId: 17, subcategory: 'Portfolio', filenamePrefix: 'music-track',
     formFields: [
-      { name: 'music_url', label: 'Music URL', type: 'url', required: true },
+      { name: 'music_url', label: 'Music URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.music_url || ''),
   },
@@ -3568,7 +3568,7 @@ export function getQRTypes(): QRType[] {
     id: 197, name: 'Video Link', description: 'Video content link', icon: '🎬',
     categoryId: 17, subcategory: 'Showcase', filenamePrefix: 'video-link',
     formFields: [
-      { name: 'video_url', label: 'Video URL', type: 'url', required: true },
+      { name: 'video_url', label: 'Video URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.video_url || ''),
   },
@@ -3576,7 +3576,7 @@ export function getQRTypes(): QRType[] {
     id: 198, name: 'Design Portfolio', description: 'Design portfolio link', icon: '🖌️',
     categoryId: 17, subcategory: 'Portfolio', filenamePrefix: 'design-portfolio',
     formFields: [
-      { name: 'portfolio_url', label: 'Portfolio URL', type: 'url', required: true },
+      { name: 'portfolio_url', label: 'Portfolio URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.portfolio_url || ''),
   },
@@ -3584,7 +3584,7 @@ export function getQRTypes(): QRType[] {
     id: 199, name: 'Photography', description: 'Photography portfolio', icon: '📷',
     categoryId: 17, subcategory: 'Portfolio', filenamePrefix: 'photography',
     formFields: [
-      { name: 'photo_url', label: 'Gallery URL', type: 'url', required: true },
+      { name: 'photo_url', label: 'Gallery URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.photo_url || ''),
   },
@@ -3592,7 +3592,7 @@ export function getQRTypes(): QRType[] {
     id: 200, name: 'Animation', description: 'Animation or motion design link', icon: '🎞️',
     categoryId: 17, subcategory: 'Showcase', filenamePrefix: 'animation',
     formFields: [
-      { name: 'animation_url', label: 'Animation URL', type: 'url', required: true },
+      { name: 'animation_url', label: 'Animation URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.animation_url || ''),
   },
@@ -3600,7 +3600,7 @@ export function getQRTypes(): QRType[] {
     id: 201, name: 'Ebook', description: 'Ebook or digital publication', icon: '📚',
     categoryId: 17, subcategory: 'File Sharing', filenamePrefix: 'ebook',
     formFields: [
-      { name: 'ebook_url', label: 'Ebook URL', type: 'url', required: true },
+      { name: 'ebook_url', label: 'Ebook URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.ebook_url || ''),
   },
@@ -3631,11 +3631,11 @@ export function getQRTypes(): QRType[] {
     id: 207, name: 'In Case of Emergency Card', description: 'In Case of Emergency medical card', icon: '🏥',
     categoryId: 18, filenamePrefix: 'ice-card',
     formFields: [
-      { name: 'name', label: 'Your Name', type: 'text', required: true },
-      { name: 'phone', label: 'Emergency Phone', type: 'tel', required: true },
+      { name: 'name', label: 'Your Name', type: 'text', required: true, placeholder: 'John Doe', },
+      { name: 'phone', label: 'Emergency Phone', type: 'tel', required: true, placeholder: '+1 800 555 0100', },
       { name: 'blood_group', label: 'Blood Group', type: 'text', placeholder: 'O+' },
-      { name: 'allergies', label: 'Allergies', type: 'text' },
-      { name: 'medications', label: 'Medications', type: 'text' },
+      { name: 'allergies', label: 'Allergies', type: 'text', placeholder: 'Enter text here', },
+      { name: 'medications', label: 'Medications', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'ICE | ' + d.name + ' | ' + d.phone + ' | Blood: ' + (d.blood_group||'?') + ' | Allergies: ' + (d.allergies||'None') + ' | Meds: ' + (d.medications||'None'),
   },
@@ -3644,7 +3644,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 18, filenamePrefix: 'safe-location',
     formFields: [
       { name: 'location_url', label: 'Location URL', type: 'url', placeholder: 'https://maps.google.com/...', required: true },
-      { name: 'location_name', label: 'Location Name', type: 'text' },
+      { name: 'location_name', label: 'Location Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Meeting Point Location QR', (d.location_name ? 'Location Name: ' + d.location_name : ''), (d.location_url || '')].filter(Boolean).join(' | '),
   },
@@ -3653,7 +3653,7 @@ export function getQRTypes(): QRType[] {
     id: 210, name: 'AR Experience', description: 'Augmented reality experience', icon: '🥽',
     categoryId: 19, subcategory: 'Smart Gaming', filenamePrefix: 'ar-experience',
     formFields: [
-      { name: 'ar_url', label: 'AR URL', type: 'url', required: true },
+      { name: 'ar_url', label: 'AR URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.ar_url || ''),
   },
@@ -3661,7 +3661,7 @@ export function getQRTypes(): QRType[] {
     id: 211, name: 'VR Experience Link', description: 'Virtual reality world link', icon: '🎮',
     categoryId: 19, subcategory: 'Smart Gaming', filenamePrefix: 'vr-world',
     formFields: [
-      { name: 'vr_url', label: 'VR URL', type: 'url', required: true },
+      { name: 'vr_url', label: 'VR URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.vr_url || ''),
   },
@@ -3669,7 +3669,7 @@ export function getQRTypes(): QRType[] {
     id: 216, name: 'Smart Device Setup QR', description: 'IoT device control link', icon: '📡',
     categoryId: 19, subcategory: 'Smart Gaming', filenamePrefix: 'iot-device',
     formFields: [
-      { name: 'device_url', label: 'Device URL', type: 'url', required: true },
+      { name: 'device_url', label: 'Device URL', type: 'url', required: true, placeholder: 'https://example.com', },
     ],
     encodeData: (d) => (d.device_url || ''),
   },
@@ -3677,7 +3677,7 @@ export function getQRTypes(): QRType[] {
     id: 220, name: 'Plain Text Message', description: 'Encode a simple text message', icon: '📝',
     categoryId: 1, filenamePrefix: 'plain-text-message',
     formFields: [
-      { name: 'message', label: 'Message', type: 'textarea', required: true },
+      { name: 'message', label: 'Message', type: 'textarea', required: true, placeholder: 'Type your message here...', },
     ],
     encodeData: (d) => (d.message || ''),
   },
@@ -4836,7 +4836,7 @@ export function getQRTypes(): QRType[] {
   },
 
 {
-    id: 908, name: 'Virtual Tour QR', description: 'Immersive 360° virtual property tour', icon: '👀',
+    id: 908, name: 'Virtual Tour QR', description: 'Immersive 360 deg virtual property tour', icon: '👀',
     categoryId: 12, filenamePrefix: 'virtual-tour-qr', subcategory: 'Property & Listing',
     formFields: [
       { name: 'tour_url', label: 'Virtual Tour URL', type: 'url', placeholder: 'https://...', required: true },
@@ -7268,7 +7268,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'profile_url', label: 'Seller Profile URL', type: 'url', placeholder: 'https://mystore.com/seller/profile', required: true },
       { name: 'seller_name', label: 'Seller Name', type: 'text', placeholder: 'John\'s Electronics' },
-      { name: 'rating', label: 'Rating', type: 'text', placeholder: '4.8 ★' },
+      { name: 'rating', label: 'Rating', type: 'text', placeholder: '4.8 stars' },
     ],
     encodeData: (d) => ['Seller Profile QR', (d.seller_name ? 'Seller Name: ' + d.seller_name : ''), (d.rating ? 'Rating: ' + d.rating : ''), (d.profile_url || '')].filter(Boolean).join(' | '),
   },
@@ -7321,7 +7321,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 21, filenamePrefix: 'product-launch', subcategory: 'Catalog & Pre-order',
     formFields: [
       { name: 'launch_url', label: 'Launch URL', type: 'url', placeholder: 'https://mystore.com/launch', required: true },
-      { name: 'product_name', label: 'Product Name', type: 'text' },
+      { name: 'product_name', label: 'Product Name', type: 'text', placeholder: 'Product Name', },
     ],
     encodeData: (d) => ['Product Launch Page', (d.product_name ? 'Product Name: ' + d.product_name : ''), (d.launch_url || '')].filter(Boolean).join(' | '),
   },
@@ -7512,13 +7512,13 @@ export function getQRTypes(): QRType[] {
     id: 362, name: 'Apple Calendar', description: 'Add event to Apple Calendar (iCal)', icon: '🍎',
     categoryId: 22, filenamePrefix: 'apple-calendar',
     formFields: [
-      { name: 'title', label: 'Event Title', type: 'text', required: true },
+      { name: 'title', label: 'Event Title', type: 'text', required: true, placeholder: 'My Title', },
       { name: 'start_date', label: 'Start Date', type: 'date', required: true },
       { name: 'start_time', label: 'Start Time', type: 'time', required: true },
       { name: 'end_date', label: 'End Date', type: 'date' },
       { name: 'end_time', label: 'End Time', type: 'time' },
-      { name: 'location', label: 'Location', type: 'text' },
-      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'location', label: 'Location', type: 'text', placeholder: 'Enter text here', },
+      { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Describe your content here...', },
     ],
     encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const de = (d.end_date?.replace(/-/g,'')||d.start_date?.replace(/-/g,''))+'T'+(d.end_time?.replace(':','')||d.start_time?.replace(':','')||'0100')+'00'; return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//QREndlessPro//EN','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'DTEND:'+de,d.location?'LOCATION:'+d.location:'',d.description?'DESCRIPTION:'+d.description.replace(/\n/g,'\\n'):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
   },
@@ -7526,12 +7526,12 @@ export function getQRTypes(): QRType[] {
     id: 363, name: 'Yahoo Calendar', description: 'Add event to Yahoo Calendar', icon: '🟣',
     categoryId: 22, filenamePrefix: 'yahoo-calendar',
     formFields: [
-      { name: 'title', label: 'Event Title', type: 'text', required: true },
+      { name: 'title', label: 'Event Title', type: 'text', required: true, placeholder: 'My Title', },
       { name: 'start_date', label: 'Start Date', type: 'date', required: true },
       { name: 'start_time', label: 'Start Time', type: 'time', required: true },
-      { name: 'duration', label: 'Duration (hours)', type: 'number', defaultValue: '1', min: 1, max: 24 },
-      { name: 'location', label: 'Location', type: 'text' },
-      { name: 'description', label: 'Details', type: 'textarea' },
+      { name: 'duration', label: 'Duration (hours)', type: 'number', defaultValue: '1', min: 1, max: 24, placeholder: '100', },
+      { name: 'location', label: 'Location', type: 'text', placeholder: 'Enter text here', },
+      { name: 'description', label: 'Details', type: 'textarea', placeholder: 'Enter details here...', },
     ],
     encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; return buildUrl('https://calendar.yahoo.com/', { title: d.title, st: ds, dur: d.duration || '0100', location: d.location, desc: d.description }); },
   },
@@ -7550,7 +7550,7 @@ export function getQRTypes(): QRType[] {
       { name: 'title', label: 'Appointment', type: 'text', placeholder: 'Dentist Checkup', required: true },
       { name: 'date', label: 'Date', type: 'date', required: true },
       { name: 'time', label: 'Time', type: 'time', required: true },
-      { name: 'location', label: 'Location', type: 'text' },
+      { name: 'location', label: 'Location', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Reminder: ' + (d.title || '') + ' on ' + (d.date || '') + ' at ' + (d.time || '') + ((d.location || '') ? ' | ' + (d.location || '') : ''),
   },
@@ -7558,11 +7558,11 @@ export function getQRTypes(): QRType[] {
     id: 366, name: 'Recurring Event', description: 'Set up a recurring event', icon: '🔁',
     categoryId: 22, filenamePrefix: 'recurring-event',
     formFields: [
-      { name: 'title', label: 'Event Title', type: 'text', required: true },
+      { name: 'title', label: 'Event Title', type: 'text', required: true, placeholder: 'My Title', },
       { name: 'start_date', label: 'Start Date', type: 'date', required: true },
       { name: 'start_time', label: 'Time', type: 'time', required: true },
       { name: 'frequency', label: 'Frequency', type: 'select', defaultValue: 'weekly', options: [{ label: 'Daily', value: 'daily' }, { label: 'Weekly', value: 'weekly' }, { label: 'Monthly', value: 'monthly' }, { label: 'Yearly', value: 'yearly' }] },
-      { name: 'location', label: 'Location', type: 'text' },
+      { name: 'location', label: 'Location', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const rr = { daily:'FREQ=DAILY',weekly:'FREQ=WEEKLY',monthly:'FREQ=MONTHLY',yearly:'FREQ=YEARLY' }[d.frequency]||'FREQ=WEEKLY'; return ['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'RRULE:'+rr,d.location?'LOCATION:'+d.location:'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
   },
@@ -7587,7 +7587,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 22, filenamePrefix: 'class-schedule',
     formFields: [
       { name: 'schedule_url', label: 'Schedule URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'class_name', label: 'Class Name', type: 'text' },
+      { name: 'class_name', label: 'Class Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Class Schedule', (d.class_name ? 'Class Name: ' + d.class_name : ''), (d.schedule_url || '')].filter(Boolean).join(' | '),
   },
@@ -7612,9 +7612,9 @@ export function getQRTypes(): QRType[] {
     id: 372, name: 'Event Countdown', description: 'Countdown to an upcoming event', icon: '⏳',
     categoryId: 22, filenamePrefix: 'event-countdown',
     formFields: [
-      { name: 'event_name', label: 'Event Name', type: 'text', required: true },
+      { name: 'event_name', label: 'Event Name', type: 'text', required: true, placeholder: 'Summer Sale 2026', },
       { name: 'target_date', label: 'Target Date', type: 'date', required: true },
-      { name: 'countdown_url', label: 'Countdown Page URL', type: 'url' },
+      { name: 'countdown_url', label: 'Countdown Page URL', type: 'url', placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Event Countdown', d.event_name ? 'Event: ' + d.event_name : '', d.target_date ? 'Date: ' + d.target_date : '', d.countdown_url || ''].filter(Boolean).join(' | '),
   },
@@ -7622,9 +7622,9 @@ export function getQRTypes(): QRType[] {
     id: 373, name: 'Deadline Tracker', description: 'Track important deadlines', icon: '🎯',
     categoryId: 22, filenamePrefix: 'deadline-tracker',
     formFields: [
-      { name: 'deadline_name', label: 'Deadline', type: 'text', required: true },
+      { name: 'deadline_name', label: 'Deadline', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'due_date', label: 'Due Date', type: 'date', required: true },
-      { name: 'tracker_url', label: 'Tracker URL', type: 'url' },
+      { name: 'tracker_url', label: 'Tracker URL', type: 'url', placeholder: 'https://example.com', },
     ],
     encodeData: (d) => ['Deadline Tracker', d.deadline_name ? 'Deadline: ' + d.deadline_name : '', d.due_date ? 'Due Date: ' + d.due_date : '', d.tracker_url || ''].filter(Boolean).join(' | '),
   },
@@ -7674,7 +7674,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 22, filenamePrefix: 'conference-schedule',
     formFields: [
       { name: 'agenda_url', label: 'Agenda URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'conference_name', label: 'Conference', type: 'text' },
+      { name: 'conference_name', label: 'Conference', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Conference Schedule', (d.conference_name ? 'Conference: ' + d.conference_name : ''), (d.agenda_url || '')].filter(Boolean).join(' | '),
   },
@@ -8048,7 +8048,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 25, filenamePrefix: 'music-sheet',
     formFields: [
       { name: 'sheet_url', label: 'Sheet Music URL', type: 'url', placeholder: 'https://musescore.com/...', required: true },
-      { name: 'song_title', label: 'Song Title', type: 'text' },
+      { name: 'song_title', label: 'Song Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['Music Sheet', (d.song_title ? 'Song Title: ' + d.song_title : ''), (d.sheet_url || '')].filter(Boolean).join(' | '),
   },
@@ -8057,7 +8057,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 25, filenamePrefix: 'chord-chart',
     formFields: [
       { name: 'chord_url', label: 'Chord Chart URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'song_title', label: 'Song Title', type: 'text' },
+      { name: 'song_title', label: 'Song Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['Chord Chart', (d.song_title ? 'Song Title: ' + d.song_title : ''), (d.chord_url || '')].filter(Boolean).join(' | '),
   },
@@ -8066,7 +8066,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 25, filenamePrefix: 'lyric-sheet',
     formFields: [
       { name: 'lyrics_url', label: 'Lyrics URL', type: 'url', placeholder: 'https://genius.com/...', required: true },
-      { name: 'song_title', label: 'Song Title', type: 'text' },
+      { name: 'song_title', label: 'Song Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['Lyric Sheet', (d.song_title ? 'Song Title: ' + d.song_title : ''), (d.lyrics_url || '')].filter(Boolean).join(' | '),
   },
@@ -8075,7 +8075,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 25, filenamePrefix: 'karaoke-track',
     formFields: [
       { name: 'karaoke_url', label: 'Karaoke URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'song_title', label: 'Song Title', type: 'text' },
+      { name: 'song_title', label: 'Song Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['Karaoke Track', (d.song_title ? 'Song Title: ' + d.song_title : ''), (d.karaoke_url || '')].filter(Boolean).join(' | '),
   },
@@ -8100,7 +8100,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 25, filenamePrefix: 'audiobook',
     formFields: [
       { name: 'audiobook_url', label: 'Audiobook URL', type: 'url', placeholder: 'https://audible.com/...', required: true },
-      { name: 'title', label: 'Book Title', type: 'text' },
+      { name: 'title', label: 'Book Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['Audiobook', (d.title ? 'Book Title: ' + d.title : ''), (d.audiobook_url || '')].filter(Boolean).join(' | '),
   },
@@ -8109,7 +8109,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 25, filenamePrefix: 'radio-station',
     formFields: [
       { name: 'station_url', label: 'Station URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'station_name', label: 'Station Name', type: 'text' },
+      { name: 'station_name', label: 'Station Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Radio Station', (d.station_name ? 'Station Name: ' + d.station_name : ''), (d.station_url || '')].filter(Boolean).join(' | '),
   },
@@ -8118,8 +8118,8 @@ export function getQRTypes(): QRType[] {
     categoryId: 25, filenamePrefix: 'album-release',
     formFields: [
       { name: 'album_url', label: 'Album URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'artist', label: 'Artist', type: 'text' },
-      { name: 'album', label: 'Album Title', type: 'text' },
+      { name: 'artist', label: 'Artist', type: 'text', placeholder: 'Enter text here', },
+      { name: 'album', label: 'Album Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['Album Release Page', (d.artist ? 'Artist: ' + d.artist : ''), (d.album ? 'Album Title: ' + d.album : ''), (d.album_url || '')].filter(Boolean).join(' | '),
   },
@@ -8146,7 +8146,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 26, filenamePrefix: 'pdf-brochure',
     formFields: [
       { name: 'pdf_url', label: 'PDF URL', type: 'url', placeholder: 'https://example.com/brochure.pdf', required: true },
-      { name: 'title', label: 'Brochure Title', type: 'text' },
+      { name: 'title', label: 'Brochure Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['PDF Brochure', (d.title ? 'Brochure Title: ' + d.title : ''), (d.pdf_url || '')].filter(Boolean).join(' | '),
   },
@@ -8155,7 +8155,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 26, filenamePrefix: 'pdf-whitepaper',
     formFields: [
       { name: 'pdf_url', label: 'PDF URL', type: 'url', placeholder: 'https://example.com/whitepaper.pdf', required: true },
-      { name: 'title', label: 'Whitepaper Title', type: 'text' },
+      { name: 'title', label: 'Whitepaper Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['PDF Whitepaper', (d.title ? 'Whitepaper Title: ' + d.title : ''), (d.pdf_url || '')].filter(Boolean).join(' | '),
   },
@@ -8164,7 +8164,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 26, filenamePrefix: 'pdf-case-study',
     formFields: [
       { name: 'pdf_url', label: 'PDF URL', type: 'url', placeholder: 'https://example.com/case-study.pdf', required: true },
-      { name: 'title', label: 'Case Study Title', type: 'text' },
+      { name: 'title', label: 'Case Study Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['PDF Case Study', (d.title ? 'Case Study Title: ' + d.title : ''), (d.pdf_url || '')].filter(Boolean).join(' | '),
   },
@@ -8173,7 +8173,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 26, filenamePrefix: 'pdf-report',
     formFields: [
       { name: 'pdf_url', label: 'PDF URL', type: 'url', placeholder: 'https://example.com/report.pdf', required: true },
-      { name: 'title', label: 'Report Title', type: 'text' },
+      { name: 'title', label: 'Report Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['PDF Report', (d.title ? 'Report Title: ' + d.title : ''), (d.pdf_url || '')].filter(Boolean).join(' | '),
   },
@@ -8190,7 +8190,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 26, filenamePrefix: 'pdf-form',
     formFields: [
       { name: 'pdf_url', label: 'PDF URL', type: 'url', placeholder: 'https://example.com/form.pdf', required: true },
-      { name: 'form_name', label: 'Form Name', type: 'text' },
+      { name: 'form_name', label: 'Form Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['PDF Form', (d.form_name ? 'Form Name: ' + d.form_name : ''), (d.pdf_url || '')].filter(Boolean).join(' | '),
   },
@@ -8208,7 +8208,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 26, filenamePrefix: 'pdf-presentation',
     formFields: [
       { name: 'pdf_url', label: 'PDF URL', type: 'url', placeholder: 'https://example.com/slides.pdf', required: true },
-      { name: 'title', label: 'Presentation Title', type: 'text' },
+      { name: 'title', label: 'Presentation Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['PDF Presentation', (d.title ? 'Presentation Title: ' + d.title : ''), (d.pdf_url || '')].filter(Boolean).join(' | '),
   },
@@ -8217,7 +8217,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 26, filenamePrefix: 'digital-magazine',
     formFields: [
       { name: 'magazine_url', label: 'Magazine URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'edition', label: 'Edition', type: 'text' },
+      { name: 'edition', label: 'Edition', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Digital Magazine', (d.edition ? 'Edition: ' + d.edition : ''), (d.magazine_url || '')].filter(Boolean).join(' | '),
   },
@@ -8234,7 +8234,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 26, filenamePrefix: 'safety-data-sheet',
     formFields: [
       { name: 'sds_url', label: 'SDS URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'product_name', label: 'Product Name', type: 'text' },
+      { name: 'product_name', label: 'Product Name', type: 'text', placeholder: 'Product Name', },
     ],
     encodeData: (d) => ['Safety Data Sheet', (d.product_name ? 'Product Name: ' + d.product_name : ''), (d.sds_url || '')].filter(Boolean).join(' | '),
   },
@@ -8243,7 +8243,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 26, filenamePrefix: 'tech-specification',
     formFields: [
       { name: 'spec_url', label: 'Spec URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'product_name', label: 'Product Name', type: 'text' },
+      { name: 'product_name', label: 'Product Name', type: 'text', placeholder: 'Product Name', },
     ],
     encodeData: (d) => ['Technical Specification', (d.product_name ? 'Product Name: ' + d.product_name : ''), (d.spec_url || '')].filter(Boolean).join(' | '),
   },
@@ -8260,7 +8260,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 27, filenamePrefix: 'interactive-resume',
     formFields: [
       { name: 'resume_url', label: 'Resume URL', type: 'url', placeholder: 'https://myresume.com', required: true },
-      { name: 'name', label: 'Full Name', type: 'text' },
+      { name: 'name', label: 'Full Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Interactive Resume', (d.name ? 'Full Name: ' + d.name : ''), (d.resume_url || '')].filter(Boolean).join(' | '),
   },
@@ -8269,7 +8269,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 27, filenamePrefix: 'video-resume',
     formFields: [
       { name: 'video_url', label: 'Video URL', type: 'url', placeholder: 'https://youtube.com/watch?v=...', required: true },
-      { name: 'name', label: 'Full Name', type: 'text' },
+      { name: 'name', label: 'Full Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Video Resume', (d.name ? 'Full Name: ' + d.name : ''), (d.video_url || '')].filter(Boolean).join(' | '),
   },
@@ -8286,7 +8286,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 27, filenamePrefix: 'skills-matrix',
     formFields: [
       { name: 'skills_url', label: 'Skills URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'name', label: 'Full Name', type: 'text' },
+      { name: 'name', label: 'Full Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Skills Matrix', (d.name ? 'Full Name: ' + d.name : ''), (d.skills_url || '')].filter(Boolean).join(' | '),
   },
@@ -8295,7 +8295,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 27, filenamePrefix: 'project-portfolio',
     formFields: [
       { name: 'portfolio_url', label: 'Portfolio URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'name', label: 'Full Name', type: 'text' },
+      { name: 'name', label: 'Full Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Project Portfolio', (d.name ? 'Full Name: ' + d.name : ''), (d.portfolio_url || '')].filter(Boolean).join(' | '),
   },
@@ -8304,7 +8304,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 27, filenamePrefix: 'certification-showcase',
     formFields: [
       { name: 'cert_url', label: 'Certifications URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'name', label: 'Full Name', type: 'text' },
+      { name: 'name', label: 'Full Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Certification Link QR', (d.name ? 'Full Name: ' + d.name : ''), (d.cert_url || '')].filter(Boolean).join(' | '),
   },
@@ -8321,7 +8321,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 27, filenamePrefix: 'professional-summary',
     formFields: [
       { name: 'summary_url', label: 'Summary URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'name', label: 'Full Name', type: 'text' },
+      { name: 'name', label: 'Full Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Professional Summary', (d.name ? 'Full Name: ' + d.name : ''), (d.summary_url || '')].filter(Boolean).join(' | '),
   },
@@ -8362,7 +8362,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 27, filenamePrefix: 'resume-pdf-download',
     formFields: [
       { name: 'pdf_url', label: 'Resume PDF URL', type: 'url', placeholder: 'https://example.com/resume.pdf', required: true },
-      { name: 'name', label: 'Full Name', type: 'text' },
+      { name: 'name', label: 'Full Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Resume PDF Download', (d.name ? 'Full Name: ' + d.name : ''), (d.pdf_url || '')].filter(Boolean).join(' | '),
   },
@@ -8371,7 +8371,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 27, filenamePrefix: 'interview-portfolio',
     formFields: [
       { name: 'interview_url', label: 'Portfolio URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'position', label: 'Position', type: 'text' },
+      { name: 'position', label: 'Position', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['Interview Portfolio', (d.position ? 'Position: ' + d.position : ''), (d.interview_url || '')].filter(Boolean).join(' | '),
   },
@@ -8380,7 +8380,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 27, filenamePrefix: 'freelancer-profile',
     formFields: [
       { name: 'profile_url', label: 'Freelancer URL', type: 'url', placeholder: 'https://upwork.com/freelancers/...', required: true },
-      { name: 'name', label: 'Full Name', type: 'text' },
+      { name: 'name', label: 'Full Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Freelancer Profile', (d.name ? 'Full Name: ' + d.name : ''), (d.profile_url || '')].filter(Boolean).join(' | '),
   },
@@ -8397,7 +8397,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 27, filenamePrefix: 'gig-portfolio',
     formFields: [
       { name: 'gig_url', label: 'Gig Portfolio URL', type: 'url', placeholder: 'https://fiverr.com/...', required: true },
-      { name: 'name', label: 'Full Name', type: 'text' },
+      { name: 'name', label: 'Full Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Gig Portfolio', (d.name ? 'Full Name: ' + d.name : ''), (d.gig_url || '')].filter(Boolean).join(' | '),
   },
@@ -8407,7 +8407,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 28, subcategory: 'AI Chatbots', filenamePrefix: 'ai-chatbot',
     formFields: [
       { name: 'chatbot_url', label: 'Chatbot URL', type: 'url', placeholder: 'https://chat.openai.com/...', required: true },
-      { name: 'bot_name', label: 'Chatbot Name', type: 'text' },
+      { name: 'bot_name', label: 'Chatbot Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['AI Chatbot Link', (d.bot_name ? 'Chatbot Name: ' + d.bot_name : ''), (d.chatbot_url || '')].filter(Boolean).join(' | '),
   },
@@ -8416,7 +8416,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 28, subcategory: 'AI Development', filenamePrefix: 'ai-agent',
     formFields: [
       { name: 'agent_url', label: 'Agent URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'agent_name', label: 'Agent Name', type: 'text' },
+      { name: 'agent_name', label: 'Agent Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['AI Agent Link', (d.agent_name ? 'Agent Name: ' + d.agent_name : ''), (d.agent_url || '')].filter(Boolean).join(' | '),
   },
@@ -8450,7 +8450,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 28, subcategory: 'AI Creative Tools', filenamePrefix: 'ai-writing',
     formFields: [
       { name: 'tool_url', label: 'Tool URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'tool_name', label: 'Tool Name', type: 'text' },
+      { name: 'tool_name', label: 'Tool Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['AI Writing Assistant', (d.tool_name ? 'Tool Name: ' + d.tool_name : ''), (d.tool_url || '')].filter(Boolean).join(' | '),
   },
@@ -8491,7 +8491,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 28, subcategory: 'AI Resources', filenamePrefix: 'prompt-library',
     formFields: [
       { name: 'prompt_url', label: 'Prompt URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'prompt_name', label: 'Prompt Name', type: 'text' },
+      { name: 'prompt_name', label: 'Prompt Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Prompt Library Share', (d.prompt_name ? 'Prompt Name: ' + d.prompt_name : ''), (d.prompt_url || '')].filter(Boolean).join(' | '),
   },
@@ -8516,7 +8516,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 28, subcategory: 'AI Development', filenamePrefix: 'ai-model-demo',
     formFields: [
       { name: 'demo_url', label: 'Demo URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'model_name', label: 'Model Name', type: 'text' },
+      { name: 'model_name', label: 'Model Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['AI Model Demo', (d.model_name ? 'Model Name: ' + d.model_name : ''), (d.demo_url || '')].filter(Boolean).join(' | '),
   },
@@ -8557,7 +8557,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 28, subcategory: 'AI Resources', filenamePrefix: 'ai-training-course',
     formFields: [
       { name: 'course_url', label: 'Course URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'course_name', label: 'Course Name', type: 'text' },
+      { name: 'course_name', label: 'Course Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['AI Training Course', (d.course_name ? 'Course Name: ' + d.course_name : ''), (d.course_url || '')].filter(Boolean).join(' | '),
   },
@@ -8574,7 +8574,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 28, subcategory: 'AI Chatbots', filenamePrefix: 'gpt-store',
     formFields: [
       { name: 'gpt_url', label: 'GPT URL', type: 'url', placeholder: 'https://chat.openai.com/g/...', required: true },
-      { name: 'gpt_name', label: 'GPT Name', type: 'text' },
+      { name: 'gpt_name', label: 'GPT Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['GPT Store Link', (d.gpt_name ? 'GPT Name: ' + d.gpt_name : ''), (d.gpt_url || '')].filter(Boolean).join(' | '),
   },
@@ -8593,7 +8593,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 29, subcategory: 'SEO', filenamePrefix: 'seo-audit',
     formFields: [
       { name: 'audit_url', label: 'Audit URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'domain', label: 'Domain', type: 'text' },
+      { name: 'domain', label: 'Domain', type: 'text', placeholder: 'Enter text here', },
     ],
     encodeData: (d) => ['SEO Report Link', (d.domain ? 'Domain: ' + d.domain : ''), (d.audit_url || '')].filter(Boolean).join(' | '),
   },
@@ -8603,7 +8603,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 29, subcategory: 'Advertising', filenamePrefix: 'meta-ads',
     formFields: [
       { name: 'ads_url', label: 'Ads Manager URL', type: 'url', placeholder: 'https://facebook.com/adsmanager/...', required: true },
-      { name: 'campaign_name', label: 'Campaign Name', type: 'text' },
+      { name: 'campaign_name', label: 'Campaign Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Meta Ads Campaign', (d.campaign_name ? 'Campaign Name: ' + d.campaign_name : ''), (d.ads_url || '')].filter(Boolean).join(' | '),
   },
@@ -8621,7 +8621,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 29, subcategory: 'Campaigns', filenamePrefix: 'email-campaign',
     formFields: [
       { name: 'campaign_url', label: 'Campaign URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'campaign_name', label: 'Campaign Name', type: 'text' },
+      { name: 'campaign_name', label: 'Campaign Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Email Campaign Preview', (d.campaign_name ? 'Campaign Name: ' + d.campaign_name : ''), (d.campaign_url || '')].filter(Boolean).join(' | '),
   },
@@ -8631,7 +8631,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 29, subcategory: 'Optimization', filenamePrefix: 'ab-test-results',
     formFields: [
       { name: 'results_url', label: 'Results URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'test_name', label: 'Test Name', type: 'text' },
+      { name: 'test_name', label: 'Test Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['A/B Test Results', (d.test_name ? 'Test Name: ' + d.test_name : ''), (d.results_url || '')].filter(Boolean).join(' | '),
   },
@@ -8668,7 +8668,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 29, subcategory: 'SEO', filenamePrefix: 'keyword-research',
     formFields: [
       { name: 'research_url', label: 'Research URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'keyword', label: 'Target Keyword', type: 'text' },
+      { name: 'keyword', label: 'Target Keyword', type: 'text', placeholder: 'keyword1, keyword2', },
     ],
     encodeData: (d) => ['Keyword Research', (d.keyword ? 'Target Keyword: ' + d.keyword : ''), (d.research_url || '')].filter(Boolean).join(' | '),
   },
@@ -8736,7 +8736,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 29, subcategory: 'Customer Acquisition', filenamePrefix: 'lead-magnet',
     formFields: [
       { name: 'magnet_url', label: 'Lead Magnet URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'resource_name', label: 'Resource Name', type: 'text' },
+      { name: 'resource_name', label: 'Resource Name', type: 'text', placeholder: 'John Doe', },
     ],
     encodeData: (d) => ['Lead Magnet Page', (d.resource_name ? 'Resource Name: ' + d.resource_name : ''), (d.magnet_url || '')].filter(Boolean).join(' | '),
   },
@@ -8763,7 +8763,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 29, subcategory: 'Campaigns', filenamePrefix: 'webinar-replay',
     formFields: [
       { name: 'replay_url', label: 'Replay URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'webinar_title', label: 'Webinar Title', type: 'text' },
+      { name: 'webinar_title', label: 'Webinar Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['Webinar Replay', (d.webinar_title ? 'Webinar Title: ' + d.webinar_title : ''), (d.replay_url || '')].filter(Boolean).join(' | '),
   },
@@ -9013,7 +9013,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'currentUrl', label: 'Current URL', type: 'url', placeholder: 'https://...', required: true },
       { name: 'label', label: 'Label', type: 'text', placeholder: 'Campaign Link' },
-      { name: 'editPassword', label: 'Edit Password', type: 'password', placeholder: '••••••••' },
+      { name: 'editPassword', label: 'Edit Password', type: 'password', placeholder: '********' },
     ],
     encodeData: (d) => ['Editable QR', (d.label ? 'Label: ' + d.label : ''), (d.editPassword ? 'Edit Password: ' + d.editPassword : ''), (d.currentUrl || '')].filter(Boolean).join(' | '),
   },
@@ -9457,7 +9457,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 30, filenamePrefix: 'landing-page',
     formFields: [
       { name: 'page_url', label: 'Landing Page URL', type: 'url', placeholder: 'https://example.com/offer', required: true },
-      { name: 'page_title', label: 'Page Title', type: 'text' },
+      { name: 'page_title', label: 'Page Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['Landing Page', (d.page_title ? 'Page Title: ' + d.page_title : ''), (d.page_url || '')].filter(Boolean).join(' | '),
   },
@@ -9499,7 +9499,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 30, filenamePrefix: 'blog-post',
     formFields: [
       { name: 'post_url', label: 'Blog Post URL', type: 'url', placeholder: 'https://blog.example.com/post', required: true },
-      { name: 'title', label: 'Post Title', type: 'text' },
+      { name: 'title', label: 'Post Title', type: 'text', placeholder: 'My Title', },
     ],
     encodeData: (d) => ['Blog Post', (d.title ? 'Post Title: ' + d.title : ''), (d.post_url || '')].filter(Boolean).join(' | '),
   },
@@ -12876,7 +12876,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'data', label: 'Data', type: 'url', placeholder: 'https://example.com', required: true },
       { name: 'module_color', label: 'Module Color', type: 'color', defaultValue: '#2D3436' },
-      { name: 'rotation', label: 'Rotation', type: 'select', defaultValue: '0°', options: [{ label: '0°', value: '0°' }, { label: '45°', value: '45°' }] },
+      { name: 'rotation', label: 'Rotation', type: 'select', defaultValue: '0 deg', options: [{ label: '0 deg', value: '0 deg' }, { label: '45 deg', value: '45 deg' }] },
     ],
     encodeData: (d) => ['Diamond Dots QR', (d.module_color ? 'Module Color: ' + d.module_color : ''), (d.rotation ? 'Rotation: ' + d.rotation : ''), (d.data || '')].filter(Boolean).join(' | '),
   },
@@ -12917,7 +12917,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 39, popular: true, filenamePrefix: 'center-logo-qr', subcategory: 'Logo & Branding',
     formFields: [
       { name: 'data', label: 'Data', type: 'url', placeholder: 'https://example.com', required: true },
-      { name: 'logo_url', label: 'Logo URL', type: 'url', helperText: 'URL of your logo image' },
+      { name: 'logo_url', label: 'Logo URL', type: 'url', helperText: 'URL of your logo image', placeholder: 'https://example.com', },
       { name: 'logo_size', label: 'Logo Size (%)', type: 'range', min: 10, max: 30, defaultValue: '20' },
       { name: 'bg_padding', label: 'Background Padding', type: 'checkbox', defaultValue: 'true' },
     ],
@@ -12950,7 +12950,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 39, filenamePrefix: 'branded-frame-qr', subcategory: 'Logo & Branding',
     formFields: [
       { name: 'data', label: 'Data', type: 'url', placeholder: 'https://example.com', required: true },
-      { name: 'brand_name', label: 'Brand Name', type: 'text', required: true },
+      { name: 'brand_name', label: 'Brand Name', type: 'text', required: true, placeholder: 'John Doe', },
       { name: 'brand_color', label: 'Brand Color', type: 'color' },
       { name: 'frame_style', label: 'Frame Style', type: 'select', defaultValue: 'Top-Banner', options: [{ label: 'Top-Banner', value: 'Top-Banner' }, { label: 'Bottom-Banner', value: 'Bottom-Banner' }, { label: 'Full-Frame', value: 'Full-Frame' }, { label: 'Corner-Badge', value: 'Corner-Badge' }] },
     ],
@@ -13006,7 +13006,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 39, filenamePrefix: 'image-bg-qr', subcategory: 'Background & Texture',
     formFields: [
       { name: 'data', label: 'Data', type: 'url', placeholder: 'https://example.com', required: true },
-      { name: 'bg_image_url', label: 'Background Image URL', type: 'url', helperText: 'URL of background image' },
+      { name: 'bg_image_url', label: 'Background Image URL', type: 'url', helperText: 'URL of background image', placeholder: 'https://example.com', },
       { name: 'bg_opacity', label: 'Background Opacity (%)', type: 'range', min: 10, max: 50, defaultValue: '25' },
       { name: 'module_color', label: 'Module Color', type: 'color', defaultValue: '#FFFFFF' },
     ],
@@ -13028,7 +13028,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 39, filenamePrefix: 'photo-qr', subcategory: 'Background & Texture',
     formFields: [
       { name: 'data', label: 'Data', type: 'url', placeholder: 'https://example.com', required: true },
-      { name: 'photo_url', label: 'Photo URL', type: 'url' },
+      { name: 'photo_url', label: 'Photo URL', type: 'url', placeholder: 'https://example.com', },
       { name: 'blend_mode', label: 'Blend Mode', type: 'select', defaultValue: 'Overlay', options: [{ label: 'Overlay', value: 'Overlay' }, { label: 'Multiply', value: 'Multiply' }, { label: 'Screen', value: 'Screen' }, { label: 'Soft-Light', value: 'Soft-Light' }] },
       { name: 'qr_opacity', label: 'QR Opacity (%)', type: 'range', min: 50, max: 100, defaultValue: '85' },
     ],
@@ -13040,7 +13040,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 39, filenamePrefix: 'mini-qr', subcategory: 'Size & Layout',
     formFields: [
       { name: 'data', label: 'Data', type: 'url', placeholder: 'https://example.com', required: true },
-      { name: 'size_px', label: 'Size (px)', type: 'number', min: 64, max: 256, defaultValue: '128', helperText: 'Output size in pixels' },
+      { name: 'size_px', label: 'Size (px)', type: 'number', min: 64, max: 256, defaultValue: '128', helperText: 'Output size in pixels', placeholder: '100', },
       { name: 'module_color', label: 'Module Color', type: 'color' },
     ],
     encodeData: (d) => ['Mini QR', (d.size_px ? 'Size (px): ' + d.size_px : ''), (d.module_color ? 'Module Color: ' + d.module_color : ''), (d.data || '')].filter(Boolean).join(' | '),
@@ -13050,7 +13050,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 39, filenamePrefix: 'large-print-qr', subcategory: 'Size & Layout',
     formFields: [
       { name: 'data', label: 'Data', type: 'url', placeholder: 'https://example.com', required: true },
-      { name: 'size_px', label: 'Size (px)', type: 'number', min: 1000, max: 5000, defaultValue: '2000', helperText: 'Output size in pixels' },
+      { name: 'size_px', label: 'Size (px)', type: 'number', min: 1000, max: 5000, defaultValue: '2000', helperText: 'Output size in pixels', placeholder: '100', },
       { name: 'dpi', label: 'DPI', type: 'select', defaultValue: '300', options: [{ label: '150', value: '150' }, { label: '300', value: '300' }, { label: '600', value: '600' }] },
     ],
     encodeData: (d) => ['Large Print QR', (d.size_px ? 'Size (px): ' + d.size_px : ''), (d.dpi ? 'DPI: ' + d.dpi : ''), (d.data || '')].filter(Boolean).join(' | '),
@@ -13061,7 +13061,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'data', label: 'Data', type: 'url', placeholder: 'https://example.com', required: true },
       { name: 'sticker_shape', label: 'Sticker Shape', type: 'select', defaultValue: 'Rounded-Square', options: [{ label: 'Circle', value: 'Circle' }, { label: 'Square', value: 'Square' }, { label: 'Rounded-Square', value: 'Rounded-Square' }, { label: 'Rectangle', value: 'Rectangle' }, { label: 'Oval', value: 'Oval' }] },
-      { name: 'bleed_mm', label: 'Bleed (mm)', type: 'number', min: 1, max: 5, defaultValue: '3', helperText: 'Bleed area in mm' },
+      { name: 'bleed_mm', label: 'Bleed (mm)', type: 'number', min: 1, max: 5, defaultValue: '3', helperText: 'Bleed area in mm', placeholder: '100', },
     ],
     encodeData: (d) => ['Sticker QR', (d.sticker_shape ? 'Sticker Shape: ' + d.sticker_shape : ''), (d.bleed_mm ? 'Bleed (mm): ' + d.bleed_mm : ''), (d.data || '')].filter(Boolean).join(' | '),
   },
@@ -13070,7 +13070,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 39, filenamePrefix: 'batch-layout-qr', subcategory: 'Size & Layout',
     formFields: [
       { name: 'data', label: 'URLs', type: 'textarea', required: true, placeholder: 'One URL per line...' },
-      { name: 'per_row', label: 'Per Row', type: 'number', min: 1, max: 5, defaultValue: '3' },
+      { name: 'per_row', label: 'Per Row', type: 'number', min: 1, max: 5, defaultValue: '3', placeholder: '100', },
       { name: 'label', label: 'Show Label', type: 'checkbox', defaultValue: 'true' },
     ],
     encodeData: (d) => ['Batch Layout QR', (d.data ? 'URLs: ' + d.data : ''), (d.per_row ? 'Per Row: ' + d.per_row : ''), (d.label ? 'Show Label: ' + d.label : '')].filter(Boolean).join(' | '),
@@ -13168,7 +13168,7 @@ export function getQRTypes(): QRType[] {
       { name: 'data', label: 'Data', type: 'url', placeholder: 'https://example.com', required: true },
       { name: 'module_color', label: 'Module Color', type: 'color' },
       { name: 'bg_color', label: 'Background Color', type: 'color' },
-      { name: 'viewBox_size', label: 'ViewBox Size', type: 'number', defaultValue: '1000' },
+      { name: 'viewBox_size', label: 'ViewBox Size', type: 'number', defaultValue: '1000', placeholder: '100', },
     ],
     encodeData: (d) => ['SVG QR', (d.module_color ? 'Module Color: ' + d.module_color : ''), (d.bg_color ? 'Background Color: ' + d.bg_color : ''), (d.viewBox_size ? 'ViewBox Size: ' + d.viewBox_size : ''), (d.data || '')].filter(Boolean).join(' | '),
   },
