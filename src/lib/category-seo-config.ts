@@ -176,11 +176,11 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
     applicableModes: ['single', 'bulk', 'customize'],
   },
 
-  // ── 8. Healthcare & Wellness ─────────────────────────────────────────────────
+  // ── 8. Health & Emergency Info (was Healthcare & Wellness — renamed for AdSense safety) ───
   {
     slug: 'healthcare-wellness',
     categoryId: 8,
-    name: 'Healthcare & Wellness',
+    name: 'Health & Emergency Info',
     title: 'Healthcare QR Code Generator — Appointments, Telemedicine, Fitness & 23+ Types',
     description: 'Create healthcare QR codes for appointments, telemedicine, fitness, mental health & 23+ types. Free, no sign-up, 100% browser-based. Scan to book or access care.',
     keywords: [
@@ -235,11 +235,11 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
     applicableModes: ['single', 'bulk', 'customize'],
   },
 
-  // ── 11. Government & Public Services ─────────────────────────────────────────
+  // ── 11. Public Services & Utilities (was Government & Public Services — renamed for AdSense safety) ───
   {
     slug: 'government',
     categoryId: 11,
-    name: 'Government & Public Services',
+    name: 'Public Services & Utilities',
     title: 'Government QR Code Generator — Forms, Transport, Emergency & 18+ Types',
     description: 'Create government QR codes for forms, transport, emergency, recycling & 18+ public service types. Free, no sign-up, 100% browser-based. Scan to access services.',
     keywords: [
@@ -293,11 +293,11 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
     applicableModes: ['single', 'bulk', 'customize'],
   },
 
-  // ── 14. Legal & Compliance ───────────────────────────────────────────────────
+  // ── 14. Policy & Compliance Info (was Legal & Compliance — renamed for AdSense safety) ───
   {
     slug: 'legal-compliance',
     categoryId: 14,
-    name: 'Legal & Compliance',
+    name: 'Policy & Compliance Info',
     title: 'Legal QR Code Generator — Contracts, NDA, Compliance, Copyright & 22+ Types',
     description: 'Create legal QR codes for contracts, NDAs, compliance, copyright, GDPR & 22+ types. Free, no sign-up, 100% browser-based. Scan to review or sign documents.',
     keywords: [
@@ -371,11 +371,11 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
     applicableModes: ['single', 'bulk', 'customize'],
   },
 
-  // ── 18. Security & Verification ─────────────────────────────────────────────
+  // ── 18. Access & Verification QR (was Security & Verification — renamed for AdSense safety) ───
   {
     slug: 'security-verification',
     categoryId: 18,
-    name: 'Security & Verification',
+    name: 'Access & Verification QR',
     title: 'Security QR Code Generator — 2FA, Digital Signature, Authenticity & 22+ Types',
     description: 'Create security QR codes for 2FA, digital signatures, authenticity, access control & 22+ types. Free, no sign-up, 100% browser-based. Scan to verify access.',
     keywords: [
@@ -642,11 +642,11 @@ const CATEGORY_SEO_LIST: CategorySeoData[] = [
     applicableModes: ['single', 'bulk', 'customize'],
   },
 
-  // ── 32. Finance & Investment ────────────────────────────────────────────────
+  // ── 32. Finance Tools & Calculators (was Finance & Investment — renamed for AdSense safety) ───
   {
     slug: 'finance-investment',
     categoryId: 32,
-    name: 'Finance & Investment',
+    name: 'Finance Tools & Calculators',
     title: 'Finance QR Code Generator — Stock Market, Mutual Fund, SIP & 18+ Types',
     description: 'Create finance QR codes for stock market, mutual funds, SIP, EMI calculator, tax, insurance & 18+ types. Free, no sign-up, 100% browser-based. Scan to access financial tools.',
     keywords: [

@@ -892,14 +892,7 @@ export function getQRTypes(): QRType[] {
     ],
     encodeData: (d) => 'Appointment | Dr. ' + (d.doctor_name || '') + ' | ' + (d.date || '') + ' | ' + (d.time || ''),
   },
-{
-    id: 110, name: 'Telemedicine', description: 'Online consultation link', icon: '💻',
-    categoryId: 8, filenamePrefix: 'telemedicine',
-    formFields: [
-      { name: 'consultation_url', label: 'Consultation URL', type: 'url', required: true },
-    ],
-    encodeData: (d) => (d.consultation_url || ''),
-  },
+
 {
     id: 112, name: 'Pharmacy Locator', description: 'Find nearby pharmacies', icon: '💊',
     categoryId: 8, filenamePrefix: 'pharmacy-locator',
@@ -9800,23 +9793,8 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => (d.gumroad_url || ''),
   },
 
-{
-    id: 560, name: 'Stock Market Link', description: 'Link to stock market dashboard', icon: '📈',
-    categoryId: 32, filenamePrefix: 'stock-market',
-    formFields: [
-      { name: 'stock_url', label: 'Dashboard URL', type: 'url', placeholder: 'https://...', required: true },
-    ],
-    encodeData: (d) => (d.stock_url || ''),
-  },
-{
-    id: 561, name: 'Mutual Fund Info', description: 'Link to mutual fund details', icon: '📊',
-    categoryId: 32, filenamePrefix: 'mutual-fund',
-    formFields: [
-      { name: 'fund_url', label: 'Fund URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'fund_name', label: 'Fund Name', type: 'text' },
-    ],
-    encodeData: (d) => ['Mutual Fund Info', (d.fund_name ? 'Fund Name: ' + d.fund_name : ''), (d.fund_url || '')].filter(Boolean).join(' | '),
-  },
+
+
 {
     id: 562, name: 'SIP Calculator Link', description: 'Link to SIP investment calculator', icon: '🧮',
     categoryId: 32, filenamePrefix: 'sip-calculator',
@@ -9825,22 +9803,8 @@ export function getQRTypes(): QRType[] {
     ],
     encodeData: (d) => (d.calculator_url || ''),
   },
-{
-    id: 563, name: 'Investment Portfolio', description: 'Link to investment portfolio view', icon: '💼',
-    categoryId: 32, filenamePrefix: 'investment-portfolio',
-    formFields: [
-      { name: 'portfolio_url', label: 'Portfolio URL', type: 'url', placeholder: 'https://...', required: true },
-    ],
-    encodeData: (d) => (d.portfolio_url || ''),
-  },
-{
-    id: 564, name: 'EMI Calculator Link', description: 'Link to EMI loan calculator', icon: '🏦',
-    categoryId: 32, filenamePrefix: 'emi-calculator',
-    formFields: [
-      { name: 'calculator_url', label: 'Calculator URL', type: 'url', placeholder: 'https://...', required: true },
-    ],
-    encodeData: (d) => (d.calculator_url || ''),
-  },
+
+
 {
     id: 565, name: 'FD Calculator Link', description: 'Link to fixed deposit calculator', icon: '🏦',
     categoryId: 32, filenamePrefix: 'fd-calculator',
@@ -9858,30 +9822,9 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => (d.calculator_url || ''),
   },
 
-{
-    id: 568, name: 'Insurance Premium Link', description: 'Link to insurance premium details', icon: '🛡️',
-    categoryId: 32, filenamePrefix: 'insurance-premium',
-    formFields: [
-      { name: 'insurance_url', label: 'Insurance URL', type: 'url', placeholder: 'https://...', required: true },
-    ],
-    encodeData: (d) => (d.insurance_url || ''),
-  },
-{
-    id: 569, name: 'Demat Account Link', description: 'Link to demat/trading account', icon: '📊',
-    categoryId: 32, filenamePrefix: 'demat-account',
-    formFields: [
-      { name: 'demat_url', label: 'Demat URL', type: 'url', placeholder: 'https://...', required: true },
-    ],
-    encodeData: (d) => (d.demat_url || ''),
-  },
-{
-    id: 570, name: 'Trading Platform Link', description: 'Link to stock trading platform', icon: '📈',
-    categoryId: 32, filenamePrefix: 'trading-platform',
-    formFields: [
-      { name: 'trading_url', label: 'Trading Platform URL', type: 'url', placeholder: 'https://...', required: true },
-    ],
-    encodeData: (d) => (d.trading_url || ''),
-  },
+
+
+
 {
     id: 571, name: 'Financial Report', description: 'Link to financial statement or report', icon: '📄',
     categoryId: 32, filenamePrefix: 'financial-report',
@@ -12320,34 +12263,10 @@ export function getQRTypes(): QRType[] {
   },
 
 
-{
-    id: 1492, name: 'Lab Results QR', description: 'View laboratory test results', icon: '🔬',
-    categoryId: 8, filenamePrefix: 'lab-results-qr', subcategory: 'Medical Records',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'testCategory', label: 'Test Category', type: 'select', defaultValue: 'Blood', options: [{ label: 'Blood', value: 'Blood' }, { label: 'Urine', value: 'Urine' }, { label: 'Imaging', value: 'Imaging' }, { label: 'Pathology', value: 'Pathology' }, { label: 'Genetic', value: 'Genetic' }] },
-    ],
-    encodeData: (d) => ['Lab Results QR', (d.testCategory ? 'Test Category: ' + d.testCategory : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1493, name: 'Vaccination Record QR', description: 'Access vaccination records', icon: '💉',
-    categoryId: 8, filenamePrefix: 'vaccination-record-qr', subcategory: 'Medical Records',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'vaccineType', label: 'Vaccine Type', type: 'select', defaultValue: 'COVID-19', options: [{ label: 'COVID-19', value: 'COVID-19' }, { label: 'Flu', value: 'Flu' }, { label: 'Travel', value: 'Travel' }, { label: 'Routine', value: 'Routine' }, { label: 'Booster', value: 'Booster' }] },
-    ],
-    encodeData: (d) => ['Vaccination Record QR', (d.vaccineType ? 'Vaccine Type: ' + d.vaccineType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
 
-{
-    id: 1495, name: 'Allergy Card QR', description: 'Digital allergy information card', icon: '⚠️',
-    categoryId: 8, filenamePrefix: 'allergy-card-qr', subcategory: 'Medical Records',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'allergyCategory', label: 'Allergy Category', type: 'select', defaultValue: 'Food', options: [{ label: 'Food', value: 'Food' }, { label: 'Drug', value: 'Drug' }, { label: 'Environmental', value: 'Environmental' }, { label: 'Latex', value: 'Latex' }, { label: 'Insect', value: 'Insect' }] },
-    ],
-    encodeData: (d) => ['Allergy Card QR', (d.allergyCategory ? 'Allergy Category: ' + d.allergyCategory : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
+
+
+
 
 
 {
@@ -12369,15 +12288,7 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => ['Sleep Tracker QR', (d.trackingType ? 'Tracking Type: ' + d.trackingType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
 
-{
-    id: 1500, name: 'Rehabilitation QR', description: 'Access rehabilitation program', icon: '🏃',
-    categoryId: 8, filenamePrefix: 'rehabilitation-qr', subcategory: 'Wellness & Prevention',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'rehabType', label: 'Rehab Type', type: 'select', defaultValue: 'Physical', options: [{ label: 'Physical', value: 'Physical' }, { label: 'Occupational', value: 'Occupational' }, { label: 'Cardiac', value: 'Cardiac' }, { label: 'Pulmonary', value: 'Pulmonary' }, { label: 'Speech', value: 'Speech' }] },
-    ],
-    encodeData: (d) => ['Rehabilitation QR', (d.rehabType ? 'Rehab Type: ' + d.rehabType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
+
 {
     id: 1502, name: 'Appointment Reminder QR', description: 'Set up medical appointment reminder', icon: '🔔',
     categoryId: 8, filenamePrefix: 'appointment-reminder-qr', subcategory: 'Wellness & Prevention',
