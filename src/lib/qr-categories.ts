@@ -89,7 +89,7 @@ export const CATEGORIES: QRCategory[] = [
   { id: 29, name: 'Marketing & Analytics', icon: '📈', description: 'Campaigns, Analytics, SEO, Dynamic QR, Lead Capture, UTM, Conversion, AI Marketing, Automation, A/B Testing, Tracking', typeCount: 86, color: 'amber', active: true},
   { id: 30, name: 'Website & Landing Pages', icon: '🖥️', description: 'Homepage, Coming Soon, Pricing, SaaS Dashboard, Blog, FAQ, Thank You Page', typeCount: 21, color: 'blue', active: true},
   { id: 31, name: 'Creator & Content Economy', icon: '🎬', description: 'YouTube, TikTok, Reels, Patreon, Ko-fi, Buy Me a Coffee, Merch, Fan Community', typeCount: 22, color: 'pink', active: true},
-  { id: 32, name: 'Finance Tools & Calculators', icon: '💹', description: 'Stock Market, Mutual Fund, SIP, EMI Calculator, Insurance, FD, Demat', typeCount: 18, color: 'green', active: true},
+  { id: 32, name: 'Finance Tools & Calculators', icon: '💹', description: 'EMI Calculator, FD Calculator, RD Calculator, Savings, Loan, Budgeting', typeCount: 18, color: 'green', active: true},
   { id: 33, name: 'URL & Website', icon: '🌐', description: 'URL QR, Dynamic URL, Deep Link, Geo Redirect, UTM, Campaign, CTA, Retargeting, Conversion QR', typeCount: 20, color: 'sky', active: true},
   { id: 34, name: 'Cloud Kitchen & Delivery', icon: '☁️', description: 'Cloud Kitchen, Delivery Platforms, Operations, Marketing, Analytics, Smart Ordering, Delivery Workflow', typeCount: 30, color: 'sky', active: true},
   { id: 35, name: 'Google Services', icon: '🔍', description: 'Gmail, Drive, Docs, Sheets, Slides, Meet, Calendar, Maps, Forms, Classroom, Photos, Reviews, Business Profile, Play, YouTube, Gemini', typeCount: 21, color: 'blue', active: true},

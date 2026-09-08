@@ -9796,7 +9796,7 @@ export function getQRTypes(): QRType[] {
 
 
 {
-    id: 562, name: 'SIP Calculator Link', description: 'Link to SIP investment calculator', icon: '🧮',
+    id: 562, name: 'Savings Calculator Link', description: 'Link to savings goal calculator', icon: '🧮',
     categoryId: 32, filenamePrefix: 'sip-calculator',
     formFields: [
       { name: 'calculator_url', label: 'Calculator URL', type: 'url', placeholder: 'https://...', required: true },
