@@ -8586,153 +8586,243 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
   {
     slug: 'qr-code-data-readability',
     icon: ScanLine,
-    title: "QR Codes Show Garbage Text When Scanned? Here Is the Real Fix",
-    description: "Scanning a QR code shows 20percent 40percent instead of clean text? Learn why most QR generators produce unreadable data and how QREndlessPro fixes it with smart encoding.",
+    title: "QR Code Shows %20 or 20percent When Scanned? Why It Happens and How to Fix It",
+    description: "Seeing %20, 20percent, or strange characters after scanning a QR code? Learn what these codes mean, why they appear, and how to create QR codes that scan cleanly.",
     category: 'Technical',
-    readTime: '9 min read',
+    readTime: '10 min read',
     publishedAt: '2026-09-08',
     coverImage: '/blog/qr-data-readability-hero.png',
-    coverImageAlt: 'QR code data readability comparison showing messy raw encoded data with percent signs on the left and clean formatted data on the right when scanned',
+    coverImageAlt: 'QR code data readability comparison showing encoded text with percent signs on the left and clean formatted data on the right when scanned',
     contentImage: '/blog/qr-data-readability-content.png',
     contentImageAlt: 'Side by side comparison of QR code decoded output showing raw percent encoded data versus properly decoded and formatted data',
     content: `
-<h2>You Scanned a QR Code and Saw Gibberish. You Are Not Alone.</h2>
-<p>You scan a QR code on a business card, a restaurant table, or a product package. Instead of opening a website, saving a contact, or connecting to WiFi, your phone shows a wall of text that looks like this:</p>
-<p><code>https://wa.me/919876543210?text=Hello20percentI20percentwant20percentto20percenttalk</code></p>
-<p>Or this:</p>
-<p><code>WIFI:T:WPA;S:My20percentNetwork;P:My40percentPassword;;</code></p>
-<p>Or this:</p>
-<p><code>BEGIN:VCARD%0AVErsion:3.0%0AN:Doe%3BJohn%0ATEL:%2B15551234567%0AEND:VCARD</code></p>
-<p>If you have ever seen text like this after scanning a QR code, you know the feeling. Confusion. Frustration. You close the scanner app and walk away. The business that printed that QR code just lost a customer, and they probably do not even know why.</p>
-<p>This is the most common and most ignored problem in the QR code industry. Almost every free QR generator creates codes that produce this kind of unreadable output. In this article, we will explain exactly why this happens, what it costs you, and how QREndlessPro solves it completely.</p>
+<h2>Seeing %20, 20percent, or Strange Characters After Scanning a QR Code?</h2>
+<p>You are not alone. A QR code may scan successfully but show a long string of encoded text instead of opening a website, starting a chat, showing a contact card, or connecting to WiFi.</p>
+<p>For example, you may see something like:</p>
+<p><code>https://wa.me/919876543210?text=Hello%20I%20want%20to%20talk</code></p>
+<p>Or:</p>
+<p><code>WIFI:T:WPA;S:My%20Network;P:My%40Password;;</code></p>
+<p>Or a contact code may appear like:</p>
+<p><code>BEGIN:VCARD%0AVERSION:3.0%0AN:Doe%3BJohn%0ATEL:%2B15551234567%0AEND:VCARD</code></p>
+<p>The QR code itself may still be readable. The problem can be <strong>how the data inside the QR code is formatted and how the scanner handles that data</strong>.</p>
+<p>In this guide, we explain why QR codes can show encoded text, what %20 means, why WiFi and contact QR codes can be affected, how to test your QR codes, and how QREndlessPro handles structured QR data.</p>
 
 <figure class="my-6">
 <img src="/blog/qr-data-readability-content.png" alt="Comparison of QR code decoded output showing raw percent encoded data on the left versus properly decoded and formatted data on the right" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
-<figcaption style="text-align:center;font-size:0.85em;color:#6b7280;margin-top:0.5rem">Most QR generators produce the raw encoded text on the left. QREndlessPro produces the clean, readable data on the right.</figcaption>
+<figcaption style="text-align:center;font-size:0.85em;color:#6b7280;margin-top:0.5rem">Left: Encoded data that some scanners show. Right: Clean, formatted data that users expect.</figcaption>
 </figure>
 
 <h2>Table of Contents</h2>
 <ol>
-<li><a href="#what-is-percent-encoding">What Is Percent Encoding and Why Does It Break QR Codes?</a></li>
-<li><a href="#five-problems">5 Real Problems This Causes for Users and Businesses</a></li>
-<li><a href="#why-generators-do-this">Why Most QR Generators Still Have This Problem</a></li>
-<li><a href="#how-fix-works">How QREndlessPro Solves This (Step by Step)</a></li>
-<li><a href="#real-examples">Real Examples: Before and After</a></li>
-<li><a href="#how-to-test">How to Test Your Own QR Codes</a></li>
-<li><a href="#faq">Frequently Asked Questions</a></li>
-<li><a href="#summary">Summary: What You Should Do Next</a></li>
+<li><a href="#unreadable">Your QR Code Data Is Unreadable — What Does That Mean?</a></li>
+<li><a href="#what-is-20">What Does %20 Mean in a QR Code?</a></li>
+<li><a href="#why-strange">Why Does My QR Code Show Strange Text After Scanning?</a></li>
+<li><a href="#five-problems">5 Common QR Code Problems Users Can Face</a></li>
+<li><a href="#formatting-matters">Why QR Code Data Formatting Matters</a></li>
+<li><a href="#how-fix-works">How QREndlessPro Handles QR Code Data</a></li>
+<li><a href="#before-after">QR Code Before and After Example</a></li>
+<li><a href="#how-to-test">How to Test If Your QR Code Is Working Correctly</a></li>
+<li><a href="#qr-decoder">Use a QR Decoder to See What Is Inside</a></li>
+<li><a href="#printed-qr">Why Your Printed QR Code May Need to Be Replaced</a></li>
+<li><a href="#faq">Frequently Asked Questions About QR Code Data</a></li>
+<li><a href="#checklist">How to Make a Better QR Code</a></li>
+<li><a href="#final">Final Takeaway</a></li>
 </ol>
 
-<h2 id="what-is-percent-encoding">What Is Percent Encoding and Why Does It Break QR Codes?</h2>
-<p>QR codes store data as plain text. When that data is a URL, it must follow URL standards. URL standards do not allow spaces, question marks, ampersands, or many other characters in their raw form. Instead, those characters are replaced with a percent sign followed by a two-digit code. This is called <strong>percent encoding</strong> or <strong>URL encoding</strong>.</p>
-<p>Here are the most common replacements:</p>
+<h2 id="unreadable">Your QR Code Data Is Unreadable — What Does That Mean?</h2>
+<p>When you scan a QR code, your phone has to do two things:</p>
+<ol>
+<li>Read the QR code.</li>
+<li>Understand the data stored inside it.</li>
+</ol>
+<p>A QR code can contain many types of information, including:</p>
 <ul>
-<li>A space becomes <code>%20</code> (often read aloud as "20percent")</li>
-<li>A question mark becomes <code>%3F</code> (read as "3F" or "40percent" by some scanners)</li>
-<li>An ampersand becomes <code>%26</code></li>
-<li>A plus sign becomes <code>%2B</code></li>
-<li>A newline becomes <code>%0A</code></li>
-<li>A semicolon becomes <code>%3B</code></li>
+<li>Website URLs</li>
+<li>WhatsApp links</li>
+<li>WiFi details</li>
+<li>Contact information</li>
+<li>Email addresses</li>
+<li>Phone numbers</li>
+<li>Payment links</li>
+<li>Plain text</li>
+<li>App links</li>
 </ul>
-<p>When a QR generator takes your input, encodes it, and puts the raw result into the QR code without any formatting, the scanned output is full of these percent codes. The data is technically correct for a machine, but no human can read it.</p>
-<p>Think of it like this: imagine someone handed you a letter, but every space and punctuation mark was replaced with a code. You would have to mentally decode every sentence before you could understand it. Most people will not bother. They will assume the letter is broken and throw it away. That is exactly what happens with poorly encoded QR codes.</p>
+<p>If the information is stored in a format that the scanner does not recognize as a special type, the scanner may simply display the raw text.</p>
+<p>That is why you might see codes such as %20, %3F, %26, or %0A.</p>
+<p>This does not always mean that the QR code is damaged. It often means that the scanner is showing the encoded data instead of turning it into the action you expected.</p>
 
-<h2 id="five-problems">5 Real Problems This Causes for Users and Businesses</h2>
+<h2 id="what-is-20">What Does %20 Mean in a QR Code?</h2>
+<p>%20 is commonly used in URL encoding to represent a space.</p>
+<p>For example:</p>
+<p><code>Hello World</code></p>
+<p>can appear in an encoded URL as:</p>
+<p><code>Hello%20World</code></p>
+<p>The same type of encoding is used for other characters. Some common examples are:</p>
+<table style="width:100%;border-collapse:collapse;margin:1rem 0">
+<thead><tr style="background:#f3f4f6"><th style="border:1px solid #e5e7eb;padding:8px;text-align:left">Encoded value</th><th style="border:1px solid #e5e7eb;padding:8px;text-align:left">Meaning</th></tr></thead>
+<tbody>
+<tr><td style="border:1px solid #e5e7eb;padding:8px"><code>%20</code></td><td style="border:1px solid #e5e7eb;padding:8px">Space</td></tr>
+<tr><td style="border:1px solid #e5e7eb;padding:8px"><code>%3F</code></td><td style="border:1px solid #e5e7eb;padding:8px">Question mark (?)</td></tr>
+<tr><td style="border:1px solid #e5e7eb;padding:8px"><code>%26</code></td><td style="border:1px solid #e5e7eb;padding:8px">Ampersand (&)</td></tr>
+<tr><td style="border:1px solid #e5e7eb;padding:8px"><code>%2B</code></td><td style="border:1px solid #e5e7eb;padding:8px">Plus sign (+)</td></tr>
+<tr><td style="border:1px solid #e5e7eb;padding:8px"><code>%0A</code></td><td style="border:1px solid #e5e7eb;padding:8px">Line break</td></tr>
+<tr><td style="border:1px solid #e5e7eb;padding:8px"><code>%3B</code></td><td style="border:1px solid #e5e7eb;padding:8px">Semicolon (;)</td></tr>
+</tbody>
+</table>
+<p>So if you scan a QR code and see %20, it does not automatically mean that the QR code is broken. It means that part of the data is URL-encoded. The important question is <strong>whether the scanner correctly understands the type of data and performs the expected action</strong>.</p>
 
-<h3>1. Customers Cannot Read the Data</h3>
-<p>When someone scans a vCard QR code and sees <code>BEGIN:VCARD%0AN:Doe%3BJohn%0ATEL:%2B15551234567</code>, they do not see a contact. They see a string of meaningless characters. They cannot copy the phone number. They cannot read the email address. They cannot save the contact. The QR code failed to do its one job.</p>
+<h2 id="why-strange">Why Does My QR Code Show Strange Text After Scanning?</h2>
+<p>There are several possible reasons.</p>
 
-<h3>2. WiFi QR Codes Do Not Connect</h3>
-<p>A WiFi QR code should connect the user to the network automatically. But if the network name or password contains spaces or special characters, and the generator did not encode them correctly, the phone cannot parse the data. The user sees a text string like <code>WIFI:T:WPA;S:My20percentNetwork;P:pass40percentword</code> instead of a connection prompt. They have to type the password manually, defeating the purpose of the QR code entirely.</p>
+<h3>1. The QR code contains encoded URL data</h3>
+<p>URLs often use percent encoding. For example, <code>https://example.com/hello%20world</code> is a normal encoded URL. A scanner may open the URL correctly, while another scanner may show the URL as text. The result depends on how the scanner handles the data.</p>
 
-<h3>3. WhatsApp and Payment Links Break</h3>
-<p>A WhatsApp QR code with a pre-filled message like "Hello, I want to book a table" becomes <code>Hello20percentI20percentwant20percentto20percentbook</code>. When the user scans it, WhatsApp may not open at all, or it opens with the encoded text instead of the readable message. The same happens with UPI payment links, PayPal links, and any URL that contains query parameters with spaces.</p>
+<h3>2. The QR code contains structured data</h3>
+<p>WiFi, contact cards, and some other QR formats use specific data structures. For example, a WiFi QR code can contain the network name, password, and security type. A contact QR code can contain name, phone number, email, and address. The scanner needs to recognize the format before it can show a useful action such as Connect, Save Contact, or Open.</p>
 
-<h3>4. QR Codes Look Unprofessional</h3>
-<p>If you are a business owner, your QR code is part of your brand identity. When a customer scans it and sees a wall of percent signs, they assume your business is sloppy, outdated, or does not care about their experience. A broken QR code on a business card, menu, or product package is worse than having no QR code at all.</p>
+<h3>3. Special characters were not handled correctly</h3>
+<p>Spaces and special characters can make structured QR data more difficult to process. Characters such as spaces, +, &, ?, ;, and line breaks may need the correct format for the QR type being created.</p>
 
-<h3>5. Scanner Apps Fail to Take Action</h3>
-<p>Modern scanner apps try to detect the data type and take action automatically. But when the data is poorly encoded, the app cannot detect whether it is a URL, a contact, a WiFi code, or a payment link. The app gives up and shows the raw text. The user is left staring at encoded characters with no clear next step.</p>
+<h3>4. The scanner may not support the data type</h3>
+<p>Not every scanner handles every QR data format in exactly the same way. One scanner may recognize a contact card and show a save option. Another may simply display the text. That is why testing a QR code with a real phone is important.</p>
+
+<h2 id="five-problems">5 Common QR Code Problems Users Can Face</h2>
+
+<h3>1. The QR Code Shows Raw Text</h3>
+<p>A user expects an action but receives a long text string. For example: <code>BEGIN:VCARD%0AN:Doe%3BJohn%0ATEL:%2B15551234567</code>. Instead of seeing a contact card, the user sees the underlying data. This can make the QR code difficult to use.</p>
+
+<h3>2. A WiFi QR Code Does Not Show a Connect Option</h3>
+<p>A WiFi QR code is designed to provide the network name, security type, and password. If the data is not formatted correctly for the WiFi QR format, the scanner may display the text instead of recognizing it as WiFi information. For example: <code>WIFI:T:WPA;S:My%20Network;P:My%40Password;;</code>. Whether the phone automatically offers a connection option depends on the QR format and the scanner.</p>
+
+<h3>3. A WhatsApp QR Code Shows the Encoded Message</h3>
+<p>A WhatsApp link can contain a pre-filled message. For example: <code>https://wa.me/15551234567?text=Hello%20I%20want%20to%20contact%20you</code>. Here, %20 represents spaces in the URL. A correctly handled URL should open the link and let WhatsApp process the message. If a scanner only displays the URL, the user may have to tap it manually.</p>
+
+<h3>4. A Contact QR Code Shows Code Instead of a Contact</h3>
+<p>A contact QR code (vCard) uses a specific format to store contact information including name, phone, email, company, and address. If the scanner recognizes the format, it may offer a contact card or save option. If it does not recognize the format, it may show the underlying text instead.</p>
+
+<h3>5. The QR Code Works in One Scanner but Not Another</h3>
+<p>QR scanners are not all identical. Different phones, camera apps, QR readers, and operating systems can handle QR data differently. A QR code should be tested on the devices and scanners that your users are likely to use.</p>
 
 <figure class="my-6">
-<img src="/blog/qr-data-readability-scanner-comparison.png" alt="Three smartphone screens showing QR code scan results: one with raw encoded text and error, one with blank screen scanner failed, and one with clean formatted contact card and action buttons" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
-<figcaption style="text-align:center;font-size:0.85em;color:#6b7280;margin-top:0.5rem">Three scan outcomes: broken text, failed parse, and clean formatted result. QREndlessPro produces the third result every time.</figcaption>
+<img src="/blog/qr-data-readability-scanner-comparison.png" alt="Three smartphone screens showing QR code scan results: one with raw encoded text, one with blank screen, and one with clean formatted contact card" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="text-align:center;font-size:0.85em;color:#6b7280;margin-top:0.5rem">Different scanners can show different results for the same QR code.</figcaption>
 </figure>
 
-<h2 id="why-generators-do-this">Why Most QR Generators Still Have This Problem</h2>
-<p>Most free QR generators are built as simple tools. You type a URL, they generate a QR code. They do not care what happens after the scan. They do not format the data for human readability. They do not test their codes across different scanner apps. They just encode and ship.</p>
-<p>The result is a QR code that contains technically valid data but is practically useless. The generator's website looks fine. The QR code looks fine. But when a real human scans it in the real world, the experience is broken.</p>
-<p>This problem is so widespread that most people assume it is normal. They think QR codes are supposed to show encoded text. They do not know there is a better way. There is.</p>
+<h2 id="formatting-matters">Why QR Code Data Formatting Matters</h2>
+<p>A QR code is more than the black-and-white pattern you see on a screen or printed page. The pattern stores data. The scanner reads that data and then decides what it represents.</p>
+<p>For a simple website QR code, the data might be <code>https://example.com</code>. For a WiFi QR code, the data follows a WiFi format. For a contact QR code, the data follows a contact format. For a WhatsApp QR code, the data can be a WhatsApp URL.</p>
+<p>The better the data matches the intended QR format, the easier it is for compatible scanners to understand it. This is why a QR generator should not simply put text into a QR code and stop there. It should create the correct data for the selected QR type.</p>
 
-<h2 id="how-fix-works">How QREndlessPro Solves This (Step by Step)</h2>
-<p>QREndlessPro takes a completely different approach. We do not just encode your data. We format it, structure it, and optimize it so that every scanner app can read it cleanly and take the right action.</p>
+<h2 id="how-fix-works">How QREndlessPro Handles QR Code Data</h2>
+<p>QREndlessPro is designed to make QR creation easier by using separate fields for different QR code types. Instead of asking users to build complicated QR strings manually, the generator collects the information needed for the selected QR type.</p>
 
-<h3>Step 1: Structured Forms Instead of Raw Input</h3>
-<p>When you create a WhatsApp QR code on QREndlessPro, you do not type a raw URL. You fill in two simple fields: phone number and message. When you create a WiFi QR code, you fill in network name, password, and security type. When you create a vCard, you fill in name, phone, email, and address separately. We build the correct encoded string for you, with proper formatting that scanner apps can parse.</p>
+<h3>WhatsApp QR Code</h3>
+<p>You can enter your phone number and an optional message. The generator creates the WhatsApp link from those details.</p>
 
-<h3>Step 2: Smart Data Encoding</h3>
-<p>Our encoding engine follows international QR code standards. It encodes special characters correctly so that scanner apps can decode them back into readable text. Spaces stay as spaces. Special characters stay as special characters. The output is clean, formatted, and human-readable.</p>
+<h3>WiFi QR Code</h3>
+<p>You can enter your network name, password, and security type. The generator creates the WiFi QR data from those fields.</p>
 
-<h3>Step 3: Scanner-Compatible Output</h3>
-<p>When someone scans a QREndlessPro QR code, they see exactly what you intended:</p>
+<h3>Contact QR Code (vCard)</h3>
+<p>You can enter your name, phone number, email, and address. The generator creates the contact data from the information you provide.</p>
+
+<p>This reduces the need to manually create complicated QR strings. You do not need to type %20, %0A, %3B, or similar codes when the generator handles the formatting for you.</p>
+
+<h3>Step 1: Choose the Correct QR Code Type</h3>
+<p>The first step is selecting the QR type that matches your purpose:</p>
 <ul>
-<li><strong>WhatsApp:</strong> Phone number and message, with a button to open chat</li>
-<li><strong>WiFi:</strong> Network name and a connect button</li>
-<li><strong>vCard:</strong> A contact card with a save button</li>
-<li><strong>UPI:</strong> Payee name and a pay button</li>
-<li><strong>URL:</strong> A clickable link that opens the website</li>
+<li>Use a <strong>URL QR code</strong> for a website</li>
+<li>Use a <strong>WhatsApp QR code</strong> for a chat</li>
+<li>Use a <strong>WiFi QR code</strong> for network access</li>
+<li>Use a <strong>vCard QR code</strong> for contact details</li>
+<li>Use a <strong>Text QR code</strong> when you simply want to store text</li>
 </ul>
-<p>No percent signs. No encoded characters. No confusion.</p>
+<p>Choosing the correct type helps keep the data organized for its intended use. You can explore all available types in the <a href="/qr-generator/">QR Generator</a>.</p>
 
-<h3>Step 4: PII Masking for Privacy</h3>
-<p>When you use our <a href="/qr-scanner/">QR Scanner</a> to scan a code that contains personal information like a phone number or email, we mask that data by default. The phone number shows as "+1 555 *** 4567" until you choose to reveal it. This protects sensitive information when you are scanning in public or showing results to others.</p>
+<h3>Step 2: Enter Your Information</h3>
+<p>After selecting the QR type, enter the requested information. For a WiFi QR code, this may include your network name and password. For a contact QR code, this may include your name and phone number. For a WhatsApp QR code, this may include your phone number and an optional message.</p>
 
-<h2 id="real-examples">Real Examples: Before and After</h2>
-<p>Here is what happens when you scan the same WhatsApp QR code generated by a typical generator versus QREndlessPro.</p>
-<p><strong>Typical generator output:</strong></p>
-<p><code>https://wa.me/15551234567?text=Hi20percentI20percentfound20percentyour20percentcard</code></p>
-<p><strong>QREndlessPro output:</strong></p>
+<h3>Step 3: Generate and Scan the QR Code</h3>
+<p>After generating the QR code, do not immediately print thousands of copies. Test it first. Scan it with your phone and check what happens. Ask yourself: Does the website open? Does WhatsApp open? Does the contact information appear correctly? Does the WiFi option appear? Is the text displayed correctly?</p>
+
+<h3>Step 4: Test the Actual User Experience</h3>
+<p>A QR code can look perfect and still provide a poor scanning experience. Always test the finished QR code from the same type of surface and distance where people will use it.</p>
 <ul>
-<li>Phone: +1 555 123 4567</li>
-<li>Message: Hi, I found your card</li>
-<li>Action: Open in WhatsApp</li>
+<li>If it will be printed on a business card, print a sample and scan the printed version</li>
+<li>If it will be placed on a restaurant menu, test the code from the normal reading distance</li>
+<li>If it will be placed on packaging, test the actual printed package</li>
+<li>If it will be displayed on a screen, scan it from another phone</li>
 </ul>
-<p>The data is the same. The QR code looks the same. But the user experience is completely different. One frustrates the user. The other delights them.</p>
+<p>This helps you find problems before your customers do.</p>
 
-<h2 id="how-to-test">How to Test Your Own QR Codes</h2>
-<p>If you already have QR codes printed or in use, test them right now:</p>
+<h2 id="before-after">QR Code Before and After Example</h2>
+<p>Consider this WhatsApp URL: <code>https://wa.me/15551234567?text=Hi%20I%20found%20your%20card</code></p>
+<p>The %20 values represent spaces in the URL. A scanner that displays the raw URL may show the encoded text. A scanner or phone that recognizes the link may allow the user to open WhatsApp and see the message as: <strong>Hi I found your card</strong></p>
+<p>The underlying data is not necessarily different. The difference is how the scanner or application interprets and displays that data. That distinction is important when troubleshooting QR codes.</p>
+
+<h2 id="how-to-test">How to Test If Your QR Code Is Working Correctly</h2>
+<p>If you already have a QR code, test it before replacing it.</p>
 <ol>
-<li>Open your phone's camera or any QR scanner app</li>
-<li>Scan your QR code</li>
-<li>Look at the result: Do you see clean text and an action button, or do you see percent signs and encoded characters?</li>
-<li>If you see encoded text, your QR code has the readability problem</li>
-<li>Regenerate it for free on <a href="/qr-generator/">QREndlessPro's QR Generator</a> and scan again to see the difference</li>
+<li>Open your phone camera or QR scanner</li>
+<li>Scan the QR code</li>
+<li>Look at the result — does it provide the expected action?</li>
+<li>If you see a long string of encoded text, check the QR type and the data format</li>
+<li>If you created the QR code with QREndlessPro, use the <a href="/qr-generator/">QR Generator</a> to create a new version and test it again</li>
 </ol>
-<p>You can also use our <a href="/qr-decoder/">QR Decoder</a> to upload any QR code image and see exactly what data it contains, formatted cleanly with type detection.</p>
 
-<h2 id="faq">Frequently Asked Questions</h2>
+<h2 id="qr-decoder">Use a QR Decoder to See What Is Inside</h2>
+<p>Sometimes the easiest way to understand a QR code problem is to decode the QR code and inspect its actual data. A QR Decoder can help you see the stored text, the URL, the QR data type, encoded characters, WiFi information, and contact information.</p>
+<p>QREndlessPro's <a href="/qr-decoder/">QR Decoder</a> can be used to inspect a QR code image and view the data it contains. This is especially useful when you have an old QR code and no longer remember how it was created.</p>
 
-<h3>Why do I see 20percent in my QR code data?</h3>
-<p>"20percent" is how some scanners display <code>%20</code>, which is the URL-encoded representation of a space character. This happens when a QR generator encodes spaces in URLs but the scanner does not decode them back for display. QREndlessPro formats data so spaces appear as actual spaces when scanned.</p>
+<h2 id="printed-qr">Why Your Printed QR Code May Need to Be Replaced</h2>
+<p>There are two different problems that are easy to confuse.</p>
 
-<h3>Why does my WiFi QR code not connect automatically?</h3>
-<p>If your WiFi network name or password contains spaces or special characters, and the QR generator did not encode them correctly, the phone cannot parse the WiFi string. The scanner shows raw text instead of a connect button. QREndlessPro's <a href="/qr-generator/">WiFi QR generator</a> handles encoding correctly so the connection works on every device.</p>
+<h3>Problem 1: Data problem</h3>
+<p>The QR code contains data that is not formatted as expected. If the QR code has already been printed, you generally cannot change the information stored inside that printed QR pattern. You need to create a new QR code with the correct data and print the replacement.</p>
 
-<h3>Why does my vCard QR code show raw text instead of a contact card?</h3>
-<p>vCard data must follow a specific format with line breaks and proper field separators. If the generator encodes line breaks as <code>%0A</code> and semicolons as <code>%3B</code>, most scanners cannot parse it as a contact. QREndlessPro generates vCard data in the correct format so scanners display a clean contact card with a save button.</p>
+<h3>Problem 2: Image or printing problem</h3>
+<p>The QR data may be correct, but the printed QR code may be too small, blurry, damaged, low contrast, partly covered, or printed on a difficult surface. In this situation, the problem is scan quality rather than the text format. If this is the case, you can use the <a href="/qr-enhancer/">QR Enhancer</a> to improve the image quality before reprinting.</p>
+<p>These two problems should be checked separately.</p>
 
-<h3>Can I fix a QR code that is already printed?</h3>
-<p>If the QR code is already printed with bad encoding, you cannot change the data inside it. You need to regenerate the QR code with correct encoding and reprint it. Use <a href="/qr-generator/">QREndlessPro's QR Generator</a> to create a new, correctly formatted QR code. If the printed code is blurry or low quality, run it through our <a href="/qr-enhancer/">QR Enhancer</a> first to fix the image, then regenerate from the decoded data.</p>
+<h2 id="faq">Frequently Asked Questions About QR Code Data</h2>
 
-<h3>Do all scanner apps show the same result?</h3>
-<p>No. Different scanner apps handle encoded data differently. Some decode it properly. Some show raw text. Some fail entirely. QREndlessPro follows international standards so our QR codes work consistently across Google Lens, Apple Camera, Samsung QR scanner, WhatsApp, and hundreds of other apps.</p>
+<h3>Why do I see %20 in my QR code?</h3>
+<p>%20 is commonly used to represent a space in URL encoding. For example, <code>Hello%20World</code> represents "Hello World." Seeing %20 does not automatically mean your QR code is broken. The important question is whether the scanner correctly handles the URL or QR data.</p>
 
-<h2 id="summary">Summary: What You Should Do Next</h2>
-<p>QR codes are a bridge between the physical and digital worlds. When that bridge is broken, the connection fails. Customers do not convert. Leads do not contact you. Payments do not go through. WiFi does not connect. Contacts do not save.</p>
-<p>The problem is not with QR code technology. The problem is with how most generators encode the data. They treat QR codes as a dumb text container instead of a user experience.</p>
-<p>QREndlessPro fixes this by treating every QR code as a complete experience. We use structured forms, smart encoding, and scanner-compatible formatting so that every scan produces clean, readable, actionable data.</p>
-<p>If you are using QR codes from another generator, test them today. If they show encoded text, switch to QREndlessPro. It is free, it takes 10 seconds, and your customers will notice the difference immediately.</p>
-<p><a href="/qr-generator/">Create your first clean QR code now</a> — no sign-up, no watermark, no percent signs.</p>`,
+<h3>What does 20percent mean in QR code text?</h3>
+<p>Some scan results or copied text may display encoded values in an unusual way, such as "20percent." The underlying value is commonly %20, which represents a space in URL encoding. If this appears in a QR scan result, inspect the actual data and check how your scanner is displaying it.</p>
+
+<h3>Why does my QR code show raw text?</h3>
+<p>A QR scanner may show raw text when it does not recognize the stored data as a special type, or when the QR data is being displayed rather than acted upon. For structured QR codes, the correct format is especially important.</p>
+
+<h3>Why does my WiFi QR code not connect?</h3>
+<p>Check that the WiFi QR data contains the correct network name, security type, and password. Also check whether your phone and QR scanner support automatic WiFi QR recognition. Different devices may handle WiFi QR codes differently.</p>
+
+<h3>Why does my contact QR code show text instead of a contact?</h3>
+<p>A contact QR code (vCard) needs to contain properly formatted vCard data. If the scanner does not recognize the format, it may display the stored text instead of showing a contact card. Test the QR code with another scanner to determine whether the issue is the QR data or the scanner.</p>
+
+<h3>Can I change a normal printed QR code?</h3>
+<p>Not if the information is stored directly inside a static QR code. You normally need to generate a new QR code and print it again. A dynamic QR code is different because the printed code can point to a destination that can be changed later, depending on the service and setup.</p>
+
+<h3>Does a QR code need to be tested before printing?</h3>
+<p>Yes. Testing before printing can help you catch wrong URLs, wrong phone numbers, incorrect WiFi details, incorrect contact information, formatting problems, and poor scan quality. For large print runs, testing a sample first is especially important.</p>
+
+<h2 id="checklist">How to Make a Better QR Code</h2>
+<p>Before downloading or printing your QR code, use this simple checklist:</p>
+<ul>
+<li><strong>Check the data</strong> — make sure the website, phone number, message, WiFi details, or contact information is correct</li>
+<li><strong>Choose the correct QR type</strong> — do not use a plain text QR when a structured QR type is available for your purpose</li>
+<li><strong>Scan the QR code</strong> — test it with a real phone</li>
+<li><strong>Test the final image</strong> — if you will print it, test the actual printed version</li>
+<li><strong>Check different devices</strong> — if the QR code will be used by many people, test it on more than one phone</li>
+<li><strong>Keep the QR code easy to scan</strong> — avoid making the QR code unnecessarily small or placing it where it can become blurry, damaged, or covered</li>
+</ul>
+
+<h2 id="final">Final Takeaway</h2>
+<p>Seeing %20, 20percent, %0A, or other encoded characters after scanning a QR code can be confusing. But these characters often come from the way URLs and structured data are encoded.</p>
+<p>A QR code can be technically readable while still giving users a poor result if the scanner does not recognize or process the stored data as expected.</p>
+<p>The best approach is simple: <strong>Create the correct QR type. Use properly formatted data. Scan it before printing. Test the real user experience.</strong></p>
+<p>If you already have a QR code, decode it with the <a href="/qr-decoder/">QR Decoder</a> and check what information it contains. And if you are creating a new QR code, use a generator that handles the data format for the QR type you need.</p>
+<p><a href="/qr-generator/">Create your QR code with QREndlessPro</a> and test it before you share or print it.</p>`,
   },
 
 ];
