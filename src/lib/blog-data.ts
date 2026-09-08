@@ -8586,15 +8586,15 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
   {
     slug: 'qr-code-data-readability',
     icon: ScanLine,
-    title: "QR Code Shows %20 or 20percent When Scanned? Why It Happens and How to Fix It",
+    title: "Your QR Code Data Is Unreadable: Shows %20 or 20percent When Scanned? Why It Happens and How to Fix It",
     description: "Seeing %20, 20percent, or strange characters after scanning a QR code? Learn what these codes mean, why they appear, and how to create QR codes that scan cleanly.",
     category: 'Technical',
     readTime: '10 min read',
     publishedAt: '2026-09-08',
     coverImage: '/blog/qr-data-readability-hero.png',
-    coverImageAlt: 'QR code data readability comparison showing encoded text with percent signs on the left and clean formatted data on the right when scanned',
+    coverImageAlt: 'QR code scanning problem showing percent encoded text like %20 and 20percent on the left and clean readable data on the right, illustrated with a smartphone scanning a QR code',
     contentImage: '/blog/qr-data-readability-content.png',
-    contentImageAlt: 'Side by side comparison of QR code decoded output showing raw percent encoded data versus properly decoded and formatted data',
+    contentImageAlt: 'Comparison table showing QR code encoded values like %20 for space and %3F for question mark, with their human readable meanings, helping users understand URL encoding in QR codes',
     content: `
 <h2>Seeing %20, 20percent, or Strange Characters After Scanning a QR Code?</h2>
 <p>You are not alone. A QR code may scan successfully but show a long string of encoded text instead of opening a website, starting a chat, showing a contact card, or connecting to WiFi.</p>
@@ -8608,7 +8608,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>In this guide, we explain why QR codes can show encoded text, what %20 means, why WiFi and contact QR codes can be affected, how to test your QR codes, and how QREndlessPro handles structured QR data.</p>
 
 <figure class="my-6">
-<img src="/blog/qr-data-readability-content.png" alt="Comparison of QR code decoded output showing raw percent encoded data on the left versus properly decoded and formatted data on the right" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-data-readability-content.png" alt="QR code scan result comparison showing encoded percent signs on the left and clean formatted readable data on the right" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="text-align:center;font-size:0.85em;color:#6b7280;margin-top:0.5rem">Left: Encoded data that some scanners show. Right: Clean, formatted data that users expect.</figcaption>
 </figure>
 
@@ -8704,7 +8704,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>QR scanners are not all identical. Different phones, camera apps, QR readers, and operating systems can handle QR data differently. A QR code should be tested on the devices and scanners that your users are likely to use.</p>
 
 <figure class="my-6">
-<img src="/blog/qr-data-readability-scanner-comparison.png" alt="Three smartphone screens showing QR code scan results: one with raw encoded text, one with blank screen, and one with clean formatted contact card" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/qr-data-readability-scanner-comparison.png" alt="Three QR code scanning outcomes on smartphones showing raw text error, failed scan, and clean formatted contact card with save button" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="text-align:center;font-size:0.85em;color:#6b7280;margin-top:0.5rem">Different scanners can show different results for the same QR code.</figcaption>
 </figure>
 
