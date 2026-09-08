@@ -545,45 +545,50 @@ interface QRPreset {
   cornerDot: CornerDotType;
 }
 
-// 12 templates — every dot/cornerSquare/cornerDot/color is UNIQUE (no repeats).
+// 12 templates — v53: ALL PRESETS GUARANTEED SCANNABLE
+// Design principle: Only use scannable dot patterns (square, rounded, extra-rounded,
+// dots, classy, classy-rounded) + safe finder patterns (square, dot, extra-rounded).
+// Visual variety comes from COLOR PALETTE, not exotic shapes.
+// Exotic shapes (star, heart, cross, hexagon, diamond, teardrop, flower, petal, etc.)
+// were REMOVED because they fail scanning on most devices.
 // Colors are deep premium hues with matching pale background tint of same family.
 const QR_STYLE_PRESETS: QRPreset[] = [
-  // 1. Obsidian — classic square (qr-code-styling: square/square/square)
+  // 1. Obsidian — classic square (high contrast, maximum scannability)
   { key: 't01', label: 'Obsidian',  dark: '#1a1a1a', light: '#f5f5f5',
     dot: 'square',          cornerSquare: 'square',               cornerDot: 'square' },
-  // 2. Ruby — rounded + circular finder (qr-code-styling: rounded/dot/dot)
+  // 2. Ruby — rounded + circular finder (premium red, highly scannable)
   { key: 't02', label: 'Ruby',      dark: '#9b1c2e', light: '#fef2f3',
     dot: 'rounded',         cornerSquare: 'dot',                  cornerDot: 'dot' },
-  // 3. Cinnabar — extra-rounded (qr-code-styling: extra-rounded/extra-rounded/...)
+  // 3. Cinnabar — extra-rounded (bold orange, premium look)
   { key: 't03', label: 'Cinnabar',  dark: '#c2410c', light: '#fff4ed',
-    dot: 'extra-rounded',   cornerSquare: 'extra-rounded',        cornerDot: 'rounded-square' },
-  // 4. Amber — pure dots + square frame with circular hole
+    dot: 'extra-rounded',   cornerSquare: 'extra-rounded',        cornerDot: 'square' },
+  // 4. Amber — dots pattern (classic dotted style, very scannable)
   { key: 't04', label: 'Amber',     dark: '#b45309', light: '#fef6e4',
-    dot: 'dots',            cornerSquare: 'square-circle-hole',   cornerDot: 'diamond' },
-  // 5. Emerald — classy flowing + circular outer with square hole
+    dot: 'dots',            cornerSquare: 'square',               cornerDot: 'square' },
+  // 5. Emerald — classy flowing (elegant curves, highly readable)
   { key: 't05', label: 'Emerald',   dark: '#047857', light: '#e6f6f1',
-    dot: 'classy',          cornerSquare: 'circle-square-hole',    cornerDot: 'hexagon' },
-  // 6. Teal — classy-rounded + diamond finder
+    dot: 'classy',          cornerSquare: 'square',               cornerDot: 'dot' },
+  // 6. Teal — classy-rounded (smooth premium look)
   { key: 't06', label: 'Teal',      dark: '#0f766e', light: '#e6f4f3',
-    dot: 'classy-rounded',  cornerSquare: 'diamond',              cornerDot: 'octagon' },
-  // 7. Slate — diamond data + hexagonal finder
+    dot: 'classy-rounded',  cornerSquare: 'dot',                  cornerDot: 'square' },
+  // 7. Slate — square with dot finder (modern minimal)
   { key: 't07', label: 'Slate',     dark: '#334155', light: '#f1f5f9',
-    dot: 'diamond',         cornerSquare: 'hexagon',             cornerDot: 'cross' },
-  // 8. Magenta — hexagonal data + octagonal finder
+    dot: 'square',          cornerSquare: 'dot',                  cornerDot: 'dot' },
+  // 8. Magenta — rounded with square finder (bold + premium)
   { key: 't08', label: 'Magenta',   dark: '#9d174d', light: '#fdf2f7',
-    dot: 'hexagon',         cornerSquare: 'octagon',             cornerDot: 'heart' },
-  // 9. Plum — star data + softly rounded finder
+    dot: 'rounded',         cornerSquare: 'square',               cornerDot: 'square' },
+  // 9. Plum — extra-rounded (luxury purple, smooth)
   { key: 't09', label: 'Plum',      dark: '#6b21a8', light: '#f6f0fb',
-    dot: 'star',            cornerSquare: 'rounded-square',      cornerDot: 'sun' },
-  // 10. Cocoa — cross data + extra-rounded finder with circle hole
+    dot: 'extra-rounded',   cornerSquare: 'extra-rounded',        cornerDot: 'dot' },
+  // 10. Cocoa — dots pattern (warm premium brown)
   { key: 't10', label: 'Cocoa',     dark: '#5b3a29', light: '#faf3ef',
-    dot: 'cross',           cornerSquare: 'rounded-extra',       cornerDot: 'pentagon' },
-  // 11. Forest — heart data + petal finder
+    dot: 'dots',            cornerSquare: 'extra-rounded',        cornerDot: 'square' },
+  // 11. Forest — classy (deep green, elegant)
   { key: 't11', label: 'Forest',    dark: '#14532d', light: '#e8f3ec',
-    dot: 'heart',           cornerSquare: 'petal',               cornerDot: 'flower' },
-  // 12. Bronze — teardrop data + square frame with rounded hole
+    dot: 'classy',          cornerSquare: 'extra-rounded',        cornerDot: 'dot' },
+  // 12. Bronze — classy-rounded (rich metallic feel)
   { key: 't12', label: 'Bronze',    dark: '#7c2d12', light: '#fdf3ee',
-    dot: 'teardrop',        cornerSquare: 'square-rounded-hole',  cornerDot: 'teardrop' },
+    dot: 'classy-rounded',  cornerSquare: 'square',               cornerDot: 'dot' },
 ];
 
 // ─── Drawing helpers ──────────────────────────────────────────────────────
