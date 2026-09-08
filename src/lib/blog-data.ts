@@ -680,7 +680,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <h2>Creating Professional QR Codes with QREndlessPro</h2>
 <p>The best workflow for branded QR codes is a two-step process:</p>
 <ol>
-<li><strong>Generate:</strong> Create your QR code with the <a href="/qr-generator/">Free QR Code Generator</a> using any of 1,459+ data types and Level H error correction</li>
+<li><strong>Generate:</strong> Create your QR code with the <a href="/qr-generator/">Free QR Code Generator</a> using any of 1,421+ data types and Level H error correction</li>
 <li><strong>Customize:</strong> Open the <a href="/qr-customize/">QR Code Customizer</a> to add your brand elements — choose from 67 dot styles, 55 finder styles, 25 SVG frames, custom colors, gradients, and your logo</li>
 </ol>
 <p>Every customization option is free — no premium tiers, no watermarks, no sign-up required. Export in any of 7 formats, including 4K PNG for digital and SVG for print. Start creating branded QR codes at <a href="/qr-customize/">qrendless.pro/customize</a>. For more on generating QR codes, see our <a href="/blog/free-qr-code-generator">Free QR Code Generator guide</a>.</p>
@@ -710,7 +710,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: 'free-qr-code-generator',
     icon: QrCode,
     title: 'How to Pick the Right QR Code Generator — Free vs Paid, Privacy Traps, and What to Look For',
-    description: 'Generate free QR codes for URLs, vCards, WiFi, UPI payments, and 1,459+ data types. No sign-up, no watermarks, 100% browser-based with 7 export formats.',
+    description: 'Generate free QR codes for URLs, vCards, WiFi, UPI payments, and 1,421+ data types. No sign-up, no watermarks, 100% browser-based with 7 export formats.',
     category: 'Tools',
     readTime: '12 min read',
     publishedAt: '2026-06-01',
@@ -722,7 +722,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <h2>Why Most Free QR Code Generators Fall Short</h2>
 <p>You need a QR code. Right now. You don't want to create an account, you don't want watermarks, and you definitely don't want your data uploaded to some random server. But that's exactly what most "free" QR code generators demand — sign up, pay for premium, or accept a blurry, watermarked code.</p>
 <p>It gets worse. Many generators that claim to be free operate on a bait-and-switch model. They let you create a QR code, but then hit you with a paywall when you try to download it at decent quality. Or they add a watermark with their logo on your QR code — which you can only remove by upgrading. And the ones that don't add watermarks? They're often uploading your data — your URLs, your Wi-Fi passwords, your payment details — to their servers for processing. That's not just annoying; it's a privacy risk.</p>
-<p>The <a href="/qr-generator/">QREndlessPro Free QR Code Generator</a> was built to solve this exact problem. No sign-up. No watermarks. No data uploads. No limits. 100% browser-based processing. 1,459+ QR code types across 38 categories. And 7 export formats including 4K PNG — because your QR code should look sharp whether it's on a phone screen or a billboard.</p>
+<p>The <a href="/qr-generator/">QREndlessPro Free QR Code Generator</a> was built to solve this exact problem. No sign-up. No watermarks. No data uploads. No limits. 100% browser-based processing. 1,421+ QR code types across 38 categories. And 7 export formats including 4K PNG — because your QR code should look sharp whether it's on a phone screen or a billboard.</p>
 
 <h2>What Can You Generate?</h2>
 <p>The <a href="/qr-generator/">QR Code Generator</a> supports every major data type — and many you probably didn't know existed. Here's a breakdown of the most popular categories:</p>
@@ -751,8 +751,8 @@ export const BLOG_POSTS: BlogPost[] = [
 <h3>Social Media Profiles</h3>
 <p>Dedicated QR codes for Instagram, Twitter/X, LinkedIn, Facebook, WhatsApp, and more. One scan takes people directly to your profile or messaging thread. Great for packaging, flyers, and store displays.</p>
 
-<h3>1,459+ Types and Counting</h3>
-<p>Beyond the popular types above, the <a href="/qr-generator/">Generator</a> supports 38 categories with 1,459+ specific data types. MeCard, Aztec codes, Data Matrix, PDF417, App Store links, IRS codes, and many more. If there's a QR code type we don't support, let us know — we're constantly adding new types.</p>
+<h3>1,421+ Types and Counting</h3>
+<p>Beyond the popular types above, the <a href="/qr-generator/">Generator</a> supports 38 categories with 1,421+ specific data types. MeCard, Aztec codes, Data Matrix, PDF417, App Store links, IRS codes, and many more. If there's a QR code type we don't support, let us know — we're constantly adding new types.</p>
 
 <h2>Smart Input: Auto-Detect Your Data Type</h2>
 <p>One of the most powerful features of the QREndlessPro Generator is the <strong>Auto-Detect Smart Input System</strong>. Instead of manually selecting a QR code type from 38 categories, you can simply paste your data — a URL, an email address, a phone number, a Wi-Fi password — and the system automatically detects the type and configures the right fields.</p>
@@ -769,7 +769,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <h2>How to Use the Generator</h2>
 <p>Generating a QR code with the <a href="/qr-generator/">Free QR Code Generator</a> takes about 15 seconds:</p>
 <ol>
-<li><strong>Enter your data:</strong> Paste your URL, email, phone number, or any other data — the auto-detect system will identify the type, or manually select from 38 categories and 1,459+ specific types.</li>
+<li><strong>Enter your data:</strong> Paste your URL, email, phone number, or any other data — the auto-detect system will identify the type, or manually select from 38 categories and 1,421+ specific types.</li>
 <li><strong>Fill in the data fields:</strong> Each type shows relevant input fields — URLs get a link field, vCards get name/phone/email fields, Wi-Fi gets SSID/password fields.</li>
 <li><strong>Choose error correction level:</strong> L, M, Q, or H. Most users can leave this at default (M), but choose H if you plan to add a logo later with the <a href="/qr-customize/">QR Code Customizer</a>. Read our full guide on <a href="/blog/qr-code-error-correction">QR Code Error Correction</a> for details.</li>
 <li><strong>Preview instantly:</strong> Your QR code renders in real-time as you type — no waiting, no "generate" button, no server round-trips.</li>
@@ -821,8 +821,8 @@ export const BLOG_POSTS: BlogPost[] = [
 <h2>What Makes This Generator Different?</h2>
 <p>There are hundreds of QR code generators online. Here's why the <a href="/qr-generator/">QREndlessPro Generator</a> stands out:</p>
 
-<h3>1,459+ QR Code Types</h3>
-<p>Most generators handle 5-10 types (URL, text, email, phone, Wi-Fi). We support 38 categories with 1,459+ specific data types. Need a MeCard? A Czech bank payment QR? An IRS QR code? A WhatsApp message with pre-filled text? We've got it. If there's a QR code type we don't support, let us know — we'll add it.</p>
+<h3>1,421+ QR Code Types</h3>
+<p>Most generators handle 5-10 types (URL, text, email, phone, Wi-Fi). We support 38 categories with 1,421+ specific data types. Need a MeCard? A Czech bank payment QR? An IRS QR code? A WhatsApp message with pre-filled text? We've got it. If there's a QR code type we don't support, let us know — we'll add it.</p>
 
 <h3>Zero Data Uploads</h3>
 <p>Your data stays in your browser. Period. We don't have a backend server that processes QR codes. The entire generation pipeline — data encoding, error correction, masking, and rendering — runs in JavaScript on your device. Your UPI IDs, Wi-Fi passwords, email addresses, and phone numbers never touch any server. This isn't just a feature; it's our core architecture. Read more about how QR codes work in our <a href="/blog/how-qr-codes-work">technical deep-dive</a>, and learn about keeping your codes safe in our <a href="/blog/is-your-qr-code-secure">QR code security guide</a>.</p>
@@ -871,7 +871,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>No catch. QREndlessPro is 100% free with no sign-up, no watermarks, no premium tiers, and no usage limits. We believe QR code generation should be accessible to everyone. The tool runs entirely in your browser — we don't even have a server that could charge you. Generate as many QR codes as you need, forever, for free. Download in any of 7 formats including 4K PNG, SVG, PDF, and EPS.</p>
 
 <h3>What QR code types are supported?</h3>
-<p>We support 38 categories with 1,459+ specific QR code types. This includes URLs, vCards (contact info), Wi-Fi credentials, UPI payments, email, SMS, phone, geolocation, calendar events, social media profiles, App Store links, IRS codes, banking QR codes (Czech, Polish, SEPA), Aztec codes, Data Matrix, PDF417, and many more. If you need a type we don't have, contact us — we're constantly adding new types.</p>
+<p>We support 38 categories with 1,421+ specific QR code types. This includes URLs, vCards (contact info), Wi-Fi credentials, UPI payments, email, SMS, phone, geolocation, calendar events, social media profiles, App Store links, IRS codes, banking QR codes (Czech, Polish, SEPA), Aztec codes, Data Matrix, PDF417, and many more. If you need a type we don't have, contact us — we're constantly adding new types.</p>
 
 <h3>Is my data safe? Does QREndlessPro store my QR code data?</h3>
 <p>Absolutely safe. Your data never leaves your browser. QREndlessPro has zero server-side processing — the entire QR code generation happens in JavaScript on your device. We don't upload, store, or log any of the data you enter. Your Wi-Fi passwords, payment details, and personal information stay completely private. This is our core architecture, not a feature we added later.</p>
@@ -1841,31 +1841,31 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'unlimited-free-qr-code-generator',
     icon: QrCode,
-    title: 'Free QR Code Generator — 1,459+ Types, 38 Categories, Auto-Detect Smart Input',
-    description: 'Generate free QR codes for URLs, WiFi, vCard, UPI payments, and 1,459+ data types. No sign-up, 100% browser-based, 7 export formats including 4K PNG, SVG, and PDF.',
+    title: 'Free QR Code Generator — 1,421+ Types, 38 Categories, Auto-Detect Smart Input',
+    description: 'Generate free QR codes for URLs, WiFi, vCard, UPI payments, and 1,421+ data types. No sign-up, 100% browser-based, 7 export formats including 4K PNG, SVG, and PDF.',
     category: 'Tools',
     readTime: '10 min read',
     publishedAt: '2026-07-13',
     coverImage: '/images/blog/qr-generator-hero.png',
-    coverImageAlt: 'Free QR code generator — create 1,459+ QR types on any device',
+    coverImageAlt: 'Free QR code generator — create 1,421+ QR types on any device',
     contentImage: '/blog/unlimited-free-qr-code-generator-content.png',
     contentImageAlt: 'QR code data types and categories — URL, WiFi, vCard, payment, geolocation types',
     content: `
-<p>QREndless is a <strong>free QR code generator</strong> that runs entirely in your browser — no sign-up, no watermarks, no server uploads. It supports <strong>1,459+ QR code types</strong> across 38 categories, from URLs and WiFi credentials to vCard contacts and UPI payment addresses. Whether you need a quick PNG for social media or a print-ready SVG for a billboard, the tool generates and downloads your QR code in seconds on any device.</p>
+<p>QREndless is a <strong>free QR code generator</strong> that runs entirely in your browser — no sign-up, no watermarks, no server uploads. It supports <strong>1,421+ QR code types</strong> across 38 categories, from URLs and WiFi credentials to vCard contacts and UPI payment addresses. Whether you need a quick PNG for social media or a print-ready SVG for a billboard, the tool generates and downloads your QR code in seconds on any device.</p>
 
 <h2>What Sets QREndless Apart</h2>
 
 <p>Most online QR code generators impose restrictions: limited data types, watermarked outputs, forced account creation, or daily download caps. QREndless takes a different approach. It is <strong>unlimited</strong>, <strong>free</strong>, and <strong>100% browser-based</strong>, which means your data never leaves your device. No server processes your links, no database stores your vCard details, and no third party has access to your WiFi credentials.</p>
 
 <ul>
-<li><strong>1,459+ QR code types</strong> across 38 categories — URLs, WiFi, vCard, UPI payments, geolocation, and more</li>
+<li><strong>1,421+ QR code types</strong> across 38 categories — URLs, WiFi, vCard, UPI payments, geolocation, and more</li>
 <li><strong>No sign-up required</strong> — open the page, generate, download</li>
 <li><strong>Works on any device</strong> — iPhone, iPad, Android, Mac, Windows, Linux, Chromebooks</li>
 <li><strong>100% browser-based</strong> — instant generation, zero server uploads, full privacy</li>
 <li><strong>7 export formats</strong> — PNG (4K), JPG, WebP, Transparent, SVG, PDF, EPS</li>
 </ul>
 
-<h2>1,459+ QR Code Types Across 38 Categories</h2>
+<h2>1,421+ QR Code Types Across 38 Categories</h2>
 
 <figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
 <img src="/blog/unlimited-free-qr-code-generator-content.png" alt="QR code data types and categories — URL, WiFi, vCard, payment, geolocation types" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
@@ -1909,7 +1909,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li>Enter an email address → recognized as an email QR code</li>
 <li>Type a phone number → identified as a phone QR code</li>
 <li>Enter WiFi credentials → mapped to the WiFi type</li>
-<li>And so on for all 1,459+ types</li>
+<li>And so on for all 1,421+ types</li>
 </ul>
 
 <p>This eliminates the guesswork — you focus on your content, and the generator handles the type mapping.</p>
@@ -1980,9 +1980,9 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Yes. QREndless is entirely browser-based, which means your data never leaves your device. There are no server uploads, no databases, and no third-party processing. Your URLs, WiFi passwords, and contact information stay private.</p>
 
 <h3>How many QR code types are supported?</h3>
-<p>QREndless supports <strong>1,459+ QR code types</strong> across 38 categories, including URL, WiFi, vCard, UPI/Payment, Email, SMS, Phone, Geolocation, Calendar, and many more. The auto-detect feature automatically recognizes the type of data you enter.</p>
+<p>QREndless supports <strong>1,421+ QR code types</strong> across 38 categories, including URL, WiFi, vCard, UPI/Payment, Email, SMS, Phone, Geolocation, Calendar, and many more. The auto-detect feature automatically recognizes the type of data you enter.</p>
 
-<p>Create your free QR code now with the <a href="/qr-generator/">QREndless QR Code Generator</a> — 1,459+ types, 7 export formats, any device.</p>
+<p>Create your free QR code now with the <a href="/qr-generator/">QREndless QR Code Generator</a> — 1,421+ types, 7 export formats, any device.</p>
     `,
   },
   {
@@ -7356,7 +7356,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>Use <a href="/qr-generator/">QREndlessPro's QR code generator</a> when you need one QR code at a time. This is ideal for window displays, the loyalty sign-up at the register, your store WiFi, and one-off product pages.</p>
 <ol>
   <li><strong>Open the QR generator.</strong> No sign-up needed.</li>
-  <li><strong>Pick your data type.</strong> The tool supports 1,459+ QR types across 38 categories, including URL, text, WiFi, vCard, email, SMS, phone, and UPI. Pick "URL" for most retail uses.</li>
+  <li><strong>Pick your data type.</strong> The tool supports 1,421+ QR types across 38 categories, including URL, text, WiFi, vCard, email, SMS, phone, and UPI. Pick "URL" for most retail uses.</li>
   <li><strong>Enter your destination link.</strong> Paste the URL of your product page, loyalty form, or payment link.</li>
   <li><strong>Generate.</strong> The tool auto-detects your input and picks the smallest QR code version that fits, which keeps the code easy to scan.</li>
   <li><strong>Download.</strong> Choose PNG for print, SVG for large format, or PDF for documents. We explain each format in our <a href="/blog/qr-code-file-formats">QR code file formats guide</a>.</li>
@@ -7680,7 +7680,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>QREndlessPro has two free tools that cover every restaurant QR need. Both are fully browser-based, so your menu data, customer phone numbers, and payment links never go to a server.</p>
 
 <h3>Single QR Codes: The QR Generator</h3>
-<p>Use <a href="/qr-generator/">QREndlessPro's QR code generator</a> for one-off codes — your menu QR for a single cafe, your WiFi code, your reservation link, your review collection code. The tool supports 1,459+ QR types across 38 categories, including URL, WiFi, vCard, email, SMS, and UPI.</p>
+<p>Use <a href="/qr-generator/">QREndlessPro's QR code generator</a> for one-off codes — your menu QR for a single cafe, your WiFi code, your reservation link, your review collection code. The tool supports 1,421+ QR types across 38 categories, including URL, WiFi, vCard, email, SMS, and UPI.</p>
 
 <h3>Bulk QR Codes: The Bulk Generator</h3>
 <p>Use <a href="/bulk-qr/">QREndlessPro's bulk QR generator</a> when you need one QR code per table. Prepare a spreadsheet with table numbers and corresponding menu URLs (or table-specific ordering URLs). Upload it, and the tool generates up to 5,000 QR codes in one batch. You get a ZIP file with individual images and an index spreadsheet that maps each code to its table.</p>
@@ -7999,7 +7999,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 <p>QREndlessPro offers two free tools that cover every real estate QR need. Both run entirely in your browser, so your client data and property addresses never leave your device.</p>
 
 <h3>For Single QR Codes: The QR Generator</h3>
-<p>Use <a href="/qr-generator/">QREndlessPro's QR code generator</a> when you need one code at a time — your vCard business card, a single yard sign, an open house check-in, or a maintenance request form. The tool supports 1,459+ QR types across 38 categories, including URL, vCard, email, SMS, phone, and WiFi.</p>
+<p>Use <a href="/qr-generator/">QREndlessPro's QR code generator</a> when you need one code at a time — your vCard business card, a single yard sign, an open house check-in, or a maintenance request form. The tool supports 1,421+ QR types across 38 categories, including URL, vCard, email, SMS, phone, and WiFi.</p>
 
 <h3>For Bulk QR Codes: The Bulk Generator</h3>
 <p>Use <a href="/bulk-qr/">QREndlessPro's bulk QR generator</a> when you have many listings or many units. Prepare a CSV with one row per property and the corresponding listing URL. Upload it, and the tool generates up to 5,000 QR codes in one batch. You get a ZIP file with individual images plus an index spreadsheet that maps each code to its property.</p>

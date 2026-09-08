@@ -1532,7 +1532,7 @@ const FEATURE_CARDS = [
   {
     icon: QrCode,
     title: 'Generate QR Code',
-    description: 'Create any QR code for free — URL, WiFi, UPI, vCard, email, SMS & 1,459+ more types. No watermark.',
+    description: 'Create any QR code for free — URL, WiFi, UPI, vCard, email, SMS & 1,421+ more types. No watermark.',
     color: 'from-primary-gradient-from to-primary-gradient-to',
     mode: 'single' as const,
   },
@@ -1575,7 +1575,7 @@ const FEATURE_CARDS = [
 
 // ─── Marketing Stats — non-clickable, informational only ────────────────────
 const MARKETING_STATS = [
-  { icon: Zap, label: '1,459+ QR Types', detail: 'Biggest free type library online' },
+  { icon: Zap, label: '1,421+ QR Types', detail: 'Biggest free type library online' },
   { icon: Layers, label: '38 Categories', detail: 'Payment, Business, AI, Real Estate & more' },
   { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing. Your data stays on device' },
   { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever. No watermarks, no tracking' },
@@ -3107,7 +3107,7 @@ export default function PremiumHomePage() {
                     {[
                       'URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, Plain text',
                       'PNG, SVG, PDF, EPS, JPEG, WebP, Base64 — 7 export formats',
-                      '1,459+ QR code types across 38 categories',
+                      '1,421+ QR code types across 38 categories',
                       'Error correction L, M, Q, H — Level H for logo overlay',
                       'Custom dot styles, finder patterns, frame templates',
                       'Bulk generate 5,000+ QR codes with Grid PDFs & labels',
@@ -3125,7 +3125,7 @@ export default function PremiumHomePage() {
 
               <div className="pt-3 space-y-3">
                 <p>
-                  QREndlessPro lets you create all of these QR code types and 1,400+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+                  QREndlessPro lets you create all of these QR code types and 1,421+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
                 </p>
                 <h3 className="text-sm sm:text-lg font-bold text-foreground pt-1">Why Choose QREndlessPro</h3>
                 {/* Two-column compact grid — replaces long repetitive bullet list */}
