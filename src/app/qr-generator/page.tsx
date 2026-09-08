@@ -14,9 +14,9 @@ import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Generator — URL, WiFi, vCard & 1,459+ Types',
+  title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
   description:
-    'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,459+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
+    'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,421+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
   keywords: [
     'QR code generator',
     'free QR code maker',
@@ -62,9 +62,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,459+ Types',
+    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
     description:
-      'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,459+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
+      'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,421+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
     url: 'https://qrendless.pro/qr-generator/',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -80,9 +80,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,459+ Types',
+    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
     description:
-      'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,459+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
+      'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,421+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
     images: ['/og-image.png'],
   },
 };
@@ -92,10 +92,10 @@ export default function QRGeneratorPage() {
     <>
       <AppPageShell initialMode="single" />
       <ToolSeoContent
-        h1="Free QR Code Generator — URL, WiFi, vCard & 1,459+ Types"
-        description="Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,459+ types. 7 export formats (PNG, SVG, PDF, JPEG, EPS, TXT, Base64). No sign-up, no watermarks, 100% browser-based — your data never leaves your device."
+        h1="Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types"
+        description="Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,421+ types. 7 export formats (PNG, SVG, PDF, JPEG, EPS, TXT, Base64). No sign-up, no watermarks, 100% browser-based — your data never leaves your device."
         features={[
-          '1,459+ QR types',
+          '1,421+ QR types',
           '7 export formats',
           'No watermarks',
           'No sign-up required',

@@ -42,7 +42,7 @@ export function PrivacyPolicyContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Privacy Policy</h1>
-      <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
+      <p className="text-foreground font-semibold">Last updated: September 8, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. What This Page Is About</h3>
@@ -85,10 +85,6 @@ export function PrivacyPolicyContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Services We Use</h3>
         <p>We use a few trusted services to run and improve our site. These services may collect some data (like your IP address or browser type) when you visit. We do not control what they collect — please check their policies for details.</p>
         <div className="mt-3 space-y-3">
-          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">Cloudflare Analytics</p>
-            <p className="text-xs mt-1">We use this to check site traffic and performance. It uses privacy-safe server-side analytics that do not follow you across websites. Cloudflare may set a <code className="text-[11px] bg-muted/50 px-1 rounded">__cf_bm</code> cookie for bot protection (30 minutes). <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy →</a></p>
-          </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-xs">Google Analytics 4</p>
             <p className="text-xs mt-1">We use Google Analytics to understand how visitors use our site — which pages are popular, how people find us, and what devices they use. It uses cookies to collect this data. For EU/EEA/UK/CH visitors, analytics cookies are only activated after you accept them in the cookie banner. For visitors outside those regions, analytics are enabled automatically. We use Google Consent Mode v2 so no data is collected until you consent. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy →</a></p>
@@ -141,12 +137,12 @@ export function PrivacyPolicyContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">7. Your Rights (GDPR)</h3>
         <p>If you are in the EU/EEA/UK/CH, you have these rights under data protection laws:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li><strong className="text-foreground">See your data:</strong> You can ask what data Google or Cloudflare has about you. For Google Analytics, you can use the <a href="https://tools.google.com/dlpage/gaoptout" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Analytics opt-out browser add-on</a> to disable tracking</li>
+          <li><strong className="text-foreground">See your data:</strong> You can ask what data Google has about you. For Google Analytics, you can use the <a href="https://tools.google.com/dlpage/gaoptout" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Analytics opt-out browser add-on</a> to disable tracking</li>
           <li><strong className="text-foreground">Delete your data:</strong> You can ask for your data to be removed</li>
           <li><strong className="text-foreground">Say no to ads:</strong> You can object to your data being used for ads</li>
           <li><strong className="text-foreground">Get a copy:</strong> You can ask for a copy of your data in a readable format</li>
         </ul>
-        <p className="mt-3">To use these rights for Google, visit <a href="https://myaccount.google.com/" className="text-primary underline" target="_blank" rel="noopener noreferrer">your Google Account</a> or <a href="https://policies.google.com/privacy/partners" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Controls</a>. For Cloudflare, visit <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a>.</p>
+        <p className="mt-3">To use these rights for Google, visit <a href="https://myaccount.google.com/" className="text-primary underline" target="_blank" rel="noopener noreferrer">your Google Account</a> or <a href="https://policies.google.com/privacy/partners" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Controls</a>.</p>
       </section>
 
       <section>
@@ -187,7 +183,7 @@ export function TermsOfServiceContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Terms of Service</h1>
-      <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
+      <p className="text-foreground font-semibold">Last updated: September 8, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. Using Our Site</h3>
@@ -196,7 +192,7 @@ export function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">2. What We Offer</h3>
-        <p>QREndlessPro is a free QR code toolkit that works in your browser. You can create, customize, scan, decode, and enhance QR codes — all without signing up or paying anything. We support 1,459+ QR types across 38 categories, 6 tools, and 7 download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
+        <p>QREndlessPro is a free QR code toolkit that works in your browser. You can create, customize, scan, decode, and enhance QR codes — all without signing up or paying anything. We support 1,421+ QR types across 38 categories, 6 tools, and 7 download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
       </section>
 
       <section>
@@ -240,12 +236,11 @@ export function TermsOfServiceContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">8. Third-Party Services</h3>
         <p>We use these services to run and improve our site:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li><strong className="text-foreground">Cloudflare Analytics</strong> — privacy-safe analytics (no tracking cookies)</li>
           <li><strong className="text-foreground">Google Analytics 4</strong> — helps us understand site usage, traffic sources, and popular pages. Gated by cookie consent for EU visitors</li>
           <li><strong className="text-foreground">Google Search Console</strong> — helps us understand how Google sees our site</li>
           <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Non-EU visitors see personalized ads. EU visitors who accept cookies see personalized ads; those who reject see non-personalized ads only. See our <a href="/cookies/" className="text-primary underline">Cookie Policy</a> for details</li>
         </ul>
-        <p className="mt-3">By using our site, you also agree to these services&apos; terms: <a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare</a> and <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google</a>.</p>
+        <p className="mt-3">By using our site, you also agree to <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> and <a href="https://policies.google.com/terms" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Terms of Service</a>.</p>
       </section>
 
       <section>
@@ -282,13 +277,13 @@ export function AboutUsContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">Our Mission</h3>
-        <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code platform on the web — 1,459+ QR types, 6 free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
+        <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code platform on the web — 1,421+ QR types, 6 free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">What Makes Us Different</h3>
         <ul className="list-disc pl-5 space-y-2">
-          <li><strong className="text-foreground">1,459+ QR Types:</strong> The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 38 specialized categories.</li>
+          <li><strong className="text-foreground">1,421+ QR Types:</strong> The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 38 specialized categories.</li>
           <li><strong className="text-foreground">6 Free Tools:</strong> Generator, Bulk QR (up to 5,000 codes), Customize, Scanner, Decoder (9 code formats), and Enhancer (4K upscale) — all in one platform.</li>
           <li><strong className="text-foreground">Premium Customization:</strong> 61 dot styles, 46 finder/eye patterns, 25 frame templates, gradient colors (linear, radial, conic), logo overlay with Smart ECC H, and Scannability Score (0–100%).</li>
           <li><strong className="text-foreground">7 Export Formats:</strong> PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG. Download all formats as ZIP in one click.</li>
@@ -302,7 +297,7 @@ export function AboutUsContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">Our 6 Free Tools</h3>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { name: 'QR Generator', desc: 'Create any of 1,459+ QR code types across 38 categories with real-time preview and smart forms' },
+            { name: 'QR Generator', desc: 'Create any of 1,421+ QR code types across 38 categories with real-time preview and smart forms' },
             { name: 'Bulk QR', desc: 'Generate up to 5,000 QR codes at once from CSV import, Power Paste, and UTM Sequencer' },
             { name: 'Customize', desc: 'Design with 61 dot styles, 46 finder patterns, 25 frames, gradient colors, and logo overlay' },
             { name: 'Scanner', desc: 'Scan QR codes & barcodes from camera or images with triple-engine decoding (13+ formats)' },
@@ -341,7 +336,7 @@ export function DisclaimerContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Disclaimer</h1>
-      <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
+      <p className="text-foreground font-semibold">Last updated: September 8, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. General Disclaimer</h3>
@@ -373,9 +368,8 @@ export function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Services</h3>
-        <p>We use third-party services (Cloudflare Analytics, Google Analytics 4, Google Search Console, Google AdSense) to run and improve the site. We do not control these services. Check their policies for details:</p>
+        <p>We use third-party services (Google Analytics 4, Google Search Console, Google AdSense) to run and improve the site. We do not control these services. Check their policies for details:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li><a href="https://www.cloudflare.com/privacypolicy/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a></li>
           <li><a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li>
           <li><a href="https://policies.google.com/terms" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Terms of Service</a></li>
           <li><a href="https://policies.google.com/technologies/cookies" className="text-primary underline" target="_blank" rel="noopener noreferrer">How Google Uses Cookies</a></li>
@@ -418,7 +412,7 @@ export function CookiePolicyContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Cookie Policy</h1>
-      <p className="text-foreground font-semibold">Last updated: August 7, 2025</p>
+      <p className="text-foreground font-semibold">Last updated: September 8, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. What Are Cookies?</h3>
@@ -509,12 +503,6 @@ export function CookiePolicyContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/20">
-                <tr>
-                  <td className="p-2 font-mono text-[11px]">Cloudflare Analytics</td>
-                  <td className="p-2">Privacy-safe, server-side analytics. No tracking cookies — uses aggregated, non-personal data only</td>
-                  <td className="p-2">Session</td>
-                  <td className="p-2">Third-party (Cloudflare)</td>
-                </tr>
                 <tr>
                   <td className="p-2 font-mono text-[11px]">_ga</td>
                   <td className="p-2">Google Analytics 4 — distinguishes unique visitors for traffic analytics</td>
