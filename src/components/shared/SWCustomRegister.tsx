@@ -53,16 +53,35 @@ export function SWCustomRegister() {
 
     const registerSW = async () => {
       try {
-        // Check if SW is already registered
+        // v52: AGGRESSIVE SW CLEANUP — fix stuck/broken SW from previous versions
+        // If the existing SW is stuck (installing/waiting but not active), unregister
+        // it and start fresh. This fixes devices where the old broken SW (1,620-page
+        // precache) is still stuck and blocking the new SW from activating.
         const existingReg = await navigator.serviceWorker.getRegistration();
         if (existingReg) {
-          // v40o: Force update check on every page load.
-          // The browser only checks for SW updates once every 24h by default.
-          // This forces an immediate check so users get new SW within seconds.
-          await existingReg.update().catch(() => {});
+          // Check if SW is stuck (has installing/waiting but no active, or active is old)
+          const hasStuckInstalling = existingReg.installing && !existingReg.active;
+          const hasStuckWaiting = existingReg.waiting && !existingReg.active;
+
+          if (hasStuckInstalling || hasStuckWaiting) {
+            console.warn('[SWCustomRegister] Stuck SW detected — unregistering for fresh install');
+            await existingReg.unregister();
+            // Clear all caches to remove stale precache from old SW
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map(k => caches.delete(k)));
+            }
+            // Register fresh
+            await navigator.serviceWorker.register('/sw.js', {
+              scope: '/',
+              updateViaCache: 'none',
+            });
+          } else {
+            // SW is healthy — just check for updates
+            await existingReg.update().catch(() => {});
+          }
         } else {
-          // Register SW with updateViaCache: 'none'
-          // This tells the browser to NEVER use HTTP cache for sw.js
+          // No SW registered — register fresh
           await navigator.serviceWorker.register('/sw.js', {
             scope: '/',
             updateViaCache: 'none', // ← KEY: always fetch sw.js from network
@@ -93,6 +112,28 @@ export function SWCustomRegister() {
           window.location.reload();
         }
       });
+    }
+
+    // ─── v52: One-time cache warmup for precached pages ──────────────────
+    // After SW activates, silently fetch all 15 precached pages in the
+    // background so they're in the browser HTTP cache + SW precache.
+    // This ensures offline works even if the user hasn't visited each page.
+    // Only runs once per SW version (tracked in localStorage).
+    if (navigator.serviceWorker.controller) {
+      const CACHE_WARMUP_KEY = 'qrendless-cache-warmup-v52';
+      if (!localStorage.getItem(CACHE_WARMUP_KEY)) {
+        localStorage.setItem(CACHE_WARMUP_KEY, '1');
+        const criticalPages = [
+          '/', '/qr-generator/', '/qr-customize/', '/bulk-qr/',
+          '/qr-scanner/', '/qr-decoder/', '/qr-enhancer/',
+          '/about/', '/contact/', '/privacy/', '/terms/',
+          '/disclaimer/', '/cookies/', '/blog/', '/sitemap-page/',
+        ];
+        // Fetch each page silently in background (SW will cache them)
+        criticalPages.forEach((path) => {
+          fetch(path, { cache: 'force-cache' }).catch(() => {});
+        });
+      }
     }
 
     // v40o: Also check for updates on every navigation (page load)
