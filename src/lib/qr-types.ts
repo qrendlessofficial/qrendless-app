@@ -916,15 +916,7 @@ export function getQRTypes(): QRType[] {
     ],
     encodeData: (d) => (d.blood_bank_url || ''),
   },
-{
-    id: 114, name: 'Mental Health', description: 'Mental health helpline', icon: '🧠',
-    categoryId: 8, filenamePrefix: 'mental-health',
-    formFields: [
-      { name: 'helpline_number', label: 'Helpline', type: 'tel', required: true },
-      { name: 'organization', label: 'Organization', type: 'text' },
-    ],
-    encodeData: (d) => 'tel:' + d.helpline_number?.replace(/[^0-9+]/g, ''),
-  },
+
 {
     id: 115, name: 'Fitness Tracker', description: 'Fitness profile link', icon: '🏃',
     categoryId: 8, filenamePrefix: 'fitness-tracker',
@@ -2372,14 +2364,7 @@ export function getQRTypes(): QRType[] {
     ],
     encodeData: (d) => ['Nutritional Info', d.product_name ? 'Product: ' + d.product_name : '', d.info_url || ''].filter(Boolean).join(' | '),
   },
-{
-    id: 141, name: 'Tax Filing', description: 'Tax filing portal link', icon: '📋',
-    categoryId: 11, filenamePrefix: 'tax-filing',
-    formFields: [
-      { name: 'filing_url', label: 'Filing URL', type: 'url', required: true },
-    ],
-    encodeData: (d) => (d.filing_url || ''),
-  },
+
 {
     id: 142, name: 'Utility Bill', description: 'Utility bill payment link', icon: '💡',
     categoryId: 11, filenamePrefix: 'utility-bill',
@@ -3404,38 +3389,10 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => ['Promo QR', (d.promo_code ? 'Promo Code: ' + d.promo_code : ''), (d.promo_url || '')].filter(Boolean).join(' | '),
   },
 
-{
-    id: 167, name: 'Legal Document', description: 'Link to a legal document', icon: '📄',
-    categoryId: 14, filenamePrefix: 'legal-document',
-    formFields: [
-      { name: 'document_url', label: 'Document URL', type: 'url', required: true },
-    ],
-    encodeData: (d) => (d.document_url || ''),
-  },
-{
-    id: 168, name: 'NDA', description: 'Non-disclosure agreement link', icon: '🤫',
-    categoryId: 14, filenamePrefix: 'nda',
-    formFields: [
-      { name: 'nda_url', label: 'NDA URL', type: 'url', required: true },
-    ],
-    encodeData: (d) => (d.nda_url || ''),
-  },
-{
-    id: 169, name: 'Contract', description: 'Contract document link', icon: '📝',
-    categoryId: 14, filenamePrefix: 'contract',
-    formFields: [
-      { name: 'contract_url', label: 'Contract URL', type: 'url', required: true },
-    ],
-    encodeData: (d) => (d.contract_url || ''),
-  },
-{
-    id: 170, name: 'Power of Attorney', description: 'POA document link', icon: '⚖️',
-    categoryId: 14, filenamePrefix: 'power-of-attorney',
-    formFields: [
-      { name: 'document_url', label: 'Document URL', type: 'url', required: true },
-    ],
-    encodeData: (d) => (d.document_url || ''),
-  },
+
+
+
+
 {
     id: 171, name: 'Terms of Service', description: 'Terms of service page', icon: '📋',
     categoryId: 14, filenamePrefix: 'terms-of-service',
@@ -4142,22 +4099,8 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => ['Student Project Showcase', (d.project_name ? 'Project Name: ' + d.project_name : ''), (d.portfolio_url || '')].filter(Boolean).join(' | '),
   },
 
-{
-    id: 261, name: 'Patient Intake Form', description: 'Digital patient intake form', icon: '📋',
-    categoryId: 8, filenamePrefix: 'patient-intake-form',
-    formFields: [
-      { name: 'form_url', label: 'Form URL', type: 'url', placeholder: 'https://...', required: true },
-    ],
-    encodeData: (d) => (d.form_url || ''),
-  },
-{
-    id: 262, name: 'Pharmacy Product Info', description: 'Pharmacy product information', icon: '💊',
-    categoryId: 8, filenamePrefix: 'pharmacy-product-info',
-    formFields: [
-      { name: 'product_url', label: 'Product Info URL', type: 'url', placeholder: 'https://...', required: true },
-    ],
-    encodeData: (d) => (d.product_url || ''),
-  },
+
+
 {
     id: 263, name: 'Fitness Class Booking', description: 'Book a fitness or gym class', icon: '🏋️',
     categoryId: 8, filenamePrefix: 'fitness-class-booking',
@@ -4777,14 +4720,7 @@ export function getQRTypes(): QRType[] {
     ],
     encodeData: (d) => (d.application_url || ''),
   },
-{
-    id: 289, name: 'Lease Agreement', description: 'Digital lease agreement document', icon: '📄',
-    categoryId: 12, filenamePrefix: 'lease-agreement', subcategory: 'Rental & Leasing',
-    formFields: [
-      { name: 'document_url', label: 'Document URL', type: 'url', placeholder: 'https://...', required: true },
-    ],
-    encodeData: (d) => (d.document_url || ''),
-  },
+
 {
     id: 290, name: 'Maintenance Request', description: 'Submit a maintenance request', icon: '🔧',
     categoryId: 12, filenamePrefix: 'maintenance-request', subcategory: 'Rental & Leasing',
@@ -9921,14 +9857,7 @@ export function getQRTypes(): QRType[] {
     ],
     encodeData: (d) => (d.calculator_url || ''),
   },
-{
-    id: 567, name: 'Tax Calculator Link', description: 'Link to income tax calculator', icon: '📋',
-    categoryId: 32, filenamePrefix: 'tax-calculator',
-    formFields: [
-      { name: 'calculator_url', label: 'Calculator URL', type: 'url', placeholder: 'https://...', required: true },
-    ],
-    encodeData: (d) => (d.calculator_url || ''),
-  },
+
 {
     id: 568, name: 'Insurance Premium Link', description: 'Link to insurance premium details', icon: '🛡️',
     categoryId: 32, filenamePrefix: 'insurance-premium',
@@ -11775,42 +11704,10 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => ['Apple Sign In QR', (d.appName ? 'App Name: ' + d.appName : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
 
-{
-    id: 1408, name: 'GDPR Data Request QR', description: 'Submit a GDPR data access or deletion request', icon: '🇪🇺',
-    categoryId: 14, filenamePrefix: 'gdpr-data-request-qr', subcategory: 'Legal Documents',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'requestType', label: 'Request Type', type: 'select', defaultValue: 'Data Access', options: [{ label: 'Data Access', value: 'Data Access' }, { label: 'Data Deletion', value: 'Data Deletion' }, { label: 'Data Portability', value: 'Data Portability' }, { label: 'Consent Withdrawal', value: 'Consent Withdrawal' }] },
-    ],
-    encodeData: (d) => ['GDPR Data Request QR', (d.requestType ? 'Request Type: ' + d.requestType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1409, name: 'Employment Contract QR', description: 'Link to employment contract', icon: '👔',
-    categoryId: 14, filenamePrefix: 'employment-contract-qr', subcategory: 'Legal Documents',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'contractType', label: 'Contract Type', type: 'select', defaultValue: 'Full-Time', options: [{ label: 'Full-Time', value: 'Full-Time' }, { label: 'Part-Time', value: 'Part-Time' }, { label: 'Contractor', value: 'Contractor' }, { label: 'Intern', value: 'Intern' }, { label: 'Freelance', value: 'Freelance' }] },
-    ],
-    encodeData: (d) => ['Employment Contract QR', (d.contractType ? 'Contract Type: ' + d.contractType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1410, name: 'Lease Agreement QR', description: 'Link to lease or rental agreement', icon: '🏠',
-    categoryId: 14, filenamePrefix: 'lease-agreement-qr', subcategory: 'Legal Documents',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'leaseType', label: 'Lease Type', type: 'select', defaultValue: 'Residential', options: [{ label: 'Residential', value: 'Residential' }, { label: 'Commercial', value: 'Commercial' }, { label: 'Short-Term', value: 'Short-Term' }, { label: 'Sublease', value: 'Sublease' }] },
-    ],
-    encodeData: (d) => ['Lease Agreement QR', (d.leaseType ? 'Lease Type: ' + d.leaseType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1411, name: 'Non-Compete Agreement QR', description: 'Link to non-compete agreement', icon: '📋',
-    categoryId: 14, filenamePrefix: 'non-compete-agreement-qr', subcategory: 'Legal Documents',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'agreementScope', label: 'Agreement Scope', type: 'select', defaultValue: 'Industry', options: [{ label: 'Industry', value: 'Industry' }, { label: 'Geographic', value: 'Geographic' }, { label: 'Time-Based', value: 'Time-Based' }, { label: 'Client-Specific', value: 'Client-Specific' }] },
-    ],
-    encodeData: (d) => ['Non-Compete Agreement QR', (d.agreementScope ? 'Agreement Scope: ' + d.agreementScope : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
+
+
+
+
 {
     id: 1412, name: 'Intellectual Property Disclosure QR', description: 'Link to IP disclosure form', icon: '💡',
     categoryId: 14, filenamePrefix: 'ip-disclosure-qr', subcategory: 'Legal Documents',
@@ -11829,70 +11726,14 @@ export function getQRTypes(): QRType[] {
     ],
     encodeData: (d) => ['Consent Form QR', (d.consentType ? 'Consent Type: ' + d.consentType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
-{
-    id: 1414, name: 'Insurance Claim QR', description: 'Submit an insurance claim', icon: '🛡️',
-    categoryId: 14, filenamePrefix: 'insurance-claim-qr', subcategory: 'Legal Documents',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'claimType', label: 'Claim Type', type: 'select', defaultValue: 'Health', options: [{ label: 'Health', value: 'Health' }, { label: 'Auto', value: 'Auto' }, { label: 'Home', value: 'Home' }, { label: 'Travel', value: 'Travel' }, { label: 'Life', value: 'Life' }] },
-    ],
-    encodeData: (d) => ['Insurance Claim QR', (d.claimType ? 'Claim Type: ' + d.claimType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1415, name: 'Liability Waiver QR', description: 'Link to liability waiver', icon: '📄',
-    categoryId: 14, filenamePrefix: 'liability-waiver-qr', subcategory: 'Legal Documents',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'activityType', label: 'Activity Type', type: 'select', defaultValue: 'Sports', options: [{ label: 'Sports', value: 'Sports' }, { label: 'Event', value: 'Event' }, { label: 'Tour', value: 'Tour' }, { label: 'Workshop', value: 'Workshop' }, { label: 'Medical', value: 'Medical' }] },
-    ],
-    encodeData: (d) => ['Liability Waiver QR', (d.activityType ? 'Activity Type: ' + d.activityType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
 
-{
-    id: 1416, name: 'Regulatory Filing QR', description: 'Link to regulatory filing portal', icon: '📑',
-    categoryId: 14, filenamePrefix: 'regulatory-filing-qr', subcategory: 'Compliance & Regulatory',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'filingType', label: 'Filing Type', type: 'select', defaultValue: 'SEC', options: [{ label: 'SEC', value: 'SEC' }, { label: 'IRS', value: 'IRS' }, { label: 'FDA', value: 'FDA' }, { label: 'FTC', value: 'FTC' }, { label: 'State', value: 'State' }] },
-    ],
-    encodeData: (d) => ['Regulatory Filing QR', (d.filingType ? 'Filing Type: ' + d.filingType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1417, name: 'Trademark Registration QR', description: 'Link to trademark registration', icon: '™️',
-    categoryId: 14, filenamePrefix: 'trademark-registration-qr', subcategory: 'Compliance & Regulatory',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'trademarkType', label: 'Trademark Type', type: 'select', defaultValue: 'Word Mark', options: [{ label: 'Word Mark', value: 'Word Mark' }, { label: 'Design Mark', value: 'Design Mark' }, { label: 'Sound Mark', value: 'Sound Mark' }, { label: 'Service Mark', value: 'Service Mark' }] },
-    ],
-    encodeData: (d) => ['Trademark Registration QR', (d.trademarkType ? 'Trademark Type: ' + d.trademarkType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1418, name: 'Patent Filing QR', description: 'Link to patent filing', icon: '🔬',
-    categoryId: 14, filenamePrefix: 'patent-filing-qr', subcategory: 'Compliance & Regulatory',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'patentType', label: 'Patent Type', type: 'select', defaultValue: 'Utility', options: [{ label: 'Utility', value: 'Utility' }, { label: 'Design', value: 'Design' }, { label: 'Plant', value: 'Plant' }, { label: 'Provisional', value: 'Provisional' }] },
-    ],
-    encodeData: (d) => ['Patent Filing QR', (d.patentType ? 'Patent Type: ' + d.patentType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1419, name: 'Whistleblower Report QR', description: 'Submit a confidential whistleblower report', icon: '📢',
-    categoryId: 14, filenamePrefix: 'whistleblower-report-qr', subcategory: 'Compliance & Regulatory',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'reportCategory', label: 'Report Category', type: 'select', defaultValue: 'Fraud', options: [{ label: 'Fraud', value: 'Fraud' }, { label: 'Safety', value: 'Safety' }, { label: 'Compliance', value: 'Compliance' }, { label: 'Ethics', value: 'Ethics' }, { label: 'Environmental', value: 'Environmental' }] },
-    ],
-    encodeData: (d) => ['Whistleblower Report QR', (d.reportCategory ? 'Report Category: ' + d.reportCategory : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
-    id: 1420, name: 'Data Processing Agreement QR', description: 'Link to DPA document', icon: '📊',
-    categoryId: 14, filenamePrefix: 'data-processing-agreement-qr', subcategory: 'Compliance & Regulatory',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'processorType', label: 'Processor Type', type: 'select', defaultValue: 'Cloud Provider', options: [{ label: 'Cloud Provider', value: 'Cloud Provider' }, { label: 'Analytics', value: 'Analytics' }, { label: 'Marketing', value: 'Marketing' }, { label: 'Payment', value: 'Payment' }] },
-    ],
-    encodeData: (d) => ['Data Processing Agreement QR', (d.processorType ? 'Processor Type: ' + d.processorType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
+
+
+
+
+
+
+
 {
     id: 1421, name: 'Cookie Consent QR', description: 'Manage cookie consent preferences', icon: '🍪',
     categoryId: 14, filenamePrefix: 'cookie-consent-qr', subcategory: 'Compliance & Regulatory',
@@ -12338,15 +12179,7 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => ['Water Quality Report QR', (d.reportPeriod ? 'Report Period: ' + d.reportPeriod : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
 
-{
-    id: 1474, name: 'Court Schedule QR', description: 'Check court schedule and case status', icon: '⚖️',
-    categoryId: 11, filenamePrefix: 'court-schedule-qr', subcategory: 'Community Services',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'caseType', label: 'Case Type', type: 'select', defaultValue: 'Civil', options: [{ label: 'Civil', value: 'Civil' }, { label: 'Criminal', value: 'Criminal' }, { label: 'Family', value: 'Family' }, { label: 'Traffic', value: 'Traffic' }, { label: 'Small Claims', value: 'Small Claims' }] },
-    ],
-    encodeData: (d) => ['Court Schedule QR', (d.caseType ? 'Case Type: ' + d.caseType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
+
 {
     id: 1475, name: 'Health Department QR', description: 'Access health department services', icon: '🏥',
     categoryId: 11, filenamePrefix: 'health-department-qr', subcategory: 'Community Services',
@@ -12486,15 +12319,7 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => ['Renewable Energy QR', (d.energyType ? 'Energy Type: ' + d.energyType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
 
-{
-    id: 1491, name: 'Prescription QR', description: 'Access digital prescription', icon: '💊',
-    categoryId: 8, filenamePrefix: 'prescription-qr', subcategory: 'Medical Records',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'prescriptionType', label: 'Prescription Type', type: 'select', defaultValue: 'New', options: [{ label: 'New', value: 'New' }, { label: 'Refill', value: 'Refill' }, { label: 'Transfer', value: 'Transfer' }] },
-    ],
-    encodeData: (d) => ['Prescription QR', (d.prescriptionType ? 'Prescription Type: ' + d.prescriptionType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
+
 {
     id: 1492, name: 'Lab Results QR', description: 'View laboratory test results', icon: '🔬',
     categoryId: 8, filenamePrefix: 'lab-results-qr', subcategory: 'Medical Records',
@@ -12513,15 +12338,7 @@ export function getQRTypes(): QRType[] {
     ],
     encodeData: (d) => ['Vaccination Record QR', (d.vaccineType ? 'Vaccine Type: ' + d.vaccineType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
-{
-    id: 1494, name: 'Health Insurance QR', description: 'Access health insurance card details', icon: '🏥',
-    categoryId: 8, filenamePrefix: 'health-insurance-qr', subcategory: 'Medical Records',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'planType', label: 'Plan Type', type: 'select', defaultValue: 'HMO', options: [{ label: 'HMO', value: 'HMO' }, { label: 'PPO', value: 'PPO' }, { label: 'EPO', value: 'EPO' }, { label: 'POS', value: 'POS' }, { label: 'HDHP', value: 'HDHP' }] },
-    ],
-    encodeData: (d) => ['Health Insurance QR', (d.planType ? 'Plan Type: ' + d.planType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
+
 {
     id: 1495, name: 'Allergy Card QR', description: 'Digital allergy information card', icon: '⚠️',
     categoryId: 8, filenamePrefix: 'allergy-card-qr', subcategory: 'Medical Records',
@@ -12531,15 +12348,7 @@ export function getQRTypes(): QRType[] {
     ],
     encodeData: (d) => ['Allergy Card QR', (d.allergyCategory ? 'Allergy Category: ' + d.allergyCategory : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
-{
-    id: 1496, name: 'Medical Device QR', description: 'Access medical device information', icon: '🩺',
-    categoryId: 8, filenamePrefix: 'medical-device-qr', subcategory: 'Medical Records',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'deviceType', label: 'Device Type', type: 'select', defaultValue: 'Implant', options: [{ label: 'Implant', value: 'Implant' }, { label: 'Wearable', value: 'Wearable' }, { label: 'Diagnostic', value: 'Diagnostic' }, { label: 'Therapeutic', value: 'Therapeutic' }, { label: 'Prosthetic', value: 'Prosthetic' }] },
-    ],
-    encodeData: (d) => ['Medical Device QR', (d.deviceType ? 'Device Type: ' + d.deviceType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
+
 
 {
     id: 1497, name: 'Wellness Program QR', description: 'Access corporate wellness program', icon: '🧘',
@@ -12559,15 +12368,7 @@ export function getQRTypes(): QRType[] {
     ],
     encodeData: (d) => ['Sleep Tracker QR', (d.trackingType ? 'Tracking Type: ' + d.trackingType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
-{
-    id: 1499, name: 'First Aid Guide QR', description: 'Access first aid instructions', icon: '🩹',
-    categoryId: 8, filenamePrefix: 'first-aid-guide-qr', subcategory: 'Wellness & Prevention',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'emergencyType', label: 'Emergency Type', type: 'select', defaultValue: 'Burns', options: [{ label: 'Burns', value: 'Burns' }, { label: 'Bleeding', value: 'Bleeding' }, { label: 'Choking', value: 'Choking' }, { label: 'Fracture', value: 'Fracture' }, { label: 'CPR', value: 'CPR' }, { label: 'Allergic Reaction', value: 'Allergic Reaction' }] },
-    ],
-    encodeData: (d) => ['First Aid Guide QR', (d.emergencyType ? 'Emergency Type: ' + d.emergencyType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
+
 {
     id: 1500, name: 'Rehabilitation QR', description: 'Access rehabilitation program', icon: '🏃',
     categoryId: 8, filenamePrefix: 'rehabilitation-qr', subcategory: 'Wellness & Prevention',
