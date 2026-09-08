@@ -40,3 +40,23 @@
 /qr-generator/apple-ecosystem     /qr-generator/apple-services/     301
 /qr-generator/apple-ecosystem/    /qr-generator/apple-services/     301
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Removed QR types — redirect to parent category (preserves SEO, no 404)
+# These types were removed for AdSense safety (medical/legal/financial advice)
+# Google-indexed URLs redirect to the category page instead of 404
+# ═══════════════════════════════════════════════════════════════════════════
+
+# Legal types removed (redirect to /legal-compliance/)
+/qr-generator/legal-compliance/nda                 /qr-generator/legal-compliance/  301
+/qr-generator/legal-compliance/nda/                /qr-generator/legal-compliance/  301
+/qr-generator/legal-compliance/contract            /qr-generator/legal-compliance/  301
+/qr-generator/legal-compliance/contract/           /qr-generator/legal-compliance/  301
+/qr-generator/legal-compliance/legal-document      /qr-generator/legal-compliance/  301
+/qr-generator/legal-compliance/legal-document/     /qr-generator/legal-compliance/  301
+/qr-generator/legal-compliance/power-of-attorney   /qr-generator/legal-compliance/  301
+/qr-generator/legal-compliance/power-of-attorney/  /qr-generator/legal-compliance/  301
+
+# PDF contract type removed (redirect to /pdf-documents/)
+/qr-generator/pdf-documents/pdf-contract-qr        /qr-generator/pdf-documents/     301
+/qr-generator/pdf-documents/pdf-contract-qr/       /qr-generator/pdf-documents/     301
+
