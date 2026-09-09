@@ -11635,7 +11635,7 @@ export function getQRTypes(): QRType[] {
       { name: 'contactInfo', label: 'Contact Info', type: 'text', placeholder: 'email@example.com or phone', required: true },
       { name: 'messagePreview', label: 'Message Preview', type: 'text', placeholder: 'Hi there!' },
     ],
-    encodeData: (d) => 'sms:' + (d.contactInfo || ''),
+    encodeData: (d) => ['SMS Contact QR', (d.contactInfo ? 'Contact: ' + d.contactInfo : '')].filter(Boolean).join(' | '),
   },
 {
     id: 1407, name: 'Apple Sign In QR', description: 'Sign in with Apple', icon: '🔐',
