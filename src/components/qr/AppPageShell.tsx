@@ -10,6 +10,7 @@ import {
   ScanLine,
   Sparkles,
   Code2,
+  ShieldCheck,
   Sun,
   Moon,
   Monitor,
@@ -53,6 +54,7 @@ const CustomizeLandingPage = dynamic(() => import('@/components/qr/CustomizeLand
 const ScannerLandingPage = dynamic(() => import('@/components/qr/ScannerLandingPage'));
 const EnhancerLandingPage = dynamic(() => import('@/components/qr/EnhancerLandingPage'));
 const DecoderLandingPage = dynamic(() => import('@/components/qr/DecoderLandingPage'));
+const ExpiryCheckerLandingPage = dynamic(() => import('@/components/qr/ExpiryCheckerLandingPage'));
 
 import { useQRStore } from '@/lib/qr-store';
 import { useBulkStore } from '@/lib/bulk-store';
@@ -81,6 +83,8 @@ const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color
   scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: '', title: 'Free QR Code & Barcode Scanner — 13+ Formats' },
   converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: '', title: 'Free QR Code Enhancer — Fix Blurry & Upscale to 4K' },
   decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: '', title: 'Free QR Code & Barcode Decoder — 9 Code Formats' },
+  expiry: { label: 'Expiry Checker', icon: ShieldCheck, color: 'text-primary', gradient: '', title: 'Free QR Code Expiry Checker — Static or Dynamic?' },
+  'print-sheet': { label: 'Print Sheet', icon: Layers, color: 'text-primary', gradient: '', title: 'Bulk QR Print Sheet' },
 };
 
 // ─── Theme Toggle ─────────────────────────────────────────────────────────────
@@ -127,7 +131,7 @@ function ThemeToggle() {
 
 // ─── Tool nav items (the 6 actual tools) ──────────────────────────────────────
 
-const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder'];
+const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'expiry'];
 
 // 3 most-used tools shown directly in the header for quick access.
 // All 6 tools live in the "Tools" dropdown next to them.
@@ -1007,6 +1011,9 @@ function ToolContentRouter() {
           <DecoderLandingPage />
         </PersistentTool>
       )}
+      {mode === 'expiry' && (
+        <ExpiryCheckerLandingPage />
+      )}
     </>
   );
 }
@@ -1025,6 +1032,8 @@ const MODE_CANONICAL: Record<AppMode, string> = {
   scanner: 'https://qrendless.pro/qr-scanner/',
   converter: 'https://qrendless.pro/qr-enhancer/',
   decoder: 'https://qrendless.pro/qr-decoder/',
+  expiry: 'https://qrendless.pro/qr-expiry-checker/',
+  'print-sheet': 'https://qrendless.pro/bulk-qr/',
 };
 
 // Map each mode to its URL path — used for browser URL bar updates on tool switch
@@ -1040,6 +1049,8 @@ const MODE_PATH: Record<AppMode, string> = {
   scanner: '/qr-scanner/',
   converter: '/qr-enhancer/',
   decoder: '/qr-decoder/',
+  expiry: '/qr-expiry-checker/',
+  'print-sheet': '/bulk-qr/',
 };
 
 // Reverse mapping: URL path → mode (for popstate/back-button sync)
@@ -1085,6 +1096,16 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
     title: 'QR Code Decoder: Read Any QR, Export to 9 Formats Free',
     description: 'Decode any QR code or barcode from images. Export to JSON, Python, SVG & 6 more formats. Free, unlimited, no sign-up, 100% browser-based.',
     keywords: 'free QR code decoder, barcode decoder online free, decode QR code from image, QR code to JSON, QR code to Python, QR code to JavaScript, QR code to SVG, QR code to HTML, QR code to CSS, QR code to Markdown, QR code to Base64, vCard QR decoder, WiFi QR decoder, URL parser from QR code, decode Data Matrix online, decode Aztec code online, decode PDF417 online, EAN-13 decoder, Code 128 decoder, Code 39 decoder, UPC-A decoder, barcode to code converter, read all barcode types free, decode any QR code free, free unlimited QR code reader, QR code content extractor, vCard parser online, WiFi password from QR code',
+  },
+  expiry: {
+    title: 'QR Code Expiry Checker — Is My QR Code Static or Dynamic?',
+    description: 'Free QR code expiry checker — upload any QR code image and find out if it is static (never expires) or dynamic (may expire). 100% browser-based, no sign-up, instant results.',
+    keywords: 'QR code expiry checker, check if QR code expires, static vs dynamic QR code, QR code expiration test, does my QR code expire, QR code type checker, free QR code checker, QR code status checker',
+  },
+  'print-sheet': {
+    title: 'Bulk QR Code Generator — Print Sheet',
+    description: 'Generate bulk QR codes with print-ready grid layouts.',
+    keywords: 'bulk QR, print sheet, QR grid',
   },
 };
 

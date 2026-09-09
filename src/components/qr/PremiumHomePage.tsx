@@ -1899,20 +1899,15 @@ export default function PremiumHomePage() {
 
   const handleFeatureClick = useCallback(
     (mode: string) => {
-      // Expiry Checker is a standalone page — navigate directly
-      if (mode === 'expiry') {
-        window.location.href = '/qr-expiry-checker/';
-        return;
-      }
       if (mode === 'single') {
         const qrState = useQRStore.getState();
         if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
           useQRStore.getState().setShowCategoryGrid(true);
         }
       }
-      setMode(mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'decoder' | 'converter');
+      setMode(mode as string);
       // v17: pushState for instant nav (no RSC fetch, no re-mount blink)
-      const targetMode = mode as 'home' | 'single' | 'customize' | 'bulk' | 'scanner' | 'decoder' | 'converter';
+      const targetMode = mode as string;
       const targetPath = TOOL_URL_PATH[targetMode];
       if (targetPath && typeof window !== 'undefined' && window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
