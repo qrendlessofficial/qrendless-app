@@ -402,8 +402,8 @@ export function getQRTypes(): QRType[] {
     id: 47, name: 'Bank Transfer', description: 'Bank transfer details (IBAN/SWIFT)', icon: '🏦',
     categoryId: 3, filenamePrefix: 'bank-transfer',
     formFields: [
-      { name: 'iban', label: 'IBAN', type: 'text', placeholder: 'DE89 3704 0044 0532 0130 00', required: true },
-      { name: 'bic', label: 'BIC/SWIFT', type: 'text', placeholder: 'COBADEFFXXX' },
+      { name: 'iban', label: 'Bank Account Number', type: 'text', placeholder: 'DE89 3704 0044 0532 0130 00', required: true },
+      { name: 'bic', label: 'Bank Code', type: 'text', placeholder: 'COBADEFFXXX' },
       { name: 'recipient_name', label: 'Recipient Name', type: 'text', placeholder: 'John Doe' },
       { name: 'bank_name', label: 'Bank Name', type: 'text', placeholder: 'Commerzbank' },
     ],
@@ -1726,7 +1726,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'campaign-qr', subcategory: 'Advertising',
     formFields: [
       { name: 'campaign_url', label: 'Campaign URL', type: 'url', placeholder: 'https://restaurant.com/campaign', required: true },
-      { name: 'utm_source', label: 'UTM Source', type: 'text', placeholder: 'qr-code' },
+      { name: 'utm_source', label: 'Traffic Source', type: 'text', placeholder: 'qr-code' },
     ],
     encodeData: (d) => ['Campaign QR', (d.utm_source ? 'UTM Source: ' + d.utm_source : ''), (d.campaign_url || '')].filter(Boolean).join(' | '),
   },
@@ -2122,7 +2122,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 9, filenamePrefix: 'grocery-qr', subcategory: 'Packaging',
     formFields: [
       { name: 'grocery_url', label: 'Grocery Info URL', type: 'url', placeholder: 'https://brand.com/grocery', required: true },
-      { name: 'sku', label: 'SKU / Product Code', type: 'text', placeholder: 'ABC123', },
+      { name: 'sku', label: 'Product Code', type: 'text', placeholder: 'ABC123', },
     ],
     encodeData: (d) => ['Grocery QR', (d.sku ? 'SKU / Product Code: ' + d.sku : ''), (d.grocery_url || '')].filter(Boolean).join(' | '),
   },
@@ -2300,7 +2300,7 @@ export function getQRTypes(): QRType[] {
     id: 129, name: 'Inventory Tag', description: 'Inventory tracking tag', icon: '📋',
     categoryId: 10, filenamePrefix: 'inventory-tag', subcategory: 'Retail',
     formFields: [
-      { name: 'sku', label: 'SKU', type: 'text', required: true, placeholder: 'SKU-001', },
+      { name: 'sku', label: 'Product Code', type: 'text', required: true, placeholder: 'SKU-001', },
       { name: 'product_name', label: 'Product', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Product Code: ' + (d.sku || '') + ' | ' + (d.product_name || ''),
@@ -3610,7 +3610,7 @@ export function getQRTypes(): QRType[] {
     id: 203, name: 'WiFi Network', description: 'Auto-connect to WiFi network', icon: '📶',
     categoryId: 18, popular: true, filenamePrefix: 'wifi-network',
     formFields: [
-      { name: 'ssid', label: 'Network Name (SSID)', type: 'text', placeholder: 'MyWiFi', required: true },
+      { name: 'ssid', label: 'Network Name', type: 'text', placeholder: 'MyWiFi', required: true },
       { name: 'password', label: 'Password', type: 'password', placeholder: 'Enter WiFi password' },
       { name: 'encryption', label: 'Encryption', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
       { name: 'hidden', label: 'Hidden Network', type: 'checkbox' },
@@ -3618,14 +3618,14 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => ['WiFi QR', (d.ssid ? 'Network: ' + d.ssid : ''), (d.password ? 'Password: ' + d.password : ''), (d.encryption ? 'Security: ' + d.encryption : ''), (d.hidden ? 'Hidden: true' : '')].filter(Boolean).join(' | '),
   },
 {
-    id: 204, name: '2FA / TOTP', description: 'Two-factor authentication setup', icon: '🔑',
+    id: 204, name: 'Login Code Setup', description: 'Secure login code setup for apps', icon: '🔑',
     categoryId: 18, filenamePrefix: '2fa-totp',
     formFields: [
-      { name: 'secret_key', label: 'Secret Key', type: 'text', placeholder: 'JBSWY3DPEHPK3PXP', required: true },
-      { name: 'issuer', label: 'Issuer', type: 'text', placeholder: 'QREndlessPro' },
+      { name: 'secret_key', label: 'Setup Code', type: 'text', placeholder: 'JBSWY3DPEHPK3PXP', required: true },
+      { name: 'issuer', label: 'App Name', type: 'text', placeholder: 'QREndlessPro' },
       { name: 'account', label: 'Account', type: 'text', placeholder: 'user@example.com' },
     ],
-    encodeData: (d) => ['OTP Auth QR', (d.issuer ? 'Issuer: ' + d.issuer : ''), (d.account ? 'Account: ' + d.account : ''), (d.secret_key ? 'Secret: ' + d.secret_key : '')].filter(Boolean).join(' | '),
+    encodeData: (d) => ['OTP Auth QR', (d.issuer ? 'App Name: ' + d.issuer : ''), (d.account ? 'Account: ' + d.account : ''), (d.secret_key ? 'Setup Code: ' + d.secret_key : '')].filter(Boolean).join(' | '),
   },
 {
     id: 207, name: 'In Case of Emergency Card', description: 'In Case of Emergency medical card', icon: '🏥',
@@ -4207,7 +4207,7 @@ export function getQRTypes(): QRType[] {
     id: 276, name: 'GS1 Digital Link', description: 'GS1 Digital Link for product identification', icon: '🔗',
     categoryId: 10, filenamePrefix: 'gs1-digital-link', subcategory: 'Compliance & Standards',
     formFields: [
-      { name: 'gtin', label: 'GTIN', type: 'text', placeholder: '01XXXXXXX', required: true },
+      { name: 'gtin', label: 'Product ID', type: 'text', placeholder: '01XXXXXXX', required: true },
     ],
     encodeData: (d) => 'https://id.gs1.org/' + (d.gtin || ''),
   },
@@ -4258,7 +4258,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'product_url', label: 'Product Info URL', type: 'url', placeholder: 'https://brand.com/phone/specs', required: true },
       { name: 'model', label: 'Model', type: 'text', placeholder: 'Galaxy S25 Ultra' },
-      { name: 'imei', label: 'IMEI', type: 'text', placeholder: '35XXXXXX' },
+      { name: 'imei', label: 'Device ID', type: 'text', placeholder: '35XXXXXX' },
     ],
     encodeData: (d) => ['Mobile Box QR', (d.model ? 'Model: ' + d.model : ''), (d.imei ? 'Device ID: ' + d.imei : ''), (d.product_url || '')].filter(Boolean).join(' | '),
   },
@@ -4428,7 +4428,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 10, filenamePrefix: 'mini-qr', subcategory: 'Packaging',
     formFields: [
       { name: 'url', label: 'Target URL', type: 'url', placeholder: 'https://brand.com/p/...', required: true },
-      { name: 'product_sku', label: 'Product SKU', type: 'text', placeholder: 'SKU-12345' },
+      { name: 'product_sku', label: 'Product Code', type: 'text', placeholder: 'SKU-12345' },
     ],
     encodeData: (d) => ['Mini QR', (d.product_sku ? 'Product SKU: ' + d.product_sku : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
@@ -4485,7 +4485,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 10, filenamePrefix: 'barcode-replacement-qr', subcategory: 'Packaging',
     formFields: [
       { name: 'url', label: 'Target URL', type: 'url', placeholder: 'https://brand.com/p/...', required: true },
-      { name: 'gtin', label: 'GTIN/UPC', type: 'text', placeholder: '001234567890' },
+      { name: 'gtin', label: 'Product ID', type: 'text', placeholder: '001234567890' },
     ],
     encodeData: (d) => ['Barcode Replacement QR', (d.gtin ? 'GTIN/UPC: ' + d.gtin : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
@@ -5017,7 +5017,7 @@ export function getQRTypes(): QRType[] {
     id: 927, name: 'Home WiFi QR', description: 'Connect to home WiFi network', icon: '📶',
     categoryId: 12, filenamePrefix: 'home-wifi-qr', subcategory: 'Smart Home & Building',
     formFields: [
-      { name: 'ssid', label: 'WiFi Network Name (SSID)', type: 'text', placeholder: 'MyHomeWiFi', required: true },
+      { name: 'ssid', label: 'WiFi Network Name', type: 'text', placeholder: 'MyHomeWiFi', required: true },
       { name: 'password', label: 'WiFi Password', type: 'password', placeholder: 'Enter password', required: true },
       { name: 'encryption', label: 'Encryption', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
     ],
@@ -5515,8 +5515,8 @@ export function getQRTypes(): QRType[] {
     id: 292, name: 'Shipment Manifest', description: 'Shipment manifest document', icon: '📋',
     categoryId: 13, filenamePrefix: 'shipment-manifest', subcategory: 'Logistics & Transport',
     formFields: [
-      { name: 'manifest_id', label: 'Manifest ID', type: 'text', placeholder: 'MFT-12345', required: true },
-      { name: 'manifest_url', label: 'Manifest URL', type: 'url', placeholder: 'https://...' },
+      { name: 'manifest_id', label: 'Document ID', type: 'text', placeholder: 'MFT-12345', required: true },
+      { name: 'manifest_url', label: 'Document URL', type: 'url', placeholder: 'https://...' },
     ],
     encodeData: (d) => ['Shipment Manifest', d.manifest_id ? 'Manifest ID: ' + d.manifest_id : '', d.manifest_url || ''].filter(Boolean).join(' | '),
   },
@@ -9157,11 +9157,11 @@ export function getQRTypes(): QRType[] {
     categoryId: 29, subcategory: 'SEO', filenamePrefix: 'utm-qr',
     formFields: [
       { name: 'targetUrl', label: 'Target URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'utmSource', label: 'UTM Source', type: 'text', placeholder: 'newsletter' },
-      { name: 'utmMedium', label: 'UTM Medium', type: 'text', placeholder: 'email' },
-      { name: 'utmCampaign', label: 'UTM Campaign', type: 'text', placeholder: 'spring_sale' },
-      { name: 'utmTerm', label: 'UTM Term', type: 'text', placeholder: 'qr+code' },
-      { name: 'utmContent', label: 'UTM Content', type: 'text', placeholder: 'header_banner' },
+      { name: 'utmSource', label: 'Traffic Source', type: 'text', placeholder: 'newsletter' },
+      { name: 'utmMedium', label: 'Traffic Channel', type: 'text', placeholder: 'email' },
+      { name: 'utmCampaign', label: 'Campaign Name', type: 'text', placeholder: 'spring_sale' },
+      { name: 'utmTerm', label: 'Keyword', type: 'text', placeholder: 'qr+code' },
+      { name: 'utmContent', label: 'Ad Content', type: 'text', placeholder: 'header_banner' },
     ],
     encodeData: (d) => ['UTM Campaign QR', (d.targetUrl ? 'URL: ' + d.targetUrl : ''), (d.utmSource ? 'Source: ' + d.utmSource : ''), (d.utmMedium ? 'Channel: ' + d.utmMedium : ''), (d.utmCampaign ? 'Campaign: ' + d.utmCampaign : ''), (d.utmTerm ? 'Keyword: ' + d.utmTerm : ''), (d.utmContent ? 'Content: ' + d.utmContent : '')].filter(Boolean).join(' | '),
   },
@@ -10028,11 +10028,11 @@ export function getQRTypes(): QRType[] {
     categoryId: 33, filenamePrefix: 'utm-qr',
     formFields: [
       { name: 'base_url', label: 'Base URL', type: 'url', placeholder: 'https://example.com/page', required: true },
-      { name: 'utm_source', label: 'UTM Source', type: 'text', placeholder: 'google', helperText: 'e.g., google, newsletter, facebook' },
-      { name: 'utm_medium', label: 'UTM Medium', type: 'text', placeholder: 'cpc', helperText: 'e.g., cpc, email, social' },
-      { name: 'utm_campaign', label: 'UTM Campaign', type: 'text', placeholder: 'spring_sale', helperText: 'Campaign name' },
-      { name: 'utm_term', label: 'UTM Term', type: 'text', placeholder: 'running+shoes', helperText: 'Paid search keywords' },
-      { name: 'utm_content', label: 'UTM Content', type: 'text', placeholder: 'logolink', helperText: 'A/B test differentiation' },
+      { name: 'utm_source', label: 'Traffic Source', type: 'text', placeholder: 'google', helperText: 'e.g., google, newsletter, facebook' },
+      { name: 'utm_medium', label: 'Traffic Channel', type: 'text', placeholder: 'cpc', helperText: 'e.g., cpc, email, social' },
+      { name: 'utm_campaign', label: 'Campaign Name', type: 'text', placeholder: 'spring_sale', helperText: 'Campaign name' },
+      { name: 'utm_term', label: 'Keyword', type: 'text', placeholder: 'running+shoes', helperText: 'Paid search keywords' },
+      { name: 'utm_content', label: 'Ad Content', type: 'text', placeholder: 'logolink', helperText: 'A/B test differentiation' },
     ],
     encodeData: (d) => ['UTM Campaign QR', (d.base_url ? 'URL: ' + d.base_url : ''), (d.utm_source ? 'Source: ' + d.utm_source : ''), (d.utm_medium ? 'Channel: ' + d.utm_medium : ''), (d.utm_campaign ? 'Campaign: ' + d.utm_campaign : ''), (d.utm_term ? 'Keyword: ' + d.utm_term : ''), (d.utm_content ? 'Content: ' + d.utm_content : '')].filter(Boolean).join(' | '),
   },
@@ -10185,7 +10185,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'verifyUrl', label: 'Verify URL', type: 'url', placeholder: 'https://...', required: true },
       { name: 'orderId', label: 'Order ID', type: 'text', placeholder: 'ORD-12345' },
-      { name: 'verificationType', label: 'Verification Type', type: 'select', options: [{ label: 'Delivery Confirmation', value: 'Delivery Confirmation' }, { label: 'Pickup Confirmation', value: 'Pickup Confirmation' }, { label: 'Photo Proof', value: 'Photo Proof' }, { label: 'OTP', value: 'OTP' }] },
+      { name: 'verificationType', label: 'Verification Type', type: 'select', options: [{ label: 'Delivery Confirmation', value: 'Delivery Confirmation' }, { label: 'Pickup Confirmation', value: 'Pickup Confirmation' }, { label: 'Photo Proof', value: 'Photo Proof' }, { label: 'Login Code', value: 'OTP' }] },
     ],
     encodeData: (d) => ['Delivery Info QR', (d.orderId ? 'Order ID: ' + d.orderId : ''), (d.verificationType ? 'Verification Type: ' + d.verificationType : ''), (d.verifyUrl || '')].filter(Boolean).join(' | '),
   },
@@ -10506,7 +10506,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 10, filenamePrefix: 'stock-qr', subcategory: 'Store Operations',
     formFields: [
       { name: 'stockUrl', label: 'Stock URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'productSku', label: 'Product SKU', type: 'text', placeholder: 'SKU-XXXXX' },
+      { name: 'productSku', label: 'Product Code', type: 'text', placeholder: 'SKU-XXXXX' },
       { name: 'quantity', label: 'Quantity', type: 'number', placeholder: '0' },
     ],
     encodeData: (d) => ['Stock QR', (d.productSku ? 'Product SKU: ' + d.productSku : ''), (d.quantity ? 'Quantity: ' + d.quantity : ''), (d.stockUrl || '')].filter(Boolean).join(' | '),
@@ -12043,7 +12043,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 36, filenamePrefix: 'microsoft-defender-qr', subcategory: 'Microsoft Platform',
     formFields: [
       { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'defenderType', label: 'Defender Type', type: 'select', defaultValue: 'Endpoint', options: [{ label: 'Endpoint', value: 'Endpoint' }, { label: 'Cloud', value: 'Cloud' }, { label: 'Identity', value: 'Identity' }, { label: 'Office 365', value: 'Office 365' }] },
+      { name: 'defenderType', label: 'Defender Type', type: 'select', defaultValue: 'Endpoint', options: [{ label: 'Service URL', value: 'Endpoint' }, { label: 'Cloud', value: 'Cloud' }, { label: 'Identity', value: 'Identity' }, { label: 'Office 365', value: 'Office 365' }] },
     ],
     encodeData: (d) => ['Microsoft Defender QR', (d.defenderType ? 'Defender Type: ' + d.defenderType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
@@ -13051,7 +13051,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'data', label: 'Data', type: 'url', placeholder: 'https://example.com', required: true },
       { name: 'size_px', label: 'Size (px)', type: 'number', min: 1000, max: 5000, defaultValue: '2000', helperText: 'Output size in pixels', placeholder: '100', },
-      { name: 'dpi', label: 'DPI', type: 'select', defaultValue: '300', options: [{ label: '150', value: '150' }, { label: '300', value: '300' }, { label: '600', value: '600' }] },
+      { name: 'dpi', label: 'Resolution', type: 'select', defaultValue: '300', options: [{ label: '150', value: '150' }, { label: '300', value: '300' }, { label: '600', value: '600' }] },
     ],
     encodeData: (d) => ['Large Print QR', (d.size_px ? 'Size (px): ' + d.size_px : ''), (d.dpi ? 'Resolution: ' + d.dpi : ''), (d.data || '')].filter(Boolean).join(' | '),
   },
