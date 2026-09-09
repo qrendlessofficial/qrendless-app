@@ -62,7 +62,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+1 555 123 4567', required: true, helperText: 'Include country code (e.g., +1, +91)', autoComplete: 'tel' },
     ],
-    encodeData: (d) => 'tel:' + d.phone?.replace(/[\s()-]/g, ''),
+    encodeData: (d) => ['Phone QR', (d.phone ? 'Phone: ' + d.phone : '')].filter(Boolean).join(' | '),
   },
 {
     id: 4, name: 'SMS Message', description: 'Send a text message with pre-filled content', icon: '💬',
@@ -88,7 +88,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'username', label: 'Telegram Username', type: 'text', placeholder: 'username', required: true, helperText: 'Enter username without @', prefix: '@' },
     ],
-    encodeData: (d) => 'https://t.me/' + d.username?.replace('@', ''),
+    encodeData: (d) => ['Telegram QR', (d.username ? 'Username: @' + d.username.replace('@', '') : '')].filter(Boolean).join(' | '),
   },
 {
     id: 7, name: 'Signal', description: 'Start a Signal conversation', icon: '🔔',
@@ -170,7 +170,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'username', label: 'Instagram Username', type: 'text', placeholder: 'username', required: true, prefix: '@' },
     ],
-    encodeData: (d) => 'https://instagram.com/' + d.username?.replace('@', ''),
+    encodeData: (d) => ['Instagram QR', (d.username ? 'Username: @' + d.username.replace('@', '') : '')].filter(Boolean).join(' | '),
   },
 {
     id: 17, name: 'Twitter / X', description: 'Link to an X (Twitter) profile', icon: '🐦',
@@ -178,7 +178,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'username', label: 'X Username', type: 'text', placeholder: 'username', required: true, prefix: '@' },
     ],
-    encodeData: (d) => 'https://x.com/' + d.username?.replace('@', ''),
+    encodeData: (d) => ['X QR', (d.username ? 'Username: @' + d.username.replace('@', '') : '')].filter(Boolean).join(' | '),
   },
 {
     id: 18, name: 'LinkedIn Profile', description: 'Link to a LinkedIn profile', icon: '💼',
@@ -194,7 +194,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'username', label: 'TikTok Username', type: 'text', placeholder: 'username', required: true, prefix: '@' },
     ],
-    encodeData: (d) => 'https://tiktok.com/@' + d.username?.replace('@', ''),
+    encodeData: (d) => ['TikTok QR', (d.username ? 'Username: @' + d.username.replace('@', '') : '')].filter(Boolean).join(' | '),
   },
 {
     id: 20, name: 'YouTube Channel', description: 'Link to a YouTube channel or video', icon: '▶️',
@@ -226,7 +226,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'username', label: 'Reddit Username', type: 'text', placeholder: 'username', required: true, prefix: 'u/' },
     ],
-    encodeData: (d) => 'https://reddit.com/u/' + d.username?.replace('u/', ''),
+    encodeData: (d) => ['Reddit QR', (d.username ? 'Username: u/' + d.username.replace('u/', '') : '')].filter(Boolean).join(' | '),
   },
 {
     id: 24, name: 'Tumblr Blog', description: 'Link to a Tumblr blog', icon: '📝',
@@ -290,7 +290,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'username', label: 'Threads Username', type: 'text', placeholder: 'username', required: true, prefix: '@' },
     ],
-    encodeData: (d) => 'https://threads.net/@' + d.username?.replace('@', ''),
+    encodeData: (d) => ['Threads QR', (d.username ? 'Username: @' + d.username.replace('@', '') : '')].filter(Boolean).join(' | '),
   },
 {
     id: 32, name: 'Bluesky Profile', description: 'Link to a Bluesky profile', icon: '🦋',
@@ -434,7 +434,7 @@ export function getQRTypes(): QRType[] {
       { name: 'website', label: 'Website', type: 'url', placeholder: 'https://acme.com', section: 'Contact' },
       { name: 'address', label: 'Address', type: 'text', placeholder: '123 Main St, City, State', section: 'Contact' },
     ],
-    encodeData: (d) => { const l = ['BEGIN:VCARD','VERSION:3.0','N:'+escapeVCard(d.last_name)+';'+escapeVCard(d.first_name)+';;;','FN:'+escapeVCard(d.first_name)+' '+escapeVCard(d.last_name)]; if(d.organization) l.push('ORG:'+escapeVCard(d.organization)); if(d.title) l.push('TITLE:'+escapeVCard(d.title)); if(d.phone) l.push('TEL;TYPE=CELL:'+escapeVCard(d.phone)); if(d.email) l.push('EMAIL:'+escapeVCard(d.email)); if(d.website) l.push('URL:'+escapeVCard(d.website)); if(d.address) l.push('ADR;TYPE=WORK:;;'+escapeVCard(d.address)+';;;;'); l.push('END:VCARD'); return l.join('\n'); },
+    encodeData: (d) => ['Contact QR', (d.first_name || d.last_name ? 'Name: ' + [d.first_name, d.last_name].filter(Boolean).join(' ') : ''), (d.organization ? 'Company: ' + d.organization : ''), (d.title ? 'Title: ' + d.title : ''), (d.phone ? 'Phone: ' + d.phone : ''), (d.email ? 'Email: ' + d.email : ''), (d.website ? 'Website: ' + d.website : ''), (d.address ? 'Address: ' + d.address : '')].filter(Boolean).join(' | '),
   },
 {
     id: 50, name: 'vCard 4.0', description: 'Enhanced digital business card (vCard 4.0)', icon: '👤',
@@ -453,7 +453,7 @@ export function getQRTypes(): QRType[] {
       { name: 'instagram', label: 'Instagram', type: 'text', placeholder: '@username', section: 'Social' },
       { name: 'github', label: 'GitHub', type: 'url', placeholder: 'https://github.com/username', section: 'Social' },
     ],
-    encodeData: (d) => { const l = ['BEGIN:VCARD','VERSION:4.0','N:'+escapeVCard(d.last_name)+';'+escapeVCard(d.first_name)+';;;','FN:'+escapeVCard(d.first_name)+' '+escapeVCard(d.last_name)]; if(d.organization) l.push('ORG:'+escapeVCard(d.organization)); if(d.title) l.push('TITLE:'+escapeVCard(d.title)); if(d.phone) l.push('TEL;TYPE=cell;VALUE=uri:tel:'+d.phone.replace(/[^0-9+]/g,'')); if(d.email) l.push('EMAIL:'+escapeVCard(d.email)); if(d.website) l.push('URL:'+escapeVCard(d.website)); if(d.address) l.push('ADR;TYPE=work:;;'+escapeVCard(d.address)+';;;;'); if(d.linkedin) l.push('URL;TYPE=linkedin:'+d.linkedin); if(d.twitter) l.push('URL;TYPE=twitter:https://x.com/'+d.twitter.replace('@','')); if(d.instagram) l.push('URL;TYPE=instagram:https://instagram.com/'+d.instagram.replace('@','')); if(d.github) l.push('URL;TYPE=github:'+d.github); l.push('END:VCARD'); return l.join('\n'); },
+    encodeData: (d) => ['Contact QR', (d.first_name || d.last_name ? 'Name: ' + [d.first_name, d.last_name].filter(Boolean).join(' ') : ''), (d.organization ? 'Company: ' + d.organization : ''), (d.title ? 'Title: ' + d.title : ''), (d.phone ? 'Phone: ' + d.phone : ''), (d.email ? 'Email: ' + d.email : ''), (d.website ? 'Website: ' + d.website : ''), (d.address ? 'Address: ' + d.address : ''), (d.linkedin ? 'LinkedIn: ' + d.linkedin : ''), (d.twitter ? 'Twitter: ' + d.twitter : ''), (d.instagram ? 'Instagram: ' + d.instagram : ''), (d.github ? 'GitHub: ' + d.github : '')].filter(Boolean).join(' | '),
   },
 {
     id: 51, name: 'Coupon Code', description: 'Redeem a discount coupon', icon: '🎟️',
@@ -520,7 +520,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'product_url', label: 'Amazon URL or ASIN', type: 'text', placeholder: 'B09V3KXJPB', required: true },
     ],
-    encodeData: (d) => d.product_url?.startsWith('http') ? d.product_url : 'https://amazon.com/dp/' + d.product_url,
+    encodeData: (d) => ['Amazon Product QR', (d.product_url ? 'Product ID: ' + d.product_url : '')].filter(Boolean).join(' | '),
   },
 {
     id: 60, name: 'Price Comparison', description: 'Compare prices across stores', icon: '💲',
@@ -644,7 +644,7 @@ export function getQRTypes(): QRType[] {
       { name: 'location', label: 'Location', type: 'text', placeholder: 'Conference Room B' },
       { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Meeting details...' },
     ],
-    encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const de = (d.end_date?.replace(/-/g,'')||d.start_date?.replace(/-/g,''))+'T'+(d.end_time?.replace(':','')||d.start_time?.replace(':','')||'0100')+'00'; return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//QREndlessPro//EN','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'DTEND:'+de,d.location?'LOCATION:'+d.location:'',d.description?'DESCRIPTION:'+d.description.replace(/\n/g,'\\n'):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
+    encodeData: (d) => ['Event QR', (d.title ? 'Title: ' + d.title : ''), (d.start_date ? 'Start: ' + d.start_date + ' ' + (d.start_time || '') : ''), (d.end_date ? 'End: ' + d.end_date + ' ' + (d.end_time || '') : ''), (d.location ? 'Location: ' + d.location : ''), (d.description ? 'Description: ' + d.description : '')].filter(Boolean).join(' | '),
   },
 {
     id: 84, name: 'Google Calendar', description: 'Add event to Google Calendar', icon: '📅',
@@ -836,7 +836,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'doi', label: 'DOI or URL', type: 'text', required: true, placeholder: 'https://example.com', },
     ],
-    encodeData: (d) => d.doi?.startsWith('http') ? d.doi : 'https://doi.org/' + d.doi,
+    encodeData: (d) => ['Research Paper QR', (d.doi ? 'DOI: ' + d.doi : '')].filter(Boolean).join(' | '),
   },
 {
     id: 101, name: 'Scholarship', description: 'Scholarship application link', icon: '🎓',
@@ -1637,7 +1637,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'username', label: 'Instagram Username', type: 'text', placeholder: 'restaurant', required: true },
     ],
-    encodeData: (d) => 'https://instagram.com/' + d.username?.replace('@', ''),
+    encodeData: (d) => ['Instagram QR', (d.username ? 'Username: @' + d.username.replace('@', '') : '')].filter(Boolean).join(' | '),
   },
 {
     id: 735, name: 'WhatsApp QR', description: 'Chat with us on WhatsApp', icon: '💬',
@@ -2485,7 +2485,7 @@ export function getQRTypes(): QRType[] {
       { name: 'tracking_number', label: 'Tracking #', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'carrier', label: 'Carrier', type: 'select', required: true, options: [{ label: 'FedEx', value: 'fedex' }, { label: 'UPS', value: 'ups' }, { label: 'DHL', value: 'dhl' }, { label: 'USPS', value: 'usps' }, { label: 'Other', value: 'other' }] },
     ],
-    encodeData: (d) => { const u: Record<string, string> = { fedex: 'https://fedex.com/tracking/', ups: 'https://ups.com/track?trackNums=', dhl: 'https://dhl.com/tracking/', usps: 'https://tools.usps.com/go/TrackConfirmAction?tLabels=' }; return (u[d.carrier]||'') + d.tracking_number || ''; },
+    encodeData: (d) => ['Tracking QR', (d.carrier ? 'Carrier: ' + d.carrier : ''), (d.tracking_number ? 'Tracking Number: ' + d.tracking_number : '')].filter(Boolean).join(' | '),
   },
 {
     id: 161, name: 'Warehouse Location', description: 'Warehouse bin location', icon: '🏭',
@@ -3768,7 +3768,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'username', label: 'GitHub Username', type: 'text', placeholder: 'username', required: true, prefix: '@' },
     ],
-    encodeData: (d) => 'https://github.com/' + d.username?.replace('@', ''),
+    encodeData: (d) => ['GitHub QR', (d.username ? 'Username: ' + d.username.replace('@', '') : '')].filter(Boolean).join(' | '),
   },
 {
     id: 225, name: 'Apple Music', description: 'Link to an Apple Music song or album', icon: '🎵',
@@ -3910,7 +3910,7 @@ export function getQRTypes(): QRType[] {
       { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+1 555 0100' },
       { name: 'company', label: 'Company', type: 'text', placeholder: 'Acme Corp' },
     ],
-    encodeData: (d) => { const l = ['BEGIN:VCARD','VERSION:3.0','FN:'+escapeVCard(d.name),'EMAIL:'+escapeVCard(d.email)]; if(d.phone) l.push('TEL;TYPE=CELL:'+escapeVCard(d.phone)); if(d.company) l.push('ORG:'+escapeVCard(d.company)); l.push('END:VCARD'); return l.join('\n'); },
+    encodeData: (d) => ['Contact QR', (d.name ? 'Name: ' + d.name : ''), (d.phone ? 'Phone: ' + d.phone : ''), (d.email ? 'Email: ' + d.email : ''), (d.company ? 'Company: ' + d.company : '')].filter(Boolean).join(' | '),
   },
 {
     id: 243, name: 'Digital Business Card', description: 'Modern digital business card with bio link', icon: '🪪',
@@ -4006,7 +4006,7 @@ export function getQRTypes(): QRType[] {
       { name: 'location', label: 'Location', type: 'text', placeholder: 'Conference Room A' },
       { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Meeting details...' },
     ],
-    encodeData: (d) => { const s = d.start_date?.replace(/-/g,'') + 'T' + (d.start_time?.replace(':','') + '00'); const e = (d.end_date || d.start_date)?.replace(/-/g,'') + 'T' + ((d.end_time || d.start_time)?.replace(':','') + '00'); const l = ['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','SUMMARY:'+escapeVCard(d.title),'DTSTART:'+s,'DTEND:'+e]; if(d.location) l.push('LOCATION:'+escapeVCard(d.location)); if(d.description) l.push('DESCRIPTION:'+escapeVCard(d.description)); l.push('END:VEVENT','END:VCALENDAR'); return l.join('\n'); },
+    encodeData: (d) => ['Event QR', (d.title ? 'Title: ' + d.title : ''), (d.start_date ? 'Start: ' + d.start_date + ' ' + (d.start_time || '') : ''), (d.end_date ? 'End: ' + d.end_date + ' ' + (d.end_time || '') : ''), (d.location ? 'Location: ' + d.location : ''), (d.description ? 'Description: ' + d.description : '')].filter(Boolean).join(' | '),
   },
 {
     id: 252, name: 'Event Registration', description: 'Register for an event', icon: '🎟️',
@@ -4080,7 +4080,7 @@ export function getQRTypes(): QRType[] {
       { name: 'office_hours', label: 'Office Hours', type: 'text', placeholder: 'Mon-Fri 9am-5pm' },
       { name: 'subject', label: 'Subject', type: 'text', placeholder: 'Mathematics' },
     ],
-    encodeData: (d) => { const l = ['BEGIN:VCARD','VERSION:3.0','FN:'+escapeVCard(d.name),'EMAIL:'+escapeVCard(d.email)]; if(d.office_hours) l.push('NOTE:Office Hours: '+escapeVCard(d.office_hours)); if(d.subject) l.push('TITLE:'+escapeVCard(d.subject)); l.push('END:VCARD'); return l.join('\n'); },
+    encodeData: (d) => ['Contact QR', (d.name ? 'Name: ' + d.name : ''), (d.email ? 'Email: ' + d.email : ''), (d.subject ? 'Subject: ' + d.subject : ''), (d.office_hours ? 'Office Hours: ' + d.office_hours : '')].filter(Boolean).join(' | '),
   },
 {
     id: 260, name: 'Student Project Showcase', description: 'Link to a student project portfolio', icon: '🌟',
@@ -7520,7 +7520,7 @@ export function getQRTypes(): QRType[] {
       { name: 'location', label: 'Location', type: 'text', placeholder: 'Enter text here', },
       { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Describe your content here...', },
     ],
-    encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const de = (d.end_date?.replace(/-/g,'')||d.start_date?.replace(/-/g,''))+'T'+(d.end_time?.replace(':','')||d.start_time?.replace(':','')||'0100')+'00'; return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//QREndlessPro//EN','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'DTEND:'+de,d.location?'LOCATION:'+d.location:'',d.description?'DESCRIPTION:'+d.description.replace(/\n/g,'\\n'):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
+    encodeData: (d) => ['Event QR', (d.title ? 'Title: ' + d.title : ''), (d.start_date ? 'Start: ' + d.start_date + ' ' + (d.start_time || '') : ''), (d.location ? 'Location: ' + d.location : ''), (d.description ? 'Description: ' + d.description : '')].filter(Boolean).join(' | '),
   },
 {
     id: 363, name: 'Yahoo Calendar', description: 'Add event to Yahoo Calendar', icon: '🟣',
@@ -7564,7 +7564,7 @@ export function getQRTypes(): QRType[] {
       { name: 'frequency', label: 'Frequency', type: 'select', defaultValue: 'weekly', options: [{ label: 'Daily', value: 'daily' }, { label: 'Weekly', value: 'weekly' }, { label: 'Monthly', value: 'monthly' }, { label: 'Yearly', value: 'yearly' }] },
       { name: 'location', label: 'Location', type: 'text', placeholder: 'Enter text here', },
     ],
-    encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; const rr = { daily:'FREQ=DAILY',weekly:'FREQ=WEEKLY',monthly:'FREQ=MONTHLY',yearly:'FREQ=YEARLY' }[d.frequency]||'FREQ=WEEKLY'; return ['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','SUMMARY:'+d.title,'DTSTART:'+ds,'RRULE:'+rr,d.location?'LOCATION:'+d.location:'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n'); },
+    encodeData: (d) => ['Event QR', (d.title ? 'Title: ' + d.title : ''), (d.start_date ? 'Start: ' + d.start_date + ' ' + (d.start_time || '') : ''), (d.frequency ? 'Repeats: ' + d.frequency : ''), (d.location ? 'Location: ' + d.location : '')].filter(Boolean).join(' | '),
   },
 {
     id: 367, name: 'Availability Share', description: 'Share your free/busy availability', icon: '📅',
@@ -11036,7 +11036,7 @@ export function getQRTypes(): QRType[] {
       { name: 'searchQuery', label: 'Search Query', type: 'text', placeholder: 'Enter search query', required: true },
       { name: 'searchType', label: 'Search Type', type: 'select', defaultValue: 'Web', options: [{ label: 'Web', value: 'Web' }, { label: 'Images', value: 'Images' }, { label: 'News', value: 'News' }, { label: 'Videos', value: 'Videos' }, { label: 'Maps', value: 'Maps' }] },
     ],
-    encodeData: (d) => 'https://www.google.com/search?q=' + d.searchQuery || '',
+    encodeData: (d) => ['Search QR', (d.searchQuery ? 'Query: ' + d.searchQuery : '')].filter(Boolean).join(' | '),
   },
 {
     id: 1351, name: 'Lens QR', description: 'Open Google Lens for visual search', icon: '📷',
