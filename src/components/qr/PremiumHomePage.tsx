@@ -24,6 +24,7 @@ const TOOL_URL_PATH: Record<string, string> = {
   customize: '/qr-customize/',
   scanner: '/qr-scanner/',
   converter: '/qr-enhancer/',
+  expiry: '/qr-expiry-checker/',
   decoder: '/qr-decoder/',
 };
 import {
@@ -44,6 +45,7 @@ import {
   Star,
   Users,
   CheckCircle2,
+  ShieldCheck,
   Image as ImageIcon,
   FileText,
   FileCode2,
@@ -1530,6 +1532,13 @@ const FEATURE_CARDS = [
     color: 'from-violet-600 to-violet-500',
     mode: 'converter' as const,
   },
+  {
+    icon: ShieldCheck,
+    title: 'QR Expiry Checker',
+    description: 'Check if your QR code is static (never expires) or dynamic (may expire). Upload any QR image, instant results.',
+    color: 'from-teal-600 to-teal-500',
+    mode: 'expiry' as const,
+  },
 ] as const;
 
 // ─── Marketing Stats — non-clickable, informational only ────────────────────
@@ -1890,6 +1899,11 @@ export default function PremiumHomePage() {
 
   const handleFeatureClick = useCallback(
     (mode: string) => {
+      // Expiry Checker is a standalone page — navigate directly
+      if (mode === 'expiry') {
+        window.location.href = '/qr-expiry-checker/';
+        return;
+      }
       if (mode === 'single') {
         const qrState = useQRStore.getState();
         if (qrState.step === 'choose-type' && qrState.selectedCategoryId === null && !qrState.showCategoryGrid) {
