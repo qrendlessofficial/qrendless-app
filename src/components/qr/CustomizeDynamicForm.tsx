@@ -928,37 +928,79 @@ export default function CustomizeDynamicForm() {
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="mt-2 rounded-lg border bg-muted/50 p-3 max-h-40 overflow-y-auto overscroll-y-contain">
-            <pre className="text-xs text-muted-foreground whitespace-pre-wrap break-all font-mono">
-              {encodedContent || '(fill in the form to see encoded content)'}
-            </pre>
-            {encodedContent && (() => {
-              // v23: Show decoded preview for URL-encoded content (same as QR Generator)
+            {(() => {
+              // v55: Show CLEAN, human-readable data instead of raw URL.
+              // Same logic as DynamicForm.tsx
               try {
-                if (encodedContent.includes('?')) {
+                if (encodedContent && encodedContent.includes('?')) {
                   const url = new URL(encodedContent);
                   const params = url.searchParams;
                   const decoded: Record<string, string> = {};
                   params.forEach((v, k) => { decoded[k] = v; });
                   const decodedEntries = Object.entries(decoded);
+                  const pathname = url.pathname;
+                  const protocol = url.protocol;
+
+                  // WhatsApp
+                  if (encodedContent.includes('wa.me')) {
+                    const phone = pathname.replace('/', '');
+                    return (
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider">WhatsApp QR — when scanned:</p>
+                        <p className="text-xs text-foreground"><span className="font-medium">Phone:</span> {phone}</p>
+                        {decoded.text && <p className="text-xs text-foreground"><span className="font-medium">Message:</span> {decoded.text}</p>}
+                        <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1">Opens WhatsApp chat automatically</p>
+                      </div>
+                    );
+                  }
+
+                  // Email
+                  if (protocol === 'mailto:') {
+                    return (
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Email QR — when scanned:</p>
+                        <p className="text-xs text-foreground"><span className="font-medium">To:</span> {url.pathname}</p>
+                        {decoded.subject && <p className="text-xs text-foreground"><span className="font-medium">Subject:</span> {decoded.subject}</p>}
+                        {decoded.body && <p className="text-xs text-foreground"><span className="font-medium">Body:</span> {decoded.body}</p>}
+                        <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1">Opens email app with pre-filled content</p>
+                      </div>
+                    );
+                  }
+
+                  // SMS
+                  if (protocol === 'sms:' || protocol === 'smsto:') {
+                    return (
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider">SMS QR — when scanned:</p>
+                        <p className="text-xs text-foreground"><span className="font-medium">Phone:</span> {url.pathname}</p>
+                        {decoded.body && <p className="text-xs text-foreground"><span className="font-medium">Message:</span> {decoded.body}</p>}
+                        <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1">Opens SMS app with pre-filled message</p>
+                      </div>
+                    );
+                  }
+
+                  // Generic URL with params
                   if (decodedEntries.length > 0) {
                     return (
-                      <div className="mt-2 pt-2 border-t border-border/30">
-                        <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">
-                          Decoded (what scanner sees):
-                        </p>
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider">QR Data — when scanned:</p>
                         {decodedEntries.map(([k, v]) => (
-                          <div key={k} className="text-[11px] text-muted-foreground/80 mb-0.5">
-                            <span className="font-medium text-foreground/70">{k}:</span> {v}
-                          </div>
+                          <p key={k} className="text-xs text-foreground"><span className="font-medium">{k}:</span> {v}</p>
                         ))}
                       </div>
                     );
                   }
                 }
               } catch {
-                // Not a URL — skip
+                // Not a URL
               }
-              return null;
+
+              // Default: show raw content (plain text, vCard, WiFi, pipe-separated)
+              return (
+                <pre className="text-xs text-muted-foreground whitespace-pre-wrap break-all font-mono">
+                  {encodedContent || '(fill in the form to see encoded content)'}
+                </pre>
+              );
             })()}
           </div>
         </CollapsibleContent>
