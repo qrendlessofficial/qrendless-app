@@ -283,13 +283,6 @@ export default function QRExpiryChecker() {
 
   return (
     <div>
-      <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground mb-3">
-        QR Code Expiry Checker
-      </h1>
-      <p className="text-sm text-muted-foreground leading-relaxed mb-6">
-        Upload any QR code image to check if it is static (never expires) or dynamic (may expire). 100% browser-based — your image never leaves your device.
-      </p>
-
       {/* Upload Area */}
       {result.status === 'idle' && (
         <div

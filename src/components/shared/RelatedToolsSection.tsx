@@ -12,6 +12,7 @@ import {
   Palette,
   Layers,
   Code2,
+  ShieldCheck,
   ArrowRight,
 } from 'lucide-react';
 import { staggerContainer, staggerChild } from '@/lib/animation-variants';
@@ -33,6 +34,7 @@ const TOOL_HREF: Record<string, string> = {
   scanner: '/qr-scanner/',
   converter: '/qr-enhancer/',
   decoder: '/qr-decoder/',
+  expiry: '/qr-expiry-checker/',
 };
 
 const ALL_TOOLS: ToolEntry[] = [
@@ -77,6 +79,13 @@ const ALL_TOOLS: ToolEntry[] = [
     description:
       'Fix blurry QR codes and make them sharp again. Upscale to 4K size. Free and easy.',
     mode: 'converter',
+  },
+  {
+    icon: ShieldCheck,
+    name: 'QR Code Expiry Checker',
+    description:
+      'Check if a QR code is static (never expires) or dynamic (may expire). Upload an image and get instant results. Free.',
+    mode: 'expiry',
   },
 ];
 
