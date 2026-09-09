@@ -270,20 +270,20 @@ interface FormField {
 
 const TYPE_FORM_FIELDS: Record<string, FormField[]> = {
   url: [
-    { key: 'url', label: 'Website URL', placeholder: 'https://example.com', type: 'url', required: true, hint: 'Full URL including https://' },
+    { key: 'url', label: 'Website Link', placeholder: 'https://example.com', type: 'url', required: true, hint: 'Enter the full web address' },
   ],
   email: [
     { key: 'email', label: 'Email Address', placeholder: 'name@example.com', type: 'email', required: true, half: true },
-    { key: 'subject', label: 'Subject (optional)', placeholder: 'Hello from QREndlessPro', type: 'text', half: true },
-    { key: 'body', label: 'Message (optional)', placeholder: 'Type your email message here...', type: 'textarea' },
+    { key: 'subject', label: 'Subject (optional)', placeholder: 'Hello!', type: 'text', half: true },
+    { key: 'body', label: 'Message (optional)', placeholder: 'Type your email here...', type: 'textarea' },
   ],
   phone: [
-    { key: 'phone', label: 'Phone Number', placeholder: '+1 555 123 4567', type: 'tel', required: true, hint: 'Include country code (+91, +1, +44...)' },
+    { key: 'phone', label: 'Phone Number', placeholder: '+1 555 123 4567', type: 'tel', required: true, hint: 'Include country code (+1, +91, +44)' },
   ],
   wifi: [
-    { key: 'ssid', label: 'WiFi Network Name (SSID)', placeholder: 'MyWiFi', type: 'text', required: true, hint: 'The WiFi name shown on your router' },
-    { key: 'password', label: 'Password', placeholder: 'wifi password', type: 'text', half: true },
-    { key: 'encryption', label: 'Encryption', type: 'select', half: true, options: [
+    { key: 'ssid', label: 'WiFi Network Name', placeholder: 'MyWiFi', type: 'text', required: true, hint: 'The name of your WiFi network' },
+    { key: 'password', label: 'Password', placeholder: 'Your WiFi password', type: 'text', half: true },
+    { key: 'encryption', label: 'Security Type', type: 'select', half: true, options: [
       { value: 'WPA', label: 'WPA/WPA2 (most common)' },
       { value: 'WEP', label: 'WEP (old routers)' },
       { value: 'nopass', label: 'No password (open)' },
@@ -292,12 +292,12 @@ const TYPE_FORM_FIELDS: Record<string, FormField[]> = {
   ],
   whatsapp: [
     { key: 'phone', label: 'WhatsApp Number', placeholder: '+1 555 123 4567', type: 'tel', required: true, hint: 'Include country code', half: true },
-    { key: 'message', label: 'Pre-filled Message (optional)', placeholder: 'Hi! I scanned your QR code...', type: 'textarea' },
+    { key: 'message', label: 'Message (optional)', placeholder: 'Hi! I found your QR code...', type: 'textarea' },
   ],
   upi: [
-    { key: 'id', label: 'UPI ID', placeholder: 'yourname@upi', type: 'text', required: true, hint: 'e.g., name@oksbi, name@ybl, name@paytm' },
-    { key: 'name', label: 'Payee Name (optional)', placeholder: 'John Doe', type: 'text', half: true },
-    { key: 'amount', label: 'Amount ₹ (optional)', placeholder: '100', type: 'number', half: true },
+    { key: 'id', label: 'UPI ID', placeholder: 'yourname@upi', type: 'text', required: true, hint: 'Example: name@oksbi, name@ybl' },
+    { key: 'name', label: 'Your Name (optional)', placeholder: 'John Doe', type: 'text', half: true },
+    { key: 'amount', label: 'Amount (optional)', placeholder: '100', type: 'number', half: true },
     { key: 'note', label: 'Note (optional)', placeholder: 'Payment for services', type: 'text' },
   ],
   vcard: [
@@ -305,35 +305,35 @@ const TYPE_FORM_FIELDS: Record<string, FormField[]> = {
     { key: 'lastName', label: 'Last Name', placeholder: 'Doe', type: 'text', required: true, half: true },
     { key: 'phone', label: 'Phone', placeholder: '+1 555 123 4567', type: 'tel', half: true },
     { key: 'email', label: 'Email', placeholder: 'john@example.com', type: 'email', half: true },
-    { key: 'org', label: 'Organization', placeholder: 'Company Inc.', type: 'text', half: true },
-    { key: 'title', label: 'Job Title', placeholder: 'CEO', type: 'text', half: true },
+    { key: 'org', label: 'Company', placeholder: 'Company Inc.', type: 'text', half: true },
+    { key: 'title', label: 'Job Title', placeholder: 'Manager', type: 'text', half: true },
     { key: 'website', label: 'Website (optional)', placeholder: 'https://example.com', type: 'url', half: true },
     { key: 'address', label: 'Address (optional)', placeholder: '123 Main St, City, Country', type: 'text', half: true },
   ],
   sms: [
     { key: 'phone', label: 'Phone Number', placeholder: '+1 555 123 4567', type: 'tel', required: true, hint: 'Include country code', half: true },
-    { key: 'message', label: 'Message (optional)', placeholder: 'Type your SMS here...', type: 'textarea' },
+    { key: 'message', label: 'Message (optional)', placeholder: 'Type your text message here...', type: 'textarea' },
   ],
   location: [
-    { key: 'lat', label: 'Latitude', placeholder: '37.7749', type: 'number', required: true, half: true, hint: 'Decimal degrees (e.g., 37.7749)' },
-    { key: 'lng', label: 'Longitude', placeholder: '-122.4194', type: 'number', required: true, half: true, hint: 'Decimal degrees (e.g., -122.4194)' },
+    { key: 'lat', label: 'Latitude (North/South)', placeholder: '37.7749', type: 'number', required: true, half: true, hint: 'Find on Google Maps — right-click any location' },
+    { key: 'lng', label: 'Longitude (East/West)', placeholder: '-122.4194', type: 'number', required: true, half: true, hint: 'Find on Google Maps — right-click any location' },
   ],
   bitcoin: [
     { key: 'address', label: 'Bitcoin Address', placeholder: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', type: 'text', required: true },
-    { key: 'amount', label: 'Amount BTC (optional)', placeholder: '0.001', type: 'number', half: true },
-    { key: 'label', label: 'Label (optional)', placeholder: 'Payment for...', type: 'text', half: true },
+    { key: 'amount', label: 'Amount (optional)', placeholder: '0.001', type: 'number', half: true },
+    { key: 'label', label: 'Note (optional)', placeholder: 'Payment for...', type: 'text', half: true },
   ],
   text: [
-    { key: 'text', label: 'Your Text', placeholder: 'Type or paste any text here. Plain text QR codes work great for notes, quotes, instructions, or any message.', type: 'textarea', required: true },
+    { key: 'text', label: 'Your Text', placeholder: 'Type or paste any text here. Works great for notes, quotes, instructions, or any message.', type: 'textarea', required: true },
   ],
   pdf: [
-    { key: 'url', label: 'PDF URL', placeholder: 'https://example.com/document.pdf', type: 'url', required: true, hint: 'Direct link to the PDF file' },
+    { key: 'url', label: 'PDF Link', placeholder: 'https://example.com/document.pdf', type: 'url', required: true, hint: 'Direct link to the PDF file' },
   ],
   app: [
-    { key: 'url', label: 'App Store / Play Store URL', placeholder: 'https://apps.apple.com/...', type: 'url', required: true, hint: 'Link to App Store or Google Play' },
+    { key: 'url', label: 'App Download Link', placeholder: 'https://apps.apple.com/...', type: 'url', required: true, hint: 'Link to Apple App Store or Google Play Store' },
   ],
   social: [
-    { key: 'url', label: 'Social Profile URL', placeholder: 'https://instagram.com/yourname', type: 'url', required: true, hint: 'Link to your Instagram, Facebook, X, LinkedIn, etc.' },
+    { key: 'url', label: 'Social Media Link', placeholder: 'https://instagram.com/yourname', type: 'url', required: true, hint: 'Link to Instagram, Facebook, X, LinkedIn, etc.' },
   ],
 };
 
