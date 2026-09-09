@@ -162,8 +162,8 @@ export default function QRExpiryChecker() {
 
   // Process uploaded image
   const handleFile = useCallback(async (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      setResult({ ...result, status: 'error', explanation: 'Please upload an image file (PNG, JPG, or WebP).' });
+    if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
+      setResult({ ...result, status: 'error', explanation: 'Please upload an image file (PNG, JPG, WebP, SVG, or PDF).' });
       return;
     }
 
@@ -309,13 +309,13 @@ export default function QRExpiryChecker() {
             </div>
             <div>
               <p className="text-sm font-semibold text-foreground">Upload QR Code Image</p>
-              <p className="text-xs text-muted-foreground mt-1">Click to select — PNG, JPG, or WebP</p>
+              <p className="text-xs text-muted-foreground mt-1">Click to select — PNG, JPG, WebP, SVG, or PDF</p>
             </div>
           </div>
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
