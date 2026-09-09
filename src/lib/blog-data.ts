@@ -5689,7 +5689,7 @@ MECARD:N:Doe,Jane;TEL:+1-555-123-4567;EMAIL:jane.doe@acme.com;URL:https://www.ac
 
 <p><strong>Quiet Zone</strong> — The blank white space around the QR code is critical. Without it, scanners cannot detect the finder patterns and the code will not scan. The quiet zone must be at least 4 module widths on all four sides. On a typical business card QR code, that means at least 3-4 mm of white space on every side. Do not put text, lines, or design elements in the quiet zone.</p>
 
-<p><strong>Contrast</strong> — The QR code must have strong contrast between the dark and light modules. Dark foreground on a light background is the standard. If you want to use brand colors, make sure the contrast ratio is at least 4:1. Avoid light gray on white, dark blue on black, or any low-contrast combination. Black on white always works.</p>
+<p><strong>Contrast</strong> — The QR code must have strong contrast between the dark and light modules. Dark foreground on a light background is the standard. If you want to use brand colors, make sure the contrast ratio is at least 4:1. Avoid light gray on white, dark blue on black, or any low-contrast combination. Black on white is the most reliable choice.</p>
 
 <p><strong>Print Quality</strong> — Business cards are typically printed at 300 DPI or higher. Make sure your QR code image is generated at a matching or higher resolution. A 72 DPI web image will look blurry when printed and may not scan. Always export your QR code as a vector (SVG) or high-resolution raster (PNG at 300+ DPI).</p>
 
