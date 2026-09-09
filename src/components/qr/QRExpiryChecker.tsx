@@ -109,17 +109,6 @@ export default function QRExpiryChecker() {
         }
       }
 
-      // Also check for very short URLs (common with dynamic QR services)
-      try {
-        const url = new URL(data);
-        const pathLength = url.pathname.length;
-        if (pathLength <= 6 && url.hostname.length < 15) {
-          isDynamic = true;
-        }
-      } catch {
-        // Not a valid URL
-      }
-
       if (isDynamic) {
         return {
           type: 'Dynamic URL QR',
@@ -279,12 +268,15 @@ export default function QRExpiryChecker() {
 
   // Mask sensitive data (PII)
   const maskSensitive = (data: string): string => {
-    // Mask phone numbers
-    let masked = data.replace(/(\+\d{1,3})\s?\d{3,4}\s?\d{3,4}/g, '$1 *** ****');
-    // Mask email addresses
-    masked = masked.replace(/([a-zA-Z0-9._%+-]+@)([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, '$1***.$2');
-    // Mask passwords in WiFi
+    let masked = data;
+    // Mask passwords in WiFi (P:xxx or Password: xxx)
     masked = masked.replace(/(P:)([^;|]+)/gi, '$1********');
+    masked = masked.replace(/(Password:\s*)([^|]+)/gi, '$1********');
+    // Mask phone numbers (tel: or Phone: )
+    masked = masked.replace(/(tel:)(\+?\d[\d\s-]{4,})/gi, '$1********');
+    masked = masked.replace(/(Phone:\s*)(\+?\d[\d\s-]{4,})/gi, '$1********');
+    // Mask email addresses
+    masked = masked.replace(/([a-zA-Z0-9._%+-]{2})([a-zA-Z0-9._%+-]*)(@)([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, '$1***$3$4');
     return masked;
   };
 
