@@ -19,6 +19,7 @@ import { useState, useCallback, useRef } from 'react';
 import { Upload, Shield, AlertTriangle, CheckCircle, Loader2, FileImage, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+
 // Dynamic QR service domains (these may expire)
 const DYNAMIC_QR_DOMAINS = [
   'bit.ly', 'qrco.de', 'tinyurl.com', 't.co', 'goo.gl',
@@ -181,8 +182,8 @@ export default function QRExpiryChecker() {
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
         // Dynamically import jsQR
+        const jsQR = (await import('jsqr')).default;
         try {
-          const jsQR = (await import('jsqr')).default;
           const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
             inversionAttempts: 'attemptBoth',
           });
