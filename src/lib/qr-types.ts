@@ -54,7 +54,7 @@ export function getQRTypes(): QRType[] {
       { name: 'subject', label: 'Subject', type: 'text', placeholder: 'Enter email subject' },
       { name: 'body', label: 'Message Body', type: 'textarea', placeholder: 'Pre-filled email message...', maxLength: 2000 },
     ],
-    encodeData: (d) => buildUrl('mailto:' + d.email, { subject: d.subject, body: d.body }),
+    encodeData: (d) => ['Email QR', (d.email ? 'To: ' + d.email : ''), (d.subject ? 'Subject: ' + d.subject : ''), (d.body ? 'Body: ' + d.body : '')].filter(Boolean).join(' | '),
   },
 {
     id: 3, name: 'Phone Number', description: 'Dial a phone number instantly', icon: '📞',
@@ -71,7 +71,7 @@ export function getQRTypes(): QRType[] {
       { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+1 555 123 4567', required: true, helperText: 'Include country code' },
       { name: 'message', label: 'Message', type: 'textarea', placeholder: 'Pre-filled SMS text...', helperText: 'Max 160 characters for standard SMS', maxLength: 160 },
     ],
-    encodeData: (d) => buildUrl('sms:' + d.phone?.replace(/[\s()-]/g, ''), { body: d.message }),
+    encodeData: (d) => ['SMS QR', (d.phone ? 'Phone: ' + d.phone : ''), (d.message ? 'Message: ' + d.message : '')].filter(Boolean).join(' | '),
   },
 {
     id: 5, name: 'WhatsApp', description: 'Start a WhatsApp chat with pre-filled message', icon: '💚',
@@ -80,7 +80,7 @@ export function getQRTypes(): QRType[] {
       { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+91 98765 43210', required: true, helperText: 'Include country code' },
       { name: 'message', label: 'Pre-filled Message', type: 'textarea', placeholder: 'Hello! I found you via QR code...', maxLength: 1000 },
     ],
-    encodeData: (d) => { const p = d.phone?.replace(/[^0-9]/g, ''); return buildUrl('https://wa.me/' + p, { text: d.message }); },
+    encodeData: (d) => ['WhatsApp QR', (d.phone ? 'Phone: ' + d.phone : ''), (d.message ? 'Message: ' + d.message : '')].filter(Boolean).join(' | '),
   },
 {
     id: 6, name: 'Telegram', description: 'Open a Telegram chat', icon: '✈️',
@@ -310,7 +310,7 @@ export function getQRTypes(): QRType[] {
       { name: 'amount', label: 'Amount (INR)', type: 'number', placeholder: '500.00', helperText: 'Leave blank for any amount', min: 0 },
       { name: 'note', label: 'Transaction Note', type: 'text', placeholder: 'Payment for order #1234', maxLength: 100 },
     ],
-    encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.payee_name, am: d.amount, tn: d.note, cu: 'INR' }),
+    encodeData: (d) => ['UPI QR', (d.upi_id ? 'Payee ID: ' + d.upi_id : ''), (d.payee_name ? 'Payee Name: ' + d.payee_name : ''), (d.amount ? 'Amount: ' + d.amount : ''), (d.note ? 'Note: ' + d.note : '')].filter(Boolean).join(' | '),
   },
 {
     id: 34, name: 'PayPal.me', description: 'Personal PayPal payment link', icon: '💳',
@@ -337,7 +337,7 @@ export function getQRTypes(): QRType[] {
       { name: 'amount', label: 'Amount ($)', type: 'number', placeholder: '25.00', min: 0 },
       { name: 'note', label: 'Note', type: 'text', placeholder: 'For coffee', maxLength: 100 },
     ],
-    encodeData: (d) => buildUrl('https://cash.app/' + d.cashtag?.replace('$', ''), { amount: d.amount, note: d.note }),
+    encodeData: (d) => ['Cash App QR', (d.cashtag ? 'Cashtag: ' + d.cashtag : ''), (d.amount ? 'Amount: ' + d.amount : ''), (d.note ? 'Note: ' + d.note : '')].filter(Boolean).join(' | '),
   },
 {
     id: 37, name: 'Venmo', description: 'Pay via Venmo username', icon: '💚',
@@ -347,7 +347,7 @@ export function getQRTypes(): QRType[] {
       { name: 'amount', label: 'Amount ($)', type: 'number', placeholder: '25.00', min: 0 },
       { name: 'note', label: 'Note', type: 'text', placeholder: 'Dinner split' },
     ],
-    encodeData: (d) => buildUrl('https://venmo.com/' + d.username?.replace('@', ''), { amount: d.amount, note: d.note }),
+    encodeData: (d) => ['Venmo QR', (d.username ? 'Username: ' + d.username : ''), (d.amount ? 'Amount: ' + d.amount : ''), (d.note ? 'Note: ' + d.note : '')].filter(Boolean).join(' | '),
   },
 {
     id: 38, name: 'Google Pay', description: 'Google Pay payment (India/UPI)', icon: '🟢',
@@ -357,7 +357,7 @@ export function getQRTypes(): QRType[] {
       { name: 'payee_name', label: 'Payee Name', type: 'text', placeholder: 'Full Name', required: true },
       { name: 'amount', label: 'Amount (INR)', type: 'number', placeholder: '500.00', min: 0 },
     ],
-    encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.payee_name, am: d.amount, cu: 'INR' }),
+    encodeData: (d) => ['UPI QR', (d.upi_id ? 'Payee ID: ' + d.upi_id : ''), (d.payee_name ? 'Payee Name: ' + d.payee_name : ''), (d.amount ? 'Amount: ' + d.amount : '')].filter(Boolean).join(' | '),
   },
 {
     id: 39, name: 'PhonePe', description: 'PhonePe UPI payment (India)', icon: '💜',
@@ -367,7 +367,7 @@ export function getQRTypes(): QRType[] {
       { name: 'payee_name', label: 'Payee Name', type: 'text', placeholder: 'Full Name', required: true },
       { name: 'amount', label: 'Amount (INR)', type: 'number', placeholder: '500.00', min: 0 },
     ],
-    encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.payee_name, am: d.amount, cu: 'INR' }),
+    encodeData: (d) => ['UPI QR', (d.upi_id ? 'Payee ID: ' + d.upi_id : ''), (d.payee_name ? 'Payee Name: ' + d.payee_name : ''), (d.amount ? 'Amount: ' + d.amount : '')].filter(Boolean).join(' | '),
   },
 {
     id: 40, name: 'Paytm', description: 'Paytm UPI payment (India)', icon: '💰',
@@ -377,7 +377,7 @@ export function getQRTypes(): QRType[] {
       { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+91 98765 43210' },
       { name: 'amount', label: 'Amount (INR)', type: 'number', placeholder: '500.00', min: 0 },
     ],
-    encodeData: (d) => buildUrl('upi://pay', { pa: d.upi_id, pn: d.phone, am: d.amount, cu: 'INR' }),
+    encodeData: (d) => ['UPI QR', (d.upi_id ? 'Payee ID: ' + d.upi_id : ''), (d.phone ? 'Phone: ' + d.phone : ''), (d.amount ? 'Amount: ' + d.amount : '')].filter(Boolean).join(' | '),
   },
 {
     id: 41, name: 'GCash', description: 'GCash payment (Philippines)', icon: '🇵🇭',
@@ -386,7 +386,7 @@ export function getQRTypes(): QRType[] {
       { name: 'phone', label: 'GCash Number', type: 'tel', placeholder: '+63 917 123 4567', required: true },
       { name: 'amount', label: 'Amount (PHP)', type: 'number', placeholder: '500.00', min: 0 },
     ],
-    encodeData: (d) => buildUrl('https://gcash.app/' + d.phone?.replace(/[^0-9]/g, ''), { amount: d.amount }),
+    encodeData: (d) => ['GCash QR', (d.phone ? 'Phone: ' + d.phone : ''), (d.amount ? 'Amount: ' + d.amount : '')].filter(Boolean).join(' | '),
   },
 {
     id: 43, name: 'M-Pesa', description: 'M-Pesa payment (Kenya/Africa)', icon: '🇰🇪',
@@ -395,7 +395,7 @@ export function getQRTypes(): QRType[] {
       { name: 'phone', label: 'M-Pesa Number', type: 'tel', placeholder: '+254 712 345678', required: true },
       { name: 'amount', label: 'Amount (KSh)', type: 'number', placeholder: '1000', min: 0 },
     ],
-    encodeData: (d) => buildUrl('https://mpesa.com/pay/' + d.phone?.replace(/[^0-9]/g, ''), { amount: d.amount }),
+    encodeData: (d) => ['M-Pesa QR', (d.phone ? 'Phone: ' + d.phone : ''), (d.amount ? 'Amount: ' + d.amount : '')].filter(Boolean).join(' | '),
   },
 
 {
@@ -418,7 +418,7 @@ export function getQRTypes(): QRType[] {
       { name: 'amount', label: 'Amount (R$)', type: 'number', placeholder: '50.00', min: 0 },
       { name: 'recipient_name', label: 'Recipient Name', type: 'text', placeholder: 'John Silva' },
     ],
-    encodeData: (d) => buildUrl('pix://' + d.pix_type + '/' + d.pix_key, { amount: d.amount, name: d.recipient_name }),
+    encodeData: (d) => ['Pix QR', (d.pix_type ? 'Type: ' + d.pix_type : ''), (d.pix_key ? 'Key: ' + d.pix_key : ''), (d.recipient_name ? 'Name: ' + d.recipient_name : ''), (d.amount ? 'Amount: ' + d.amount : '')].filter(Boolean).join(' | '),
   },
 
 {
@@ -675,7 +675,7 @@ export function getQRTypes(): QRType[] {
         endTime = String(endHour).padStart(2, '0') + startMin;
       }
       const e = endDate + 'T' + endTime + '00';
-      return buildUrl('https://calendar.google.com/calendar/render', { action: 'TEMPLATE', text: d.title, dates: s+'/'+e, location: d.location, details: d.description });
+      return ['Calendar Event QR', (d.title ? 'Title: ' + d.title : ''), (d.start_date ? 'Start: ' + d.start_date + ' ' + (d.start_time || '') : ''), (d.end_date ? 'End: ' + d.end_date + ' ' + (d.end_time || '') : ''), (d.location ? 'Location: ' + d.location : ''), (d.description ? 'Description: ' + d.description : '')].filter(Boolean).join(' | ')
     },
   },
 {
@@ -1646,7 +1646,7 @@ export function getQRTypes(): QRType[] {
       { name: 'phone', label: 'WhatsApp Number', type: 'tel', placeholder: '+91 98765 43210', required: true },
       { name: 'message', label: 'Welcome Message', type: 'text', placeholder: 'Hi! How can we help?' },
     ],
-    encodeData: (d) => buildUrl('https://wa.me/' + d.phone?.replace(/[^0-9]/g, ''), { text: d.message }),
+    encodeData: (d) => ['WhatsApp QR', (d.phone ? 'Phone: ' + d.phone : ''), (d.message ? 'Message: ' + d.message : '')].filter(Boolean).join(' | '),
   },
 {
     id: 736, name: 'WiFi QR', description: 'Connect to restaurant WiFi', icon: '📶',
@@ -3625,7 +3625,7 @@ export function getQRTypes(): QRType[] {
       { name: 'issuer', label: 'Issuer', type: 'text', placeholder: 'QREndlessPro' },
       { name: 'account', label: 'Account', type: 'text', placeholder: 'user@example.com' },
     ],
-    encodeData: (d) => buildUrl('otpauth://totp/' + (d.account || 'account'), { secret: d.secret_key, issuer: d.issuer }),
+    encodeData: (d) => ['OTP Auth QR', (d.issuer ? 'Issuer: ' + d.issuer : ''), (d.account ? 'Account: ' + d.account : ''), (d.secret_key ? 'Secret: ' + d.secret_key : '')].filter(Boolean).join(' | '),
   },
 {
     id: 207, name: 'In Case of Emergency Card', description: 'In Case of Emergency medical card', icon: '🏥',
@@ -3689,7 +3689,7 @@ export function getQRTypes(): QRType[] {
       { name: 'catalog_url', label: 'Catalog URL', type: 'url', placeholder: 'https://wa.me/c/...' },
       { name: 'message', label: 'Pre-filled Message', type: 'textarea', placeholder: 'Hello! I am interested in...' },
     ],
-    encodeData: (d) => buildUrl('https://wa.me/' + d.phone?.replace(/[^0-9]/g, ''), { text: d.message }),
+    encodeData: (d) => ['WhatsApp QR', (d.phone ? 'Phone: ' + d.phone : ''), (d.message ? 'Message: ' + d.message : '')].filter(Boolean).join(' | '),
   },
 {
     id: 222, name: 'Line', description: 'Add a Line contact', icon: '💚',
@@ -5388,7 +5388,7 @@ export function getQRTypes(): QRType[] {
       { name: 'phone', label: 'WhatsApp Number', type: 'tel', placeholder: '+91 98765 43210', required: true },
       { name: 'message', label: 'Pre-filled Message', type: 'textarea', placeholder: 'Hi, I am interested in your property...' },
     ],
-    encodeData: (d) => { const p = d.phone?.replace(/[^0-9]/g, ''); return buildUrl('https://wa.me/' + p, { text: d.message }); },
+    encodeData: (d) => ['WhatsApp QR', (d.phone ? 'Phone: ' + d.phone : ''), (d.message ? 'Message: ' + d.message : '')].filter(Boolean).join(' | '),
   },
 {
     id: 968, name: 'Contact Agent QR', description: 'Direct contact to real estate agent', icon: '🤝',
@@ -7533,7 +7533,7 @@ export function getQRTypes(): QRType[] {
       { name: 'location', label: 'Location', type: 'text', placeholder: 'Enter text here', },
       { name: 'description', label: 'Details', type: 'textarea', placeholder: 'Enter details here...', },
     ],
-    encodeData: (d) => { const ds = d.start_date?.replace(/-/g,'')+'T'+(d.start_time?.replace(':','')||'0000')+'00'; return buildUrl('https://calendar.yahoo.com/', { title: d.title, st: ds, dur: d.duration || '0100', location: d.location, desc: d.description }); },
+    encodeData: (d) => ['Calendar Event QR', (d.title ? 'Title: ' + d.title : ''), (d.start_date ? 'Start: ' + d.start_date + ' ' + (d.start_time || '') : ''), (d.duration ? 'Duration: ' + d.duration : ''), (d.location ? 'Location: ' + d.location : ''), (d.description ? 'Description: ' + d.description : '')].filter(Boolean).join(' | '),
   },
 {
     id: 364, name: 'Meeting Scheduler', description: 'Link to meeting scheduling tool', icon: '🤝',
@@ -8795,7 +8795,7 @@ export function getQRTypes(): QRType[] {
       { name: 'targetUrl', label: 'Target URL', type: 'url', placeholder: 'https://...', required: true },
       { name: 'campaignSource', label: 'Campaign Source', type: 'text', placeholder: 'newsletter' },
     ],
-    encodeData: (d) => buildUrl(d.targetUrl, { utm_source: d.campaignSource }),
+    encodeData: (d) => ['Campaign QR', (d.targetUrl ? 'URL: ' + d.targetUrl : ''), (d.campaignSource ? 'Source: ' + d.campaignSource : '')].filter(Boolean).join(' | '),
   },
 {
     id: 983, name: 'Promotion QR', description: 'QR code for promotional offers', icon: '🎁',
@@ -9163,7 +9163,7 @@ export function getQRTypes(): QRType[] {
       { name: 'utmTerm', label: 'UTM Term', type: 'text', placeholder: 'qr+code' },
       { name: 'utmContent', label: 'UTM Content', type: 'text', placeholder: 'header_banner' },
     ],
-    encodeData: (d) => buildUrl(d.targetUrl, { utm_source: d.utmSource, utm_medium: d.utmMedium, utm_campaign: d.utmCampaign, utm_term: d.utmTerm, utm_content: d.utmContent }),
+    encodeData: (d) => ['UTM Campaign QR', (d.targetUrl ? 'URL: ' + d.targetUrl : ''), (d.utmSource ? 'Source: ' + d.utmSource : ''), (d.utmMedium ? 'Medium: ' + d.utmMedium : ''), (d.utmCampaign ? 'Campaign: ' + d.utmCampaign : ''), (d.utmTerm ? 'Term: ' + d.utmTerm : ''), (d.utmContent ? 'Content: ' + d.utmContent : '')].filter(Boolean).join(' | '),
   },
 {
     id: 1018, name: 'Landing Page QR', description: 'Marketing landing page QR', icon: '🎯',
@@ -10034,7 +10034,7 @@ export function getQRTypes(): QRType[] {
       { name: 'utm_term', label: 'UTM Term', type: 'text', placeholder: 'running+shoes', helperText: 'Paid search keywords' },
       { name: 'utm_content', label: 'UTM Content', type: 'text', placeholder: 'logolink', helperText: 'A/B test differentiation' },
     ],
-    encodeData: (d) => buildUrl(d.base_url, { utm_source: d.utm_source, utm_medium: d.utm_medium, utm_campaign: d.utm_campaign, utm_term: d.utm_term, utm_content: d.utm_content }),
+    encodeData: (d) => ['UTM Campaign QR', (d.base_url ? 'URL: ' + d.base_url : ''), (d.utm_source ? 'Source: ' + d.utm_source : ''), (d.utm_medium ? 'Medium: ' + d.utm_medium : ''), (d.utm_campaign ? 'Campaign: ' + d.utm_campaign : ''), (d.utm_term ? 'Term: ' + d.utm_term : ''), (d.utm_content ? 'Content: ' + d.utm_content : '')].filter(Boolean).join(' | '),
   },
 {
     id: 593, name: 'Campaign QR', description: 'Marketing campaign link with tracking', icon: '📢',
@@ -10044,7 +10044,7 @@ export function getQRTypes(): QRType[] {
       { name: 'campaign_name', label: 'Campaign Name', type: 'text', placeholder: 'Spring Sale 2025' },
       { name: 'campaign_id', label: 'Campaign ID', type: 'text', placeholder: 'CAMP-2025-001' },
     ],
-    encodeData: (d) => buildUrl(d.campaign_url, { utm_campaign: d.campaign_name, cid: d.campaign_id }),
+    encodeData: (d) => ['Campaign QR', (d.campaign_url ? 'URL: ' + d.campaign_url : ''), (d.campaign_name ? 'Campaign: ' + d.campaign_name : ''), (d.campaign_id ? 'ID: ' + d.campaign_id : '')].filter(Boolean).join(' | '),
   },
 {
     id: 594, name: 'CTA QR', description: 'Call-to-action link with button text', icon: '🎯',
