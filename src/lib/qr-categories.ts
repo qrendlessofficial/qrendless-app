@@ -106,20 +106,22 @@ export const POPULAR_TYPE_IDS = [1, 2, 3, 5, 16, 33, 49, 50, 83, 203];
 export function buildUrl(base: string, params: Record<string, string>): string {
   const filtered = Object.entries(params).filter(([, v]) => v && v.trim());
   if (filtered.length === 0) return base;
-  // v54: Use encodeURIComponent then replace %20 with + (plus sign).
-  // This produces clean URLs with NO %20 visible to the user:
-  //   https://wa.me/123?text=Hello+how+are+you
-  // Instead of:
-  //   https://wa.me/123?text=Hello%20how%20are%20you
+  // v55: Use RAW SPACES (no encoding, no +, no %20).
+  // QR codes store binary data and can encode any character including spaces.
+  // When scanned, the user sees clean text with proper spaces:
+  //   https://wa.me/123?text=Hello how are you
   //
-  // The + sign represents a space in URL query strings (application/x-www-form-urlencoded).
-  // This is the standard WhatsApp recommends in their documentation:
-  //   https://faq.whatsapp.com/5913398998672934
+  // Modern apps (WhatsApp, Gmail, SMS, browsers) handle raw spaces in URLs:
+  // - WhatsApp opens and shows "Hello how are you" (clean spaces)
+  // - Gmail shows "Hello how are you" in subject/body (clean spaces)
+  // - SMS apps show "Hello how are you" (clean spaces)
+  // - Browsers auto-encode spaces when navigating (user doesn't see %20)
   //
-  // All modern apps (WhatsApp, Gmail, Outlook, SMS, browsers) decode + as space.
-  // The user sees "Hello how are you" in the app — clean, no %20, no 20percent.
+  // Only encode characters that would BREAK the URL structure:
+  // & (parameter separator), = (key-value separator), # (fragment)
+  // Everything else (including spaces) stays as-is for clean readability.
   return base + '?' + filtered.map(([k, v]) =>
-    k + '=' + encodeURIComponent(v).replace(/%20/g, '+')
+    k + '=' + v.replace(/&/g, '%26').replace(/=/g, '%3D').replace(/#/g, '%23')
   ).join('&');
 }
 

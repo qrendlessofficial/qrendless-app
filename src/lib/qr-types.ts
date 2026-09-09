@@ -2485,7 +2485,7 @@ export function getQRTypes(): QRType[] {
       { name: 'tracking_number', label: 'Tracking #', type: 'text', required: true, placeholder: 'Enter text here', },
       { name: 'carrier', label: 'Carrier', type: 'select', required: true, options: [{ label: 'FedEx', value: 'fedex' }, { label: 'UPS', value: 'ups' }, { label: 'DHL', value: 'dhl' }, { label: 'USPS', value: 'usps' }, { label: 'Other', value: 'other' }] },
     ],
-    encodeData: (d) => { const u: Record<string, string> = { fedex: 'https://fedex.com/tracking/', ups: 'https://ups.com/track?trackNums=', dhl: 'https://dhl.com/tracking/', usps: 'https://tools.usps.com/go/TrackConfirmAction?tLabels=' }; return (u[d.carrier]||'') + encodeURIComponent(d.tracking_number || '').replace(/%20/g, '+'); },
+    encodeData: (d) => { const u: Record<string, string> = { fedex: 'https://fedex.com/tracking/', ups: 'https://ups.com/track?trackNums=', dhl: 'https://dhl.com/tracking/', usps: 'https://tools.usps.com/go/TrackConfirmAction?tLabels=' }; return (u[d.carrier]||'') + d.tracking_number || ''; },
   },
 {
     id: 161, name: 'Warehouse Location', description: 'Warehouse bin location', icon: '🏭',
@@ -11036,7 +11036,7 @@ export function getQRTypes(): QRType[] {
       { name: 'searchQuery', label: 'Search Query', type: 'text', placeholder: 'Enter search query', required: true },
       { name: 'searchType', label: 'Search Type', type: 'select', defaultValue: 'Web', options: [{ label: 'Web', value: 'Web' }, { label: 'Images', value: 'Images' }, { label: 'News', value: 'News' }, { label: 'Videos', value: 'Videos' }, { label: 'Maps', value: 'Maps' }] },
     ],
-    encodeData: (d) => 'https://www.google.com/search?q=' + encodeURIComponent(d.searchQuery || '').replace(/%20/g, '+'),
+    encodeData: (d) => 'https://www.google.com/search?q=' + d.searchQuery || '',
   },
 {
     id: 1351, name: 'Lens QR', description: 'Open Google Lens for visual search', icon: '📷',
