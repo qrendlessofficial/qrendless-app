@@ -10024,7 +10024,7 @@ export function getQRTypes(): QRType[] {
   },
 
 {
-    id: 592, name: 'UTM QR', description: 'URL with tracking parameters', icon: '📊',
+    id: 592, name: 'UTM QR', description: 'URL with tracking tags', icon: '📊',
     categoryId: 33, filenamePrefix: 'utm-qr',
     formFields: [
       { name: 'base_url', label: 'Base URL', type: 'url', placeholder: 'https://example.com/page', required: true },
