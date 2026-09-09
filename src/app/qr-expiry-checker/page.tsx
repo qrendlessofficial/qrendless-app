@@ -6,14 +6,11 @@
  * tool activates immediately on direct URL access.
  *
  * Same architecture as other 6 tools (Scanner, Enhancer, Decoder, etc.)
- *
- * SEO: Includes server-rendered <h1> + unique content so Googlebot sees
- * unique body content per URL (not just an empty SPA shell).
+ * The ExpiryCheckerLandingPage component handles all SEO content + FAQ.
  */
 
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
-import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
   title: 'QR Code Expiry Checker — Is My QR Code Static or Dynamic?',
@@ -76,27 +73,5 @@ export const metadata: Metadata = {
 };
 
 export default function QRExpiryCheckerPage() {
-  return (
-    <>
-      <AppPageShell initialMode="expiry" />
-      <ToolSeoContent
-        h1="QR Code Expiry Checker — Is My QR Code Static or Dynamic?"
-        description="Upload any QR code image to check if it is static (never expires) or dynamic (may expire). This tool decodes your QR code in the browser, detects the type, checks URL reachability, and shows the expiry risk. 100% browser-based — your image never leaves your device."
-        features={[
-          'Static vs dynamic detection',
-          'URL reachability check',
-          'PII masking for privacy',
-          'Supports PNG, JPG, WebP, SVG, PDF',
-          '10+ QR type detection',
-          '100% browser-based',
-        ]}
-        useCases={[
-          'Check if printed QR codes will expire',
-          'Verify if a QR code is static or dynamic',
-          'Test if a dynamic QR URL is still working',
-          'Audit QR codes before printing',
-        ]}
-      />
-    </>
-  );
+  return <AppPageShell initialMode="expiry" />;
 }
