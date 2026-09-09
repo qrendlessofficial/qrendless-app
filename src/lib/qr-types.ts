@@ -1656,7 +1656,7 @@ export function getQRTypes(): QRType[] {
       { name: 'password', label: 'WiFi Password', type: 'text', placeholder: 'MyPassword123', },
       { name: 'encryption', label: 'Encryption', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
     ],
-    encodeData: (d) => 'WIFI:T:' + (d.encryption || 'WPA') + ';S:' + d.ssid + ';P:' + (d.password || '') + ';;',
+    encodeData: (d) => ['WiFi QR', (d.ssid ? 'Network: ' + d.ssid : ''), (d.password ? 'Password: ' + d.password : ''), (d.encryption ? 'Security: ' + d.encryption : '')].filter(Boolean).join(' | '),
   },
 {
     id: 737, name: 'Newsletter QR', description: 'Subscribe to restaurant newsletter', icon: '📬',
@@ -3615,7 +3615,7 @@ export function getQRTypes(): QRType[] {
       { name: 'encryption', label: 'Encryption', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
       { name: 'hidden', label: 'Hidden Network', type: 'checkbox' },
     ],
-    encodeData: (d) => 'WIFI:T:' + (d.encryption || 'WPA') + ';S:' + d.ssid + ';P:' + (d.password || '') + ';H:' + (d.hidden ? 'true' : '') + ';;',
+    encodeData: (d) => ['WiFi QR', (d.ssid ? 'Network: ' + d.ssid : ''), (d.password ? 'Password: ' + d.password : ''), (d.encryption ? 'Security: ' + d.encryption : ''), (d.hidden ? 'Hidden: true' : '')].filter(Boolean).join(' | '),
   },
 {
     id: 204, name: '2FA / TOTP', description: 'Two-factor authentication setup', icon: '🔑',
@@ -5021,7 +5021,7 @@ export function getQRTypes(): QRType[] {
       { name: 'password', label: 'WiFi Password', type: 'password', placeholder: 'Enter password', required: true },
       { name: 'encryption', label: 'Encryption', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
     ],
-    encodeData: (d) => 'WIFI:T:' + (d.encryption || 'WPA') + ';S:' + d.ssid + ';P:' + d.password + ';;',
+    encodeData: (d) => ['WiFi QR', (d.ssid ? 'Network: ' + d.ssid : ''), (d.password ? 'Password: ' + d.password : ''), (d.encryption ? 'Security: ' + d.encryption : '')].filter(Boolean).join(' | '),
   },
 {
     id: 928, name: 'Device Setup QR', description: 'Quick setup for a new smart device', icon: '⚙️',
