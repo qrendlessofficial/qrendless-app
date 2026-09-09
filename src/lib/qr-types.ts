@@ -52,7 +52,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'email', label: 'Email Address', type: 'email', placeholder: 'hello@example.com', required: true, autoComplete: 'email' },
       { name: 'subject', label: 'Subject', type: 'text', placeholder: 'Enter email subject' },
-      { name: 'body', label: 'Message Body', type: 'textarea', placeholder: 'Pre-filled email message...', maxLength: 2000 },
+      { name: 'body', label: 'Message Body', type: 'textarea', placeholder: 'Type your email here...', maxLength: 2000 },
     ],
     encodeData: (d) => ['Email QR', (d.email ? 'To: ' + d.email : ''), (d.subject ? 'Subject: ' + d.subject : ''), (d.body ? 'Message: ' + d.body : '')].filter(Boolean).join(' | '),
   },
@@ -69,7 +69,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 1, filenamePrefix: 'sms-message',
     formFields: [
       { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+1 555 123 4567', required: true, helperText: 'Include country code' },
-      { name: 'message', label: 'Message', type: 'textarea', placeholder: 'Pre-filled SMS text...', helperText: 'Max 160 characters for standard SMS', maxLength: 160 },
+      { name: 'message', label: 'Message', type: 'textarea', placeholder: 'Type your text message here...', helperText: 'Max 160 characters for standard SMS', maxLength: 160 },
     ],
     encodeData: (d) => ['SMS QR', (d.phone ? 'Phone: ' + d.phone : ''), (d.message ? 'Message: ' + d.message : '')].filter(Boolean).join(' | '),
   },
@@ -78,7 +78,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 1, popular: true, filenamePrefix: 'whatsapp',
     formFields: [
       { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+91 98765 43210', required: true, helperText: 'Include country code' },
-      { name: 'message', label: 'Pre-filled Message', type: 'textarea', placeholder: 'Hello! I found you via QR code...', maxLength: 1000 },
+      { name: 'message', label: 'Message', type: 'textarea', placeholder: 'Hello! I found you via QR code...', maxLength: 1000 },
     ],
     encodeData: (d) => ['WhatsApp QR', (d.phone ? 'Phone: ' + d.phone : ''), (d.message ? 'Message: ' + d.message : '')].filter(Boolean).join(' | '),
   },
@@ -1654,7 +1654,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'ssid', label: 'WiFi Network Name', type: 'text', placeholder: 'Restaurant_WiFi', required: true },
       { name: 'password', label: 'WiFi Password', type: 'text', placeholder: 'MyPassword123', },
-      { name: 'encryption', label: 'Encryption', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
+      { name: 'encryption', label: 'Security Type', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
     ],
     encodeData: (d) => ['WiFi QR', (d.ssid ? 'Network: ' + d.ssid : ''), (d.password ? 'Password: ' + d.password : ''), (d.encryption ? 'Security: ' + d.encryption : '')].filter(Boolean).join(' | '),
   },
@@ -2300,7 +2300,7 @@ export function getQRTypes(): QRType[] {
     id: 129, name: 'Inventory Tag', description: 'Inventory tracking tag', icon: '📋',
     categoryId: 10, filenamePrefix: 'inventory-tag', subcategory: 'Retail',
     formFields: [
-      { name: 'sku', label: 'Product Code', type: 'text', required: true, placeholder: 'SKU-001', },
+      { name: 'sku', label: 'Product Code', type: 'text', required: true, placeholder: 'PROD-001', },
       { name: 'product_name', label: 'Product', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
     encodeData: (d) => 'Product Code: ' + (d.sku || '') + ' | ' + (d.product_name || ''),
@@ -3612,7 +3612,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'ssid', label: 'Network Name', type: 'text', placeholder: 'MyWiFi', required: true },
       { name: 'password', label: 'Password', type: 'password', placeholder: 'Enter WiFi password' },
-      { name: 'encryption', label: 'Encryption', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
+      { name: 'encryption', label: 'Security Type', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
       { name: 'hidden', label: 'Hidden Network', type: 'checkbox' },
     ],
     encodeData: (d) => ['WiFi QR', (d.ssid ? 'Network: ' + d.ssid : ''), (d.password ? 'Password: ' + d.password : ''), (d.encryption ? 'Security: ' + d.encryption : ''), (d.hidden ? 'Hidden: true' : '')].filter(Boolean).join(' | '),
@@ -3687,7 +3687,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: '+91 98765 43210', required: true, helperText: 'Include country code' },
       { name: 'catalog_url', label: 'Catalog URL', type: 'url', placeholder: 'https://wa.me/c/...' },
-      { name: 'message', label: 'Pre-filled Message', type: 'textarea', placeholder: 'Hello! I am interested in...' },
+      { name: 'message', label: 'Message', type: 'textarea', placeholder: 'Hello! I am interested in...' },
     ],
     encodeData: (d) => ['WhatsApp QR', (d.phone ? 'Phone: ' + d.phone : ''), (d.message ? 'Message: ' + d.message : '')].filter(Boolean).join(' | '),
   },
@@ -4428,7 +4428,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 10, filenamePrefix: 'mini-qr', subcategory: 'Packaging',
     formFields: [
       { name: 'url', label: 'Target URL', type: 'url', placeholder: 'https://brand.com/p/...', required: true },
-      { name: 'product_sku', label: 'Product Code', type: 'text', placeholder: 'SKU-12345' },
+      { name: 'product_sku', label: 'Product Code', type: 'text', placeholder: 'PROD-12345' },
     ],
     encodeData: (d) => ['Mini QR', (d.product_sku ? 'Product SKU: ' + d.product_sku : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
@@ -5019,7 +5019,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'ssid', label: 'WiFi Network Name', type: 'text', placeholder: 'MyHomeWiFi', required: true },
       { name: 'password', label: 'WiFi Password', type: 'password', placeholder: 'Enter password', required: true },
-      { name: 'encryption', label: 'Encryption', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
+      { name: 'encryption', label: 'Security Type', type: 'select', defaultValue: 'WPA', options: [{ label: 'WPA/WPA2', value: 'WPA' }, { label: 'WEP', value: 'WEP' }, { label: 'None', value: 'nopass' }] },
     ],
     encodeData: (d) => ['WiFi QR', (d.ssid ? 'Network: ' + d.ssid : ''), (d.password ? 'Password: ' + d.password : ''), (d.encryption ? 'Security: ' + d.encryption : '')].filter(Boolean).join(' | '),
   },
@@ -5386,7 +5386,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 12, filenamePrefix: 'whatsapp-qr', subcategory: 'Real Estate Marketing',
     formFields: [
       { name: 'phone', label: 'WhatsApp Number', type: 'tel', placeholder: '+91 98765 43210', required: true },
-      { name: 'message', label: 'Pre-filled Message', type: 'textarea', placeholder: 'Hi, I am interested in your property...' },
+      { name: 'message', label: 'Message', type: 'textarea', placeholder: 'Hi, I am interested in your property...' },
     ],
     encodeData: (d) => ['WhatsApp QR', (d.phone ? 'Phone: ' + d.phone : ''), (d.message ? 'Message: ' + d.message : '')].filter(Boolean).join(' | '),
   },
@@ -6016,7 +6016,7 @@ export function getQRTypes(): QRType[] {
     formFields: [
       { name: 'fileUrl', label: 'File URL', type: 'url', placeholder: 'https://...', required: true },
       { name: 'fileName', label: 'File Name', type: 'text', placeholder: 'design.pdf' },
-      { name: 'description', label: 'Description', type: 'text', placeholder: 'Design specification document' },
+      { name: 'description', label: 'Description', type: 'text', placeholder: 'Design details document' },
     ],
     encodeData: (d) => ['PDF Design QR', (d.fileName ? 'File Name: ' + d.fileName : ''), (d.description ? 'Description: ' + d.description : ''), (d.fileUrl || '')].filter(Boolean).join(' | '),
   },
@@ -10506,7 +10506,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 10, filenamePrefix: 'stock-qr', subcategory: 'Store Operations',
     formFields: [
       { name: 'stockUrl', label: 'Stock URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'productSku', label: 'Product Code', type: 'text', placeholder: 'SKU-XXXXX' },
+      { name: 'productSku', label: 'Product Code', type: 'text', placeholder: 'PROD-XXXXX' },
       { name: 'quantity', label: 'Quantity', type: 'number', placeholder: '0' },
     ],
     encodeData: (d) => ['Stock QR', (d.productSku ? 'Product SKU: ' + d.productSku : ''), (d.quantity ? 'Quantity: ' + d.quantity : ''), (d.stockUrl || '')].filter(Boolean).join(' | '),
@@ -11052,7 +11052,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 35, filenamePrefix: 'google-gemini-qr', subcategory: 'Google Media & AI',
     formFields: [
       { name: 'url', label: 'URL', type: 'url', placeholder: 'https://gemini.google.com/', required: true },
-      { name: 'prompt', label: 'Pre-filled Prompt', type: 'textarea', placeholder: 'Pre-filled prompt for Gemini...' },
+      { name: 'prompt', label: 'Prompt', type: 'textarea', placeholder: 'Type your prompt for Gemini...' },
     ],
     encodeData: (d) => ['Gemini QR', (d.prompt ? 'Pre-filled Prompt: ' + d.prompt : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
@@ -11200,7 +11200,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 28, filenamePrefix: 'chatgpt-qr', subcategory: 'AI Chatbots',
     formFields: [
       { name: 'url', label: 'URL', type: 'url', placeholder: 'https://chat.openai.com/', required: true },
-      { name: 'prompt', label: 'Pre-filled Prompt', type: 'textarea', placeholder: 'Pre-filled prompt...' },
+      { name: 'prompt', label: 'Prompt', type: 'textarea', placeholder: 'Type your prompt...' },
     ],
     encodeData: (d) => ['ChatGPT QR', (d.prompt ? 'Pre-filled Prompt: ' + d.prompt : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
@@ -11209,7 +11209,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 28, filenamePrefix: 'gemini-ai-qr', subcategory: 'AI Chatbots',
     formFields: [
       { name: 'url', label: 'URL', type: 'url', placeholder: 'https://gemini.google.com/', required: true },
-      { name: 'prompt', label: 'Pre-filled Prompt', type: 'textarea', placeholder: 'Pre-filled prompt...' },
+      { name: 'prompt', label: 'Prompt', type: 'textarea', placeholder: 'Type your prompt...' },
     ],
     encodeData: (d) => ['Gemini AI QR', (d.prompt ? 'Pre-filled Prompt: ' + d.prompt : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
@@ -11218,7 +11218,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 28, filenamePrefix: 'claude-ai-qr', subcategory: 'AI Chatbots',
     formFields: [
       { name: 'url', label: 'URL', type: 'url', placeholder: 'https://claude.ai/', required: true },
-      { name: 'prompt', label: 'Pre-filled Prompt', type: 'textarea', placeholder: 'Pre-filled prompt...' },
+      { name: 'prompt', label: 'Prompt', type: 'textarea', placeholder: 'Type your prompt...' },
     ],
     encodeData: (d) => ['Claude QR', (d.prompt ? 'Pre-filled Prompt: ' + d.prompt : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
@@ -11236,7 +11236,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 28, filenamePrefix: 'copilot-ai-qr', subcategory: 'AI Chatbots',
     formFields: [
       { name: 'url', label: 'URL', type: 'url', placeholder: 'https://copilot.microsoft.com/', required: true },
-      { name: 'prompt', label: 'Pre-filled Prompt', type: 'textarea', placeholder: 'Pre-filled prompt...' },
+      { name: 'prompt', label: 'Prompt', type: 'textarea', placeholder: 'Type your prompt...' },
     ],
     encodeData: (d) => ['Copilot QR', (d.prompt ? 'Pre-filled Prompt: ' + d.prompt : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
@@ -11849,7 +11849,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 20, filenamePrefix: 'passport-verification-qr', subcategory: 'Travel Documents',
     formFields: [
       { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'verificationType', label: 'Verification Type', type: 'select', defaultValue: 'Identity', options: [{ label: 'Identity', value: 'Identity' }, { label: 'Travel Authorization', value: 'Travel Authorization' }, { label: 'Visa Status', value: 'Visa Status' }] },
+      { name: 'verificationType', label: 'Verification Type', type: 'select', defaultValue: 'Identity', options: [{ label: 'Identity', value: 'Identity' }, { label: 'Travel Permission', value: 'Travel Permission' }, { label: 'Visa Status', value: 'Visa Status' }] },
     ],
     encodeData: (d) => ['Passport Info QR', (d.verificationType ? 'Verification Type: ' + d.verificationType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
