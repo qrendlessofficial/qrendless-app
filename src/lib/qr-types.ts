@@ -54,7 +54,7 @@ export function getQRTypes(): QRType[] {
       { name: 'subject', label: 'Subject', type: 'text', placeholder: 'Enter email subject' },
       { name: 'body', label: 'Message Body', type: 'textarea', placeholder: 'Pre-filled email message...', maxLength: 2000 },
     ],
-    encodeData: (d) => ['Email QR', (d.email ? 'To: ' + d.email : ''), (d.subject ? 'Subject: ' + d.subject : ''), (d.body ? 'Body: ' + d.body : '')].filter(Boolean).join(' | '),
+    encodeData: (d) => ['Email QR', (d.email ? 'To: ' + d.email : ''), (d.subject ? 'Subject: ' + d.subject : ''), (d.body ? 'Message: ' + d.body : '')].filter(Boolean).join(' | '),
   },
 {
     id: 3, name: 'Phone Number', description: 'Dial a phone number instantly', icon: '📞',
@@ -407,7 +407,7 @@ export function getQRTypes(): QRType[] {
       { name: 'recipient_name', label: 'Recipient Name', type: 'text', placeholder: 'John Doe' },
       { name: 'bank_name', label: 'Bank Name', type: 'text', placeholder: 'Commerzbank' },
     ],
-    encodeData: (d) => { const l = ['Bank Transfer', 'IBAN: ' + d.iban]; if (d.bic) l.push('BIC: ' + d.bic); if (d.recipient_name) l.push('Name: ' + d.recipient_name); if (d.bank_name) l.push('Bank: ' + d.bank_name); return l.join('\n'); },
+    encodeData: (d) => { const l = ['Bank Transfer', 'IBAN: ' + d.iban]; if (d.bic) l.push('Bank Code: ' + d.bic); if (d.recipient_name) l.push('Name: ' + d.recipient_name); if (d.bank_name) l.push('Bank: ' + d.bank_name); return l.join('\n'); },
   },
 {
     id: 48, name: 'PIX', description: 'PIX instant payment (Brazil)', icon: '🇧🇷',
@@ -2303,7 +2303,7 @@ export function getQRTypes(): QRType[] {
       { name: 'sku', label: 'SKU', type: 'text', required: true, placeholder: 'SKU-001', },
       { name: 'product_name', label: 'Product', type: 'text', required: true, placeholder: 'Enter text here', },
     ],
-    encodeData: (d) => 'SKU: ' + (d.sku || '') + ' | ' + (d.product_name || ''),
+    encodeData: (d) => 'Product Code: ' + (d.sku || '') + ' | ' + (d.product_name || ''),
   },
 {
     id: 130, name: 'Warranty Card', description: 'Product warranty information', icon: '🛡️',
@@ -4260,7 +4260,7 @@ export function getQRTypes(): QRType[] {
       { name: 'model', label: 'Model', type: 'text', placeholder: 'Galaxy S25 Ultra' },
       { name: 'imei', label: 'IMEI', type: 'text', placeholder: '35XXXXXX' },
     ],
-    encodeData: (d) => ['Mobile Box QR', (d.model ? 'Model: ' + d.model : ''), (d.imei ? 'IMEI: ' + d.imei : ''), (d.product_url || '')].filter(Boolean).join(' | '),
+    encodeData: (d) => ['Mobile Box QR', (d.model ? 'Model: ' + d.model : ''), (d.imei ? 'Device ID: ' + d.imei : ''), (d.product_url || '')].filter(Boolean).join(' | '),
   },
 {
     id: 621, name: 'Laptop QR', description: 'QR code for laptop packaging', icon: '💻',
@@ -9163,7 +9163,7 @@ export function getQRTypes(): QRType[] {
       { name: 'utmTerm', label: 'UTM Term', type: 'text', placeholder: 'qr+code' },
       { name: 'utmContent', label: 'UTM Content', type: 'text', placeholder: 'header_banner' },
     ],
-    encodeData: (d) => ['UTM Campaign QR', (d.targetUrl ? 'URL: ' + d.targetUrl : ''), (d.utmSource ? 'Source: ' + d.utmSource : ''), (d.utmMedium ? 'Medium: ' + d.utmMedium : ''), (d.utmCampaign ? 'Campaign: ' + d.utmCampaign : ''), (d.utmTerm ? 'Term: ' + d.utmTerm : ''), (d.utmContent ? 'Content: ' + d.utmContent : '')].filter(Boolean).join(' | '),
+    encodeData: (d) => ['UTM Campaign QR', (d.targetUrl ? 'URL: ' + d.targetUrl : ''), (d.utmSource ? 'Source: ' + d.utmSource : ''), (d.utmMedium ? 'Channel: ' + d.utmMedium : ''), (d.utmCampaign ? 'Campaign: ' + d.utmCampaign : ''), (d.utmTerm ? 'Keyword: ' + d.utmTerm : ''), (d.utmContent ? 'Content: ' + d.utmContent : '')].filter(Boolean).join(' | '),
   },
 {
     id: 1018, name: 'Landing Page QR', description: 'Marketing landing page QR', icon: '🎯',
@@ -10034,7 +10034,7 @@ export function getQRTypes(): QRType[] {
       { name: 'utm_term', label: 'UTM Term', type: 'text', placeholder: 'running+shoes', helperText: 'Paid search keywords' },
       { name: 'utm_content', label: 'UTM Content', type: 'text', placeholder: 'logolink', helperText: 'A/B test differentiation' },
     ],
-    encodeData: (d) => ['UTM Campaign QR', (d.base_url ? 'URL: ' + d.base_url : ''), (d.utm_source ? 'Source: ' + d.utm_source : ''), (d.utm_medium ? 'Medium: ' + d.utm_medium : ''), (d.utm_campaign ? 'Campaign: ' + d.utm_campaign : ''), (d.utm_term ? 'Term: ' + d.utm_term : ''), (d.utm_content ? 'Content: ' + d.utm_content : '')].filter(Boolean).join(' | '),
+    encodeData: (d) => ['UTM Campaign QR', (d.base_url ? 'URL: ' + d.base_url : ''), (d.utm_source ? 'Source: ' + d.utm_source : ''), (d.utm_medium ? 'Channel: ' + d.utm_medium : ''), (d.utm_campaign ? 'Campaign: ' + d.utm_campaign : ''), (d.utm_term ? 'Keyword: ' + d.utm_term : ''), (d.utm_content ? 'Content: ' + d.utm_content : '')].filter(Boolean).join(' | '),
   },
 {
     id: 593, name: 'Campaign QR', description: 'Marketing campaign link with tracking', icon: '📢',
@@ -13053,7 +13053,7 @@ export function getQRTypes(): QRType[] {
       { name: 'size_px', label: 'Size (px)', type: 'number', min: 1000, max: 5000, defaultValue: '2000', helperText: 'Output size in pixels', placeholder: '100', },
       { name: 'dpi', label: 'DPI', type: 'select', defaultValue: '300', options: [{ label: '150', value: '150' }, { label: '300', value: '300' }, { label: '600', value: '600' }] },
     ],
-    encodeData: (d) => ['Large Print QR', (d.size_px ? 'Size (px): ' + d.size_px : ''), (d.dpi ? 'DPI: ' + d.dpi : ''), (d.data || '')].filter(Boolean).join(' | '),
+    encodeData: (d) => ['Large Print QR', (d.size_px ? 'Size (px): ' + d.size_px : ''), (d.dpi ? 'Resolution: ' + d.dpi : ''), (d.data || '')].filter(Boolean).join(' | '),
   },
 {
     id: 1596, name: 'Sticker QR', description: 'Die-cut sticker format with bleed', icon: '🏷️',
