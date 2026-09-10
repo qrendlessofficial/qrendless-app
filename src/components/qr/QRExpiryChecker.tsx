@@ -6,19 +6,41 @@
  * Upload a QR code image → decode in browser → check if static or dynamic.
  *
  * How it works:
- * 1. User uploads a QR code image (PNG, JPG, WebP)
+ * 1. User uploads a QR code image (PNG, JPG, WebP, SVG, PDF)
  * 2. jsQR decodes the QR code in the browser (no server)
  * 3. Tool analyzes the decoded data:
  *    - Direct data (WiFi, vCard, text, tel:, mailto:) → STATIC (never expires)
  *    - URL from known QR services (bit.ly, qrco.de, etc.) → DYNAMIC (may expire)
  *    - Regular URL → checks if reachable
  * 4. Shows clean results: QR Type | Content | Expiry Status
+ *
+ * Architecture (matches Scanner / Decoder / Enhancer):
+ *   - The tool renders a premium landing shell (header + upload zone + info)
+ *     when there is no result yet.
+ *   - When a result is available, the result panel takes over.
+ *   - The result is mirrored into `useExpiryStore` so the landing page can
+ *     detect the state and hide SEO content (giving the tool full viewport
+ *     height) — matching the other 6 tools.
  */
 
-import { useState, useCallback, useRef } from 'react';
-import { Upload, Shield, AlertTriangle, CheckCircle, Loader2, FileImage, RefreshCw } from 'lucide-react';
+import { useState, useCallback, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Upload,
+  Shield,
+  AlertTriangle,
+  CheckCircle,
+  CheckCircle2,
+  RefreshCw,
+  Search,
+  Lock,
+  Zap,
+  Eye,
+  Wifi,
+  FileImage,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
+import { useExpiryStore, type ExpiryResult } from '@/lib/expiry-store';
 
 // Dynamic QR service domains (these may expire)
 const DYNAMIC_QR_DOMAINS = [
@@ -30,19 +52,8 @@ const DYNAMIC_QR_DOMAINS = [
   'cutt.ly', 'rebrand.ly', 'shorte.st', 'bc.vc',
 ];
 
-interface CheckResult {
-  status: 'idle' | 'decoding' | 'checking' | 'done' | 'error';
-  decodedData: string;
-  qrType: string;
-  isStatic: boolean;
-  isDynamic: boolean;
-  urlReachable: boolean | null;
-  expiryRisk: 'none' | 'low' | 'medium' | 'high';
-  explanation: string;
-}
-
 export default function QRExpiryChecker() {
-  const [result, setResult] = useState<CheckResult>({
+  const [result, setResult] = useState<ExpiryResult>({
     status: 'idle',
     decodedData: '',
     qrType: '',
@@ -53,55 +64,48 @@ export default function QRExpiryChecker() {
     explanation: '',
   });
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // ─── Mirror result into the store so the landing page can react ──────────
+  const setStoreResult = useExpiryStore((s) => s.setResult);
+  const storeReset = useExpiryStore((s) => s.reset);
+
+  useEffect(() => {
+    setStoreResult(result.status === 'idle' ? null : result);
+  }, [result, setStoreResult]);
 
   // Detect QR type from decoded data
   const detectQRType = (data: string): { type: string; isStatic: boolean; isDynamic: boolean; explanation: string } => {
     const lower = data.toLowerCase().trim();
 
-    // WiFi
     if (lower.startsWith('wifi:')) {
       return { type: 'WiFi QR', isStatic: true, isDynamic: false, explanation: 'WiFi QR codes store the network name and password directly in the QR pattern. They never expire.' };
     }
-
-    // Contact/vCard
     if (lower.startsWith('begin:vcard') || lower.startsWith('mecard:')) {
       return { type: 'Contact QR', isStatic: true, isDynamic: false, explanation: 'Contact QR codes store name, phone, and email directly. They never expire.' };
     }
-
-    // Phone
     if (lower.startsWith('tel:')) {
       return { type: 'Phone QR', isStatic: true, isDynamic: false, explanation: 'Phone QR codes store the phone number directly. They never expire.' };
     }
-
-    // Email
     if (lower.startsWith('mailto:')) {
       return { type: 'Email QR', isStatic: true, isDynamic: false, explanation: 'Email QR codes store the email address directly. They never expire.' };
     }
-
-    // SMS
     if (lower.startsWith('sms:') || lower.startsWith('smsto:')) {
       return { type: 'SMS QR', isStatic: true, isDynamic: false, explanation: 'SMS QR codes store the phone number and message directly. They never expire.' };
     }
-
-    // Location
     if (lower.startsWith('geo:')) {
       return { type: 'Location QR', isStatic: true, isDynamic: false, explanation: 'Location QR codes store coordinates directly. They never expire.' };
     }
-
-    // Bitcoin/Crypto
     if (lower.startsWith('bitcoin:') || lower.startsWith('ethereum:')) {
       return { type: 'Crypto QR', isStatic: true, isDynamic: false, explanation: 'Crypto QR codes store the wallet address directly. They never expire.' };
     }
-
-    // Calendar event
     if (lower.startsWith('begin:vevent') || lower.startsWith('begin:vcalendar')) {
       return { type: 'Event QR', isStatic: true, isDynamic: false, explanation: 'Event QR codes store event details directly. They never expire.' };
     }
 
     // URL — check if dynamic
     if (lower.startsWith('http://') || lower.startsWith('https://')) {
-      // Check if it's a known dynamic QR service
       let isDynamic = false;
       for (const domain of DYNAMIC_QR_DOMAINS) {
         if (lower.includes(domain)) {
@@ -127,7 +131,7 @@ export default function QRExpiryChecker() {
       };
     }
 
-    // Plain text (pipe-separated or other)
+    // Plain text
     if (data.includes(' | ') || data.length > 0) {
       return { type: 'Text QR', isStatic: true, isDynamic: false, explanation: 'Text QR codes store information directly in the QR pattern. They never expire.' };
     }
@@ -135,14 +139,14 @@ export default function QRExpiryChecker() {
     return { type: 'Unknown QR', isStatic: false, isDynamic: false, explanation: 'Could not determine the QR code type.' };
   };
 
-  // Check URL reachability
+  // Check URL reachability (no-cors so we only know reachable vs blocked)
   const checkUrlReachable = async (url: string): Promise<boolean | null> => {
     try {
-      const response = await fetch(url, { method: 'HEAD', mode: 'no-cors', signal: AbortSignal.timeout(8000) });
-      return true; // If no error, URL is reachable
+      await fetch(url, { method: 'HEAD', mode: 'no-cors', signal: AbortSignal.timeout(8000) });
+      return true;
     } catch {
       try {
-        const response = await fetch(url, { method: 'GET', mode: 'no-cors', signal: AbortSignal.timeout(8000) });
+        await fetch(url, { method: 'GET', mode: 'no-cors', signal: AbortSignal.timeout(8000) });
         return true;
       } catch {
         return false;
@@ -153,25 +157,62 @@ export default function QRExpiryChecker() {
   // Process uploaded image
   const handleFile = useCallback(async (file: File) => {
     if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
-      setResult({ ...result, status: 'error', explanation: 'Please upload an image file (PNG, JPG, WebP, SVG, or PDF).' });
+      setResult({
+        status: 'error',
+        decodedData: '',
+        qrType: '',
+        isStatic: false,
+        isDynamic: false,
+        urlReachable: null,
+        expiryRisk: 'none',
+        explanation: 'Please upload an image file (PNG, JPG, WebP, SVG, or PDF).',
+      });
       return;
     }
 
-    setResult({ ...result, status: 'decoding' });
+    setResult({
+      status: 'decoding',
+      decodedData: '',
+      qrType: '',
+      isStatic: false,
+      isDynamic: false,
+      urlReachable: null,
+      expiryRisk: 'none',
+      explanation: '',
+    });
 
-    // Create image preview
     const reader = new FileReader();
     reader.onload = async (e) => {
       const imageDataUrl = e.target?.result as string;
       setImagePreview(imageDataUrl);
 
-      // Load image into canvas for jsQR
       const img = new Image();
+      img.onerror = () => {
+        setResult({
+          status: 'error',
+          decodedData: '',
+          qrType: '',
+          isStatic: false,
+          isDynamic: false,
+          urlReachable: null,
+          expiryRisk: 'none',
+          explanation: 'Could not load the image. Try a different file.',
+        });
+      };
       img.onload = async () => {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          setResult({ ...result, status: 'error', explanation: 'Could not process the image. Try a different image.' });
+          setResult({
+            status: 'error',
+            decodedData: '',
+            qrType: '',
+            isStatic: false,
+            isDynamic: false,
+            urlReachable: null,
+            expiryRisk: 'none',
+            explanation: 'Could not process the image. Try a different image.',
+          });
           return;
         }
 
@@ -181,7 +222,6 @@ export default function QRExpiryChecker() {
 
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-        // Dynamically import jsQR
         const jsQR = (await import('jsqr')).default;
         try {
           const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
@@ -205,7 +245,6 @@ export default function QRExpiryChecker() {
           const decodedData = decoded.data;
           const detection = detectQRType(decodedData);
 
-          // If it's a URL, check reachability
           let urlReachable: boolean | null = null;
           if (decodedData.startsWith('http://') || decodedData.startsWith('https://')) {
             setResult({
@@ -234,7 +273,7 @@ export default function QRExpiryChecker() {
             expiryRisk,
             explanation: detection.explanation,
           });
-        } catch (err) {
+        } catch {
           setResult({
             status: 'error',
             decodedData: '',
@@ -250,7 +289,7 @@ export default function QRExpiryChecker() {
       img.src = imageDataUrl;
     };
     reader.readAsDataURL(file);
-  }, [result]);
+  }, []);
 
   const handleReset = () => {
     setResult({
@@ -264,193 +303,356 @@ export default function QRExpiryChecker() {
       explanation: '',
     });
     setImagePreview(null);
+    storeReset();
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  // ─── Drag & drop handlers ────────────────────────────────────────────────
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(true);
+  };
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+  };
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) handleFile(file);
   };
 
   // Mask sensitive data (PII)
   const maskSensitive = (data: string): string => {
     let masked = data;
-    // Mask passwords in WiFi (P:xxx or Password: xxx)
     masked = masked.replace(/(P:)([^;|]+)/gi, '$1********');
     masked = masked.replace(/(Password:\s*)([^|]+)/gi, '$1********');
-    // Mask phone numbers (tel: or Phone: )
     masked = masked.replace(/(tel:)(\+?\d[\d\s-]{4,})/gi, '$1********');
     masked = masked.replace(/(Phone:\s*)(\+?\d[\d\s-]{4,})/gi, '$1********');
-    // Mask email addresses
     masked = masked.replace(/([a-zA-Z0-9._%+-]{2})([a-zA-Z0-9._%+-]*)(@)([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, '$1***$3$4');
     return masked;
   };
 
+  const isBusy = result.status === 'decoding' || result.status === 'checking';
+  const isDone = result.status === 'done';
+
   return (
-    <div>
-      {/* Upload Area */}
-      {result.status === 'idle' && (
-        <div
-          onClick={() => fileInputRef.current?.click()}
-          className="border-2 border-dashed border-border/50 rounded-2xl p-8 sm:p-12 text-center cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-all"
-        >
-          <div className="flex flex-col items-center gap-3">
-            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
-              <Upload className="h-6 w-6 text-primary" />
+    <div className="w-full h-full overflow-y-auto">
+      {/* ─── Empty State — Premium Landing (matches Decoder/Scanner shell) ─── */}
+      {!isDone && (
+        <div className="mx-auto w-full max-w-lg px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
+          {/* Header */}
+          <div className="text-center mb-4">
+            <div className="inline-flex items-center gap-1.5 mb-2">
+              <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-md shadow-primary/20">
+                <Search className="h-3.5 w-3.5 text-white" />
+              </div>
+              <h2 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">
+                QR Code Expiry Checker
+              </h2>
             </div>
-            <div>
-              <p className="text-sm font-semibold text-foreground">Upload QR Code Image</p>
-              <p className="text-xs text-muted-foreground mt-1">Click to select — PNG, JPG, WebP, SVG, or PDF</p>
-            </div>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) handleFile(file);
-            }}
-          />
-        </div>
-      )}
-
-      {/* Loading States */}
-      {(result.status === 'decoding' || result.status === 'checking') && (
-        <div className="flex flex-col items-center gap-3 py-12">
-          <Loader2 className="h-8 w-8 text-primary animate-spin" />
-          <p className="text-sm text-muted-foreground">
-            {result.status === 'decoding' ? 'Decoding QR code...' : 'Checking URL reachability...'}
-          </p>
-          {imagePreview && (
-            <img src={imagePreview} alt="QR code being checked" className="max-w-[200px] rounded-lg border border-border/30" />
-          )}
-        </div>
-      )}
-
-      {/* Error State */}
-      {result.status === 'error' && (
-        <div className="rounded-xl border border-red-200 dark:border-red-800/30 bg-red-50 dark:bg-red-950/20 p-4 sm:p-6">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-red-600 dark:text-red-400">Could not check QR code</p>
-              <p className="text-xs text-muted-foreground mt-1">{result.explanation}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
+              Upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire).
+            </p>
+            <div className="flex items-center justify-center gap-2 mt-2.5 flex-wrap">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30">
+                <Shield className="h-2.5 w-2.5" />100% Secure
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30">
+                <Zap className="h-2.5 w-2.5" />Instant
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30">
+                <Wifi className="h-2.5 w-2.5" />10+ Types
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/20 text-[10px] font-medium text-primary border border-primary/20 dark:border-primary/30">
+                <Lock className="h-2.5 w-2.5" />Zero Uploads
+              </span>
             </div>
           </div>
-          <Button onClick={handleReset} variant="outline" size="sm" className="mt-4">
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Try Again
-          </Button>
-        </div>
-      )}
 
-      {/* Results */}
-      {result.status === 'done' && (
-        <div className="space-y-4">
-          {/* Status Card */}
-          <div className={`rounded-xl border p-4 sm:p-6 ${
-            result.isStatic
-              ? 'border-emerald-200 dark:border-emerald-800/30 bg-emerald-50 dark:bg-emerald-950/20'
-              : result.isDynamic
-              ? 'border-amber-200 dark:border-amber-800/30 bg-amber-50 dark:bg-amber-950/20'
-              : 'border-border/40 bg-muted/30'
-          }`}>
-            <div className="flex items-start gap-3">
-              {result.isStatic ? (
-                <CheckCircle className="h-6 w-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-              ) : result.isDynamic ? (
-                <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              ) : (
-                <Shield className="h-6 w-6 text-muted-foreground shrink-0 mt-0.5" />
-              )}
-              <div className="flex-1">
-                <p className="text-sm font-bold text-foreground">
-                  {result.isStatic ? 'Static QR Code — Will Not Expire' : result.isDynamic ? 'Dynamic QR Code — May Expire' : 'Unknown QR Type'}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{result.explanation}</p>
-
-                {/* URL reachability */}
-                {result.urlReachable !== null && (
-                  <div className="mt-3 flex items-center gap-2">
-                    {result.urlReachable ? (
-                      <>
-                        <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                        <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">URL is currently reachable</span>
-                      </>
-                    ) : (
-                      <>
-                        <AlertTriangle className="h-4 w-4 text-red-500" />
-                        <span className="text-xs text-red-500 font-medium">URL is not reachable — this QR code may have expired</span>
-                      </>
-                    )}
+          {/* Upload Zone — aspect-[7/4] container matching Scanner/Decoder */}
+          <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              onClick={() => !isBusy && fileInputRef.current?.click()}
+              className={`
+                absolute inset-0 flex flex-col items-center justify-center gap-2
+                cursor-pointer transition-all duration-300 p-3 sm:p-5
+                border-2 border-dashed
+                ${isBusy ? 'pointer-events-none cursor-wait border-primary/30 bg-primary/5' : ''}
+                ${dragActive
+                  ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                  : 'border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+                }
+              `}
+              role="button"
+              tabIndex={0}
+              aria-label="Upload QR code image"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+            >
+              {isBusy ? (
+                <div className="flex flex-col items-center gap-3 relative z-10">
+                  <div className="h-9 w-9 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
+                  <div className="text-center">
+                    <p className="text-xs font-bold text-foreground">
+                      {result.status === 'decoding' ? 'Decoding...' : 'Checking URL...'}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">
+                      {result.status === 'decoding' ? 'Reading QR data' : 'Testing reachability'}
+                    </p>
                   </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-1.5 relative z-10">
+                  {/* Folder + Upload Arrow Icon (matches Scanner) */}
+                  <motion.div
+                    animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
+                    transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+                    className="relative"
+                  >
+                    <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
+                      dragActive
+                        ? 'bg-primary shadow-lg shadow-primary/30'
+                        : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
+                    }`}>
+                      <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
+                        <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
+                        <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
+                      </svg>
+                    </div>
+                    <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
+                      dragActive ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
+                    }`}>
+                      <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
+                    </div>
+                  </motion.div>
+
+                  <div className="text-center">
+                    <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+                      {dragActive ? 'Drop QR image here' : 'Drop QR image here, or browse'}
+                    </p>
+                    <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+                      <span>or paste</span>
+                      <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+                        Ctrl
+                      </kbd>
+                      <span className="text-muted-foreground/60">/</span>
+                      <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+                        ⌘
+                      </kbd>
+                      <span className="text-muted-foreground/60">+</span>
+                      <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
+                        V
+                      </kbd>
+                    </div>
+                    <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+                      PNG · JPG · WebP · SVG · PDF — Screenshots & photos
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf"
+                className="hidden"
+                aria-hidden="true"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFile(file);
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Supported QR Types — 2-column grid (matches Decoder pattern) */}
+          <div className="grid grid-cols-2 gap-2 mt-3">
+            <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/15 dark:border-emerald-500/20">
+              <div className="h-10 w-10 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/20 flex items-center justify-center">
+                <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">Static Codes</span>
+              <span className="text-[9px] text-emerald-600/70 dark:text-emerald-400/70 text-center leading-tight">WiFi · vCard · URL · SMS · Geo</span>
+            </div>
+            <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/15 dark:border-amber-500/20">
+              <div className="h-10 w-10 rounded-lg bg-amber-500/10 dark:bg-amber-500/20 flex items-center justify-center">
+                <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+              </div>
+              <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">Dynamic Codes</span>
+              <span className="text-[9px] text-amber-600/70 dark:text-amber-400/70 text-center leading-tight">bit.ly · qrco.de · short links</span>
+            </div>
+          </div>
+
+          {/* Info Box */}
+          <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-primary/5 dark:bg-primary/10 border border-primary/15 dark:border-primary/20">
+            <div className="flex items-start gap-2">
+              <Lock className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+              <p className="text-[10px] sm:text-[11px] text-primary/80 dark:text-primary/70 leading-relaxed">
+                Your QR code is decoded <strong>entirely in your browser</strong> using jsQR. No image data is ever uploaded to a server. Sensitive info (phone, email, passwords) is automatically masked in the results.
+              </p>
+            </div>
+          </div>
+
+          {/* Error overlay (shown inside the empty-state shell if decoding fails) */}
+          <AnimatePresence>
+            {result.status === 'error' && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="mt-3 rounded-xl border border-red-200 dark:border-red-800/30 bg-red-50 dark:bg-red-950/20 p-4"
+                role="alert"
+                aria-live="assertive"
+              >
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-red-600 dark:text-red-400">Could not check QR code</p>
+                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{result.explanation}</p>
+                    <Button onClick={handleReset} variant="outline" size="sm" className="mt-3 h-8 text-xs">
+                      <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                      Try Again
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+
+      {/* ─── Done State — Result Panel ─────────────────────────────────────── */}
+      <AnimatePresence mode="wait">
+        {isDone && (
+          <motion.div
+            key="result"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+            className="mx-auto w-full max-w-2xl px-4 sm:px-6 pt-4 sm:pt-6 pb-4"
+          >
+            {/* Status Card */}
+            <div className={`rounded-2xl border p-4 sm:p-6 ${
+              result.isStatic
+                ? 'border-emerald-200 dark:border-emerald-800/30 bg-emerald-50 dark:bg-emerald-950/20'
+                : result.isDynamic
+                ? 'border-amber-200 dark:border-amber-800/30 bg-amber-50 dark:bg-amber-950/20'
+                : 'border-border/40 bg-muted/30'
+            }`}>
+              <div className="flex items-start gap-3">
+                {result.isStatic ? (
+                  <CheckCircle className="h-6 w-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                ) : result.isDynamic ? (
+                  <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                ) : (
+                  <Shield className="h-6 w-6 text-muted-foreground shrink-0 mt-0.5" />
                 )}
-              </div>
-            </div>
-          </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm sm:text-base font-bold text-foreground">
+                    {result.isStatic ? 'Static QR Code — Will Not Expire' : result.isDynamic ? 'Dynamic QR Code — May Expire' : 'Unknown QR Type'}
+                  </p>
+                  <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">{result.explanation}</p>
 
-          {/* Details */}
-          <div className="rounded-xl border border-border/40 bg-card p-4 sm:p-6 space-y-3">
-            <div className="flex items-center gap-2 mb-2">
-              <FileImage className="h-4 w-4 text-muted-foreground" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">QR Code Details</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">QR Type</p>
-                <p className="text-sm text-foreground font-medium">{result.qrType}</p>
-              </div>
-              <div>
-                <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">Expiry Risk</p>
-                <p className={`text-sm font-medium ${
-                  result.expiryRisk === 'none' ? 'text-emerald-600 dark:text-emerald-400' :
-                  result.expiryRisk === 'low' ? 'text-emerald-600 dark:text-emerald-400' :
-                  result.expiryRisk === 'medium' ? 'text-amber-600 dark:text-amber-400' :
-                  'text-red-600 dark:text-red-400'
-                }`}>
-                  {result.expiryRisk === 'none' ? 'No risk (static)' :
-                   result.expiryRisk === 'low' ? 'Low risk' :
-                   result.expiryRisk === 'medium' ? 'Medium risk' :
-                   'High risk (dynamic)'}
-                </p>
+                  {result.urlReachable !== null && (
+                    <div className="mt-3 flex items-center gap-2">
+                      {result.urlReachable ? (
+                        <>
+                          <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                          <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">URL is currently reachable</span>
+                        </>
+                      ) : (
+                        <>
+                          <AlertTriangle className="h-4 w-4 text-red-500" />
+                          <span className="text-xs text-red-500 font-medium">URL is not reachable — this QR code may have expired</span>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
-            <div>
-              <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">Decoded Content</p>
-              <div className="rounded-lg bg-muted/50 border border-border/30 p-3">
-                <pre className="text-xs text-foreground whitespace-pre-wrap break-all font-mono">
-                  {maskSensitive(result.decodedData)}
-                </pre>
+            {/* Two-column: image preview + details */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+              {imagePreview && (
+                <div className="rounded-xl border border-border/40 bg-card p-4 flex items-center justify-center">
+                  <img src={imagePreview} alt="Uploaded QR code" className="max-w-[180px] mx-auto rounded-lg" />
+                </div>
+              )}
+              <div className={`rounded-xl border border-border/40 bg-card p-4 sm:p-6 space-y-3 ${imagePreview ? '' : 'sm:col-span-2'}`}>
+                <div className="flex items-center gap-2 mb-1">
+                  <FileImage className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">QR Code Details</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">QR Type</p>
+                    <p className="text-sm text-foreground font-medium">{result.qrType}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">Expiry Risk</p>
+                    <p className={`text-sm font-medium ${
+                      result.expiryRisk === 'none' || result.expiryRisk === 'low'
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : result.expiryRisk === 'medium'
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-red-600 dark:text-red-400'
+                    }`}>
+                      {result.expiryRisk === 'none' ? 'No risk (static)' :
+                       result.expiryRisk === 'low' ? 'Low risk' :
+                       result.expiryRisk === 'medium' ? 'Medium risk' :
+                       'High risk (dynamic)'}
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">Decoded Content</p>
+                  <div className="rounded-lg bg-muted/50 border border-border/30 p-3 max-h-32 overflow-y-auto">
+                    <pre className="text-xs text-foreground whitespace-pre-wrap break-all font-mono">
+                      {maskSensitive(result.decodedData)}
+                    </pre>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground/60 mt-1 flex items-center gap-1">
+                    <Eye className="h-3 w-3" />
+                    Sensitive data (phone, email, passwords) is masked for privacy.
+                  </p>
+                </div>
               </div>
-              <p className="text-[10px] text-muted-foreground/60 mt-1">Sensitive data (phone, email, passwords) is masked for privacy.</p>
             </div>
-          </div>
 
-          {/* Image preview */}
-          {imagePreview && (
-            <div className="rounded-xl border border-border/40 bg-card p-4 text-center">
-              <img src={imagePreview} alt="Uploaded QR code" className="max-w-[200px] mx-auto rounded-lg" />
+            {/* Actions */}
+            <div className="flex gap-3 mt-4">
+              <Button onClick={handleReset} variant="outline" size="sm">
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Check Another QR Code
+              </Button>
             </div>
-          )}
 
-          {/* Actions */}
-          <div className="flex gap-3">
-            <Button onClick={handleReset} variant="outline" size="sm">
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Check Another QR Code
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Privacy note */}
-      {result.status === 'idle' && (
-        <div className="mt-6 flex items-start gap-2 p-3 rounded-lg bg-muted/30 border border-border/20">
-          <Shield className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Your QR code image is processed entirely in your browser. No image data is sent to any server. Sensitive information like phone numbers and passwords is masked in the results.
-          </p>
-        </div>
-      )}
+            {/* Privacy footer */}
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-primary/5 dark:bg-primary/10 text-primary border border-primary/20 dark:border-primary/30">
+                <Shield className="h-3.5 w-3.5" />
+                100% Browser-Based · Zero Server Processing · Zero Tracking
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

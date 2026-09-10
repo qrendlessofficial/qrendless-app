@@ -8,6 +8,8 @@
  *   - Shared `SectionWrapper` + `SectionHeader` for consistent spacing
  *   - Framer Motion fade-up + stagger animations
  *   - Locked design-token system (bg-background / bg-muted/30 / bg-card / text-primary)
+ *   - `isInitialState` toggle: SEO content shown only when no result yet
+ *     (gives the tool full viewport height once a result is available)
  *   - `PremiumFooter` (sticky) + `RelatedToolsSection` + `QRDemoImageHero`
  *   - The H1 lives ONLY in the landing page HeroSection (never duplicated in the
  *     embedded tool component).
@@ -17,6 +19,7 @@ import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -37,7 +40,6 @@ import {
   Lock,
   Zap,
   Eye,
-  RefreshCw,
   ArrowRight,
   Wifi,
   User,
@@ -46,14 +48,13 @@ import {
   MapPin,
   Bitcoin,
   Calendar,
-  QrCode,
-  ScanLine,
-  Sparkles,
 } from 'lucide-react';
 import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
 import { RelatedToolsSection } from '@/components/shared/RelatedToolsSection';
+import { QRDemoImageHero } from '@/components/shared/QRDemoImageHero';
+import { useExpiryStore } from '@/lib/expiry-store';
 
 const QRExpiryChecker = dynamic(() => import('@/components/qr/QRExpiryChecker'));
 
@@ -261,29 +262,17 @@ function JsonLdSchemas() {
   );
 }
 
-// ─── Hero Section (SEO: H1 tag with primary keyword + intro paragraph) ──
+// ─── Hero Section (SEO: H1 tag with primary keyword) ──
 // NOTE: This is the ONLY place the H1 lives. The embedded QRExpiryChecker
-// component does NOT render its own H1 — preventing duplicate title text.
+// component renders its own visible h2 tool header + intro paragraph, so this
+// H1 is visually hidden (sr-only) to avoid the "dual show" duplicate text.
+// The H1 is kept here for SEO — Google and screen readers still see it.
 
 function HeroSection() {
   return (
-    <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
-      <div className="lg:px-8 xl:px-12 2xl:px-16 text-center">
-        <Badge
-          variant="outline"
-          className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
-        >
-          <Shield className="h-3 w-3 mr-1.5" />
-          100% Browser-Based
-        </Badge>
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
-          QR Code Expiry Checker
-        </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-          Upload any QR code image to check if it is static (never expires) or dynamic (may expire). 100% browser-based — your image never leaves your device.
-        </p>
-      </div>
-    </section>
+    <h1 className="sr-only">
+      QR Code Expiry Checker
+    </h1>
   );
 }
 
@@ -914,27 +903,64 @@ function FinalCTASection() {
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function ExpiryCheckerLandingPage() {
+  const result = useExpiryStore((s) => s.result);
+  const [prevHadResult, setPrevHadResult] = useState(false);
+
+  // When no result yet, show tool at natural height + full SEO content below.
+  // When a result is available, give the tool full viewport height and hide
+  // SEO content so the user can focus on the result panel.
+  const isInitialState = !result;
+
+  // Scroll to top when a result appears (user was browsing SEO content,
+  // now needs to see the result panel at the top of the viewport).
+  useEffect(() => {
+    if (result && !prevHadResult) {
+      queueMicrotask(() => setPrevHadResult(true));
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) {
+        const scrollables = mainEl.querySelectorAll('.overflow-y-auto');
+        scrollables.forEach((el) => {
+          (el as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        });
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    } else if (!result && prevHadResult) {
+      queueMicrotask(() => setPrevHadResult(false));
+    }
+  }, [result, prevHadResult]);
+
   return (
     <div className="flex flex-col bg-background text-foreground">
-      <div className="shrink-0 flex flex-col" data-scroll-pass>
+      <div
+        className={
+          isInitialState
+            ? 'shrink-0 flex flex-col'
+            : 'h-[calc(100dvh-var(--header-height))] shrink-0 flex flex-col overflow-hidden'
+        }
+        data-scroll-pass
+      >
         <QRExpiryChecker />
       </div>
-      <main className="flex-shrink-0">
-        <JsonLdSchemas />
-        <HeroSection />
-        <HowItWorksSection />
-        <StaticVsDynamicSection />
-        <FeaturesSection />
-        <QrTypesSection />
-        <SecuritySection />
-        <UseCasesSection />
-        <ProblemsSolvedSection />
-        <FreeFeaturesSection />
-        <FAQSection />
-        <RelatedToolsSection currentMode="expiry" />
-        <FinalCTASection />
-      </main>
-      <PremiumFooter />
+      {isInitialState && (
+        <div className="flex-shrink-0">
+          <JsonLdSchemas />
+          {/* ─── SEO Hero H1 ─── Must be the first heading on the page for Google */}
+          <HeroSection />
+          <QRDemoImageHero currentMode="expiry" />
+          <HowItWorksSection />
+          <StaticVsDynamicSection />
+          <FeaturesSection />
+          <QrTypesSection />
+          <SecuritySection />
+          <UseCasesSection />
+          <ProblemsSolvedSection />
+          <FreeFeaturesSection />
+          <FAQSection />
+          <RelatedToolsSection currentMode="expiry" />
+          <FinalCTASection />
+        </div>
+      )}
+      {isInitialState && <PremiumFooter />}
     </div>
   );
 }

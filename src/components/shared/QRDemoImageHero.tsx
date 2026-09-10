@@ -110,6 +110,21 @@ const DEMO_CONFIGS: Record<string, QRDemoConfig> = {
       'Bulk ZIP export — up to 500 QR codes in one batch',
     ],
   },
+  expiry: {
+    imageSrc: '/demo-images/expiry-demo.png',
+    imageAlt: 'Free QR Code Expiry Checker online tool illustration showing how to upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire), detecting 10+ QR types WiFi vCard URL SMS geo crypto event, automatic PII masking for phone email passwords, URL reachability check, side-by-side static vs dynamic comparison table, 100% browser-based decoding with jsQR, zero server uploads, privacy shield and lock icons, works offline — 100% free, no sign-up, browser-based by QREndlessPro',
+    title: 'Is Your QR Code Static or Dynamic?',
+    description: 'Upload any QR code image and instantly see if it will last forever (static) or may expire (dynamic). 10+ QR types detected, URL reachability checked, PII auto-masked.',
+    badge: 'Static vs Dynamic',
+    features: [
+      'Instant static vs dynamic detection',
+      '10+ QR types: WiFi, vCard, URL, SMS, geo, crypto, event',
+      'Live URL reachability check',
+      'Automatic PII masking — phone, email, passwords',
+      '5 image formats: PNG, JPG, WebP, SVG, PDF',
+      '100% browser-based — zero server uploads',
+    ],
+  },
   home: {
     imageSrc: '/demo-images/home-demo.png',
     imageAlt: 'Free QR Code Generator online platform by QREndlessPro — create QR codes for 1,421+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool',
