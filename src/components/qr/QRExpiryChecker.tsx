@@ -42,7 +42,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { useExpiryStore, type ExpiryResult } from '@/lib/expiry-store';
 
-// Dynamic QR service domains (these may expire)
+// Dynamic QR service domains (these may expire when subscription ends)
+// Checked against the URL hostname — e.g. 'bit.ly' matches 'bit.ly/abc' but
+// NOT 'my-bit.ly.example.com' (prevents false positives).
 const DYNAMIC_QR_DOMAINS = [
   'bit.ly', 'qrco.de', 'tinyurl.com', 't.co', 'goo.gl',
   'qr-code-generator.com', 'qrcode-monkey.com', 'scanova.io',
@@ -51,6 +53,40 @@ const DYNAMIC_QR_DOMAINS = [
   'cq.cc', 'qr.ae', 'tr.ee', 'po.st', 'shorturl.at',
   'cutt.ly', 'rebrand.ly', 'shorte.st', 'bc.vc',
 ];
+
+// Maximum file size — 20 MB. Larger images crash mobile browsers when drawn
+// to canvas (a 4000×4000 image = 64 MB in memory).
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
+
+// App/URI scheme QR codes — always static (data stored in QR pattern)
+const APP_SCHEMES = [
+  'whatsapp://', 'whatsapp:', 'tg://', 'telegram:',
+  'skype:', 'facetime:', 'facetime-audio:',
+  'snapchat://', 'fb://', 'instagram://',
+  'twitter://', 'linkedin://', 'tiktok://',
+  'market://', 'intent://', 'app://',
+  'otpauth:', 'otp:', 'totp:',
+];
+
+/**
+ * Check if a URL's hostname matches a dynamic QR service domain.
+ * Uses proper URL parsing — 'bit.ly' matches 'bit.ly/abc' and 'www.bit.ly/abc'
+ * but NOT 'my-bit.ly.example.com' (prevents false positives).
+ */
+function isDynamicUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const hostname = parsed.hostname.toLowerCase();
+    return DYNAMIC_QR_DOMAINS.some((domain) => {
+      // Match exact hostname or subdomain: 'bit.ly' or '*.bit.ly'
+      return hostname === domain || hostname.endsWith('.' + domain);
+    });
+  } catch {
+    // If URL parsing fails, fall back to substring check (less accurate)
+    const lower = url.toLowerCase();
+    return DYNAMIC_QR_DOMAINS.some((d) => lower.includes(d));
+  }
+}
 
 export default function QRExpiryChecker() {
   const [result, setResult] = useState<ExpiryResult>({
@@ -104,17 +140,14 @@ export default function QRExpiryChecker() {
       return { type: 'Event QR', isStatic: true, isDynamic: false, explanation: 'Event QR codes store event details directly. They never expire.' };
     }
 
-    // URL — check if dynamic
-    if (lower.startsWith('http://') || lower.startsWith('https://')) {
-      let isDynamic = false;
-      for (const domain of DYNAMIC_QR_DOMAINS) {
-        if (lower.includes(domain)) {
-          isDynamic = true;
-          break;
-        }
-      }
+    // App/URI scheme QR codes (whatsapp://, tg://, skype:, etc.) — always static
+    if (APP_SCHEMES.some((scheme) => lower.startsWith(scheme))) {
+      return { type: 'App QR', isStatic: true, isDynamic: false, explanation: 'App QR codes store a deep link directly in the QR pattern. They never expire, but the app must be installed to scan them.' };
+    }
 
-      if (isDynamic) {
+    // URL — check if dynamic using proper hostname parsing (no false positives)
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
+      if (isDynamicUrl(data)) {
         return {
           type: 'Dynamic URL QR',
           isStatic: false,
@@ -131,22 +164,32 @@ export default function QRExpiryChecker() {
       };
     }
 
-    // Plain text
-    if (data.includes(' | ') || data.length > 0) {
+    // Plain text (any non-empty content that didn't match above)
+    if (data.length > 0) {
       return { type: 'Text QR', isStatic: true, isDynamic: false, explanation: 'Text QR codes store information directly in the QR pattern. They never expire.' };
     }
 
     return { type: 'Unknown QR', isStatic: false, isDynamic: false, explanation: 'Could not determine the QR code type.' };
   };
 
-  // Check URL reachability (no-cors so we only know reachable vs blocked)
+  // Check URL reachability using no-cors fetch.
+  // NOTE: no-cors returns an opaque response — we can't read the status code.
+  // If the fetch resolves (even with 404/500), the server responded → reachable.
+  // It only rejects on network errors (DNS failure, connection refused, timeout).
+  // This is the best we can do client-side due to CORS restrictions.
   const checkUrlReachable = async (url: string): Promise<boolean | null> => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
     try {
-      await fetch(url, { method: 'HEAD', mode: 'no-cors', signal: AbortSignal.timeout(8000) });
+      await fetch(url, { method: 'HEAD', mode: 'no-cors', signal: controller.signal });
+      clearTimeout(timeoutId);
       return true;
     } catch {
       try {
-        await fetch(url, { method: 'GET', mode: 'no-cors', signal: AbortSignal.timeout(8000) });
+        const controller2 = new AbortController();
+        const timeoutId2 = setTimeout(() => controller2.abort(), 8000);
+        await fetch(url, { method: 'GET', mode: 'no-cors', signal: controller2.signal });
+        clearTimeout(timeoutId2);
         return true;
       } catch {
         return false;
@@ -154,9 +197,15 @@ export default function QRExpiryChecker() {
     }
   };
 
+  // Request ID ref — prevents race conditions when user uploads multiple
+  // files rapidly. Only the latest upload's result is shown.
+  const requestIdRef = useRef(0);
+
   // Process uploaded image
   const handleFile = useCallback(async (file: File) => {
-    if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
+    // ─── Validate file type ─────────────────────────────────────────────
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (isPdf) {
       setResult({
         status: 'error',
         decodedData: '',
@@ -165,10 +214,41 @@ export default function QRExpiryChecker() {
         isDynamic: false,
         urlReachable: null,
         expiryRisk: 'none',
-        explanation: 'Please upload an image file (PNG, JPG, WebP, SVG, or PDF).',
+        explanation: 'PDF files are not supported yet. Please convert your PDF to PNG or JPG first (you can take a screenshot), then upload the image.',
       });
       return;
     }
+    if (!file.type.startsWith('image/')) {
+      setResult({
+        status: 'error',
+        decodedData: '',
+        qrType: '',
+        isStatic: false,
+        isDynamic: false,
+        urlReachable: null,
+        expiryRisk: 'none',
+        explanation: 'Please upload an image file (PNG, JPG, WebP, or SVG).',
+      });
+      return;
+    }
+
+    // ─── Validate file size ─────────────────────────────────────────────
+    if (file.size > MAX_FILE_SIZE) {
+      setResult({
+        status: 'error',
+        decodedData: '',
+        qrType: '',
+        isStatic: false,
+        isDynamic: false,
+        urlReachable: null,
+        expiryRisk: 'none',
+        explanation: `File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum size is 20 MB. Try a smaller image or compress it first.`,
+      });
+      return;
+    }
+
+    // ─── Increment request ID to prevent race conditions ────────────────
+    const currentRequestId = ++requestIdRef.current;
 
     setResult({
       status: 'decoding',
@@ -183,11 +263,15 @@ export default function QRExpiryChecker() {
 
     const reader = new FileReader();
     reader.onload = async (e) => {
+      // ─── Race condition guard: bail if a newer upload started ──────────
+      if (currentRequestId !== requestIdRef.current) return;
+
       const imageDataUrl = e.target?.result as string;
       setImagePreview(imageDataUrl);
 
       const img = new Image();
       img.onerror = () => {
+        if (currentRequestId !== requestIdRef.current) return;
         setResult({
           status: 'error',
           decodedData: '',
@@ -196,10 +280,13 @@ export default function QRExpiryChecker() {
           isDynamic: false,
           urlReachable: null,
           expiryRisk: 'none',
-          explanation: 'Could not load the image. Try a different file.',
+          explanation: 'Could not load the image. The file may be corrupted or in an unsupported format. Try a PNG or JPG image.',
         });
       };
       img.onload = async () => {
+        // ─── Race condition guard ──────────────────────────────────────────
+        if (currentRequestId !== requestIdRef.current) return;
+
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         if (!ctx) {
@@ -228,6 +315,9 @@ export default function QRExpiryChecker() {
             inversionAttempts: 'attemptBoth',
           });
 
+          // ─── Race condition guard after async jsQR ────────────────────────
+          if (currentRequestId !== requestIdRef.current) return;
+
           if (!decoded) {
             setResult({
               status: 'error',
@@ -247,6 +337,7 @@ export default function QRExpiryChecker() {
 
           let urlReachable: boolean | null = null;
           if (decodedData.startsWith('http://') || decodedData.startsWith('https://')) {
+            if (currentRequestId !== requestIdRef.current) return;
             setResult({
               status: 'checking',
               decodedData,
@@ -260,6 +351,9 @@ export default function QRExpiryChecker() {
 
             urlReachable = await checkUrlReachable(decodedData);
           }
+
+          // ─── Final race condition guard before setting result ─────────────
+          if (currentRequestId !== requestIdRef.current) return;
 
           const expiryRisk = detection.isDynamic ? 'high' : detection.isStatic ? 'none' : 'medium';
 
@@ -292,6 +386,8 @@ export default function QRExpiryChecker() {
   }, []);
 
   const handleReset = () => {
+    // Increment request ID to cancel any in-flight decoding
+    requestIdRef.current++;
     setResult({
       status: 'idle',
       decodedData: '',
@@ -457,7 +553,7 @@ export default function QRExpiryChecker() {
                       </kbd>
                     </div>
                     <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                      PNG · JPG · WebP · SVG · PDF — Screenshots & photos
+                      PNG · JPG · WebP · SVG — Screenshots & photos
                     </p>
                   </div>
                 </div>
@@ -466,7 +562,7 @@ export default function QRExpiryChecker() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
                 className="hidden"
                 aria-hidden="true"
                 onChange={(e) => {
