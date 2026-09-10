@@ -38,68 +38,33 @@ import {
   Eye,
   Wifi,
   FileImage,
+  Clock,
+  Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useExpiryStore, type ExpiryResult } from '@/lib/expiry-store';
 import { renderPdfFirstPage, isPdfFile, isEpsFile } from '@/lib/pdf-render';
-
-// Dynamic QR service domains (these may expire when subscription ends)
-// Checked against the URL hostname — e.g. 'bit.ly' matches 'bit.ly/abc' but
-// NOT 'my-bit.ly.example.com' (prevents false positives).
-const DYNAMIC_QR_DOMAINS = [
-  'bit.ly', 'qrco.de', 'tinyurl.com', 't.co', 'goo.gl',
-  'qr-code-generator.com', 'qrcode-monkey.com', 'scanova.io',
-  'beaconstac.com', 'tecry.io', 'qr.io', 'qrcode.com',
-  'flowcode.com', 'qrverse.com', 'qrfy.com', 'qr1.be',
-  'cq.cc', 'qr.ae', 'tr.ee', 'po.st', 'shorturl.at',
-  'cutt.ly', 'rebrand.ly', 'shorte.st', 'bc.vc',
-];
+import { detectQRType, getTierLabel } from '@/lib/qr-type-detection';
+import { maskSensitive } from '@/lib/qr-pii-mask';
 
 // Maximum file size — 20 MB. Larger images crash mobile browsers when drawn
 // to canvas (a 4000×4000 image = 64 MB in memory). PDFs can be larger (vector).
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const MAX_PDF_SIZE = 50 * 1024 * 1024; // PDFs are vector, allow up to 50 MB
 
-// App/URI scheme QR codes — always static (data stored in QR pattern)
-const APP_SCHEMES = [
-  'whatsapp://', 'whatsapp:', 'tg://', 'telegram:',
-  'skype:', 'facetime:', 'facetime-audio:',
-  'snapchat://', 'fb://', 'instagram://',
-  'twitter://', 'linkedin://', 'tiktok://',
-  'market://', 'intent://', 'app://',
-  'otpauth:', 'otp:', 'totp:',
-];
-
-/**
- * Check if a URL's hostname matches a dynamic QR service domain.
- * Uses proper URL parsing — 'bit.ly' matches 'bit.ly/abc' and 'www.bit.ly/abc'
- * but NOT 'my-bit.ly.example.com' (prevents false positives).
- */
-function isDynamicUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    const hostname = parsed.hostname.toLowerCase();
-    return DYNAMIC_QR_DOMAINS.some((domain) => {
-      // Match exact hostname or subdomain: 'bit.ly' or '*.bit.ly'
-      return hostname === domain || hostname.endsWith('.' + domain);
-    });
-  } catch {
-    // If URL parsing fails, fall back to substring check (less accurate)
-    const lower = url.toLowerCase();
-    return DYNAMIC_QR_DOMAINS.some((d) => lower.includes(d));
-  }
-}
-
 export default function QRExpiryChecker() {
   const [result, setResult] = useState<ExpiryResult>({
     status: 'idle',
     decodedData: '',
     qrType: '',
+    tier: 'definitely_static',
     isStatic: false,
     isDynamic: false,
     urlReachable: null,
+    reachabilityNote: undefined,
     expiryRisk: 'none',
     explanation: '',
+    checkedAt: undefined,
   });
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -113,90 +78,93 @@ export default function QRExpiryChecker() {
     setStoreResult(result.status === 'idle' ? null : result);
   }, [result, setStoreResult]);
 
-  // Detect QR type from decoded data
-  const detectQRType = (data: string): { type: string; isStatic: boolean; isDynamic: boolean; explanation: string } => {
-    const lower = data.toLowerCase().trim();
-
-    if (lower.startsWith('wifi:')) {
-      return { type: 'WiFi QR', isStatic: true, isDynamic: false, explanation: 'WiFi QR codes store the network name and password directly in the QR pattern. They never expire.' };
-    }
-    if (lower.startsWith('begin:vcard') || lower.startsWith('mecard:')) {
-      return { type: 'Contact QR', isStatic: true, isDynamic: false, explanation: 'Contact QR codes store name, phone, and email directly. They never expire.' };
-    }
-    if (lower.startsWith('tel:')) {
-      return { type: 'Phone QR', isStatic: true, isDynamic: false, explanation: 'Phone QR codes store the phone number directly. They never expire.' };
-    }
-    if (lower.startsWith('mailto:')) {
-      return { type: 'Email QR', isStatic: true, isDynamic: false, explanation: 'Email QR codes store the email address directly. They never expire.' };
-    }
-    if (lower.startsWith('sms:') || lower.startsWith('smsto:')) {
-      return { type: 'SMS QR', isStatic: true, isDynamic: false, explanation: 'SMS QR codes store the phone number and message directly. They never expire.' };
-    }
-    if (lower.startsWith('geo:')) {
-      return { type: 'Location QR', isStatic: true, isDynamic: false, explanation: 'Location QR codes store coordinates directly. They never expire.' };
-    }
-    if (lower.startsWith('bitcoin:') || lower.startsWith('ethereum:')) {
-      return { type: 'Crypto QR', isStatic: true, isDynamic: false, explanation: 'Crypto QR codes store the wallet address directly. They never expire.' };
-    }
-    if (lower.startsWith('begin:vevent') || lower.startsWith('begin:vcalendar')) {
-      return { type: 'Event QR', isStatic: true, isDynamic: false, explanation: 'Event QR codes store event details directly. They never expire.' };
-    }
-
-    // App/URI scheme QR codes (whatsapp://, tg://, skype:, etc.) — always static
-    if (APP_SCHEMES.some((scheme) => lower.startsWith(scheme))) {
-      return { type: 'App QR', isStatic: true, isDynamic: false, explanation: 'App QR codes store a deep link directly in the QR pattern. They never expire, but the app must be installed to scan them.' };
-    }
-
-    // URL — check if dynamic using proper hostname parsing (no false positives)
-    if (lower.startsWith('http://') || lower.startsWith('https://')) {
-      if (isDynamicUrl(data)) {
-        return {
-          type: 'Dynamic URL QR',
-          isStatic: false,
-          isDynamic: true,
-          explanation: 'This QR code uses a short redirect URL from a QR code service. The service controls where the QR code points. If the service shuts down or the subscription ends, this QR code will stop working.',
-        };
+  // ─── Paste handler (wires up the "Ctrl+V" UI promise) ────────────────────
+  // Reads clipboard image blobs when user pastes anywhere on the page.
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      if (result.status === 'decoding' || result.status === 'checking') return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            handleFile(file);
+            return;
+          }
+        }
       }
+    };
+    document.addEventListener('paste', handlePaste);
+    return () => document.removeEventListener('paste', handlePaste);
+  }, [result.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Check URL reachability using no-cors fetch.
+  // HONEST LIMITATION: no-cors returns an opaque response — we cannot read the
+  // status code. If the fetch resolves, a server responded (could be 200, 404,
+  // or even the shortener's own "link not found" page). It only rejects on
+  // network errors (DNS failure, connection refused, timeout).
+  // This means we can detect "server is down" but NOT "short code was deleted."
+  // The UI reflects this honestly with a disclaimer.
+  const checkUrlReachable = async (
+    url: string,
+  ): Promise<{ reachable: boolean | null; note: string }> => {
+    // ─── Mixed content detection ─────────────────────────────────────────
+    // If we're on HTTPS and the URL is HTTP, browsers block/auto-upgrade it.
+    // A live but HTTPS-less site would incorrectly show as dead.
+    if (
+      typeof window !== 'undefined' &&
+      window.location.protocol === 'https:' &&
+      url.toLowerCase().startsWith('http://')
+    ) {
       return {
-        type: 'URL QR',
-        isStatic: true,
-        isDynamic: false,
-        explanation: 'This QR code stores a direct URL in the QR pattern. It will not expire unless the website at that URL is taken down.',
+        reachable: null,
+        note: 'Mixed content: This HTTP URL cannot be checked from our HTTPS page (browser security blocks it). Try opening the URL directly in a new tab to verify.',
       };
     }
 
-    // Plain text (any non-empty content that didn't match above)
-    if (data.length > 0) {
-      return { type: 'Text QR', isStatic: true, isDynamic: false, explanation: 'Text QR codes store information directly in the QR pattern. They never expire.' };
+    // Feature detection: AbortController may be missing in very old browsers
+    if (typeof AbortController === 'undefined') {
+      return {
+        reachable: null,
+        note: 'Your browser does not support AbortController — reachability check skipped.',
+      };
     }
 
-    return { type: 'Unknown QR', isStatic: false, isDynamic: false, explanation: 'Could not determine the QR code type.' };
-  };
-
-  // Check URL reachability using no-cors fetch.
-  // NOTE: no-cors returns an opaque response — we can't read the status code.
-  // If the fetch resolves (even with 404/500), the server responded → reachable.
-  // It only rejects on network errors (DNS failure, connection refused, timeout).
-  // This is the best we can do client-side due to CORS restrictions.
-  const checkUrlReachable = async (url: string): Promise<boolean | null> => {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
-    try {
-      await fetch(url, { method: 'HEAD', mode: 'no-cors', signal: controller.signal });
-      clearTimeout(timeoutId);
-      return true;
-    } catch {
+    const tryFetch = async (method: 'HEAD' | 'GET'): Promise<boolean> => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
       try {
-        const controller2 = new AbortController();
-        const timeoutId2 = setTimeout(() => controller2.abort(), 8000);
-        await fetch(url, { method: 'GET', mode: 'no-cors', signal: controller2.signal });
-        clearTimeout(timeoutId2);
+        await fetch(url, { method, mode: 'no-cors', signal: controller.signal });
+        clearTimeout(timeoutId);
         return true;
       } catch {
+        clearTimeout(timeoutId);
         return false;
       }
+    };
+
+    const headOk = await tryFetch('HEAD');
+    if (headOk) {
+      return {
+        reachable: true,
+        note: 'Server responded. Note: browser security prevents reading the actual page content or final destination after redirects — this only confirms the server is reachable, not that the specific link is valid.',
+      };
     }
+
+    const getOk = await tryFetch('GET');
+    if (getOk) {
+      return {
+        reachable: true,
+        note: 'Server responded (via GET fallback). Note: we cannot verify the actual page content or whether the short code is still active — only that the server is reachable.',
+      };
+    }
+
+    return {
+      reachable: false,
+      note: 'No server response within 8 seconds. The server may be down, the domain may have expired, or the URL may be blocked by network policy. This strongly suggests the QR code has expired or will soon.',
+    };
   };
 
   // Request ID ref — prevents race conditions when user uploads multiple
@@ -209,11 +177,14 @@ export default function QRExpiryChecker() {
       status: 'error',
       decodedData: '',
       qrType: '',
+      tier: 'definitely_static',
       isStatic: false,
       isDynamic: false,
       urlReachable: null,
+      reachabilityNote: undefined,
       expiryRisk: 'none',
       explanation,
+      checkedAt: new Date().toISOString(),
     });
   }, []);
 
@@ -231,7 +202,7 @@ export default function QRExpiryChecker() {
     if (currentRequestId !== requestIdRef.current) return;
 
     if (!decoded) {
-      setError('No QR code found in this image. Make sure the image is clear, the QR code is visible, and not too small or blurry. For PDFs, ensure the QR code is on the first page.');
+      setError('No QR code found in this image. Make sure the image is clear, the QR code is visible, and not too small or blurry. For PDFs, ensure the QR code is on the first page. Tip: you can also paste (Ctrl+V) a screenshot of a QR code.');
       return;
     }
 
@@ -239,38 +210,47 @@ export default function QRExpiryChecker() {
     const detection = detectQRType(decodedData);
 
     let urlReachable: boolean | null = null;
+    let reachabilityNote: string | undefined;
+
     if (decodedData.startsWith('http://') || decodedData.startsWith('https://')) {
       if (currentRequestId !== requestIdRef.current) return;
       setResult({
         status: 'checking',
         decodedData,
         qrType: detection.type,
+        tier: detection.tier,
         isStatic: detection.isStatic,
         isDynamic: detection.isDynamic,
         urlReachable: null,
-        expiryRisk: detection.isDynamic ? 'high' : 'low',
+        reachabilityNote: undefined,
+        expiryRisk: detection.riskLevel,
         explanation: detection.explanation,
+        checkedAt: undefined,
       });
 
-      urlReachable = await checkUrlReachable(decodedData);
+      const reachResult = await checkUrlReachable(decodedData);
+      if (currentRequestId !== requestIdRef.current) return;
+      urlReachable = reachResult.reachable;
+      reachabilityNote = reachResult.note;
     }
 
     // ─── Final race condition guard before setting result ─────────────
     if (currentRequestId !== requestIdRef.current) return;
 
-    const expiryRisk = detection.isDynamic ? 'high' : detection.isStatic ? 'none' : 'medium';
-
     setResult({
       status: 'done',
       decodedData,
       qrType: detection.type,
+      tier: detection.tier,
       isStatic: detection.isStatic,
       isDynamic: detection.isDynamic,
       urlReachable,
-      expiryRisk,
+      reachabilityNote,
+      expiryRisk: detection.riskLevel,
       explanation: detection.explanation,
+      checkedAt: new Date().toISOString(),
     });
-  }, [detectQRType, checkUrlReachable, setError]);
+  }, [checkUrlReachable, setError]);
 
   // Process uploaded image
   const handleFile = useCallback(async (file: File) => {
@@ -398,11 +378,14 @@ export default function QRExpiryChecker() {
       status: 'idle',
       decodedData: '',
       qrType: '',
+      tier: 'definitely_static',
       isStatic: false,
       isDynamic: false,
       urlReachable: null,
+      reachabilityNote: undefined,
       expiryRisk: 'none',
       explanation: '',
+      checkedAt: undefined,
     });
     setImagePreview(null);
     storeReset();
@@ -426,17 +409,6 @@ export default function QRExpiryChecker() {
     setDragActive(false);
     const file = e.dataTransfer.files?.[0];
     if (file) handleFile(file);
-  };
-
-  // Mask sensitive data (PII)
-  const maskSensitive = (data: string): string => {
-    let masked = data;
-    masked = masked.replace(/(P:)([^;|]+)/gi, '$1********');
-    masked = masked.replace(/(Password:\s*)([^|]+)/gi, '$1********');
-    masked = masked.replace(/(tel:)(\+?\d[\d\s-]{4,})/gi, '$1********');
-    masked = masked.replace(/(Phone:\s*)(\+?\d[\d\s-]{4,})/gi, '$1********');
-    masked = masked.replace(/([a-zA-Z0-9._%+-]{2})([a-zA-Z0-9._%+-]*)(@)([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, '$1***$3$4');
-    return masked;
   };
 
   const isBusy = result.status === 'decoding' || result.status === 'checking';
@@ -646,41 +618,65 @@ export default function QRExpiryChecker() {
             transition={{ duration: 0.2 }}
             className="mx-auto w-full max-w-2xl px-4 sm:px-6 pt-4 sm:pt-6 pb-4"
           >
-            {/* Status Card */}
+            {/* Status Card — 3-tier color coding */}
             <div className={`rounded-2xl border p-4 sm:p-6 ${
-              result.isStatic
+              result.tier === 'definitely_static'
                 ? 'border-emerald-200 dark:border-emerald-800/30 bg-emerald-50 dark:bg-emerald-950/20'
-                : result.isDynamic
+                : result.tier === 'known_dynamic'
                 ? 'border-amber-200 dark:border-amber-800/30 bg-amber-50 dark:bg-amber-950/20'
-                : 'border-border/40 bg-muted/30'
+                : 'border-blue-200 dark:border-blue-800/30 bg-blue-50 dark:bg-blue-950/20'
             }`}>
               <div className="flex items-start gap-3">
-                {result.isStatic ? (
+                {result.tier === 'definitely_static' ? (
                   <CheckCircle className="h-6 w-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                ) : result.isDynamic ? (
+                ) : result.tier === 'known_dynamic' ? (
                   <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 ) : (
-                  <Shield className="h-6 w-6 text-muted-foreground shrink-0 mt-0.5" />
+                  <Info className="h-6 w-6 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="text-sm sm:text-base font-bold text-foreground">
-                    {result.isStatic ? 'Static QR Code — Will Not Expire' : result.isDynamic ? 'Dynamic QR Code — May Expire' : 'Unknown QR Type'}
+                    {getTierLabel(result.tier)}
                   </p>
                   <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">{result.explanation}</p>
 
+                  {/* Reachability result — honest labeling */}
                   {result.urlReachable !== null && (
-                    <div className="mt-3 flex items-center gap-2">
-                      {result.urlReachable ? (
-                        <>
-                          <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                          <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">URL is currently reachable</span>
-                        </>
-                      ) : (
-                        <>
-                          <AlertTriangle className="h-4 w-4 text-red-500" />
-                          <span className="text-xs text-red-500 font-medium">URL is not reachable — this QR code may have expired</span>
-                        </>
+                    <div className="mt-3 space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        {result.urlReachable ? (
+                          <>
+                            <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Server responded</span>
+                          </>
+                        ) : (
+                          <>
+                            <AlertTriangle className="h-4 w-4 text-red-500 shrink-0" />
+                            <span className="text-xs text-red-500 font-medium">No server response — QR may have expired</span>
+                          </>
+                        )}
+                      </div>
+                      {result.reachabilityNote && (
+                        <p className="text-[10px] text-muted-foreground/80 leading-relaxed pl-6">
+                          {result.reachabilityNote}
+                        </p>
                       )}
+                    </div>
+                  )}
+                  {result.urlReachable === null && result.tier === 'unverified_url' && result.reachabilityNote && (
+                    <div className="mt-3 flex items-start gap-2">
+                      <Info className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
+                      <p className="text-[10px] text-muted-foreground/80 leading-relaxed">
+                        {result.reachabilityNote}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Checked-at timestamp */}
+                  {result.checkedAt && (
+                    <div className="mt-3 flex items-center gap-1.5 text-[10px] text-muted-foreground/60">
+                      <Clock className="h-3 w-3" />
+                      <span>Checked {new Date(result.checkedAt).toLocaleString()}</span>
                     </div>
                   )}
                 </div>
@@ -706,18 +702,17 @@ export default function QRExpiryChecker() {
                     <p className="text-sm text-foreground font-medium">{result.qrType}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">Expiry Risk</p>
+                    <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">Confidence</p>
                     <p className={`text-sm font-medium ${
-                      result.expiryRisk === 'none' || result.expiryRisk === 'low'
+                      result.tier === 'definitely_static'
                         ? 'text-emerald-600 dark:text-emerald-400'
-                        : result.expiryRisk === 'medium'
+                        : result.tier === 'known_dynamic'
                         ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-red-600 dark:text-red-400'
+                        : 'text-blue-600 dark:text-blue-400'
                     }`}>
-                      {result.expiryRisk === 'none' ? 'No risk (static)' :
-                       result.expiryRisk === 'low' ? 'Low risk' :
-                       result.expiryRisk === 'medium' ? 'Medium risk' :
-                       'High risk (dynamic)'}
+                      {result.tier === 'definitely_static' ? 'Definitely static' :
+                       result.tier === 'known_dynamic' ? 'Known dynamic' :
+                       'Unverified URL'}
                     </p>
                   </div>
                 </div>
