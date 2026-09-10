@@ -116,7 +116,7 @@ function HowItWorksSection() {
       title: 'Upload QR Code',
       description: 'Drag and drop any QR code image, or click to pick a file. Works with PNG, JPG, WebP, SVG, and PDF — all free.',
       icon: Upload,
-      details: ['Drag & drop any image', 'Click to browse files', '5 image formats supported', 'Free and unlimited uploads'],
+      details: ['Drag & drop any image', 'Click to browse files', '6 image formats + PDF', 'Free and unlimited uploads'],
     },
     {
       num: '02',
@@ -272,7 +272,7 @@ function FeaturesSection() {
     { icon: Shield, title: 'Static vs Dynamic', desc: 'Detects whether your QR code stores data directly (static) or uses a redirect service (dynamic).' },
     { icon: Globe, title: 'URL Reachability', desc: 'Checks if the URL in your QR code is currently working or has already expired.' },
     { icon: Lock, title: 'PII Masking', desc: 'Passwords, phone numbers, and emails are automatically masked in results for privacy.' },
-    { icon: FileImage, title: '5 Format Support', desc: 'Accepts PNG, JPG, WebP, SVG, and PDF — all common image formats.' },
+    { icon: FileImage, title: '6 Format Support', desc: 'Accepts PNG, JPG, WebP, SVG, GIF, BMP, and PDF — all common image formats plus print-quality PDFs.' },
     { icon: Zap, title: 'Instant Results', desc: 'Decoding happens in milliseconds. No waiting, no loading screens, no sign-up.' },
     { icon: Eye, title: '10+ QR Types', desc: 'Detects WiFi, Contact, Phone, Email, SMS, URL, Dynamic URL, Location, Crypto, and more.' },
   ];
@@ -373,6 +373,74 @@ function QrTypesSection() {
             </motion.div>
           );
         })}
+      </motion.div>
+    </SectionWrapper>
+  );
+}
+
+// ─── Section: Supported Formats ──────────────────────────────────────────────
+
+function SupportedFormatsSection() {
+  const vp = useInViewViewport({ once: true, margin: '-40px' });
+  const formats = [
+    { ext: 'PNG', label: 'Raster', desc: 'Screenshots, photos, standard QR images', supported: true },
+    { ext: 'JPG', label: 'Social', desc: 'Photos from phones, social media images', supported: true },
+    { ext: 'WebP', label: 'Modern', desc: 'Modern web format, smaller file size', supported: true },
+    { ext: 'Trans.', label: 'No BG', desc: 'Transparent PNG with alpha channel', supported: true },
+    { ext: 'SVG', label: 'Vector', desc: 'Scalable vector, infinite resolution', supported: true },
+    { ext: 'PDF', label: 'Print', desc: 'Print-quality PDF (first page rendered)', supported: true },
+    { ext: 'EPS', label: 'Vector', desc: 'Not supported — convert to PNG/SVG/PDF first', supported: false },
+  ];
+
+  return (
+    <SectionWrapper className="bg-muted/30" id="supported-formats">
+      <SectionHeader
+        badge="Supported Formats"
+        title="6 Image Formats Supported — Plus PDF"
+        description="Upload any QR code image in any common format. PDFs are rendered in-browser with pdf.js. EPS/AI files need conversion first (no browser-based PostScript interpreter exists)."
+        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
+      />
+      <motion.div
+        variants={staggerContainer}
+        initial="visible"
+        whileInView="visible"
+        viewport={vp}
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 max-w-5xl mx-auto"
+      >
+        {formats.map((fmt) => (
+          <motion.div key={fmt.ext} variants={staggerChild}>
+            <Card className={`h-full border-0 shadow-sm hover:shadow-md transition-shadow bg-card text-center ${fmt.supported ? '' : 'opacity-60'}`}>
+              <CardContent className="p-5 flex flex-col items-center gap-2">
+                <div className={`flex h-12 w-12 items-center justify-center rounded-xl text-xs font-extrabold tracking-tight ${
+                  fmt.supported
+                    ? 'bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 text-primary'
+                    : 'bg-muted/50 text-muted-foreground'
+                }`}>
+                  {fmt.ext}
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-foreground leading-tight">
+                    {fmt.label}
+                  </h3>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground leading-relaxed">
+                    {fmt.desc}
+                  </p>
+                </div>
+                {fmt.supported ? (
+                  <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    <CheckCircle2 className="h-3 w-3" />
+                    Supported
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                    <AlertTriangle className="h-3 w-3" />
+                    Convert first
+                  </span>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+        ))}
       </motion.div>
     </SectionWrapper>
   );
@@ -626,7 +694,7 @@ function FAQSection() {
     },
     {
       q: 'What image formats are supported?',
-      a: 'The tool accepts PNG, JPG, WebP, SVG, and PDF files. All processing happens in your browser — no file is uploaded to any server.',
+      a: 'The tool accepts PNG, JPG, WebP, SVG, GIF, BMP, and PDF files. PDFs are rendered in-browser with pdf.js. All processing happens in your browser — no file is uploaded to any server. EPS and AI files are not supported (they require a PostScript interpreter). Convert them to PNG, SVG, or PDF first.',
     },
     {
       q: 'Is my data safe?',
@@ -779,6 +847,7 @@ export default function ExpiryCheckerLandingPage() {
           <HowItWorksSection />
           <StaticVsDynamicSection />
           <FeaturesSection />
+          <SupportedFormatsSection />
           <QrTypesSection />
           <SecuritySection />
           <UseCasesSection />

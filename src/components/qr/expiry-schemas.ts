@@ -60,7 +60,7 @@ export const expiryFaqSchema: JsonLdSchema = {
       name: 'What image formats are supported by the QR expiry checker?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'The tool accepts PNG, JPG, WebP, SVG, and PDF files. All processing happens in your browser — no file is uploaded to any server. You can drag and drop, click to browse, or paste (Ctrl+V) an image.',
+        text: 'The tool accepts PNG, JPG, WebP, SVG, GIF, BMP, and PDF files. PDFs are rendered in-browser with pdf.js. All processing happens in your browser — no file is uploaded to any server. You can drag and drop, click to browse, or paste (Ctrl+V) an image. EPS and AI files are not supported (convert them to PNG, SVG, or PDF first).',
       },
     },
     {
@@ -120,7 +120,7 @@ export const expiryHowToSchema: JsonLdSchema = {
       '@type': 'HowToStep',
       position: 1,
       name: 'Upload your QR code image',
-      text: 'Click the upload area and select a PNG, JPG, WebP, SVG, or PDF file containing a QR code. You can also drag and drop or paste (Ctrl+V) an image.',
+      text: 'Click the upload area and select a PNG, JPG, WebP, SVG, GIF, BMP, or PDF file containing a QR code. You can also drag and drop or paste (Ctrl+V) an image. PDFs are rendered with pdf.js in your browser.',
     },
     {
       '@type': 'HowToStep',
@@ -183,7 +183,7 @@ export const expirySoftwareSchema: JsonLdSchema = {
     '10+ QR type detection (WiFi, vCard, URL, SMS, geo, crypto, event)',
     'URL reachability check',
     'PII masking for phone, email, and passwords',
-    '5 image formats: PNG, JPG, WebP, SVG, PDF',
+    '7 image formats: PNG, JPG, WebP, SVG, GIF, BMP, PDF',
     'Instant in-browser decoding (jsQR)',
     '100% browser-based, zero server uploads',
     '100% free with no usage caps',
@@ -238,7 +238,7 @@ export const expiryWebAppSchema: JsonLdSchema = {
     '10+ QR type detection',
     'URL reachability check',
     'PII auto-masking',
-    '5 image formats (PNG, JPG, WebP, SVG, PDF)',
+    '7 image formats (PNG, JPG, WebP, SVG, GIF, BMP, PDF)',
     '100% browser-based — zero server uploads',
   ],
   isAccessibleForFree: true,

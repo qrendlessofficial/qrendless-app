@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useExpiryStore, type ExpiryResult } from '@/lib/expiry-store';
+import { renderPdfFirstPage, isPdfFile, isEpsFile } from '@/lib/pdf-render';
 
 // Dynamic QR service domains (these may expire when subscription ends)
 // Checked against the URL hostname — e.g. 'bit.ly' matches 'bit.ly/abc' but
@@ -55,8 +56,9 @@ const DYNAMIC_QR_DOMAINS = [
 ];
 
 // Maximum file size — 20 MB. Larger images crash mobile browsers when drawn
-// to canvas (a 4000×4000 image = 64 MB in memory).
+// to canvas (a 4000×4000 image = 64 MB in memory). PDFs can be larger (vector).
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const MAX_PDF_SIZE = 50 * 1024 * 1024; // PDFs are vector, allow up to 50 MB
 
 // App/URI scheme QR codes — always static (data stored in QR pattern)
 const APP_SCHEMES = [
@@ -201,49 +203,126 @@ export default function QRExpiryChecker() {
   // files rapidly. Only the latest upload's result is shown.
   const requestIdRef = useRef(0);
 
+  // ─── Helper: set error result ─────────────────────────────────────────
+  const setError = useCallback((explanation: string) => {
+    setResult({
+      status: 'error',
+      decodedData: '',
+      qrType: '',
+      isStatic: false,
+      isDynamic: false,
+      urlReachable: null,
+      expiryRisk: 'none',
+      explanation,
+    });
+  }, []);
+
+  // ─── Helper: decode ImageData and set result ──────────────────────────
+  const decodeImageData = useCallback(async (
+    imageData: ImageData,
+    currentRequestId: number,
+  ) => {
+    const jsQR = (await import('jsqr')).default;
+    const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
+      inversionAttempts: 'attemptBoth',
+    });
+
+    // ─── Race condition guard after async jsQR ────────────────────────
+    if (currentRequestId !== requestIdRef.current) return;
+
+    if (!decoded) {
+      setError('No QR code found in this image. Make sure the image is clear, the QR code is visible, and not too small or blurry. For PDFs, ensure the QR code is on the first page.');
+      return;
+    }
+
+    const decodedData = decoded.data;
+    const detection = detectQRType(decodedData);
+
+    let urlReachable: boolean | null = null;
+    if (decodedData.startsWith('http://') || decodedData.startsWith('https://')) {
+      if (currentRequestId !== requestIdRef.current) return;
+      setResult({
+        status: 'checking',
+        decodedData,
+        qrType: detection.type,
+        isStatic: detection.isStatic,
+        isDynamic: detection.isDynamic,
+        urlReachable: null,
+        expiryRisk: detection.isDynamic ? 'high' : 'low',
+        explanation: detection.explanation,
+      });
+
+      urlReachable = await checkUrlReachable(decodedData);
+    }
+
+    // ─── Final race condition guard before setting result ─────────────
+    if (currentRequestId !== requestIdRef.current) return;
+
+    const expiryRisk = detection.isDynamic ? 'high' : detection.isStatic ? 'none' : 'medium';
+
+    setResult({
+      status: 'done',
+      decodedData,
+      qrType: detection.type,
+      isStatic: detection.isStatic,
+      isDynamic: detection.isDynamic,
+      urlReachable,
+      expiryRisk,
+      explanation: detection.explanation,
+    });
+  }, [detectQRType, checkUrlReachable, setError]);
+
   // Process uploaded image
   const handleFile = useCallback(async (file: File) => {
     // ─── Validate file type ─────────────────────────────────────────────
-    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-    if (isPdf) {
-      setResult({
-        status: 'error',
-        decodedData: '',
-        qrType: '',
-        isStatic: false,
-        isDynamic: false,
-        urlReachable: null,
-        expiryRisk: 'none',
-        explanation: 'PDF files are not supported yet. Please convert your PDF to PNG or JPG first (you can take a screenshot), then upload the image.',
-      });
+    // EPS / AI — not renderable in browser (no JS PostScript interpreter)
+    if (isEpsFile(file)) {
+      setError('EPS and AI files cannot be decoded in the browser — they require a PostScript interpreter. Please convert your EPS/AI to PNG, SVG, or PDF first (use a free online converter or export from Illustrator), then upload the converted file.');
       return;
     }
-    if (!file.type.startsWith('image/')) {
+
+    // PDF — render first page with pdf.js, then decode
+    if (isPdfFile(file)) {
+      if (file.size > MAX_PDF_SIZE) {
+        setError(`PDF is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum PDF size is 50 MB.`);
+        return;
+      }
+
+      const currentRequestId = ++requestIdRef.current;
       setResult({
-        status: 'error',
+        status: 'decoding',
         decodedData: '',
         qrType: '',
         isStatic: false,
         isDynamic: false,
         urlReachable: null,
         expiryRisk: 'none',
-        explanation: 'Please upload an image file (PNG, JPG, WebP, or SVG).',
+        explanation: '',
       });
+
+      try {
+        const pdfResult = await renderPdfFirstPage(file);
+        if (currentRequestId !== requestIdRef.current) return;
+
+        setImagePreview(pdfResult.dataUrl);
+        await decodeImageData(pdfResult.imageData, currentRequestId);
+      } catch (err) {
+        if (currentRequestId !== requestIdRef.current) return;
+        const msg = err instanceof Error ? err.message : 'Unknown error';
+        setError(`Could not render the PDF: ${msg}. Make sure the PDF is not password-protected and contains a QR code on the first page.`);
+      }
+      return;
+    }
+
+    // Image files (PNG, JPG, WebP, SVG, GIF, BMP)
+    if (!file.type.startsWith('image/')) {
+      setError('Please upload an image file (PNG, JPG, WebP, SVG, or PDF). EPS and AI files are not supported in the browser.');
       return;
     }
 
     // ─── Validate file size ─────────────────────────────────────────────
     if (file.size > MAX_FILE_SIZE) {
-      setResult({
-        status: 'error',
-        decodedData: '',
-        qrType: '',
-        isStatic: false,
-        isDynamic: false,
-        urlReachable: null,
-        expiryRisk: 'none',
-        explanation: `File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum size is 20 MB. Try a smaller image or compress it first.`,
-      });
+      setError(`File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum size is 20 MB for images (50 MB for PDFs). Try a smaller image or compress it first.`);
       return;
     }
 
@@ -272,16 +351,7 @@ export default function QRExpiryChecker() {
       const img = new Image();
       img.onerror = () => {
         if (currentRequestId !== requestIdRef.current) return;
-        setResult({
-          status: 'error',
-          decodedData: '',
-          qrType: '',
-          isStatic: false,
-          isDynamic: false,
-          urlReachable: null,
-          expiryRisk: 'none',
-          explanation: 'Could not load the image. The file may be corrupted or in an unsupported format. Try a PNG or JPG image.',
-        });
+        setError('Could not load the image. The file may be corrupted or in an unsupported format. Try a PNG or JPG image.');
       };
       img.onload = async () => {
         // ─── Race condition guard ──────────────────────────────────────────
@@ -290,100 +360,36 @@ export default function QRExpiryChecker() {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          setResult({
-            status: 'error',
-            decodedData: '',
-            qrType: '',
-            isStatic: false,
-            isDynamic: false,
-            urlReachable: null,
-            expiryRisk: 'none',
-            explanation: 'Could not process the image. Try a different image.',
-          });
+          setError('Could not process the image (canvas not available). Try a different browser.');
           return;
         }
 
         canvas.width = img.width;
         canvas.height = img.height;
+        // Fill with white background first — handles transparent PNGs/WebPs
+        // where the QR code has no background. jsQR needs contrast (black on
+        // white) to detect the QR pattern.
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0);
 
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-        const jsQR = (await import('jsqr')).default;
         try {
-          const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
-            inversionAttempts: 'attemptBoth',
-          });
-
-          // ─── Race condition guard after async jsQR ────────────────────────
-          if (currentRequestId !== requestIdRef.current) return;
-
-          if (!decoded) {
-            setResult({
-              status: 'error',
-              decodedData: '',
-              qrType: '',
-              isStatic: false,
-              isDynamic: false,
-              urlReachable: null,
-              expiryRisk: 'none',
-              explanation: 'No QR code found in this image. Make sure the image is clear and the QR code is visible.',
-            });
-            return;
-          }
-
-          const decodedData = decoded.data;
-          const detection = detectQRType(decodedData);
-
-          let urlReachable: boolean | null = null;
-          if (decodedData.startsWith('http://') || decodedData.startsWith('https://')) {
-            if (currentRequestId !== requestIdRef.current) return;
-            setResult({
-              status: 'checking',
-              decodedData,
-              qrType: detection.type,
-              isStatic: detection.isStatic,
-              isDynamic: detection.isDynamic,
-              urlReachable: null,
-              expiryRisk: detection.isDynamic ? 'high' : 'low',
-              explanation: detection.explanation,
-            });
-
-            urlReachable = await checkUrlReachable(decodedData);
-          }
-
-          // ─── Final race condition guard before setting result ─────────────
-          if (currentRequestId !== requestIdRef.current) return;
-
-          const expiryRisk = detection.isDynamic ? 'high' : detection.isStatic ? 'none' : 'medium';
-
-          setResult({
-            status: 'done',
-            decodedData,
-            qrType: detection.type,
-            isStatic: detection.isStatic,
-            isDynamic: detection.isDynamic,
-            urlReachable,
-            expiryRisk,
-            explanation: detection.explanation,
-          });
+          await decodeImageData(imageData, currentRequestId);
         } catch {
-          setResult({
-            status: 'error',
-            decodedData: '',
-            qrType: '',
-            isStatic: false,
-            isDynamic: false,
-            urlReachable: null,
-            expiryRisk: 'none',
-            explanation: 'Could not decode the QR code. Try a clearer image.',
-          });
+          if (currentRequestId !== requestIdRef.current) return;
+          setError('Could not decode the QR code. Try a clearer or larger image.');
         }
       };
       img.src = imageDataUrl;
     };
+    reader.onerror = () => {
+      if (currentRequestId !== requestIdRef.current) return;
+      setError('Could not read the file. The file may be corrupted.');
+    };
     reader.readAsDataURL(file);
-  }, []);
+  }, [decodeImageData, setError]);
 
   const handleReset = () => {
     // Increment request ID to cancel any in-flight decoding
@@ -553,7 +559,7 @@ export default function QRExpiryChecker() {
                       </kbd>
                     </div>
                     <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                      PNG · JPG · WebP · SVG — Screenshots & photos
+                      PNG · JPG · WebP · SVG · PDF — Screenshots, photos & print files
                     </p>
                   </div>
                 </div>
@@ -562,7 +568,7 @@ export default function QRExpiryChecker() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif,image/bmp,application/pdf"
                 className="hidden"
                 aria-hidden="true"
                 onChange={(e) => {

@@ -121,7 +121,7 @@ export default function QRExpiryCheckerPage() {
           '10+ QR types detected',
           'URL reachability check',
           'PII auto-masking',
-          '5 image formats',
+          '7 image formats (PNG, JPG, WebP, SVG, GIF, BMP, PDF)',
           '100% browser-based',
           'No sign-up needed',
           'Instant results',
