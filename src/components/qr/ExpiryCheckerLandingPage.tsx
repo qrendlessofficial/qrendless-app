@@ -89,184 +89,14 @@ function SectionHeader({
   );
 }
 
-// ─── JSON-LD Schemas ─────────────────────────────────────────────────────────
-
-function JsonLdSchemas() {
-  const faqSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: 'Does this tool upload my QR code to a server?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'No. The QR code image is processed entirely in your browser using JavaScript. No image data is sent to any server. Your QR code never leaves your device.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Can this tool tell me when my dynamic QR code will expire?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'It cannot predict the exact expiration date because that depends on the QR service subscription. But it can tell you if the QR code is dynamic (may expire) or static (will not expire), and whether the URL is currently working.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'What types of QR codes never expire?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Static QR codes never expire. These include WiFi QR codes, contact QR codes, text QR codes, and direct URL QR codes where the full URL is encoded in the QR pattern.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'My QR code is dynamic and expired. What do I do?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'If your dynamic QR code has expired, you need to create a new QR code. Use a static QR code generator to create a QR code that will never expire.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'What image formats are supported?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'The tool accepts PNG, JPG, WebP, SVG, and PDF files. All processing happens in your browser — no file is uploaded to any server.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Is my data safe?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Yes. All processing happens in your browser. Sensitive data like phone numbers, email addresses, and WiFi passwords are automatically masked in the results to protect your privacy.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'How do I know if my QR code is static or dynamic?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Upload your QR code image to this tool. It decodes the data and checks if it contains a direct URL, WiFi string, or text (static) or a short redirect URL from a QR service like bit.ly or qrco.de (dynamic).',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Can I check multiple QR codes at once?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Currently the tool checks one QR code at a time. After checking, click "Check Another QR Code" to upload a new one.',
-        },
-      },
-    ],
-  };
-
-  const howToSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'HowTo',
-    name: 'How to Check if a QR Code Expires',
-    step: [
-      { '@type': 'HowToStep', position: 1, name: 'Upload your QR code image', text: 'Click the upload area and select a PNG, JPG, WebP, SVG, or PDF file containing a QR code.' },
-      { '@type': 'HowToStep', position: 2, name: 'Wait for decoding', text: 'The tool decodes the QR code in your browser using JavaScript. No data is sent to any server.' },
-      { '@type': 'HowToStep', position: 3, name: 'Review the results', text: 'The tool shows the QR type, decoded content, and whether it is static (never expires) or dynamic (may expire).' },
-      { '@type': 'HowToStep', position: 4, name: 'Check URL reachability', text: 'If the QR code contains a URL, the tool checks if the URL is currently reachable.' },
-    ],
-  };
-
-  const softwareSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'QREndlessPro QR Code Expiry Checker',
-    applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'Web',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
-    description:
-      'Free online QR code expiry checker. Upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, masks PII, checks URL reachability. 100% browser-based, no sign-up.',
-    featureList: [
-      'Static vs dynamic QR detection',
-      '10+ QR type detection (WiFi, vCard, URL, SMS, geo, crypto, event, etc.)',
-      'URL reachability check',
-      'PII masking for phone, email, and passwords',
-      '5 image formats: PNG, JPG, WebP, SVG, PDF',
-      'Instant in-browser decoding (jsQR)',
-      '100% browser-based, zero server uploads',
-      '100% free with no usage caps',
-    ],
-  };
-
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: 'https://qrendless.pro',
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: 'QR Code Expiry Checker',
-        item: 'https://qrendless.pro/qr-expiry-checker/',
-      },
-    ],
-  };
-
-  const webAppSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: 'QR Code Expiry Checker',
-    description:
-      'Check if a QR code is static (never expires) or dynamic (may expire). Free, browser-based, no sign-up.',
-    url: 'https://qrendless.pro/qr-expiry-checker/',
-    applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'Any',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
-    browserRequirements: 'Requires JavaScript. Works in all modern browsers.',
-  };
-
-  return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema) }}
-      />
-    </>
-  );
-}
-
 // ─── Hero Section (SEO: H1 tag with primary keyword) ──
 // NOTE: This is the ONLY place the H1 lives. The embedded QRExpiryChecker
 // component renders its own visible h2 tool header + intro paragraph, so this
 // H1 is visually hidden (sr-only) to avoid the "dual show" duplicate text.
 // The H1 is kept here for SEO — Google and screen readers still see it.
+//
+// JSON-LD schemas are rendered in the Server Component (page.tsx) — NOT here —
+// so they always appear in the raw HTML (SSR). See src/components/qr/expiry-schemas.ts.
 
 function HeroSection() {
   return (
@@ -943,7 +773,6 @@ export default function ExpiryCheckerLandingPage() {
       </div>
       {isInitialState && (
         <div className="flex-shrink-0">
-          <JsonLdSchemas />
           {/* ─── SEO Hero H1 ─── Must be the first heading on the page for Google */}
           <HeroSection />
           <QRDemoImageHero currentMode="expiry" />
