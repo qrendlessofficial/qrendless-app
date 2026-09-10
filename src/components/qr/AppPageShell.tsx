@@ -63,6 +63,7 @@ import { getCategorySeoBySlug } from '@/lib/category-seo-config';
 import { useConverterStore } from '@/lib/converter-store';
 import { useScannerStore } from '@/lib/scanner-store';
 import { useDecoderStore } from '@/lib/decoder-store';
+import { useExpiryStore } from '@/lib/expiry-store';
 import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { loadCustomizeFonts } from '@/lib/lazy-fonts';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
@@ -1012,7 +1013,15 @@ function ToolContentRouter() {
         </PersistentTool>
       )}
       {mode === 'expiry' && (
-        <ExpiryCheckerLandingPage />
+        <PersistentTool
+          store={useExpiryStore as unknown as AutoSaveStoreApi<unknown>}
+          autoSaveKey="qrendless-autosave-expiry"
+          toolKey="expiry"
+          scrollable
+          hideDraftBanner
+        >
+          <ExpiryCheckerLandingPage />
+        </PersistentTool>
       )}
     </>
   );
