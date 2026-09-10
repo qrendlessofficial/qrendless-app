@@ -14,25 +14,34 @@
  */
 
 import { create } from 'zustand';
+import type { ConfidenceTier } from './qr-type-detection';
 
 export type ExpiryStatus = 'idle' | 'decoding' | 'checking' | 'done' | 'error';
-export type ExpiryRisk = 'none' | 'low' | 'medium' | 'high';
 
 export interface ExpiryResult {
   status: ExpiryStatus;
   decodedData: string;
   qrType: string;
+  /** 3-tier confidence: definitely_static | known_dynamic | unverified_url */
+  tier: ConfidenceTier;
+  /** @deprecated — kept for backward compat (derived from tier) */
   isStatic: boolean;
+  /** @deprecated — kept for backward compat (derived from tier) */
   isDynamic: boolean;
   urlReachable: boolean | null;
-  expiryRisk: ExpiryRisk;
+  /** What "reachable" actually means (honest labeling) */
+  reachabilityNote?: string;
+  expiryRisk: 'none' | 'low' | 'medium' | 'high';
   explanation: string;
+  /** ISO timestamp of when the check was performed */
+  checkedAt?: string;
 }
 
 export const INITIAL_EXPIRY_RESULT: ExpiryResult = {
   status: 'idle',
   decodedData: '',
   qrType: '',
+  tier: 'definitely_static',
   isStatic: false,
   isDynamic: false,
   urlReachable: null,
