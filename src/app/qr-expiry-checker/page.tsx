@@ -5,17 +5,25 @@
  * Renders the shared AppPage shell with initialMode="expiry" so the correct
  * tool activates immediately on direct URL access.
  *
+ * SEO Architecture (matches Scanner / Decoder / Enhancer):
+ *   1. Next.js Metadata API → title, description, canonical, OG, Twitter, robots
+ *   2. ToolSeoContent → server-rendered H2 + description + features + breadcrumbs
+ *      (gives Googlebot unique, indexable body content per URL — not an empty SPA shell)
+ *   3. ExpiryCheckerLandingPage → comprehensive SEO sections + JSON-LD schemas
+ *      (FAQPage, HowTo, SoftwareApplication, BreadcrumbList, WebApplication)
+ *
  * Same architecture as other 6 tools (Scanner, Enhancer, Decoder, etc.)
- * The ExpiryCheckerLandingPage component handles all SEO content + FAQ.
  */
 
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
+import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import { expirySchemas } from '@/components/qr/expiry-schemas';
 
 export const metadata: Metadata = {
   title: 'QR Code Expiry Checker — Is My QR Code Static or Dynamic?',
   description:
-    'Free QR code expiry checker — upload any QR code image and find out if it is static (never expires) or dynamic (may expire). 100% browser-based, no sign-up, instant results.',
+    'Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.',
   keywords: [
     'QR code expiry checker',
     'check if QR code expires',
@@ -25,9 +33,27 @@ export const metadata: Metadata = {
     'QR code type checker',
     'free QR code checker',
     'QR code status checker',
+    'is my QR code static',
+    'is my QR code dynamic',
+    'QR code expiration checker',
+    'will my QR code expire',
+    'QR code never expires',
+    'static QR code checker',
+    'dynamic QR code detector',
+    'QR code lifetime checker',
+    'QR code validity checker',
+    'QR code permanent or temporary',
+    'check QR code before printing',
+    'QR code expiry checker free',
+    'QR code expiry checker online',
+    'QR code expiry checker no sign up',
+    'QR code expiry checker browser based',
+    'QR code static dynamic test',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
+  category: 'Utilities',
+  applicationCategory: 'UtilitiesApplication',
   robots: {
     index: true,
     follow: true,
@@ -49,7 +75,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'QR Code Expiry Checker — Is My QR Code Static or Dynamic?',
     description:
-      'Free QR code expiry checker — upload any QR code image and find out if it is static (never expires) or dynamic (may expire). 100% browser-based, no sign-up, instant results.',
+      'Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.',
     url: 'https://qrendless.pro/qr-expiry-checker/',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -59,7 +85,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'QR Code Expiry Checker — QREndlessPro',
+        alt: 'QR Code Expiry Checker — Check if your QR code is static or dynamic — QREndlessPro',
       },
     ],
   },
@@ -67,11 +93,50 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'QR Code Expiry Checker — Is My QR Code Static or Dynamic?',
     description:
-      'Free QR code expiry checker — upload any QR code image and find out if it is static (never expires) or dynamic (may expire). 100% browser-based, no sign-up, instant results.',
+      'Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.',
     images: ['/og-image.png'],
   },
 };
 
 export default function QRExpiryCheckerPage() {
-  return <AppPageShell initialMode="expiry" />;
+  return (
+    <>
+      {/* ─── JSON-LD Schemas (Server-rendered for Googlebot) ───────────────
+          Rendered here in the Server Component — NOT in the client component —
+          so they always appear in the raw HTML (SSR). This is the recommended
+          Next.js pattern for structured data. */}
+      {expirySchemas.map((schema, idx) => (
+        <script
+          key={`expiry-schema-${idx}`}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
+      <AppPageShell initialMode="expiry" />
+      <ToolSeoContent
+        h1="QR Code Expiry Checker — Is My QR Code Static or Dynamic?"
+        description="Upload any QR code image and instantly find out if it is static (never expires) or dynamic (may expire). The tool detects 10+ QR types — WiFi, vCard, URL, SMS, geo, crypto, event — and checks URL reachability so you know if the QR code has already expired. Sensitive data like phone numbers, emails, and WiFi passwords is automatically masked. 100% browser-based — your image never leaves your device. No sign-up, no upload, no tracking."
+        features={[
+          'Static vs dynamic detection',
+          '10+ QR types detected',
+          'URL reachability check',
+          'PII auto-masking',
+          '5 image formats',
+          '100% browser-based',
+          'No sign-up needed',
+          'Instant results',
+        ]}
+        useCases={[
+          'Print audit before mass printing',
+          'Event ticket verification',
+          'Product packaging check',
+          'Restaurant menu QR audit',
+          'Business card verification',
+          'Vendor QR verification',
+          'Marketing campaign check',
+          'Competitor QR analysis',
+        ]}
+      />
+    </>
+  );
 }
