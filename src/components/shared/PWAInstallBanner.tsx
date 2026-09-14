@@ -230,34 +230,35 @@ export function PWAInstallBanner() {
 
   return (
     <div
-      className={`fixed bottom-0 left-0 right-0 z-[70] flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${animatingOut ? 'animate-pwa-banner-out' : 'animate-pwa-banner-in'}`}
+      className={`fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-[70] flex justify-end pb-[max(0,env(safe-area-inset-bottom))] max-w-[calc(100vw-1.5rem)] ${animatingOut ? 'animate-pwa-banner-out' : 'animate-pwa-banner-in'}`}
       role="dialog"
       aria-label="Install QREndlessPro app"
     >
-      <div className="w-full max-w-md flex items-center gap-3 rounded-2xl border border-border/60 bg-background/95 backdrop-blur-sm shadow-lg shadow-black/20 px-3 py-2.5 sm:px-4">
-        {/* Brand icon */}
-        <div className="shrink-0 h-10 w-10 rounded-xl bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md shadow-primary/30">
-          <QrCode className="h-5 w-5 text-white" />
+      <div className="w-full max-w-[22rem] sm:max-w-sm flex items-center gap-2.5 rounded-2xl border border-border/60 bg-background/95 backdrop-blur-md shadow-xl shadow-black/25 px-3 py-2 sm:px-3.5 sm:py-2.5">
+        {/* Brand icon — smaller */}
+        <div className="shrink-0 h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md shadow-primary/30">
+          <QrCode className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-white" />
         </div>
 
-        {/* Text */}
+        {/* Text — more compact */}
         <div className="flex-1 min-w-0">
-          <p className="text-[13px] font-semibold text-foreground leading-tight">
+          <p className="text-[12px] sm:text-[13px] font-semibold text-foreground leading-tight">
             Install QREndlessPro
           </p>
-          <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
-            Add to your home screen for offline access
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
+            Add to home screen for offline access
           </p>
         </div>
 
-        {/* Install button */}
+        {/* Install button — compact */}
         <button
           type="button"
           onClick={handleInstall}
-          className="shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-primary text-primary-foreground text-[12px] font-semibold hover:bg-primary/90 active:scale-95 transition-all shadow-sm"
+          className="shrink-0 inline-flex items-center gap-1 h-8 sm:h-9 px-3 sm:px-3.5 rounded-lg bg-primary text-primary-foreground text-[11px] sm:text-[12px] font-semibold hover:bg-primary/90 active:scale-95 transition-all shadow-sm"
         >
           <Download className="h-3.5 w-3.5" />
-          <span>Install</span>
+          <span className="hidden sm:inline">Install</span>
+          <span className="sm:hidden">Get</span>
         </button>
 
         {/* Dismiss button */}
@@ -265,7 +266,7 @@ export function PWAInstallBanner() {
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss install banner"
-          className="shrink-0 h-9 w-9 flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-95 transition-all"
+          className="shrink-0 h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-95 transition-all"
         >
           <X className="h-4 w-4" />
         </button>
