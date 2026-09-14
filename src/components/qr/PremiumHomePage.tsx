@@ -1960,14 +1960,14 @@ export default function PremiumHomePage() {
 
             {/* ═══ LEFT SIDE: Marketing Text ═══ */}
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 1, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.1 }}
               className="text-center lg:text-left lg:max-w-md xl:max-w-lg"
             >
               {/* ── Social Proof + Trust (combined, compact) ── */}
               <motion.div
-                initial={{ opacity: 0, y: -10 }}
+                initial={{ opacity: 1, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4 }}
                 className="flex justify-center lg:justify-start mb-2 sm:mb-3"
@@ -1992,7 +1992,7 @@ export default function PremiumHomePage() {
 
               {/* ── Headline ── */}
               <motion.div
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 1, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.1 }}
                 className="mb-1 sm:mb-2"
@@ -2004,7 +2004,7 @@ export default function PremiumHomePage() {
 
               {/* ── Subtitle ── */}
               <motion.p
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 1, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.2 }}
                 className="text-xs sm:text-sm text-white/70 max-w-md mx-auto lg:mx-0 leading-snug"
@@ -2014,7 +2014,7 @@ export default function PremiumHomePage() {
 
               {/* ── CTA Buttons (desktop only — on mobile, shown in separate section below) ── */}
               <motion.div
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 1, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.3 }}
                 className="hidden lg:flex mt-4 flex-row items-center lg:justify-start justify-center gap-2.5"
@@ -2044,7 +2044,7 @@ export default function PremiumHomePage() {
 
               {/* ── Stats Row (desktop only — on mobile, shown in separate section below) ── */}
               <motion.div
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 1, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.5 }}
                 className="hidden lg:grid mt-4 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs"
@@ -2067,7 +2067,7 @@ export default function PremiumHomePage() {
 
             {/* ═══ RIGHT SIDE: Instant QR Generator ═══ */}
             <motion.div
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 1, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
               className="w-full lg:w-[500px] xl:w-[540px] shrink-0 lg:sticky lg:top-20"
@@ -2824,7 +2824,7 @@ export default function PremiumHomePage() {
 
           {/* View all categories button */}
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={{ opacity: 1 }}
             whileInView={{ opacity: 1 }}
             viewport={vpSimple}
             className="mt-4 sm:mt-6 flex justify-center"
@@ -3133,7 +3133,7 @@ export default function PremiumHomePage() {
         <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <div className="flex flex-col items-center text-center">
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 1, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={vpSimple}
               transition={{ duration: 0.5 }}
