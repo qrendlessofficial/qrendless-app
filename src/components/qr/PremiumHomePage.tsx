@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import { useQRStore } from '@/lib/qr-store';
@@ -52,7 +51,6 @@ import {
   Loader2,
   X,
 } from 'lucide-react';
-import { fadeUp, staggerContainer } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -1959,17 +1957,11 @@ export default function PremiumHomePage() {
           <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-8">
 
             {/* ═══ LEFT SIDE: Marketing Text ═══ */}
-            <motion.div
-              initial={{ opacity: 1, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
+            <div
               className="text-center lg:text-left lg:max-w-md xl:max-w-lg"
             >
               {/* ── Social Proof + Trust (combined, compact) ── */}
-              <motion.div
-                initial={{ opacity: 1, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
+              <div
                 className="flex justify-center lg:justify-start mb-2 sm:mb-3"
               >
                 <div className="flex items-center gap-1.5 sm:gap-2 sm:backdrop-blur-sm rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
@@ -1988,35 +1980,26 @@ export default function PremiumHomePage() {
                     Free · No Signup
                   </span>
                 </div>
-              </motion.div>
+              </div>
 
               {/* ── Headline ── */}
-              <motion.div
-                initial={{ opacity: 1, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
+              <div
                 className="mb-1 sm:mb-2"
               >
                 <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight text-white leading-[1.1]">
                   Free QR Code{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">Generator, Scanner & Decoder</span>
                 </h1>
-              </motion.div>
+              </div>
 
               {/* ── Subtitle ── */}
-              <motion.p
-                initial={{ opacity: 1, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
+              <p
                 className="text-xs sm:text-sm text-white/70 max-w-md mx-auto lg:mx-0 leading-snug"
               >
                 {TOTAL_TYPES.toLocaleString()}+ QR types · Generate, scan, decode, customize & bulk-create — URL, WiFi, vCard, UPI & more
-              </motion.p>
+              </p>
 
               {/* ── CTA Buttons (desktop only — on mobile, shown in separate section below) ── */}
-              <motion.div
-                initial={{ opacity: 1, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.3 }}
+              <div
                 className="hidden lg:flex mt-4 flex-row items-center lg:justify-start justify-center gap-2.5"
               >
                 <Button
@@ -2040,13 +2023,10 @@ export default function PremiumHomePage() {
                     Customize Design
                   </a>
                 </Button>
-              </motion.div>
+              </div>
 
               {/* ── Stats Row (desktop only — on mobile, shown in separate section below) ── */}
-              <motion.div
-                initial={{ opacity: 1, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.5 }}
+              <div
                 className="hidden lg:grid mt-4 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs"
               >
                 {[
@@ -2062,14 +2042,11 @@ export default function PremiumHomePage() {
                     <span className="text-[10px] text-white/60 font-medium leading-tight">{stat.label}</span>
                   </div>
                 ))}
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
 
             {/* ═══ RIGHT SIDE: Instant QR Generator ═══ */}
-            <motion.div
-              initial={{ opacity: 1, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
+            <div
               className="w-full lg:w-[500px] xl:w-[540px] shrink-0 lg:sticky lg:top-20"
             >
               <div className="sm:backdrop-blur-sm bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
@@ -2591,7 +2568,7 @@ export default function PremiumHomePage() {
                   🌍 40+ auto-detect types · Paste any data · Works globally
                 </p>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
 
@@ -2673,20 +2650,15 @@ export default function PremiumHomePage() {
           </div>
 
           {/* Tool cards — all clickable, open real tools */}
-          <motion.div
-            variants={staggerContainer}
-            initial="visible"
-            whileInView="visible"
-            viewport={vp50}
+          <div
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-2.5 sm:gap-4 mt-5 sm:mt-8"
           >
             {FEATURE_CARDS.map((feature, i) => {
               const Icon = feature.icon;
               return (
-                <motion.a
+                <a
                   key={feature.title}
                   href={TOOL_HREF[feature.mode]}
-                  variants={fadeUp}
                   custom={i}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
                   className="group flex flex-col items-center sm:items-start gap-2 sm:gap-3 p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:bg-accent/50 hover:border-border/80 transition-all text-center sm:text-left active:scale-[0.98] no-underline"
@@ -2700,10 +2672,10 @@ export default function PremiumHomePage() {
                     <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-relaxed hidden sm:block">{feature.description}</p>
                     <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-snug sm:hidden line-clamp-2">{feature.description}</p>
                   </div>
-                </motion.a>
+                </a>
               );
             })}
-          </motion.div>
+          </div>
 
           {/* Marketing stats — non-clickable, informational only */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-5 sm:mt-6">
@@ -2741,17 +2713,12 @@ export default function PremiumHomePage() {
 
           <div className="mt-5 sm:mt-8 flex flex-col lg:flex-row gap-5 sm:gap-6">
             {/* Left: Category grid — v15: 3 columns on mobile too (was 2) */}
-            <motion.div
-              variants={staggerContainer}
-              initial="visible"
-              whileInView="visible"
-              viewport={vp30}
+            <div
               className="flex-1 min-w-0 grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-3 gap-1.5 sm:gap-3"
             >
               {QUICK_CATEGORIES.map((cat, i) => (
-                <motion.button
+                <button
                   key={cat.id}
-                  variants={fadeUp}
                   custom={i}
                   onClick={() => {
                     // v15: Single tap opens tool on ALL devices (mobile + desktop)
@@ -2782,9 +2749,9 @@ export default function PremiumHomePage() {
                   </div>
                   {/* Hidden crawlable link for Googlebot — points to specific category URL */}
                   <a href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
-                </motion.button>
+                </button>
               ))}
-            </motion.div>
+            </div>
 
             {/* Right: Demo QR image — changes on hover, static for SEO */}
             <div className="lg:w-[280px] xl:w-[300px] shrink-0">
@@ -2823,10 +2790,7 @@ export default function PremiumHomePage() {
           </div>
 
           {/* View all categories button */}
-          <motion.div
-            initial={{ opacity: 1 }}
-            whileInView={{ opacity: 1 }}
-            viewport={vpSimple}
+          <div
             className="mt-4 sm:mt-6 flex justify-center"
           >
             <Button
@@ -2840,7 +2804,7 @@ export default function PremiumHomePage() {
               View All {TOTAL_CATEGORIES} Categories
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -2855,17 +2819,12 @@ export default function PremiumHomePage() {
             subtitle="The most popular QR code types people search for — URL, WiFi, vCard, UPI, email, and more. Click any to create instantly."
           />
 
-          <motion.div
-            variants={staggerContainer}
-            initial="visible"
-            whileInView="visible"
-            viewport={vp30}
+          <div
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-1.5 sm:gap-2 mt-5 sm:mt-8"
           >
             {POPULAR_TYPES.slice(0, 18).map((type, i) => (
-              <motion.button
+              <button
                 key={type.id}
-                variants={fadeUp}
                 custom={i}
                 onClick={() => handlePopularTypeClick(type.id)}
                 className="group flex items-center gap-2 p-2 sm:p-2.5 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px]"
@@ -2877,9 +2836,9 @@ export default function PremiumHomePage() {
                 </span>
                 {/* Hidden crawlable link for Googlebot */}
                 <a href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</a>
-              </motion.button>
+              </button>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -2894,17 +2853,12 @@ export default function PremiumHomePage() {
             subtitle="Browse all 38 QR code categories — from payments and WiFi to healthcare and smart cities."
           />
 
-          <motion.div
-            variants={staggerContainer}
-            initial="visible"
-            whileInView="visible"
-            viewport={vp30}
+          <div
             className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-2.5 mt-5 sm:mt-8"
           >
             {CATEGORIES.filter((c) => c.id !== 39).map((cat, _i) => (
-              <motion.button
+              <button
                 key={cat.id}
-                variants={fadeUp}
                 onClick={() => handleCategoryClick(cat.id)}
                 className="group flex items-center gap-2 p-2 sm:p-3 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px]"
                 style={{ touchAction: 'manipulation' }}
@@ -2920,9 +2874,9 @@ export default function PremiumHomePage() {
                 </div>
                 {/* Hidden crawlable link for Googlebot — points to specific category URL */}
                 <a href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
-              </motion.button>
+              </button>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -2945,11 +2899,7 @@ export default function PremiumHomePage() {
             </p>
           </div>
 
-          <motion.div
-            variants={staggerContainer}
-            initial="visible"
-            whileInView="visible"
-            viewport={vp50}
+          <div
             className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-5 sm:mt-8"
           >
             {[
@@ -2974,7 +2924,7 @@ export default function PremiumHomePage() {
             ].map((item, i) => {
               const Icon = item.icon;
               return (
-                <motion.div key={item.title} variants={fadeUp} custom={i}>
+                <div key={item.title}>
                   <Card className="h-full border-border/30">
                     <CardContent className="p-4 sm:p-6 flex flex-col items-start text-left">
                       <div className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl ${item.accent} mb-2 sm:mb-3`}>
@@ -2984,10 +2934,10 @@ export default function PremiumHomePage() {
                       <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{item.desc}</p>
                     </CardContent>
                   </Card>
-                </motion.div>
+                </div>
               );
             })}
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -3132,11 +3082,7 @@ export default function PremiumHomePage() {
 
         <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <div className="flex flex-col items-center text-center">
-            <motion.div
-              initial={{ opacity: 1, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={vpSimple}
-              transition={{ duration: 0.5 }}
+            <div
             >
               <Badge className="bg-white/15 text-white/90 border-white/20 gap-1.5 mb-3 sm:mb-4 sm:backdrop-blur-sm text-[10px] sm:text-[11px] min-h-[32px]">
                 <Zap className="h-3 w-3" />
@@ -3193,7 +3139,7 @@ export default function PremiumHomePage() {
                   Need many codes at once? Try our <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</a>
                 </p>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
