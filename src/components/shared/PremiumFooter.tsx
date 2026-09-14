@@ -5,7 +5,7 @@
  *
  * Redesigned with:
  * - Brand + About section with trust badges
- * - Tools navigation (6 tools)
+ * - Tools navigation (7 tools)
  * - QR Categories (top 8 active categories that navigate to QR Generator)
  * - Blog & Resources (helpful articles / guides)
  * - Share & Connect (social sharing, link copy)

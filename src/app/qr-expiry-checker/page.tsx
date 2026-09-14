@@ -12,7 +12,7 @@
  *   3. ExpiryCheckerLandingPage → comprehensive SEO sections + JSON-LD schemas
  *      (FAQPage, HowTo, SoftwareApplication, BreadcrumbList, WebApplication)
  *
- * Same architecture as other 6 tools (Scanner, Enhancer, Decoder, etc.)
+ * Same architecture as other 7 tools (Scanner, Enhancer, Decoder, etc.)
  */
 
 import type { Metadata } from 'next';
