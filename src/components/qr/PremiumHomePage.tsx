@@ -2052,7 +2052,7 @@ export default function PremiumHomePage() {
                 {[
                   { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types' },
                   { value: TOTAL_CATEGORIES.toString(), label: 'Categories' },
-                  { value: '6', label: 'Power Tools' },
+                  { value: '7', label: 'Power Tools' },
                   { value: '100%', label: 'Browser-Based' },
                 ].map((stat) => (
                   <div key={stat.label} className="flex flex-col items-start gap-0.5">
@@ -2635,7 +2635,7 @@ export default function PremiumHomePage() {
               {[
                 { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types', icon: QrCode },
                 { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
-                { value: '6', label: 'Power Tools', icon: Zap },
+                { value: '7', label: 'Power Tools', icon: Zap },
                 { value: '100%', label: 'Browser-Based', icon: Shield },
               ].map((stat) => {
                 const Icon = stat.icon;
