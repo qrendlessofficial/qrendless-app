@@ -6,7 +6,14 @@ import {
   Lock,
   Mail,
   Cookie,
+  ChevronDown,
 } from 'lucide-react';
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from '@/components/ui/accordion';
 
 // ─── Types & Constants ───────────────────────────────────────────────────
 
@@ -680,57 +687,106 @@ interface ContactUsContentProps {
 }
 
 export function ContactUsContent({ contactForm }: ContactUsContentProps) {
+  const faqs = [
+    { q: 'QR Code not generating?', a: 'Check that your input data is valid and within the character limit for the selected QR type. URL-type QR codes support up to 4,296 characters. If your data is too long, try shortening it or using a URL shortener first.' },
+    { q: 'Scanner not detecting codes?', a: 'Ensure good lighting and a clear, unobstructed view of the QR code. High-resolution codes scan more reliably. If scanning from a screen, increase the QR code size and avoid glare. Our scanner supports 13+ barcode formats including QR, EAN-13, UPC-A, Code 128, Data Matrix, Aztec, and PDF417.' },
+    { q: 'Bulk download issues?', a: 'Large batches (100+) may take a few moments. Each QR is generated individually for quality. If your download doesn\'t start, check your browser\'s download settings and popup blocker. Bulk exports are available as Grid PDFs for printing and ZIP archives for digital use.' },
+    { q: 'Customize tool not saving?', a: 'Your settings are auto-saved locally using browser storage. If you cleared browser data or are using incognito mode, settings may need to be reconfigured. Customized designs (colors, logos, frames) are saved per session and can be re-applied anytime.' },
+    { q: 'Decoder showing wrong data?', a: 'Some QR codes use custom encoding or encryption. Our decoder extracts raw data and attempts to parse common formats (vCard, WiFi, UPI, URL). If parsing fails, you can view the raw byte content in the "Raw Text" export format.' },
+    { q: 'Enhancer not improving quality?', a: 'For best results, the input image should be at least 100×100 pixels. Extremely blurry or damaged QR codes may need error correction boosting before upscaling. Try increasing the error correction level to H (30%) first, then upscale to your target resolution.' },
+  ];
+
+  const helpItems = [
+    { title: 'Technical issues', desc: 'If a tool isn\'t working as expected, describe the steps you took and what happened. Include your browser name and version if possible.' },
+    { title: 'Feature requests', desc: 'We\'re always improving QREndlessPro. Let us know what QR code types, export formats, or features you\'d like to see added.' },
+    { title: 'Bug reports', desc: 'Found something broken? Tell us the page URL, what you expected to happen, and what actually happened. Screenshots help too.' },
+    { title: 'Business inquiries', desc: 'Questions about using QREndlessPro for your organization, custom deployments, or partnership opportunities.' },
+  ];
+
   return (
-    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-      <div className="flex items-center gap-2">
-        <Mail className="h-5 w-5 text-primary shrink-0" />
-        <h1 className="text-foreground font-bold text-2xl sm:text-3xl">Contact Us</h1>
+    <div className="space-y-8 sm:space-y-10 text-sm text-muted-foreground leading-relaxed">
+      {/* ─── Branded Purple Hero ─── */}
+      <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0">
+        <div className="px-4 sm:px-8 py-8 sm:py-12 text-center">
+          <div className="inline-flex items-center gap-2 mb-2">
+            <Mail className="h-6 w-6 text-white" />
+            <h1 className="text-white font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight">
+              Contact Us
+            </h1>
+          </div>
+          <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto">
+            We&apos;re here to help. Whether you have a question about our QR code tools, need technical support, or want to report a bug — our team is ready to assist.
+          </p>
+        </div>
       </div>
 
-      <p className="text-foreground/80">We&apos;re here to help. Whether you have a question about our QR code tools, need technical support, or want to report a bug — our team is ready to assist.</p>
+      {/* ─── Quick Answers — FAQ Accordion ─── */}
+      <div>
+        <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">Quick Answers</h3>
+        <Accordion type="single" collapsible className="space-y-2">
+          {faqs.map((faq, idx) => (
+            <AccordionItem
+              key={idx}
+              value={`faq-${idx}`}
+              className="bg-card border border-border/30 rounded-xl shadow-sm px-4 data-[state=open]:shadow-md transition-shadow"
+            >
+              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
+                {faq.q}
+              </AccordionTrigger>
+              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
+                {faq.a}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
 
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">Quick Answers</h3>
-        <div className="space-y-2">
-          <p><strong className="text-foreground">QR Code not generating?</strong> Check that your input data is valid and within the character limit for the selected QR type. URL-type QR codes support up to 4,296 characters. If your data is too long, try shortening it or using a URL shortener first.</p>
-          <p><strong className="text-foreground">Scanner not detecting codes?</strong> Ensure good lighting and a clear, unobstructed view of the QR code. High-resolution codes scan more reliably. If scanning from a screen, increase the QR code size and avoid glare. Our scanner supports 13+ barcode formats including QR, EAN-13, UPC-A, Code 128, Data Matrix, Aztec, and PDF417.</p>
-          <p><strong className="text-foreground">Bulk download issues?</strong> Large batches (100+) may take a few moments. Each QR is generated individually for quality. If your download doesn&apos;t start, check your browser&apos;s download settings and popup blocker. Bulk exports are available as Grid PDFs for printing and ZIP archives for digital use.</p>
-          <p><strong className="text-foreground">Customize tool not saving?</strong> Your settings are auto-saved locally using browser storage. If you cleared browser data or are using incognito mode, settings may need to be reconfigured. Customized designs (colors, logos, frames) are saved per session and can be re-applied anytime.</p>
-          <p><strong className="text-foreground">Decoder showing wrong data?</strong> Some QR codes use custom encoding or encryption. Our decoder extracts raw data and attempts to parse common formats (vCard, WiFi, UPI, URL). If parsing fails, you can view the raw byte content in the &ldquo;Raw Text&rdquo; export format.</p>
-          <p><strong className="text-foreground">Enhancer not improving quality?</strong> For best results, the input image should be at least 100×100 pixels. Extremely blurry or damaged QR codes may need error correction boosting before upscaling. Try increasing the error correction level to H (30%) first, then upscale to your target resolution.</p>
+      {/* ─── What We Can Help With — card grid ─── */}
+      <div>
+        <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">What We Can Help With</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+          {helpItems.map((item) => (
+            <div key={item.title} className="rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md transition-shadow">
+              <p className="text-foreground font-semibold text-sm flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+                {item.title}
+              </p>
+              <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
         </div>
-      </section>
+        <div className="mt-3 rounded-xl bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20 border border-primary/20 p-4 text-center">
+          <p className="text-xs text-muted-foreground">
+            <strong className="text-foreground">Privacy &amp; data:</strong> Questions about how we handle your data. Spoiler: we don&apos;t collect any — everything runs in your browser. See our <a href="/privacy/" className="text-primary underline">Privacy Policy</a> for details.
+          </p>
+        </div>
+      </div>
 
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">Other Ways to Reach Us</h3>
-        <div className="space-y-2">
-          <p><strong className="text-foreground">Email:</strong> hello@qrendless.pro</p>
-          <p><strong className="text-foreground">Response time:</strong> Within 48 hours (usually much faster)</p>
-          <p><strong className="text-foreground">Languages:</strong> English</p>
-          <p><strong className="text-foreground">Support hours:</strong> Monday–Friday, 9 AM–6 PM IST</p>
-        </div>
-      </section>
+      {/* ─── Other Ways to Reach Us — info cards ─── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: 'Email', value: 'hello@qrendless.pro' },
+          { label: 'Response time', value: 'Within 48 hours' },
+          { label: 'Languages', value: 'English' },
+          { label: 'Support hours', value: 'Mon–Fri, 9–6 IST' },
+        ].map((info) => (
+          <div key={info.label} className="rounded-xl bg-muted/50 border border-border/30 p-3 text-center">
+            <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">{info.label}</p>
+            <p className="text-xs font-medium text-foreground">{info.value}</p>
+          </div>
+        ))}
+      </div>
 
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">What We Can Help With</h3>
-        <div className="space-y-2">
-          <p><strong className="text-foreground">Technical issues</strong> — If a tool isn&apos;t working as expected, describe the steps you took and what happened. Include your browser name and version if possible.</p>
-          <p><strong className="text-foreground">Feature requests</strong> — We&apos;re always improving QREndlessPro. Let us know what QR code types, export formats, or features you&apos;d like to see added.</p>
-          <p><strong className="text-foreground">Bug reports</strong> — Found something broken? Tell us the page URL, what you expected to happen, and what actually happened. Screenshots help too.</p>
-          <p><strong className="text-foreground">Business inquiries</strong> — Questions about using QREndlessPro for your organization, custom deployments, or partnership opportunities.</p>
-          <p><strong className="text-foreground">Privacy &amp; data</strong> — Questions about how we handle your data. Spoiler: we don&apos;t collect any — everything runs in your browser. See our <a href="/privacy/" className="text-primary underline">Privacy Policy</a> for details.</p>
+      {/* ─── Before You Write ─── */}
+      <div className="rounded-xl bg-muted/30 border border-border/30 p-4 sm:p-6">
+        <h3 className="text-foreground font-bold text-base sm:text-lg mb-3">Before You Write</h3>
+        <div className="space-y-1.5">
+          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Check the Quick Answers above — your question may already be answered.</p>
+          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Try refreshing the page or clearing your browser cache — many issues resolve with a fresh load.</p>
+          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Make sure you&apos;re using a modern browser (Chrome, Firefox, Safari, Edge) — QREndlessPro works best on the latest versions.</p>
+          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Our tools work offline as a PWA — if you installed QREndlessPro, try updating it from your browser&apos;s app settings.</p>
         </div>
-      </section>
-
-      <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">Before You Write</h3>
-        <div className="space-y-1">
-          <p>✅ Check the Quick Answers above — your question may already be answered.</p>
-          <p>✅ Try refreshing the page or clearing your browser cache — many issues resolve with a fresh load.</p>
-          <p>✅ Make sure you&apos;re using a modern browser (Chrome, Firefox, Safari, Edge) — QREndlessPro works best on the latest versions.</p>
-          <p>✅ Our tools work offline as a PWA — if you installed QREndlessPro, try updating it from your browser&apos;s app settings.</p>
-        </div>
-      </section>
+      </div>
 
       {contactForm}
     </div>
