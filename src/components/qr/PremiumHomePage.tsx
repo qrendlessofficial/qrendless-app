@@ -2663,7 +2663,7 @@ export default function PremiumHomePage() {
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           {/* Editorial left-aligned header — varies from centered pattern on other sections */}
           <div className="max-w-2xl mb-5 sm:mb-8">
-            <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">6 Free Tools</div>
+            <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">7 Free Tools</div>
             <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
               Everything You Need to Create QR Codes
             </h2>

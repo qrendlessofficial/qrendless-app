@@ -135,7 +135,7 @@ function ThemeToggle() {
 const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'expiry'];
 
 // 3 most-used tools shown directly in the header for quick access.
-// All 6 tools live in the "Tools" dropdown next to them.
+// All 7 tools live in the "Tools" dropdown next to them.
 const QUICK_TOOLS: AppMode[] = ['single', 'customize', 'bulk'];
 const MORE_TOOLS: AppMode[] = TOOL_NAV_ITEMS.filter((t) => !QUICK_TOOLS.includes(t));
 

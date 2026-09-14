@@ -199,7 +199,7 @@ export function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">2. What We Offer</h3>
-        <p>QREndlessPro is a free QR code toolkit that works in your browser. You can create, customize, scan, decode, and enhance QR codes — all without signing up or paying anything. We support 1,421+ QR types across 38 categories, 6 tools, and 7 download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
+        <p>QREndlessPro is a free QR code toolkit that works in your browser. You can create, customize, scan, decode, enhance, and check the expiry of QR codes — all without signing up or paying anything. We support 1,421+ QR types across 38 categories, 7 tools, and 7 download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
       </section>
 
       <section>
@@ -317,7 +317,7 @@ export function AboutUsContent() {
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-xs font-bold">2</span>
             Our Mission
           </h3>
-          <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code platform on the web — 1,421+ QR types, 6 free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
+          <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code platform on the web — 1,421+ QR types, 7 free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
         </div>
       </div>
 
@@ -327,7 +327,7 @@ export function AboutUsContent() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           {[
             { title: '1,421+ QR Types', desc: 'The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 38 specialized categories.' },
-            { title: '6 Free Tools', desc: 'Generator, Bulk QR (up to 5,000 codes), Customize, Scanner, Decoder (9 code formats), and Enhancer (4K upscale) — all in one platform.' },
+            { title: '7 Free Tools', desc: 'Generator, Bulk QR (up to 5,000 codes), Customize, Scanner, Decoder (9 code formats), Enhancer (4K upscale), and Expiry Checker (static vs dynamic) — all in one platform.' },
             { title: 'Premium Customization', desc: '61 dot styles, 46 finder/eye patterns, 25 frame templates, gradient colors (linear, radial, conic), logo overlay with Smart ECC H, and Scannability Score (0–100%).' },
             { title: '7 Export Formats', desc: 'PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG. Download all formats as ZIP in one click.' },
             { title: '100% Browser-Based', desc: 'All QR code generation, scanning, decoding, and enhancement happens in your browser. No data ever leaves your device (unless you use the optional Share feature, which temporarily stores your design for 30 days so others can view it via a link).' },
@@ -344,9 +344,9 @@ export function AboutUsContent() {
         </div>
       </div>
 
-      {/* ─── Our 6 Free Tools ─── */}
+      {/* ─── Our 7 Free Tools ─── */}
       <div>
-        <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">Our 6 Free Tools</h3>
+        <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">Our 7 Free Tools</h3>
         <div className="grid grid-cols-2 gap-3">
           {[
             { name: 'QR Generator', desc: 'Create any of 1,421+ QR code types across 38 categories with real-time preview and smart forms' },
@@ -355,6 +355,7 @@ export function AboutUsContent() {
             { name: 'Scanner', desc: 'Scan QR codes & barcodes from camera or images with triple-engine decoding (13+ formats)' },
             { name: 'Decoder', desc: 'Decode any QR/barcode to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw' },
             { name: 'Enhancer', desc: 'Fix blurry QR codes, upscale to 4K resolution, repair damaged codes with ECC Level H' },
+            { name: 'Expiry Checker', desc: 'Check if any QR code is static (never expires) or dynamic (may expire) — 100% browser-based, PII masked' },
           ].map((tool) => (
             <div key={tool.name} className="p-3 rounded-lg bg-muted/50 border border-border/30 hover:border-primary/30 transition-colors">
               <p className="text-foreground font-semibold text-xs">{tool.name}</p>

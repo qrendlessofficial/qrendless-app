@@ -20,7 +20,7 @@
  *   - When a result is available, the result panel takes over.
  *   - The result is mirrored into `useExpiryStore` so the landing page can
  *     detect the state and hide SEO content (giving the tool full viewport
- *     height) — matching the other 6 tools.
+ *     height) — matching the other 7 tools.
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react';

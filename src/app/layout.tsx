@@ -362,7 +362,7 @@ export default async function RootLayout({
               url: "https://qrendless.pro",
               logo: "https://qrendless.pro/icon-512.png",
               description:
-                "Free QR code generator, scanner, decoder, enhancer, customizer & bulk toolkit. 1,421+ QR types, 6 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
+                "Free QR code generator, scanner, decoder, enhancer, customizer, bulk & expiry checker toolkit. 1,421+ QR types, 7 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
               sameAs: [
                 "https://twitter.com/QREndlessPro",
                 "https://github.com/qrendlesspro",
@@ -409,7 +409,7 @@ export default async function RootLayout({
                   name: "Is QREndlessPro free?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Yes, QREndlessPro is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 6 tools (Generator, Bulk Generator, Customizer, Scanner, Enhancer, and Decoder) work entirely in your browser — your data never leaves your device.",
+                    text: "Yes, QREndlessPro is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 7 tools (Generator, Bulk Generator, Customizer, Scanner, Enhancer, Decoder, and Expiry Checker) work entirely in your browser — your data never leaves your device.",
                   },
                 },
                 {

@@ -129,11 +129,11 @@ const DEMO_CONFIGS: Record<string, QRDemoConfig> = {
     imageSrc: '/demo-images/home-demo.png',
     imageAlt: 'Free QR Code Generator online platform by QREndlessPro — create QR codes for 1,421+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool',
     title: 'The Free QR Code Platform for Everything',
-    description: '6 powerful tools — Generate, Bulk, Customize, Scan, Decode, Enhance — all 100% free, browser-based, and privacy-first. No sign-up, no watermarks, no limits.',
+    description: '7 powerful tools — Generate, Bulk, Customize, Scan, Decode, Enhance, Expiry Check — all 100% free, browser-based, and privacy-first. No sign-up, no watermarks, no limits.',
     badge: 'All-in-One',
     features: [
       '1,421+ QR code types across 38 categories',
-      '6 free tools: Generator, Bulk, Customize, Scanner, Decoder, Enhancer',
+      '7 free tools: Generator, Bulk, Customize, Scanner, Decoder, Enhancer, Expiry Checker',
       'Premium customization: 61 dot styles, 46 finder patterns, 25 frames',
       '7 export formats: PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG',
       '100% browser-based — your data never leaves your device',
