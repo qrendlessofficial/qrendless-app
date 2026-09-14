@@ -36,24 +36,26 @@ export default function BlogPage() {
           Back to Home
         </Link>
 
-        {/* Header */}
-        <div className="text-center mb-8 sm:mb-10">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
-            Blog & Resources
-          </h1>
-          <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-            Guides, tutorials, and best practices for QR codes — from fundamentals to advanced security and design techniques.
-          </p>
+        {/* Branded Purple Hero */}
+        <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0 mb-8 sm:mb-10">
+          <div className="px-4 sm:px-8 py-8 sm:py-12 text-center">
+            <h1 className="text-white font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight mb-2">
+              Blog & Resources
+            </h1>
+            <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+              Guides, tutorials, and best practices for QR codes — from fundamentals to advanced security and design techniques.
+            </p>
+          </div>
         </div>
 
         {/* Category filters */}
         <div className="flex flex-wrap items-center justify-center gap-2 mb-8 sm:mb-10">
           <button
             onClick={() => setActiveCategory(null)}
-            className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all min-h-[36px] ${
+            className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all min-h-[36px] border ${
               activeCategory === null
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted'
+                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                : 'bg-card text-muted-foreground hover:text-foreground hover:bg-muted border-border/50'
             }`}
           >
             All Posts
@@ -62,10 +64,10 @@ export default function BlogPage() {
             <button
               key={cat}
               onClick={() => setActiveCategory(cat === activeCategory ? null : cat)}
-              className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all min-h-[36px] ${
+              className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all min-h-[36px] border ${
                 activeCategory === cat
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted'
+                  ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                  : 'bg-card text-muted-foreground hover:text-foreground hover:bg-muted border-border/50'
               }`}
             >
               {cat}
@@ -73,8 +75,8 @@ export default function BlogPage() {
           ))}
         </div>
 
-        {/* Article grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+        {/* Article grid — 3 columns on desktop for better density */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {filteredPosts.map((post) => {
             const Icon = post.icon;
             return (
