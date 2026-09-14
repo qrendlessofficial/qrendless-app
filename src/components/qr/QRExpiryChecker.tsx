@@ -449,7 +449,7 @@ export default function QRExpiryChecker() {
           </div>
 
           {/* Upload Zone — aspect-[7/4] container matching Scanner/Decoder */}
-          <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+          <div className="rounded-2xl overflow-hidden relative aspect-[7/4] sm:aspect-[7/4] max-sm:aspect-[3/1] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
             <div
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
@@ -513,10 +513,16 @@ export default function QRExpiryChecker() {
                   </motion.div>
 
                   <div className="text-center">
-                    <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+                    {/* Mobile message (hidden on desktop) */}
+                    <p className="sm:hidden text-xs font-bold text-foreground leading-snug">
+                      {dragActive ? 'Drop QR image here' : 'Tap to upload QR image'}
+                    </p>
+                    {/* Desktop message (hidden on mobile) */}
+                    <p className="hidden sm:block text-xs sm:text-sm font-bold text-foreground leading-snug">
                       {dragActive ? 'Drop QR image here' : 'Drop QR image here, or browse'}
                     </p>
-                    <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+                    {/* Keyboard shortcuts — desktop only (hidden on mobile via sm:flex) */}
+                    <div className="hidden sm:flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
                       <span>or paste</span>
                       <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
                         Ctrl
@@ -531,7 +537,7 @@ export default function QRExpiryChecker() {
                       </kbd>
                     </div>
                     <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                      PNG · JPG · WebP · SVG · PDF — Screenshots, photos & print files
+                      PNG · JPG · WebP · SVG · PDF — <span className="sm:hidden">Photos & screenshots</span><span className="hidden sm:inline">Screenshots, photos & print files</span>
                     </p>
                   </div>
                 </div>
