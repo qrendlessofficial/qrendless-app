@@ -87,7 +87,7 @@ export function UploadJsonButton({
   onBeforeApply,
   onAfterApply,
   label,
-  variant = 'outline',
+  variant = 'default',
   size = 'default',
   className,
   buttonText = 'Upload JSON',
