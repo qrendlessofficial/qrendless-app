@@ -164,6 +164,193 @@ add_filter('plugin_action_links_' . QRENDLESSPRO_PLUGIN_BASENAME, function ($lin
     return $links;
 });
 
+// ─── Admin Menu — Settings + Tool Pages Quick Access ─────────────────────────
+add_action('admin_menu', function () {
+    // Main settings page
+    add_menu_page(
+        __('QREndlessPro QR Tools', 'qrendlesspro-qr-tools'),
+        __('QR Tools', 'qrendlesspro-qr-tools'),
+        'manage_options',
+        'qrendlesspro-settings',
+        'qrendlesspro_render_settings_page',
+        'dashicons-qrcode',
+        30
+    );
+
+    // Submenu: Tool Pages (links to each auto-created page)
+    add_submenu_page(
+        'qrendlesspro-settings',
+        __('Tool Pages', 'qrendlesspro-qr-tools'),
+        __('Tool Pages', 'qrendlesspro-qr-tools'),
+        'manage_options',
+        'qrendlesspro-tool-pages',
+        'qrendlesspro_render_tool_pages'
+    );
+
+    // Submenu: Shortcode Reference
+    add_submenu_page(
+        'qrendlesspro-settings',
+        __('Shortcodes', 'qrendlesspro-qr-tools'),
+        __('Shortcodes', 'qrendlesspro-qr-tools'),
+        'manage_options',
+        'qrendlesspro-shortcodes',
+        'qrendlesspro_render_shortcodes_page'
+    );
+});
+
+// ─── Settings Page Renderer ───────────────────────────────────────────────────
+function qrendlesspro_render_settings_page() {
+    $pages = get_option('qrendlesspro_pages', array());
+    $tools = json_decode(QRENDLESSPRO_TOOLS, true);
+    ?>
+    <div class="wrap">
+        <h1>QR Tools Settings</h1>
+        <p>6 free QR code tools powered by <a href="https://qrendless.pro" target="_blank" rel="noopener">QREndlessPro</a>. All tools run 100% in your browser — no server processing.</p>
+
+        <h2>Tool Pages</h2>
+        <p>The following pages were auto-created when you activated the plugin:</p>
+        <table class="widefat striped">
+            <thead>
+                <tr>
+                    <th>Tool</th>
+                    <th>Page</th>
+                    <th>URL</th>
+                    <th>Shortcode</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($tools as $key => $tool):
+                $page_id = $pages[$key] ?? 0;
+                $page_url = $page_id ? get_permalink($page_id) : '#';
+                $shortcode_map = array(
+                    'qr-generator' => 'qr_generator',
+                    'bulk-qr' => 'qr_bulk',
+                    'qr-customize' => 'qr_customize',
+                    'qr-scanner' => 'qr_scanner',
+                    'qr-enhancer' => 'qr_enhancer',
+                    'qr-decoder' => 'qr_decoder',
+                );
+                $shortcode = $shortcode_map[$key] ?? 'qr_generator';
+            ?>
+                <tr>
+                    <td><strong><?php echo esc_html($tool['title']); ?></strong></td>
+                    <td><?php echo $page_id ? '<a href="' . esc_url(get_edit_post_link($page_id)) . '">Edit</a>' : 'Not created'; ?></td>
+                    <td><?php echo $page_url !== '#' ? '<a href="' . esc_url($page_url) . '" target="_blank">View</a>' : 'N/A'; ?></td>
+                    <td><code>[<?php echo esc_html($shortcode); ?>]</code></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+
+        <h2>Settings</h2>
+        <form method="post" action="options.php">
+            <?php settings_fields('qrendlesspro_settings_group'); ?>
+            <table class="form-table">
+                <tr>
+                    <th>Auto-inject QR code into blog posts</th>
+                    <td>
+                        <input type="checkbox" name="qrendlesspro_auto_inject_qr" value="yes" <?php checked(get_option('qrendlesspro_auto_inject_qr'), 'yes'); ?> />
+                        <p class="description">Automatically adds a QR code linking to the post at the bottom of each new blog post.</p>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Remove pages on uninstall</th>
+                    <td>
+                        <input type="checkbox" name="qrendlesspro_remove_on_uninstall" value="yes" <?php checked(get_option('qrendlesspro_remove_on_uninstall'), 'yes'); ?> />
+                        <p class="description">If checked, all tool pages will be deleted when you uninstall the plugin. (Deactivating does NOT delete pages.)</p>
+                    </td>
+                </tr>
+            </table>
+            <?php submit_button('Save Settings'); ?>
+        </form>
+    </div>
+    <?php
+}
+
+// ─── Tool Pages Submenu Renderer ─────────────────────────────────────────────
+function qrendlesspro_render_tool_pages() {
+    $pages = get_option('qrendlesspro_pages', array());
+    $tools = json_decode(QRENDLESSPRO_TOOLS, true);
+    ?>
+    <div class="wrap">
+        <h1>QR Tool Pages</h1>
+        <p>These pages were auto-created on plugin activation. You can edit them like any WordPress page.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem;margin-top:1rem;">
+        <?php foreach ($tools as $key => $tool):
+            $page_id = $pages[$key] ?? 0;
+            $edit_url = $page_id ? get_edit_post_link($page_id) : '#';
+            $view_url = $page_id ? get_permalink($page_id) : '#';
+        ?>
+            <div style="border:1px solid #ddd;border-radius:8px;padding:1rem;">
+                <h3 style="margin-top:0;"><?php echo esc_html($tool['title']); ?></h3>
+                <p style="color:#666;font-size:0.9rem;"><?php echo esc_html($tool['description']); ?></p>
+                <p>
+                    <?php if ($page_id): ?>
+                        <a href="<?php echo esc_url($edit_url); ?>" class="button button-small">Edit Page</a>
+                        <a href="<?php echo esc_url($view_url); ?>" target="_blank" class="button button-small">View Page</a>
+                    <?php else: ?>
+                        <span style="color:#d63638;">Page not created</span>
+                    <?php endif; ?>
+                </p>
+            </div>
+        <?php endforeach; ?>
+        </div>
+    </div>
+    <?php
+}
+
+// ─── Shortcodes Reference Page ───────────────────────────────────────────────
+function qrendlesspro_render_shortcodes_page() {
+    $shortcodes = array(
+        array('tag' => 'qr_generator', 'tool' => 'QR Generator', 'desc' => 'Create QR codes for 1,421+ types'),
+        array('tag' => 'qr_bulk', 'tool' => 'Bulk QR Generator', 'desc' => 'Generate up to 5,000 codes at once'),
+        array('tag' => 'qr_customize', 'tool' => 'QR Customizer', 'desc' => 'Design with brand colors, logos, frames'),
+        array('tag' => 'qr_scanner', 'tool' => 'QR Scanner', 'desc' => 'Scan from camera or images, 13+ formats'),
+        array('tag' => 'qr_enhancer', 'tool' => 'QR Enhancer', 'desc' => 'Fix blurry QR, upscale to 4K, repair'),
+        array('tag' => 'qr_decoder', 'tool' => 'QR Decoder', 'desc' => 'Decode QR to JSON, Python, JS, 9 formats'),
+    );
+    ?>
+    <div class="wrap">
+        <h1>Shortcodes Reference</h1>
+        <p>Use these shortcodes in any post or page to embed a QR tool:</p>
+        <table class="widefat striped">
+            <thead>
+                <tr>
+                    <th>Shortcode</th>
+                    <th>Tool</th>
+                    <th>Description</th>
+                    <th>Example</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($shortcodes as $sc): ?>
+                <tr>
+                    <td><code>[<?php echo esc_html($sc['tag']); ?>]</code></td>
+                    <td><strong><?php echo esc_html($sc['tool']); ?></strong></td>
+                    <td><?php echo esc_html($sc['desc']); ?></td>
+                    <td><code>[<?php echo esc_html($sc['tag']); ?> height="600px"]</code></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        <h2>Attributes</h2>
+        <table class="widefat">
+            <thead><tr><th>Attribute</th><th>Default</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>height</code></td><td><code>800px</code></td><td>Height of the tool iframe. Use any CSS value (e.g. <code>600px</code>, <code>100vh</code>).</td></tr>
+                <tr><td><code>width</code></td><td><code>100%</code></td><td>Width of the tool iframe.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <?php
+}
+
+// ─── Register Settings ────────────────────────────────────────────────────────
+add_action('admin_init', function () {
+    register_setting('qrendlesspro_settings_group', 'qrendlesspro_auto_inject_qr');
+    register_setting('qrendlesspro_settings_group', 'qrendlesspro_remove_on_uninstall');
+});
+
 // ─── Initialize Classes ──────────────────────────────────────────────────────
 add_action('plugins_loaded', function () {
     QREndlessPro_Pages::instance();

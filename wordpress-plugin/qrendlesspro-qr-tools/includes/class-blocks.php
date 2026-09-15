@@ -22,7 +22,54 @@ class QREndlessPro_Blocks {
     }
 
     private function __construct() {
+        // Register the custom block category (so blocks appear in the editor)
+        add_filter('block_categories_all', array($this, 'register_block_category'), 10, 2);
+        add_filter('block_categories', array($this, 'register_block_category_legacy'), 10, 2);
+        
+        // Register blocks + editor script on init
         add_action('init', array($this, 'register_blocks'));
+        
+        // Enqueue editor script
+        add_action('enqueue_block_editor_assets', array($this, 'enqueue_editor_assets'));
+    }
+
+    /**
+     * Register the "QREndlessPro QR Tools" block category.
+     * WP 5.8+ uses block_categories_all filter.
+     */
+    public function register_block_category($categories, $post) {
+        // Check if our category already exists
+        $exists = false;
+        foreach ($categories as $category) {
+            if (isset($category['slug']) && $category['slug'] === 'qrendlesspro') {
+                $exists = true;
+                break;
+            }
+        }
+
+        if (!$exists) {
+            $categories[] = array(
+                'slug' => 'qrendlesspro',
+                'title' => __('QREndlessPro QR Tools', 'qrendlesspro-qr-tools'),
+                'icon' => 'qrcode',
+            );
+        }
+
+        return $categories;
+    }
+
+    /**
+     * Legacy filter for WP < 5.8.
+     */
+    public function register_block_category_legacy($categories, $post) {
+        return $this->register_block_category($categories, $post);
+    }
+
+    /**
+     * Enqueue the block editor script so blocks show up in the editor.
+     */
+    public function enqueue_editor_assets() {
+        wp_enqueue_script('qrendlesspro-blocks-editor');
     }
 
     /**
