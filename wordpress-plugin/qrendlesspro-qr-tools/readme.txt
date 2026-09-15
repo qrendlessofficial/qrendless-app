@@ -25,19 +25,21 @@ QREndlessPro QR Tools brings 6 professional QR code tools to your WordPress site
 
 = Features =
 
-* **Auto-creates 6 SEO-optimized pages** on activation (unique content, not duplicated)
+* **Setup screen on activation**: Choose which tool pages to create (no silent page creation)
 * **Shortcodes**: `[qr_generator]`, `[qr_bulk]`, `[qr_customize]`, `[qr_scanner]`, `[qr_enhancer]`, `[qr_decoder]`
-* **Gutenberg blocks**: Drag-and-drop QR tools in the block editor
-* **WP Cron automation**: Auto-generate QR codes for new blog posts
-* **WooCommerce integration**: Auto QR codes for products
+* **Gutenberg blocks**: 6 custom blocks in the block editor under "QREndlessPro QR Tools"
+* **Optional WP-Cron automation**: Auto-generate QR codes for new blog posts (only if enabled)
+* **Optional WooCommerce integration**: Auto QR codes for products (only if enabled)
 * **Analytics dashboard**: Track tool page views in WP admin
-* **100% browser-based**: All QR logic runs in the user's browser — zero server processing
+* **100% browser-based**: All QR logic runs in the user's browser via sandboxed iframes from qrendless.pro
 * **Privacy-first**: No data collection, no tracking pixels, no external analytics
 * **Free forever**: No premium tiers, no watermarks, no limits
 
 = Why Use This Plugin? =
 
-* **AdSense-friendly**: 6 full-content pages with original SEO content, FAQ, and features
+* **AdSense-friendly**: Each tool page has unique original SEO content, FAQ, and features
+* **Works with standard WordPress installations** (custom admin paths or security plugins may require manual shortcode use)
+* **HTTPS recommended**: Works best with HTTPS-enabled WordPress sites
 * **SEO-optimized**: Each page has unique H1, 200+ words, structured data
 * **Fast**: Iframes lazy-load from the optimized QREndlessPro platform
 * **Secure**: Sandboxed iframes with strict referrer policy
@@ -47,10 +49,14 @@ QREndlessPro QR Tools brings 6 professional QR code tools to your WordPress site
 
 1. Upload the `qrendlesspro-qr-tools` folder to `/wp-content/plugins/`
 2. Activate the plugin through the 'Plugins' menu in WordPress
-3. The plugin auto-creates 6 tool pages on activation
-4. Use shortcodes like `[qr_generator]` in any post or page
-5. Or use the Gutenberg blocks in the block editor
-6. Configure settings under Settings → QREndlessPro QR Tools
+3. On activation, a setup screen appears — choose which tool pages to create
+4. Select the tools you want and click "Create Selected Pages"
+5. Use shortcodes like `[qr_generator]` in any post or page
+6. Or use the Gutenberg blocks in the block editor
+7. Configure optional settings under Settings → QREndlessPro QR Tools
+
+**Note:** Pages are NOT auto-created silently. You choose which ones to create.
+WP-Cron is only scheduled if you enable the "auto-inject QR code" setting.
 
 == Frequently Asked Questions ==
 

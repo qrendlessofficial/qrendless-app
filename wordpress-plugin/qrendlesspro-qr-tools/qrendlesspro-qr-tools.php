@@ -87,24 +87,35 @@ require_once QRENDLESSPRO_PLUGIN_DIR . 'includes/class-blocks.php';
 require_once QRENDLESSPRO_PLUGIN_DIR . 'includes/class-cron.php';
 require_once QRENDLESSPRO_PLUGIN_DIR . 'includes/class-analytics.php';
 
-// ─── Activation Hook — Create 6 tool pages ───────────────────────────────────
+// ─── Activation Hook — Set up plugin (NO silent page creation) ────────────────
 register_activation_hook(__FILE__, function () {
-    $pages = QREndlessPro_Pages::instance();
-    $pages->create_pages();
-
-    // Schedule cron events
-    $cron = QREndlessPro_Cron::instance();
-    $cron->schedule_events();
-
-    // Set activation flag
+    // Set activation flag — setup screen will show on next admin page load
     update_option('qrendlesspro_activated', time());
     update_option('qrendlesspro_version', QRENDLESSPRO_VERSION);
+    update_option('qrendlesspro_needs_setup', 'yes');
 
-    // Create analytics table
+    // Create analytics table (lightweight, non-intrusive)
     $analytics = QREndlessPro_Analytics::instance();
     $analytics->create_table();
 
+    // NOTE: Pages are NOT auto-created on activation.
+    // User will see a setup screen with checkboxes to choose which pages to create.
+    // WP Cron is NOT scheduled — only used if user enables specific automation features.
+
     flush_rewrite_rules();
+});
+
+// ─── Admin Notice: Show setup screen after activation ─────────────────────────
+add_action('admin_notices', function () {
+    if (get_option('qrendlesspro_needs_setup') === 'yes' && current_user_can('manage_options')) {
+        $setup_url = admin_url('admin.php?page=qrendlesspro-settings&setup=1');
+        ?>
+        <div class="notice notice-success is-dismissible">
+            <p><strong>QREndlessPro QR Tools activated!</strong> → <a href="<?php echo esc_url($setup_url); ?>">Choose which tool pages to create →</a></p>
+            <p class="description">6 QR code tools are ready. Select which pages you want on your site.</p>
+        </div>
+        <?php
+    }
 });
 
 // ─── Deactivation Hook ─────────────────────────────────────────────────────────
@@ -202,13 +213,67 @@ add_action('admin_menu', function () {
 function qrendlesspro_render_settings_page() {
     $pages = get_option('qrendlesspro_pages', array());
     $tools = json_decode(QRENDLESSPRO_TOOLS, true);
+    $needs_setup = get_option('qrendlesspro_needs_setup') === 'yes';
+    
+    // Handle setup form submission
+    if (isset($_POST['qrendlesspro_setup_submit']) && check_admin_referer('qrendlesspro_setup')) {
+        $selected = isset($_POST['qrendlesspro_create_pages']) ? array_map('sanitize_text_field', $_POST['qrendlesspro_create_pages']) : array();
+        if (!empty($selected)) {
+            $pages_obj = QREndlessPro_Pages::instance();
+            $created = $pages_obj->create_selected_pages($selected);
+            update_option('qrendlesspro_pages', $created);
+            update_option('qrendlesspro_needs_setup', 'no');
+            echo '<div class="notice notice-success is-dismissible"><p><strong>' . count($created) . ' pages created!</strong> You can edit them under Pages in your WordPress admin.</p></div>';
+            $pages = $created;
+            $needs_setup = false;
+        }
+    }
     ?>
     <div class="wrap">
         <h1>QR Tools Settings</h1>
         <p>6 free QR code tools powered by <a href="https://qrendless.pro" target="_blank" rel="noopener">QREndlessPro</a>. All tools run 100% in your browser — no server processing.</p>
 
+        <?php if ($needs_setup): ?>
+        <!-- SETUP SCREEN — user chooses which pages to create -->
+        <div class="notice notice-info" style="padding:1rem;">
+            <h2 style="margin-top:0;">QREndlessPro Setup</h2>
+            <p><strong>Choose which QR tool pages to create on your site.</strong></p>
+            <p class="description">Each page includes the interactive tool + unique SEO content. You can edit or delete them later like any WordPress page.</p>
+            
+            <form method="post" action="">
+                <?php wp_nonce_field('qrendlesspro_setup'); ?>
+                <table class="widefat" style="margin:1rem 0;">
+                    <thead>
+                        <tr>
+                            <th style="width:40px;">Create?</th>
+                            <th>Tool</th>
+                            <th>Page URL</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($tools as $key => $tool):
+                        $existing_page = get_page_by_path($tool['slug'], OBJECT, 'page');
+                    ?>
+                        <tr>
+                            <td><input type="checkbox" name="qrendlesspro_create_pages[]" value="<?php echo esc_attr($key); ?>" <?php echo $existing_page ? '' : 'checked'; ?> /></td>
+                            <td><strong><?php echo esc_html($tool['title']); ?></strong><?php echo $existing_page ? ' <span style="color:#d63638;">(page already exists)</span>' : ''; ?></td>
+                            <td><code>/<?php echo esc_html($tool['slug']); ?>/</code></td>
+                            <td><?php echo esc_html($tool['description']); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+                <p>
+                    <input type="submit" name="qrendlesspro_setup_submit" class="button button-primary" value="Create Selected Pages" />
+                    <a href="<?php echo esc_url(admin_url('admin.php?page=qrendlesspro-settings')); ?>" class="button">Skip — I'll use shortcodes only</a>
+                </p>
+            </form>
+        </div>
+        <?php else: ?>
+        
+        <!-- EXISTING PAGES TABLE -->
         <h2>Tool Pages</h2>
-        <p>The following pages were auto-created when you activated the plugin:</p>
         <table class="widefat striped">
             <thead>
                 <tr>
@@ -234,7 +299,7 @@ function qrendlesspro_render_settings_page() {
             ?>
                 <tr>
                     <td><strong><?php echo esc_html($tool['title']); ?></strong></td>
-                    <td><?php echo $page_id ? '<a href="' . esc_url(get_edit_post_link($page_id)) . '">Edit</a>' : 'Not created'; ?></td>
+                    <td><?php echo $page_id ? '<a href="' . esc_url(get_edit_post_link($page_id)) . '">Edit</a>' : 'Not created — use shortcode'; ?></td>
                     <td><?php echo $page_url !== '#' ? '<a href="' . esc_url($page_url) . '" target="_blank">View</a>' : 'N/A'; ?></td>
                     <td><code>[<?php echo esc_html($shortcode); ?>]</code></td>
                 </tr>
@@ -250,7 +315,7 @@ function qrendlesspro_render_settings_page() {
                     <th>Auto-inject QR code into blog posts</th>
                     <td>
                         <input type="checkbox" name="qrendlesspro_auto_inject_qr" value="yes" <?php checked(get_option('qrendlesspro_auto_inject_qr'), 'yes'); ?> />
-                        <p class="description">Automatically adds a QR code linking to the post at the bottom of each new blog post.</p>
+                        <p class="description">Automatically adds a QR code linking to the post at the bottom of each new blog post. <strong>Enables WP-Cron for this feature.</strong></p>
                     </td>
                 </tr>
                 <tr>
@@ -263,6 +328,7 @@ function qrendlesspro_render_settings_page() {
             </table>
             <?php submit_button('Save Settings'); ?>
         </form>
+        <?php endif; ?>
     </div>
     <?php
 }
