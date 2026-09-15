@@ -40,6 +40,7 @@ import {
   ChevronRight,
   BookOpen,
   Lightbulb,
+  Download,
   Zap,
   Heart,
   Settings2,
@@ -276,6 +277,15 @@ export default function PremiumFooter() {
                   >
                     <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Contact Us
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/wordpress-plugin/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Download className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    WordPress Plugin
                   </a>
                 </li>
                 <li>
