@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, Download, Shield, Zap, CheckCircle2, QrCode, Boxes, Palette, ScanLine, Sparkles, Code2, X, Clock, Copy, Check } from 'lucide-react';
+import { ArrowLeft, Download, Shield, Zap, CheckCircle2, QrCode, Boxes, Palette, ScanLine, Sparkles, Code2, X, Clock, Copy, Check, ExternalLink, ArrowRight, Monitor, Upload, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -43,6 +43,8 @@ export default function WordPressPluginPage() {
   const [countdown, setCountdown] = useState(3);
   const [downloadStarted, setDownloadStarted] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [wpUrl, setWpUrl] = useState('');
+  const [wpUrlError, setWpUrlError] = useState('');
 
   const handleDownload = useCallback(() => {
     setShowModal(true);
@@ -87,6 +89,41 @@ export default function WordPressPluginPage() {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  // Generate the user's WordPress admin upload URL
+  const getWpAdminUrl = useCallback(() => {
+    if (!wpUrl.trim()) return '';
+    let url = wpUrl.trim();
+    // Add https:// if not present
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      url = 'https://' + url;
+    }
+    // Remove trailing slash
+    url = url.replace(/\/+$/, '');
+    // Validate URL
+    try {
+      const parsed = new URL(url);
+      if (!parsed.hostname || !parsed.hostname.includes('.')) {
+        return '';
+      }
+      return url + '/wp-admin/plugin-install.php?tab=upload';
+    } catch {
+      return '';
+    }
+  }, [wpUrl]);
+
+  const handleConnectWp = useCallback(() => {
+    const adminUrl = getWpAdminUrl();
+    if (!adminUrl) {
+      setWpUrlError('Please enter a valid WordPress site URL (e.g., myblog.com)');
+      return;
+    }
+    setWpUrlError('');
+    // Open the user's WP admin upload page in a new tab
+    window.open(adminUrl, '_blank', 'noopener,noreferrer');
+    // Also start the download so they have the .zip ready
+    handleDownload();
+  }, [getWpAdminUrl, handleDownload]);
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -184,18 +221,84 @@ export default function WordPressPluginPage() {
             ))}
           </div>
 
-          {/* Installation */}
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground text-center mb-6">How to Install</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
-            {installSteps.map((step) => (
-              <div key={step.step} className="rounded-xl bg-card border border-border/30 p-4 shadow-sm">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold mb-2">
-                  {step.step}
+          {/* Super Easy Install — Connect to my WordPress */}
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground text-center mb-2">Install in 30 Seconds</h2>
+          <p className="text-sm text-muted-foreground text-center mb-6">Enter your WordPress site URL — we'll open your admin upload page AND download the plugin for you.</p>
+
+          <Card className="border-2 border-primary/20 shadow-lg mb-4">
+            <CardContent className="p-5 sm:p-6">
+              {/* Connect input */}
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="flex-1 relative">
+                    <input
+                      type="text"
+                      value={wpUrl}
+                      onChange={(e) => { setWpUrl(e.target.value); setWpUrlError(''); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleConnectWp(); }}
+                      placeholder="myblog.com"
+                      className="w-full h-12 pl-4 pr-4 rounded-xl border border-border/40 bg-background text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                    />
+                  </div>
+                  <button
+                    onClick={handleConnectWp}
+                    className="h-12 px-6 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    Connect & Install
+                  </button>
                 </div>
-                <p className="font-semibold text-foreground text-sm">{step.title}</p>
-                <p className="text-xs text-muted-foreground mt-1">{step.desc}</p>
+                {wpUrlError && (
+                  <p className="text-xs text-red-500">{wpUrlError}</p>
+                )}
+                {wpUrl.trim() && !wpUrlError && getWpAdminUrl() && (
+                  <p className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 className="h-3 w-3" />
+                    Will open: {getWpAdminUrl().replace('https://', '').replace('http://', '')}
+                  </p>
+                )}
               </div>
-            ))}
+
+              {/* How it works — 3 super simple steps */}
+              <div className="mt-6 pt-5 border-t border-border/20">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">How it works:</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold shrink-0">1</div>
+                    <div>
+                      <p className="text-xs font-semibold text-foreground">Enter your site URL</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Type your WordPress site address</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold shrink-0">2</div>
+                    <div>
+                      <p className="text-xs font-semibold text-foreground">Click "Connect & Install"</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Opens your WP admin + downloads .zip</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold shrink-0">3</div>
+                    <div>
+                      <p className="text-xs font-semibold text-foreground">Upload → Activate</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Choose .zip file → Install → Activate</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Fallback: Manual download */}
+          <div className="text-center mb-8">
+            <p className="text-xs text-muted-foreground mb-2">Prefer manual install?</p>
+            <button
+              onClick={handleDownload}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+            >
+              <Download className="h-4 w-4" />
+              Download .zip manually
+            </button>
           </div>
 
           {/* WP-CLI option for advanced users */}
