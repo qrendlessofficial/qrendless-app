@@ -90,6 +90,18 @@ This plugin:
 
 The QR tools embedded via iframe load from qrendless.pro, which is a privacy-first platform. See [qrendless.pro/privacy/](https://qrendless.pro/privacy/) for details.
 
+== Screenshots ==
+
+1. Setup screen — choose which tool pages to create
+2. QR Generator tool — 1,421+ types with real-time preview
+3. QR Scanner tool — camera and image scanning, 13+ formats
+4. QR Decoder tool — decode to JSON, Python, JavaScript, 9 formats
+5. QR Enhancer tool — fix blurry codes, upscale to 4K
+6. Bulk QR Generator — 5,000 codes from CSV
+7. QR Customizer — 61 dot styles, 46 finder patterns
+8. Plugin settings page — manage tools, shortcodes, and automation
+9. Analytics dashboard — track tool page views
+
 == Changelog ==
 
 = 1.0.0 =
