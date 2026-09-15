@@ -1,0 +1,102 @@
+=== QREndlessPro QR Tools ===
+Contributors: qrendlesspro
+Tags: qr code, qr generator, qr scanner, qr decoder, barcode, bulk qr, qr customize
+Requires at least: 5.8
+Tested up to: 6.6
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+6 free QR code tools for WordPress — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, no server processing.
+
+== Description ==
+
+QREndlessPro QR Tools brings 6 professional QR code tools to your WordPress site. All tools run 100% in the browser — no server-side processing, no data uploads.
+
+= 6 Tools Included =
+
+1. **QR Code Generator** — Create QR codes for 1,421+ types with real-time preview
+2. **Bulk QR Generator** — Generate up to 5,000 QR codes at once from CSV
+3. **QR Code Customizer** — Design with 61 dot styles, 46 finder patterns, 25 frames
+4. **QR Code Scanner** — Scan from camera or images, 13+ barcode formats
+5. **QR Code Enhancer** — Fix blurry QR codes, upscale to 4K, repair damage
+6. **QR Code Decoder** — Decode QR codes to JSON, Python, JavaScript, and more
+
+= Features =
+
+* **Auto-creates 6 SEO-optimized pages** on activation (unique content, not duplicated)
+* **Shortcodes**: `[qr_generator]`, `[qr_bulk]`, `[qr_customize]`, `[qr_scanner]`, `[qr_enhancer]`, `[qr_decoder]`
+* **Gutenberg blocks**: Drag-and-drop QR tools in the block editor
+* **WP Cron automation**: Auto-generate QR codes for new blog posts
+* **WooCommerce integration**: Auto QR codes for products
+* **Analytics dashboard**: Track tool page views in WP admin
+* **100% browser-based**: All QR logic runs in the user's browser — zero server processing
+* **Privacy-first**: No data collection, no tracking pixels, no external analytics
+* **Free forever**: No premium tiers, no watermarks, no limits
+
+= Why Use This Plugin? =
+
+* **AdSense-friendly**: 6 full-content pages with original SEO content, FAQ, and features
+* **SEO-optimized**: Each page has unique H1, 200+ words, structured data
+* **Fast**: Iframes lazy-load from the optimized QREndlessPro platform
+* **Secure**: Sandboxed iframes with strict referrer policy
+* **No duplicate content**: Each WP page has original content — not copied from the source
+
+== Installation ==
+
+1. Upload the `qrendlesspro-qr-tools` folder to `/wp-content/plugins/`
+2. Activate the plugin through the 'Plugins' menu in WordPress
+3. The plugin auto-creates 6 tool pages on activation
+4. Use shortcodes like `[qr_generator]` in any post or page
+5. Or use the Gutenberg blocks in the block editor
+6. Configure settings under Settings → QREndlessPro QR Tools
+
+== Frequently Asked Questions ==
+
+= Is this plugin free? =
+Yes, completely free with no premium tiers, no watermarks, and no limits.
+
+= Does my data leave my browser? =
+No. All QR code generation, scanning, decoding, and enhancement happens in your browser. No QR data is ever sent to any server.
+
+= Does this plugin work without internet? =
+The plugin pages load from your WordPress site. The QR tools themselves load from qrendless.pro. Once loaded, the tools work offline.
+
+= Can I customize the tool pages? =
+Yes. After activation, the 6 pages are normal WordPress pages — you can edit them like any other page. The iframe content (the actual tool) loads from qrendless.pro and is not editable.
+
+= Is this plugin compatible with WooCommerce? =
+Yes. The plugin auto-generates QR code links for WooCommerce products when they're saved.
+
+= Does this plugin affect my site's performance? =
+No. The plugin is lightweight (under 50KB of CSS/JS). The QR tools load via lazy-loaded iframes, so they don't slow down page rendering.
+
+== Privacy ==
+
+This plugin:
+
+* Does NOT collect any user data
+* Does NOT send data to external servers (except loading the QR tools from qrendless.pro via iframe)
+* Does NOT use cookies
+* Does NOT track users with external analytics
+* Stores only IP hashes (not raw IPs) in the WordPress database for view counting
+
+The QR tools embedded via iframe load from qrendless.pro, which is a privacy-first platform. See [qrendless.pro/privacy/](https://qrendless.pro/privacy/) for details.
+
+== Changelog ==
+
+= 1.0.0 =
+* Initial release
+* 6 QR tools: Generator, Bulk, Customize, Scanner, Enhancer, Decoder
+* Auto-creates 6 SEO pages on activation
+* Shortcodes for all 6 tools
+* Gutenberg blocks for all 6 tools
+* WP Cron automation for blog posts and WooCommerce products
+* Analytics dashboard for tracking page views
+* 100% browser-based QR processing — zero server-side processing
+
+== Upgrade Notice ==
+
+= 1.0.0 =
+Initial release. Install to get 6 free QR code tools on your WordPress site.
