@@ -1,6 +1,9 @@
+'use client';
+
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, Download, Shield, Zap, CheckCircle2, QrCode, Boxes, Palette, ScanLine, Sparkles, Code2 } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { ArrowLeft, Download, Shield, Zap, CheckCircle2, QrCode, Boxes, Palette, ScanLine, Sparkles, Code2, X, Clock, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -59,7 +62,65 @@ const features = [
   { title: 'Free Forever', desc: 'No premium tiers, no watermarks, no limits. GPL v2 licensed.' },
 ];
 
+const installSteps = [
+  { step: '1', title: 'Download', desc: 'Download the .zip file using the button above.' },
+  { step: '2', title: 'Upload to WordPress', desc: 'Go to WP Admin → Plugins → Add New → Upload Plugin → Choose File.' },
+  { step: '3', title: 'Activate', desc: 'Click "Install Now" then "Activate." 6 tool pages are auto-created.' },
+  { step: '4', title: 'Use', desc: 'Add shortcodes like [qr_generator] or use Gutenberg blocks.' },
+];
+
+const DOWNLOAD_URL = '/downloads/qrendlesspro-qr-tools.zip';
+
 export default function WordPressPluginPage() {
+  const [showModal, setShowModal] = useState(false);
+  const [countdown, setCountdown] = useState(3);
+  const [downloadStarted, setDownloadStarted] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const handleDownload = useCallback(() => {
+    setShowModal(true);
+    setCountdown(3);
+    setDownloadStarted(false);
+  }, []);
+
+  // Countdown timer inside modal
+  useEffect(() => {
+    if (!showModal || downloadStarted) return;
+    if (countdown <= 0) {
+      // Start download
+      const link = document.createElement('a');
+      link.href = DOWNLOAD_URL;
+      link.download = 'qrendlesspro-qr-tools.zip';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setDownloadStarted(true);
+      return;
+    }
+    const timer = setTimeout(() => setCountdown(c => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [showModal, countdown, downloadStarted]);
+
+  // Close modal on Escape
+  useEffect(() => {
+    if (!showModal) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowModal(false);
+    };
+    document.addEventListener('keydown', handler);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handler);
+      document.body.style.overflow = '';
+    };
+  }, [showModal]);
+
+  const copyInstallCommand = () => {
+    navigator.clipboard?.writeText('wp plugin install qrendlesspro-qr-tools --activate');
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
@@ -72,11 +133,14 @@ export default function WordPressPluginPage() {
             </Link>
           </Button>
           <div className="flex-1" />
-          <a href="/downloads/qrendlesspro-qr-tools.zip" download className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 active:scale-95 transition-all">
+          <button
+            onClick={handleDownload}
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 active:scale-95 transition-all"
+          >
             <Download className="h-4 w-4" />
-            <span className="hidden sm:inline">Download Plugin</span>
+            <span className="hidden sm:inline">Get Plugin</span>
             <span className="sm:hidden">Get</span>
-          </a>
+          </button>
         </div>
       </header>
 
@@ -87,7 +151,7 @@ export default function WordPressPluginPage() {
           <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0 mb-8">
             <div className="px-4 sm:px-8 py-8 sm:py-12 text-center">
               <Badge variant="outline" className="mb-3 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
-                Free WordPress Plugin · v1.0.0
+                Free WordPress Plugin · v1.0.0 · GPL v2
               </Badge>
               <h1 className="text-white font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight mb-3">
                 QREndlessPro QR Tools
@@ -96,15 +160,23 @@ export default function WordPressPluginPage() {
                 6 free QR code tools for WordPress. Auto-creates SEO pages, Gutenberg blocks, shortcodes, and WP Cron automation. 100% browser-based — zero server processing.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <a href="/downloads/qrendlesspro-qr-tools.zip" download className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-primary text-sm font-bold hover:bg-white/90 active:scale-95 transition-all shadow-lg">
+                <button
+                  onClick={handleDownload}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-primary text-sm font-bold hover:bg-white/90 active:scale-95 transition-all shadow-lg"
+                >
                   <Download className="h-5 w-5" />
-                  Download Plugin (.zip)
-                </a>
-                <a href="https://qrendless.pro" target="_blank" rel="noopener" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white/15 backdrop-blur-sm text-white text-sm font-semibold hover:bg-white/25 transition-all">
+                  Get the Plugin
+                </button>
+                <a
+                  href="https://qrendless.pro"
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white/15 backdrop-blur-sm text-white text-sm font-semibold hover:bg-white/25 transition-all"
+                >
                   Try Tools Live
                 </a>
               </div>
-              <p className="text-white/60 text-xs mt-3">23KB · GPL v2 · Requires WordPress 5.8+ · PHP 7.4+</p>
+              <p className="text-white/60 text-xs mt-3">23KB · Requires WordPress 5.8+ · PHP 7.4+</p>
             </div>
           </div>
 
@@ -146,14 +218,38 @@ export default function WordPressPluginPage() {
           </div>
 
           {/* Installation */}
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground text-center mb-6">Installation</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground text-center mb-6">How to Install</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+            {installSteps.map((step) => (
+              <div key={step.step} className="rounded-xl bg-card border border-border/30 p-4 shadow-sm">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold mb-2">
+                  {step.step}
+                </div>
+                <p className="font-semibold text-foreground text-sm">{step.title}</p>
+                <p className="text-xs text-muted-foreground mt-1">{step.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* WP-CLI option for advanced users */}
           <Card className="border border-border/30 shadow-sm mb-8">
-            <CardContent className="p-4 sm:p-6 space-y-3 text-sm text-muted-foreground">
-              <p className="font-semibold text-foreground flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">1</span> Download the plugin .zip file</p>
-              <p className="font-semibold text-foreground flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">2</span> Go to WordPress Admin → Plugins → Add New → Upload Plugin</p>
-              <p className="font-semibold text-foreground flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">3</span> Upload <code className="bg-muted px-1.5 py-0.5 rounded text-xs">qrendlesspro-qr-tools.zip</code> and click Install</p>
-              <p className="font-semibold text-foreground flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">4</span> Activate the plugin — 6 tool pages are auto-created</p>
-              <p className="font-semibold text-foreground flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">5</span> Use shortcodes like <code className="bg-muted px-1.5 py-0.5 rounded text-xs">[qr_generator]</code> or Gutenberg blocks</p>
+            <CardContent className="p-4 sm:p-6">
+              <p className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+                <Code2 className="h-4 w-4 text-primary" />
+                Advanced: Install via WP-CLI
+              </p>
+              <div className="flex items-center gap-2 bg-muted/50 rounded-lg p-3 border border-border/30">
+                <code className="text-xs sm:text-sm text-foreground font-mono flex-1 overflow-x-auto">
+                  wp plugin install qrendlesspro-qr-tools --activate
+                </code>
+                <button
+                  onClick={copyInstallCommand}
+                  className="shrink-0 inline-flex items-center justify-center h-8 w-8 rounded-lg border border-border/40 hover:bg-muted transition-colors"
+                  aria-label="Copy command"
+                >
+                  {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4 text-muted-foreground" />}
+                </button>
+              </div>
             </CardContent>
           </Card>
 
@@ -179,11 +275,14 @@ export default function WordPressPluginPage() {
           {/* Download CTA */}
           <div className="rounded-2xl bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20 border border-primary/20 p-6 text-center">
             <h3 className="text-lg font-bold text-foreground mb-2">Ready to Install?</h3>
-            <p className="text-sm text-muted-foreground mb-4">Download the free plugin and add 6 QR code tools to your WordPress site in minutes.</p>
-            <a href="/downloads/qrendlesspro-qr-tools.zip" download className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 active:scale-95 transition-all shadow-lg">
+            <p className="text-sm text-muted-foreground mb-4">Get the free plugin and add 6 QR code tools to your WordPress site in minutes.</p>
+            <button
+              onClick={handleDownload}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 active:scale-95 transition-all shadow-lg"
+            >
               <Download className="h-5 w-5" />
-              Download Plugin (.zip, 23KB)
-            </a>
+              Get the Plugin
+            </button>
             <p className="text-xs text-muted-foreground/60 mt-3">Free · GPL v2 · No registration required</p>
           </div>
 
@@ -195,6 +294,102 @@ export default function WordPressPluginPage() {
           </div>
         </div>
       </main>
+
+      {/* ─── Professional Download Modal ─── */}
+      {showModal && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          onClick={(e) => { if (e.target === e.currentTarget) setShowModal(false); }}
+        >
+          <div className="w-full max-w-md rounded-2xl bg-background border border-border/40 shadow-2xl overflow-hidden">
+            {/* Modal header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border/30">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to">
+                  <QrCode className="h-4 w-4 text-white" />
+                </div>
+                <span className="font-bold text-foreground text-sm">Downloading Plugin</span>
+              </div>
+              <button
+                onClick={() => setShowModal(false)}
+                className="h-8 w-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Modal body */}
+            <div className="p-5 space-y-4">
+              {!downloadStarted ? (
+                <>
+                  {/* Countdown */}
+                  <div className="text-center py-4">
+                    <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 mb-3">
+                      <Clock className="h-8 w-8 text-primary animate-pulse" />
+                    </div>
+                    <p className="text-sm font-semibold text-foreground">
+                      Your download starts in <span className="text-primary text-lg">{countdown}</span>
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">Preparing qrendlesspro-qr-tools.zip (23KB)</p>
+                  </div>
+
+                  {/* Progress bar */}
+                  <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to transition-all duration-1000 ease-linear"
+                      style={{ width: `${((3 - countdown) / 3) * 100}%` }}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Download started */}
+                  <div className="text-center py-4">
+                    <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-emerald-500/10 mb-3">
+                      <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+                    </div>
+                    <p className="text-sm font-semibold text-foreground">Download started!</p>
+                    <p className="text-xs text-muted-foreground mt-1">Check your downloads folder.</p>
+                  </div>
+
+                  {/* If download didn't start */}
+                  <div className="rounded-lg bg-muted/50 border border-border/30 p-3 text-center">
+                    <p className="text-xs text-muted-foreground mb-2">Didn't start automatically?</p>
+                    <a
+                      href={DOWNLOAD_URL}
+                      download="qrendlesspro-qr-tools.zip"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Click here to download manually
+                    </a>
+                  </div>
+                </>
+              )}
+
+              {/* Installation steps (always visible in modal) */}
+              <div className="border-t border-border/20 pt-4">
+                <p className="text-xs font-semibold text-foreground mb-2">Next steps:</p>
+                <ol className="space-y-1.5">
+                  <li className="text-xs text-muted-foreground flex items-start gap-2">
+                    <span className="font-bold text-primary shrink-0">1.</span>
+                    Go to WordPress Admin → Plugins → Add New → Upload Plugin
+                  </li>
+                  <li className="text-xs text-muted-foreground flex items-start gap-2">
+                    <span className="font-bold text-primary shrink-0">2.</span>
+                    Choose <code className="bg-muted px-1 rounded">qrendlesspro-qr-tools.zip</code> → Install → Activate
+                  </li>
+                  <li className="text-xs text-muted-foreground flex items-start gap-2">
+                    <span className="font-bold text-primary shrink-0">3.</span>
+                    6 tool pages auto-created. Use shortcodes or Gutenberg blocks.
+                  </li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
