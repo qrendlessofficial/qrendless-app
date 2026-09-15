@@ -1571,11 +1571,12 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
   }, [preset.key, preset.dark, preset.light, preset.dot, preset.cornerSquare, preset.cornerDot]);
 
   if (!dataUrl) {
-    // Loading placeholder — color swatch gradient
+    // Loading placeholder — solid background matching template's light color.
+    // NOT a gradient (gradient looked like an old/different template during load).
     return (
       <div
-        className="w-[22px] h-[22px] rounded shrink-0 border border-white/30"
-        style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
+        className="w-[22px] h-[22px] rounded shrink-0 border border-white/20 animate-pulse"
+        style={{ background: preset.light }}
       />
     );
   }
@@ -1613,8 +1614,8 @@ function TemplateThumbnailMobile({ preset }: { preset: QRPreset }) {
   if (!dataUrl) {
     return (
       <div
-        className="w-7 h-7 rounded shrink-0 border border-white/30"
-        style={{ background: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)` }}
+        className="w-7 h-7 rounded shrink-0 border border-white/20 animate-pulse"
+        style={{ background: preset.light }}
       />
     );
   }
