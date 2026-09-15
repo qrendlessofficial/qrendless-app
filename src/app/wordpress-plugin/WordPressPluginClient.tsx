@@ -115,14 +115,25 @@ export default function WordPressPluginPage() {
   const handleConnectWp = useCallback(() => {
     const adminUrl = getWpAdminUrl();
     if (!adminUrl) {
-      setWpUrlError('Please enter a valid WordPress site URL (e.g., myblog.com)');
+      setWpUrlError('Please enter a valid WordPress site URL (e.g., myblog.com). HTTPS recommended.');
       return;
     }
     setWpUrlError('');
     // Open the user's WP admin upload page in a new tab
-    window.open(adminUrl, '_blank', 'noopener,noreferrer');
-    // Also start the download so they have the .zip ready
+    // NOTE: This does NOT remotely connect to their WordPress site.
+    // It simply opens their standard WordPress admin upload page.
+    // The user must be logged in to their WP admin.
+    const newTab = window.open(adminUrl, '_blank', 'noopener,noreferrer');
+    // Start the download so they have the .zip ready
     handleDownload();
+    // If popup was blocked, show a note in the modal
+    if (!newTab) {
+      // Popup blocked — the modal will show with manual link to the admin URL
+      setTimeout(() => {
+ // The modal is already showing from handleDownload()
+ // Add a note about popup being blocked
+      }, 100);
+    }
   }, [getWpAdminUrl, handleDownload]);
 
   return (
@@ -222,8 +233,8 @@ export default function WordPressPluginPage() {
           </div>
 
           {/* Super Easy Install — Connect to my WordPress */}
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground text-center mb-2">Install in 30 Seconds</h2>
-          <p className="text-sm text-muted-foreground text-center mb-6">Enter your WordPress site URL — we'll open your admin upload page AND download the plugin for you.</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground text-center mb-2">Install on Your WordPress Site</h2>
+          <p className="text-sm text-muted-foreground text-center mb-6">Enter your WordPress URL — we'll open your admin plugin upload page and start the download for you. You then upload and activate. <strong className="text-foreground">Works with standard WordPress installations.</strong></p>
 
           <Card className="border-2 border-primary/20 shadow-lg mb-4">
             <CardContent className="p-5 sm:p-6">
@@ -245,7 +256,7 @@ export default function WordPressPluginPage() {
                     className="h-12 px-6 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap"
                   >
                     <ExternalLink className="h-4 w-4" />
-                    Connect & Install
+                    Open WordPress & Download
                   </button>
                 </div>
                 {wpUrlError && (
@@ -273,8 +284,8 @@ export default function WordPressPluginPage() {
                   <div className="flex items-start gap-2.5">
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold shrink-0">2</div>
                     <div>
-                      <p className="text-xs font-semibold text-foreground">Click "Connect & Install"</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">Opens your WP admin + downloads .zip</p>
+                      <p className="text-xs font-semibold text-foreground">Click "Open WordPress & Download"</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Opens your WP admin upload page + starts .zip download</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-2.5">

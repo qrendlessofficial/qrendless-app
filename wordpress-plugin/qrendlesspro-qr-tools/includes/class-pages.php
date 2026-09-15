@@ -32,19 +32,23 @@ class QREndlessPro_Pages {
     }
 
     /**
-     * Create all 6 tool pages on plugin activation.
+     * Create SELECTED tool pages (user chooses which via setup screen).
      * Only creates pages that don't already exist (by slug).
      */
-    public function create_pages() {
+    public function create_selected_pages($selected_keys = array()) {
         $tools = $this->get_tools();
-        $created = array();
+        $existing_pages = get_option('qrendlesspro_pages', array());
+        $created = $existing_pages; // Preserve previously created pages
 
-        foreach ($tools as $key => $tool) {
+        foreach ($selected_keys as $key) {
+            if (!isset($tools[$key])) continue;
+
+            $tool = $tools[$key];
+
             // Check if page already exists by slug
             $existing = get_page_by_path($tool['slug'], OBJECT, 'page');
 
             if ($existing) {
-                // Page exists — just store the ID
                 $created[$key] = $existing->ID;
                 continue;
             }
@@ -66,13 +70,9 @@ class QREndlessPro_Pages {
 
             if ($page_id && !is_wp_error($page_id)) {
                 $created[$key] = $page_id;
-                // Store mapping in options
                 update_option('qrendlesspro_page_' . $key, $page_id);
             }
         }
-
-        // Store all page IDs
-        update_option('qrendlesspro_pages', $created);
 
         return $created;
     }
