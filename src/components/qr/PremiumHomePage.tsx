@@ -1938,6 +1938,16 @@ export default function PremiumHomePage() {
     }
   }, [selectedStylePreset]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // v49: Generate initial sample QR on mount so the preview is NEVER blank.
+  // Without this, first-time visitors see a placeholder "QR Preview" icon
+  // instead of an actual QR code — which looks like an old/broken template.
+  // Uses 'https://qrendless.pro' as sample data (same as template thumbnails).
+  // When the user starts typing, the debounce replaces this sample.
+  useEffect(() => {
+    generateQR('https://qrendless.pro');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className="w-full flex flex-col">
       {/* ═══════════════════════════════════════════════════════════════════
