@@ -133,14 +133,22 @@ const CORS_HEADERS: Record<string, string> = {
 };
 
 function buildJsonError(message: string, status: number, extraHeaders: Record<string, string> = {}): Response {
+  // Error responses must NEVER be cached — override the success-only
+  // Cache-Control from CORS_HEADERS. Otherwise a CDN would cache 400/413/
+  // 429/500 responses and users couldn't recover even after fixing input.
+  const noCacheHeaders: Record<string, string> = {
+    ...CORS_HEADERS,
+    'Cache-Control': 'no-store, max-age=0',
+  };
   return new Response(JSON.stringify({ error: message }), {
     status,
-    headers: { ...CORS_HEADERS, ...extraHeaders, 'Content-Type': 'application/json' },
+    headers: { ...noCacheHeaders, ...extraHeaders, 'Content-Type': 'application/json' },
   });
 }
 
 function buildRateLimitResponse(rate: { remaining: number; resetAt: number }): Response {
-  const retryAfter = Math.ceil((rate.resetAt - Date.now()) / 1000);
+  const retryAfter = Math.max(0, Math.ceil((rate.resetAt - Date.now()) / 1000));
+  // 429 must NEVER be cached — user recovers when the window resets.
   return new Response(
     JSON.stringify({
       error: 'Rate limit exceeded. Max 60 requests/minute per IP.',
@@ -151,6 +159,7 @@ function buildRateLimitResponse(rate: { remaining: number; resetAt: number }): R
       headers: {
         ...CORS_HEADERS,
         'Content-Type': 'application/json',
+        'Cache-Control': 'no-store, max-age=0',
         'X-RateLimit-Limit': String(RATE_LIMIT_MAX_REQUESTS),
         'X-RateLimit-Remaining': '0',
         'X-RateLimit-Reset': String(Math.floor(rate.resetAt / 1000)),
@@ -183,6 +192,8 @@ async function generateQrResponse(
   };
 
   const mergedHeaders = { ...CORS_HEADERS, ...rateHeaders };
+  // Error responses should NEVER be cached — only success responses
+  const noCacheHeaders = { ...mergedHeaders, 'Cache-Control': 'no-store, max-age=0' };
 
   try {
     if (format === 'json') {
@@ -214,7 +225,32 @@ async function generateQrResponse(
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
-    return buildJsonError(`QR generation failed: ${message}`, 500, mergedHeaders);
+    // qrcode package throws when data exceeds QR Code capacity
+    // (~2,953 bytes for version 40 with L ECC; lower with M/Q/H).
+    // Return 413 (Payload Too Large) with a clear, actionable message
+    // instead of a generic 500.
+    if (/too big|too long|exceed/i.test(message)) {
+      return new Response(
+        JSON.stringify({
+          error: `Data too long to encode in a QR Code (max ~2,953 bytes with L ECC, less with M/Q/H). Reduce data length or lower ECC level. Got ${data.length} chars.`,
+          dataLength: data.length,
+          ecc,
+          suggestion: 'Try ecc=L for maximum capacity, or shorten the data.',
+        }),
+        {
+          status: 413,
+          headers: { ...noCacheHeaders, 'Content-Type': 'application/json' },
+        },
+      );
+    }
+    // Other unexpected errors → 500 (and never cached)
+    return new Response(
+      JSON.stringify({ error: `QR generation failed: ${message}` }),
+      {
+        status: 500,
+        headers: { ...noCacheHeaders, 'Content-Type': 'application/json' },
+      },
+    );
   }
 }
 
