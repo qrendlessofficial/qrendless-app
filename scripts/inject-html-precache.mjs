@@ -20,7 +20,7 @@
 //   - Offline works: cached HTML served from spa-navigation cache
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 import { createHash } from 'crypto';
 
@@ -49,9 +49,10 @@ const CRITICAL_PAGES = [
   '/qr-decoder/',
   '/qr-enhancer/',
   '/qr-expiry-checker/',
-  // Product pages (WordPress Plugin + Chrome Extension)
+  // Product pages (WordPress Plugin + Chrome Extension + API Docs)
   '/wordpress-plugin/',
   '/chrome-extension/',
+  '/api-docs/',
   // Legal + info pages (required for AdSense + navigation)
   '/about/',
   '/contact/',
@@ -59,13 +60,43 @@ const CRITICAL_PAGES = [
   '/terms/',
   '/disclaimer/',
   '/cookies/',
-  // Blog index + all blog posts (precached for offline reading)
+  // Blog index
   '/blog/',
-  '/blog/free-wordpress-qr-code-plugin/',
-  '/blog/free-chrome-qr-code-extension/',
   // Sitemap page
   '/sitemap-page/',
 ];
+
+// ── Auto-discover ALL blog posts from out/blog/ directory ─────────────────
+// Scans the out/blog/ folder for subdirectories containing index.html.
+// Each subdirectory becomes a precached URL: /blog/<slug>/
+// This ensures ALL blog posts work offline — not just the hardcoded ones.
+function discoverBlogPosts() {
+  const blogDir = join(OUT_DIR, 'blog');
+  if (!existsSync(blogDir)) {
+    console.log('   ℹ️  out/blog/ directory not found — no blog posts to precache');
+    return [];
+  }
+
+  const posts = [];
+  const entries = readdirSync(blogDir);
+  for (const entry of entries) {
+    const entryPath = join(blogDir, entry);
+    if (statSync(entryPath).isDirectory()) {
+      const htmlPath = join(entryPath, 'index.html');
+      if (existsSync(htmlPath)) {
+        posts.push(`/blog/${entry}/`);
+      }
+    }
+  }
+
+  if (posts.length > 0) {
+    console.log(`   📚 Auto-discovered ${posts.length} blog posts for offline precaching`);
+  }
+  return posts;
+}
+
+// Add all auto-discovered blog posts to the critical pages list
+CRITICAL_PAGES.push(...discoverBlogPosts());
 
 function md5(content) {
   return createHash('md5').update(content).digest('hex');
