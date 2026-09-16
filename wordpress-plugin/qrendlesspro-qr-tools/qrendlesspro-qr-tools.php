@@ -412,8 +412,16 @@ function qrendlesspro_render_shortcodes_page() {
 
 // ─── Register Settings ────────────────────────────────────────────────────────
 add_action('admin_init', function () {
-    register_setting('qrendlesspro_settings_group', 'qrendlesspro_auto_inject_qr');
-    register_setting('qrendlesspro_settings_group', 'qrendlesspro_remove_on_uninstall');
+    register_setting('qrendlesspro_settings_group', 'qrendlesspro_auto_inject_qr', array(
+        'type' => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default' => '',
+    ));
+    register_setting('qrendlesspro_settings_group', 'qrendlesspro_remove_on_uninstall', array(
+        'type' => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default' => '',
+    ));
 });
 
 // ─── Initialize Classes ──────────────────────────────────────────────────────
