@@ -1702,7 +1702,8 @@ interface BeforeInstallPromptEvent extends Event {
 
 function PWAInstallCardContent() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installState, setInstallState] = useState<{ installed: boolean; isIOS: boolean }>({ installed: false, isIOS: false });
+  const [installState, setInstallState] = useState<{ installed: boolean; isIOS: boolean; isStandalone: boolean }>({ installed: false, isIOS: false, isStandalone: false });
+  const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
     // Defer all setState calls out of the synchronous effect body to avoid
@@ -1719,7 +1720,7 @@ function PWAInstallCardContent() {
       const ua = navigator.userAgent;
       const ios = /iPad|iPhone|iPod/.test(ua) && !(window as unknown as { MSStream?: unknown }).MSStream;
 
-      setInstallState({ installed: standalone, isIOS: ios });
+      setInstallState({ installed: standalone, isIOS: ios, isStandalone: standalone });
     });
 
     const onBeforeInstallPrompt = (e: Event) => {
@@ -1727,7 +1728,7 @@ function PWAInstallCardContent() {
       setDeferred(e as BeforeInstallPromptEvent);
     };
     const onAppInstalled = () => {
-      setInstallState((prev) => ({ ...prev, installed: true }));
+      setInstallState((prev) => ({ ...prev, installed: true, isStandalone: true }));
       setDeferred(null);
     };
     window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt as EventListener);
@@ -1740,60 +1741,64 @@ function PWAInstallCardContent() {
   }, []);
 
   const handleInstallClick = useCallback(async () => {
-    if (!deferred) return;
-    try {
-      await deferred.prompt();
-      await deferred.userChoice;
-    } catch {
-      // Some browsers throw if prompt() is called twice — safe to ignore.
+    // If we have a native deferred prompt — trigger it
+    if (deferred) {
+      try {
+        await deferred.prompt();
+        await deferred.userChoice;
+      } catch {
+        // Some browsers throw if prompt() is called twice — safe to ignore.
+      }
+      setDeferred(null);
+      return;
     }
-    setDeferred(null);
+    // Otherwise — toggle the inline help panel showing platform-specific instructions
+    setShowHelp((v) => !v);
   }, [deferred]);
 
-  const { installed, isIOS } = installState;
+  const { installed, isIOS, isStandalone } = installState;
 
-  // Installed state — app already on home screen
-  if (installed) {
+  // Already installed — show "Installed" pill (no button)
+  if (installed || isStandalone) {
     return (
-      <p className="mt-2 text-[10px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5">
-        <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-        Installed — thanks for adding QREndlessPro.
-      </p>
+      <div className="mt-2 flex flex-col gap-1.5">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-[11px] sm:text-xs font-semibold w-fit border border-emerald-200 dark:border-emerald-800">
+          <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          Installed — thanks for adding QREndlessPro
+        </span>
+      </div>
     );
   }
 
-  // Native install prompt available (Chrome, Edge, etc.)
-  if (deferred) {
-    return (
+  // Build the right button label/icon based on state
+  const buttonLabel = deferred ? 'Add to Home Screen' : (isIOS ? 'View Install Steps' : 'Install Web App');
+  const helpText = isIOS
+    ? <>In Safari, tap the <span className="font-semibold text-foreground">Share</span> icon, then choose <span className="font-semibold text-foreground">Add to Home Screen</span>.</>
+    : <>Use your browser menu&apos;s <span className="font-semibold text-foreground">Install</span> or <span className="font-semibold text-foreground">Add to Home Screen</span> option.</>;
+
+  return (
+    <div className="mt-2 flex flex-col gap-1.5">
       <button
         type="button"
         onClick={handleInstallClick}
-        className="mt-2 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground hover:text-primary transition-colors no-underline min-h-[28px]"
+        aria-expanded={showHelp}
+        aria-controls="pwa-install-help"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold transition-all active:scale-[0.98] w-fit min-h-[32px] shadow-sm"
         style={{ touchAction: 'manipulation' }}
       >
         <Download className="h-3.5 w-3.5" aria-hidden="true" />
-        Add to Home Screen
-        <ChevronRight className="h-3 w-3" aria-hidden="true" />
+        {buttonLabel}
       </button>
-    );
-  }
-
-  // iOS Safari fallback
-  if (isIOS) {
-    return (
-      <p className="mt-2 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
-        In Safari, tap the <span className="font-semibold text-foreground">Share</span> icon, then choose{' '}
-        <span className="font-semibold text-foreground">Add to Home Screen</span>.
+      {/* Inline platform-specific instructions — shown when user clicks the button
+          AND no native install prompt is available. Always rendered (collapsed)
+          for screen readers; visible only when showHelp is true. */}
+      <p
+        id="pwa-install-help"
+        className={`text-[10px] sm:text-[11px] text-muted-foreground leading-snug transition-all ${showHelp ? 'block opacity-100' : 'hidden opacity-0'}`}
+      >
+        {helpText}
       </p>
-    );
-  }
-
-  // Generic fallback (Firefox, etc.)
-  return (
-    <p className="mt-2 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
-      Use your browser menu&apos;s <span className="font-semibold text-foreground">Install</span> or{' '}
-      <span className="font-semibold text-foreground">Add to Home Screen</span> option.
-    </p>
+    </div>
   );
 }
 

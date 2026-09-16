@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QREndlessPro — AdSense Footer Component (Geo-Targeted)
+ * QREndlessPro — AdSense Footer Component (Geo-Targeted + Tool-Page-Safe)
  *
  * Same approach as iLovePDF, Smallpdf, and other major tool sites:
  *
@@ -18,6 +18,15 @@
  * │ EU + No choice yet   │ No ads loaded (waiting for consent)         │
  * └──────────────────────┴───────────────────────────────────────────────┘
  *
+ * TOOL-PAGE SAFETY (AdSense policy + user-trust):
+ * Ads are NEVER rendered inside the AppPageShell tool routes
+ * (/qr-generator/, /bulk-qr/, /qr-customize/, /qr-scanner/, /qr-enhancer/,
+ * /qr-decoder/, /qr-expiry-checker/). This keeps tool UX clean and free of
+ * distractions — matching the "No Ads in Tools" promise shown on the home
+ * page. Ads only appear on content/landing pages (home, blog, blog articles)
+ * which mount AdSenseFooter outside AppPageShell, OR on the home mode inside
+ * AppPageShell (the homepage is a content page, not a tool).
+ *
  * CONFIGURATION:
  * Set NEXT_PUBLIC_ADSENSE_ID and NEXT_PUBLIC_ADSENSE_SLOT in .env.local
  * after receiving your AdSense publisher ID from Google.
@@ -25,18 +34,66 @@
 
 import { useEffect } from 'react';
 import { useCookieConsent } from '@/components/shared/CookieConsentProvider';
+import { useModeStore } from '@/lib/mode-store';
 
 // Read from environment variables — set these in .env.local after AdSense approval
 const ADSENSE_PUBLISHER_ID = process.env.NEXT_PUBLIC_ADSENSE_ID || '';
 const ADSENSE_SLOT_ID = process.env.NEXT_PUBLIC_ADSENSE_SLOT || '';
 
+// Tool modes where ads must NEVER appear. Homepage ('home') is a content page
+// and is allowed; 'print-sheet' is a sub-mode of bulk (tool) and is blocked.
+const TOOL_MODES = new Set([
+  'single',
+  'bulk',
+  'customize',
+  'scanner',
+  'decoder',
+  'converter',
+  'expiry',
+  'print-sheet',
+]);
+
+// Tool URL path prefixes — used as a second signal to detect tool pages
+// even when the persisted mode store is stale (e.g., user navigated from
+// /qr-generator/ to /blog/ — the mode store still says 'single' but the
+// URL is /blog/ which is NOT a tool page, so ads should appear).
+const TOOL_PATH_PREFIXES = [
+  '/qr-generator/',
+  '/bulk-qr/',
+  '/qr-customize/',
+  '/qr-scanner/',
+  '/qr-enhancer/',
+  '/qr-decoder/',
+  '/qr-expiry-checker/',
+];
+
 export default function AdSenseFooter() {
   const { hasConsent, advertisingConsent, isGeoLoading } = useCookieConsent();
+  // Read current AppPageShell mode — when on a tool page, suppress the ad.
+  // AppPageShell always sets the mode; the home route sets 'home'. Other
+  // routes that mount AdSenseFooter directly (blog, blog article) don't use
+  // the mode store — its default 'home' value lets them render ads fine.
+  const mode = useModeStore((s) => s.mode);
+
+  // Block rendering inside any tool page. This is the "No Ads in Tools"
+  // guarantee — AdSense policy compliant + clean tool UX.
+  // We use TWO signals (both must be true to suppress) for robustness:
+  //  1. Mode store says we're on a tool mode (catches AppPageShell nav via pushState)
+  //  2. URL pathname is a tool path prefix (catches stale mode store on
+  //     non-AppPageShell routes like /blog/ which should show ads even if
+  //     the user previously visited a tool page)
+  const isToolMode = TOOL_MODES.has(mode);
+  const isToolPath =
+    typeof window !== 'undefined' &&
+    TOOL_PATH_PREFIXES.some((p) => window.location.pathname.startsWith(p));
+  const isToolPage = isToolMode && isToolPath;
 
   useEffect(() => {
     // Don't load anything if IDs are not configured
     if (!ADSENSE_PUBLISHER_ID || !ADSENSE_SLOT_ID) return;
     if (typeof window === 'undefined') return;
+    // Tool pages NEVER get ads — clean tool UX + AdSense policy compliance
+    if (isToolPage) return;
     // Wait for geo-detection to complete
     if (isGeoLoading) return;
     // Wait for consent decision (EU users must choose first)
@@ -87,9 +144,13 @@ export default function AdSenseFooter() {
         ((window as unknown as Record<string, unknown>).adsbygoogle as unknown[]).push({});
       }
     };
-  }, [hasConsent, advertisingConsent, isGeoLoading]);
+  }, [hasConsent, advertisingConsent, isGeoLoading, isToolPage]);
 
-  // Don't render the container if IDs are not configured or no consent yet
+  // Don't render the container if we're on a tool page (No Ads in Tools
+  // guarantee). Checked FIRST — defense-in-depth: even if env vars are set
+  // later, tool pages NEVER get the ad container div.
+  if (isToolPage) return null;
+  // Don't render the container if IDs are not configured or no consent yet.
   if (!ADSENSE_PUBLISHER_ID || !ADSENSE_SLOT_ID) return null;
   if (isGeoLoading || !hasConsent) return null;
 
