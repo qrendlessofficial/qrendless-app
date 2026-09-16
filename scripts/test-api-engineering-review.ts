@@ -127,6 +127,24 @@ async function testPdfFormat(): Promise<void> {
   assert(bytes.length > 1000, `PDF too small (${bytes.length} bytes) — jspdf output may have failed`);
 }
 
+async function testWebpFormat501(): Promise<void> {
+  // WebP is recognized but returns 501 (edge runtime has no canvas)
+  // The response should include a code snippet for client-side conversion
+  const ctx = mockContext('GET', 'http://localhost/api/qr/?data=test&format=webp');
+  const res = await onRequestGet(ctx);
+  assert(res.status === 501, `WebP should return 501 (not supported in edge), got ${res.status}`);
+  assert(res.headers.get('content-type') === 'application/json', `Expected JSON error, got ${res.headers.get('content-type')}`);
+  const json = await res.json();
+  assert(json.error.includes('WebP'), `Error should mention WebP, got: ${json.error}`);
+  assert(typeof json.codeSnippet === 'string', `codeSnippet should be present, got: ${json.codeSnippet}`);
+  assert(json.codeSnippet.includes('canvas.toDataURL'), `codeSnippet should include canvas.toDataURL, got: ${json.codeSnippet.substring(0, 100)}`);
+  assert(Array.isArray(json.alternativeFormats), `alternativeFormats should be an array, got: ${json.alternativeFormats}`);
+  assert(json.alternativeFormats.includes('png'), `alternativeFormats should include png, got: ${json.alternativeFormats}`);
+  // 501 error must NOT be cached
+  const cacheControl = res.headers.get('cache-control');
+  assert(cacheControl === 'no-store, max-age=0', `501 Cache-Control should be no-store, got: ${cacheControl}`);
+}
+
 async function testSvgFormat(): Promise<void> {
   const ctx = mockContext('GET', 'http://localhost/api/qr/?data=test&format=svg');
   const res = await onRequestGet(ctx);
@@ -473,6 +491,7 @@ await test('PNG format generates valid image', testPngFormat);
 await test('JPG format generates valid JPEG (FF D8 FF magic bytes)', testJpgFormat);
 await test('JPEG alias works (same as JPG)', testJpegAliasFormat);
 await test('PDF format generates valid PDF (%PDF- header, jspdf)', testPdfFormat);
+await test('WebP returns 501 + code snippet (edge runtime has no canvas)', testWebpFormat501);
 await test('SVG format generates valid SVG', testSvgFormat);
 await test('JSON format returns structured response', testJsonFormat);
 
