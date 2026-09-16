@@ -50,6 +50,13 @@ import {
   FileCode2,
   Loader2,
   X,
+  Puzzle,
+  Smartphone,
+  Download,
+  Github,
+  EyeOff,
+  Wrench,
+  BadgeCheck,
 } from 'lucide-react';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 
@@ -1547,6 +1554,55 @@ const MARKETING_STATS = [
   { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever. No watermarks, no tracking' },
 ] as const;
 
+// ─── What's New — Extension, PWA & Tool Updates ──────────────────────────────
+// AdSense-safe, factual marketing copy. No aggressive CTAs, no clickbait,
+// no misleading claims. Each card links to a real, accessible destination.
+// `mode` is set for cards that map to an AppPageShell tool — these use the
+// existing handleFeatureClick pattern (setMode + pushState) for instant nav
+// (no RSC fetch, no re-mount blink). Cards without `mode` use plain <a href>.
+const WHATS_NEW_CARDS = [
+  {
+    icon: Puzzle,
+    badge: 'v1.0 · GPL',
+    title: 'Chrome Extension',
+    body: 'Generate, scan & customize QR codes from any web page. 6 tabs — Page QR, Text QR, Scan, WiFi, vCard & Batch. Runs 100% offline, no Web Store account required.',
+    cta: 'View extension',
+    href: '/chrome-extension/',
+    mode: '' as const,
+    accent: 'from-violet-600 to-violet-500',
+  },
+  {
+    icon: Smartphone,
+    badge: 'Free · No app store',
+    title: 'Install as Web App',
+    body: 'Add QREndlessPro to your home screen. Works offline after install, push notifications for tool updates, instant launch from app icon — no app store needed.',
+    cta: '', // handled by PWAInstallCard (dynamic install button)
+    href: '',
+    mode: '' as const,
+    accent: 'from-emerald-600 to-emerald-500',
+  },
+  {
+    icon: Wrench,
+    badge: 'Updated',
+    title: 'New in QR Tools',
+    body: 'QR Expiry Checker now decodes PDF files (renders first page), supports transparent PNG QR codes, and reads 6 image formats + SVG + PDF. Improved race-condition safety for async decoding.',
+    cta: 'Try updated tool',
+    href: '/qr-expiry-checker/',
+    mode: 'expiry' as const,
+    accent: 'from-amber-600 to-amber-500',
+  },
+] as const;
+
+// ─── Safety Badges — zero-harm guarantee strip ───────────────────────────────
+// AdSense-safe: factual disclosures about how the site operates, not
+// marketing fluff. Reinforces user trust and policy compliance.
+const SAFETY_BADGES = [
+  { icon: Github, label: 'GPL Open Source', detail: 'Source viewable, no proprietary lock-in' },
+  { icon: Lock, label: 'All On-Device', detail: 'No server processing of your data' },
+  { icon: EyeOff, label: 'No Tracking', detail: 'No cross-site cookies, no fingerprinting' },
+  { icon: BadgeCheck, label: 'No Ads in Tools', detail: 'Tools stay clean, ads only on content pages' },
+] as const;
+
 // ─── TemplateThumbnail (v40) ────────────────────────────────────────────────
 // Generates a small QR preview (256px canvas → 22px display) for each
 // template button. Shows what the template actually looks like — not just
@@ -1627,6 +1683,117 @@ function TemplateThumbnailMobile({ preset }: { preset: QRPreset }) {
       className="w-7 h-7 rounded shrink-0 border border-white/30 object-cover"
       style={{ imageRendering: 'auto' }}
     />
+  );
+}
+
+// ─── PWAInstallCard — Inline "Add to Home Screen" handler ───────────────────
+// Self-contained card content for the "Install as Web App" highlight.
+// Listens for `beforeinstallprompt`, shows the native install prompt when
+// available, and falls back to platform-specific instructions (iOS Safari,
+// desktop Firefox, etc.) when it isn't.
+//
+// AdSense-safe: no misleading "Install Now!" CTA, just a factual button that
+// triggers the browser's native prompt. If the browser doesn't support
+// install prompts, the card displays real, honest instructions.
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+function PWAInstallCardContent() {
+  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installState, setInstallState] = useState<{ installed: boolean; isIOS: boolean }>({ installed: false, isIOS: false });
+
+  useEffect(() => {
+    // Defer all setState calls out of the synchronous effect body to avoid
+    // cascading renders. The values are only needed after mount anyway.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      // Guard: already running as installed PWA — show "thanks" state
+      const standalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+      // Detect iOS Safari (no beforeinstallprompt event there)
+      const ua = navigator.userAgent;
+      const ios = /iPad|iPhone|iPod/.test(ua) && !(window as unknown as { MSStream?: unknown }).MSStream;
+
+      setInstallState({ installed: standalone, isIOS: ios });
+    });
+
+    const onBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault(); // stop browser's default mini-infobar
+      setDeferred(e as BeforeInstallPromptEvent);
+    };
+    const onAppInstalled = () => {
+      setInstallState((prev) => ({ ...prev, installed: true }));
+      setDeferred(null);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt as EventListener);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt as EventListener);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, []);
+
+  const handleInstallClick = useCallback(async () => {
+    if (!deferred) return;
+    try {
+      await deferred.prompt();
+      await deferred.userChoice;
+    } catch {
+      // Some browsers throw if prompt() is called twice — safe to ignore.
+    }
+    setDeferred(null);
+  }, [deferred]);
+
+  const { installed, isIOS } = installState;
+
+  // Installed state — app already on home screen
+  if (installed) {
+    return (
+      <p className="mt-2 text-[10px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5">
+        <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+        Installed — thanks for adding QREndlessPro.
+      </p>
+    );
+  }
+
+  // Native install prompt available (Chrome, Edge, etc.)
+  if (deferred) {
+    return (
+      <button
+        type="button"
+        onClick={handleInstallClick}
+        className="mt-2 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground hover:text-primary transition-colors no-underline min-h-[28px]"
+        style={{ touchAction: 'manipulation' }}
+      >
+        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+        Add to Home Screen
+        <ChevronRight className="h-3 w-3" aria-hidden="true" />
+      </button>
+    );
+  }
+
+  // iOS Safari fallback
+  if (isIOS) {
+    return (
+      <p className="mt-2 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
+        In Safari, tap the <span className="font-semibold text-foreground">Share</span> icon, then choose{' '}
+        <span className="font-semibold text-foreground">Add to Home Screen</span>.
+      </p>
+    );
+  }
+
+  // Generic fallback (Firefox, etc.)
+  return (
+    <p className="mt-2 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
+      Use your browser menu&apos;s <span className="font-semibold text-foreground">Install</span> or{' '}
+      <span className="font-semibold text-foreground">Add to Home Screen</span> option.
+    </p>
   );
 }
 
@@ -2636,6 +2803,144 @@ export default function PremiumHomePage() {
                       {stat.value}
                     </span>
                     <span className="text-[8px] sm:text-[10px] text-muted-foreground font-medium leading-tight">{stat.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 2.5: WHAT'S NEW — Extension, PWA & Tool Updates
+          ─────────────────────────────────────────────────────────────────
+          Premium, AdSense-safe highlight section.
+          • 3 cards: Chrome Extension · Installable PWA · Recent Tool Updates
+          • Safety strip: GPL · On-Device · No Tracking · No Ads in Tools
+          • All CTAs are factual, no clickbait ("View extension", "Try updated
+            tool", native "Add to Home Screen" button — no "DOWNLOAD NOW!").
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section
+        data-scroll-section
+        aria-label="What's new — extension, installable web app, and tool updates"
+        className="relative bg-background"
+      >
+        {/* Subtle decorative glow — radial-gradient (no GPU compositing layer) */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-32 pointer-events-none" style={{ background: 'radial-gradient(ellipse at center top, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
+
+        <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          {/* Header — left-aligned editorial style, matches Section 3 pattern */}
+          <div className="max-w-2xl mb-5 sm:mb-8">
+            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              What&apos;s New
+            </div>
+            <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+              Extension, Web App &amp; Tool Updates
+            </h2>
+            <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+              Latest improvements — free Chrome extension, installable PWA, and new PDF &amp; transparent-PNG support in our QR tools. All on-device, zero tracking, zero harm.
+            </p>
+          </div>
+
+          {/* Highlight cards — 3 columns desktop / 2 columns tablet / 1 column mobile */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+            {WHATS_NEW_CARDS.map((card) => {
+              const Icon = card.icon;
+              const isPWA = card.cta === ''; // PWA card uses dynamic install handler
+              const isToolMode = card.mode !== '' && card.mode !== undefined;
+              const inner = (
+                <>
+                  <div className="flex items-start gap-2.5 sm:gap-3 mb-2 sm:mb-3">
+                    <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.accent} text-white shadow-sm shrink-0`}>
+                      <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
+                        <h3 className="text-[12px] sm:text-sm font-bold text-foreground leading-tight">{card.title}</h3>
+                        <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">
+                          {card.badge}
+                        </span>
+                      </div>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.body}</p>
+                    </div>
+                  </div>
+                  {isPWA ? (
+                    <PWAInstallCardContent />
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground group-hover:text-primary transition-colors min-h-[28px]">
+                      {card.cta}
+                      <ChevronRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+                    </span>
+                  )}
+                </>
+              );
+
+              if (isPWA) {
+                // PWA card — non-link wrapper (install button is interactive inside)
+                return (
+                  <div
+                    key={card.title}
+                    className="group flex flex-col p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all"
+                  >
+                    {inner}
+                  </div>
+                );
+              }
+
+              if (isToolMode) {
+                // Tool-mode card — instant client nav (setMode + pushState, no RSC fetch)
+                return (
+                  <a
+                    key={card.title}
+                    href={card.href}
+                    onClick={(e) => { e.preventDefault(); handleFeatureClick(card.mode); }}
+                    className="group flex flex-col p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all no-underline active:scale-[0.99]"
+                    style={{ touchAction: 'manipulation' }}
+                  >
+                    {inner}
+                  </a>
+                );
+              }
+
+              // Regular internal route (e.g. /chrome-extension/) — real <a href>,
+              // Next.js handles client-side RSC navigation. Honest, SEO-friendly,
+              // Googlebot can follow it directly.
+              return (
+                <a
+                  key={card.title}
+                  href={card.href}
+                  className="group flex flex-col p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all no-underline active:scale-[0.99]"
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  {inner}
+                </a>
+              );
+            })}
+          </div>
+
+          {/* Safety strip — zero-harm guarantee */}
+          <div className="mt-5 sm:mt-8 rounded-xl border border-border/40 bg-muted/20 p-3 sm:p-5">
+            <div className="flex items-center gap-2 mb-2.5 sm:mb-3">
+              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <span className="text-[11px] sm:text-xs font-semibold text-foreground">Full Safety — Zero Harm</span>
+              <span className="text-[9px] sm:text-[10px] text-muted-foreground/70 hidden sm:inline">How QREndlessPro stays safe</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+              {SAFETY_BADGES.map((badge) => {
+                const Icon = badge.icon;
+                return (
+                  <div
+                    key={badge.label}
+                    className="flex items-start gap-2 sm:gap-2.5 p-2 sm:p-2.5 rounded-lg bg-card/60 border border-border/20"
+                  >
+                    <div className="inline-flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-md bg-muted/60 shrink-0">
+                      <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-muted-foreground" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{badge.label}</span>
+                      <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{badge.detail}</span>
+                    </div>
                   </div>
                 );
               })}
