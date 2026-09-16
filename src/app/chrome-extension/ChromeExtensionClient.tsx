@@ -68,19 +68,19 @@ export default function ChromeExtensionClient() {
       </header>
 
       <main className="flex-1">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-12 pb-[max(2rem,env(safe-area-inset-bottom)+2rem)]">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-4 sm:py-8 pb-[max(2rem,env(safe-area-inset-bottom)+2rem)]">
 
           {/* Hero */}
-          <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0 mb-8">
-            <div className="px-4 sm:px-8 py-8 sm:py-12 text-center">
+          <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0 mb-4 sm:mb-8">
+            <div className="px-4 sm:px-8 py-4 sm:py-8 text-center">
               <Badge variant="outline" className="mb-3 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">Free Chrome Extension · v1.0.0</Badge>
-              <h1 className="text-white font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight mb-3">QREndless QR Toolkit</h1>
+              <h1 className="text-white font-extrabold text-xl sm:text-2xl lg:text-4xl tracking-tight mb-3">QREndless QR Toolkit</h1>
               <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">Generate, scan, customize & share QR codes from your browser. 6 tools in one popup. 100% offline — no server, no tracking, works without internet.</p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <button onClick={handleDownload} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-primary text-sm font-bold hover:bg-white/90 active:scale-95 transition-all shadow-lg"><Download className="h-5 w-5" />Download Extension</button>
+                <button onClick={handleDownload} className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-white text-primary text-sm font-bold hover:bg-white/90 active:scale-95 transition-all shadow-lg max-w-[280px] mx-auto"><Download className="h-5 w-5" />Download Extension</button>
                 <a href="https://qrendless.pro" target="_blank" rel="noopener" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white/15 backdrop-blur-sm text-white text-sm font-semibold hover:bg-white/25 transition-all">Try Tools Online</a>
               </div>
-              <p className="text-white/60 text-xs mt-3">96KB · Manifest V3 · Chrome/Edge/Brave · No sign-up</p>
+              <p className="text-white/70 text-[10px] mt-2">96KB · Manifest V3 · Chrome/Edge/Brave · No sign-up</p>
             </div>
           </div>
 
