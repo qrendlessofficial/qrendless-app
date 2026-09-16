@@ -239,7 +239,7 @@ const withPWA = withPWAInit({
           // v40n: 5 seconds (was 1) — gives network time to respond
           networkTimeoutSeconds: 5,
           expiration: {
-            maxEntries: 50,
+            maxEntries: 200,
             // v40n: 1 day (was 1 year) — HTML pages expire after 1 day so the
             // SW always re-fetches from network. Combined with NetworkFirst,
             // this ensures users get the latest HTML after a deploy.
