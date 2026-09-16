@@ -351,12 +351,48 @@ const FAQ_ITEMS = [
   },
 ];
 
+// ─── What you get with this API (clarifies: 1 of 7 tools) ─────────────────────
+// Prominent section right after the hero — so users immediately understand
+// that copying the API endpoint ≠ access to all 7 site tools.
+const WHAT_YOU_GET = {
+  toolExposed: 'QR Code Generator',
+  toolCount: 7,
+  exposedIndex: 1,
+  typeCount: '1,421+',
+  categoryCount: 38,
+  notExposed: [
+    'QR Scanner (needs camera)',
+    'QR Decoder (needs image upload)',
+    'QR Customizer (logo/colors)',
+    'Bulk QR Generator (heavy compute)',
+    'QR Enhancer (image upscale)',
+    'QR Expiry Checker (image upload)',
+  ],
+};
+
+// ─── Top QR categories the API can generate (via `data` param) ──────────────
+// Shows that the Generator tool exposes 1,421+ types across 38 categories.
+const QR_CATEGORIES_SAMPLE = [
+  { icon: '💬', name: 'Communication', types: 24, sample: 'mailto:hello@example.com' },
+  { icon: '💳', name: 'Payment', types: 24, sample: 'upi://pay?pa=name@upi&am=100' },
+  { icon: '🍽️', name: 'Food & Restaurant', types: 162, sample: 'https://menu.example.com' },
+  { icon: '🏢', name: 'Business & Marketing', types: 28, sample: 'https://biz.example.com' },
+  { icon: '📦', name: 'Smart Packaging', types: 106, sample: 'https://track.example.com' },
+  { icon: '🚗', name: 'Automotive', types: 102, sample: 'https://service.example.com' },
+  { icon: '🏠', name: 'Real Estate', types: 96, sample: 'https://tour.example.com' },
+  { icon: '📱', name: 'Social Media', types: 22, sample: 'https://instagram.com/user' },
+  { icon: '🎓', name: 'Education', types: 25, sample: 'https://course.example.com' },
+  { icon: '🏥', name: 'Health & Emergency', types: 23, sample: 'tel:+155911' },
+  { icon: '📅', name: 'Events & Venues', types: 17, sample: 'https://event.example.com' },
+  { icon: '🤖', name: 'AI & Automation', types: 31, sample: 'https://api.example.com' },
+];
+
 // ─── Comparison with other QR APIs (factual, AdSense-safe) ───────────────────
 const API_COMPARISON = [
   {
     feature: 'API Key Required',
     qrendless: false,
-    others: 'Usually required (e.g., RapidAPI keys, API-Ninjas keys)',
+    others: 'Usually required (RapidAPI keys, API-Ninjas keys, etc.)',
   },
   {
     feature: 'Free Tier Rate Limit',
@@ -384,9 +420,24 @@ const API_COMPARISON = [
     others: 'Required — email verification, credit card on file',
   },
   {
+    feature: 'QR Types Supported',
+    qrendless: '1,421+ across 38 categories',
+    others: 'Usually 5–15 types (URL, text, WiFi, vCard, email)',
+  },
+  {
     feature: 'Open Source',
     qrendless: true,
     others: 'Usually proprietary',
+  },
+  {
+    feature: 'Hosting Model',
+    qrendless: 'Edge (Cloudflare Pages Function)',
+    others: 'Centralized servers (US/EU regions)',
+  },
+  {
+    feature: 'Pricing Model',
+    qrendless: 'Free forever (GPL)',
+    others: 'Freemium — paid tiers from $9–$99/month',
   },
 ];
 
@@ -725,6 +776,118 @@ export default function ApiDocsClient() {
                 );
               })}
             </div>
+          </div>
+        </section>
+
+        {/* What You Get — prominent clarification: 1 of 7 tools */}
+        <section id="what-you-get" className="py-10 sm:py-14 bg-muted/20 scroll-mt-16">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                <Boxes className="h-3 w-3" aria-hidden="true" />
+                What You Get
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Copying This API = 1 of Our 7 Tools
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                The site has <span className="font-semibold text-foreground">7 tools</span> in the browser. The API exposes only <span className="font-semibold text-foreground">1 tool</span> — the <span className="font-semibold text-foreground">QR Code Generator</span>. The other 6 tools are browser-only (by design — they need camera, image upload, or heavy compute that can&apos;t be done over HTTP).
+              </p>
+            </div>
+
+            {/* Visual: 1 of 7 exposed */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-8">
+              {/* Exposed tool */}
+              <div className="rounded-xl border-2 border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  <h3 className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-400">✓ What the API Does</h3>
+                </div>
+                <div className="space-y-2 text-xs sm:text-sm text-emerald-700 dark:text-emerald-300">
+                  <p>Generates QR codes from any text/URL via the <code className="px-1 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 font-mono text-[10px] sm:text-xs">data</code> parameter.</p>
+                  <p>The Generator covers <span className="font-bold">{WHAT_YOU_GET.typeCount} QR types</span> across <span className="font-bold">{WHAT_YOU_GET.categoryCount} categories</span> — Payment, Business, Food &amp; Restaurant, Real Estate, Automotive, and 33 more.</p>
+                  <p className="text-[10px] sm:text-[11px] italic">All {WHAT_YOU_GET.typeCount} types work via the same single endpoint — just pass the right <code className="px-1 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 font-mono text-[10px] sm:text-xs">data</code> value (URL, WiFi string, vCard, UPI URI, etc.).</p>
+                </div>
+              </div>
+
+              {/* Not exposed tools */}
+              <div className="rounded-xl border border-border/60 bg-card p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <X className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                  <h3 className="text-sm sm:text-base font-bold text-foreground">✗ What the API Doesn&apos;t Do</h3>
+                </div>
+                <div className="space-y-1.5 text-xs sm:text-sm text-muted-foreground">
+                  <p className="mb-2">These {WHAT_YOU_GET.toolCount - 1} tools are browser-only — not exposed via the API:</p>
+                  <ul className="space-y-1">
+                    {WHAT_YOU_GET.notExposed.map((tool) => (
+                      <li key={tool} className="flex items-start gap-1.5">
+                        <X className="h-3 w-3 text-muted-foreground/60 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span className="leading-relaxed">{tool}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {/* Big numbers */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { value: '1', label: 'Tool Exposed', sub: 'QR Generator' },
+                { value: '7', label: 'Total Tools', sub: 'In-browser suite' },
+                { value: WHAT_YOU_GET.typeCount, label: 'QR Types', sub: 'URL, WiFi, vCard, UPI...' },
+                { value: String(WHAT_YOU_GET.categoryCount), label: 'Categories', sub: 'Payment, Business, AI...' },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-lg border border-border/40 bg-card p-3 sm:p-4 text-center">
+                  <div className="text-xl sm:text-2xl font-extrabold text-primary tabular-nums">{stat.value}</div>
+                  <div className="text-[10px] sm:text-xs font-semibold text-foreground mt-1">{stat.label}</div>
+                  <div className="text-[8px] sm:text-[10px] text-muted-foreground/70 mt-0.5">{stat.sub}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* QR Types & Categories — shows the breadth of the Generator tool */}
+        <section id="categories" className="py-10 sm:py-14 scroll-mt-16">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                <Boxes className="h-3 w-3" aria-hidden="true" />
+                QR Categories
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+                1,421+ QR Types Across 38 Categories — All Work Via API
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                The QR Generator (the tool this API exposes) supports <span className="font-semibold text-foreground">{WHAT_YOU_GET.typeCount} QR types</span> organized into <span className="font-semibold text-foreground">{WHAT_YOU_GET.categoryCount} categories</span>. The API doesn&apos;t care about the category — it just encodes whatever you pass in <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px] sm:text-xs">data</code>. Here&apos;s a sample of 12 categories with the kind of <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px] sm:text-xs">data</code> value each expects.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {QR_CATEGORIES_SAMPLE.map((cat) => (
+                <Card key={cat.name}>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-lg sm:text-xl" aria-hidden="true">{cat.icon}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-bold text-xs sm:text-sm text-foreground leading-tight">{cat.name}</div>
+                        <div className="text-[9px] sm:text-[10px] text-muted-foreground tabular-nums">{cat.types} types</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-foreground uppercase tracking-wider">Sample data</span>
+                      <CopyButton text={cat.sample} label={cat.name} />
+                    </div>
+                    <pre className="text-[9px] sm:text-[10px] font-mono bg-muted/40 border border-border/40 rounded p-2 overflow-x-auto break-all whitespace-pre-wrap">
+{cat.sample}
+                    </pre>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            <p className="mt-4 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+              <span className="font-semibold text-foreground">+ 26 more categories</span> including Networking, Events, Education, Health, Smart Packaging, Public Services, Policy, Environment, and more. Browse all {WHAT_YOU_GET.typeCount} types in the in-browser <a href="/qr-generator/" className="text-primary underline underline-offset-2 hover:text-primary/80 transition-colors">QR Generator tool</a>.
+            </p>
           </div>
         </section>
 
