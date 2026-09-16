@@ -139,7 +139,10 @@ function hexToRgb(hex: string): [number, number, number] {
 // This is the KEY FIX: QRCode.toBuffer() doesn't exist in Cloudflare Workers
 // (browser build). Instead, we use QRCode.create() to get the QR matrix, then
 // manually render it to a PNG using pngjs — 100% pure JS, no canvas needed.
-function renderQrToPngBuffer(opts: QrOptions): Buffer {
+//
+// Returns both the PNG buffer AND the raw pixel data, so JPG encoding can
+// skip PNG.sync.read() (which fails in Workers due to zlib.Inflate issue).
+function renderQrToPng(opts: QrOptions): { buffer: Uint8Array; data: Uint8Array; width: number; height: number } {
   const { data, size, dark, light, ecc, margin, transparent } = opts;
 
   // 1. Create QR matrix using core create() — works in Workers
@@ -187,8 +190,9 @@ function renderQrToPngBuffer(opts: QrOptions): Buffer {
     }
   }
 
-  // 7. Encode PNG buffer
-  return PNG.sync.write(png) as unknown as Buffer;
+  // 7. Encode PNG buffer + return raw pixel data for reuse
+  const buffer = PNG.sync.write(png);
+  return { buffer, data: png.data, width: imgSize, height: imgSize };
 }
 
 // ─── CORS + headers ─────────────────────────────────────────────────────────
@@ -269,23 +273,24 @@ async function generateQrResponse(
 
     // ─── PNG: render QR matrix → pngjs (no canvas/toBuffer needed) ────────
     if (format === 'png') {
-      const pngBuffer = renderQrToPngBuffer(opts);
-      return new Response(pngBuffer, {
+      const { buffer } = renderQrToPng(opts);
+      return new Response(buffer, {
         status: 200,
         headers: { ...mergedHeaders, 'Content-Type': 'image/png' },
       });
     }
 
-    // ─── JPG/JPEG: PNG → pngjs.decode → jpeg-js.encode ────────────────────
+    // ─── JPG/JPEG: use raw pixel data directly → jpeg-js.encode ──────────
+    // KEY FIX: Skip PNG.sync.read() (which fails in Workers due to
+    // zlib.Inflate "cannot be invoked without 'new'" error). Instead,
+    // use the raw RGBA pixel data from renderQrToPng() directly.
     if (format === 'jpg' || format === 'jpeg') {
-      // JPG doesn't support alpha — force opaque white background
       const jpgOpts = transparent
         ? { ...opts, transparent: false, light: '#ffffff' }
         : opts;
-      const pngBuffer = renderQrToPngBuffer(jpgOpts);
-      const png = PNG.sync.read(pngBuffer);
+      const { data: pixelData, width, height } = renderQrToPng(jpgOpts);
       const jpgBuffer = jpeg.encode(
-        { data: png.data, width: png.width, height: png.height },
+        { data: pixelData, width, height },
         90,
       );
       return new Response(jpgBuffer.data, {
@@ -295,10 +300,9 @@ async function generateQrResponse(
     }
 
     // ─── PDF: PNG buffer → base64 dataURL → jspdf.addImage ───────────────
-    // jspdf.addImage accepts data URL strings — no canvas element needed.
     if (format === 'pdf') {
-      const pngBuffer = renderQrToPngBuffer(opts);
-      const base64 = pngBuffer.toString('base64');
+      const { buffer } = renderQrToPng(opts);
+      const base64 = Buffer.from(buffer).toString('base64');
       const dataUrl = `data:image/png;base64,${base64}`;
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const qrSize = Math.min(120, Math.max(60, size / 8));
