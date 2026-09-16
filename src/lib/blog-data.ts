@@ -9079,13 +9079,13 @@ Yes. The Scan tab lets you upload or drag any image. The extension reads the QR 
   {
     slug: 'free-qr-code-api-developers',
     icon: Code2,
-    title: 'Free QR Code API for Developers — Complete Guide to No-Signup QR Generation (2025)',
-    description: 'Complete guide to the free QR code API. Generate PNG, JPG, SVG, and PDF QR codes via HTTP. No API key, no signup, CORS-enabled. Covers all features, formats, limits, and code examples in curl, JavaScript, Python, and PHP.',
+    title: 'Free QR Code API — Generate QR Codes Without Signup or API Key',
+    description: 'Complete guide to the free QR code API. Generate PNG, JPG, SVG, and PDF QR codes via HTTP — no signup, no API key, no credit card. CORS-enabled, works from any website. Covers all features, formats, limits, and code examples.'
     category: 'Tools',
     readTime: '8 min read',
     publishedAt: '2026-09-16',
     coverImage: '/blog/free-qr-code-api-developers-hero.png',
-    coverImageAlt: 'Free QR code API for developers — code editor with QR code generation and API endpoint visualization',
+    coverImageAlt: 'Free QR code API — generate QR codes without signup, shown with code editor and API endpoint',
     contentImage: '/blog/free-qr-code-api-developers-content.png',
     contentImageAlt: 'QR code formats comparison — PNG, JPG, SVG, and PDF QR codes generated via API side by side',
     content: `<p>Need to add QR codes to your website or app? The QREndlessPro QR Code API lets you do it in one line of code. No signup, no API key, no credit card. Just make an HTTP request and get a QR code image back. This guide explains everything in plain, simple words.</p>
