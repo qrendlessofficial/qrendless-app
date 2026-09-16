@@ -9090,6 +9090,18 @@ Yes. The Scan tab lets you upload or drag any image. The extension reads the QR 
     contentImageAlt: 'QR code formats comparison — PNG, JPG, SVG, and PDF QR codes generated via API side by side',
     content: `<p>Want to put QR codes on your website, app, or printed materials? You can do it without installing any software, signing up for anything, or paying a single dollar. The QREndlessPro QR Code API takes your text and gives you back a ready-to-use QR code image. This guide shows you exactly how it works, step by step, in plain English.</p>
 
+<h2>Quick Summary</h2>
+<p>Here is the short version. If you are in a hurry, read this and skip to the section you need:</p>
+<ul>
+<li><strong>What it is:</strong> A free API that makes QR code images from text.</li>
+<li><strong>Web address:</strong> <code>https://qrendless.pro/api/qr/?data=YOUR_TEXT&format=png</code></li>
+<li><strong>Cost:</strong> Free. No signup, no API key, no credit card.</li>
+<li><strong>Formats:</strong> PNG, JPG, SVG, PDF.</li>
+<li><strong>Limit:</strong> 60 requests per minute per IP address.</li>
+<li><strong>No tracking:</strong> Your data is not stored. No cookies. No logs.</li>
+<li><strong>Works from browser:</strong> Yes, CORS-enabled. No server needed.</li>
+</ul>
+
 <h2>What Is a QR Code API?</h2>
 <p>A QR code is those square barcodes you scan with your phone camera. You see them on restaurant menus, business cards, product packaging, and payment stickers. When someone scans one, their phone opens a website, connects to WiFi, or starts a payment.</p>
 
@@ -9285,6 +9297,63 @@ curl "https://qrendless.pro/api/qr/?data=https://example.com&transparent=true&fo
 <li><strong>Transparent background:</strong> Most APIs do not support this. This one does.</li>
 <li><strong>Custom colors:</strong> Many APIs charge extra for colored QR codes. This one includes them for free.</li>
 <li><strong>Source code:</strong> Most APIs are proprietary. This one is open source under GPL.</li>
+</ul>
+
+<h2>Tips for Best Scanning Results</h2>
+<p>To make sure your QR codes scan reliably on every phone, follow these tips:</p>
+<ul>
+<li><strong>Use at least 256px for web.</strong> Smaller sizes (64px, 128px) work but are harder to scan from a distance. For website display, 256px or 512px is a good size.</li>
+<li><strong>Use at least 512px for print.</strong> Printed QR codes need more pixels per inch. A 512px or 1024px QR code prints sharply on business cards, flyers, and posters.</li>
+<li><strong>Keep the default margin of 4.</strong> The white border around the QR code helps phone cameras find it. If you set margin to 0, some phones may struggle to scan it, especially in low light.</li>
+<li><strong>Use ECC level M (default) for most cases.</strong> If your QR code will be printed on something that might get scratched or dirty (product packaging, outdoor signs), use ECC level H for 30% damage tolerance.</li>
+<li><strong>Use high contrast colors.</strong> Dark QR on light background scans best. If you use custom colors, make sure the dark and light colors are very different in brightness. Black on white is the safest choice.</li>
+<li><strong>Do not use transparent background for print.</strong> Transparent PNG looks great on websites, but printed materials need a solid background. If printing, skip transparent=true and use a white or light background.</li>
+<li><strong>Test before you print 1,000 copies.</strong> Generate the QR code, print one copy, and scan it with multiple phones (iPhone, Android, older phones). This catches problems before they become expensive.</li>
+</ul>
+
+<h2>Error Handling — What to Do When Things Go Wrong</h2>
+<p>The API is designed to be simple, but things can still go wrong. Here is how to handle common errors in your code:</p>
+
+<pre><code>async function generateQR(data) {
+  const url = 'https://qrendless.pro/api/qr/?data='
+    + encodeURIComponent(data) + '&format=png&size=256';
+
+  const res = await fetch(url);
+
+  // Success — got the QR code
+  if (res.ok) {
+    return await res.blob();
+  }
+
+  // Rate limited — wait and try again
+  if (res.status === 429) {
+    const waitSeconds = res.headers.get('Retry-After') || 60;
+    console.log('Rate limited. Waiting ' + waitSeconds + ' seconds...');
+    await new Promise(r => setTimeout(r, waitSeconds * 1000));
+    return generateQR(data); // try again
+  }
+
+  // Missing data — fix your code
+  if (res.status === 400) {
+    throw new Error('Missing data parameter');
+  }
+
+  // Too much data — shorten the text
+  if (res.status === 413) {
+    const error = await res.json();
+    throw new Error(error.error);
+  }
+
+  // Server error — try again later
+  throw new Error('API error: ' + res.status);
+}</code></pre>
+
+<p>The most common errors you will see:</p>
+<ul>
+<li><strong>HTTP 400</strong> — You forgot the <code>data</code> parameter. Add it to your request.</li>
+<li><strong>HTTP 413</strong> — Your text is too long. Shorten it or use POST instead of GET.</li>
+<li><strong>HTTP 429</strong> — You hit the rate limit. Wait for the <code>Retry-After</code> header and try again.</li>
+<li><strong>HTTP 500</strong> — Something went wrong on the server. Try again in a minute.</li>
 </ul>
 
 <h2>Honest Limitations</h2>
