@@ -9076,6 +9076,217 @@ Yes. The Scan tab lets you upload or drag any image. The extension reads the QR 
 <p><a href="/chrome-extension/">Download the Chrome extension now</a> or <a href="/qr-generator/">try the QR Generator online</a> to see what it can do.</p>`,
   },
 
+  {
+    slug: 'free-qr-code-api-developers',
+    icon: Code2,
+    title: 'Free QR Code API for Developers — Complete Guide to No-Signup QR Generation (2025)',
+    description: 'Complete guide to the free QR code API. Generate PNG, JPG, SVG, and PDF QR codes via HTTP. No API key, no signup, CORS-enabled. Covers all features, formats, limits, and code examples in curl, JavaScript, Python, and PHP.',
+    category: 'Tools',
+    readTime: '8 min read',
+    publishedAt: '2026-09-16',
+    coverImage: '/blog/free-qr-code-api-developers-hero.png',
+    coverImageAlt: 'Free QR code API for developers — code editor with QR code generation and API endpoint visualization',
+    contentImage: '/blog/free-qr-code-api-developers-content.png',
+    contentImageAlt: 'QR code formats comparison — PNG, JPG, SVG, and PDF QR codes generated via API side by side',
+    content: `<p>Need to add QR codes to your website or app? The QREndlessPro QR Code API lets you do it in one line of code. No signup, no API key, no credit card. Just make an HTTP request and get a QR code image back. This guide explains everything in plain, simple words.</p>
+
+<h2>What Is a QR Code API?</h2>
+<p>A QR code API is a service that makes QR codes for you. Instead of installing software or writing complex code, you just send a web request with the text you want to encode. The API sends back a ready-to-use QR code image. Think of it like a vending machine — you put in your text, and a QR code comes out.</p>
+
+<p>The QREndlessPro API lives at <code>https://qrendless.pro/api/qr/</code>. You can use it from any programming language that can make HTTP requests — JavaScript, Python, PHP, Ruby, Go, cURL, and more. It works on any device, any platform, anywhere.</p>
+
+<h2>Why This API Is Different</h2>
+<p>Most QR code APIs ask you to sign up, get an API key, and pay for a plan. This one does not. Here is what makes it special:</p>
+<ul>
+<li><strong>No API key needed.</strong> Just make the request. No account, no email, no password.</li>
+<li><strong>No signup.</strong> No registration form, no email confirmation, no waiting.</li>
+<li><strong>Free forever.</strong> No paid tiers, no premium plans, no surprise bills.</li>
+<li><strong>CORS-enabled.</strong> You can call it directly from your website's JavaScript. No server-side proxy needed.</li>
+<li><strong>Open source.</strong> The code is on GitHub under a GPL license. You can self-host it if you want.</li>
+</ul>
+
+<p><img src="/blog/free-qr-code-api-developers-content.png" alt="QR code formats comparison — PNG, JPG, SVG, and PDF QR codes generated via API side by side" loading="lazy" width="1024" height="1024" /></p>
+
+<h2>Four Output Formats</h2>
+<p>The API gives you QR codes in four formats. Pick the one that fits your use case:</p>
+<ul>
+<li><strong>PNG</strong> — The default. A standard image file that works everywhere. Good for downloads, emails, and websites. Supports transparent backgrounds.</li>
+<li><strong>JPG</strong> — Smaller file size than PNG. Good for web pages where you want fast loading. Does not support transparency.</li>
+<li><strong>SVG</strong> — A vector format. You can scale it to any size without losing quality. Perfect for print, business cards, and large posters.</li>
+<li><strong>PDF</strong> — A print-ready document. The QR code is centered on an A4 page. Good for flyers, brochures, and print campaigns.</li>
+</ul>
+
+<p>To pick a format, just add <code>&format=png</code>, <code>&format=jpg</code>, <code>&format=svg</code>, or <code>&format=pdf</code> to your request URL.</p>
+
+<h2>How to Use the API — Quick Start</h2>
+<p>The base URL is simple. Just add your data and pick a format:</p>
+
+<p><strong>cURL (simplest way to test):</strong></p>
+<pre><code># Generate a PNG QR code (256x256 pixels, default)
+curl "https://qrendless.pro/api/qr/?data=https://example.com" -o qr.png
+
+# Generate an SVG QR code (vector, scalable)
+curl "https://qrendless.pro/api/qr/?data=https://example.com&format=svg" -o qr.svg
+
+# Generate a PDF QR code (A4 print-ready)
+curl "https://qrendless.pro/api/qr/?data=https://example.com&format=pdf" -o qr.pdf</code></pre>
+
+<p><strong>JavaScript (use in your website directly):</strong></p>
+<pre><code>// Use as an image source — works with CORS
+const img = document.createElement('img');
+img.src = 'https://qrendless.pro/api/qr/?data=https://example.com&size=512';
+document.body.appendChild(img);
+
+// Or fetch and use as a blob
+const res = await fetch('https://qrendless.pro/api/qr/?data=hello&format=png');
+const blob = await res.blob();
+const url = URL.createObjectURL(blob);</code></pre>
+
+<p><strong>Python:</strong></p>
+<pre><code>import requests
+r = requests.get('https://qrendless.pro/api/qr/', params={
+    'data': 'https://example.com',
+    'size': 512,
+    'format': 'png',
+})
+with open('qr.png', 'wb') as f:
+    f.write(r.content)</code></pre>
+
+<p><strong>PHP:</strong></p>
+<pre><code>$data = urlencode('https://example.com');
+$url = "https://qrendless.pro/api/qr/?data={$data}&size=512&format=png";
+$png = file_get_contents($url);
+header('Content-Type: image/png');
+echo $png;</code></pre>
+
+<h2>One API, All QR Types</h2>
+<p>The QREndlessPro website has 1,421+ QR types across 38 categories — URL, WiFi, UPI payment, vCard, email, phone, SMS, location, and many more. You might wonder: do you need 1,421 different API endpoints?</p>
+
+<p>No. You need just one. The API does not care what type of QR code you want. It just takes your text and encodes it. A QR code is a 2D barcode — it stores whatever text you give it. The QR standard does not know if your text is a URL, a WiFi password, or a vCard. It just stores the bytes.</p>
+
+<p>So to generate different QR types, you just change the <code>data</code> value:</p>
+<pre><code># WiFi QR code
+curl "https://qrendless.pro/api/qr/?data=WIFI:T:WPA;S:MyNet;P:pass;;&format=png"
+
+# UPI payment QR code
+curl "https://qrendless.pro/api/qr/?data=upi://pay?pa=name@upi&am=100&format=png"
+
+# vCard (contact card) QR code — use POST for long data
+curl -X POST "https://qrendless.pro/api/qr/" \\
+  -H "Content-Type: application/json" \\
+  -d '{"data":"BEGIN:VCARD...END:VCARD","format":"png"}'</code></pre>
+
+<p>One endpoint. One parameter. All 1,421+ QR types. Simple.</p>
+
+<h2>All Available Settings</h2>
+<p>The API accepts these parameters:</p>
+<ul>
+<li><strong>data</strong> (required) — The text or URL to encode. Max 2,048 characters for GET, 10,000 for POST.</li>
+<li><strong>format</strong> — png, jpg, svg, or pdf. Default is png.</li>
+<li><strong>size</strong> — Image size in pixels. Range: 64 to 1024. Default is 256.</li>
+<li><strong>transparent</strong> — Set to true for a transparent background (PNG only). Good for overlaying QR codes on colored backgrounds.</li>
+<li><strong>dark</strong> — Hex color for dark modules. Example: #1a73e8 for blue. Default: #000000.</li>
+<li><strong>light</strong> — Hex color for light background. Example: #fef3c7 for cream. Default: #ffffff. Ignored when transparent=true.</li>
+<li><strong>ecc</strong> — Error correction level: L (7%), M (15%), Q (25%), or H (30%). Higher means more damage tolerance. Default: M.</li>
+<li><strong>margin</strong> — Quiet zone size (white border around the QR). Range: 0 to 10. Default: 4.</li>
+</ul>
+
+<h2>Transparent PNG — Special Feature</h2>
+<p>Most QR code APIs only give you a white background. This one lets you make the background fully transparent. Just add <code>&transparent=true</code> to your request. The QR code will have no background — just the dark modules. You can place it on any colored surface, gradient, or photo.</p>
+
+<pre><code># Transparent QR code for overlaying on colored backgrounds
+curl "https://qrendless.pro/api/qr/?data=https://example.com&transparent=true&format=png" -o qr-transparent.png</code></pre>
+
+<p>This is perfect for product packaging, event tickets, and branded materials where a white box around the QR looks bad.</p>
+
+<h2>Rate Limits — Honest and Clear</h2>
+<p>The API allows 60 requests per minute per IP address. This is enough for most use cases. If you need more, you can:</p>
+<ul>
+<li>Proxy through your own backend with multiple IPs</li>
+<li>Self-host the open-source code from GitHub</li>
+<li>Use the <code>qrcode</code> npm package directly in your own server</li>
+</ul>
+
+<p>Every response includes three headers so you can track your usage:</p>
+<ul>
+<li><code>X-RateLimit-Limit</code> — Total allowed (60)</li>
+<li><code>X-RateLimit-Remaining</code> — How many you have left</li>
+<li><code>X-RateLimit-Reset</code> — When the counter resets (Unix timestamp)</li>
+</ul>
+
+<p>If you exceed the limit, you get HTTP 429 with a <code>Retry-After</code> header telling you how many seconds to wait.</p>
+
+<h2>Security — Zero Harm by Design</h2>
+<p>The API is built to be safe for everyone. Here is how:</p>
+<ul>
+<li><strong>No tracking.</strong> The API sets zero cookies. No analytics, no fingerprinting.</li>
+<li><strong>No data logging.</strong> Your <code>data</code> parameter is used to make the QR, then immediately discarded. Nothing is stored.</li>
+<li><strong>No PII.</strong> Your IP address is used only for rate limiting — it is never written to disk or sent to any third party.</li>
+<li><strong>HTTPS only.</strong> All requests and responses are encrypted.</li>
+<li><strong>Edge-sandboxed.</strong> The API runs on Cloudflare's edge network in a V8 isolate. It cannot access the filesystem, shell, or other users.</li>
+<li><strong>No database.</strong> The API has no database connection. It cannot read or write any persistent storage.</li>
+<li><strong>Rate limit bypass protection.</strong> The API uses Cloudflare's <code>cf-connecting-ip</code> header (which cannot be spoofed) for rate limiting. Attackers cannot bypass it by faking <code>X-Forwarded-For</code> headers.</li>
+</ul>
+
+<h2>How It Compares to Other QR APIs</h2>
+<p>Most QR code APIs on the internet require an API key, have restrictive free tiers (5 to 100 requests per day), disable CORS for browser use, and only support PNG output. Here is how QREndlessPro compares:</p>
+<ul>
+<li><strong>API key:</strong> Not required (others: usually required)</li>
+<li><strong>Free tier:</strong> 60 requests/minute per IP (others: 5 to 100 per day)</li>
+<li><strong>CORS:</strong> Yes, works from browser JavaScript (others: often disabled)</li>
+<li><strong>Formats:</strong> PNG, JPG, SVG, PDF (others: usually PNG only)</li>
+<li><strong>Transparent PNG:</strong> Yes, via transparent=true (others: rarely available)</li>
+<li><strong>Custom colors:</strong> Yes, free (others: often premium-only)</li>
+<li><strong>Open source:</strong> Yes, GPL licensed (others: usually proprietary)</li>
+</ul>
+
+<h2>Continuously Updated</h2>
+<p>The API is actively maintained. New features are added regularly based on user feedback. Recent updates include:</p>
+<ul>
+<li>Transparent PNG support (transparent=true parameter)</li>
+<li>JPG format added (smaller file size for web pages)</li>
+<li>PDF format added (print-ready A4 documents)</li>
+<li>Transparent background for SVG format</li>
+<li>8-digit hex color support (#RRGGBBAA with alpha)</li>
+<li>Rate limit bypass protection (cf-connecting-ip priority)</li>
+<li>QR accuracy verification (all QR types tested with jsQR decoder)</li>
+<li>Cloudflare Workers compatibility (pure-JS rendering, no canvas needed)</li>
+</ul>
+
+<p>If you have a feature request, you can reach out via the <a href="/contact/">contact page</a>. The source code is on GitHub, so you can also submit a pull request.</p>
+
+<h2>Common Questions</h2>
+<p><strong>Is the API really free?</strong><br>
+Yes. No paid tier, no credit card, no API key. 60 requests per minute is the only limit.</p>
+
+<p><strong>Can I use it in production?</strong><br>
+Yes. It runs on Cloudflare's edge network with global availability.</p>
+
+<p><strong>Do I need to attribute or link back?</strong><br>
+No. No attribution required. Use it freely, commercially, at any scale within the rate limit.</p>
+
+<p><strong>What happens if I exceed the rate limit?</strong><br>
+You get HTTP 429 with a Retry-After header. The counter resets every 60 seconds. No ban, no suspension.</p>
+
+<p><strong>Do you log my QR data?</strong><br>
+No. The data parameter is used to make the QR and immediately discarded. We only track request count per IP for rate limiting — and that is an in-memory counter that resets every minute.</p>
+
+<p><strong>Can I use this from my website (CORS)?</strong><br>
+Yes. The API sets Access-Control-Allow-Origin to * and supports OPTIONS preflight. Use it directly from browser JavaScript.</p>
+
+<p><strong>What QR types are supported?</strong><br>
+All of them. The API accepts any text — URLs, WiFi strings, vCards, UPI URIs, email addresses, phone numbers, SMS, geo locations. If it is text, the API can encode it.</p>
+
+<p><strong>Why was WebP removed?</strong><br>
+WebP encoding needs a browser canvas or a WASM encoder. Cloudflare Workers (edge runtime) has no canvas. Instead of returning a 501 error, the API simply falls back to PNG. If you need WebP, fetch PNG and convert via canvas.toDataURL('image/webp') in your browser.</p>
+
+<h2>Ready to Try?</h2>
+<p>The API is live and free. Here is the simplest way to test it — just open this URL in your browser:</p>
+<pre><code>https://qrendless.pro/api/qr/?data=https://qrendless.pro&format=png&size=256</code></pre>
+<p>You will get a QR code image immediately. No loading screen, no signup, no API key. That is the whole API.</p>
+<p>For full documentation with a live try-it widget, code samples in 5 languages, and all parameters explained, visit the <a href="/api-docs/">API Documentation page</a>.</p>`,
+  },
+
 ];
 
 // Fixed category list — keeps the filter bar clean and professional.
