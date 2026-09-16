@@ -8933,7 +8933,26 @@ Yes. The GPL v2 license lets you install it on as many sites as you want, includ
 
 <h2>Ready to Start?</h2>
 <p>Add six QR code tools to your WordPress site in under a minute.</p>
-<p><a href="/wordpress-plugin/">Download the plugin now</a> or <a href="/qr-generator/">try the QR Generator first</a> to see what the tools look like.</p>`,
+<p><a href="/wordpress-plugin/">Download the plugin now</a> or <a href="/qr-generator/">try the QR Generator first</a> to see what the tools look like.</p>
+
+<h2>Who Should Use This Plugin?</h2>
+<p>This plugin is for anyone who has a WordPress website and wants QR code tools on it. Here are some examples:</p>
+<ul>
+<li><strong>Bloggers</strong> — Add QR codes to blog posts so readers can scan and open links on their phones</li>
+<li><strong>Shop owners</strong> — Put QR codes on product pages for easy mobile checkout</li>
+<li><strong>Restaurants</strong> — Create QR codes for digital menus that customers scan at their tables</li>
+<li><strong>Event planners</strong> — Make QR codes for event tickets, schedules, and venue maps</li>
+<li><strong>Teachers</strong> — Create QR codes that link to online resources, assignments, and class materials</li>
+<li><strong>Real estate agents</strong> — Put QR codes on property signs that link to virtual tours</li>
+<li><strong>Print shops</strong> — Generate thousands of QR codes for product labels and packaging</li>
+<li><strong>Developers</strong> — Decode QR codes into JSON or Python for app integration</li>
+</ul>
+<p>No matter what you do, if you need QR codes, this plugin has a tool for you.</p>
+
+<h2>What Happens After Installation?</h2>
+<p>When you activate the plugin, you see a setup screen. It shows all six tools with checkboxes. You check the ones you want. Then you click "Create Selected Pages." The plugin makes a page for each tool you chose. Each page has the tool, a description, features, and answers to common questions.</p>
+<p>You can change these pages anytime. They are normal WordPress pages. You can edit them, add your own text, or delete them. You are in control.</p>
+<p>If you do not want any pages, you can skip the setup. Just use shortcodes to put tools in your existing posts and pages. The plugin works either way.</p>`,
   },
 
 ];
