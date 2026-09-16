@@ -53,6 +53,7 @@
     "framer-motion": "^12.23.2",
     "heic2any": "^0.0.4",
     "idb-keyval": "^6.3.0",
+    "jpeg-js": "^0.4.4",
     "jspdf": "^4.2.1",
     "jsqr": "^1.4.0",
     "jszip": "^3.10.1",

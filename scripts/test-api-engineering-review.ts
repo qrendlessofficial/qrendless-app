@@ -90,6 +90,43 @@ async function testPngFormat(): Promise<void> {
   assert(bytes.length > 100, `PNG too small (${bytes.length} bytes) — generation may have failed`);
 }
 
+async function testJpgFormat(): Promise<void> {
+  const ctx = mockContext('GET', 'http://localhost/api/qr/?data=test&format=jpg');
+  const res = await onRequestGet(ctx);
+  assert(res.status === 200, `JPG should return 200, got ${res.status}`);
+  assert(res.headers.get('content-type') === 'image/jpeg', `Expected image/jpeg, got ${res.headers.get('content-type')}`);
+  const buffer = await res.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  // JPG magic bytes: FF D8 FF
+  assert(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff,
+    'JPG magic bytes missing (FF D8 FF) — not a valid JPG');
+  assert(bytes.length > 100, `JPG too small (${bytes.length} bytes)`);
+}
+
+async function testJpegAliasFormat(): Promise<void> {
+  // 'jpeg' should be an alias for 'jpg' — same output
+  const ctx = mockContext('GET', 'http://localhost/api/qr/?data=test&format=jpeg');
+  const res = await onRequestGet(ctx);
+  assert(res.status === 200, `JPEG alias should return 200, got ${res.status}`);
+  assert(res.headers.get('content-type') === 'image/jpeg', `Expected image/jpeg for jpeg alias, got ${res.headers.get('content-type')}`);
+  const buffer = await res.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  assert(bytes[0] === 0xff && bytes[1] === 0xd8, 'JPEG alias: magic bytes missing');
+}
+
+async function testPdfFormat(): Promise<void> {
+  const ctx = mockContext('GET', 'http://localhost/api/qr/?data=test&format=pdf');
+  const res = await onRequestGet(ctx);
+  assert(res.status === 200, `PDF should return 200, got ${res.status}`);
+  assert(res.headers.get('content-type') === 'application/pdf', `Expected application/pdf, got ${res.headers.get('content-type')}`);
+  const buffer = await res.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  // PDF magic bytes: %PDF-
+  const header = new TextDecoder().decode(bytes.subarray(0, 5));
+  assert(header === '%PDF-', `PDF magic bytes missing (%PDF-), got: ${header}`);
+  assert(bytes.length > 1000, `PDF too small (${bytes.length} bytes) — jspdf output may have failed`);
+}
+
 async function testSvgFormat(): Promise<void> {
   const ctx = mockContext('GET', 'http://localhost/api/qr/?data=test&format=svg');
   const res = await onRequestGet(ctx);
@@ -433,6 +470,9 @@ console.log('══════════════════════�
 
 console.log('▸ Format Tests');
 await test('PNG format generates valid image', testPngFormat);
+await test('JPG format generates valid JPEG (FF D8 FF magic bytes)', testJpgFormat);
+await test('JPEG alias works (same as JPG)', testJpegAliasFormat);
+await test('PDF format generates valid PDF (%PDF- header, jspdf)', testPdfFormat);
 await test('SVG format generates valid SVG', testSvgFormat);
 await test('JSON format returns structured response', testJsonFormat);
 
