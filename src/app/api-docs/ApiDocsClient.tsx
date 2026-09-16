@@ -14,6 +14,7 @@ import {
   Check,
   Zap,
   Shield,
+  ShieldCheck,
   Globe,
   FileCode2,
   Image as ImageIcon,
@@ -22,6 +23,24 @@ import {
   Server,
   KeyRound,
   Activity,
+  Wifi,
+  User,
+  CreditCard,
+  Mail,
+  Phone,
+  MessageSquare,
+  MapPin,
+  Link as LinkIcon,
+  Lock,
+  EyeOff,
+  Database,
+  Cloud,
+  X,
+  CheckCircle2,
+  HelpCircle,
+  Building2,
+  Boxes,
+  ChevronRight,
 } from 'lucide-react';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 
@@ -111,6 +130,264 @@ const ERROR_CODES = [
   { code: '413', meaning: 'Payload Too Large — data exceeds max length. Use POST for longer data.' },
   { code: '429', meaning: 'Too Many Requests — rate limit exceeded. Check Retry-After header.' },
   { code: '500', meaning: 'Internal Server Error — QR generation failed. Try again later.' },
+];
+
+// ─── Use cases by QR type (SEO-rich, factually accurate) ─────────────────────
+// Each use case shows the URL-encoded `data` value + a real-world scenario.
+const USE_CASES = [
+  {
+    icon: LinkIcon,
+    title: 'URL / Website QR',
+    scenario: 'Marketing campaigns, product packaging, print ads — scan to open a landing page.',
+    data: 'https://qrendless.pro',
+    tip: 'URL-encode special characters (& = ?) when passing via GET query string.',
+  },
+  {
+    icon: Wifi,
+    title: 'WiFi Network QR',
+    scenario: 'Cafes, restaurants, hotels, offices — scan to auto-join the WiFi network.',
+    data: 'WIFI:T:WPA;S:MyNetwork;P:MyPassword;;',
+    tip: 'Format: WIFI:T:<auth>;S:<ssid>;P:<password>;; — supported natively by iOS + Android.',
+  },
+  {
+    icon: User,
+    title: 'vCard / Contact QR',
+    scenario: 'Business cards, networking events — scan to save contact details to phone.',
+    data: 'BEGIN:VCARD\\nVERSION:3.0\\nN:Last;First\\nTEL:+1234567890\\nEND:VCARD',
+    tip: 'Use POST /api/qr/ for vCards — they exceed 2,048 chars (GET limit).',
+  },
+  {
+    icon: CreditCard,
+    title: 'UPI Payment QR',
+    scenario: 'Retail stores, freelancers, donations — scan to pay via UPI apps.',
+    data: 'upi://pay?pa=name@upi&pn=Name&am=100&cu=INR',
+    tip: 'am= amount, cu= currency. Works with PhonePe, GPay, Paytm, BHIM.',
+  },
+  {
+    icon: Mail,
+    title: 'Email QR',
+    scenario: 'Support cards, contact forms — scan to open pre-filled email.',
+    data: 'mailto:hello@example.com?subject=Hello',
+    tip: 'Use mailto: scheme — opens default email client with subject pre-filled.',
+  },
+  {
+    icon: Phone,
+    title: 'Phone Call QR',
+    scenario: 'Customer support, helplines — scan to dial the number.',
+    data: 'tel:+15551234567',
+    tip: 'Include country code (+1, +91, +44) for international compatibility.',
+  },
+  {
+    icon: MessageSquare,
+    title: 'SMS QR',
+    scenario: 'Subscription signups, feedback forms — scan to send a pre-filled SMS.',
+    data: 'sms:+15551234567?body=SUBSCRIBE',
+    tip: 'Body text is URL-encoded. iOS + Android both support the sms: scheme.',
+  },
+  {
+    icon: MapPin,
+    title: 'Location / Geo QR',
+    scenario: 'Event venues, real estate, tourism — scan to open in maps app.',
+    data: 'geo:40.7128,-74.0060',
+    tip: 'Format: geo:<lat>,<long> — opens in Google Maps, Apple Maps, or Waze.',
+  },
+];
+
+// ─── Tool exposure matrix (which tools have API access) ─────────────────────
+// Explains that the API exposes ONLY QR generation — other tools are
+// browser-only (require camera/upload which can't be done via HTTP API).
+const TOOL_EXPOSURE = [
+  {
+    name: 'QR Code Generator',
+    exposed: true,
+    apiEndpoint: 'POST /api/qr/',
+    reason: 'Pure text-to-QR generation. Works perfectly via HTTP — no browser needed.',
+  },
+  {
+    name: 'Bulk QR Generator',
+    exposed: false,
+    apiEndpoint: '—',
+    reason: 'Generates up to 5,000 codes per request with split-ZIP downloads. Too heavy for a single HTTP response — runs in-browser for now.',
+  },
+  {
+    name: 'QR Customizer (logo, colors)',
+    exposed: false,
+    apiEndpoint: '—',
+    reason: 'Custom dot styles, frames, gradients, and logo overlays are too complex for query params. Use the in-browser customizer.',
+  },
+  {
+    name: 'QR Scanner (camera)',
+    exposed: false,
+    apiEndpoint: '—',
+    reason: 'Requires camera access (getUserMedia API) — only works in-browser. Cannot be exposed via HTTP.',
+  },
+  {
+    name: 'QR Decoder (image)',
+    exposed: false,
+    apiEndpoint: '—',
+    reason: 'Decoding uploaded images uses jsQR + ZXing client-side. Browser-only by design (no image uploads to server = zero-harm).',
+  },
+  {
+    name: 'QR Enhancer (upscale)',
+    exposed: false,
+    apiEndpoint: '—',
+    reason: 'Image upscaling + contrast repair runs in-browser using sharp/canvas. No server image processing.',
+  },
+  {
+    name: 'QR Expiry Checker',
+    exposed: false,
+    apiEndpoint: '—',
+    reason: 'Uploads QR images for static-vs-dynamic analysis. Browser-only to keep user images private.',
+  },
+];
+
+// ─── Security posture (comprehensive) ────────────────────────────────────────
+const SECURITY_FEATURES = [
+  {
+    icon: Lock,
+    title: 'HTTPS Encrypted in Transit',
+    detail: 'All API requests + responses travel over HTTPS. No plaintext exposure.',
+  },
+  {
+    icon: KeyRound,
+    title: 'No Authentication Required',
+    detail: 'No API key, no OAuth, no JWT, no Bearer tokens. Public read-style API — just send the request.',
+  },
+  {
+    icon: Globe,
+    title: 'CORS-Enabled (Cross-Origin)',
+    detail: 'Access-Control-Allow-Origin: * — call directly from any website\'s frontend JavaScript.',
+  },
+  {
+    icon: Activity,
+    title: 'Rate-Limited per IP',
+    detail: '60 requests/minute per IP. Prevents abuse without requiring signup or throttling legitimate users.',
+  },
+  {
+    icon: EyeOff,
+    title: 'No PII Logging',
+    detail: 'Client IP used only for in-memory rate limiting — never written to disk, never logged, never stored.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'No Tracking Cookies',
+    detail: 'API sets zero cookies. No analytics, no fingerprinting, no cross-site tracking.',
+  },
+  {
+    icon: Cloud,
+    title: 'Edge-Sandboxed Runtime',
+    detail: 'Runs as a Cloudflare Pages Function (V8 isolate). Sandboxed — cannot access filesystem, shell, or other tenants.',
+  },
+  {
+    icon: Database,
+    title: 'No Database Access',
+    detail: 'This Function has no D1/KV bindings. Cannot read or write any persistent storage — by design.',
+  },
+  {
+    icon: Server,
+    title: 'Data Processed + Discarded',
+    detail: 'The `data` parameter is used to render the QR, then garbage-collected. Nothing about your data is retained.',
+  },
+  {
+    icon: Zap,
+    title: 'nodejs_compat (No Native Modules)',
+    detail: 'Uses the `qrcode` npm package via Node.js Buffer polyfill. No native addons, no file I/O, no spawning processes.',
+  },
+];
+
+// ─── Permissions matrix (what the API requires) ───────────────────────────────
+const PERMISSIONS = [
+  { requirement: 'API Key', needed: false, note: 'None — public API' },
+  { requirement: 'OAuth / Bearer Token', needed: false, note: 'None — no auth flow' },
+  { requirement: 'JWT', needed: false, note: 'None — no token exchange' },
+  { requirement: 'Referer Header', needed: false, note: 'None — works from any origin' },
+  { requirement: 'Account / Signup', needed: false, note: 'None — anonymous use' },
+  { requirement: 'Credit Card', needed: false, note: 'None — free tier is the only tier' },
+  { requirement: 'CORS preflight (OPTIONS)', needed: true, note: 'Handled automatically by browsers' },
+  { requirement: 'HTTPS', needed: true, note: 'Production enforces HTTPS only' },
+];
+
+// ─── FAQ items (SEO-rich, beyond JSON-LD) ─────────────────────────────────────
+const FAQ_ITEMS = [
+  {
+    q: 'Is the QR code API really free?',
+    a: 'Yes. No paid tier, no credit card, no API key. 60 requests/minute per IP is the only limit. Use it commercially, in production, at any scale within the rate limit.',
+  },
+  {
+    q: 'Can I use the API in production?',
+    a: 'Yes. It runs on Cloudflare Pages Functions (edge network with global availability). No uptime SLA, but the underlying infrastructure is Cloudflare\'s production-grade Workers platform.',
+  },
+  {
+    q: 'Do I need to attribute or link back?',
+    a: 'No attribution required. The API is GPL-licensed like the rest of QREndlessPro, but using the API endpoint itself does not require any link, badge, or credit in your app.',
+  },
+  {
+    q: 'What happens if I exceed the rate limit?',
+    a: 'You get HTTP 429 with a Retry-After header (seconds until reset). The counter resets every 60 seconds. Just back off and retry — no ban, no suspension, no account lockout (there are no accounts).',
+  },
+  {
+    q: 'Do you log the data I encode in QR codes?',
+    a: 'No. The `data` parameter is used to render the QR matrix and immediately garbage-collected. We do not log it, store it, or send it to any third party. The only thing we track is the request count per IP (for rate-limiting) — and that\'s an in-memory counter that resets every minute.',
+  },
+  {
+    q: 'Can I get a higher rate limit?',
+    a: 'The free tier is 60 req/min per IP. If you need more, options are: (1) proxy through your own backend with multiple IPs, (2) self-host the open-source Cloudflare Function from the GitHub repo, or (3) run the `qrcode` npm package in your own server. We have no paid tier.',
+  },
+  {
+    q: 'Does the API support batch generation?',
+    a: 'No. The public API exposes only single-QR generation. For batch (up to 5,000 QR codes per request with split-ZIP download), use the in-browser Bulk QR Generator at /bulk-qr/ — it runs entirely client-side.',
+  },
+  {
+    q: 'Can I add my logo to the QR code via the API?',
+    a: 'No. Logos, custom dot styles, frames, and gradients are too complex for query params. Use the in-browser QR Customizer at /qr-customize/ — it has 35+ templates and exports PNG/SVG/PDF.',
+  },
+  {
+    q: 'Why does the API only expose QR generation, not scanning/decoding?',
+    a: 'Scanning requires camera access (getUserMedia) — only available in browsers. Decoding requires image uploads — we keep user images browser-side (zero-harm privacy). Generation is the only tool that makes sense as an HTTP API.',
+  },
+  {
+    q: 'Is the API indexed by Google?',
+    a: 'Yes. The /api-docs/ page is a server-rendered Next.js page with FAQPage + SoftwareApplication JSON-LD schemas, comprehensive unique content (code samples, use cases, security matrix), and is included in the sitemap. Search "free QR code API" and this page is optimized to rank.',
+  },
+];
+
+// ─── Comparison with other QR APIs (factual, AdSense-safe) ───────────────────
+const API_COMPARISON = [
+  {
+    feature: 'API Key Required',
+    qrendless: false,
+    others: 'Usually required (e.g., RapidAPI keys, API-Ninjas keys)',
+  },
+  {
+    feature: 'Free Tier Rate Limit',
+    qrendless: '60 req/min per IP',
+    others: 'Typically 5–100 req/day on free tier',
+  },
+  {
+    feature: 'CORS (Browser Use)',
+    qrendless: true,
+    others: 'Often disabled — requires server-side proxy',
+  },
+  {
+    feature: 'Response Formats',
+    qrendless: 'PNG + SVG + JSON',
+    others: 'Usually PNG only (no SVG or JSON)',
+  },
+  {
+    feature: 'Custom Colors + ECC',
+    qrendless: true,
+    others: 'Often premium-only or unavailable',
+  },
+  {
+    feature: 'Account / Signup',
+    qrendless: false,
+    others: 'Required — email verification, credit card on file',
+  },
+  {
+    feature: 'Open Source',
+    qrendless: true,
+    others: 'Usually proprietary',
+  },
 ];
 
 // ─── Copy button (with copied state) ──────────────────────────────────────────
@@ -618,6 +895,183 @@ export default function ApiDocsClient() {
           </div>
         </section>
 
+        {/* Use Cases by QR Type */}
+        <section id="use-cases" className="py-10 sm:py-14 bg-muted/20 scroll-mt-16">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                <Boxes className="h-3 w-3" aria-hidden="true" />
+                Use Cases
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Generate Any QR Type via API
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                The API accepts any text or URL scheme in the <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px] sm:text-xs">data</code> parameter. Here are 8 common QR types with real-world scenarios + the exact <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px] sm:text-xs">data</code> value to pass.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {USE_CASES.map((uc) => {
+                const Icon = uc.icon;
+                return (
+                  <Card key={uc.title}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
+                        <span className="font-bold text-sm text-foreground">{uc.title}</span>
+                      </div>
+                      <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed mb-3">{uc.scenario}</p>
+                      <div className="mb-2">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-[9px] sm:text-[10px] font-semibold text-foreground uppercase tracking-wider">Data value</span>
+                          <CopyButton text={uc.data} label={uc.title} />
+                        </div>
+                        <pre className="text-[9px] sm:text-[10px] font-mono bg-muted/40 border border-border/40 rounded p-2 overflow-x-auto break-all whitespace-pre-wrap">
+{uc.data}
+                        </pre>
+                      </div>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground/80 italic leading-relaxed">💡 {uc.tip}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Tools & Permissions */}
+        <section id="tools-permissions" className="py-10 sm:py-14 scroll-mt-16">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                <Building2 className="h-3 w-3" aria-hidden="true" />
+                Tools &amp; Permissions
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+                What the API Exposes (and What It Doesn&apos;t)
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                QREndlessPro has <span className="font-semibold text-foreground">7 main tools</span> in the browser. The public API exposes only <span className="font-semibold text-foreground">1 capability</span> — QR code generation. The other 6 tools are browser-only (by design, for zero-harm privacy).
+              </p>
+            </div>
+
+            {/* Tool exposure matrix */}
+            <div className="mb-8">
+              <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">Tool Exposure Matrix</h3>
+              <Card>
+                <CardContent className="p-0 overflow-x-auto">
+                  <table className="w-full text-xs sm:text-sm">
+                    <thead className="bg-muted/40 border-b border-border/40">
+                      <tr>
+                        <th className="text-left font-semibold text-foreground p-3">Tool</th>
+                        <th className="text-left font-semibold text-foreground p-3 hidden sm:table-cell">API Endpoint</th>
+                        <th className="text-left font-semibold text-foreground p-3">Exposed?</th>
+                        <th className="text-left font-semibold text-foreground p-3 hidden md:table-cell">Reason</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {TOOL_EXPOSURE.map((t) => (
+                        <tr key={t.name} className="border-b border-border/20 last:border-0">
+                          <td className="p-3 font-semibold text-foreground align-top">{t.name}</td>
+                          <td className="p-3 font-mono text-primary text-[10px] sm:text-xs align-top hidden sm:table-cell">{t.apiEndpoint}</td>
+                          <td className="p-3 align-top">
+                            {t.exposed ? (
+                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-[10px] sm:text-xs">
+                                <CheckCircle2 className="h-3 w-3" /> Yes
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-muted-foreground font-medium text-[10px] sm:text-xs">
+                                <X className="h-3 w-3" /> No
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-3 text-muted-foreground text-[10px] sm:text-xs leading-relaxed align-top hidden md:table-cell">{t.reason}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Permissions matrix */}
+            <div>
+              <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">Permissions Required</h3>
+              <Card>
+                <CardContent className="p-0 overflow-x-auto">
+                  <table className="w-full text-xs sm:text-sm">
+                    <thead className="bg-muted/40 border-b border-border/40">
+                      <tr>
+                        <th className="text-left font-semibold text-foreground p-3">Requirement</th>
+                        <th className="text-left font-semibold text-foreground p-3">Needed?</th>
+                        <th className="text-left font-semibold text-foreground p-3">Note</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {PERMISSIONS.map((p) => (
+                        <tr key={p.requirement} className="border-b border-border/20 last:border-0">
+                          <td className="p-3 font-semibold text-foreground align-top">{p.requirement}</td>
+                          <td className="p-3 align-top">
+                            {p.needed ? (
+                              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold text-[10px] sm:text-xs">
+                                <Check className="h-3 w-3" /> Yes
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-[10px] sm:text-xs">
+                                <X className="h-3 w-3" /> None
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-3 text-muted-foreground text-[10px] sm:text-xs leading-relaxed align-top">{p.note}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+              <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+                <span className="font-semibold text-foreground">Summary:</span> The API requires zero authentication. Just send an HTTP GET or POST request — no API key, no signup, no headers beyond <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">Content-Type</code> for POST.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Security Posture */}
+        <section id="security" className="py-10 sm:py-14 bg-muted/20 scroll-mt-16">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1.5">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                Security
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Full Security Posture
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                The API is fully secure by design — no authentication surface, no data retention, edge-sandboxed runtime. Here are the 10 security properties enforced.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {SECURITY_FEATURES.map((f) => {
+                const Icon = f.icon;
+                return (
+                  <Card key={f.title}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-emerald-50 dark:bg-emerald-950/40 shrink-0">
+                          <Icon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        </div>
+                        <span className="font-bold text-xs sm:text-sm text-foreground leading-tight">{f.title}</span>
+                      </div>
+                      <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{f.detail}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
         {/* Rate Limits + Error Codes */}
         <section className="py-10 sm:py-14 scroll-mt-16">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -673,6 +1127,97 @@ export default function ApiDocsClient() {
                 <div>✓ HTTPS encrypted in transit</div>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* FAQ — SEO-rich Q&A */}
+        <section id="faq" className="py-10 sm:py-14 scroll-mt-16">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                <HelpCircle className="h-3 w-3" aria-hidden="true" />
+                FAQ
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Frequently Asked Questions
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                10 common questions about pricing, production use, rate limits, privacy, and what the API can do.
+              </p>
+            </div>
+            <div className="space-y-3">
+              {FAQ_ITEMS.map((item, i) => (
+                <details
+                  key={i}
+                  className="group rounded-lg border border-border/40 bg-card p-4 hover:border-border/80 transition-colors"
+                >
+                  <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+                    <span className="text-xs sm:text-sm font-semibold text-foreground leading-relaxed flex-1">
+                      {item.q}
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" aria-hidden="true" />
+                  </summary>
+                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Comparison with other QR APIs */}
+        <section id="comparison" className="py-10 sm:py-14 bg-muted/20 scroll-mt-16">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                <Boxes className="h-3 w-3" aria-hidden="true" />
+                Comparison
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+                How QREndlessPro Compares to Other QR APIs
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Factual feature comparison. Other QR APIs typically require API keys, have restrictive free tiers, and disable CORS for browser use.
+              </p>
+            </div>
+            <Card>
+              <CardContent className="p-0 overflow-x-auto">
+                <table className="w-full text-xs sm:text-sm">
+                  <thead className="bg-muted/40 border-b border-border/40">
+                    <tr>
+                      <th className="text-left font-semibold text-foreground p-3">Feature</th>
+                      <th className="text-left font-semibold text-primary p-3">QREndlessPro</th>
+                      <th className="text-left font-semibold text-muted-foreground p-3 hidden sm:table-cell">Other QR APIs</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {API_COMPARISON.map((c) => (
+                      <tr key={c.feature} className="border-b border-border/20 last:border-0">
+                        <td className="p-3 font-semibold text-foreground align-top">{c.feature}</td>
+                        <td className="p-3 align-top">
+                          {typeof c.qrendless === 'boolean' ? (
+                            c.qrendless ? (
+                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-[10px] sm:text-xs">
+                                <CheckCircle2 className="h-3 w-3" /> Yes
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-[10px] sm:text-xs">
+                                <X className="h-3 w-3" /> None required
+                              </span>
+                            )
+                          ) : (
+                            <span className="text-primary font-semibold text-[10px] sm:text-xs">{c.qrendless}</span>
+                          )}
+                        </td>
+                        <td className="p-3 text-muted-foreground text-[10px] sm:text-xs leading-relaxed align-top hidden sm:table-cell">{c.others}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </CardContent>
+            </Card>
+            <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground/70 italic leading-relaxed">
+              Comparison is based on publicly documented features of major QR code API providers as of 2025. We do not name specific competitors to remain factual and AdSense-compliant.
+            </p>
           </div>
         </section>
       </main>
