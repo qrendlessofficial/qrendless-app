@@ -2060,7 +2060,7 @@ export default function PremiumHomePage() {
             <div
               className="w-full lg:w-[500px] xl:w-[540px] shrink-0 lg:sticky lg:top-20"
             >
-              <div className="sm:backdrop-blur-sm bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+              <div className="sm:bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-lg" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                 {/* Input area */}
                 <div className="relative">
                   {/* Type selector chips - scrollable, bigger for visibility */}
@@ -2299,7 +2299,7 @@ export default function PremiumHomePage() {
                       {/* QR Code Preview - 300×300 */}
                       <div className="flex justify-center mb-2">
                         <div className="relative shrink-0">
-                          <div className="w-[300px] h-[300px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                          <div className="w-[300px] h-[300px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-lg" style={{ aspectRatio: '1/1' }}>
                             {isGenerating ? (
                               <Loader2 className="h-10 w-10 text-white/55 animate-spin" />
                             ) : qrDataUrl ? (
@@ -2454,7 +2454,7 @@ export default function PremiumHomePage() {
                   {/* Row 1: QR Preview — BIGGER (240×240) for clean attention-grabbing preview */}
                   <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
-                      <div className="w-[240px] h-[240px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1' }}>
+                      <div className="w-[240px] h-[240px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-lg" style={{ aspectRatio: '1/1' }}>
                         {isGenerating ? (
                           <Loader2 className="h-12 w-12 text-white/55 animate-spin" />
                         ) : qrDataUrl ? (

@@ -654,3 +654,37 @@
     display: none;
   }
 }
+
+/* ─── Scroll Performance Optimization ────────────────────────────────────── */
+/* content-visibility: auto skips rendering off-screen content (blog cards,
+   landing page sections, FAQ items). Dramatically improves scroll FPS on
+   mobile devices. contain-intrinsic-size prevents layout shift. */
+.qrendlesspro-tool-page section,
+.qrendlesspro-features li,
+.qrendlesspro-usecases li,
+.qrendlesspro-faq-item,
+.qrendlesspro-block {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 200px;
+}
+
+/* Blog cards — skip rendering when off-screen */
+.blog-card-offscreen {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+}
+
+/* Remove transition-transform on blog images (was causing GPU compositing jank) */
+.blog-card-image {
+  will-change: auto !important;
+}
+
+/* Scroll container optimizations */
+* {
+  scroll-behavior: auto !important;
+}
+
+/* Prevent overscroll bounce on iOS (causes scroll lag) */
+html {
+  overscroll-behavior: none;
+}
