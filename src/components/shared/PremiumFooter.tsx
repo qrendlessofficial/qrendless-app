@@ -140,7 +140,7 @@ export default function PremiumFooter() {
           <div className="py-8 sm:py-10 lg:py-12 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-6 gap-6 sm:gap-8 lg:gap-6">
 
             {/* ── Column 1: Brand & About (spans 2) ── */}
-            <div className="col-span-2">
+            <div className="col-span-2 sm:col-span-2 lg:col-span-2">
               <div className="flex items-center gap-2.5 mb-4">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary shadow-sm shadow-primary/20">
                   <QrCode className="h-4 w-4 text-primary-foreground" />
@@ -255,7 +255,52 @@ export default function PremiumFooter() {
               </ul>
             </div>
 
-            {/* ── Column 5: About, Legal & Contact ── */}
+            {/* ── Column 5: Services (NEW) ── */}
+            <div>
+              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+                Services
+              </h4>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <a
+                    href="/wordpress-plugin/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Download className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    WordPress Plugin
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/chrome-extension/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Chrome Extension
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/qr-generator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    QR Generator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/qr-scanner/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ScanLine className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    QR Scanner
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* ── Column 6: About, Legal & Contact ── */}
             <div>
               <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 About & Legal
@@ -277,24 +322,6 @@ export default function PremiumFooter() {
                   >
                     <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Contact Us
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/wordpress-plugin/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Download className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    WordPress Plugin
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/chrome-extension/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Chrome Extension
                   </a>
                 </li>
                 <li>
