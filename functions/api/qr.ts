@@ -25,6 +25,9 @@
  */
 
 import QRCode from 'qrcode';
+import { PNG } from 'pngjs';
+import * as jpeg from 'jpeg-js';
+import { jsPDF } from 'jspdf';
 
 // ─── Limits ──────────────────────────────────────────────────────────────────
 const MAX_GET_DATA_LENGTH = 2_048;
@@ -80,7 +83,7 @@ function getClientIP(request: Request): string {
 
 // ─── Input Validation ─────────────────────────────────────────────────────────
 type EccLevel = 'L' | 'M' | 'Q' | 'H';
-type OutputFormat = 'png' | 'svg' | 'json';
+type OutputFormat = 'png' | 'svg' | 'json' | 'jpg' | 'jpeg' | 'pdf';
 
 function parseColor(input: string | null | undefined, fallback: string): string {
   if (!input) return fallback;
@@ -108,9 +111,9 @@ function parseMargin(input: string | number | null | undefined): number {
 
 function parseFormat(input: string | null | undefined): OutputFormat {
   const lower = (input || 'png').toLowerCase();
-  return (['png', 'svg', 'json'] as const).includes(lower as OutputFormat)
-    ? (lower as OutputFormat)
-    : 'png';
+  // 'jpeg' is an alias for 'jpg' — both produce image/jpeg
+  const valid: OutputFormat[] = ['png', 'svg', 'json', 'jpg', 'jpeg', 'pdf'];
+  return valid.includes(lower as OutputFormat) ? (lower as OutputFormat) : 'png';
 }
 
 interface QrOptions {
@@ -196,6 +199,7 @@ async function generateQrResponse(
   const noCacheHeaders = { ...mergedHeaders, 'Cache-Control': 'no-store, max-age=0' };
 
   try {
+    // ─── JSON: data URL + metadata ─────────────────────────────────────────
     if (format === 'json') {
       const dataUrl = await QRCode.toDataURL(data, qrOptions);
       const body = { dataUrl, size, format, ecc, margin, dark, light };
@@ -205,6 +209,7 @@ async function generateQrResponse(
       });
     }
 
+    // ─── SVG: vector text ──────────────────────────────────────────────────
     if (format === 'svg') {
       const svgString = await QRCode.toString(data, { ...qrOptions, type: 'svg' });
       return new Response(svgString, {
@@ -213,16 +218,58 @@ async function generateQrResponse(
       });
     }
 
-    // PNG — qrcode's toBuffer with type: 'png' uses a pure-JS PNG encoder
-    // (no canvas dependency). Works in Cloudflare Workers via nodejs_compat.
-    const pngBuffer = await QRCode.toBuffer(data, {
-      ...qrOptions,
-      type: 'png' as const,
-    });
-    return new Response(pngBuffer, {
-      status: 200,
-      headers: { ...mergedHeaders, 'Content-Type': 'image/png' },
-    });
+    // ─── PNG: pure-JS PNG encoder via qrcode's toBuffer ───────────────────
+    if (format === 'png') {
+      const pngBuffer = await QRCode.toBuffer(data, { ...qrOptions, type: 'png' as const });
+      return new Response(pngBuffer, {
+        status: 200,
+        headers: { ...mergedHeaders, 'Content-Type': 'image/png' },
+      });
+    }
+
+    // ─── JPG/JPEG: decode PNG → raw pixels → re-encode as JPG ──────────────
+    // Uses pngjs (pure JS, no native modules) + jpeg-js (pure JS).
+    // Works in Cloudflare Workers via nodejs_compat flag.
+    if (format === 'jpg' || format === 'jpeg') {
+      // 1. Generate PNG buffer
+      const pngBuffer = await QRCode.toBuffer(data, { ...qrOptions, type: 'png' as const });
+      // 2. Decode PNG to raw RGBA pixel data
+      const png = PNG.sync.read(pngBuffer);
+      // 3. Encode as JPG (quality 90 for sharp QR edges)
+      const jpgBuffer = jpeg.encode(
+        { data: png.data, width: png.width, height: png.height },
+        90,
+      );
+      return new Response(jpgBuffer.data, {
+        status: 200,
+        headers: { ...mergedHeaders, 'Content-Type': 'image/jpeg' },
+      });
+    }
+
+    // ─── PDF: embed PNG image in a PDF document ────────────────────────────
+    // Uses jspdf (pure JS, no native modules). Generates an A4 PDF with
+    // the QR code centered on the page. Print-ready for business cards,
+    // flyers, posters, etc.
+    if (format === 'pdf') {
+      const dataUrl = await QRCode.toDataURL(data, qrOptions);
+      // A4 portrait: 210 x 297 mm. QR centered, size = min(width, height) * 0.6
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = 210;
+      const pageHeight = 297;
+      // Scale QR to fit nicely on the page (max 120mm, min 60mm)
+      const qrSize = Math.min(120, Math.max(60, size / 8));
+      const x = (pageWidth - qrSize) / 2;
+      const y = (pageHeight - qrSize) / 2;
+      pdf.addImage(dataUrl, 'PNG', x, y, qrSize, qrSize);
+      const pdfBuffer = pdf.output('arraybuffer');
+      return new Response(pdfBuffer, {
+        status: 200,
+        headers: { ...mergedHeaders, 'Content-Type': 'application/pdf' },
+      });
+    }
+
+    // Should never reach here (parseFormat defaults to 'png')
+    return buildJsonError(`Unsupported format: ${format}`, 400, noCacheHeaders);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     // qrcode package throws when data exceeds QR Code capacity
