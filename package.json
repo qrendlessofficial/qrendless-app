@@ -15,6 +15,7 @@
     "db:reset": "prisma migrate reset",
     "index:ping": "bun run scripts/google-indexing.ts --ping-only",
     "index:push": "bun run scripts/google-indexing.ts",
+    "index:sitemap": "bun run scripts/google-indexing.ts --from-sitemap",
     "index:urls": "bun run scripts/google-indexing.ts --urls"
   },
   "dependencies": {
