@@ -33,24 +33,25 @@ const SW_PATHS = [
 
 // ── Precache all critical pages (app shell) ────────────────────────────────
 // This is the BIG-SITE PATTERN (Twitter, iLovePDF, Smallpdf):
-// Precache the app shell — all tool pages + legal pages — so the ENTIRE
-// app works offline immediately after SW install.
+// Precache the app shell — ALL tool pages + legal pages + blog posts + product
+// pages — so the ENTIRE app works offline immediately after SW install.
 //
-// Blog posts (35) are NOT precached (too many) — they're runtime-cached
-// via spa-navigation NetworkFirst when the user visits them.
-//
-// Total: ~15 HTML pages + 116 JS/CSS/assets = ~131 entries
+// Total: ~20 HTML pages + 116 JS/CSS/assets = ~136 entries
 // SW installs in <2 seconds, activates immediately, FULL app works offline.
 const CRITICAL_PAGES = [
   // Home
   '/',
-  // 6 main tools
+  // 7 main tools (including Expiry Checker)
   '/qr-generator/',
   '/qr-customize/',
   '/bulk-qr/',
   '/qr-scanner/',
   '/qr-decoder/',
   '/qr-enhancer/',
+  '/qr-expiry-checker/',
+  // Product pages (WordPress Plugin + Chrome Extension)
+  '/wordpress-plugin/',
+  '/chrome-extension/',
   // Legal + info pages (required for AdSense + navigation)
   '/about/',
   '/contact/',
@@ -58,8 +59,10 @@ const CRITICAL_PAGES = [
   '/terms/',
   '/disclaimer/',
   '/cookies/',
-  // Blog index (individual posts runtime-cached)
+  // Blog index + all blog posts (precached for offline reading)
   '/blog/',
+  '/blog/free-wordpress-qr-code-plugin/',
+  '/blog/free-chrome-qr-code-extension/',
   // Sitemap page
   '/sitemap-page/',
 ];
