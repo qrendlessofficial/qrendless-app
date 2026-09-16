@@ -9080,7 +9080,7 @@ Yes. The Scan tab lets you upload or drag any image. The extension reads the QR 
     slug: 'free-qr-code-api-developers',
     icon: Code2,
     title: 'Free QR Code API — Generate QR Codes Without Signup or API Key',
-    description: 'Complete guide to the free QR code API. Generate PNG, JPG, SVG, and PDF QR codes via HTTP — no signup, no API key, no credit card. CORS-enabled, works from any website. Covers all features, formats, limits, and code examples.'
+    description: 'Complete guide to the free QR code API. Generate PNG, JPG, SVG, and PDF QR codes via HTTP — no signup, no API key, no credit card. CORS-enabled, works from any website. Covers all features, formats, limits, and code examples.',
     category: 'Tools',
     readTime: '8 min read',
     publishedAt: '2026-09-16',
