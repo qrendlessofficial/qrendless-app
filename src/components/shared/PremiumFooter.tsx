@@ -279,24 +279,6 @@ export default function PremiumFooter() {
                     Chrome Extension
                   </a>
                 </li>
-                <li>
-                  <a
-                    href="/qr-generator/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    QR Generator
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/qr-scanner/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <ScanLine className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    QR Scanner
-                  </a>
-                </li>
               </ul>
             </div>
 
