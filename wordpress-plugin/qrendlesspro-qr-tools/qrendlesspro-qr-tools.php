@@ -1,11 +1,11 @@
 <?php
 /**
  * Plugin Name: QREndlessPro QR Tools
- * Plugin URI: https://qrendless.pro
+ * Plugin URI: https://qrendless.pro/wordpress-plugin/
  * Description: 6 free QR code tools for WordPress — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, no server processing. Auto-creates 6 SEO-optimized tool pages with Gutenberg blocks + shortcodes + WP Cron automation.
  * Version: 1.0.0
  * Author: QREndlessPro
- * Author URI: https://qrendless.pro
+ * Author URI: https://qrendless.pro/about/
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: qrendlesspro-qr-tools
