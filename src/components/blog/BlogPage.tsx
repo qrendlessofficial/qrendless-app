@@ -83,7 +83,7 @@ export default function BlogPage() {
               <Link
                 key={post.slug}
                 href={`/blog/${post.slug}/`}
-                className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 hover:border-primary/20 hover:shadow-md transition-all overflow-hidden"
+                className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 content-visibility-auto hover:border-primary/20 hover:shadow-md transition-all overflow-hidden"
               >
                 {/* Cover image */}
                 <div className="relative w-full aspect-[16/9] overflow-hidden bg-muted/30">
@@ -92,7 +92,7 @@ export default function BlogPage() {
                     alt={post.coverImageAlt}
                     fill
                     sizes="(max-width: 640px) 100vw, 50vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                    className="object-cover transition-transform duration-300 group-hover:opacity-90"
                     loading="lazy"
                   />
                 </div>
