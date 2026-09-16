@@ -450,11 +450,6 @@
     "type": "doctor-appointment"
   },
   {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/telemedicine/",
-    "category": "healthcare-wellness",
-    "type": "telemedicine"
-  },
-  {
     "url": "https://qrendless.pro/qr-generator/healthcare-wellness/pharmacy-locator/",
     "category": "healthcare-wellness",
     "type": "pharmacy-locator"
@@ -463,11 +458,6 @@
     "url": "https://qrendless.pro/qr-generator/healthcare-wellness/blood-bank/",
     "category": "healthcare-wellness",
     "type": "blood-bank"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/mental-health/",
-    "category": "healthcare-wellness",
-    "type": "mental-health"
   },
   {
     "url": "https://qrendless.pro/qr-generator/healthcare-wellness/fitness-tracker/",
@@ -1285,11 +1275,6 @@
     "type": "nutritional-info"
   },
   {
-    "url": "https://qrendless.pro/qr-generator/government/tax-filing/",
-    "category": "government",
-    "type": "tax-filing"
-  },
-  {
     "url": "https://qrendless.pro/qr-generator/government/utility-bill/",
     "category": "government",
     "type": "utility-bill"
@@ -1815,26 +1800,6 @@
     "type": "promo-qr"
   },
   {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/legal-document/",
-    "category": "legal-compliance",
-    "type": "legal-document"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/nda/",
-    "category": "legal-compliance",
-    "type": "nda"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/contract/",
-    "category": "legal-compliance",
-    "type": "contract"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/power-of-attorney/",
-    "category": "legal-compliance",
-    "type": "power-of-attorney"
-  },
-  {
     "url": "https://qrendless.pro/qr-generator/legal-compliance/terms-of-service/",
     "category": "legal-compliance",
     "type": "terms-of-service"
@@ -2230,16 +2195,6 @@
     "type": "student-project-showcase"
   },
   {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/patient-intake-form/",
-    "category": "healthcare-wellness",
-    "type": "patient-intake-form"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/pharmacy-product-info/",
-    "category": "healthcare-wellness",
-    "type": "pharmacy-product-info"
-  },
-  {
     "url": "https://qrendless.pro/qr-generator/healthcare-wellness/fitness-class-booking/",
     "category": "healthcare-wellness",
     "type": "fitness-class-booking"
@@ -2553,11 +2508,6 @@
     "url": "https://qrendless.pro/qr-generator/real-estate/rental-application/",
     "category": "real-estate",
     "type": "rental-application"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/real-estate/lease-agreement/",
-    "category": "real-estate",
-    "type": "lease-agreement"
   },
   {
     "url": "https://qrendless.pro/qr-generator/real-estate/maintenance-request/",
@@ -5070,29 +5020,9 @@
     "type": "gumroad-product"
   },
   {
-    "url": "https://qrendless.pro/qr-generator/finance-investment/stock-market/",
-    "category": "finance-investment",
-    "type": "stock-market"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/finance-investment/mutual-fund/",
-    "category": "finance-investment",
-    "type": "mutual-fund"
-  },
-  {
     "url": "https://qrendless.pro/qr-generator/finance-investment/sip-calculator/",
     "category": "finance-investment",
     "type": "sip-calculator"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/finance-investment/investment-portfolio/",
-    "category": "finance-investment",
-    "type": "investment-portfolio"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/finance-investment/emi-calculator/",
-    "category": "finance-investment",
-    "type": "emi-calculator"
   },
   {
     "url": "https://qrendless.pro/qr-generator/finance-investment/fd-calculator/",
@@ -5103,26 +5033,6 @@
     "url": "https://qrendless.pro/qr-generator/finance-investment/rd-calculator/",
     "category": "finance-investment",
     "type": "rd-calculator"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/finance-investment/tax-calculator/",
-    "category": "finance-investment",
-    "type": "tax-calculator"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/finance-investment/insurance-premium/",
-    "category": "finance-investment",
-    "type": "insurance-premium"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/finance-investment/demat-account/",
-    "category": "finance-investment",
-    "type": "demat-account"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/finance-investment/trading-platform/",
-    "category": "finance-investment",
-    "type": "trading-platform"
   },
   {
     "url": "https://qrendless.pro/qr-generator/finance-investment/financial-report/",
@@ -5900,26 +5810,6 @@
     "type": "apple-sign-in-qr"
   },
   {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/gdpr-data-request-qr/",
-    "category": "legal-compliance",
-    "type": "gdpr-data-request-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/employment-contract-qr/",
-    "category": "legal-compliance",
-    "type": "employment-contract-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/lease-agreement-qr/",
-    "category": "legal-compliance",
-    "type": "lease-agreement-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/non-compete-agreement-qr/",
-    "category": "legal-compliance",
-    "type": "non-compete-agreement-qr"
-  },
-  {
     "url": "https://qrendless.pro/qr-generator/legal-compliance/ip-disclosure-qr/",
     "category": "legal-compliance",
     "type": "ip-disclosure-qr"
@@ -5928,41 +5818,6 @@
     "url": "https://qrendless.pro/qr-generator/legal-compliance/consent-form-qr/",
     "category": "legal-compliance",
     "type": "consent-form-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/insurance-claim-qr/",
-    "category": "legal-compliance",
-    "type": "insurance-claim-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/liability-waiver-qr/",
-    "category": "legal-compliance",
-    "type": "liability-waiver-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/regulatory-filing-qr/",
-    "category": "legal-compliance",
-    "type": "regulatory-filing-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/trademark-registration-qr/",
-    "category": "legal-compliance",
-    "type": "trademark-registration-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/patent-filing-qr/",
-    "category": "legal-compliance",
-    "type": "patent-filing-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/whistleblower-report-qr/",
-    "category": "legal-compliance",
-    "type": "whistleblower-report-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/legal-compliance/data-processing-agreement-qr/",
-    "category": "legal-compliance",
-    "type": "data-processing-agreement-qr"
   },
   {
     "url": "https://qrendless.pro/qr-generator/legal-compliance/cookie-consent-qr/",
@@ -6205,11 +6060,6 @@
     "type": "water-quality-report-qr"
   },
   {
-    "url": "https://qrendless.pro/qr-generator/government/court-schedule-qr/",
-    "category": "government",
-    "type": "court-schedule-qr"
-  },
-  {
     "url": "https://qrendless.pro/qr-generator/government/health-department-qr/",
     "category": "government",
     "type": "health-department-qr"
@@ -6285,36 +6135,6 @@
     "type": "renewable-energy-qr"
   },
   {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/prescription-qr/",
-    "category": "healthcare-wellness",
-    "type": "prescription-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/lab-results-qr/",
-    "category": "healthcare-wellness",
-    "type": "lab-results-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/vaccination-record-qr/",
-    "category": "healthcare-wellness",
-    "type": "vaccination-record-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/health-insurance-qr/",
-    "category": "healthcare-wellness",
-    "type": "health-insurance-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/allergy-card-qr/",
-    "category": "healthcare-wellness",
-    "type": "allergy-card-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/medical-device-qr/",
-    "category": "healthcare-wellness",
-    "type": "medical-device-qr"
-  },
-  {
     "url": "https://qrendless.pro/qr-generator/healthcare-wellness/wellness-program-qr/",
     "category": "healthcare-wellness",
     "type": "wellness-program-qr"
@@ -6323,16 +6143,6 @@
     "url": "https://qrendless.pro/qr-generator/healthcare-wellness/sleep-tracker-qr/",
     "category": "healthcare-wellness",
     "type": "sleep-tracker-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/first-aid-guide-qr/",
-    "category": "healthcare-wellness",
-    "type": "first-aid-guide-qr"
-  },
-  {
-    "url": "https://qrendless.pro/qr-generator/healthcare-wellness/rehabilitation-qr/",
-    "category": "healthcare-wellness",
-    "type": "rehabilitation-qr"
   },
   {
     "url": "https://qrendless.pro/qr-generator/healthcare-wellness/appointment-reminder-qr/",
