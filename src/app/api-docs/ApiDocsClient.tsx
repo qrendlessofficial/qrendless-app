@@ -174,8 +174,30 @@ function TryItWidget() {
     setError(null);
     try {
       const url = buildUrl();
+      // Use fetch for ALL formats so errors (404, 500, network) are caught
+      // — important because in dev (next dev) the Cloudflare Pages Function
+      // isn't running, so /api/qr/ returns 404. We show a friendly message.
+      const res = await fetch(url);
+
+      if (!res.ok) {
+        // Try to read the error message from JSON body, fall back to status text
+        let message = `${res.status} ${res.statusText}`;
+        try {
+          const json = await res.json();
+          if (json.error) message = json.error;
+        } catch {
+          // Body wasn't JSON — keep the status text
+        }
+        if (res.status === 404) {
+          message = 'API not available in dev — deploy to Cloudflare Pages to test the live endpoint. The API works in production at https://qrendless.pro/api/qr/';
+        }
+        setError(message);
+        setPreviewUrl('');
+        setJsonResult('');
+        return;
+      }
+
       if (format === 'json') {
-        const res = await fetch(url);
         const json = await res.json();
         if (json.error) {
           setError(json.error);
@@ -186,11 +208,14 @@ function TryItWidget() {
           setPreviewUrl(json.dataUrl || '');
         }
       } else {
-        setPreviewUrl(url);
+        // PNG or SVG — convert to blob URL for preview
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        setPreviewUrl(blobUrl);
         setJsonResult('');
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Request failed');
+      setError(e instanceof Error ? e.message : 'Request failed — API may not be available in dev mode');
       setPreviewUrl('');
       setJsonResult('');
     } finally {

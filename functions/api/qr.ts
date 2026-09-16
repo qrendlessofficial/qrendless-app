@@ -1,0 +1,318 @@
+/**
+ * QREndlessPro — Cloudflare Pages Function: QR Code Generation API
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Free, no-API-key, CORS-enabled QR code generation for developers.
+ *
+ * Production endpoint: https://qrendless.pro/api/qr/
+ *
+ *   GET  /api/qr/?data=<text>&size=256&format=png|svg|json&dark=#000&light=#fff&ecc=M&margin=4
+ *   POST /api/qr/        JSON body: { data, size, format, dark, light, ecc, margin }
+ *
+ * Response:
+ *   format=png  → image/png binary (uses qrcode npm's toBuffer with PNG type)
+ *   format=svg  → image/svg+xml text
+ *   format=json → application/json { dataUrl, size, format, ecc, margin }
+ *
+ * Rate limit: 60 requests/minute per IP (in-memory, per-isolate).
+ * Max data:   2,048 chars (GET) / 10,000 chars (POST).
+ * Max size:   1024 px. Min size: 64 px.
+ *
+ * Built on the same qrcode npm package as the main app. Cloudflare's
+ * nodejs_compat flag provides Buffer, so toBuffer({type:'png'}) works.
+ *
+ * Zero-harm: client IP used only for rate-limiting, never stored. No
+ * tracking cookies. No PII logging. HTTPS encrypted in transit.
+ */
+
+import QRCode from 'qrcode';
+
+// ─── Limits ──────────────────────────────────────────────────────────────────
+const MAX_GET_DATA_LENGTH = 2_048;
+const MAX_POST_DATA_LENGTH = 10_000;
+const MIN_SIZE = 64;
+const MAX_SIZE = 1_024;
+const DEFAULT_SIZE = 256;
+const MIN_MARGIN = 0;
+const MAX_MARGIN = 10;
+const DEFAULT_MARGIN = 4;
+
+// ─── Rate Limiting (per-isolate, in-memory) ─────────────────────────────────
+// 60 req/min per IP. Each Cloudflare isolate has its own counter — for a
+// free, no-auth API this is acceptable (real users rarely hit 60/min from
+// one IP; abusers get distributed across isolates anyway).
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 60;
+
+declare global {
+  var __qrApiRateLimiter: Map<string, { count: number; resetAt: number }> | undefined;
+}
+
+const rateLimiter =
+  (globalThis as { __qrApiRateLimiter?: Map<string, { count: number; resetAt: number }> })
+    .__qrApiRateLimiter ??
+  ((globalThis as { __qrApiRateLimiter?: Map<string, { count: number; resetAt: number }> }).__qrApiRateLimiter =
+    new Map<string, { count: number; resetAt: number }>());
+
+function isRateLimited(ip: string): { limited: boolean; remaining: number; resetAt: number } {
+  const now = Date.now();
+  const entry = rateLimiter.get(ip);
+
+  if (!entry || entry.resetAt < now) {
+    const resetAt = now + RATE_LIMIT_WINDOW_MS;
+    rateLimiter.set(ip, { count: 1, resetAt });
+    return { limited: false, remaining: RATE_LIMIT_MAX_REQUESTS - 1, resetAt };
+  }
+
+  entry.count++;
+  const limited = entry.count > RATE_LIMIT_MAX_REQUESTS;
+  const remaining = Math.max(0, RATE_LIMIT_MAX_REQUESTS - entry.count);
+  return { limited, remaining, resetAt: entry.resetAt };
+}
+
+function getClientIP(request: Request): string {
+  const headers = request.headers;
+  return (
+    headers.get('cf-connecting-ip') ||
+    headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown'
+  );
+}
+
+// ─── Input Validation ─────────────────────────────────────────────────────────
+type EccLevel = 'L' | 'M' | 'Q' | 'H';
+type OutputFormat = 'png' | 'svg' | 'json';
+
+function parseColor(input: string | null | undefined, fallback: string): string {
+  if (!input) return fallback;
+  return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(input) ? input : fallback;
+}
+
+function parseEcc(input: string | null | undefined): EccLevel {
+  const upper = (input || 'M').toUpperCase();
+  return (['L', 'M', 'Q', 'H'] as const).includes(upper as EccLevel)
+    ? (upper as EccLevel)
+    : 'M';
+}
+
+function parseSize(input: string | number | null | undefined): number {
+  const n = typeof input === 'number' ? input : parseInt(input || '', 10);
+  if (Number.isNaN(n)) return DEFAULT_SIZE;
+  return Math.min(MAX_SIZE, Math.max(MIN_SIZE, n));
+}
+
+function parseMargin(input: string | number | null | undefined): number {
+  const n = typeof input === 'number' ? input : parseInt(input || '', 10);
+  if (Number.isNaN(n)) return DEFAULT_MARGIN;
+  return Math.min(MAX_MARGIN, Math.max(MIN_MARGIN, n));
+}
+
+function parseFormat(input: string | null | undefined): OutputFormat {
+  const lower = (input || 'png').toLowerCase();
+  return (['png', 'svg', 'json'] as const).includes(lower as OutputFormat)
+    ? (lower as OutputFormat)
+    : 'png';
+}
+
+interface QrOptions {
+  data: string;
+  size: number;
+  format: OutputFormat;
+  dark: string;
+  light: string;
+  ecc: EccLevel;
+  margin: number;
+}
+
+// ─── CORS + shared headers ───────────────────────────────────────────────────
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Max-Age': '86400',
+  'Cache-Control': 'public, max-age=86400, s-maxage=604800',
+};
+
+function buildJsonError(message: string, status: number, extraHeaders: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify({ error: message }), {
+    status,
+    headers: { ...CORS_HEADERS, ...extraHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+function buildRateLimitResponse(rate: { remaining: number; resetAt: number }): Response {
+  const retryAfter = Math.ceil((rate.resetAt - Date.now()) / 1000);
+  return new Response(
+    JSON.stringify({
+      error: 'Rate limit exceeded. Max 60 requests/minute per IP.',
+      retryAfter,
+    }),
+    {
+      status: 429,
+      headers: {
+        ...CORS_HEADERS,
+        'Content-Type': 'application/json',
+        'X-RateLimit-Limit': String(RATE_LIMIT_MAX_REQUESTS),
+        'X-RateLimit-Remaining': '0',
+        'X-RateLimit-Reset': String(Math.floor(rate.resetAt / 1000)),
+        'Retry-After': String(retryAfter),
+      },
+    },
+  );
+}
+
+function buildRateHeaders(rate: { remaining: number; resetAt: number }): Record<string, string> {
+  return {
+    'X-RateLimit-Limit': String(RATE_LIMIT_MAX_REQUESTS),
+    'X-RateLimit-Remaining': String(rate.remaining),
+    'X-RateLimit-Reset': String(Math.floor(rate.resetAt / 1000)),
+  };
+}
+
+// ─── Core generation logic ───────────────────────────────────────────────────
+async function generateQrResponse(
+  opts: QrOptions,
+  rateHeaders: Record<string, string>,
+): Promise<Response> {
+  const { data, size, format, dark, light, ecc, margin } = opts;
+
+  const qrOptions = {
+    errorCorrectionLevel: ecc,
+    margin,
+    width: size,
+    color: { dark, light },
+  };
+
+  const mergedHeaders = { ...CORS_HEADERS, ...rateHeaders };
+
+  try {
+    if (format === 'json') {
+      const dataUrl = await QRCode.toDataURL(data, qrOptions);
+      const body = { dataUrl, size, format, ecc, margin, dark, light };
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { ...mergedHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (format === 'svg') {
+      const svgString = await QRCode.toString(data, { ...qrOptions, type: 'svg' });
+      return new Response(svgString, {
+        status: 200,
+        headers: { ...mergedHeaders, 'Content-Type': 'image/svg+xml; charset=utf-8' },
+      });
+    }
+
+    // PNG — qrcode's toBuffer with type: 'png' uses a pure-JS PNG encoder
+    // (no canvas dependency). Works in Cloudflare Workers via nodejs_compat.
+    const pngBuffer = await QRCode.toBuffer(data, {
+      ...qrOptions,
+      type: 'png' as const,
+    });
+    return new Response(pngBuffer, {
+      status: 200,
+      headers: { ...mergedHeaders, 'Content-Type': 'image/png' },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return buildJsonError(`QR generation failed: ${message}`, 500, mergedHeaders);
+  }
+}
+
+// ─── Shared validation logic ─────────────────────────────────────────────────
+function validateAndBuildOptions(
+  data: string,
+  isPost: boolean,
+  params: Record<string, string | number | undefined>,
+  rateHeaders: Record<string, string>,
+): { opts: QrOptions } | { error: Response } {
+  if (!data.trim()) {
+    return {
+      error: buildJsonError(
+        `Missing required ${isPost ? 'field' : 'parameter'}: data`,
+        400,
+        rateHeaders,
+      ),
+    };
+  }
+
+  const maxLength = isPost ? MAX_POST_DATA_LENGTH : MAX_GET_DATA_LENGTH;
+  if (data.length > maxLength) {
+    return {
+      error: buildJsonError(
+        `Data too long for ${isPost ? 'POST' : 'GET'} (max ${maxLength} chars).${
+          isPost ? '' : ' Use POST /api/qr/ instead.'
+        }`,
+        413,
+        rateHeaders,
+      ),
+    };
+  }
+
+  return {
+    opts: {
+      data,
+      size: parseSize(params.size as string | number | undefined),
+      format: parseFormat(params.format as string | undefined),
+      dark: parseColor(params.dark as string | null, '#000000'),
+      light: parseColor(params.light as string | null, '#ffffff'),
+      ecc: parseEcc(params.ecc as string | undefined),
+      margin: parseMargin(params.margin as string | number | undefined),
+    },
+  };
+}
+
+// ─── GET handler ─────────────────────────────────────────────────────────────
+export const onRequestGet: PagesFunction = async (context) => {
+  const request = context.request;
+  const ip = getClientIP(request);
+  const rate = isRateLimited(ip);
+
+  if (rate.limited) {
+    return buildRateLimitResponse(rate);
+  }
+
+  const rateHeaders = buildRateHeaders(rate);
+  const url = new URL(request.url);
+  const params: Record<string, string> = {};
+  url.searchParams.forEach((value, key) => {
+    params[key] = value;
+  });
+
+  const result = validateAndBuildOptions(params.data || '', false, params, rateHeaders);
+  if ('error' in result) return result.error;
+  return generateQrResponse(result.opts, rateHeaders);
+};
+
+// ─── POST handler ─────────────────────────────────────────────────────────────
+export const onRequestPost: PagesFunction = async (context) => {
+  const request = context.request;
+  const ip = getClientIP(request);
+  const rate = isRateLimited(ip);
+
+  if (rate.limited) {
+    return buildRateLimitResponse(rate);
+  }
+
+  const rateHeaders = buildRateHeaders(rate);
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return buildJsonError('Invalid JSON body', 400, rateHeaders);
+  }
+
+  const result = validateAndBuildOptions(
+    typeof body.data === 'string' ? body.data : '',
+    true,
+    body as Record<string, string | number | undefined>,
+    rateHeaders,
+  );
+  if ('error' in result) return result.error;
+  return generateQrResponse(result.opts, rateHeaders);
+};
+
+// ─── OPTIONS handler (CORS preflight) ────────────────────────────────────────
+export const onRequestOptions: PagesFunction = async () => {
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
+};
