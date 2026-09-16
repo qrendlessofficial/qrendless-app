@@ -1602,6 +1602,16 @@ const WHATS_NEW_CARDS = [
     mode: '' as const,
     accent: 'from-rose-600 to-rose-500',
   },
+  {
+    icon: Code2,
+    badge: 'v1.0 · Free',
+    title: 'Developer API',
+    body: 'Generate QR codes programmatically via HTTP. PNG, SVG, or JSON response. No API key, CORS-enabled, 60 req/min. Server-side via qrcode npm. Perfect for websites & apps.',
+    cta: 'View API docs',
+    href: '/api-docs/',
+    mode: '' as const,
+    accent: 'from-cyan-600 to-cyan-500',
+  },
 ] as const;
 
 // ─── Safety Badges — zero-harm guarantee strip ───────────────────────────────
@@ -2852,16 +2862,16 @@ export default function PremiumHomePage() {
               What&apos;s New
             </div>
             <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
-              Extension, Web App, Plugin &amp; Tool Updates
+              Extension, Web App, Plugin, API &amp; Tool Updates
             </h2>
             <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-              Latest improvements — free Chrome extension, installable PWA, WordPress plugin, and new PDF &amp; transparent-PNG support in our QR tools. All on-device, zero tracking, zero harm.
+              Latest improvements — free Chrome extension, installable PWA, WordPress plugin, public Developer API, and new PDF &amp; transparent-PNG support in our QR tools. All on-device, zero tracking, zero harm.
             </p>
           </div>
 
-          {/* Highlight cards — 4 columns desktop / 2 columns tablet / 1 column mobile.
-              Card padding reduced from p-5 → p-4 on desktop to fit 4 columns comfortably. */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {/* Highlight cards — 5 columns desktop / 2 columns tablet / 1 column mobile.
+              Card padding kept at p-3 sm:p-4 for tighter 5-column fit on desktop. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-3">
             {WHATS_NEW_CARDS.map((card) => {
               const Icon = card.icon;
               const isPWA = card.cta === ''; // PWA card uses dynamic install handler
