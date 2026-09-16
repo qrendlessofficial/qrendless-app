@@ -41,6 +41,7 @@ export const TOOL_ROUTES: ToolRoute[] = [
  * Utility pages — rarely change, lower priority
  */
 export const UTILITY_ROUTES: ToolRoute[] = [
+  { mode: 'api-docs', path: '/api-docs/', priority: 0.8 },
   { mode: 'about', path: '/about/', priority: 0.5 },
   { mode: 'contact', path: '/contact/', priority: 0.5 },
   { mode: 'wordpress-plugin', path: '/wordpress-plugin/', priority: 0.6 },
