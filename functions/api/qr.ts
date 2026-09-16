@@ -83,7 +83,7 @@ function getClientIP(request: Request): string {
 
 // ─── Input Validation ─────────────────────────────────────────────────────────
 type EccLevel = 'L' | 'M' | 'Q' | 'H';
-type OutputFormat = 'png' | 'svg' | 'json' | 'jpg' | 'jpeg' | 'pdf';
+type OutputFormat = 'png' | 'svg' | 'json' | 'jpg' | 'jpeg' | 'pdf' | 'webp';
 
 function parseColor(input: string | null | undefined, fallback: string): string {
   if (!input) return fallback;
@@ -112,7 +112,8 @@ function parseMargin(input: string | number | null | undefined): number {
 function parseFormat(input: string | null | undefined): OutputFormat {
   const lower = (input || 'png').toLowerCase();
   // 'jpeg' is an alias for 'jpg' — both produce image/jpeg
-  const valid: OutputFormat[] = ['png', 'svg', 'json', 'jpg', 'jpeg', 'pdf'];
+  // 'webp' is recognized but returns 501 (requires browser canvas — see docs)
+  const valid: OutputFormat[] = ['png', 'svg', 'json', 'jpg', 'jpeg', 'pdf', 'webp'];
   return valid.includes(lower as OutputFormat) ? (lower as OutputFormat) : 'png';
 }
 
@@ -266,6 +267,38 @@ async function generateQrResponse(
         status: 200,
         headers: { ...mergedHeaders, 'Content-Type': 'application/pdf' },
       });
+    }
+
+    // ─── WebP: NOT supported in edge runtime (no canvas/WASM) ─────────────
+    // WebP encoding requires either a browser canvas (toDataURL('image/webp'))
+    // or a WASM encoder (too heavy for a free API). Instead, return 501 with
+    // a clear message + code snippet for client-side conversion.
+    //
+    // The recommended approach: fetch PNG from this API, draw on a canvas in
+    // the browser, call canvas.toDataURL('image/webp'). This is 100% browser-
+    // based and works on all modern browsers (Chrome, Firefox, Edge).
+    if (format === 'webp') {
+      return new Response(
+        JSON.stringify({
+          error: 'WebP format is not supported by the server-side API (edge runtime has no canvas).',
+          reason: 'WebP encoding requires either a browser canvas API or a WASM encoder (too heavy for a free API).',
+          solution: 'Fetch PNG from this API and convert to WebP client-side via canvas: fetch(url).then(r => r.blob()).then(draw on canvas).then(canvas.toDataURL("image/webp", 0.9)).',
+          codeSnippet: `// Browser-side WebP conversion
+const res = await fetch('https://qrendless.pro/api/qr/?data=hello&format=png');
+const blob = await res.blob();
+const img = await createImageBitmap(blob);
+const canvas = document.createElement('canvas');
+canvas.width = img.width;
+canvas.height = img.height;
+canvas.getContext('2d').drawImage(img, 0, 0);
+const webpDataUrl = canvas.toDataURL('image/webp', 0.9);`,
+          alternativeFormats: ['png', 'jpg', 'svg', 'pdf', 'json'],
+        }),
+        {
+          status: 501,
+          headers: { ...noCacheHeaders, 'Content-Type': 'application/json' },
+        },
+      );
     }
 
     // Should never reach here (parseFormat defaults to 'png')

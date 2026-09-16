@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Globe,
   FileCode2,
+  FileText,
   Image as ImageIcon,
   Loader2,
   AlertCircle,
@@ -114,8 +115,8 @@ const LANG_LABELS: Record<LangKey, string> = {
 
 // ─── API Reference table data ─────────────────────────────────────────────────
 const API_PARAMS = [
-  { name: 'data', type: 'string', required: true, default: '—', description: 'Text or URL to encode. Max 2,048 chars (GET) or 10,000 chars (POST).' },
-  { name: 'format', type: 'string', required: false, default: 'png', description: 'Output format: png | svg | json.' },
+  { name: 'data', type: 'string', required: true, default: '—', description: 'Text or URL to encode. Max 2,048 chars (GET) or 10,000 chars (POST). Covers all 1,421+ QR types — just change the data value.' },
+  { name: 'format', type: 'string', required: false, default: 'png', description: 'Output format: png | jpg | svg | pdf | json | webp. WebP returns 501 with client-side code snippet (edge runtime has no canvas).' },
   { name: 'size', type: 'number', required: false, default: '256', description: 'Image size in pixels. Range: 64–1024.' },
   { name: 'dark', type: 'string', required: false, default: '#000000', description: 'Hex color for dark modules. Format: #RGB or #RRGGBB.' },
   { name: 'light', type: 'string', required: false, default: '#ffffff', description: 'Hex color for light background. Format: #RGB or #RRGGBB.' },
@@ -124,12 +125,66 @@ const API_PARAMS = [
 ];
 
 const ERROR_CODES = [
-  { code: '200', meaning: 'OK — QR code generated successfully.' },
+  { code: '200', meaning: 'OK — QR code generated successfully (PNG, JPG, SVG, PDF, or JSON).' },
   { code: '204', meaning: 'No Content — CORS preflight (OPTIONS) succeeded.' },
   { code: '400', meaning: 'Bad Request — missing or invalid `data` parameter.' },
-  { code: '413', meaning: 'Payload Too Large — data exceeds max length. Use POST for longer data.' },
+  { code: '413', meaning: 'Payload Too Large — data exceeds max length (2K GET/10K POST) OR exceeds QR Code capacity (~2,953 bytes with L ECC).' },
   { code: '429', meaning: 'Too Many Requests — rate limit exceeded. Check Retry-After header.' },
-  { code: '500', meaning: 'Internal Server Error — QR generation failed. Try again later.' },
+  { code: '500', meaning: 'Internal Server Error — QR generation failed unexpectedly. Try again later.' },
+  { code: '501', meaning: 'Not Implemented — format=webp (edge runtime has no canvas). Response includes client-side conversion code snippet.' },
+];
+
+// ─── "One API for All Categories" — directly answers user's main question ─────
+// Shows that 1 endpoint covers all 1,421+ QR types (no need to copy 1,421 APIs)
+const ONE_API_EXAMPLES = [
+  {
+    category: 'URL',
+    data: 'https://qrendless.pro',
+    sameEndpoint: '/api/qr/?data=https://qrendless.pro',
+  },
+  {
+    category: 'WiFi',
+    data: 'WIFI:T:WPA;S:MyNet;P:pass;;',
+    sameEndpoint: '/api/qr/?data=WIFI:T:WPA;S:MyNet;P:pass;;',
+  },
+  {
+    category: 'UPI Payment',
+    data: 'upi://pay?pa=name@upi&am=100',
+    sameEndpoint: '/api/qr/?data=upi://pay?pa=name@upi&am=100',
+  },
+  {
+    category: 'vCard',
+    data: 'BEGIN:VCARD...END:VCARD',
+    sameEndpoint: '/api/qr/?data=BEGIN:VCARD...END:VCARD',
+  },
+];
+
+// ─── How big sites provide API (comparison of API architecture patterns) ─────
+const API_ARCHITECTURE_PATTERNS = [
+  {
+    pattern: 'Many endpoints (one per resource type)',
+    examples: 'Stripe (/v1/charges, /v1/customers, /v1/products), Twilio (/2010-04-01/Accounts, /Messages)',
+    howItWorks: 'Each resource type gets its own URL endpoint. Developers learn many URLs.',
+    suitable: 'Complex APIs with many distinct resources (payments, messaging, CRM).',
+  },
+  {
+    pattern: 'One endpoint per tool',
+    examples: 'iLovePDF (/api/v1/merge, /api/v1/split, /api/v1/compress), Smallpdf',
+    howItWorks: 'Each tool (merge, split, compress) is a separate endpoint. Clear but verbose.',
+    suitable: 'Multi-tool suites where each tool does something fundamentally different.',
+  },
+  {
+    pattern: 'One endpoint, action param',
+    examples: 'bit.ly (/v4/shorten, /v4/expand — but unified via OAuth scopes)',
+    howItWorks: 'Single endpoint + `action` parameter to select behavior. Compact API surface.',
+    suitable: 'APIs with related actions on the same data type.',
+  },
+  {
+    pattern: 'One endpoint, data param (QREndlessPro approach)',
+    examples: 'QREndlessPro (/api/qr/?data=...), QRCode Monkey (api.qrserver.com/api/create)',
+    howItWorks: 'Single endpoint. The `data` parameter determines what the QR encodes. 1 endpoint = 1,421+ QR types.',
+    suitable: 'Single-purpose APIs (QR generation) where the input is the only variable.',
+  },
 ];
 
 // ─── Use cases by QR type (SEO-rich, factually accurate) ─────────────────────
@@ -406,8 +461,8 @@ const API_COMPARISON = [
   },
   {
     feature: 'Response Formats',
-    qrendless: 'PNG + SVG + JSON',
-    others: 'Usually PNG only (no SVG or JSON)',
+    qrendless: 'PNG + JPG + SVG + PDF + JSON + WebP*',
+    others: 'Usually PNG only (no SVG, JPG, PDF, or JSON)',
   },
   {
     feature: 'Custom Colors + ECC',
@@ -891,6 +946,115 @@ export default function ApiDocsClient() {
           </div>
         </section>
 
+        {/* One API for All Categories — directly answers "do I copy APIs one by one?" */}
+        <section id="one-api-all-categories" className="py-10 sm:py-14 scroll-mt-16">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                <LinkIcon className="h-3 w-3" aria-hidden="true" />
+                One API, All Categories
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+                You Copy ONE API — Not 1,421 Different APIs
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                The QR Generator tool covers <span className="font-semibold text-foreground">1,421+ QR types</span> across <span className="font-semibold text-foreground">38 categories</span> (URL, WiFi, UPI, vCard, Email, Phone, SMS, Geo, etc.). But you do <span className="font-semibold text-foreground">NOT</span> need to copy 1,421 different API endpoints. <span className="font-semibold text-foreground">ONE endpoint</span> covers all of them — the <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px] sm:text-xs">data</code> parameter determines what gets encoded.
+              </p>
+            </div>
+
+            {/* Visual: 1 endpoint → 1,421+ types */}
+            <div className="rounded-xl border-2 border-primary/40 bg-primary/5 p-5 mb-6">
+              <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 text-center sm:text-left">
+                <div className="flex-1 min-w-0">
+                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1">1 Endpoint</div>
+                  <code className="text-xs sm:text-sm font-mono text-foreground break-all">/api/qr/?data=...</code>
+                  <div className="text-[10px] sm:text-[11px] text-muted-foreground mt-1">Same URL for every QR type</div>
+                </div>
+                <div className="text-2xl text-primary font-extrabold shrink-0">→</div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1">1,421+ QR Types</div>
+                  <div className="text-lg sm:text-xl font-extrabold text-foreground">38 Categories</div>
+                  <div className="text-[10px] sm:text-[11px] text-muted-foreground mt-1">Just change the <code className="px-1 py-0.5 rounded bg-muted font-mono">data</code> value</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Examples: same endpoint, different data → different QR type */}
+            <div className="mb-4">
+              <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">Same Endpoint, Different QR Type</h3>
+              <div className="space-y-2">
+                {ONE_API_EXAMPLES.map((ex) => (
+                  <div key={ex.category} className="rounded-lg border border-border/40 bg-card p-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-primary shrink-0 min-w-[100px]">
+                        <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+                        {ex.category}
+                      </span>
+                      <code className="text-[9px] sm:text-[10px] font-mono text-muted-foreground break-all flex-1">{ex.sameEndpoint}</code>
+                      <CopyButton text={`https://qrendless.pro${ex.sameEndpoint}`} label={ex.category} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+              <span className="font-semibold text-foreground">Why this works:</span> A QR code is just a 2D barcode that encodes arbitrary text. The QR standard doesn&apos;t care whether the text is a URL, a WiFi string, a vCard, or a UPI URI — it encodes whatever bytes you give it. So one endpoint that accepts <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">data=anything</code> covers every QR type that exists.
+            </p>
+          </div>
+        </section>
+
+        {/* How Big Sites Provide API — architecture pattern comparison */}
+        <section id="big-sites-comparison" className="py-10 sm:py-14 bg-muted/20 scroll-mt-16">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                <Globe className="h-3 w-3" aria-hidden="true" />
+                API Architecture
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+                How Big Sites Provide APIs — 4 Patterns Compared
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Big API providers use 4 main architecture patterns. QREndlessPro uses pattern #4 (one endpoint, data param) — the simplest for a single-purpose API like QR generation.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              {API_ARCHITECTURE_PATTERNS.map((p, i) => (
+                <Card
+                  key={p.pattern}
+                  className={i === API_ARCHITECTURE_PATTERNS.length - 1 ? 'border-2 border-primary/60 bg-primary/5' : ''}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-2 mb-2">
+                      <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold shrink-0 ${
+                        i === API_ARCHITECTURE_PATTERNS.length - 1
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted text-muted-foreground'
+                      }`}>
+                        {i + 1}
+                      </span>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground leading-tight">{p.pattern}</h3>
+                    </div>
+                    <div className="space-y-2 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
+                      <p><span className="font-semibold text-foreground">Examples:</span> {p.examples}</p>
+                      <p><span className="font-semibold text-foreground">How:</span> {p.howItWorks}</p>
+                      <p><span className="font-semibold text-foreground">Best for:</span> {p.suitable}</p>
+                    </div>
+                    {i === API_ARCHITECTURE_PATTERNS.length - 1 && (
+                      <div className="mt-2 pt-2 border-t border-primary/20">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-primary">
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                          Our approach
+                        </span>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Quick Start */}
         <section id="quickstart" className="py-10 sm:py-14 scroll-mt-16">
           <div className="mx-auto max-w-4xl px-4 sm:px-6">
@@ -1017,18 +1181,34 @@ export default function ApiDocsClient() {
                 Response Formats
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
-                PNG, SVG, or JSON
+                6 Output Formats — PNG, JPG, SVG, PDF, JSON, WebP
               </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Pick the format that fits your use case. All formats (except WebP) are generated server-side via pure-JS encoders (qrcode + pngjs + jpeg-js + jspdf). WebP requires browser canvas — see the client-side code snippet below.
+              </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               <Card>
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <ImageIcon className="h-4 w-4 text-primary" aria-hidden="true" />
                     <span className="font-bold text-sm text-foreground">PNG</span>
+                    <Badge variant="secondary" className="text-[8px] sm:text-[9px] ml-auto">Default</Badge>
                   </div>
                   <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                    Binary <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">image/png</code>. Use for downloading, saving to disk, or embedding via blob URL.
+                    Binary <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">image/png</code>. Lossless, universal. Use for downloads, embedding, blob URLs.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <ImageIcon className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <span className="font-bold text-sm text-foreground">JPG</span>
+                    <Badge variant="secondary" className="text-[8px] sm:text-[9px] ml-auto">New</Badge>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+                    Binary <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">image/jpeg</code>. Smaller file size (quality 90). Use for colored QRs on web pages. <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">format=jpg</code> or <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">jpeg</code>.
                   </p>
                 </CardContent>
               </Card>
@@ -1039,7 +1219,19 @@ export default function ApiDocsClient() {
                     <span className="font-bold text-sm text-foreground">SVG</span>
                   </div>
                   <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                    Text <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">image/svg+xml</code>. Vector format, scalable to any size. Ideal for print.
+                    Text <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">image/svg+xml</code>. Vector, scalable to any size. Ideal for print, PDFs, design tools.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <span className="font-bold text-sm text-foreground">PDF</span>
+                    <Badge variant="secondary" className="text-[8px] sm:text-[9px] ml-auto">New</Badge>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+                    Binary <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">application/pdf</code>. A4 portrait with QR centered. Print-ready for business cards, flyers, posters.
                   </p>
                 </CardContent>
               </Card>
@@ -1050,10 +1242,54 @@ export default function ApiDocsClient() {
                     <span className="font-bold text-sm text-foreground">JSON</span>
                   </div>
                   <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                    <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">application/json</code> with <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">dataUrl</code> field. Use in JS without blob handling.
+                    <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">application/json</code> with <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">dataUrl</code> field + metadata. Use in JS without blob handling.
                   </p>
                 </CardContent>
               </Card>
+              <Card className="border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/20">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <ImageIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                    <span className="font-bold text-sm text-foreground">WebP</span>
+                    <Badge variant="outline" className="text-[8px] sm:text-[9px] ml-auto text-amber-600 border-amber-400">501 → client</Badge>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+                    Returns <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">501</code> with a code snippet. Edge runtime has no canvas — convert PNG → WebP client-side via <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">canvas.toDataURL(&apos;image/webp&apos;)</code>. See code below.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* WebP client-side code snippet */}
+            <div className="mt-6 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/20 p-4">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  <span className="font-bold text-xs sm:text-sm text-foreground">WebP — Client-Side Conversion (Browser)</span>
+                </div>
+                <CopyButton text={`const res = await fetch('https://qrendless.pro/api/qr/?data=hello&format=png');
+const blob = await res.blob();
+const img = await createImageBitmap(blob);
+const canvas = document.createElement('canvas');
+canvas.width = img.width;
+canvas.height = img.height;
+canvas.getContext('2d').drawImage(img, 0, 0);
+const webpDataUrl = canvas.toDataURL('image/webp', 0.9);`} label="WebP" />
+              </div>
+              <pre className="text-[9px] sm:text-[10px] font-mono text-foreground p-3 bg-muted/40 border border-border/40 rounded overflow-x-auto leading-relaxed">
+{`// Browser-side WebP conversion (fetch PNG → canvas → WebP)
+const res = await fetch('https://qrendless.pro/api/qr/?data=hello&format=png');
+const blob = await res.blob();
+const img = await createImageBitmap(blob);
+const canvas = document.createElement('canvas');
+canvas.width = img.width;
+canvas.height = img.height;
+canvas.getContext('2d').drawImage(img, 0, 0);
+const webpDataUrl = canvas.toDataURL('image/webp', 0.9);`}
+              </pre>
+              <p className="mt-2 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
+                <span className="font-semibold text-foreground">Why 501?</span> Cloudflare Workers (edge runtime) don&apos;t have a canvas API. WebP encoding needs either a browser canvas or a WASM encoder (too heavy for a free API). The recommended pattern: fetch PNG server-side, convert to WebP in the browser. This is 100% browser-based, matching how the existing in-browser QR Generator tool already does WebP.
+              </p>
             </div>
           </div>
         </section>
