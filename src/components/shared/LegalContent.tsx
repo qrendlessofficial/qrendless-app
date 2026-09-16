@@ -278,7 +278,7 @@ export function AboutUsContent() {
     <div className="space-y-8 sm:space-y-10 text-sm text-muted-foreground leading-relaxed">
       {/* ─── Branded Purple Hero ─── */}
       <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0">
-        <div className="px-4 sm:px-8 py-8 sm:py-12 text-center">
+        <div className="px-4 sm:px-8 py-4 sm:py-8 text-center">
           <h1 className="text-white font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight">
             About QREndlessPro
           </h1>
@@ -708,7 +708,7 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
     <div className="space-y-8 sm:space-y-10 text-sm text-muted-foreground leading-relaxed">
       {/* ─── Branded Purple Hero ─── */}
       <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0">
-        <div className="px-4 sm:px-8 py-8 sm:py-12 text-center">
+        <div className="px-4 sm:px-8 py-4 sm:py-8 text-center">
           <div className="inline-flex items-center gap-2 mb-2">
             <Mail className="h-6 w-6 text-white" />
             <h1 className="text-white font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight">
