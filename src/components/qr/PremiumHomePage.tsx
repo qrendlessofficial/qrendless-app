@@ -57,6 +57,7 @@ import {
   EyeOff,
   Wrench,
   BadgeCheck,
+  Package,
 } from 'lucide-react';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 
@@ -1591,6 +1592,16 @@ const WHATS_NEW_CARDS = [
     mode: 'expiry' as const,
     accent: 'from-amber-600 to-amber-500',
   },
+  {
+    icon: Package,
+    badge: 'v1.0 · GPL v2',
+    title: 'WordPress Plugin',
+    body: '6 free QR tools as Gutenberg blocks + shortcodes. Auto-creates SEO pages, WP Cron automation for new posts & WooCommerce products. 100% browser-based, zero server processing.',
+    cta: 'View plugin',
+    href: '/wordpress-plugin/',
+    mode: '' as const,
+    accent: 'from-rose-600 to-rose-500',
+  },
 ] as const;
 
 // ─── Safety Badges — zero-harm guarantee strip ───────────────────────────────
@@ -2841,15 +2852,16 @@ export default function PremiumHomePage() {
               What&apos;s New
             </div>
             <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
-              Extension, Web App &amp; Tool Updates
+              Extension, Web App, Plugin &amp; Tool Updates
             </h2>
             <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-              Latest improvements — free Chrome extension, installable PWA, and new PDF &amp; transparent-PNG support in our QR tools. All on-device, zero tracking, zero harm.
+              Latest improvements — free Chrome extension, installable PWA, WordPress plugin, and new PDF &amp; transparent-PNG support in our QR tools. All on-device, zero tracking, zero harm.
             </p>
           </div>
 
-          {/* Highlight cards — 3 columns desktop / 2 columns tablet / 1 column mobile */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+          {/* Highlight cards — 4 columns desktop / 2 columns tablet / 1 column mobile.
+              Card padding reduced from p-5 → p-4 on desktop to fit 4 columns comfortably. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {WHATS_NEW_CARDS.map((card) => {
               const Icon = card.icon;
               const isPWA = card.cta === ''; // PWA card uses dynamic install handler
@@ -2886,7 +2898,7 @@ export default function PremiumHomePage() {
                 return (
                   <div
                     key={card.title}
-                    className="group flex flex-col p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all"
+                    className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all"
                   >
                     {inner}
                   </div>
@@ -2900,7 +2912,7 @@ export default function PremiumHomePage() {
                     key={card.title}
                     href={card.href}
                     onClick={(e) => { e.preventDefault(); handleFeatureClick(card.mode); }}
-                    className="group flex flex-col p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all no-underline active:scale-[0.99]"
+                    className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all no-underline active:scale-[0.99]"
                     style={{ touchAction: 'manipulation' }}
                   >
                     {inner}
@@ -2908,14 +2920,14 @@ export default function PremiumHomePage() {
                 );
               }
 
-              // Regular internal route (e.g. /chrome-extension/) — real <a href>,
+              // Regular internal route (e.g. /chrome-extension/, /wordpress-plugin/) — real <a href>,
               // Next.js handles client-side RSC navigation. Honest, SEO-friendly,
               // Googlebot can follow it directly.
               return (
                 <a
                   key={card.title}
                   href={card.href}
-                  className="group flex flex-col p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all no-underline active:scale-[0.99]"
+                  className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all no-underline active:scale-[0.99]"
                   style={{ touchAction: 'manipulation' }}
                 >
                   {inner}
