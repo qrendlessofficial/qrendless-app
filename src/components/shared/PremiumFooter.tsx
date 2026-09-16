@@ -290,6 +290,15 @@ export default function PremiumFooter() {
                 </li>
                 <li>
                   <a
+                    href="/chrome-extension/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Chrome Extension
+                  </a>
+                </li>
+                <li>
+                  <a
                     href={LEGAL_HREF.privacy}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
