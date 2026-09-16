@@ -116,7 +116,7 @@ const LANG_LABELS: Record<LangKey, string> = {
 // ─── API Reference table data ─────────────────────────────────────────────────
 const API_PARAMS = [
   { name: 'data', type: 'string', required: true, default: '—', description: 'Text or URL to encode. Max 2,048 chars (GET) or 10,000 chars (POST). Covers all 1,421+ QR types — just change the data value.' },
-  { name: 'format', type: 'string', required: false, default: 'png', description: 'Output format: png | jpg | svg | pdf | webp. WebP returns 501 with client-side code snippet (edge runtime has no canvas).' },
+  { name: 'format', type: 'string', required: false, default: 'png', description: 'Output format: png | jpg | svg | pdf. (WebP removed — use PNG + browser canvas.toDataURL if needed.)' },
   { name: 'size', type: 'number', required: false, default: '256', description: 'Image size in pixels. Range: 64–1024.' },
   { name: 'transparent', type: 'boolean', required: false, default: 'false', description: 'Transparent background (PNG only — JPG doesn\'t support alpha). Use transparent=true for overlaying QR on colored backgrounds.' },
   { name: 'dark', type: 'string', required: false, default: '#000000', description: 'Hex color for dark modules. Format: #RGB or #RRGGBB.' },
@@ -132,7 +132,6 @@ const ERROR_CODES = [
   { code: '413', meaning: 'Payload Too Large — data exceeds max length (2K GET/10K POST) OR exceeds QR Code capacity (~2,953 bytes with L ECC).' },
   { code: '429', meaning: 'Too Many Requests — rate limit exceeded. Check Retry-After header.' },
   { code: '500', meaning: 'Internal Server Error — QR generation failed unexpectedly. Try again later.' },
-  { code: '501', meaning: 'Not Implemented — format=webp (edge runtime has no canvas). Response includes client-side conversion code snippet.' },
 ];
 
 // ─── "One API for All Categories" — directly answers user's main question ─────
@@ -462,8 +461,8 @@ const API_COMPARISON = [
   },
   {
     feature: 'Response Formats',
-    qrendless: 'PNG + JPG + SVG + PDF + WebP*',
-    others: 'Usually PNG only (no SVG, JPG, PDF, or WebP)',
+    qrendless: 'PNG + JPG + SVG + PDF',
+    others: 'Usually PNG only (no SVG, JPG, or PDF)',
   },
   {
     feature: 'Custom Colors + ECC',
@@ -1243,10 +1242,10 @@ export default function ApiDocsClient() {
                 Response Formats
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
-                5 Output Formats — PNG, JPG, SVG, PDF, WebP
+                4 Output Formats — PNG, JPG, SVG, PDF
               </h2>
               <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Pick the format that fits your use case. All formats (except WebP) are generated server-side via pure-JS encoders (qrcode + pngjs + jpeg-js + jspdf). WebP requires browser canvas — see the client-side code snippet below. PNG supports <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px] sm:text-xs">transparent=true</code> for transparent backgrounds.
+                Pick the format that fits your use case. All formats are generated server-side via pure-JS encoders (qrcode + pngjs + jpeg-js + jspdf). PNG supports <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px] sm:text-xs">transparent=true</code> for transparent backgrounds. WebP is not supported — use PNG and convert client-side via canvas.toDataURL('image/webp') if needed.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
@@ -1297,50 +1296,6 @@ export default function ApiDocsClient() {
                   </p>
                 </CardContent>
               </Card>
-              <Card className="border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/20">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <ImageIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                    <span className="font-bold text-sm text-foreground">WebP</span>
-                    <Badge variant="outline" className="text-[8px] sm:text-[9px] ml-auto text-amber-600 border-amber-400">501 → client</Badge>
-                  </div>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                    Returns <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">501</code> with a code snippet. Edge runtime has no canvas — convert PNG → WebP client-side via <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">canvas.toDataURL(&apos;image/webp&apos;)</code>. See code below.
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* WebP client-side code snippet */}
-            <div className="mt-6 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/20 p-4">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                  <span className="font-bold text-xs sm:text-sm text-foreground">WebP — Client-Side Conversion (Browser)</span>
-                </div>
-                <CopyButton text={`const res = await fetch('https://qrendless.pro/api/qr/?data=hello&format=png');
-const blob = await res.blob();
-const img = await createImageBitmap(blob);
-const canvas = document.createElement('canvas');
-canvas.width = img.width;
-canvas.height = img.height;
-canvas.getContext('2d').drawImage(img, 0, 0);
-const webpDataUrl = canvas.toDataURL('image/webp', 0.9);`} label="WebP" />
-              </div>
-              <pre className="text-[9px] sm:text-[10px] font-mono text-foreground p-3 bg-muted/40 border border-border/40 rounded overflow-x-auto leading-relaxed">
-{`// Browser-side WebP conversion (fetch PNG → canvas → WebP)
-const res = await fetch('https://qrendless.pro/api/qr/?data=hello&format=png');
-const blob = await res.blob();
-const img = await createImageBitmap(blob);
-const canvas = document.createElement('canvas');
-canvas.width = img.width;
-canvas.height = img.height;
-canvas.getContext('2d').drawImage(img, 0, 0);
-const webpDataUrl = canvas.toDataURL('image/webp', 0.9);`}
-              </pre>
-              <p className="mt-2 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
-                <span className="font-semibold text-foreground">Why 501?</span> Cloudflare Workers (edge runtime) don&apos;t have a canvas API. WebP encoding needs either a browser canvas or a WASM encoder (too heavy for a free API). The recommended pattern: fetch PNG server-side, convert to WebP in the browser. This is 100% browser-based, matching how the existing in-browser QR Generator tool already does WebP.
-              </p>
             </div>
           </div>
         </section>

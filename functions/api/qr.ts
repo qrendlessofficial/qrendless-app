@@ -5,23 +5,25 @@
  *
  * Production endpoint: https://qrendless.pro/api/qr/
  *
- *   GET  /api/qr/?data=<text>&size=256&format=png|svg|json&dark=#000&light=#fff&ecc=M&margin=4
- *   POST /api/qr/        JSON body: { data, size, format, dark, light, ecc, margin }
+ *   GET  /api/qr/?data=<text>&size=256&format=png|jpg|svg|pdf&transparent=true&dark=#000&light=#fff&ecc=M&margin=4
+ *   POST /api/qr/        JSON body: { data, size, format, transparent, dark, light, ecc, margin }
  *
- * Response:
- *   format=png  → image/png binary (uses qrcode npm's toBuffer with PNG type)
- *   format=svg  → image/svg+xml text
- *   format=json → application/json { dataUrl, size, format, ecc, margin }
+ * Response formats (4 — WebP removed, falls back to PNG):
+ *   format=png  → image/png binary (supports transparent=true for alpha channel)
+ *   format=jpg  → image/jpeg binary (quality 90, no transparency — JPG doesn't support alpha)
+ *   format=svg  → image/svg+xml text (vector, scalable)
+ *   format=pdf  → application/pdf binary (A4 portrait, QR centered, print-ready)
  *
  * Rate limit: 60 requests/minute per IP (in-memory, per-isolate).
  * Max data:   2,048 chars (GET) / 10,000 chars (POST).
  * Max size:   1024 px. Min size: 64 px.
  *
- * Built on the same qrcode npm package as the main app. Cloudflare's
- * nodejs_compat flag provides Buffer, so toBuffer({type:'png'}) works.
- *
  * Zero-harm: client IP used only for rate-limiting, never stored. No
  * tracking cookies. No PII logging. HTTPS encrypted in transit.
+ *
+ * Security: cf-connecting-ip takes priority over x-forwarded-for
+ * (prevents rate limit bypass via header spoofing). Error responses
+ * use Cache-Control: no-store (never cached by CDN).
  */
 
 import QRCode from 'qrcode';
@@ -40,9 +42,6 @@ const MAX_MARGIN = 10;
 const DEFAULT_MARGIN = 4;
 
 // ─── Rate Limiting (per-isolate, in-memory) ─────────────────────────────────
-// 60 req/min per IP. Each Cloudflare isolate has its own counter — for a
-// free, no-auth API this is acceptable (real users rarely hit 60/min from
-// one IP; abusers get distributed across isolates anyway).
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 60;
 
@@ -73,17 +72,19 @@ function isRateLimited(ip: string): { limited: boolean; remaining: number; reset
 }
 
 function getClientIP(request: Request): string {
-  const headers = request.headers;
+  // cf-connecting-ip is set by Cloudflare's edge network — cannot be
+  // spoofed by clients. Takes priority over x-forwarded-for to prevent
+  // rate limit bypass via header spoofing.
   return (
-    headers.get('cf-connecting-ip') ||
-    headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     'unknown'
   );
 }
 
 // ─── Input Validation ─────────────────────────────────────────────────────────
 type EccLevel = 'L' | 'M' | 'Q' | 'H';
-type OutputFormat = 'png' | 'svg' | 'jpg' | 'jpeg' | 'pdf' | 'webp';
+type OutputFormat = 'png' | 'svg' | 'jpg' | 'jpeg' | 'pdf';
 
 function parseColor(input: string | null | undefined, fallback: string): string {
   if (!input) return fallback;
@@ -122,10 +123,9 @@ function parseMargin(input: string | number | null | undefined): number {
 function parseFormat(input: string | null | undefined): OutputFormat {
   const lower = (input || 'png').toLowerCase();
   // 'jpeg' is an alias for 'jpg' — both produce image/jpeg
-  // 'webp' is recognized but returns 501 (requires browser canvas — see docs)
-  // JSON format removed per user request — use PNG + canvas.toDataURL if you
-  // need a data URL in browser
-  const valid: OutputFormat[] = ['png', 'svg', 'jpg', 'jpeg', 'pdf', 'webp'];
+  // WebP removed per user request — falls back to PNG (use PNG + canvas.toDataURL for browser WebP)
+  // JSON removed per user request — falls back to PNG (use PNG + canvas.toDataURL for browser data URL)
+  const valid: OutputFormat[] = ['png', 'svg', 'jpg', 'jpeg', 'pdf'];
   return valid.includes(lower as OutputFormat) ? (lower as OutputFormat) : 'png';
 }
 
@@ -241,17 +241,13 @@ async function generateQrResponse(
     // Uses pngjs (pure JS, no native modules) + jpeg-js (pure JS).
     // Works in Cloudflare Workers via nodejs_compat flag.
     // NOTE: JPG does not support alpha channel — transparent background is
-    // ignored (JPG always has a solid background, defaults to black if
-    // transparent was requested).
+    // ignored (JPG always has a solid background, forced to white).
     if (format === 'jpg' || format === 'jpeg') {
-      // 1. Generate PNG buffer (force opaque white background for JPG)
       const jpgQrOptions = transparent
-        ? { ...qrOptions, color: { dark, light: '#ffffff' } } // JPG can't be transparent
+        ? { ...qrOptions, color: { dark, light: '#ffffff' } }
         : qrOptions;
       const pngBuffer = await QRCode.toBuffer(data, { ...jpgQrOptions, type: 'png' as const });
-      // 2. Decode PNG to raw RGBA pixel data
       const png = PNG.sync.read(pngBuffer);
-      // 3. Encode as JPG (quality 90 for sharp QR edges)
       const jpgBuffer = jpeg.encode(
         { data: png.data, width: png.width, height: png.height },
         90,
@@ -263,16 +259,12 @@ async function generateQrResponse(
     }
 
     // ─── PDF: embed PNG image in a PDF document ────────────────────────────
-    // Uses jspdf (pure JS, no native modules). Generates an A4 PDF with
-    // the QR code centered on the page. Print-ready for business cards,
-    // flyers, posters, etc. Supports transparent background (PNG with alpha).
+    // Uses jspdf (pure JS). A4 portrait with QR centered. Print-ready.
     if (format === 'pdf') {
       const dataUrl = await QRCode.toDataURL(data, qrOptions);
-      // A4 portrait: 210 x 297 mm. QR centered, size = min(width, height) * 0.6
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = 210;
       const pageHeight = 297;
-      // Scale QR to fit nicely on the page (max 120mm, min 60mm)
       const qrSize = Math.min(120, Math.max(60, size / 8));
       const x = (pageWidth - qrSize) / 2;
       const y = (pageHeight - qrSize) / 2;
@@ -284,46 +276,12 @@ async function generateQrResponse(
       });
     }
 
-    // ─── WebP: NOT supported in edge runtime (no canvas/WASM) ─────────────
-    // WebP encoding requires either a browser canvas (toDataURL('image/webp'))
-    // or a WASM encoder (too heavy for a free API). Instead, return 501 with
-    // a clear message + code snippet for client-side conversion.
-    //
-    // The recommended approach: fetch PNG from this API, draw on a canvas in
-    // the browser, call canvas.toDataURL('image/webp'). This is 100% browser-
-    // based and works on all modern browsers (Chrome, Firefox, Edge).
-    if (format === 'webp') {
-      return new Response(
-        JSON.stringify({
-          error: 'WebP format is not supported by the server-side API (edge runtime has no canvas).',
-          reason: 'WebP encoding requires either a browser canvas API or a WASM encoder (too heavy for a free API).',
-          solution: 'Fetch PNG from this API and convert to WebP client-side via canvas: fetch(url).then(r => r.blob()).then(draw on canvas).then(canvas.toDataURL("image/webp", 0.9)).',
-          codeSnippet: `// Browser-side WebP conversion
-const res = await fetch('https://qrendless.pro/api/qr/?data=hello&format=png');
-const blob = await res.blob();
-const img = await createImageBitmap(blob);
-const canvas = document.createElement('canvas');
-canvas.width = img.width;
-canvas.height = img.height;
-canvas.getContext('2d').drawImage(img, 0, 0);
-const webpDataUrl = canvas.toDataURL('image/webp', 0.9);`,
-          alternativeFormats: ['png', 'jpg', 'svg', 'pdf'],
-        }),
-        {
-          status: 501,
-          headers: { ...noCacheHeaders, 'Content-Type': 'application/json' },
-        },
-      );
-    }
-
     // Should never reach here (parseFormat defaults to 'png')
     return buildJsonError(`Unsupported format: ${format}`, 400, noCacheHeaders);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     // qrcode package throws when data exceeds QR Code capacity
     // (~2,953 bytes for version 40 with L ECC; lower with M/Q/H).
-    // Return 413 (Payload Too Large) with a clear, actionable message
-    // instead of a generic 500.
     if (/too big|too long|exceed/i.test(message)) {
       return new Response(
         JSON.stringify({
@@ -338,7 +296,6 @@ const webpDataUrl = canvas.toDataURL('image/webp', 0.9);`,
         },
       );
     }
-    // Other unexpected errors → 500 (and never cached)
     return new Response(
       JSON.stringify({ error: `QR generation failed: ${message}` }),
       {
@@ -415,7 +372,7 @@ export const onRequestGet: PagesFunction = async (context) => {
   return generateQrResponse(result.opts, rateHeaders);
 };
 
-// ─── POST handler ─────────────────────────────────────────────────────────────
+// ─── POST handler (allows longer data + JSON body) ──────────────────────────
 export const onRequestPost: PagesFunction = async (context) => {
   const request = context.request;
   const ip = getClientIP(request);
