@@ -83,11 +83,21 @@ function getClientIP(request: Request): string {
 
 // ─── Input Validation ─────────────────────────────────────────────────────────
 type EccLevel = 'L' | 'M' | 'Q' | 'H';
-type OutputFormat = 'png' | 'svg' | 'json' | 'jpg' | 'jpeg' | 'pdf' | 'webp';
+type OutputFormat = 'png' | 'svg' | 'jpg' | 'jpeg' | 'pdf' | 'webp';
 
 function parseColor(input: string | null | undefined, fallback: string): string {
   if (!input) return fallback;
-  return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(input) ? input : fallback;
+  // Accept 3-digit (#RGB), 6-digit (#RRGGBB), or 8-digit (#RRGGBBAA with alpha)
+  return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(input) ? input : fallback;
+}
+
+function parseTransparent(input: string | boolean | null | undefined): boolean {
+  if (typeof input === 'boolean') return input;
+  if (typeof input === 'string') {
+    const lower = input.toLowerCase().trim();
+    return lower === 'true' || lower === '1' || lower === 'yes';
+  }
+  return false;
 }
 
 function parseEcc(input: string | null | undefined): EccLevel {
@@ -113,7 +123,9 @@ function parseFormat(input: string | null | undefined): OutputFormat {
   const lower = (input || 'png').toLowerCase();
   // 'jpeg' is an alias for 'jpg' — both produce image/jpeg
   // 'webp' is recognized but returns 501 (requires browser canvas — see docs)
-  const valid: OutputFormat[] = ['png', 'svg', 'json', 'jpg', 'jpeg', 'pdf', 'webp'];
+  // JSON format removed per user request — use PNG + canvas.toDataURL if you
+  // need a data URL in browser
+  const valid: OutputFormat[] = ['png', 'svg', 'jpg', 'jpeg', 'pdf', 'webp'];
   return valid.includes(lower as OutputFormat) ? (lower as OutputFormat) : 'png';
 }
 
@@ -125,6 +137,7 @@ interface QrOptions {
   light: string;
   ecc: EccLevel;
   margin: number;
+  transparent: boolean;
 }
 
 // ─── CORS + shared headers ───────────────────────────────────────────────────
@@ -186,13 +199,19 @@ async function generateQrResponse(
   opts: QrOptions,
   rateHeaders: Record<string, string>,
 ): Promise<Response> {
-  const { data, size, format, dark, light, ecc, margin } = opts;
+  const { data, size, format, dark, light, ecc, margin, transparent } = opts;
+
+  // ─── Transparent background support ──────────────────────────────────────
+  // When transparent=true, override the light color to fully transparent
+  // (8-digit hex with 00 alpha). Only effective for PNG (JPG doesn't support
+  // alpha; PDF embeds PNG which can be transparent; SVG can be transparent).
+  const effectiveLight = transparent ? '#00000000' : light;
 
   const qrOptions = {
     errorCorrectionLevel: ecc,
     margin,
     width: size,
-    color: { dark, light },
+    color: { dark, light: effectiveLight },
   };
 
   const mergedHeaders = { ...CORS_HEADERS, ...rateHeaders };
@@ -200,16 +219,6 @@ async function generateQrResponse(
   const noCacheHeaders = { ...mergedHeaders, 'Cache-Control': 'no-store, max-age=0' };
 
   try {
-    // ─── JSON: data URL + metadata ─────────────────────────────────────────
-    if (format === 'json') {
-      const dataUrl = await QRCode.toDataURL(data, qrOptions);
-      const body = { dataUrl, size, format, ecc, margin, dark, light };
-      return new Response(JSON.stringify(body), {
-        status: 200,
-        headers: { ...mergedHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
     // ─── SVG: vector text ──────────────────────────────────────────────────
     if (format === 'svg') {
       const svgString = await QRCode.toString(data, { ...qrOptions, type: 'svg' });
@@ -231,9 +240,15 @@ async function generateQrResponse(
     // ─── JPG/JPEG: decode PNG → raw pixels → re-encode as JPG ──────────────
     // Uses pngjs (pure JS, no native modules) + jpeg-js (pure JS).
     // Works in Cloudflare Workers via nodejs_compat flag.
+    // NOTE: JPG does not support alpha channel — transparent background is
+    // ignored (JPG always has a solid background, defaults to black if
+    // transparent was requested).
     if (format === 'jpg' || format === 'jpeg') {
-      // 1. Generate PNG buffer
-      const pngBuffer = await QRCode.toBuffer(data, { ...qrOptions, type: 'png' as const });
+      // 1. Generate PNG buffer (force opaque white background for JPG)
+      const jpgQrOptions = transparent
+        ? { ...qrOptions, color: { dark, light: '#ffffff' } } // JPG can't be transparent
+        : qrOptions;
+      const pngBuffer = await QRCode.toBuffer(data, { ...jpgQrOptions, type: 'png' as const });
       // 2. Decode PNG to raw RGBA pixel data
       const png = PNG.sync.read(pngBuffer);
       // 3. Encode as JPG (quality 90 for sharp QR edges)
@@ -250,7 +265,7 @@ async function generateQrResponse(
     // ─── PDF: embed PNG image in a PDF document ────────────────────────────
     // Uses jspdf (pure JS, no native modules). Generates an A4 PDF with
     // the QR code centered on the page. Print-ready for business cards,
-    // flyers, posters, etc.
+    // flyers, posters, etc. Supports transparent background (PNG with alpha).
     if (format === 'pdf') {
       const dataUrl = await QRCode.toDataURL(data, qrOptions);
       // A4 portrait: 210 x 297 mm. QR centered, size = min(width, height) * 0.6
@@ -292,7 +307,7 @@ canvas.width = img.width;
 canvas.height = img.height;
 canvas.getContext('2d').drawImage(img, 0, 0);
 const webpDataUrl = canvas.toDataURL('image/webp', 0.9);`,
-          alternativeFormats: ['png', 'jpg', 'svg', 'pdf', 'json'],
+          alternativeFormats: ['png', 'jpg', 'svg', 'pdf'],
         }),
         {
           status: 501,
@@ -373,6 +388,7 @@ function validateAndBuildOptions(
       light: parseColor(params.light as string | null, '#ffffff'),
       ecc: parseEcc(params.ecc as string | undefined),
       margin: parseMargin(params.margin as string | number | undefined),
+      transparent: parseTransparent(params.transparent as string | boolean | undefined),
     },
   };
 }

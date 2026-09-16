@@ -20,6 +20,8 @@
  */
 
 import { onRequestGet, onRequestPost, onRequestOptions } from '../functions/api/qr.ts';
+import { PNG } from 'pngjs';
+import jsQR from 'jsqr';
 
 // ─── Test helpers ────────────────────────────────────────────────────────────
 let passCount = 0;
@@ -157,21 +159,188 @@ async function testSvgFormat(): Promise<void> {
     'SVG should contain QR rendering data');
 }
 
-async function testJsonFormat(): Promise<void> {
+// ─── QR Accuracy Tests (the most important — verifies QR scans correctly) ────
+// Generates a QR via the API, decodes it using jsQR, verifies the decoded
+// data matches the input. This ensures the API produces scannable QRs that
+// contain the exact same data as the in-browser QR Generator tool.
+
+async function decodeQrFromPngResponse(res: Response): Promise<{ data: string | null }> {
+  const buffer = await res.arrayBuffer();
+  const png = PNG.sync.read(Buffer.from(buffer));
+  // jsQR expects Uint8ClampedArray for the RGBA pixel data
+  const clampedData = new Uint8ClampedArray(png.data);
+  const decoded = jsQR(clampedData, png.width, png.height);
+  return { data: decoded?.data ?? null };
+}
+
+async function testQrAccuracyUrl(): Promise<void> {
+  const testData = 'https://qrendless.pro';
+  const ctx = mockContext('GET', `http://localhost/api/qr/?data=${encodeURIComponent(testData)}&format=png&size=256`);
+  const res = await onRequestGet(ctx);
+  assert(res.status === 200, `URL QR should return 200, got ${res.status}`);
+  const { data: decoded } = await decodeQrFromPngResponse(res);
+  assert(decoded === testData, `URL QR accuracy: expected "${testData}", got "${decoded}"`);
+}
+
+async function testQrAccuracyWifi(): Promise<void> {
+  const testData = 'WIFI:T:WPA;S:MyNetwork;P:MyPassword;;';
+  const ctx = mockContext('GET', `http://localhost/api/qr/?data=${encodeURIComponent(testData)}&format=png&size=256`);
+  const res = await onRequestGet(ctx);
+  const { data: decoded } = await decodeQrFromPngResponse(res);
+  assert(decoded === testData, `WiFi QR accuracy: expected "${testData}", got "${decoded}"`);
+}
+
+async function testQrAccuracyUpi(): Promise<void> {
+  const testData = 'upi://pay?pa=name@upi&pn=Name&am=100&cu=INR';
+  const ctx = mockContext('GET', `http://localhost/api/qr/?data=${encodeURIComponent(testData)}&format=png&size=256`);
+  const res = await onRequestGet(ctx);
+  const { data: decoded } = await decodeQrFromPngResponse(res);
+  assert(decoded === testData, `UPI QR accuracy: expected "${testData}", got "${decoded}"`);
+}
+
+async function testQrAccuracyUnicode(): Promise<void> {
+  const testData = 'Hello 世界 🌍 café';
+  const ctx = mockContext('GET', `http://localhost/api/qr/?data=${encodeURIComponent(testData)}&format=png&size=256`);
+  const res = await onRequestGet(ctx);
+  const { data: decoded } = await decodeQrFromPngResponse(res);
+  assert(decoded === testData, `Unicode QR accuracy: expected "${testData}", got "${decoded}"`);
+}
+
+async function testQrAccuracyAllEcc(): Promise<void> {
+  const testData = 'https://example.com/test/path?query=1';
+  for (const ecc of ['L', 'M', 'Q', 'H'] as const) {
+    const ctx = mockContext('GET', `http://localhost/api/qr/?data=${encodeURIComponent(testData)}&format=png&size=256&ecc=${ecc}`);
+    const res = await onRequestGet(ctx);
+    const { data: decoded } = await decodeQrFromPngResponse(res);
+    assert(decoded === testData, `ECC ${ecc} QR accuracy: expected "${testData}", got "${decoded}"`);
+  }
+}
+
+async function testQrAccuracyAllSizes(): Promise<void> {
+  const testData = 'Size accuracy test';
+  for (const size of [64, 128, 256, 512, 1024]) {
+    const ctx = mockContext('GET', `http://localhost/api/qr/?data=${encodeURIComponent(testData)}&format=png&size=${size}`);
+    const res = await onRequestGet(ctx);
+    const { data: decoded } = await decodeQrFromPngResponse(res);
+    assert(decoded === testData, `Size ${size} QR accuracy: expected "${testData}", got "${decoded}"`);
+  }
+}
+
+async function testQrAccuracyWithColors(): Promise<void> {
+  const testData = 'Colored QR test';
+  const ctx = mockContext('GET', `http://localhost/api/qr/?data=${encodeURIComponent(testData)}&format=png&size=256&dark=%231a73e8&light=%23ffffff`);
+  const res = await onRequestGet(ctx);
+  const { data: decoded } = await decodeQrFromPngResponse(res);
+  assert(decoded === testData, `Colored QR accuracy: expected "${testData}", got "${decoded}"`);
+}
+
+// ─── Transparent PNG Tests ───────────────────────────────────────────────────
+
+async function testTransparentPng(): Promise<void> {
+  // transparent=true should produce a PNG with alpha channel (transparent background)
+  const ctx = mockContext('GET', 'http://localhost/api/qr/?data=test&format=png&transparent=true');
+  const res = await onRequestGet(ctx);
+  assert(res.status === 200, `Transparent PNG should return 200, got ${res.status}`);
+  const buffer = await res.arrayBuffer();
+  const png = PNG.sync.read(Buffer.from(buffer));
+  // Check that there ARE transparent pixels (alpha=0) in the image
+  // Light modules should have alpha=0 (transparent)
+  // Dark modules should have alpha=255 (opaque)
+  let hasTransparent = false;
+  let hasOpaque = false;
+  for (let i = 3; i < png.data.length; i += 4) {
+    if (png.data[i] === 0) hasTransparent = true;
+    if (png.data[i] === 255) hasOpaque = true;
+    if (hasTransparent && hasOpaque) break;
+  }
+  assert(hasTransparent, 'Transparent PNG should have pixels with alpha=0');
+  assert(hasOpaque, 'Transparent PNG should have opaque pixels (dark modules)');
+}
+
+async function testTransparentDefaultsFalse(): Promise<void> {
+  // Without transparent=true, PNG should have opaque white background (no alpha=0)
+  const ctx = mockContext('GET', 'http://localhost/api/qr/?data=test&format=png');
+  const res = await onRequestGet(ctx);
+  const buffer = await res.arrayBuffer();
+  const png = PNG.sync.read(Buffer.from(buffer));
+  let hasTransparent = false;
+  for (let i = 3; i < png.data.length; i += 4) {
+    if (png.data[i] === 0) {
+      hasTransparent = true;
+      break;
+    }
+  }
+  assert(!hasTransparent, 'Default PNG should NOT have transparent pixels (white background)');
+}
+
+async function testTransparentPngScannable(): Promise<void> {
+  // Transparent QR: jsQR can't decode transparent backgrounds directly
+  // (it relies on contrast). Composite on white first, then decode.
+  const testData = 'Transparent QR accuracy';
+  const ctx = mockContext('GET', `http://localhost/api/qr/?data=${encodeURIComponent(testData)}&format=png&transparent=true&size=256`);
+  const res = await onRequestGet(ctx);
+  assert(res.status === 200, `Transparent PNG should return 200, got ${res.status}`);
+  const buffer = Buffer.from(await res.arrayBuffer());
+  const png = PNG.sync.read(buffer);
+  // Composite: replace transparent pixels with white
+  for (let i = 0; i < png.data.length; i += 4) {
+    if (png.data[i + 3] === 0) {
+      // Transparent pixel → set to white opaque
+      png.data[i] = 255;
+      png.data[i + 1] = 255;
+      png.data[i + 2] = 255;
+      png.data[i + 3] = 255;
+    }
+  }
+  const clampedData = new Uint8ClampedArray(png.data);
+  const decoded = jsQR(clampedData, png.width, png.height);
+  assert(decoded !== null, `Transparent QR (composited on white) should be decodable`);
+  assert(decoded?.data === testData, `Transparent QR accuracy: expected "${testData}", got "${decoded?.data}"`);
+}
+
+// ─── Security Tests: rate limit bypass attempts ──────────────────────────────
+
+async function testRateLimitBypassViaForwardedFor(): Promise<void> {
+  // Attacker tries to bypass rate limit by spoofing X-Forwarded-For
+  // Each request has a different fake IP → should NOT bypass (cf-connecting-ip
+  // takes priority over x-forwarded-for in our getClientIP)
+  for (let i = 0; i < 5; i++) {
+    const request = new Request('http://localhost/api/qr/?data=test', {
+      headers: {
+        'x-forwarded-for': `10.0.0.${i}`,
+        'cf-connecting-ip': '192.168.1.1', // Same IP for all — should rate-limit
+      },
+    });
+    const ctx = { request, env: {}, next: async () => new Response('x', { status: 500 }) };
+    const res = await onRequestGet(ctx);
+    // First 5 should succeed (well under 60 limit)
+    assert(res.status === 200, `Request ${i + 1} with fake X-Forwarded-For should still succeed, got ${res.status}`);
+  }
+  // Now exhaust the limit from the real cf-connecting-ip (192.168.1.1)
+  for (let i = 5; i < 60; i++) {
+    const request = new Request('http://localhost/api/qr/?data=test', {
+      headers: { 'cf-connecting-ip': '192.168.1.1', 'x-forwarded-for': `10.0.0.${i}` },
+    });
+    const ctx = { request, env: {}, next: async () => new Response('x', { status: 500 }) };
+    await onRequestGet(ctx);
+  }
+  // 61st request with same cf-connecting-ip (different x-forwarded-for) → should be 429
+  const request = new Request('http://localhost/api/qr/?data=test', {
+    headers: { 'cf-connecting-ip': '192.168.1.1', 'x-forwarded-for': '10.0.0.999' },
+  });
+  const ctx = { request, env: {}, next: async () => new Response('x', { status: 500 }) };
+  const res = await onRequestGet(ctx);
+  assert(res.status === 429, `61st request with same cf-connecting-ip should be rate-limited (429), got ${res.status}. X-Forwarded-For spoofing should NOT bypass.`);
+}
+
+async function testJsonFormatRemoved(): Promise<void> {
+  // JSON format was removed per user request
+  // Should fall back to PNG (default)
   const ctx = mockContext('GET', 'http://localhost/api/qr/?data=test&format=json');
   const res = await onRequestGet(ctx);
-  assert(res.status === 200, `Expected 200, got ${res.status}`);
-  assert(res.headers.get('content-type') === 'application/json',
-    `Expected application/json, got ${res.headers.get('content-type')}`);
-  const json = await res.json();
-  assert(typeof json.dataUrl === 'string', 'JSON should have dataUrl field');
-  assert(json.dataUrl.startsWith('data:image/png;base64,'), 'dataUrl should be a PNG data URL');
-  assert(json.size === 256, `size should be 256 (default), got ${json.size}`);
-  assert(json.format === 'json', `format should be 'json', got ${json.format}`);
-  assert(json.ecc === 'M', `ecc should be 'M' (default), got ${json.ecc}`);
-  assert(json.margin === 4, `margin should be 4 (default), got ${json.margin}`);
-  assert(json.dark === '#000000', `dark should be '#000000', got ${json.dark}`);
-  assert(json.light === '#ffffff', `light should be '#ffffff', got ${json.light}`);
+  assert(res.status === 200, `format=json should fall back to PNG (200), got ${res.status}`);
+  assert(res.headers.get('content-type') === 'image/png',
+    `format=json should fall back to image/png, got ${res.headers.get('content-type')}`);
 }
 
 async function testAllSizes(): Promise<void> {
@@ -197,60 +366,62 @@ async function testAllSizes(): Promise<void> {
 }
 
 async function testAllEccLevels(): Promise<void> {
+  // JSON format removed — use PNG + decode to verify ECC produces scannable QR
   for (const ecc of ['L', 'M', 'Q', 'H']) {
-    const ctx = mockContext('GET', `http://localhost/api/qr/?data=test&format=json&ecc=${ecc}`);
+    const ctx = mockContext('GET', `http://localhost/api/qr/?data=test&ecc=${ecc}&format=png&size=256`);
     const res = await onRequestGet(ctx);
     assert(res.status === 200, `ECC ${ecc} should return 200, got ${res.status}`);
-    const json = await res.json();
-    assert(json.ecc === ecc, `ECC ${ecc} should be reflected in JSON, got ${json.ecc}`);
+    const { data: decoded } = await decodeQrFromPngResponse(res);
+    assert(decoded === 'test', `ECC ${ecc} QR should decode to 'test', got "${decoded}"`);
   }
-  // Invalid ECC should default to M
-  const invalid = mockContext('GET', 'http://localhost/api/qr/?data=test&format=json&ecc=XYZ');
+  // Invalid ECC should default to M (still produces scannable QR)
+  const invalid = mockContext('GET', 'http://localhost/api/qr/?data=test&ecc=XYZ&format=png&size=256');
   const res = await onRequestGet(invalid);
-  const json = await res.json();
-  assert(json.ecc === 'M', `Invalid ECC should default to M, got ${json.ecc}`);
+  const { data: decoded } = await decodeQrFromPngResponse(res);
+  assert(decoded === 'test', `Invalid ECC should default to M and produce scannable QR, got "${decoded}"`);
 }
 
 async function testAllMargins(): Promise<void> {
+  // JSON format removed — use PNG + decode to verify margin produces scannable QR
   for (const margin of [0, 2, 4, 8, 10]) {
-    const ctx = mockContext('GET', `http://localhost/api/qr/?data=test&format=json&margin=${margin}`);
+    const ctx = mockContext('GET', `http://localhost/api/qr/?data=test&margin=${margin}&format=png&size=256`);
     const res = await onRequestGet(ctx);
     assert(res.status === 200, `Margin ${margin} should return 200, got ${res.status}`);
-    const json = await res.json();
-    assert(json.margin === margin, `Margin ${margin} should be reflected, got ${json.margin}`);
+    const { data: decoded } = await decodeQrFromPngResponse(res);
+    assert(decoded === 'test', `Margin ${margin} QR should decode, got "${decoded}"`);
   }
-  // Out-of-range should be clamped
-  const negative = mockContext('GET', 'http://localhost/api/qr/?data=test&format=json&margin=-5');
+  // Out-of-range should be clamped (still produces valid QR)
+  const negative = mockContext('GET', 'http://localhost/api/qr/?data=test&margin=-5&format=png&size=256');
   const res1 = await onRequestGet(negative);
-  const json1 = await res1.json();
-  assert(json1.margin === 0, `Margin -5 should be clamped to 0, got ${json1.margin}`);
-  const huge = mockContext('GET', 'http://localhost/api/qr/?data=test&format=json&margin=999');
+  assert(res1.status === 200, `Margin -5 should be clamped to 0, return 200, got ${res1.status}`);
+  const huge = mockContext('GET', 'http://localhost/api/qr/?data=test&margin=999&format=png&size=256');
   const res2 = await onRequestGet(huge);
-  const json2 = await res2.json();
-  assert(json2.margin === 10, `Margin 999 should be clamped to 10, got ${json2.margin}`);
+  assert(res2.status === 200, `Margin 999 should be clamped to 10, return 200, got ${res2.status}`);
 }
 
 async function testColors(): Promise<void> {
+  // JSON format removed — verify colors via PNG + QR decode
   // #RGB format
-  const ctx1 = mockContext('GET', 'http://localhost/api/qr/?data=test&format=json&dark=%23f00&light=%23fff');
+  const ctx1 = mockContext('GET', 'http://localhost/api/qr/?data=test&format=png&dark=%23f00&light=%23fff&size=256');
   const res1 = await onRequestGet(ctx1);
-  const json1 = await res1.json();
-  assert(json1.dark === '#f00', `#RGB dark should be preserved, got ${json1.dark}`);
+  assert(res1.status === 200, `#RGB colors should return 200, got ${res1.status}`);
+  const { data: decoded1 } = await decodeQrFromPngResponse(res1);
+  assert(decoded1 === 'test', `#RGB colored QR should decode, got "${decoded1}"`);
   // #RRGGBB format
-  const ctx2 = mockContext('GET', 'http://localhost/api/qr/?data=test&format=json&dark=%231a73e8&light=%23ffffff');
+  const ctx2 = mockContext('GET', 'http://localhost/api/qr/?data=test&format=png&dark=%231a73e8&light=%23ffffff&size=256');
   const res2 = await onRequestGet(ctx2);
-  const json2 = await res2.json();
-  assert(json2.dark === '#1a73e8', `#RRGGBB dark should be preserved, got ${json2.dark}`);
-  // Invalid color should default to #000000
-  const ctx3 = mockContext('GET', 'http://localhost/api/qr/?data=test&format=json&dark=red');
+  const { data: decoded2 } = await decodeQrFromPngResponse(res2);
+  assert(decoded2 === 'test', `#RRGGBB colored QR should decode, got "${decoded2}"`);
+  // Invalid color should default to #000000 (QR still scannable)
+  const ctx3 = mockContext('GET', 'http://localhost/api/qr/?data=test&format=png&dark=red&size=256');
   const res3 = await onRequestGet(ctx3);
-  const json3 = await res3.json();
-  assert(json3.dark === '#000000', `Invalid color 'red' should default to #000000, got ${json3.dark}`);
+  const { data: decoded3 } = await decodeQrFromPngResponse(res3);
+  assert(decoded3 === 'test', `Invalid color 'red' should default to #000000 and QR should decode, got "${decoded3}"`);
   // Missing color should default
-  const ctx4 = mockContext('GET', 'http://localhost/api/qr/?data=test&format=json');
+  const ctx4 = mockContext('GET', 'http://localhost/api/qr/?data=test&format=png&size=256');
   const res4 = await onRequestGet(ctx4);
-  const json4 = await res4.json();
-  assert(json4.dark === '#000000' && json4.light === '#ffffff', 'Default colors should be #000000/#ffffff');
+  const { data: decoded4 } = await decodeQrFromPngResponse(res4);
+  assert(decoded4 === 'test', `Default colors QR should decode, got "${decoded4}"`);
 }
 
 async function testInvalidFormat(): Promise<void> {
@@ -301,16 +472,18 @@ async function testPostWithLongData(): Promise<void> {
 
 async function testPostWithMediumData(): Promise<void> {
   // 1500 chars — fits within QR capacity (version 40 with M ECC holds ~2,331 bytes)
-  const ctx = mockContext('POST', 'http://localhost/api/qr/', { data: 'a'.repeat(1500), format: 'json' });
+  const ctx = mockContext('POST', 'http://localhost/api/qr/', { data: 'a'.repeat(1500), format: 'png' });
   const res = await onRequestPost(ctx);
   assert(res.status === 200, `POST with 1500 chars should return 200, got ${res.status}`);
-  const json = await res.json();
-  assert(json.dataUrl.startsWith('data:image/png;base64,'), 'POST medium data should return dataUrl');
+  // Verify PNG is valid (magic bytes)
+  const buffer = await res.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  assert(bytes[0] === 0x89 && bytes[1] === 0x50, 'POST medium data should produce valid PNG');
 }
 
 async function testQrCapacityWithLowEcc(): Promise<void> {
   // 2700 chars + L ECC → fits within L capacity (~2,953 bytes)
-  const ctx = mockContext('POST', 'http://localhost/api/qr/', { data: 'a'.repeat(2700), format: 'json', ecc: 'L' });
+  const ctx = mockContext('POST', 'http://localhost/api/qr/', { data: 'a'.repeat(2700), format: 'png', ecc: 'L' });
   const res = await onRequestPost(ctx);
   assert(res.status === 200, `2700 chars + L ECC should fit (capacity ~2953), got ${res.status}`);
 }
@@ -378,13 +551,16 @@ async function testRateLimitHeaders(): Promise<void> {
 }
 
 async function testUnicodeData(): Promise<void> {
-  // URL-encoded Unicode characters
+  // URL-encoded Unicode characters — verify PNG is valid (QR accuracy
+  // is verified in testQrAccuracyUnicode via jsQR decode)
   const unicodeData = encodeURIComponent('Hello 世界 🌍 café');
-  const ctx = mockContext('GET', `http://localhost/api/qr/?data=${unicodeData}&format=json`);
+  const ctx = mockContext('GET', `http://localhost/api/qr/?data=${unicodeData}&format=png`);
   const res = await onRequestGet(ctx);
   assert(res.status === 200, `Unicode data should return 200, got ${res.status}`);
-  const json = await res.json();
-  assert(json.dataUrl.startsWith('data:image/png;base64,'), 'Unicode data should produce valid dataUrl');
+  assert(res.headers.get('content-type') === 'image/png', `Expected image/png, got ${res.headers.get('content-type')}`);
+  const buffer = await res.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  assert(bytes[0] === 0x89 && bytes[1] === 0x50, 'Unicode data should produce valid PNG');
 }
 
 async function testUrlSchemes(): Promise<void> {
@@ -417,7 +593,7 @@ async function testPostWithAllParams(): Promise<void> {
   const ctx = mockContext('POST', 'http://localhost/api/qr/', {
     data: 'https://example.com',
     size: 512,
-    format: 'json',
+    format: 'png',
     dark: '#1a73e8',
     light: '#ffffff',
     ecc: 'H',
@@ -425,12 +601,10 @@ async function testPostWithAllParams(): Promise<void> {
   });
   const res = await onRequestPost(ctx);
   assert(res.status === 200, `POST with all params should return 200, got ${res.status}`);
-  const json = await res.json();
-  assert(json.size === 512, `size should be 512, got ${json.size}`);
-  assert(json.format === 'json', `format should be json, got ${json.format}`);
-  assert(json.dark === '#1a73e8', `dark should be #1a73e8, got ${json.dark}`);
-  assert(json.ecc === 'H', `ecc should be H, got ${json.ecc}`);
-  assert(json.margin === 2, `margin should be 2, got ${json.margin}`);
+  assert(res.headers.get('content-type') === 'image/png', `Expected image/png, got ${res.headers.get('content-type')}`);
+  // Decode QR to verify data is correct (proves all params work together)
+  const { data: decoded } = await decodeQrFromPngResponse(res);
+  assert(decoded === 'https://example.com', `POST all-params QR should decode to data, got "${decoded}"`);
 }
 
 async function testCacheControlOnSuccess(): Promise<void> {
@@ -493,7 +667,21 @@ await test('JPEG alias works (same as JPG)', testJpegAliasFormat);
 await test('PDF format generates valid PDF (%PDF- header, jspdf)', testPdfFormat);
 await test('WebP returns 501 + code snippet (edge runtime has no canvas)', testWebpFormat501);
 await test('SVG format generates valid SVG', testSvgFormat);
-await test('JSON format returns structured response', testJsonFormat);
+await test('JSON format removed — falls back to PNG gracefully', testJsonFormatRemoved);
+
+console.log('\n▸ QR Accuracy Tests (decode + verify data matches input)');
+await test('URL QR decodes to exact input data', testQrAccuracyUrl);
+await test('WiFi QR decodes to exact input data', testQrAccuracyWifi);
+await test('UPI QR decodes to exact input data', testQrAccuracyUpi);
+await test('Unicode QR (中文/emoji/accents) decodes correctly', testQrAccuracyUnicode);
+await test('All ECC levels (L/M/Q/H) produce scannable QRs', testQrAccuracyAllEcc);
+await test('All sizes (64/128/256/512/1024) produce scannable QRs', testQrAccuracyAllSizes);
+await test('Colored QR (custom dark/light) decodes correctly', testQrAccuracyWithColors);
+
+console.log('\n▸ Transparent PNG Tests');
+await test('Transparent PNG has alpha channel (transparent background)', testTransparentPng);
+await test('Default PNG is NOT transparent (white background)', testTransparentDefaultsFalse);
+await test('Transparent PNG is still scannable (data preserved)', testTransparentPngScannable);
 
 console.log('\n▸ Size Tests');
 await test('All valid sizes (64, 128, 256, 512, 1024) generate PNGs', testAllSizes);
@@ -533,6 +721,11 @@ console.log('\n▸ Rate Limit Tests');
 await test('Rate limit headers (X-RateLimit-Limit/Remaining/Reset) present', testRateLimitHeaders);
 await test('Rate limit triggers at 61st request with 429 + Retry-After', testNoCacheOnRateLimit);
 
+console.log('\n▸ Security Tests');
+await test('X-Forwarded-For spoofing does NOT bypass rate limit (cf-connecting-ip takes priority)', testRateLimitBypassViaForwardedFor);
+await test('XSS safety — SVG response does not execute scripts', testXssSafety);
+await test('No SQL injection — payloads are encoded into QR (no DB)', testNoSqlInjection);
+
 console.log('\n▸ Data Content Tests');
 await test('Unicode data (中文, emoji, accents) generates valid QR', testUnicodeData);
 await test('All URL schemes (https, mailto, tel, sms, WIFI, upi, geo, vCard) work', testUrlSchemes);
@@ -540,10 +733,6 @@ await test('Special characters (!@#$%^&* etc.) encoded safely', testSpecialChara
 
 console.log('\n▸ Caching Tests');
 await test('Success responses include Cache-Control (1 day, 1 week s-maxage)', testCacheControlOnSuccess);
-
-console.log('\n▸ Security Tests');
-await test('XSS safety — SVG response does not execute scripts', testXssSafety);
-await test('No SQL injection — payloads are encoded into QR (no DB)', testNoSqlInjection);
 
 console.log('\n════════════════════════════════════════════════════════════════════════');
 console.log(`  Results: ${passCount} passed, ${failCount} failed`);
