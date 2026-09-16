@@ -116,16 +116,17 @@ const LANG_LABELS: Record<LangKey, string> = {
 // ─── API Reference table data ─────────────────────────────────────────────────
 const API_PARAMS = [
   { name: 'data', type: 'string', required: true, default: '—', description: 'Text or URL to encode. Max 2,048 chars (GET) or 10,000 chars (POST). Covers all 1,421+ QR types — just change the data value.' },
-  { name: 'format', type: 'string', required: false, default: 'png', description: 'Output format: png | jpg | svg | pdf | json | webp. WebP returns 501 with client-side code snippet (edge runtime has no canvas).' },
+  { name: 'format', type: 'string', required: false, default: 'png', description: 'Output format: png | jpg | svg | pdf | webp. WebP returns 501 with client-side code snippet (edge runtime has no canvas).' },
   { name: 'size', type: 'number', required: false, default: '256', description: 'Image size in pixels. Range: 64–1024.' },
+  { name: 'transparent', type: 'boolean', required: false, default: 'false', description: 'Transparent background (PNG only — JPG doesn\'t support alpha). Use transparent=true for overlaying QR on colored backgrounds.' },
   { name: 'dark', type: 'string', required: false, default: '#000000', description: 'Hex color for dark modules. Format: #RGB or #RRGGBB.' },
-  { name: 'light', type: 'string', required: false, default: '#ffffff', description: 'Hex color for light background. Format: #RGB or #RRGGBB.' },
+  { name: 'light', type: 'string', required: false, default: '#ffffff', description: 'Hex color for light background. Ignored when transparent=true.' },
   { name: 'ecc', type: 'string', required: false, default: 'M', description: 'Error correction level: L (7%) | M (15%) | Q (25%) | H (30%).' },
   { name: 'margin', type: 'number', required: false, default: '4', description: 'Quiet zone margin in modules. Range: 0–10.' },
 ];
 
 const ERROR_CODES = [
-  { code: '200', meaning: 'OK — QR code generated successfully (PNG, JPG, SVG, PDF, or JSON).' },
+  { code: '200', meaning: 'OK — QR code generated successfully (PNG, JPG, SVG, or PDF).' },
   { code: '204', meaning: 'No Content — CORS preflight (OPTIONS) succeeded.' },
   { code: '400', meaning: 'Bad Request — missing or invalid `data` parameter.' },
   { code: '413', meaning: 'Payload Too Large — data exceeds max length (2K GET/10K POST) OR exceeds QR Code capacity (~2,953 bytes with L ECC).' },
@@ -461,8 +462,8 @@ const API_COMPARISON = [
   },
   {
     feature: 'Response Formats',
-    qrendless: 'PNG + JPG + SVG + PDF + JSON + WebP*',
-    others: 'Usually PNG only (no SVG, JPG, PDF, or JSON)',
+    qrendless: 'PNG + JPG + SVG + PDF + WebP*',
+    others: 'Usually PNG only (no SVG, JPG, PDF, or WebP)',
   },
   {
     feature: 'Custom Colors + ECC',
@@ -834,6 +835,67 @@ export default function ApiDocsClient() {
           </div>
         </section>
 
+        {/* Quick Copy — clean, easy-to-copy endpoint URL (no confusion) */}
+        <section id="quick-copy" className="py-8 sm:py-10 scroll-mt-16 bg-primary/5 border-y border-primary/20">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="mb-4 text-center">
+              <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                <LinkIcon className="h-3 w-3" aria-hidden="true" />
+                Quick Copy
+              </div>
+              <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-foreground">
+                The Entire API — One URL
+              </h2>
+              <p className="mt-1 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+                Copy this URL, change the <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">data</code> value, and you&apos;re done. That&apos;s the whole API.
+              </p>
+            </div>
+
+            {/* Main endpoint — big, prominent, easy to copy */}
+            <div className="rounded-xl border-2 border-primary/40 bg-background p-4 sm:p-5 mb-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] sm:text-xs font-bold text-primary uppercase tracking-wider">Base URL</span>
+                <CopyButton text="https://qrendless.pro/api/qr/?data=https://example.com" label="Base URL" />
+              </div>
+              <code className="block text-xs sm:text-sm font-mono text-foreground break-all leading-relaxed">
+                https://qrendless.pro/api/qr/?data=https://example.com
+              </code>
+            </div>
+
+            {/* Optional params — clean grid, easy to scan */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
+              {[
+                { param: '&format=png', desc: 'PNG (default)', highlight: true },
+                { param: '&format=jpg', desc: 'JPG image' },
+                { param: '&format=svg', desc: 'SVG vector' },
+                { param: '&format=pdf', desc: 'PDF print' },
+                { param: '&size=512', desc: '64–1024 px' },
+                { param: '&transparent=true', desc: 'No background' },
+                { param: '&dark=#1a73e8', desc: 'Dark color' },
+                { param: '&light=#ffffff', desc: 'Light color' },
+                { param: '&ecc=H', desc: 'L/M/Q/H' },
+                { param: '&margin=4', desc: '0–10 modules' },
+              ].map((p) => (
+                <div key={p.param} className={`rounded-lg border p-2 sm:p-2.5 text-center ${p.highlight ? 'border-primary/40 bg-primary/5' : 'border-border/40 bg-card'}`}>
+                  <code className="block text-[9px] sm:text-[10px] font-mono text-foreground break-all leading-tight">{p.param}</code>
+                  <span className="block text-[8px] sm:text-[9px] text-muted-foreground mt-1 leading-tight">{p.desc}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Full example with all params */}
+            <div className="mt-4 rounded-lg border border-border/40 bg-muted/30 p-3">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider">Full example (all params)</span>
+                <CopyButton text="https://qrendless.pro/api/qr/?data=https://example.com&format=png&size=512&transparent=true&dark=%231a73e8&light=%23ffffff&ecc=H&margin=2" label="Full example" />
+              </div>
+              <code className="block text-[9px] sm:text-[10px] font-mono text-muted-foreground break-all leading-relaxed">
+                https://qrendless.pro/api/qr/?data=https://example.com&amp;format=png&amp;size=512&amp;transparent=true&amp;dark=%231a73e8&amp;light=%23ffffff&amp;ecc=H&amp;margin=2
+              </code>
+            </div>
+          </div>
+        </section>
+
         {/* What You Get — prominent clarification: 1 of 7 tools */}
         <section id="what-you-get" className="py-10 sm:py-14 bg-muted/20 scroll-mt-16">
           <div className="mx-auto max-w-4xl px-4 sm:px-6">
@@ -1181,10 +1243,10 @@ export default function ApiDocsClient() {
                 Response Formats
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
-                6 Output Formats — PNG, JPG, SVG, PDF, JSON, WebP
+                5 Output Formats — PNG, JPG, SVG, PDF, WebP
               </h2>
               <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Pick the format that fits your use case. All formats (except WebP) are generated server-side via pure-JS encoders (qrcode + pngjs + jpeg-js + jspdf). WebP requires browser canvas — see the client-side code snippet below.
+                Pick the format that fits your use case. All formats (except WebP) are generated server-side via pure-JS encoders (qrcode + pngjs + jpeg-js + jspdf). WebP requires browser canvas — see the client-side code snippet below. PNG supports <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px] sm:text-xs">transparent=true</code> for transparent backgrounds.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
@@ -1196,7 +1258,7 @@ export default function ApiDocsClient() {
                     <Badge variant="secondary" className="text-[8px] sm:text-[9px] ml-auto">Default</Badge>
                   </div>
                   <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                    Binary <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">image/png</code>. Lossless, universal. Use for downloads, embedding, blob URLs.
+                    Binary <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">image/png</code>. Lossless, universal. Use for downloads, embedding, blob URLs. Supports <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">transparent=true</code> for transparent background (alpha channel).
                   </p>
                 </CardContent>
               </Card>
@@ -1208,7 +1270,7 @@ export default function ApiDocsClient() {
                     <Badge variant="secondary" className="text-[8px] sm:text-[9px] ml-auto">New</Badge>
                   </div>
                   <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                    Binary <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">image/jpeg</code>. Smaller file size (quality 90). Use for colored QRs on web pages. <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">format=jpg</code> or <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">jpeg</code>.
+                    Binary <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">image/jpeg</code>. Smaller file size (quality 90). Use for colored QRs on web pages. <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">format=jpg</code> or <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">jpeg</code>. No transparency (JPG doesn&apos;t support alpha).
                   </p>
                 </CardContent>
               </Card>
@@ -1219,7 +1281,7 @@ export default function ApiDocsClient() {
                     <span className="font-bold text-sm text-foreground">SVG</span>
                   </div>
                   <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                    Text <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">image/svg+xml</code>. Vector, scalable to any size. Ideal for print, PDFs, design tools.
+                    Text <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">image/svg+xml</code>. Vector, scalable to any size. Ideal for print, PDFs, design tools. Supports transparent background.
                   </p>
                 </CardContent>
               </Card>
@@ -1232,17 +1294,6 @@ export default function ApiDocsClient() {
                   </div>
                   <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
                     Binary <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">application/pdf</code>. A4 portrait with QR centered. Print-ready for business cards, flyers, posters.
-                  </p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Code2 className="h-4 w-4 text-primary" aria-hidden="true" />
-                    <span className="font-bold text-sm text-foreground">JSON</span>
-                  </div>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                    <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">application/json</code> with <code className="px-1 py-0.5 rounded bg-muted font-mono text-[10px]">dataUrl</code> field + metadata. Use in JS without blob handling.
                   </p>
                 </CardContent>
               </Card>
