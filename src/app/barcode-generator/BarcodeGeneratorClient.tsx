@@ -223,6 +223,20 @@ export default function BarcodeGeneratorClient({
     return () => clearTimeout(timer);
   }, [generateBarcode, view, bwipReady]);
 
+  // Scroll the type list to the selected type so it's visible after navigation
+  // (prevents the list from staying at the first type when you click a different type).
+  // Runs on mount (after navigation to /barcode-generator/<slug>/) and on type change.
+  useEffect(() => {
+    if (view !== 'tool') return;
+    const timer = setTimeout(() => {
+      const selectedBtn = document.querySelector('button[class*="border-primary bg-primary/5"]');
+      if (selectedBtn) {
+        selectedBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [selectedType, view]);
+
   const downloadPng = useCallback(() => {
     if (!canvasRef.current) return;
     const link = document.createElement('a');
