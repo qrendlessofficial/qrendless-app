@@ -22,19 +22,20 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import {
   BARCODE_CATEGORIES,
-  ALL_BARCODE_TYPES,
+  ALL_BARCODE_SLUGS,
   TOTAL_BARCODE_TYPES,
-  findBarcodeType,
+  findBarcodeTypeBySlug,
+  getBarcodeSlug,
   type BarcodeType,
 } from '@/lib/barcode-catalog';
 import { Barcode, ArrowRight, Shield, Zap, Download, Globe, Check } from 'lucide-react';
 
 const BASE_URL = 'https://qrendless.pro';
 
-// ─── Static Params (SSG) — all 105 barcode types ────────────────────────────────
+// ─── Static Params (SSG) — all 105 barcode types (clean slugs) ────────────────
 
 export function generateStaticParams() {
-  return ALL_BARCODE_TYPES.map((t) => ({ type: t.id }));
+  return ALL_BARCODE_SLUGS.map((slug) => ({ type: slug }));
 }
 
 // ─── Dynamic Metadata — unique SEO per barcode type ─────────────────────────────
@@ -45,7 +46,7 @@ export async function generateMetadata({
   params: Promise<{ type: string }>;
 }): Promise<Metadata> {
   const { type } = await params;
-  const t = findBarcodeType(type);
+  const t = findBarcodeTypeBySlug(type);
 
   if (!t) {
     return { title: 'Barcode Type Not Found | QREndlessPro' };
@@ -54,7 +55,7 @@ export async function generateMetadata({
   const nameLower = t.name.toLowerCase();
   const fullTitle = `Free ${t.name} Barcode Generator Online — No Signup | QREndlessPro`;
   const description = `Generate ${t.name} barcodes online for free. ${t.desc}. No signup, no watermark. Download as PNG or SVG. 100% browser-based. ${TOTAL_BARCODE_TYPES}+ barcode types supported.`;
-  const canonicalUrl = `${BASE_URL}/barcode/${t.id}/`;
+  const canonicalUrl = `${BASE_URL}/barcode/${getBarcodeSlug(t.id)}/`;
 
   return {
     title: fullTitle,
@@ -119,7 +120,7 @@ export async function generateMetadata({
 // ─── JSON-LD structured data per type ───────────────────────────────────────────
 
 function buildJsonLd(t: BarcodeType) {
-  const canonicalUrl = `${BASE_URL}/barcode/${t.id}/`;
+  const canonicalUrl = `${BASE_URL}/barcode/${getBarcodeSlug(t.id)}/`;
 
   const softwareApp = {
     '@context': 'https://schema.org',
@@ -218,14 +219,14 @@ export default async function BarcodeTypePage({
   params: Promise<{ type: string }>;
 }) {
   const { type } = await params;
-  const t = findBarcodeType(type);
+  const t = findBarcodeTypeBySlug(type);
 
   if (!t) {
     notFound();
   }
 
   const jsonLd = buildJsonLd(t);
-  const generatorLink = `/barcode-generator/?type=${encodeURIComponent(t.id)}#tool`;
+  const generatorLink = `/barcode-generator/?type=${encodeURIComponent(getBarcodeSlug(t.id))}`;
 
   // Related types (same category) for internal linking
   const category = BARCODE_CATEGORIES.find((c) => c.types.some((x) => x.id === t.id));
@@ -413,7 +414,7 @@ export default async function BarcodeTypePage({
                     {related.map((r) => (
                       <a
                         key={r.id}
-                        href={`/barcode/${r.id}/`}
+                        href={`/barcode/${getBarcodeSlug(r.id)}/`}
                         className="p-2.5 rounded-lg border border-border/40 bg-card hover:border-primary/40 hover:bg-primary/5 transition-all text-left"
                       >
                         <div className="text-[11px] sm:text-xs font-semibold text-foreground leading-tight">{r.name}</div>
@@ -441,7 +442,7 @@ export default async function BarcodeTypePage({
                         {cat.types.map((x) => (
                           <a
                             key={x.id}
-                            href={`/barcode/${x.id}/`}
+                            href={`/barcode/${getBarcodeSlug(x.id)}/`}
                             className={`px-2 py-1 rounded-md text-[9px] sm:text-[10px] font-medium transition-colors ${
                               x.id === t.id
                                 ? 'bg-primary text-primary-foreground'

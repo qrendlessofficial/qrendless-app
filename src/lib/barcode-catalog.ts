@@ -87,7 +87,7 @@ export const BARCODE_CATEGORIES: BarcodeCategory[] = [
       { id: 'microqrcode', name: 'Micro QR Code', desc: 'Compact QR for small spaces', sample: '1234', hint: 'Short text (alphanumeric)' },
       { id: 'datamatrix', name: 'Data Matrix', desc: 'Pharmaceutical, electronics, small items', sample: 'ABC-1234', hint: 'Any text (ECC200)' },
       { id: 'datamatrixrectangular', name: 'Data Matrix Rectangular', desc: 'Rectangular Data Matrix', sample: 'ABC-1234', hint: 'Any text' },
-      { id: 'datamatrixrectangularextension', name: 'Data Matrix Rect Ext', desc: 'Rectangular extension', sample: 'ABC-1234', hint: 'Any text' },
+      { id: 'datamatrixrectangularextension', name: 'Data Matrix Rectangular Extension', desc: 'Rectangular extension', sample: 'ABC-1234', hint: 'Any text' },
       { id: 'pdf417', name: 'PDF417', desc: 'Logistics, ID cards, high-capacity', sample: 'ABC-1234', hint: 'Any text (up to ~2KB)' },
       { id: 'pdf417compact', name: 'Compact PDF417', desc: 'Compact PDF417 variant', sample: 'ABC-1234', hint: 'Any text' },
       { id: 'micropdf417', name: 'MicroPDF417', desc: 'Compact version of PDF417', sample: 'ABC-1234', hint: 'Any text' },
@@ -120,7 +120,7 @@ export const BARCODE_CATEGORIES: BarcodeCategory[] = [
     types: [
       { id: 'gs1-128', name: 'GS1-128', desc: 'GS1 application identifiers (shipping)', sample: '(01)12345678901231', hint: 'GS1 AI in parentheses' },
       { id: 'gs1datamatrix', name: 'GS1 Data Matrix', desc: 'GS1 Data Matrix (healthcare)', sample: '(01)12345678901231', hint: 'GS1 AI in parentheses' },
-      { id: 'gs1datamatrixrectangular', name: 'GS1 Data Matrix Rect', desc: 'Rectangular GS1 Data Matrix', sample: '(01)12345678901231', hint: 'GS1 AI in parentheses' },
+      { id: 'gs1datamatrixrectangular', name: 'GS1 Data Matrix Rectangular', desc: 'Rectangular GS1 Data Matrix', sample: '(01)12345678901231', hint: 'GS1 AI in parentheses' },
       { id: 'gs1qrcode', name: 'GS1 QR Code', desc: 'GS1 QR Code', sample: '(01)12345678901231', hint: 'GS1 AI in parentheses' },
       { id: 'gs1dotcode', name: 'GS1 DotCode', desc: 'GS1 DotCode', sample: '(01)12345678901231', hint: 'GS1 AI in parentheses' },
       { id: 'gs1dldatamatrix', name: 'GS1 Digital Link DM', desc: 'GS1 Digital Link Data Matrix', sample: 'https://id.gs1.org/01/12345678901231', hint: 'GS1 Digital Link URL' },
@@ -131,13 +131,13 @@ export const BARCODE_CATEGORIES: BarcodeCategory[] = [
       { id: 'upcacomposite', name: 'UPC-A Composite', desc: 'UPC-A + 2D component', sample: '12345678901|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
       { id: 'upcecomposite', name: 'UPC-E Composite', desc: 'UPC-E + 2D component', sample: '1234567|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
       { id: 'gs1-128composite', name: 'GS1-128 Composite', desc: 'GS1-128 + 2D component', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
-      { id: 'databaromnicomposite', name: 'GS1 DR Omni Composite', desc: 'DataBar Omni + 2D component', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
-      { id: 'databarstackedcomposite', name: 'GS1 DR Stacked Composite', desc: 'DataBar Stacked + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
-      { id: 'databarstackedomnicomposite', name: 'GS1 DR Stk Omni Composite', desc: 'DataBar Stacked Omni + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
-      { id: 'databartruncatedcomposite', name: 'GS1 DR Trunc Composite', desc: 'DataBar Truncated + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
-      { id: 'databarlimitedcomposite', name: 'GS1 DR Limited Composite', desc: 'DataBar Limited + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
-      { id: 'databarexpandedcomposite', name: 'GS1 DR Expanded Composite', desc: 'DataBar Expanded + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
-      { id: 'databarexpandedstackedcomposite', name: 'GS1 DR Exp Stk Composite', desc: 'DataBar Exp Stacked + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
+      { id: 'databaromnicomposite', name: 'GS1 DataBar Omni Composite', desc: 'DataBar Omni + 2D component', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
+      { id: 'databarstackedcomposite', name: 'GS1 DataBar Stacked Composite', desc: 'DataBar Stacked + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
+      { id: 'databarstackedomnicomposite', name: 'GS1 DataBar Stacked Omni Composite', desc: 'DataBar Stacked Omni + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
+      { id: 'databartruncatedcomposite', name: 'GS1 DataBar Truncated Composite', desc: 'DataBar Truncated + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
+      { id: 'databarlimitedcomposite', name: 'GS1 DataBar Limited Composite', desc: 'DataBar Limited + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
+      { id: 'databarexpandedcomposite', name: 'GS1 DataBar Expanded Composite', desc: 'DataBar Expanded + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
+      { id: 'databarexpandedstackedcomposite', name: 'GS1 DataBar Expanded Stacked Composite', desc: 'DataBar Exp Stacked + 2D', sample: '(01)12345678901231|(10)BATCH123', hint: 'linear|(AI) composite (| separator)' },
     ],
   },
   // ── 7. HIBC (Health Industry) ─────────────────────────────────────────
@@ -149,7 +149,7 @@ export const BARCODE_CATEGORIES: BarcodeCategory[] = [
       { id: 'hibcpdf417', name: 'HIBC PDF417', desc: 'Healthcare PDF417', sample: 'ABC123', hint: 'HIBC alphanumeric' },
       { id: 'hibcmicropdf417', name: 'HIBC MicroPDF417', desc: 'Healthcare MicroPDF417', sample: 'ABC123', hint: 'HIBC alphanumeric' },
       { id: 'hibcdatamatrix', name: 'HIBC Data Matrix', desc: 'Healthcare Data Matrix', sample: 'ABC123', hint: 'HIBC alphanumeric' },
-      { id: 'hibcdatamatrixrectangular', name: 'HIBC DM Rect', desc: 'Healthcare DM Rectangular', sample: 'ABC123', hint: 'HIBC alphanumeric' },
+      { id: 'hibcdatamatrixrectangular', name: 'HIBC Data Matrix Rectangular', desc: 'Healthcare DM Rectangular', sample: 'ABC123', hint: 'HIBC alphanumeric' },
       { id: 'hibcqrcode', name: 'HIBC QR Code', desc: 'Healthcare QR Code', sample: 'ABC123', hint: 'HIBC alphanumeric' },
       { id: 'hibcazteccode', name: 'HIBC Aztec Code', desc: 'Healthcare Aztec', sample: 'ABC123', hint: 'HIBC alphanumeric' },
       { id: 'hibccodablockf', name: 'HIBC Codablock F', desc: 'Healthcare Codablock F', sample: 'ABC123', hint: 'HIBC alphanumeric' },
@@ -191,3 +191,46 @@ export const TOTAL_BARCODE_TYPES = ALL_BARCODE_TYPES.length;
 export function findBarcodeType(id: string): BarcodeType | undefined {
   return ALL_BARCODE_TYPES.find(t => t.id === id);
 }
+
+// ─── Clean URL slugs (matching TEC-IT's per-type clean URLs) ──────────────────
+// Converts the human-readable type name into a clean, SEO-friendly URL slug.
+// e.g. "Code 128" → "code-128", "GS1 DataBar Expanded Composite" → "gs1-databar-expanded-composite",
+//      "Codabar" (id rationalizedCodabar) → "codabar"
+export function slugifyBarcodeName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\(.*?\)/g, '')   // drop parentheticals like "(Binary)"
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+// Pre-computed id → slug map (with collision de-duplication)
+export const BARCODE_SLUGS: Record<string, string> = (() => {
+  const map: Record<string, string> = {};
+  const seen = new Set<string>();
+  for (const t of ALL_BARCODE_TYPES) {
+    const base = slugifyBarcodeName(t.name);
+    let slug = base;
+    let n = 2;
+    while (seen.has(slug)) {
+      slug = `${base}-${n++}`;
+    }
+    seen.add(slug);
+    map[t.id] = slug;
+  }
+  return map;
+})();
+
+// Reverse lookup: slug → barcode type
+export function findBarcodeTypeBySlug(slug: string): BarcodeType | undefined {
+  const id = Object.entries(BARCODE_SLUGS).find(([, s]) => s === slug)?.[0];
+  return id ? findBarcodeType(id) : undefined;
+}
+
+// Get the clean URL slug for a barcode type id
+export function getBarcodeSlug(id: string): string {
+  return BARCODE_SLUGS[id] || slugifyBarcodeName(id);
+}
+
+// All slugs (for generateStaticParams)
+export const ALL_BARCODE_SLUGS: string[] = Object.values(BARCODE_SLUGS);

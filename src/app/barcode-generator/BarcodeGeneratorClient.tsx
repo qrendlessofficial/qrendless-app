@@ -39,6 +39,7 @@ import {
   BARCODE_CATEGORIES,
   TOTAL_BARCODE_TYPES,
   findBarcodeType,
+  findBarcodeTypeBySlug,
 } from '@/lib/barcode-catalog';
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
@@ -132,45 +133,33 @@ export default function BarcodeGeneratorClient() {
     }
   }, []);
 
-  // Enter the dedicated generator view (feels like navigating to a new page)
+  // Enter the dedicated generator view (state-only — no URL hash, clean URLs)
   const enterTool = useCallback((typeId?: string) => {
     if (typeId) setSelectedType(typeId);
     setView('tool');
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', '#tool');
-    }
     scrollContainerToTop();
   }, [scrollContainerToTop]);
 
-  // Back to marketing overview
+  // Back to marketing overview (state-only — no URL manipulation)
   const exitTool = useCallback(() => {
     setView('marketing');
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
     scrollContainerToTop();
   }, [scrollContainerToTop]);
 
-  // Sync view with URL hash (deep-link #tool + browser back/forward button).
-  // Also read ?type=<id> query param (from per-type SEO landing pages) to pre-select
-  // a barcode type and open the generator tool view immediately.
+  // Read ?type=<slug> query param (from per-type SEO landing pages) to pre-select
+  // a barcode type and open the generator tool view immediately. No URL hash —
+  // clean URLs only. The query param stays (shareable, reflects current type).
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const typeParam = params.get('type');
-    if (typeParam && findBarcodeType(typeParam)) {
-      setSelectedType(typeParam);
-      setView('tool');
-      // clean the query param so the URL stays tidy (keep the #tool hash)
-      window.history.replaceState(null, '', `${window.location.pathname}#tool`);
-    } else if (window.location.hash === '#tool') {
-      setView('tool');
+    if (typeParam) {
+      const t = findBarcodeTypeBySlug(typeParam) || findBarcodeType(typeParam);
+      if (t) {
+        setSelectedType(t.id);
+        setView('tool');
+      }
     }
-    const onHashChange = () => {
-      setView(window.location.hash === '#tool' ? 'tool' : 'marketing');
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   const generateBarcode = useCallback(async () => {
