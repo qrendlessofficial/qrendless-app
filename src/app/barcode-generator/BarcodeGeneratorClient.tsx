@@ -4,7 +4,6 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -594,23 +593,7 @@ export default function BarcodeGeneratorClient() {
               Mobile:  top showcase (primary gradient, 42vh) + bottom controls (bg-background, rounded overlap)
               ═══════════════════════════════════════════════════════════════════ */}
           <div className="h-full flex flex-col">
-            {/* Top bar: back to overview + current type */}
-            <div className="shrink-0 z-20 bg-background/95 backdrop-blur border-b border-border/40">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2.5 sm:py-3 flex items-center justify-between gap-3">
-                <button
-                  onClick={exitTool}
-                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors active:scale-95"
-                >
-                  <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Back to</span> Overview
-                </button>
-                <div className="flex items-center gap-2 min-w-0">
-                  <Badge variant="secondary" className="text-[10px] font-semibold gap-1">
-                    <Barcode className="h-3 w-3" /> {currentType?.name}
-                  </Badge>
-                  <span className="text-[10px] text-muted-foreground hidden md:inline whitespace-nowrap">{TOTAL_BARCODE_TYPES}+ types</span>
-                </div>
-              </div>
-            </div>
+            {/* Full-screen 3-part layout (top bar removed for premium full-screen feel, matching QR download page) */}
 
             {/* 3-part layout: preview (1st) → data+settings (2nd) → barcode list (3rd) */}
             <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
