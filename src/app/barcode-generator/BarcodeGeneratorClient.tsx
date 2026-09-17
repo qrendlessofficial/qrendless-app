@@ -110,6 +110,12 @@ export default function BarcodeGeneratorClient({
   const [barColor, setBarColor] = useState('#000000');
   const [bgColor, setBgColor] = useState('#ffffff');
   const [includetext, setIncludetext] = useState(true);
+  // ── Advanced settings (matching TEC-IT Barcode Studio) ──
+  const [textXalign, setTextXalign] = useState<'left' | 'center' | 'right'>('center');
+  const [textGap, setTextGap] = useState(3);
+  const [rotate, setRotate] = useState<'N' | 'R' | 'L' | 'I'>('N'); // N=normal, R=90° right, L=90° left, I=180°
+  const [padding, setPadding] = useState(10); // uniform padding (bwip-js paddingwidth/height)
+  const [transparent, setTransparent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -183,17 +189,21 @@ export default function BarcodeGeneratorClient({
     setError(null);
     try {
       const bwipjs = bwipjsRef.current as { toCanvas: (canvas: HTMLCanvasElement, opts: Record<string, unknown>) => void };
-      bwipjs.toCanvas(canvasRef.current, {
+      // Transparent background: omit backgroundcolor entirely (bwip-js leaves bg unfilled → transparent canvas pixels).
+      // The browser build rejects 8-digit hex, so omitting is the correct approach.
+      const opts: Record<string, unknown> = {
         bcid: selectedType, text: data, scale, height, includetext,
-        textxalign: 'center', barcolor: barColor, backgroundcolor: bgColor,
-        paddingwidth: 10, paddingheight: 5,
-      });
+        textxalign: textXalign, textgap: textGap, rotate,
+        barcolor: barColor, paddingwidth: padding, paddingheight: Math.max(2, Math.round(padding / 2)),
+      };
+      if (!transparent) opts.backgroundcolor = bgColor;
+      bwipjs.toCanvas(canvasRef.current, opts);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to generate. Check your data format.');
     } finally {
       setIsLoading(false);
     }
-  }, [selectedType, data, scale, height, includetext, barColor, bgColor]);
+  }, [selectedType, data, scale, height, includetext, barColor, bgColor, textXalign, textGap, rotate, padding, transparent]);
 
   // Generate when in tool view (or when bwip-js finishes loading while in tool view)
   useEffect(() => {
@@ -210,15 +220,34 @@ export default function BarcodeGeneratorClient({
     link.click();
   }, [selectedType]);
 
+  const downloadJpg = useCallback(() => {
+    if (!canvasRef.current) return;
+    // JPG doesn't support transparency — flatten onto white bg if transparent
+    let src = canvasRef.current;
+    if (transparent) {
+      const tmp = document.createElement('canvas');
+      tmp.width = src.width; tmp.height = src.height;
+      const ctx = tmp.getContext('2d');
+      if (ctx) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, tmp.width, tmp.height); ctx.drawImage(src, 0, 0); }
+      src = tmp;
+    }
+    const link = document.createElement('a');
+    link.download = `barcode-${selectedType}-${Date.now()}.jpg`;
+    link.href = src.toDataURL('image/jpeg', 0.92);
+    link.click();
+  }, [selectedType, transparent]);
+
   const downloadSvg = useCallback(async () => {
     if (!bwipjsRef.current) return;
     try {
       const bwipjs = bwipjsRef.current as { toSVG: (opts: Record<string, unknown>) => string };
-      const svg = bwipjs.toSVG({
+      const svgOpts: Record<string, unknown> = {
         bcid: selectedType, text: data, scale, height, includetext,
-        textxalign: 'center', barcolor: barColor, backgroundcolor: bgColor,
-        paddingwidth: 10, paddingheight: 5,
-      });
+        textxalign: textXalign, textgap: textGap, rotate,
+        barcolor: barColor, paddingwidth: padding, paddingheight: Math.max(2, Math.round(padding / 2)),
+      };
+      if (!transparent) svgOpts.backgroundcolor = bgColor;
+      const svg = bwipjs.toSVG(svgOpts);
       const blob = new Blob([svg], { type: 'image/svg+xml' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -229,7 +258,7 @@ export default function BarcodeGeneratorClient({
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to generate SVG');
     }
-  }, [selectedType, data, scale, height, includetext, barColor, bgColor]);
+  }, [selectedType, data, scale, height, includetext, barColor, bgColor, textXalign, textGap, rotate, padding, transparent]);
 
   const copyEmbedLink = useCallback(async () => {
     const link = `https://qrendless.pro/api/barcode/?data=${encodeURIComponent(data)}&code=${selectedType}&scale=${scale}&height=${height}`;
@@ -563,7 +592,7 @@ export default function BarcodeGeneratorClient({
                   <div className="relative flex flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
                     <canvas
                       ref={canvasRef}
-                      className="max-w-full rounded-md shadow-lg shadow-black/20 bg-white"
+                      className={`max-w-full rounded-md shadow-lg shadow-black/20 ${transparent ? '' : 'bg-white'}`}
                       style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block' }}
                       aria-label={`${currentType?.name || 'Barcode'} preview`}
                     />
@@ -585,6 +614,9 @@ export default function BarcodeGeneratorClient({
                   <div className="flex flex-wrap gap-2 mt-3 justify-center">
                     <Button size="sm" onClick={downloadPng} className="gap-1.5 bg-white text-primary hover:bg-white/90 border-0 shadow-sm">
                       <Download className="h-3.5 w-3.5" /> PNG
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={downloadJpg} className="gap-1.5 bg-white/10 border-white/30 text-white hover:bg-white/20 hover:text-white">
+                      <Download className="h-3.5 w-3.5" /> JPG
                     </Button>
                     <Button size="sm" variant="outline" onClick={downloadSvg} className="gap-1.5 bg-white/10 border-white/30 text-white hover:bg-white/20 hover:text-white">
                       <Download className="h-3.5 w-3.5" /> SVG
@@ -654,6 +686,42 @@ export default function BarcodeGeneratorClient({
                           <input type="checkbox" checked={includetext} onChange={(e) => setIncludetext(e.target.checked)} className="h-4 w-4 rounded border-input" />
                           <span className="text-[10px] font-medium text-foreground">Show text</span>
                         </label>
+
+                        {/* ── Advanced settings (matching TEC-IT Barcode Studio) ── */}
+                        <div className="pt-2 mt-2 border-t border-border/30">
+                          <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Advanced</div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <Label className="text-[10px] font-semibold">Text align</Label>
+                              <select value={textXalign} onChange={(e) => setTextXalign(e.target.value as 'left' | 'center' | 'right')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-1">
+                                <option value="left">Left</option>
+                                <option value="center">Center</option>
+                                <option value="right">Right</option>
+                              </select>
+                            </div>
+                            <div>
+                              <Label className="text-[10px] font-semibold">Rotate</Label>
+                              <select value={rotate} onChange={(e) => setRotate(e.target.value as 'N' | 'R' | 'L' | 'I')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-1">
+                                <option value="N">0°</option>
+                                <option value="R">90° right</option>
+                                <option value="L">90° left</option>
+                                <option value="I">180°</option>
+                              </select>
+                            </div>
+                            <div>
+                              <Label className="text-[10px] font-semibold">Text gap</Label>
+                              <Input type="number" min={0} max={20} value={textGap} onChange={(e) => setTextGap(Math.min(20, Math.max(0, parseInt(e.target.value || '3', 10) || 3)))} className="mt-1 text-xs" />
+                            </div>
+                            <div>
+                              <Label className="text-[10px] font-semibold">Padding</Label>
+                              <Input type="number" min={0} max={50} value={padding} onChange={(e) => setPadding(Math.min(50, Math.max(0, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
+                            </div>
+                          </div>
+                          <label className="flex items-center gap-2 cursor-pointer mt-2">
+                            <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} className="h-4 w-4 rounded border-input" />
+                            <span className="text-[10px] font-medium text-foreground">Transparent background (PNG/SVG)</span>
+                          </label>
+                        </div>
                       </div>
                     </div>
                   </div>
