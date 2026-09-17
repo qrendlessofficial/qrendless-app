@@ -226,7 +226,8 @@ export default async function BarcodeTypePage({
   }
 
   const jsonLd = buildJsonLd(t);
-  const generatorLink = `/barcode-generator/?type=${encodeURIComponent(getBarcodeSlug(t.id))}`;
+  // Clean path-based URL (NO ? query param, NO # hash) — fully clean SEO URL
+  const generatorLink = `/barcode-generator/${getBarcodeSlug(t.id)}/`;
 
   // Related types (same category) for internal linking
   const category = BARCODE_CATEGORIES.find((c) => c.types.some((x) => x.id === t.id));

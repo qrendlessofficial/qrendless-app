@@ -109,8 +109,13 @@ const ALL_PAGES = [
   '/barcode-scanner/',
   '/barcode-embed/',
   // ── Barcode TYPE pages (105 types — matching TEC-IT per-type pages) ──
-  // Each gets its own indexable CLEAN URL: /barcode/<slug>/ (e.g. /barcode/code-128/)
-  ...ALL_BARCODE_TYPES.map((t) => `/barcode/${getBarcodeSlug(t.id)}/`),
+  // Each type gets TWO indexable CLEAN URLs (no ? no #):
+  //   1. SEO landing page:  /barcode/<slug>/
+  //   2. Tool page:          /barcode-generator/<slug>/
+  ...ALL_BARCODE_TYPES.flatMap((t) => {
+    const slug = getBarcodeSlug(t.id);
+    return [`/barcode/${slug}/`, `/barcode-generator/${slug}/`];
+  }),
 ];
 
 // ─── Parse CLI args ──────────────────────────────────────────────────────────

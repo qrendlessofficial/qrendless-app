@@ -82,9 +82,29 @@ const FAQ_ITEMS = [
 ];
 
 // ─── Component ───────────────────────────────────────────────────────────────
-export default function BarcodeGeneratorClient() {
-  const [selectedType, setSelectedType] = useState('code128');
-  const [data, setData] = useState('ABC-1234');
+interface BarcodeGeneratorClientProps {
+  /** Slug of the barcode type to pre-select (from /barcode-generator/[type]/ route) */
+  initialTypeSlug?: string;
+  /** Start in the tool view instead of marketing (used by the [type] route) */
+  initialView?: 'marketing' | 'tool';
+  /** When true, "Back to Overview" navigates to /barcode-generator/ (clean path) */
+  isTypeRoute?: boolean;
+}
+
+export default function BarcodeGeneratorClient({
+  initialTypeSlug,
+  initialView = 'marketing',
+  isTypeRoute = false,
+}: BarcodeGeneratorClientProps) {
+  // Resolve the initial type id from the slug prop (if provided)
+  const initialType = initialTypeSlug
+    ? (findBarcodeTypeBySlug(initialTypeSlug) || findBarcodeType(initialTypeSlug))?.id || 'code128'
+    : 'code128';
+  const [selectedType, setSelectedType] = useState(initialType);
+  const [data, setData] = useState(() => {
+    const t = findBarcodeType(initialType);
+    return t?.sample || 'ABC-1234';
+  });
   const [scale, setScale] = useState(3);
   const [height, setHeight] = useState(10);
   const [barColor, setBarColor] = useState('#000000');
@@ -93,7 +113,7 @@ export default function BarcodeGeneratorClient() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [view, setView] = useState<'marketing' | 'tool'>('marketing');
+  const [view, setView] = useState<'marketing' | 'tool'>(initialView);
   const [bwipReady, setBwipReady] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bwipjsRef = useRef<unknown>(null);
@@ -146,21 +166,9 @@ export default function BarcodeGeneratorClient() {
     scrollContainerToTop();
   }, [scrollContainerToTop]);
 
-  // Read ?type=<slug> query param (from per-type SEO landing pages) to pre-select
-  // a barcode type and open the generator tool view immediately. No URL hash —
-  // clean URLs only. The query param stays (shareable, reflects current type).
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const typeParam = params.get('type');
-    if (typeParam) {
-      const t = findBarcodeTypeBySlug(typeParam) || findBarcodeType(typeParam);
-      if (t) {
-        setSelectedType(t.id);
-        setView('tool');
-      }
-    }
-  }, []);
+  // The barcode type + initial view are now passed as PROPS from the route
+  // (/barcode-generator/[type]/), so the URL is fully clean — no ?type= query
+  // param and no #tool hash. Nothing to read from the URL here.
 
   const generateBarcode = useCallback(async () => {
     if (!bwipjsRef.current || !canvasRef.current) return;
@@ -651,13 +659,22 @@ export default function BarcodeGeneratorClient() {
                     <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
                       <Barcode className="h-4 w-4" /> Barcode Types
                     </h3>
-                    {/* back-to-overview button (moved into barcode types section, upper area) */}
-                    <button
-                      onClick={exitTool}
-                      className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
-                    </button>
+                    {/* back-to-overview: clean link on the [type] route, state toggle on the main route */}
+                    {isTypeRoute ? (
+                      <a
+                        href="/barcode-generator/"
+                        className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 no-underline"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                      </a>
+                    ) : (
+                      <button
+                        onClick={exitTool}
+                        className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                      </button>
+                    )}
                     <div className="space-y-3" style={{ scrollbarWidth: 'thin' }}>
                       {/* sticky mini-header so category labels stay visible while scrolling the list */}
                       {BARCODE_CATEGORIES.map((cat) => (
