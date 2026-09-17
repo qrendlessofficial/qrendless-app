@@ -104,6 +104,9 @@ const ALL_PAGES = [
   '/chrome-extension/',
   '/wordpress-plugin/',
   '/qr-expiry-checker/',
+  '/barcode-generator/',
+  '/barcode-scanner/',
+  '/barcode-embed/',
 ];
 
 // ─── Parse CLI args ──────────────────────────────────────────────────────────
