@@ -34,73 +34,12 @@ import {
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 
-// ─── Barcode type categories ────────────────────────────────────────────────
-const BARCODE_CATEGORIES = [
-  {
-    label: 'Linear Codes',
-    types: [
-      { id: 'code128', name: 'Code 128', desc: 'Most popular — retail, shipping, logistics' },
-      { id: 'code39', name: 'Code 39', desc: 'Industrial, automotive, defense' },
-      { id: 'code39fullascii', name: 'Code 39 Full ASCII', desc: 'Extended Code 39' },
-      { id: 'code93', name: 'Code 93', desc: 'Compact linear code' },
-      { id: 'code11', name: 'Code 11', desc: 'Telecom equipment' },
-      { id: 'code25interleaved', name: 'Code 2/5 Interleaved', desc: 'Warehousing, distribution' },
-      { id: 'codablockf', name: 'Codablock F', desc: 'Stacked linear code' },
-      { id: 'msi', name: 'MSI Plessey', desc: 'Retail shelving' },
-      { id: 'telepenalpha', name: 'Telepen Alpha', desc: 'Library systems' },
-    ],
-  },
-  {
-    label: 'EAN / UPC',
-    types: [
-      { id: 'ean13', name: 'EAN-13', desc: 'European product barcode (retail)' },
-      { id: 'ean8', name: 'EAN-8', desc: 'Compact European retail' },
-      { id: 'ean14', name: 'EAN-14 / GS1-128', desc: 'Shipping containers' },
-      { id: 'upca', name: 'UPC-A', desc: 'North American retail barcode' },
-      { id: 'upce', name: 'UPC-E', desc: 'Compact UPC for small products' },
-      { id: 'isbn', name: 'ISBN', desc: 'Book identification' },
-      { id: 'issn', name: 'ISSN', desc: 'Periodical identification' },
-      { id: 'ismn', name: 'ISMN', desc: 'Music score identification' },
-    ],
-  },
-  {
-    label: '2D Codes',
-    types: [
-      { id: 'datamatrix', name: 'Data Matrix', desc: 'Pharmaceutical, electronics, small items' },
-      { id: 'pdf417', name: 'PDF417', desc: 'Logistics, ID cards, high-capacity' },
-      { id: 'micropdf417', name: 'Micro PDF417', desc: 'Compact version of PDF417' },
-      { id: 'aztec', name: 'Aztec Code', desc: 'Transport tickets, boarding passes' },
-      { id: 'maxicode', name: 'MaxiCode', desc: 'UPS shipping labels' },
-      { id: 'dotcode', name: 'DotCode', desc: 'High-speed marking' },
-      { id: 'hanxin', name: 'Han Xin Code', desc: 'Chinese 2D code' },
-      { id: 'microqrcode', name: 'Micro QR Code', desc: 'Compact QR for small spaces' },
-    ],
-  },
-  {
-    label: 'Postal Codes',
-    types: [
-      { id: 'royalmail', name: 'Royal Mail 4-State', desc: 'UK postal sorting' },
-      { id: 'planet', name: 'Planet Code', desc: 'USPS tracking' },
-      { id: 'postnet', name: 'PostNet', desc: 'USPS delivery point' },
-      { id: 'onecode', name: 'USPS Intelligent Mail', desc: 'USPS OneCode (IMb)' },
-      { id: 'australiapost', name: 'Australia Post', desc: 'Australian postal' },
-      { id: 'japanpost', name: 'Japan Post', desc: 'Japanese postal' },
-      { id: 'kix', name: 'KIX (Netherlands)', desc: 'Dutch postal sorting' },
-    ],
-  },
-  {
-    label: 'GS1 DataBar',
-    types: [
-      { id: 'databaromni', name: 'GS1 DataBar Omni', desc: 'Retail POS scanning' },
-      { id: 'databarstacked', name: 'GS1 DataBar Stacked', desc: 'Fresh produce labels' },
-      { id: 'databarlimited', name: 'GS1 DataBar Limited', desc: 'Fresh meat labels' },
-      { id: 'databarexpanded', name: 'GS1 DataBar Expanded', desc: 'Coupons, variable weight' },
-    ],
-  },
-];
-
-const ALL_TYPES = BARCODE_CATEGORIES.flatMap(c => c.types);
-const TOTAL_BARCODE_TYPES = ALL_TYPES.length;
+// ─── Barcode type catalog (100+ types matching TEC-IT, sourced from bwip-js) ───
+import {
+  BARCODE_CATEGORIES,
+  TOTAL_BARCODE_TYPES,
+  findBarcodeType,
+} from '@/lib/barcode-catalog';
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
@@ -127,14 +66,14 @@ const USE_CASES = [
 ];
 
 const HOW_IT_WORKS = [
-  { icon: MousePointerClick, title: '1. Choose Your Type', desc: 'Select from 40+ barcode types — Code128, EAN-13, Data Matrix, PDF417, and more. Each type is optimized for its use case.' },
+  { icon: MousePointerClick, title: '1. Choose Your Type', desc: `Select from ${TOTAL_BARCODE_TYPES}+ barcode types — Code128, EAN-13, Data Matrix, PDF417, GS1 DataBar, HIBC, postal codes and more. Each type is optimized for its use case.` },
   { icon: Settings2, title: '2. Enter Your Data', desc: 'Type the text, number, or code you want to encode. Adjust colors, size, and scale. See your barcode update instantly.' },
   { icon: FileDown, title: '3. Download Free', desc: 'Download as PNG for web use or SVG for print. Both are free, no watermark. Ready to use immediately.' },
 ];
 
 const FAQ_ITEMS = [
-  { q: 'Is the barcode generator free?', a: 'Yes. No signup, no API key, no credit card. Generate unlimited barcodes in 40+ types. Free forever.' },
-  { q: 'What barcode types are supported?', a: 'Code128, Code39, EAN-13, UPC-A, Data Matrix, PDF417, Aztec, GS1 DataBar, postal codes, and 40+ more. All generated in your browser.' },
+  { q: 'Is the barcode generator free?', a: `Yes. No signup, no API key, no credit card. Generate unlimited barcodes in ${TOTAL_BARCODE_TYPES}+ types. Free forever.` },
+  { q: 'What barcode types are supported?', a: `Code128, Code39, EAN-13, UPC-A, Data Matrix, PDF417, Aztec, GS1 DataBar, HIBC, postal codes, and ${TOTAL_BARCODE_TYPES}+ more. All generated in your browser.` },
   { q: 'Can I download barcodes as SVG?', a: 'Yes. Download as PNG (raster) or SVG (vector, scalable for print). Both formats are free.' },
   { q: 'Does it work offline?', a: 'The barcode generator runs 100% in your browser. If you install QREndlessPro as a PWA, it works offline after first load.' },
   { q: 'Is my data safe?', a: 'Yes. All barcode generation happens in your browser. No data is sent to any server. Your information stays private.' },
@@ -165,7 +104,14 @@ export default function BarcodeGeneratorClient() {
     }).catch(() => {});
   }, []);
 
-  const currentType = ALL_TYPES.find(t => t.id === selectedType);
+  const currentType = findBarcodeType(selectedType);
+
+  // Auto-fill the sample data when the barcode type changes so the preview
+  // renders a valid barcode immediately (matches TEC-IT UX).
+  useEffect(() => {
+    const t = findBarcodeType(selectedType);
+    if (t) setData(t.sample);
+  }, [selectedType]);
 
   // Scroll the inner scroll container (ContentPageShell uses overflow-y-auto) to top
   const scrollContainerToTop = useCallback(() => {
@@ -656,7 +602,7 @@ export default function BarcodeGeneratorClient() {
                         <Settings2 className="h-3.5 w-3.5" /> Data
                       </Label>
                       <Input id="bc-data" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data to encode..." className="text-xs font-mono" />
-                      <p className="mt-1 text-[9px] text-muted-foreground/70">The text or numbers encoded into the barcode.</p>
+                      <p className="mt-1 text-[9px] text-muted-foreground/70">{currentType ? `Format: ${currentType.hint}` : 'The text or numbers encoded into the barcode.'}</p>
                     </div>
 
                     {/* Settings */}
