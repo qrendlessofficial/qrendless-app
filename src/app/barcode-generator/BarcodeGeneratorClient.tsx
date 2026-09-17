@@ -615,7 +615,7 @@ export default function BarcodeGeneratorClient() {
             {/* 3-part layout: preview (1st) → data+settings (2nd) → barcode list (3rd) */}
             <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
               {/* ── Part 1: Preview — primary gradient (left desktop / top mobile) ── */}
-              <div className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to shrink-0 h-[42vh] md:h-auto md:w-[38%] xl:w-[36%] md:flex md:flex-col">
+              <div className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to shrink-0 h-[42vh] md:h-auto md:w-[42%] xl:w-[40%] md:flex md:flex-col">
                 <div className="h-full md:flex-1 flex flex-col items-center justify-center p-4 sm:p-5">
                   {/* preview canvas (always mounted so canvasRef stays valid across error→success) */}
                   <div className="relative flex flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
@@ -714,16 +714,6 @@ export default function BarcodeGeneratorClient() {
                         </label>
                       </div>
                     </div>
-
-                    {/* back-to-overview link */}
-                    <div className="mt-5 pt-3 border-t border-border/40">
-                      <button
-                        onClick={exitTool}
-                        className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors active:scale-95"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
-                      </button>
-                    </div>
                   </div>
                 </div>
 
@@ -733,7 +723,15 @@ export default function BarcodeGeneratorClient() {
                     <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
                       <Barcode className="h-4 w-4" /> Barcode Types
                     </h3>
+                    {/* back-to-overview button (moved into barcode types section, upper area) */}
+                    <button
+                      onClick={exitTool}
+                      className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                    </button>
                     <div className="space-y-3" style={{ scrollbarWidth: 'thin' }}>
+                      {/* sticky mini-header so category labels stay visible while scrolling the list */}
                       {BARCODE_CATEGORIES.map((cat) => (
                         <div key={cat.label}>
                           <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1">{cat.label}</div>
