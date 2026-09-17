@@ -612,10 +612,10 @@ export default function BarcodeGeneratorClient() {
               </div>
             </div>
 
-            {/* 2-area layout (showcase + controls) — same to same as QR download page */}
+            {/* 3-part layout: preview (1st) → data+settings (2nd) → barcode list (3rd) */}
             <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-              {/* ── Showcase area — primary gradient (left desktop / top mobile) ── */}
-              <div className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to shrink-0 h-[42vh] md:h-auto md:w-[45%] xl:w-[43%] md:flex md:flex-col">
+              {/* ── Part 1: Preview — primary gradient (left desktop / top mobile) ── */}
+              <div className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to shrink-0 h-[42vh] md:h-auto md:w-[38%] xl:w-[36%] md:flex md:flex-col">
                 <div className="h-full md:flex-1 flex flex-col items-center justify-center p-4 sm:p-5">
                   {/* preview canvas (always mounted so canvasRef stays valid across error→success) */}
                   <div className="relative flex flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
@@ -655,56 +655,33 @@ export default function BarcodeGeneratorClient() {
                 </div>
               </div>
 
-              {/* ── Controls area — soft gradient on desktop / bg-background rounded overlap on mobile ── */}
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background md:bg-gradient-to-bl md:from-slate-50 md:via-white md:to-primary-gradient-to/30 dark:md:from-slate-950 dark:md:via-background dark:md:to-primary-gradient-to/10 rounded-t-[28px] sm:rounded-t-3xl md:rounded-none -mt-5 md:mt-0 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] md:shadow-none">
-                <div className="px-4 sm:px-5 md:px-6 xl:px-10 pt-4 md:pt-6 pb-6">
-                  {/* heading */}
-                  <div className="mb-4 sm:mb-6">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Generator</div>
-                    <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Create Your Barcode</h1>
-                    <p className="text-[11px] sm:text-sm text-muted-foreground mt-1">Pick a type, enter your data, download free. 100% browser-based, no signup.</p>
-                  </div>
-
-                  {/* type selector + settings (2 columns on wide screens, stacked on small) */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                    {/* type selector */}
-                    <div>
-                      <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
-                        <Barcode className="h-4 w-4" /> Type
-                      </h3>
-                      <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
-                        {BARCODE_CATEGORIES.map((cat) => (
-                          <div key={cat.label}>
-                            <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1">{cat.label}</div>
-                            <div className="space-y-0.5">
-                              {cat.types.map((t) => (
-                                <button
-                                  key={t.id}
-                                  onClick={() => setSelectedType(t.id)}
-                                  className={`w-full text-left p-1.5 rounded-lg border transition-all ${
-                                    selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-transparent hover:bg-accent/40'
-                                  }`}
-                                >
-                                  <div className="text-[10px] sm:text-xs font-semibold text-foreground leading-tight">{t.name}</div>
-                                  <div className="text-[8px] sm:text-[9px] text-muted-foreground/60 leading-tight">{t.desc}</div>
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+              {/* ── Part 2 + Part 3 wrapper — soft gradient, rounded overlap on mobile, flex-row on desktop ── */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain md:overflow-hidden bg-background md:bg-gradient-to-bl md:from-slate-50 md:via-white md:to-primary-gradient-to/30 dark:md:from-slate-950 dark:md:via-background dark:md:to-primary-gradient-to/10 rounded-t-[28px] sm:rounded-t-3xl md:rounded-none -mt-5 md:mt-0 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] md:shadow-none md:flex md:flex-row">
+                {/* ── Part 2: Data input + Settings (middle desktop / 2nd mobile) ── */}
+                <div className="md:flex-1 md:min-h-0 md:overflow-y-auto md:border-r md:border-border/40">
+                  <div className="px-4 sm:px-5 md:px-5 xl:px-6 pt-4 md:pt-6 pb-6">
+                    {/* heading */}
+                    <div className="mb-4">
+                      <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Generator</div>
+                      <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-foreground">Create Your Barcode</h1>
+                      <p className="text-[11px] sm:text-xs text-muted-foreground mt-1">Enter data, adjust settings, download free.</p>
                     </div>
 
-                    {/* settings */}
+                    {/* Data input */}
+                    <div className="mb-4">
+                      <Label htmlFor="bc-data" className="text-[10px] font-bold text-foreground flex items-center gap-1.5 mb-1.5">
+                        <Settings2 className="h-3.5 w-3.5" /> Data
+                      </Label>
+                      <Input id="bc-data" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data to encode..." className="text-xs font-mono" />
+                      <p className="mt-1 text-[9px] text-muted-foreground/70">The text or numbers encoded into the barcode.</p>
+                    </div>
+
+                    {/* Settings */}
                     <div>
-                      <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
-                        <Settings2 className="h-4 w-4" /> Settings
+                      <h3 className="text-[10px] font-bold text-foreground mb-2 flex items-center gap-1.5">
+                        <Palette className="h-3.5 w-3.5" /> Settings
                       </h3>
                       <div className="space-y-2.5">
-                        <div>
-                          <Label htmlFor="bc-data" className="text-[10px] font-semibold">Data</Label>
-                          <Input id="bc-data" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data..." className="mt-1 text-xs font-mono" />
-                        </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div>
                             <Label htmlFor="bc-scale" className="text-[10px] font-semibold">Scale</Label>
@@ -737,17 +714,46 @@ export default function BarcodeGeneratorClient() {
                         </label>
                       </div>
                     </div>
-                  </div>
 
-                  {/* bottom back-to-overview CTA */}
-                  <div className="mt-6 pt-4 border-t border-border/40 text-center">
-                    <p className="text-[11px] sm:text-sm text-muted-foreground mb-2">Done generating? Explore more barcode types or learn about use cases.</p>
-                    <button
-                      onClick={exitTool}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-muted/60 hover:bg-muted text-foreground text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all"
-                    >
-                      <ArrowLeft className="h-4 w-4" /> Back to Overview
-                    </button>
+                    {/* back-to-overview link */}
+                    <div className="mt-5 pt-3 border-t border-border/40">
+                      <button
+                        onClick={exitTool}
+                        className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors active:scale-95"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── Part 3: Barcode type list (right desktop / 3rd mobile) ── */}
+                <div className="md:w-[280px] xl:w-[300px] md:shrink-0 md:min-h-0 md:overflow-y-auto">
+                  <div className="px-3 sm:px-4 md:px-4 pt-4 md:pt-6 pb-6">
+                    <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
+                      <Barcode className="h-4 w-4" /> Barcode Types
+                    </h3>
+                    <div className="space-y-3" style={{ scrollbarWidth: 'thin' }}>
+                      {BARCODE_CATEGORIES.map((cat) => (
+                        <div key={cat.label}>
+                          <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1">{cat.label}</div>
+                          <div className="space-y-0.5">
+                            {cat.types.map((t) => (
+                              <button
+                                key={t.id}
+                                onClick={() => setSelectedType(t.id)}
+                                className={`w-full text-left p-1.5 rounded-lg border transition-all ${
+                                  selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-transparent hover:bg-accent/40'
+                                }`}
+                              >
+                                <div className="text-[10px] sm:text-xs font-semibold text-foreground leading-tight">{t.name}</div>
+                                <div className="text-[8px] sm:text-[9px] text-muted-foreground/60 leading-tight">{t.desc}</div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
