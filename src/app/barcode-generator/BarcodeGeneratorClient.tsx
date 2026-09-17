@@ -4,13 +4,13 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  ArrowLeft,
   Download,
   Barcode,
   Loader2,
@@ -198,22 +198,10 @@ export default function BarcodeGeneratorClient() {
   }, [selectedType, data]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <header className="shrink-0 border-b border-border/40 bg-background/95 backdrop-blur-md sticky top-0 z-50">
-        <div className="mx-auto max-w-6xl flex items-center gap-3 px-4 sm:px-6 h-14 sm:h-16">
-          <Button variant="ghost" size="sm" asChild className="gap-1.5 text-muted-foreground hover:text-foreground shrink-0 -ml-1">
-            <a href="/"><ArrowLeft className="h-4 w-4" /> Home</a>
-          </Button>
-          <div className="flex-1 text-center">
-            <span className="text-xs sm:text-sm font-semibold text-foreground">Barcode Generator</span>
-          </div>
-          <Badge variant="secondary" className="text-[9px] sm:text-[10px]">100+ Types</Badge>
-        </div>
-      </header>
-
+    <ContentPageShell>
       <main className="flex-1">
-        {/* Hero */}
-        <section className="relative bg-gradient-to-br from-slate-800 via-slate-900 to-black">
+      {/* Hero */}
+      <section className="relative bg-gradient-to-br from-slate-800 via-slate-900 to-black">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-12 text-center">
             <Badge variant="secondary" className="mb-3 text-[10px] sm:text-xs bg-white/10 text-white border-white/20">
               <Barcode className="h-3 w-3 mr-1.5" aria-hidden="true" />
@@ -456,6 +444,6 @@ export default function BarcodeGeneratorClient() {
       </main>
 
       <PremiumFooter />
-    </div>
+    </ContentPageShell>
   );
 }
