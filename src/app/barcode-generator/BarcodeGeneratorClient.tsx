@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -40,6 +42,7 @@ import {
   TOTAL_BARCODE_TYPES,
   findBarcodeType,
   findBarcodeTypeBySlug,
+  getBarcodeSlug,
 } from '@/lib/barcode-catalog';
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
@@ -123,6 +126,15 @@ export default function BarcodeGeneratorClient({
   const [bwipReady, setBwipReady] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bwipjsRef = useRef<unknown>(null);
+  const router = useRouter();
+
+  // Navigate to a barcode type's clean tool URL (instant URL change, matching QR tools).
+  // Clicking a type in the list navigates to /barcode-generator/<slug>/ — the URL
+  // changes instantly and each type has its own indexable clean URL.
+  const goToType = useCallback((typeId: string) => {
+    const slug = getBarcodeSlug(typeId);
+    router.push(`/barcode-generator/${slug}/`);
+  }, [router]);
 
   useEffect(() => {
     import('bwip-js').then((mod) => {
@@ -499,7 +511,7 @@ export default function BarcodeGeneratorClient({
                         {cat.types.map((t) => (
                           <button
                             key={t.id}
-                            onClick={() => enterTool(t.id)}
+                            onClick={() => goToType(t.id)}
                             className="px-2 py-1 rounded-md bg-muted/40 hover:bg-primary/10 hover:text-primary text-[9px] sm:text-[10px] font-medium text-foreground transition-colors"
                           >
                             {t.name}
@@ -758,7 +770,7 @@ export default function BarcodeGeneratorClient({
                             {cat.types.map((t) => (
                               <button
                                 key={t.id}
-                                onClick={() => setSelectedType(t.id)}
+                                onClick={() => goToType(t.id)}
                                 className={`w-full text-left p-1.5 rounded-lg border transition-all ${
                                   selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-transparent hover:bg-accent/40'
                                 }`}
