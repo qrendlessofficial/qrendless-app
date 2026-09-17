@@ -3,7 +3,7 @@ import ApiDocsClient from './ApiDocsClient';
 
 export const metadata: Metadata = {
   title: 'Free QR Code API for Developers — No API Key, CORS-Enabled | QREndlessPro',
-  description: 'Free QR code generation API for developers. Generate PNG, SVG, or JSON QR codes via HTTP GET/POST. No API key, no signup, no OAuth, CORS-enabled. 60 req/min. Generate URL, WiFi, vCard, UPI, Email, Phone, SMS, Geo QR codes programmatically. Perfect for websites, apps, and server-side integrations.',
+  description: 'Free QR code generation API. Generate PNG, JPG, SVG, and PDF QR codes via HTTP GET/POST. No API key, no signup, CORS-enabled. 60 req/min. Transparent PNG, custom colors, all QR types. Perfect for websites, apps, and integrations.',
   keywords: [
     // Core API terms
     'QR code API',
