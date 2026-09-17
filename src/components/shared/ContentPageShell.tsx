@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, memo, useCallback, useState } from 'react';
+import { Fragment, memo, useCallback, useState, useEffect } from 'react';
 import { useTheme } from 'next-themes';
 import {
   QrCode,
@@ -37,9 +37,28 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 
-// ─── Theme Toggle ────────────────────────────────────────────────────────────
+// ─── Theme Toggle (exact copy from AppPageShell) ─────────────────────────────
 function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    requestAnimationFrame(() => setMounted(true));
+  }, []);
+
+  if (!mounted) {
+    return (
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-11 w-11 sm:h-10 sm:w-10 rounded-lg text-muted-foreground"
+        aria-label="Toggle theme"
+      >
+        <Sun className="h-4 w-4" />
+      </Button>
+    );
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -71,30 +90,85 @@ function ThemeToggle() {
   );
 }
 
-// ─── Animated Hamburger ──────────────────────────────────────────────────────
+// ─── Animated Hamburger (exact copy from AppPageShell) ───────────────────────
 function AnimatedHamburger({ isOpen, onClick }: { isOpen: boolean; onClick: () => void }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className="lg:hidden h-11 w-11 sm:h-10 sm:w-10 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-[0.97] transition-transform duration-100"
-      aria-label="Toggle menu"
+      className="lg:hidden h-11 w-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center active:scale-[0.93] transition-transform duration-75 touch-manipulation"
+      style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+      aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
       aria-expanded={isOpen}
     >
-      <div className="flex flex-col gap-1">
-        <span className={`block h-0.5 w-5 bg-current transition-all duration-200 ${isOpen ? 'rotate-45 translate-y-1.5' : ''}`} />
-        <span className={`block h-0.5 w-5 bg-current transition-all duration-200 ${isOpen ? 'opacity-0' : 'opacity-100'}`} />
-        <span className={`block h-0.5 w-5 bg-current transition-all duration-200 ${isOpen ? '-rotate-45 -translate-y-1.5' : ''}`} />
-      </div>
+      <span className="relative h-[18px] w-5" style={{ willChange: 'transform' }}>
+        <span
+          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
+          style={{
+            top: isOpen ? '8px' : '2px',
+            transform: isOpen ? 'rotate(45deg)' : 'rotate(0deg)',
+            transition: 'all 0.2s ease',
+          }}
+        />
+        <span
+          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
+          style={{
+            top: '8px',
+            opacity: isOpen ? 0 : 1,
+            transition: 'all 0.15s ease',
+          }}
+        />
+        <span
+          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
+          style={{
+            top: isOpen ? '8px' : '14px',
+            transform: isOpen ? 'rotate(-45deg)' : 'rotate(0deg)',
+            transition: 'all 0.2s ease',
+          }}
+        />
+      </span>
     </button>
   );
 }
 
-// ─── ContentPageHeader — Shared header for non-AppPageShell pages ──────────────
-// Used by: /barcode-generator/, /barcode-embed/, /barcode-scanner/
-// Same look as AppHeader from AppPageShell — logo, nav, theme toggle.
-// But uses regular <a href> navigation (no Zustand mode switching).
+// ─── Tool metadata (mirrors AppPageShell's TOOL_META) ────────────────────────
+interface ToolItem {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  title: string;
+}
+
+const QUICK_TOOLS_NAV: ToolItem[] = [
+  { href: '/qr-generator/', label: 'QR Generator', icon: QrCode, title: 'Free QR Code Generator — 1,421+ Types' },
+  { href: '/qr-customize/', label: 'Customize', icon: Palette, title: 'Free QR Code Customizer — Logo, Colors, Frames' },
+  { href: '/bulk-qr/', label: 'Bulk QR', icon: Layers, title: 'Free Bulk QR Code Generator — Print-Ready Grids' },
+];
+
+const ALL_TOOLS_NAV: ToolItem[] = [
+  { href: '/qr-generator/', label: 'QR Generator', icon: QrCode, title: 'Free QR Code Generator' },
+  { href: '/qr-customize/', label: 'Customize', icon: Palette, title: 'Free QR Code Customizer' },
+  { href: '/bulk-qr/', label: 'Bulk QR', icon: Layers, title: 'Free Bulk QR Code Generator' },
+  { href: '/qr-scanner/', label: 'Scanner', icon: ScanLine, title: 'Free QR Code Scanner' },
+  { href: '/qr-enhancer/', label: 'Enhancer', icon: Sparkles, title: 'Free QR Code Enhancer' },
+  { href: '/qr-decoder/', label: 'Decoder', icon: Code2, title: 'Free QR Code Decoder' },
+  { href: '/qr-expiry-checker/', label: 'Expiry Checker', icon: ShieldCheck, title: 'Free QR Code Expiry Checker' },
+  { href: '/barcode-generator/', label: 'Barcode Generator', icon: Barcode, title: 'Free Barcode Generator' },
+  { href: '/barcode-scanner/', label: 'Barcode Scanner', icon: ScanLine, title: 'Free Barcode Scanner' },
+  { href: '/barcode-embed/', label: 'Barcode Embed', icon: Code2, title: 'Free Barcode Embed Widget' },
+];
+
+const MORE_TOOLS_NAV: ToolItem[] = ALL_TOOLS_NAV.filter(t => !QUICK_TOOLS_NAV.some(q => q.href === t.href));
+
+// ─── ContentPageHeader — identical look to AppPageShell's AppHeader ───────────
 function ContentPageHeaderImpl() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [currentPath, setCurrentPath] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Defer to avoid cascading renders lint
+    queueMicrotask(() => setCurrentPath(window.location.pathname));
+  }, []);
 
   const handleOpenMyDesigns = useCallback(() => {
     window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
@@ -103,23 +177,11 @@ function ContentPageHeaderImpl() {
     window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
   }, []);
 
-  const navItems = [
-    { href: '/qr-generator/', icon: QrCode, label: 'Generate' },
-    { href: '/qr-customize/', icon: Palette, label: 'Customize' },
-    { href: '/bulk-qr/', icon: Layers, label: 'Bulk' },
-  ];
+  // Check if a tool is active based on URL path (null-safe)
+  const isActive = (href: string) => currentPath === href;
 
-  const toolsDropdown = [
-    { href: '/qr-generator/', icon: QrCode, label: 'QR Generator' },
-    { href: '/qr-customize/', icon: Palette, label: 'QR Customizer' },
-    { href: '/bulk-qr/', icon: Layers, label: 'Bulk Generator' },
-    { href: '/qr-scanner/', icon: ScanLine, label: 'QR Scanner' },
-    { href: '/qr-decoder/', icon: Code2, label: 'QR Decoder' },
-    { href: '/qr-enhancer/', icon: Sparkles, label: 'QR Enhancer' },
-    { href: '/qr-expiry-checker/', icon: ShieldCheck, label: 'QR Expiry Checker' },
-    { href: '/barcode-generator/', icon: Barcode, label: 'Barcode Generator' },
-    { href: '/barcode-scanner/', icon: ScanLine, label: 'Barcode Scanner' },
-  ];
+  // Check if current page is in the "more tools" dropdown
+  const isInMoreTools = currentPath ? MORE_TOOLS_NAV.some(t => t.href === currentPath) : false;
 
   return (
     <Fragment>
@@ -143,40 +205,58 @@ function ContentPageHeaderImpl() {
           </div>
         </a>
 
-        {/* Desktop navigation */}
+        {/* ── Desktop navigation: 3 quick tools + Tools dropdown ── */}
         <nav className="hidden lg:flex items-center gap-1 ml-4" role="navigation" aria-label="Tool navigation">
-          {navItems.map((item) => {
-            const Icon = item.icon;
+          {/* Quick-access tools (top 3) */}
+          {QUICK_TOOLS_NAV.map((tool) => {
+            const Icon = tool.icon;
+            const active = isActive(tool.href);
             return (
               <a
-                key={item.href}
-                href={item.href}
-                title={item.label}
-                className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] no-underline text-muted-foreground hover:text-foreground hover:bg-accent"
+                key={tool.href}
+                href={tool.href}
+                title={tool.title}
+                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] no-underline ${
+                  active
+                    ? `bg-primary text-primary-foreground shadow-sm`
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                <span className="whitespace-nowrap">{item.label}</span>
+                <span className="whitespace-nowrap">{tool.label}</span>
               </a>
             );
           })}
 
-          {/* Tools dropdown */}
+          {/* Tools dropdown — contains ALL tools for easy access */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] text-muted-foreground hover:text-foreground hover:bg-accent">
+              <button
+                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
+                  isInMoreTools
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                }`}
+              >
                 <LayoutGrid className="h-3.5 w-3.5" />
                 <span className="whitespace-nowrap">Tools</span>
                 <ChevronDown className="h-3 w-3" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-52">
-              {toolsDropdown.map((tool) => {
+              {ALL_TOOLS_NAV.map((tool) => {
                 const Icon = tool.icon;
+                const active = isActive(tool.href);
                 return (
-                  <DropdownMenuItem key={tool.href} className="gap-2 cursor-pointer" asChild>
-                    <a href={tool.href} title={tool.label}>
+                  <DropdownMenuItem
+                    key={tool.href}
+                    asChild
+                    className="gap-2 cursor-pointer"
+                  >
+                    <a href={tool.href} title={tool.title}>
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="flex-1">{tool.label}</span>
+                      {active && <Check className="h-3.5 w-3.5 text-primary" />}
                     </a>
                   </DropdownMenuItem>
                 );
@@ -184,7 +264,7 @@ function ContentPageHeaderImpl() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Blog link */}
+          {/* Blog & About — same as AppPageShell */}
           <a
             href="/blog/"
             className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
@@ -192,11 +272,18 @@ function ContentPageHeaderImpl() {
             <BookOpen className="h-3.5 w-3.5" />
             <span className="whitespace-nowrap">Blog</span>
           </a>
+          <a
+            href="/about/"
+            className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
+          >
+            <Info className="h-3.5 w-3.5" />
+            <span className="whitespace-nowrap">About</span>
+          </a>
         </nav>
 
         <div className="flex-1" />
 
-        {/* Right side */}
+        {/* Right side: same as AppPageShell */}
         <div className="flex items-center gap-1 sm:gap-1 shrink-0">
           <Tooltip>
             <TooltipTrigger asChild>
@@ -238,7 +325,7 @@ function ContentPageHeaderImpl() {
       </div>
     </header>
 
-    {/* Mobile menu drawer */}
+    {/* ── Mobile Navigation Drawer ── */}
     {mobileMenuOpen && (
       <div className="fixed inset-0 z-50 lg:hidden" onClick={() => setMobileMenuOpen(false)}>
         <div className="absolute inset-0 bg-black/50" />
@@ -247,22 +334,33 @@ function ContentPageHeaderImpl() {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="space-y-1">
-            {toolsDropdown.map((tool) => {
+            {ALL_TOOLS_NAV.map((tool) => {
               const Icon = tool.icon;
+              const active = isActive(tool.href);
               return (
                 <a
                   key={tool.href}
                   href={tool.href}
-                  className="flex items-center gap-2 p-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors no-underline"
+                  title={tool.title}
+                  className={`flex items-center gap-2 p-2 rounded-lg text-sm transition-colors no-underline ${
+                    active
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                  }`}
                 >
                   <Icon className="h-4 w-4" />
                   {tool.label}
                 </a>
               );
             })}
+            <div className="h-px bg-border/40 my-2" />
             <a href="/blog/" className="flex items-center gap-2 p-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors no-underline">
               <BookOpen className="h-4 w-4" />
               Blog
+            </a>
+            <a href="/about/" className="flex items-center gap-2 p-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors no-underline">
+              <Info className="h-4 w-4" />
+              About
             </a>
           </div>
         </div>
@@ -274,15 +372,7 @@ function ContentPageHeaderImpl() {
 
 const ContentPageHeader = memo(ContentPageHeaderImpl);
 
-// ─── ContentPageShell — Wrapper for non-QR pages with shared header ───────────
-// Usage: wrap any standalone page (barcode, api-docs, etc.) with this
-// to get the same header as QR tools.
-//
-// import { ContentPageShell } from '@/components/shared/ContentPageShell';
-// export default function MyPage() {
-//   return <ContentPageShell>{pageContent}</ContentPageShell>;
-// }
-
+// ─── ContentPageShell — identical layout to AppPageShell ──────────────────────
 export default function ContentPageShell({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider delayDuration={300}>
