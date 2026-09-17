@@ -40,7 +40,6 @@ import {
   TOTAL_BARCODE_TYPES,
   findBarcodeType,
   findBarcodeTypeBySlug,
-  getBarcodeSlug,
 } from '@/lib/barcode-catalog';
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
@@ -167,23 +166,15 @@ export default function BarcodeGeneratorClient({
     scrollContainerToTop();
   }, [scrollContainerToTop]);
 
-  // The barcode type + initial view are now passed as PROPS from the route
+  // The barcode type + initial view are passed as PROPS from the route
   // (/barcode-generator/[type]/), so the URL is fully clean — no ?type= query
-  // param and no #tool hash. Nothing to read from the URL here.
-
-  // On the [type] route, keep the URL in sync with the selected type so there
-  // is NEVER a mismatch between the URL and the displayed barcode type.
-  // Uses replaceState (silent — no page reload, no flash) so switching types
-  // smoothly updates the clean path URL to match. On the main route
-  // (/barcode-generator/) the URL is generic so no sync is needed and the URL
-  // never changes when switching types (pure state-only).
-  useEffect(() => {
-    if (!isTypeRoute || typeof window === 'undefined') return;
-    const expectedPath = `/barcode-generator/${getBarcodeSlug(selectedType)}/`;
-    if (window.location.pathname !== expectedPath) {
-      window.history.replaceState(null, '', expectedPath);
-    }
-  }, [selectedType, isTypeRoute]);
+  // param and no #tool hash. Nothing to read from or write to the URL.
+  //
+  // The URL NEVER changes when switching types — on the main route
+  // (/barcode-generator/) the URL is generic and switching is pure state; on
+  // the [type] route the server-rendered HTML matches the URL (SEO-safe) and
+  // client-side type switching is a transient UI state that doesn't touch the
+  // URL. This guarantees "url doesn't change" for every single barcode type.
 
   const generateBarcode = useCallback(async () => {
     if (!bwipjsRef.current || !canvasRef.current) return;
