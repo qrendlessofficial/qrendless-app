@@ -589,11 +589,13 @@ export default function BarcodeGeneratorClient() {
       ) : (
         <>
           {/* ═══════════════════════════════════════════════════════════════════
-              TOOL VIEW — dedicated generator page
+              TOOL VIEW — matches QR generator download page background layout
+              Desktop: left showcase (primary gradient) + right controls (soft gradient)
+              Mobile:  top showcase (primary gradient, 42vh) + bottom controls (bg-background, rounded overlap)
               ═══════════════════════════════════════════════════════════════════ */}
-          <div className="bg-background min-h-full">
+          <div className="h-full flex flex-col">
             {/* Top bar: back to overview + current type */}
-            <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border/40">
+            <div className="shrink-0 z-20 bg-background/95 backdrop-blur border-b border-border/40">
               <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2.5 sm:py-3 flex items-center justify-between gap-3">
                 <button
                   onClick={exitTool}
@@ -605,150 +607,157 @@ export default function BarcodeGeneratorClient() {
                   <Badge variant="secondary" className="text-[10px] font-semibold gap-1">
                     <Barcode className="h-3 w-3" /> {currentType?.name}
                   </Badge>
-                  <span className="text-[10px] text-muted-foreground hidden md:inline whitespace-nowrap">{TOTAL_BARCODE_TYPES}+ types available</span>
+                  <span className="text-[10px] text-muted-foreground hidden md:inline whitespace-nowrap">{TOTAL_BARCODE_TYPES}+ types</span>
                 </div>
               </div>
             </div>
 
-            {/* Generator — 3 column layout */}
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-              <div className="max-w-5xl mx-auto">
-                <div className="mb-4 sm:mb-6">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Generator</div>
-                  <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Create Your Barcode</h1>
-                  <p className="text-[11px] sm:text-sm text-muted-foreground mt-1">Pick a type, enter your data, download free. 100% browser-based, no signup.</p>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr_240px] gap-3 sm:gap-5">
-                  {/* Left: type selector */}
-                  <div>
-                    <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
-                      <Barcode className="h-4 w-4" /> Type
-                    </h3>
-                    <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
-                      {BARCODE_CATEGORIES.map((cat) => (
-                        <div key={cat.label}>
-                          <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1">{cat.label}</div>
-                          <div className="space-y-0.5">
-                            {cat.types.map((t) => (
-                              <button
-                                key={t.id}
-                                onClick={() => setSelectedType(t.id)}
-                                className={`w-full text-left p-1.5 rounded-lg border transition-all ${
-                                  selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-transparent hover:bg-accent/40'
-                                }`}
-                              >
-                                <div className="text-[10px] sm:text-xs font-semibold text-foreground leading-tight">{t.name}</div>
-                                <div className="text-[8px] sm:text-[9px] text-muted-foreground/60 leading-tight">{t.desc}</div>
-                              </button>
-                            ))}
-                          </div>
+            {/* 2-area layout (showcase + controls) — same to same as QR download page */}
+            <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+              {/* ── Showcase area — primary gradient (left desktop / top mobile) ── */}
+              <div className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to shrink-0 h-[42vh] md:h-auto md:w-[45%] xl:w-[43%] md:flex md:flex-col">
+                <div className="h-full md:flex-1 flex flex-col items-center justify-center p-4 sm:p-5">
+                  {/* preview canvas (always mounted so canvasRef stays valid across error→success) */}
+                  <div className="relative flex flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
+                    <canvas
+                      ref={canvasRef}
+                      className="max-w-full rounded-md shadow-lg shadow-black/20 bg-white"
+                      style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block' }}
+                      aria-label={`${currentType?.name || 'Barcode'} preview`}
+                    />
+                    {isLoading && (
+                      <Loader2 className="absolute h-6 w-6 animate-spin text-white/90" />
+                    )}
+                    {error && (
+                      <div className="absolute inset-0 flex items-center justify-center p-4">
+                        <div className="text-center text-xs text-white/90 max-w-xs bg-black/25 backdrop-blur-sm rounded-lg p-3 border border-white/20">
+                          {error}
                         </div>
-                      ))}
-                    </div>
+                      </div>
+                    )}
+                  </div>
+                  {currentType && (
+                    <p className="mt-3 text-center text-[10px] sm:text-xs text-white/70 font-medium">{currentType.desc}</p>
+                  )}
+                  {/* download buttons — styled for the gradient showcase */}
+                  <div className="flex flex-wrap gap-2 mt-3 justify-center">
+                    <Button size="sm" onClick={downloadPng} className="gap-1.5 bg-white text-primary hover:bg-white/90 border-0 shadow-sm">
+                      <Download className="h-3.5 w-3.5" /> PNG
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={downloadSvg} className="gap-1.5 bg-white/10 border-white/30 text-white hover:bg-white/20 hover:text-white">
+                      <Download className="h-3.5 w-3.5" /> SVG
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={copyEmbedLink} className="gap-1.5 text-white hover:bg-white/10 hover:text-white">
+                      {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copied ? 'Copied!' : 'Link'}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* ── Controls area — soft gradient on desktop / bg-background rounded overlap on mobile ── */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background md:bg-gradient-to-bl md:from-slate-50 md:via-white md:to-primary-gradient-to/30 dark:md:from-slate-950 dark:md:via-background dark:md:to-primary-gradient-to/10 rounded-t-[28px] sm:rounded-t-3xl md:rounded-none -mt-5 md:mt-0 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] md:shadow-none">
+                <div className="px-4 sm:px-5 md:px-6 xl:px-10 pt-4 md:pt-6 pb-6">
+                  {/* heading */}
+                  <div className="mb-4 sm:mb-6">
+                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Generator</div>
+                    <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Create Your Barcode</h1>
+                    <p className="text-[11px] sm:text-sm text-muted-foreground mt-1">Pick a type, enter your data, download free. 100% browser-based, no signup.</p>
                   </div>
 
-                  {/* Center: preview + download */}
-                  <div>
-                    <Card className="border-border/40">
-                      <CardContent className="p-4 sm:p-6">
-                        <div className="relative flex flex-col items-center justify-center min-h-[180px] sm:min-h-[220px]">
-                          {/* Canvas always mounted so canvasRef stays valid across error→success recovery */}
-                          <canvas
-                            ref={canvasRef}
-                            className="max-w-full"
-                            style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block' }}
-                            aria-label={`${currentType?.name || 'Barcode'} preview`}
-                          />
-                          {isLoading && (
-                            <Loader2 className="absolute h-6 w-6 animate-spin text-muted-foreground" />
-                          )}
-                          {error && (
-                            <div className="absolute inset-0 flex items-center justify-center p-4">
-                              <div className="text-center text-xs text-rose-600 max-w-xs">{error}</div>
+                  {/* type selector + settings (2 columns on wide screens, stacked on small) */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                    {/* type selector */}
+                    <div>
+                      <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
+                        <Barcode className="h-4 w-4" /> Type
+                      </h3>
+                      <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
+                        {BARCODE_CATEGORIES.map((cat) => (
+                          <div key={cat.label}>
+                            <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1">{cat.label}</div>
+                            <div className="space-y-0.5">
+                              {cat.types.map((t) => (
+                                <button
+                                  key={t.id}
+                                  onClick={() => setSelectedType(t.id)}
+                                  className={`w-full text-left p-1.5 rounded-lg border transition-all ${
+                                    selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-transparent hover:bg-accent/40'
+                                  }`}
+                                >
+                                  <div className="text-[10px] sm:text-xs font-semibold text-foreground leading-tight">{t.name}</div>
+                                  <div className="text-[8px] sm:text-[9px] text-muted-foreground/60 leading-tight">{t.desc}</div>
+                                </button>
+                              ))}
                             </div>
-                          )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* settings */}
+                    <div>
+                      <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
+                        <Settings2 className="h-4 w-4" /> Settings
+                      </h3>
+                      <div className="space-y-2.5">
+                        <div>
+                          <Label htmlFor="bc-data" className="text-[10px] font-semibold">Data</Label>
+                          <Input id="bc-data" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data..." className="mt-1 text-xs font-mono" />
                         </div>
-                        {currentType && <p className="mt-2 text-center text-[10px] sm:text-xs text-muted-foreground">{currentType.desc}</p>}
-                      </CardContent>
-                    </Card>
-                    <div className="flex flex-wrap gap-2 mt-3">
-                      <Button size="sm" onClick={downloadPng} className="gap-1.5">
-                        <Download className="h-3.5 w-3.5" /> PNG
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={downloadSvg} className="gap-1.5">
-                        <Download className="h-3.5 w-3.5" /> SVG
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={copyEmbedLink} className="gap-1.5">
-                        {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                        {copied ? 'Copied!' : 'Copy Link'}
-                      </Button>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <Label htmlFor="bc-scale" className="text-[10px] font-semibold">Scale</Label>
+                            <Input id="bc-scale" type="number" min={1} max={10} value={scale} onChange={(e) => setScale(Math.min(10, Math.max(1, parseInt(e.target.value || '3', 10) || 3)))} className="mt-1 text-xs" />
+                          </div>
+                          <div>
+                            <Label htmlFor="bc-height" className="text-[10px] font-semibold">Height</Label>
+                            <Input id="bc-height" type="number" min={1} max={50} value={height} onChange={(e) => setHeight(Math.min(50, Math.max(1, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <Label htmlFor="bc-bar" className="text-[10px] font-semibold flex items-center gap-1"><Palette className="h-3 w-3" /> Bars</Label>
+                            <div className="flex gap-1 mt-1">
+                              <input id="bc-bar" type="color" value={barColor} onChange={(e) => setBarColor(e.target.value)} className="h-8 w-8 rounded border border-input cursor-pointer" />
+                              <Input value={barColor} onChange={(e) => setBarColor(e.target.value)} className="text-[10px] font-mono" />
+                            </div>
+                          </div>
+                          <div>
+                            <Label htmlFor="bc-bg" className="text-[10px] font-semibold flex items-center gap-1"><Palette className="h-3 w-3" /> Bg</Label>
+                            <div className="flex gap-1 mt-1">
+                              <input id="bc-bg" type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="h-8 w-8 rounded border border-input cursor-pointer" />
+                              <Input value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="text-[10px] font-mono" />
+                            </div>
+                          </div>
+                        </div>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="checkbox" checked={includetext} onChange={(e) => setIncludetext(e.target.checked)} className="h-4 w-4 rounded border-input" />
+                          <span className="text-[10px] font-medium text-foreground">Show text</span>
+                        </label>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Right: settings */}
-                  <div>
-                    <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
-                      <Settings2 className="h-4 w-4" /> Settings
-                    </h3>
-                    <div className="space-y-2.5">
-                      <div>
-                        <Label htmlFor="bc-data" className="text-[10px] font-semibold">Data</Label>
-                        <Input id="bc-data" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data..." className="mt-1 text-xs font-mono" />
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <Label htmlFor="bc-scale" className="text-[10px] font-semibold">Scale</Label>
-                          <Input id="bc-scale" type="number" min={1} max={10} value={scale} onChange={(e) => setScale(Math.min(10, Math.max(1, parseInt(e.target.value || '3', 10) || 3)))} className="mt-1 text-xs" />
-                        </div>
-                        <div>
-                          <Label htmlFor="bc-height" className="text-[10px] font-semibold">Height</Label>
-                          <Input id="bc-height" type="number" min={1} max={50} value={height} onChange={(e) => setHeight(Math.min(50, Math.max(1, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <Label htmlFor="bc-bar" className="text-[10px] font-semibold flex items-center gap-1"><Palette className="h-3 w-3" /> Bars</Label>
-                          <div className="flex gap-1 mt-1">
-                            <input id="bc-bar" type="color" value={barColor} onChange={(e) => setBarColor(e.target.value)} className="h-8 w-8 rounded border border-input cursor-pointer" />
-                            <Input value={barColor} onChange={(e) => setBarColor(e.target.value)} className="text-[10px] font-mono" />
-                          </div>
-                        </div>
-                        <div>
-                          <Label htmlFor="bc-bg" className="text-[10px] font-semibold flex items-center gap-1"><Palette className="h-3 w-3" /> Bg</Label>
-                          <div className="flex gap-1 mt-1">
-                            <input id="bc-bg" type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="h-8 w-8 rounded border border-input cursor-pointer" />
-                            <Input value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="text-[10px] font-mono" />
-                          </div>
-                        </div>
-                      </div>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" checked={includetext} onChange={(e) => setIncludetext(e.target.checked)} className="h-4 w-4 rounded border-input" />
-                        <span className="text-[10px] font-medium text-foreground">Show text</span>
-                      </label>
-                    </div>
+                  {/* bottom back-to-overview CTA */}
+                  <div className="mt-6 pt-4 border-t border-border/40 text-center">
+                    <p className="text-[11px] sm:text-sm text-muted-foreground mb-2">Done generating? Explore more barcode types or learn about use cases.</p>
+                    <button
+                      onClick={exitTool}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-muted/60 hover:bg-muted text-foreground text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all"
+                    >
+                      <ArrowLeft className="h-4 w-4" /> Back to Overview
+                    </button>
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Inline CTA back to overview at bottom of tool view */}
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 border-t border-border/40">
-              <div className="max-w-5xl mx-auto text-center">
-                <p className="text-[11px] sm:text-sm text-muted-foreground mb-2">Done generating? Explore more barcode types or learn about use cases.</p>
-                <button
-                  onClick={exitTool}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-muted/60 hover:bg-muted text-foreground text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all"
-                >
-                  <ArrowLeft className="h-4 w-4" /> Back to Overview
-                </button>
               </div>
             </div>
           </div>
         </>
       )}
 
-      <PremiumFooter />
+      {/* Footer only on marketing overview (tool view is full-screen premium, matching QR download page) */}
+      {view === 'marketing' && <PremiumFooter />}
     </ContentPageShell>
   );
 }
