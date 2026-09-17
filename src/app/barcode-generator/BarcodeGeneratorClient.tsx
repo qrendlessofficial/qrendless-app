@@ -649,8 +649,8 @@ export default function BarcodeGeneratorClient({
 
             {/* 3-part layout: preview (1st) → data+settings (2nd) → barcode list (3rd) */}
             <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-              {/* ── Part 1: Preview — primary gradient (left desktop / top mobile) ── */}
-              <div className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to shrink-0 h-[42vh] md:h-auto md:w-[42%] xl:w-[40%] md:flex md:flex-col">
+              {/* ── Part 1: Preview — primary gradient (right desktop / top mobile) — order-1 md:order-3 ── */}
+              <div className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to shrink-0 h-[42vh] md:h-auto md:w-[42%] xl:w-[40%] md:flex md:flex-col order-1 md:order-3">
                 <div className="h-full md:flex-1 flex flex-col items-center justify-center p-4 sm:p-5">
                   {/* preview canvas (always mounted so canvasRef stays valid across error→success) */}
                   <div className="relative flex flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
@@ -674,25 +674,13 @@ export default function BarcodeGeneratorClient({
                   {currentType && (
                     <p className="mt-3 text-center text-[10px] sm:text-xs text-white/70 font-medium">{currentType.desc}</p>
                   )}
-                  {/* Download (default GIF, best quality) + gear icon (opens customization) — TEC-IT style */}
+                  {/* Download (default GIF, best quality) + Link button — Customize moved to data input section */}
                   <div className="flex flex-wrap gap-2 mt-3 justify-center items-center">
                     <button
                       onClick={handleDownload}
                       className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-5 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
                     >
                       <Download className="h-4 w-4" /> Download {downloadFormat.toUpperCase()}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowSettings((v) => !v)}
-                      title="Customize (format, colors, size, advanced)"
-                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 text-xs font-semibold transition-all active:scale-95 ${
-                        showSettings
-                          ? 'bg-white text-primary border-white'
-                          : 'bg-white/10 border-white/30 text-white hover:bg-white/20'
-                      }`}
-                    >
-                      <Settings2 className="h-4 w-4" /> {showSettings ? 'Hide' : 'Customize'}
                     </button>
                     <button
                       onClick={copyEmbedLink}
@@ -705,25 +693,23 @@ export default function BarcodeGeneratorClient({
                 </div>
               </div>
 
-              {/* ── Part 2 + Part 3 wrapper — soft gradient, rounded overlap on mobile, flex-row on desktop ── */}
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain md:overflow-hidden bg-background md:bg-gradient-to-bl md:from-slate-50 md:via-white md:to-primary-gradient-to/30 dark:md:from-slate-950 dark:md:via-background dark:md:to-primary-gradient-to/10 rounded-t-[28px] sm:rounded-t-3xl md:rounded-none -mt-5 md:mt-0 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] md:shadow-none md:flex md:flex-row">
-                {/* ── Part 2: Data input + Settings (middle desktop / 2nd mobile) ── */}
-                <div className="md:flex-1 md:min-h-0 md:overflow-y-auto md:border-r md:border-border/40">
-                  <div className="px-4 sm:px-5 md:px-5 xl:px-6 pt-4 md:pt-6 pb-6">
-                    {/* heading */}
-                    <div className="mb-4">
-                      <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Generator</div>
-                      <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-foreground">Create Your Barcode</h1>
-                      <p className="text-[11px] sm:text-xs text-muted-foreground mt-1">Enter data, adjust settings, download free.</p>
+              {/* ── Part 2: Data input + Settings (middle both mobile & desktop) — wrapper flattened; carries mobile overlap styling + soft gradient bg. order-2 ── */}
+              <div className="order-2 md:flex-1 md:min-h-0 md:overflow-y-auto md:border-r md:border-border/40 bg-background md:bg-gradient-to-bl md:from-slate-50 md:via-white md:to-primary-gradient-to/30 dark:md:from-slate-950 dark:md:via-background dark:md:to-primary-gradient-to/10 rounded-t-[28px] sm:rounded-t-3xl md:rounded-none -mt-5 md:mt-0 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] md:shadow-none">
+                  <div className="px-4 sm:px-5 md:px-5 xl:px-6 pt-5 md:pt-6 pb-6 sm:pb-8">
+                    {/* heading — more prominent */}
+                    <div className="mb-5">
+                      <div className="text-xs font-semibold text-primary uppercase tracking-wider mb-2">Generator</div>
+                      <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">Create Your Barcode</h1>
+                      <p className="text-sm text-muted-foreground mt-1.5">Enter data, adjust settings, download free.</p>
                     </div>
 
-                    {/* Data input */}
-                    <div className="mb-4">
-                      <Label htmlFor="bc-data" className="text-[10px] font-bold text-foreground flex items-center gap-1.5 mb-1.5">
-                        <Settings2 className="h-3.5 w-3.5" /> Data
+                    {/* Data input — boxed & more prominent */}
+                    <div className="mb-5 rounded-xl border border-border bg-card p-4 sm:p-5 shadow-sm">
+                      <Label htmlFor="bc-data" className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-2">
+                        <Settings2 className="h-4 w-4" /> Data
                       </Label>
-                      <Input id="bc-data" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data to encode..." className="text-xs font-mono" />
-                      <p className="mt-1 text-[9px] text-muted-foreground/70">{currentType ? `Format: ${currentType.hint}` : 'The text or numbers encoded into the barcode.'}</p>
+                      <Input id="bc-data" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data to encode..." className="text-sm h-12 font-mono" />
+                      <p className="mt-2 text-xs text-muted-foreground/70">{currentType ? `Format: ${currentType.hint}` : 'The text or numbers encoded into the barcode.'}</p>
                     </div>
 
                     {/* Settings — hidden by default, toggled by the gear (Customize) icon. TEC-IT style. */}
@@ -835,11 +821,27 @@ export default function BarcodeGeneratorClient({
                       </div>
                     </div>
                     )}
+
+                    {/* Customize button — moved from preview section to bottom of data input section. Toggles the settings panel above. */}
+                    <div className="mt-5 pt-4 border-t border-border/40">
+                      <button
+                        type="button"
+                        onClick={() => setShowSettings((v) => !v)}
+                        title="Customize (format, colors, size, advanced)"
+                        className={`w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border-2 text-sm font-semibold transition-all active:scale-95 ${
+                          showSettings
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-muted/60 border-border text-foreground hover:bg-muted'
+                        }`}
+                      >
+                        <Settings2 className="h-4 w-4" /> {showSettings ? 'Hide Settings' : 'Customize'}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* ── Part 3: Barcode type list (right desktop / 3rd mobile) ── */}
-                <div className="md:w-[280px] xl:w-[300px] md:shrink-0 md:min-h-0 md:overflow-y-auto">
+                {/* ── Part 3: Barcode type list (left desktop / bottom mobile) — order-3 md:order-1 ── */}
+                <div className="order-3 md:order-1 md:w-[280px] xl:w-[300px] md:shrink-0 md:min-h-0 md:overflow-y-auto">
                   <div className="px-3 sm:px-4 md:px-4 pt-4 md:pt-6 pb-6">
                     <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
                       <Barcode className="h-4 w-4" /> Barcode Types
@@ -884,7 +886,6 @@ export default function BarcodeGeneratorClient({
                     </div>
                   </div>
                 </div>
-              </div>
             </div>
           </div>
         </>
