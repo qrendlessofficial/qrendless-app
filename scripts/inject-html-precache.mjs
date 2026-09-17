@@ -49,9 +49,11 @@ const CRITICAL_PAGES = [
   '/qr-decoder/',
   '/qr-enhancer/',
   '/qr-expiry-checker/',
-  // Product pages (WordPress Plugin + Chrome Extension)
+  // Product pages (WordPress Plugin + Chrome Extension + API Docs + Barcode Generator)
   '/wordpress-plugin/',
   '/chrome-extension/',
+  '/api-docs/',
+  '/barcode-generator/',
   // Legal + info pages (required for AdSense + navigation)
   '/about/',
   '/contact/',
