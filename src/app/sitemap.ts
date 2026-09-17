@@ -13,6 +13,7 @@ import type { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '@/lib/blog-data';
 import { BASE_URL, TOOL_ROUTES, UTILITY_ROUTES } from '@/lib/route-config';
 import { CATEGORY_SEO_DATA } from '@/lib/category-seo-config';
+import { ALL_BARCODE_TYPES } from '@/lib/barcode-catalog';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
@@ -87,6 +88,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: today,
       changeFrequency: 'monthly' as const,
       priority: 0.6,
+    });
+  }
+
+  // Barcode TYPE routes — AUTO from barcode-catalog.ts
+  // All 105 barcode types (matching TEC-IT's per-type pages) get their own
+  // indexable URL: /barcode/<id>/  targeting "{type} generator" keywords
+  for (const bt of ALL_BARCODE_TYPES) {
+    entries.push({
+      url: `${BASE_URL}/barcode/${bt.id}/`,
+      lastModified: today,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8 as const,
     });
   }
 
