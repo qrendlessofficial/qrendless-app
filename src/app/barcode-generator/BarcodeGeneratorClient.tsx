@@ -121,6 +121,8 @@ export default function BarcodeGeneratorClient({
   const [padding, setPadding] = useState(10); // uniform padding (bwip-js paddingwidth/height)
   const [transparent, setTransparent] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false); // collapsible advanced panel (matches TEC-IT "hide settings")
+  const [downloadFormat, setDownloadFormat] = useState<'gif' | 'png' | 'jpg' | 'svg' | 'pdf'>('gif'); // default GIF
+  const [showSettings, setShowSettings] = useState(false); // settings panel hidden by default (gear icon opens it)
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -348,6 +350,81 @@ export default function BarcodeGeneratorClient({
     setIncludetext(true); setTextXalign('center'); setTextGap(3); setTextSize(0);
     setRotate('N'); setPadding(10); setTransparent(false);
   }, []);
+
+  // Unified download — renders the barcode at HIGH RESOLUTION (best quality) on a
+  // temp canvas, then exports in the selected format (default GIF). This is the
+  // single "Download" button (TEC-IT style): user inputs data → clicks Download →
+  // gets the best-quality barcode in the default format.
+  const handleDownload = useCallback(async () => {
+    if (!bwipjsRef.current) return;
+    const bwipjs = bwipjsRef.current as { toCanvas: (c: HTMLCanvasElement, o: Record<string, unknown>) => void; toSVG: (o: Record<string, unknown>) => string };
+    const hiResScale = Math.max(6, scale * 2); // best quality (high resolution)
+    const baseOpts: Record<string, unknown> = {
+      bcid: selectedType, text: data, scale: hiResScale, height, includetext,
+      textxalign: textXalign, textgap: textGap, rotate,
+      barcolor: barColor, paddingwidth: padding, paddingheight: Math.max(2, Math.round(padding / 2)),
+    };
+    if (!transparent) baseOpts.backgroundcolor = bgColor;
+    if (textSize > 0) baseOpts.textsize = textSize;
+    const fname = `barcode-${selectedType}-${Date.now()}`;
+    const triggerDownload = (href: string, ext: string) => {
+      const link = document.createElement('a');
+      link.download = `${fname}.${ext}`;
+      link.href = href;
+      link.click();
+    };
+    try {
+      if (downloadFormat === 'svg') {
+        const svg = bwipjs.toSVG(baseOpts);
+        const blob = new Blob([svg], { type: 'image/svg+xml' });
+        triggerDownload(URL.createObjectURL(blob), 'svg');
+        URL.revokeObjectURL(URL.createObjectURL(blob));
+      } else {
+        // Render high-res on a temp canvas
+        const tmp = document.createElement('canvas');
+        bwipjs.toCanvas(tmp, baseOpts);
+        if (downloadFormat === 'png') {
+          triggerDownload(tmp.toDataURL('image/png'), 'png');
+        } else if (downloadFormat === 'jpg') {
+          // JPG: flatten transparent onto white
+          const flat = document.createElement('canvas');
+          flat.width = tmp.width; flat.height = tmp.height;
+          const fctx = flat.getContext('2d');
+          if (fctx) { fctx.fillStyle = '#ffffff'; fctx.fillRect(0, 0, flat.width, flat.height); fctx.drawImage(tmp, 0, 0); }
+          triggerDownload(flat.toDataURL('image/jpeg', 0.92), 'jpg');
+        } else if (downloadFormat === 'pdf') {
+          const { jsPDF } = await import('jspdf');
+          let dataUrl = tmp.toDataURL('image/png');
+          if (transparent) {
+            const flat = document.createElement('canvas');
+            flat.width = tmp.width; flat.height = tmp.height;
+            const fctx = flat.getContext('2d');
+            if (fctx) { fctx.fillStyle = '#ffffff'; fctx.fillRect(0, 0, flat.width, flat.height); fctx.drawImage(tmp, 0, 0); }
+            dataUrl = flat.toDataURL('image/png');
+          }
+          const pdf = new jsPDF({ orientation: tmp.width > tmp.height ? 'landscape' : 'portrait', unit: 'px', format: [tmp.width + 20, tmp.height + 20] });
+          pdf.addImage(dataUrl, 'PNG', 10, 10, tmp.width, tmp.height);
+          pdf.save(`${fname}.pdf`);
+        } else {
+          // GIF (default) — gifenc
+          const { GIFEncoder, quantize, applyPalette } = await import('gifenc');
+          const ctx = tmp.getContext('2d');
+          if (!ctx) return;
+          const imgData = ctx.getImageData(0, 0, tmp.width, tmp.height);
+          const palette = quantize(imgData.data, 4);
+          const indexed = applyPalette(imgData.data, palette);
+          const gif = GIFEncoder();
+          gif.writeFrame(indexed, tmp.width, tmp.height, { palette, delay: 0 });
+          gif.finish();
+          const blob = new Blob([new Uint8Array(gif.bytes())], { type: 'image/gif' });
+          triggerDownload(URL.createObjectURL(blob), 'gif');
+          URL.revokeObjectURL(URL.createObjectURL(blob));
+        }
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Download failed');
+    }
+  }, [downloadFormat, selectedType, data, scale, height, includetext, barColor, bgColor, textXalign, textGap, textSize, rotate, padding, transparent]);
 
   const copyEmbedLink = useCallback(async () => {
     const link = `https://qrendless.pro/api/barcode/?data=${encodeURIComponent(data)}&code=${selectedType}&scale=${scale}&height=${height}`;
@@ -699,27 +776,33 @@ export default function BarcodeGeneratorClient({
                   {currentType && (
                     <p className="mt-3 text-center text-[10px] sm:text-xs text-white/70 font-medium">{currentType.desc}</p>
                   )}
-                  {/* download buttons — styled for the gradient showcase (PNG, JPG, GIF, SVG, PDF, Link) */}
-                  <div className="flex flex-wrap gap-2 mt-3 justify-center">
-                    <Button size="sm" onClick={downloadPng} className="gap-1.5 bg-white text-primary hover:bg-white/90 border-0 shadow-sm">
-                      <Download className="h-3.5 w-3.5" /> PNG
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={downloadJpg} className="gap-1.5 bg-white/10 border-white/30 text-white hover:bg-white/20 hover:text-white">
-                      <Download className="h-3.5 w-3.5" /> JPG
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={downloadGif} className="gap-1.5 bg-white/10 border-white/30 text-white hover:bg-white/20 hover:text-white">
-                      <Download className="h-3.5 w-3.5" /> GIF
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={downloadSvg} className="gap-1.5 bg-white/10 border-white/30 text-white hover:bg-white/20 hover:text-white">
-                      <Download className="h-3.5 w-3.5" /> SVG
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={downloadPdf} className="gap-1.5 bg-white/10 border-white/30 text-white hover:bg-white/20 hover:text-white">
-                      <Download className="h-3.5 w-3.5" /> PDF
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={copyEmbedLink} className="gap-1.5 text-white hover:bg-white/10 hover:text-white">
+                  {/* Download (default GIF, best quality) + gear icon (opens customization) — TEC-IT style */}
+                  <div className="flex flex-wrap gap-2 mt-3 justify-center items-center">
+                    <button
+                      onClick={handleDownload}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-5 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
+                    >
+                      <Download className="h-4 w-4" /> Download {downloadFormat.toUpperCase()}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowSettings((v) => !v)}
+                      title="Customize (format, colors, size, advanced)"
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 text-xs font-semibold transition-all active:scale-95 ${
+                        showSettings
+                          ? 'bg-white text-primary border-white'
+                          : 'bg-white/10 border-white/30 text-white hover:bg-white/20'
+                      }`}
+                    >
+                      <Settings2 className="h-4 w-4" /> {showSettings ? 'Hide' : 'Customize'}
+                    </button>
+                    <button
+                      onClick={copyEmbedLink}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95"
+                    >
                       {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copied ? 'Copied!' : 'Link'}
-                    </Button>
+                      {copied ? 'Copied' : 'Link'}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -745,12 +828,24 @@ export default function BarcodeGeneratorClient({
                       <p className="mt-1 text-[9px] text-muted-foreground/70">{currentType ? `Format: ${currentType.hint}` : 'The text or numbers encoded into the barcode.'}</p>
                     </div>
 
-                    {/* Settings */}
+                    {/* Settings — hidden by default, toggled by the gear (Customize) icon. TEC-IT style. */}
+                    {showSettings && (
                     <div>
                       <h3 className="text-[10px] font-bold text-foreground mb-2 flex items-center gap-1.5">
-                        <Palette className="h-3.5 w-3.5" /> Settings
+                        <Palette className="h-3.5 w-3.5" /> Customize
                       </h3>
                       <div className="space-y-2.5">
+                        {/* Format selector (default GIF) */}
+                        <div>
+                          <Label className="text-[10px] font-semibold">Download format</Label>
+                          <select value={downloadFormat} onChange={(e) => setDownloadFormat(e.target.value as 'gif' | 'png' | 'jpg' | 'svg' | 'pdf')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-2">
+                            <option value="gif">GIF (default)</option>
+                            <option value="png">PNG</option>
+                            <option value="jpg">JPG</option>
+                            <option value="svg">SVG (vector)</option>
+                            <option value="pdf">PDF (print)</option>
+                          </select>
+                        </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div>
                             <Label htmlFor="bc-scale" className="text-[10px] font-semibold">Scale</Label>
@@ -841,6 +936,7 @@ export default function BarcodeGeneratorClient({
                         </div>
                       </div>
                     </div>
+                    )}
                   </div>
                 </div>
 
