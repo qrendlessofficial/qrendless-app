@@ -98,6 +98,12 @@ const ALL_PAGES = [
   '/blog/free-online-qr-barcode-scanner/',
   '/blog/free-qr-barcode-decoder/',
   '/blog/free-qr-code-enhancer/',
+  // New pages — added September 2026
+  '/api-docs/',
+  '/blog/free-qr-code-api-developers/',
+  '/chrome-extension/',
+  '/wordpress-plugin/',
+  '/qr-expiry-checker/',
 ];
 
 // ─── Parse CLI args ──────────────────────────────────────────────────────────
@@ -105,6 +111,36 @@ const args = process.argv.slice(2);
 const pingOnly = args.includes('--ping-only');
 const urlsArg = args.find(a => a.startsWith('--urls='));
 const specificUrls = urlsArg ? urlsArg.split('=')[1].split(',') : null;
+const fromSitemap = args.includes('--from-sitemap');
+
+// ─── Fetch URLs dynamically from live sitemap.xml ───────────────────────────
+// Auto-discovery mode — no need to maintain a hardcoded URL list.
+// Fetches all URLs from the live sitemap.xml and pushes them to Google.
+async function fetchUrlsFromSitemap(): Promise<string[]> {
+  console.log('📡 Fetching URLs from live sitemap.xml...');
+  try {
+    const proc = Bun.spawnSync(['curl', '-s', '-L',
+      '-H', 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+      SITEMAP_URL
+    ]);
+    const xml = proc.stdout.toString();
+    const urls: string[] = [];
+    const matches = xml.matchAll(/<loc>([^<]+)<\/loc>/g);
+    for (const match of matches) {
+      const fullUrl = match[1];
+      // Convert full URL to path: https://qrendless.pro/qr-generator/ → /qr-generator/
+      const path = fullUrl.replace('https://qrendless.pro', '').replace('http://qrendless.pro', '');
+      if (path && path.startsWith('/')) {
+        urls.push(path);
+      }
+    }
+    console.log(`✅ Found ${urls.length} URLs in sitemap.xml`);
+    return urls;
+  } catch (e) {
+    console.error('❌ Failed to fetch sitemap:', e);
+    return [];
+  }
+}
 
 // ─── Step 1: Verify sitemap is accessible (no API key needed) ────────────────
 async function verifySitemap(): Promise<boolean> {
@@ -251,9 +287,19 @@ async function main() {
   console.log('✅ Access token obtained.\n');
 
   // Determine which URLs to push
-  const urls = specificUrls
-    ? specificUrls.map(u => `${SITE_URL}${u.startsWith('/') ? u : `/${u}`}`)
-    : ALL_PAGES.map(p => `${SITE_URL}${p}`);
+  let pathsToPush: string[];
+  if (specificUrls) {
+    pathsToPush = specificUrls;
+  } else if (fromSitemap) {
+    pathsToPush = await fetchUrlsFromSitemap();
+    if (pathsToPush.length === 0) {
+      console.log('⚠️  No URLs found in sitemap — falling back to hardcoded list');
+      pathsToPush = ALL_PAGES;
+    }
+  } else {
+    pathsToPush = ALL_PAGES;
+  }
+  const urls = pathsToPush.map(p => `${SITE_URL}${p.startsWith('/') ? p : `/${p}`}`);
 
   console.log(`📬 Pushing ${urls.length} URL(s) to Google Indexing API...`);
   console.log(`   (Daily quota: 200 requests)\n`);

@@ -8,22 +8,14 @@
  *   GET  /api/qr/?data=<text>&size=256&format=png|jpg|svg|pdf&transparent=true&dark=#000&light=#fff&ecc=M&margin=4
  *   POST /api/qr/        JSON body: { data, size, format, transparent, dark, light, ecc, margin }
  *
- * Response formats (4 — WebP removed, falls back to PNG):
- *   format=png  → image/png binary (supports transparent=true for alpha channel)
- *   format=jpg  → image/jpeg binary (quality 90, no transparency — JPG doesn't support alpha)
- *   format=svg  → image/svg+xml text (vector, scalable)
- *   format=pdf  → application/pdf binary (A4 portrait, QR centered, print-ready)
+ * Response formats (4 — no WebP, no JSON):
+ *   format=png  → image/png (uses QRCode.create() + pngjs — no canvas needed)
+ *   format=jpg  → image/jpeg (PNG → pngjs.decode → jpeg-js.encode)
+ *   format=svg  → image/svg+xml (uses QRCode.toString — pure JS)
+ *   format=pdf  → application/pdf (PNG → base64 dataURL → jspdf.addImage)
  *
- * Rate limit: 60 requests/minute per IP (in-memory, per-isolate).
- * Max data:   2,048 chars (GET) / 10,000 chars (POST).
- * Max size:   1024 px. Min size: 64 px.
- *
- * Zero-harm: client IP used only for rate-limiting, never stored. No
- * tracking cookies. No PII logging. HTTPS encrypted in transit.
- *
- * Security: cf-connecting-ip takes priority over x-forwarded-for
- * (prevents rate limit bypass via header spoofing). Error responses
- * use Cache-Control: no-store (never cached by CDN).
+ * Rate limit: 60 requests/minute per IP (cf-connecting-ip priority).
+ * Zero-harm: no PII logging, no tracking, HTTPS encrypted.
  */
 
 import QRCode from 'qrcode';
@@ -41,7 +33,7 @@ const MIN_MARGIN = 0;
 const MAX_MARGIN = 10;
 const DEFAULT_MARGIN = 4;
 
-// ─── Rate Limiting (per-isolate, in-memory) ─────────────────────────────────
+// ─── Rate Limiting ───────────────────────────────────────────────────────────
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 60;
 
@@ -58,23 +50,20 @@ const rateLimiter =
 function isRateLimited(ip: string): { limited: boolean; remaining: number; resetAt: number } {
   const now = Date.now();
   const entry = rateLimiter.get(ip);
-
   if (!entry || entry.resetAt < now) {
     const resetAt = now + RATE_LIMIT_WINDOW_MS;
     rateLimiter.set(ip, { count: 1, resetAt });
     return { limited: false, remaining: RATE_LIMIT_MAX_REQUESTS - 1, resetAt };
   }
-
   entry.count++;
-  const limited = entry.count > RATE_LIMIT_MAX_REQUESTS;
-  const remaining = Math.max(0, RATE_LIMIT_MAX_REQUESTS - entry.count);
-  return { limited, remaining, resetAt: entry.resetAt };
+  return {
+    limited: entry.count > RATE_LIMIT_MAX_REQUESTS,
+    remaining: Math.max(0, RATE_LIMIT_MAX_REQUESTS - entry.count),
+    resetAt: entry.resetAt,
+  };
 }
 
 function getClientIP(request: Request): string {
-  // cf-connecting-ip is set by Cloudflare's edge network — cannot be
-  // spoofed by clients. Takes priority over x-forwarded-for to prevent
-  // rate limit bypass via header spoofing.
   return (
     request.headers.get('cf-connecting-ip') ||
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
@@ -88,7 +77,6 @@ type OutputFormat = 'png' | 'svg' | 'jpg' | 'jpeg' | 'pdf';
 
 function parseColor(input: string | null | undefined, fallback: string): string {
   if (!input) return fallback;
-  // Accept 3-digit (#RGB), 6-digit (#RRGGBB), or 8-digit (#RRGGBBAA with alpha)
   return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(input) ? input : fallback;
 }
 
@@ -103,9 +91,7 @@ function parseTransparent(input: string | boolean | null | undefined): boolean {
 
 function parseEcc(input: string | null | undefined): EccLevel {
   const upper = (input || 'M').toUpperCase();
-  return (['L', 'M', 'Q', 'H'] as const).includes(upper as EccLevel)
-    ? (upper as EccLevel)
-    : 'M';
+  return (['L', 'M', 'Q', 'H'] as const).includes(upper as EccLevel) ? (upper as EccLevel) : 'M';
 }
 
 function parseSize(input: string | number | null | undefined): number {
@@ -122,9 +108,6 @@ function parseMargin(input: string | number | null | undefined): number {
 
 function parseFormat(input: string | null | undefined): OutputFormat {
   const lower = (input || 'png').toLowerCase();
-  // 'jpeg' is an alias for 'jpg' — both produce image/jpeg
-  // WebP removed per user request — falls back to PNG (use PNG + canvas.toDataURL for browser WebP)
-  // JSON removed per user request — falls back to PNG (use PNG + canvas.toDataURL for browser data URL)
   const valid: OutputFormat[] = ['png', 'svg', 'jpg', 'jpeg', 'pdf'];
   return valid.includes(lower as OutputFormat) ? (lower as OutputFormat) : 'png';
 }
@@ -140,7 +123,79 @@ interface QrOptions {
   transparent: boolean;
 }
 
-// ─── CORS + shared headers ───────────────────────────────────────────────────
+// ─── Color helper ────────────────────────────────────────────────────────────
+function hexToRgb(hex: string): [number, number, number] {
+  let h = hex.replace('#', '');
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  if (h.length === 8) h = h.substring(0, 6); // Strip alpha for RGB
+  return [
+    parseInt(h.substring(0, 2), 16),
+    parseInt(h.substring(2, 4), 16),
+    parseInt(h.substring(4, 6), 16),
+  ];
+}
+
+// ─── Core QR → PNG renderer (no canvas, no toBuffer — uses create() + pngjs) ─
+// This is the KEY FIX: QRCode.toBuffer() doesn't exist in Cloudflare Workers
+// (browser build). Instead, we use QRCode.create() to get the QR matrix, then
+// manually render it to a PNG using pngjs — 100% pure JS, no canvas needed.
+//
+// Returns both the PNG buffer AND the raw pixel data, so JPG encoding can
+// skip PNG.sync.read() (which fails in Workers due to zlib.Inflate issue).
+function renderQrToPng(opts: QrOptions): { buffer: Uint8Array; data: Uint8Array; width: number; height: number } {
+  const { data, size, dark, light, ecc, margin, transparent } = opts;
+
+  // 1. Create QR matrix using core create() — works in Workers
+  const qr = QRCode.create(data, { errorCorrectionLevel: ecc });
+  const moduleCount = qr.modules.size;
+
+  // 2. Calculate pixel dimensions
+  const totalModules = moduleCount + margin * 2;
+  const moduleSize = Math.max(1, Math.floor(size / totalModules));
+  const imgSize = totalModules * moduleSize;
+
+  // 3. Parse colors
+  const [dr, dg, db] = hexToRgb(dark);
+  const [lr, lg, lb] = hexToRgb(light);
+  const lightAlpha = transparent ? 0 : 255;
+
+  // 4. Create PNG via pngjs (pure JS, no canvas)
+  const png = new PNG({ width: imgSize, height: imgSize });
+  const pixels = png.data;
+
+  // 5. Fill background (light modules — transparent if requested)
+  for (let i = 0; i < pixels.length; i += 4) {
+    pixels[i] = lr;
+    pixels[i + 1] = lg;
+    pixels[i + 2] = lb;
+    pixels[i + 3] = lightAlpha;
+  }
+
+  // 6. Draw dark modules (always opaque — alpha=255)
+  for (let row = 0; row < moduleCount; row++) {
+    for (let col = 0; col < moduleCount; col++) {
+      if (qr.modules.get(row, col)) {
+        const startX = (col + margin) * moduleSize;
+        const startY = (row + margin) * moduleSize;
+        for (let y = 0; y < moduleSize; y++) {
+          for (let x = 0; x < moduleSize; x++) {
+            const idx = (imgSize * (startY + y) + (startX + x)) << 2;
+            pixels[idx] = dr;
+            pixels[idx + 1] = dg;
+            pixels[idx + 2] = db;
+            pixels[idx + 3] = 255;
+          }
+        }
+      }
+    }
+  }
+
+  // 7. Encode PNG buffer + return raw pixel data for reuse
+  const buffer = PNG.sync.write(png);
+  return { buffer, data: png.data, width: imgSize, height: imgSize };
+}
+
+// ─── CORS + headers ─────────────────────────────────────────────────────────
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -150,9 +205,6 @@ const CORS_HEADERS: Record<string, string> = {
 };
 
 function buildJsonError(message: string, status: number, extraHeaders: Record<string, string> = {}): Response {
-  // Error responses must NEVER be cached — override the success-only
-  // Cache-Control from CORS_HEADERS. Otherwise a CDN would cache 400/413/
-  // 429/500 responses and users couldn't recover even after fixing input.
   const noCacheHeaders: Record<string, string> = {
     ...CORS_HEADERS,
     'Cache-Control': 'no-store, max-age=0',
@@ -165,7 +217,6 @@ function buildJsonError(message: string, status: number, extraHeaders: Record<st
 
 function buildRateLimitResponse(rate: { remaining: number; resetAt: number }): Response {
   const retryAfter = Math.max(0, Math.ceil((rate.resetAt - Date.now()) / 1000));
-  // 429 must NEVER be cached — user recovers when the window resets.
   return new Response(
     JSON.stringify({
       error: 'Rate limit exceeded. Max 60 requests/minute per IP.',
@@ -201,55 +252,45 @@ async function generateQrResponse(
 ): Promise<Response> {
   const { data, size, format, dark, light, ecc, margin, transparent } = opts;
 
-  // ─── Transparent background support ──────────────────────────────────────
-  // When transparent=true, override the light color to fully transparent
-  // (8-digit hex with 00 alpha). Only effective for PNG (JPG doesn't support
-  // alpha; PDF embeds PNG which can be transparent; SVG can be transparent).
-  const effectiveLight = transparent ? '#00000000' : light;
-
-  const qrOptions = {
-    errorCorrectionLevel: ecc,
-    margin,
-    width: size,
-    color: { dark, light: effectiveLight },
-  };
-
   const mergedHeaders = { ...CORS_HEADERS, ...rateHeaders };
-  // Error responses should NEVER be cached — only success responses
   const noCacheHeaders = { ...mergedHeaders, 'Cache-Control': 'no-store, max-age=0' };
 
   try {
-    // ─── SVG: vector text ──────────────────────────────────────────────────
+    // ─── SVG: uses QRCode.toString — pure JS, works in Workers ────────────
     if (format === 'svg') {
-      const svgString = await QRCode.toString(data, { ...qrOptions, type: 'svg' });
+      const svgString = await QRCode.toString(data, {
+        errorCorrectionLevel: ecc,
+        margin,
+        width: size,
+        color: { dark, light: transparent ? '#00000000' : light },
+        type: 'svg',
+      });
       return new Response(svgString, {
         status: 200,
         headers: { ...mergedHeaders, 'Content-Type': 'image/svg+xml; charset=utf-8' },
       });
     }
 
-    // ─── PNG: pure-JS PNG encoder via qrcode's toBuffer ───────────────────
+    // ─── PNG: render QR matrix → pngjs (no canvas/toBuffer needed) ────────
     if (format === 'png') {
-      const pngBuffer = await QRCode.toBuffer(data, { ...qrOptions, type: 'png' as const });
-      return new Response(pngBuffer, {
+      const { buffer } = renderQrToPng(opts);
+      return new Response(buffer, {
         status: 200,
         headers: { ...mergedHeaders, 'Content-Type': 'image/png' },
       });
     }
 
-    // ─── JPG/JPEG: decode PNG → raw pixels → re-encode as JPG ──────────────
-    // Uses pngjs (pure JS, no native modules) + jpeg-js (pure JS).
-    // Works in Cloudflare Workers via nodejs_compat flag.
-    // NOTE: JPG does not support alpha channel — transparent background is
-    // ignored (JPG always has a solid background, forced to white).
+    // ─── JPG/JPEG: use raw pixel data directly → jpeg-js.encode ──────────
+    // KEY FIX: Skip PNG.sync.read() (which fails in Workers due to
+    // zlib.Inflate "cannot be invoked without 'new'" error). Instead,
+    // use the raw RGBA pixel data from renderQrToPng() directly.
     if (format === 'jpg' || format === 'jpeg') {
-      const jpgQrOptions = transparent
-        ? { ...qrOptions, color: { dark, light: '#ffffff' } }
-        : qrOptions;
-      const pngBuffer = await QRCode.toBuffer(data, { ...jpgQrOptions, type: 'png' as const });
-      const png = PNG.sync.read(pngBuffer);
+      const jpgOpts = transparent
+        ? { ...opts, transparent: false, light: '#ffffff' }
+        : opts;
+      const { data: pixelData, width, height } = renderQrToPng(jpgOpts);
       const jpgBuffer = jpeg.encode(
-        { data: png.data, width: png.width, height: png.height },
+        { data: pixelData, width, height },
         90,
       );
       return new Response(jpgBuffer.data, {
@@ -258,16 +299,15 @@ async function generateQrResponse(
       });
     }
 
-    // ─── PDF: embed PNG image in a PDF document ────────────────────────────
-    // Uses jspdf (pure JS). A4 portrait with QR centered. Print-ready.
+    // ─── PDF: PNG buffer → base64 dataURL → jspdf.addImage ───────────────
     if (format === 'pdf') {
-      const dataUrl = await QRCode.toDataURL(data, qrOptions);
+      const { buffer } = renderQrToPng(opts);
+      const base64 = Buffer.from(buffer).toString('base64');
+      const dataUrl = `data:image/png;base64,${base64}`;
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const pageWidth = 210;
-      const pageHeight = 297;
       const qrSize = Math.min(120, Math.max(60, size / 8));
-      const x = (pageWidth - qrSize) / 2;
-      const y = (pageHeight - qrSize) / 2;
+      const x = (210 - qrSize) / 2;
+      const y = (297 - qrSize) / 2;
       pdf.addImage(dataUrl, 'PNG', x, y, qrSize, qrSize);
       const pdfBuffer = pdf.output('arraybuffer');
       return new Response(pdfBuffer, {
@@ -276,37 +316,28 @@ async function generateQrResponse(
       });
     }
 
-    // Should never reach here (parseFormat defaults to 'png')
     return buildJsonError(`Unsupported format: ${format}`, 400, noCacheHeaders);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
-    // qrcode package throws when data exceeds QR Code capacity
-    // (~2,953 bytes for version 40 with L ECC; lower with M/Q/H).
     if (/too big|too long|exceed/i.test(message)) {
       return new Response(
         JSON.stringify({
-          error: `Data too long to encode in a QR Code (max ~2,953 bytes with L ECC, less with M/Q/H). Reduce data length or lower ECC level. Got ${data.length} chars.`,
+          error: `Data too long to encode in a QR Code (max ~2,953 bytes with L ECC). Got ${data.length} chars.`,
           dataLength: data.length,
           ecc,
           suggestion: 'Try ecc=L for maximum capacity, or shorten the data.',
         }),
-        {
-          status: 413,
-          headers: { ...noCacheHeaders, 'Content-Type': 'application/json' },
-        },
+        { status: 413, headers: { ...noCacheHeaders, 'Content-Type': 'application/json' } },
       );
     }
     return new Response(
       JSON.stringify({ error: `QR generation failed: ${message}` }),
-      {
-        status: 500,
-        headers: { ...noCacheHeaders, 'Content-Type': 'application/json' },
-      },
+      { status: 500, headers: { ...noCacheHeaders, 'Content-Type': 'application/json' } },
     );
   }
 }
 
-// ─── Shared validation logic ─────────────────────────────────────────────────
+// ─── Shared validation ───────────────────────────────────────────────────────
 function validateAndBuildOptions(
   data: string,
   isPost: boolean,
@@ -314,28 +345,18 @@ function validateAndBuildOptions(
   rateHeaders: Record<string, string>,
 ): { opts: QrOptions } | { error: Response } {
   if (!data.trim()) {
-    return {
-      error: buildJsonError(
-        `Missing required ${isPost ? 'field' : 'parameter'}: data`,
-        400,
-        rateHeaders,
-      ),
-    };
+    return { error: buildJsonError(`Missing required ${isPost ? 'field' : 'parameter'}: data`, 400, rateHeaders) };
   }
-
   const maxLength = isPost ? MAX_POST_DATA_LENGTH : MAX_GET_DATA_LENGTH;
   if (data.length > maxLength) {
     return {
       error: buildJsonError(
-        `Data too long for ${isPost ? 'POST' : 'GET'} (max ${maxLength} chars).${
-          isPost ? '' : ' Use POST /api/qr/ instead.'
-        }`,
+        `Data too long for ${isPost ? 'POST' : 'GET'} (max ${maxLength} chars).${isPost ? '' : ' Use POST /api/qr/ instead.'}`,
         413,
         rateHeaders,
       ),
     };
   }
-
   return {
     opts: {
       data,
@@ -350,40 +371,30 @@ function validateAndBuildOptions(
   };
 }
 
-// ─── GET handler ─────────────────────────────────────────────────────────────
+// ─── Handlers ────────────────────────────────────────────────────────────────
 export const onRequestGet: PagesFunction = async (context) => {
   const request = context.request;
   const ip = getClientIP(request);
   const rate = isRateLimited(ip);
-
-  if (rate.limited) {
-    return buildRateLimitResponse(rate);
-  }
+  if (rate.limited) return buildRateLimitResponse(rate);
 
   const rateHeaders = buildRateHeaders(rate);
   const url = new URL(request.url);
   const params: Record<string, string> = {};
-  url.searchParams.forEach((value, key) => {
-    params[key] = value;
-  });
+  url.searchParams.forEach((value, key) => { params[key] = value; });
 
   const result = validateAndBuildOptions(params.data || '', false, params, rateHeaders);
   if ('error' in result) return result.error;
   return generateQrResponse(result.opts, rateHeaders);
 };
 
-// ─── POST handler (allows longer data + JSON body) ──────────────────────────
 export const onRequestPost: PagesFunction = async (context) => {
   const request = context.request;
   const ip = getClientIP(request);
   const rate = isRateLimited(ip);
-
-  if (rate.limited) {
-    return buildRateLimitResponse(rate);
-  }
+  if (rate.limited) return buildRateLimitResponse(rate);
 
   const rateHeaders = buildRateHeaders(rate);
-
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -401,7 +412,6 @@ export const onRequestPost: PagesFunction = async (context) => {
   return generateQrResponse(result.opts, rateHeaders);
 };
 
-// ─── OPTIONS handler (CORS preflight) ────────────────────────────────────────
 export const onRequestOptions: PagesFunction = async () => {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 };
