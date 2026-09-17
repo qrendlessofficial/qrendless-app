@@ -151,9 +151,19 @@ export default function BarcodeGeneratorClient() {
     scrollContainerToTop();
   }, [scrollContainerToTop]);
 
-  // Sync view with URL hash (deep-link #tool + browser back/forward button)
+  // Sync view with URL hash (deep-link #tool + browser back/forward button).
+  // Also read ?type=<id> query param (from per-type SEO landing pages) to pre-select
+  // a barcode type and open the generator tool view immediately.
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash === '#tool') {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const typeParam = params.get('type');
+    if (typeParam && findBarcodeType(typeParam)) {
+      setSelectedType(typeParam);
+      setView('tool');
+      // clean the query param so the URL stays tidy (keep the #tool hash)
+      window.history.replaceState(null, '', `${window.location.pathname}#tool`);
+    } else if (window.location.hash === '#tool') {
       setView('tool');
     }
     const onHashChange = () => {

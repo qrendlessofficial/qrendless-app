@@ -57,6 +57,7 @@
 
 import { readFileSync } from 'fs';
 import { resolve, join } from 'path';
+import { ALL_BARCODE_TYPES } from '../src/lib/barcode-catalog';
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 const SITE_URL = 'https://qrendless.pro';
@@ -107,6 +108,9 @@ const ALL_PAGES = [
   '/barcode-generator/',
   '/barcode-scanner/',
   '/barcode-embed/',
+  // ── Barcode TYPE pages (105 types — matching TEC-IT per-type pages) ──
+  // Each gets its own indexable URL targeting "{type} generator" keywords
+  ...ALL_BARCODE_TYPES.map((t) => `/barcode/${t.id}/`),
 ];
 
 // ─── Parse CLI args ──────────────────────────────────────────────────────────
