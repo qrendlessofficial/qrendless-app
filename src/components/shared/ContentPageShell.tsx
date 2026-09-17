@@ -286,9 +286,15 @@ const ContentPageHeader = memo(ContentPageHeaderImpl);
 export default function ContentPageShell({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="min-h-screen flex flex-col bg-background text-foreground">
+      <div className="h-dvh overflow-hidden flex flex-col bg-background text-foreground" data-scroll-root>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-semibold focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         <ContentPageHeader />
-        <main className="flex-1 min-h-0 flex flex-col">
+        <main id="main-content" className="flex-1 min-h-0 overflow-y-auto">
           {children}
         </main>
       </div>
