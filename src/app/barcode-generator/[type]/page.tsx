@@ -1,0 +1,119 @@
+/**
+ * Barcode Generator Type Route — /barcode-generator/[type]
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Clean path-based URL for generating a specific barcode type.
+ *
+ *   /barcode-generator/ean-13/   ← NO query param, NO hash, fully clean SEO URL
+ *
+ * Renders the shared BarcodeGeneratorClient in TOOL view with the type
+ * pre-selected (passed via props, not via ?type= query string).
+ *
+ * This is the destination of the "Generate {Name} Barcode" CTA on every
+ * /barcode/[slug]/ SEO landing page.
+ */
+
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import BarcodeGeneratorClient from '../BarcodeGeneratorClient';
+import {
+  ALL_BARCODE_SLUGS,
+  TOTAL_BARCODE_TYPES,
+  findBarcodeTypeBySlug,
+  getBarcodeSlug,
+} from '@/lib/barcode-catalog';
+
+const BASE_URL = 'https://qrendless.pro';
+
+export const dynamic = 'force-static';
+
+// ─── Static Params (SSG) — all 105 barcode type slugs ──────────────────────────
+
+export function generateStaticParams() {
+  return ALL_BARCODE_SLUGS.map((slug) => ({ type: slug }));
+}
+
+// ─── Dynamic Metadata — clean SEO per type (tool page) ────────────────────────
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ type: string }>;
+}): Promise<Metadata> {
+  const { type } = await params;
+  const t = findBarcodeTypeBySlug(type);
+
+  if (!t) {
+    return { title: 'Barcode Type Not Found | QREndlessPro' };
+  }
+
+  const nameLower = t.name.toLowerCase();
+  const fullTitle = `Generate ${t.name} Barcodes — Free Online Tool | QREndlessPro`;
+  const description = `Generate ${t.name} barcodes online for free. ${t.desc} No signup, no watermark. Download PNG or SVG. 100% browser-based. ${TOTAL_BARCODE_TYPES}+ barcode types.`;
+  const canonicalUrl = `${BASE_URL}/barcode-generator/${getBarcodeSlug(t.id)}/`;
+
+  return {
+    title: fullTitle,
+    description,
+    keywords: [
+      `generate ${nameLower}`,
+      `${nameLower} generator`,
+      `free ${nameLower} barcode`,
+      `online ${nameLower} maker`,
+      `${nameLower} barcode tool`,
+      `create ${nameLower} online`,
+    ],
+    creator: 'QREndlessPro',
+    publisher: 'QREndlessPro',
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+      },
+    },
+    alternates: {
+      canonical: canonicalUrl,
+      languages: {
+        'en': canonicalUrl,
+        'x-default': canonicalUrl,
+      },
+    },
+    openGraph: {
+      title: fullTitle,
+      description,
+      url: canonicalUrl,
+      siteName: 'QREndlessPro',
+      type: 'website',
+      locale: 'en_US',
+      images: [{ url: '/og-image.png', width: 1200, height: 630, alt: `${t.name} Barcode Generator — QREndlessPro` }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: fullTitle,
+      description,
+      images: ['/og-image.png'],
+    },
+  };
+}
+
+// ─── Page Component ───────────────────────────────────────────────────────────
+
+export default async function BarcodeGeneratorTypePage({
+  params,
+}: {
+  params: Promise<{ type: string }>;
+}) {
+  const { type } = await params;
+  const t = findBarcodeTypeBySlug(type);
+
+  if (!t) {
+    notFound();
+  }
+
+  // Render the generator in TOOL view with the type pre-selected (via props).
+  // isTypeRoute=true so "Back to Overview" links cleanly to /barcode-generator/.
+  return <BarcodeGeneratorClient initialTypeSlug={getBarcodeSlug(t.id)} initialView="tool" isTypeRoute />;
+}

@@ -92,15 +92,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }
 
   // Barcode TYPE routes — AUTO from barcode-catalog.ts
-  // All 105 barcode types (matching TEC-IT's per-type pages) get their own
-  // indexable URL with a CLEAN slug: /barcode/<slug>/  (e.g. /barcode/code-128/,
-  // /barcode/ean-13/, /barcode/gs1-databar-expanded-composite/)
+  // All 105 barcode types (matching TEC-IT's per-type pages) get TWO indexable
+  // clean URLs (no ? no #): the SEO landing page + the tool page.
   for (const bt of ALL_BARCODE_TYPES) {
+    const slug = getBarcodeSlug(bt.id);
+    // SEO landing page (content-rich): /barcode/<slug>/
     entries.push({
-      url: `${BASE_URL}/barcode/${getBarcodeSlug(bt.id)}/`,
+      url: `${BASE_URL}/barcode/${slug}/`,
       lastModified: today,
       changeFrequency: 'weekly' as const,
       priority: 0.8 as const,
+    });
+    // Tool page (the generator, type pre-selected): /barcode-generator/<slug>/
+    entries.push({
+      url: `${BASE_URL}/barcode-generator/${slug}/`,
+      lastModified: today,
+      changeFrequency: 'weekly' as const,
+      priority: 0.6 as const,
     });
   }
 
