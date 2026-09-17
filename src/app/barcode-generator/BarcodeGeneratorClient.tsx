@@ -300,13 +300,13 @@ export default function BarcodeGeneratorClient({
                     <Barcode className="h-4 w-4" /> Start Generating
                     <ArrowRight className="h-3.5 w-3.5 ml-1" />
                   </button>
-                  <a
-                    href="#types"
-                    onClick={(e) => { e.preventDefault(); scrollContainerToElement(document.getElementById('types')); }}
+                  <button
+                    type="button"
+                    onClick={() => scrollContainerToElement(document.getElementById('types'))}
                     className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all"
                   >
                     <Layers className="h-4 w-4" /> Browse Types
-                  </a>
+                  </button>
                 </div>
 
                 {/* Stats row */}
