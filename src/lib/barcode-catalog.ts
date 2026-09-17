@@ -83,7 +83,6 @@ export const BARCODE_CATEGORIES: BarcodeCategory[] = [
   {
     label: '2D Codes',
     types: [
-      { id: 'qrcode', name: 'QR Code', desc: 'Universal 2D code (URLs, vCards, payments)', sample: 'https://qrendless.pro', hint: 'Any text or URL' },
       { id: 'microqrcode', name: 'Micro QR Code', desc: 'Compact QR for small spaces', sample: '1234', hint: 'Short text (alphanumeric)' },
       { id: 'datamatrix', name: 'Data Matrix', desc: 'Pharmaceutical, electronics, small items', sample: 'ABC-1234', hint: 'Any text (ECC200)' },
       { id: 'datamatrixrectangular', name: 'Data Matrix Rectangular', desc: 'Rectangular Data Matrix', sample: 'ABC-1234', hint: 'Any text' },
