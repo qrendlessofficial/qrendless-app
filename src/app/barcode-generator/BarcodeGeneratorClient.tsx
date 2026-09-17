@@ -4,7 +4,6 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -242,107 +241,6 @@ export default function BarcodeGeneratorClient({
     }, 350);
     return () => clearTimeout(timer);
   }, [selectedType, view]);
-
-  const downloadPng = useCallback(() => {
-    if (!canvasRef.current) return;
-    const link = document.createElement('a');
-    link.download = `barcode-${selectedType}-${Date.now()}.png`;
-    link.href = canvasRef.current.toDataURL('image/png');
-    link.click();
-  }, [selectedType]);
-
-  const downloadJpg = useCallback(() => {
-    if (!canvasRef.current) return;
-    // JPG doesn't support transparency — flatten onto white bg if transparent
-    let src = canvasRef.current;
-    if (transparent) {
-      const tmp = document.createElement('canvas');
-      tmp.width = src.width; tmp.height = src.height;
-      const ctx = tmp.getContext('2d');
-      if (ctx) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, tmp.width, tmp.height); ctx.drawImage(src, 0, 0); }
-      src = tmp;
-    }
-    const link = document.createElement('a');
-    link.download = `barcode-${selectedType}-${Date.now()}.jpg`;
-    link.href = src.toDataURL('image/jpeg', 0.92);
-    link.click();
-  }, [selectedType, transparent]);
-
-  const downloadSvg = useCallback(async () => {
-    if (!bwipjsRef.current) return;
-    try {
-      const bwipjs = bwipjsRef.current as { toSVG: (opts: Record<string, unknown>) => string };
-      const svgOpts: Record<string, unknown> = {
-        bcid: selectedType, text: data, scale, height, includetext,
-        textxalign: textXalign, textgap: textGap, rotate,
-        barcolor: barColor, paddingwidth: padding, paddingheight: Math.max(2, Math.round(padding / 2)),
-      };
-      if (!transparent) svgOpts.backgroundcolor = bgColor;
-      if (textSize > 0) svgOpts.textsize = textSize;
-      const svg = bwipjs.toSVG(svgOpts);
-      const blob = new Blob([svg], { type: 'image/svg+xml' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.download = `barcode-${selectedType}-${Date.now()}.svg`;
-      link.href = url;
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to generate SVG');
-    }
-  }, [selectedType, data, scale, height, includetext, barColor, bgColor, textXalign, textGap, textSize, rotate, padding, transparent]);
-
-  // GIF export — uses gifenc (lightweight browser GIF encoder). For barcodes
-  // (2-color images) the GIF is tiny. Single-frame static GIF.
-  const downloadGif = useCallback(async () => {
-    if (!canvasRef.current) return;
-    try {
-      const { GIFEncoder, quantize, applyPalette } = await import('gifenc');
-      const cv = canvasRef.current;
-      const ctx = cv.getContext('2d');
-      if (!ctx) return;
-      const imgData = ctx.getImageData(0, 0, cv.width, cv.height);
-      // Quantize to a small palette (barcodes are mostly 2-color)
-      const palette = quantize(imgData.data, 4);
-      const indexed = applyPalette(imgData.data, palette);
-      const gif = GIFEncoder();
-      gif.writeFrame(indexed, cv.width, cv.height, { palette, delay: 0 });
-      gif.finish();
-      const bytes = gif.bytes();
-      const blob = new Blob([new Uint8Array(bytes)], { type: 'image/gif' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.download = `barcode-${selectedType}-${Date.now()}.gif`;
-      link.href = url;
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to generate GIF');
-    }
-  }, [selectedType]);
-
-  // PDF export — uses jspdf (embeds the barcode PNG into a PDF)
-  const downloadPdf = useCallback(async () => {
-    if (!canvasRef.current) return;
-    try {
-      const { jsPDF } = await import('jspdf');
-      const cv = canvasRef.current;
-      // Flatten transparent onto white for PDF (PDF doesn't support alpha well)
-      let dataUrl = cv.toDataURL('image/png');
-      if (transparent) {
-        const tmp = document.createElement('canvas');
-        tmp.width = cv.width; tmp.height = cv.height;
-        const tctx = tmp.getContext('2d');
-        if (tctx) { tctx.fillStyle = '#ffffff'; tctx.fillRect(0, 0, tmp.width, tmp.height); tctx.drawImage(cv, 0, 0); }
-        dataUrl = tmp.toDataURL('image/png');
-      }
-      const pdf = new jsPDF({ orientation: cv.width > cv.height ? 'landscape' : 'portrait', unit: 'px', format: [cv.width + 20, cv.height + 20] });
-      pdf.addImage(dataUrl, 'PNG', 10, 10, cv.width, cv.height);
-      pdf.save(`barcode-${selectedType}-${Date.now()}.pdf`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to generate PDF');
-    }
-  }, [selectedType, transparent]);
 
   // Reset all settings to defaults (preset)
   const resetToDefaults = useCallback(() => {
