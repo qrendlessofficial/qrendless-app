@@ -199,7 +199,6 @@ export default function BarcodeGeneratorClient() {
 
   return (
     <ContentPageShell>
-      <main className="flex-1">
       {/* Hero */}
       <section className="relative bg-gradient-to-br from-slate-800 via-slate-900 to-black">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-12 text-center">
@@ -441,7 +440,6 @@ export default function BarcodeGeneratorClient() {
             </p>
           </div>
         </section>
-      </main>
 
       <PremiumFooter />
     </ContentPageShell>

@@ -143,7 +143,6 @@ export default function BarcodeScannerClient() {
 
   return (
     <ContentPageShell>
-      <main className="flex-1">
         <section className="relative bg-gradient-to-br from-slate-800 via-slate-900 to-black">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-12 text-center">
             <Badge variant="secondary" className="mb-3 text-[10px] sm:text-xs bg-white/10 text-white border-white/20">
@@ -284,7 +283,6 @@ export default function BarcodeScannerClient() {
             </div>
           </div>
         </section>
-      </main>
 
       <PremiumFooter />
     </ContentPageShell>
