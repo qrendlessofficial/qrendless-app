@@ -53,6 +53,7 @@
     "docx": "^9.7.1",
     "dompurify": "^3.4.12",
     "framer-motion": "^12.23.2",
+    "gifenc": "^1.0.3",
     "heic2any": "^0.0.4",
     "idb-keyval": "^6.3.0",
     "jpeg-js": "^0.4.4",
