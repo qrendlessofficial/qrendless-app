@@ -13,7 +13,7 @@ import type { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '@/lib/blog-data';
 import { BASE_URL, TOOL_ROUTES, UTILITY_ROUTES } from '@/lib/route-config';
 import { CATEGORY_SEO_DATA } from '@/lib/category-seo-config';
-import { ALL_BARCODE_TYPES } from '@/lib/barcode-catalog';
+import { ALL_BARCODE_TYPES, getBarcodeSlug } from '@/lib/barcode-catalog';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
@@ -93,10 +93,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // Barcode TYPE routes — AUTO from barcode-catalog.ts
   // All 105 barcode types (matching TEC-IT's per-type pages) get their own
-  // indexable URL: /barcode/<id>/  targeting "{type} generator" keywords
+  // indexable URL with a CLEAN slug: /barcode/<slug>/  (e.g. /barcode/code-128/,
+  // /barcode/ean-13/, /barcode/gs1-databar-expanded-composite/)
   for (const bt of ALL_BARCODE_TYPES) {
     entries.push({
-      url: `${BASE_URL}/barcode/${bt.id}/`,
+      url: `${BASE_URL}/barcode/${getBarcodeSlug(bt.id)}/`,
       lastModified: today,
       changeFrequency: 'weekly' as const,
       priority: 0.8 as const,
