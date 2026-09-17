@@ -40,6 +40,7 @@ import {
   TOTAL_BARCODE_TYPES,
   findBarcodeType,
   findBarcodeTypeBySlug,
+  getBarcodeSlug,
 } from '@/lib/barcode-catalog';
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
@@ -169,6 +170,20 @@ export default function BarcodeGeneratorClient({
   // The barcode type + initial view are now passed as PROPS from the route
   // (/barcode-generator/[type]/), so the URL is fully clean — no ?type= query
   // param and no #tool hash. Nothing to read from the URL here.
+
+  // On the [type] route, keep the URL in sync with the selected type so there
+  // is NEVER a mismatch between the URL and the displayed barcode type.
+  // Uses replaceState (silent — no page reload, no flash) so switching types
+  // smoothly updates the clean path URL to match. On the main route
+  // (/barcode-generator/) the URL is generic so no sync is needed and the URL
+  // never changes when switching types (pure state-only).
+  useEffect(() => {
+    if (!isTypeRoute || typeof window === 'undefined') return;
+    const expectedPath = `/barcode-generator/${getBarcodeSlug(selectedType)}/`;
+    if (window.location.pathname !== expectedPath) {
+      window.history.replaceState(null, '', expectedPath);
+    }
+  }, [selectedType, isTypeRoute]);
 
   const generateBarcode = useCallback(async () => {
     if (!bwipjsRef.current || !canvasRef.current) return;
@@ -533,7 +548,7 @@ export default function BarcodeGeneratorClient({
                 <ArrowRight className="h-3.5 w-3.5 ml-1" />
               </button>
               <div className="mt-4 text-[10px] sm:text-[11px] text-white/50">
-                Also check out our <a href="/qr-generator/" className="text-white/80 underline underline-offset-2 hover:text-white">QR Code Generator</a> for 1,421+ QR types
+                Browse all {TOTAL_BARCODE_TYPES}+ barcode types — <a href="/barcode-generator/" className="text-white/80 underline underline-offset-2 hover:text-white">Open the full generator</a>
               </div>
             </div>
           </section>
