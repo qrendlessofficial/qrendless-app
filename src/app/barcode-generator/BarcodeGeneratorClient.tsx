@@ -21,9 +21,14 @@ import {
   Globe,
   Star,
   Layers,
-  CheckCircle2,
-  ShieldCheck,
   ArrowRight,
+  Users,
+  Package,
+  ShoppingCart,
+  Building2,
+  Smartphone,
+  MousePointerClick,
+  FileDown,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -97,7 +102,7 @@ const BARCODE_CATEGORIES = [
 const ALL_TYPES = BARCODE_CATEGORIES.flatMap(c => c.types);
 const TOTAL_BARCODE_TYPES = ALL_TYPES.length;
 
-// ─── Marketing stats ──────────────────────────────────────────────────────────
+// ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: Layers, label: `${TOTAL_BARCODE_TYPES}+ Barcode Types`, detail: 'Linear, 2D, Postal, GS1' },
   { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing' },
@@ -105,7 +110,6 @@ const MARKETING_STATS = [
   { icon: Zap, label: 'PNG + SVG Download', detail: 'Vector & raster, print-ready' },
 ];
 
-// ─── Feature cards ───────────────────────────────────────────────────────────
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Instant Generation', desc: 'Barcodes appear instantly as you type. No waiting, no page reload. Pure JavaScript rendering in your browser.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'No data leaves your browser. No server uploads. No tracking. Your barcode data stays on your device.', color: 'from-emerald-600 to-emerald-500' },
@@ -113,13 +117,28 @@ const FEATURE_CARDS = [
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Offline with PWA.', color: 'from-teal-600 to-teal-500' },
 ];
 
-// ─── FAQ ──────────────────────────────────────────────────────────────────────
+const USE_CASES = [
+  { icon: ShoppingCart, name: 'Retail Products', desc: 'Generate EAN-13, UPC-A barcodes for product packaging, shelf labels, and point-of-sale scanning.' },
+  { icon: Package, name: 'Shipping & Logistics', desc: 'Create Code128, GS1-128 barcodes for shipping labels, tracking numbers, and warehouse management.' },
+  { icon: Building2, name: 'Manufacturing', desc: 'Print Data Matrix codes for parts tracking, quality control, and production line identification.' },
+  { icon: Smartphone, name: 'Mobile Tickets', desc: 'Generate Aztec codes for boarding passes, event tickets, and transport passes.' },
+  { icon: Users, name: 'Libraries', desc: 'Create Telepen, Codabar barcodes for book tracking, member cards, and inventory management.' },
+  { icon: Globe, name: 'Postal Services', desc: 'Generate Royal Mail, USPS, PostNet barcodes for mail sorting and delivery tracking.' },
+];
+
+const HOW_IT_WORKS = [
+  { icon: MousePointerClick, title: '1. Choose Your Type', desc: 'Select from 40+ barcode types — Code128, EAN-13, Data Matrix, PDF417, and more. Each type is optimized for its use case.' },
+  { icon: Settings2, title: '2. Enter Your Data', desc: 'Type the text, number, or code you want to encode. Adjust colors, size, and scale. See your barcode update instantly.' },
+  { icon: FileDown, title: '3. Download Free', desc: 'Download as PNG for web use or SVG for print. Both are free, no watermark. Ready to use immediately.' },
+];
+
 const FAQ_ITEMS = [
-  { q: 'Is the barcode generator free?', a: 'Yes. No signup, no API key, no credit card. Generate unlimited barcodes in 100+ types. Free forever.' },
-  { q: 'What barcode types are supported?', a: 'Code128, Code39, EAN-13, UPC-A, Data Matrix, PDF417, Aztec, GS1 DataBar, postal codes, and 100+ more. All generated in your browser.' },
+  { q: 'Is the barcode generator free?', a: 'Yes. No signup, no API key, no credit card. Generate unlimited barcodes in 40+ types. Free forever.' },
+  { q: 'What barcode types are supported?', a: 'Code128, Code39, EAN-13, UPC-A, Data Matrix, PDF417, Aztec, GS1 DataBar, postal codes, and 40+ more. All generated in your browser.' },
   { q: 'Can I download barcodes as SVG?', a: 'Yes. Download as PNG (raster) or SVG (vector, scalable for print). Both formats are free.' },
   { q: 'Does it work offline?', a: 'The barcode generator runs 100% in your browser. If you install QREndlessPro as a PWA, it works offline after first load.' },
   { q: 'Is my data safe?', a: 'Yes. All barcode generation happens in your browser. No data is sent to any server. Your information stays private.' },
+  { q: 'Can I use these barcodes commercially?', a: 'Yes. No attribution required. Use them on products, packaging, labels, tickets, or any commercial application. Free for any use.' },
 ];
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -136,6 +155,7 @@ export default function BarcodeGeneratorClient() {
   const [copied, setCopied] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bwipjsRef = useRef<unknown>(null);
+  const generatorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     import('bwip-js').then((mod) => {
@@ -145,6 +165,19 @@ export default function BarcodeGeneratorClient() {
 
   const currentType = ALL_TYPES.find(t => t.id === selectedType);
 
+  // Scroll to generator section (works inside overflow-y-auto container)
+  const scrollToGenerator = useCallback(() => {
+    const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
+    const target = generatorRef.current;
+    if (scrollable && target) {
+      const scrollEl = scrollable as HTMLElement;
+      const targetTop = target.offsetTop - 56; // 56px = header height
+      scrollEl.scrollTo({ top: targetTop, behavior: 'smooth' });
+    } else if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
   const generateBarcode = useCallback(async () => {
     if (!bwipjsRef.current || !canvasRef.current) return;
     if (!data.trim()) { setError('Enter data to encode'); return; }
@@ -153,19 +186,12 @@ export default function BarcodeGeneratorClient() {
     try {
       const bwipjs = bwipjsRef.current as { toCanvas: (canvas: HTMLCanvasElement, opts: Record<string, unknown>) => void };
       bwipjs.toCanvas(canvasRef.current, {
-        bcid: selectedType,
-        text: data,
-        scale,
-        height,
-        includetext,
-        textxalign: 'center',
-        barcolor: barColor,
-        backgroundcolor: bgColor,
-        paddingwidth: 10,
-        paddingheight: 5,
+        bcid: selectedType, text: data, scale, height, includetext,
+        textxalign: 'center', barcolor: barColor, backgroundcolor: bgColor,
+        paddingwidth: 10, paddingheight: 5,
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to generate barcode. Check your data format.');
+      setError(e instanceof Error ? e.message : 'Failed to generate. Check your data format.');
     } finally {
       setIsLoading(false);
     }
@@ -216,49 +242,88 @@ export default function BarcodeGeneratorClient() {
 
   return (
     <ContentPageShell>
-      {/* ═══ HERO ═══ */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 1: HERO
+          ═══════════════════════════════════════════════════════════════════ */}
       <ScrollFadeSection
         className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
       >
-        <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-12">
+        <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
           <div className="text-center max-w-3xl mx-auto">
             {/* Social proof */}
             <div className="flex justify-center mb-2 sm:mb-3">
               <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                 <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                  <Star className="h-2.5 w-2-2.5 sm:h-3 sm:w-3 text-amber-400" />
-                  100+ Types
+                  <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" />
+                  {TOTAL_BARCODE_TYPES}+ Types
                 </span>
                 <span className="w-px h-2.5 sm:h-3 bg-white/20" />
                 <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
                   <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                   Free · No Signup
                 </span>
+                <span className="w-px h-2.5 sm:h-3 bg-white/20" />
+                <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
+                  <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                  No Watermark
+                </span>
               </div>
             </div>
+
             {/* Headline */}
             <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
               Free Barcode Generator
             </h1>
+
             {/* Subtitle */}
             <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
               Generate Code128, EAN-13, UPC-A, Data Matrix, PDF417, Aztec, and {TOTAL_BARCODE_TYPES}+ barcode types. Download PNG or SVG. 100% browser-based, no signup, no watermark.
             </p>
-            {/* CTA */}
-            <div className="flex flex-wrap justify-center gap-2">
-              <a href="#generator" className="inline-flex items-center gap-1.5 px-4 py-2 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20">
+
+            {/* CTA buttons */}
+            <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
+              <button
+                onClick={scrollToGenerator}
+                className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
+              >
                 <Barcode className="h-4 w-4" /> Start Generating
                 <ArrowRight className="h-3.5 w-3.5 ml-1" />
-              </a>
-              <a href="#types" className="inline-flex items-center gap-1.5 px-4 py-2 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all">
+              </button>
+              <a
+                href="#types"
+                onClick={(e) => { e.preventDefault(); const el = document.getElementById('types'); const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto'); if (el && scrollable) (scrollable as HTMLElement).scrollTo({ top: el.offsetTop - 56, behavior: 'smooth' }); }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all"
+              >
                 <Layers className="h-4 w-4" /> Browse Types
               </a>
+            </div>
+
+            {/* Stats row */}
+            <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+              <div className="flex flex-col items-center gap-0.5">
+                <span className="text-lg font-bold text-white tabular-nums">{TOTAL_BARCODE_TYPES}+</span>
+                <span className="text-[10px] text-white/60">Barcode Types</span>
+              </div>
+              <div className="flex flex-col items-center gap-0.5">
+                <span className="text-lg font-bold text-white tabular-nums">100%</span>
+                <span className="text-[10px] text-white/60">Browser-Based</span>
+              </div>
+              <div className="flex flex-col items-center gap-0.5">
+                <span className="text-lg font-bold text-white tabular-nums">2</span>
+                <span className="text-[10px] text-white/60">Formats (PNG+SVG)</span>
+              </div>
+              <div className="flex flex-col items-center gap-0.5">
+                <span className="text-lg font-bold text-white tabular-nums">$0</span>
+                <span className="text-[10px] text-white/60">Cost Forever</span>
+              </div>
             </div>
           </div>
         </div>
       </ScrollFadeSection>
 
-      {/* ═══ STATS BAR ═══ */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 2: STATS BAR
+          ═══════════════════════════════════════════════════════════════════ */}
       <section className="bg-background">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
@@ -280,8 +345,10 @@ export default function BarcodeGeneratorClient() {
         </div>
       </section>
 
-      {/* ═══ GENERATOR ═══ */}
-      <section id="generator" className="bg-muted/30 scroll-mt-14">
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 3: GENERATOR
+          ═══════════════════════════════════════════════════════════════════ */}
+      <div ref={generatorRef} className="bg-muted/30">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
           <div className="max-w-2xl mb-4 sm:mb-6">
             <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Generator</div>
@@ -306,9 +373,7 @@ export default function BarcodeGeneratorClient() {
                           key={t.id}
                           onClick={() => setSelectedType(t.id)}
                           className={`w-full text-left p-1.5 rounded-lg border transition-all ${
-                            selectedType === t.id
-                              ? 'border-primary bg-primary/5 shadow-sm'
-                              : 'border-transparent hover:bg-accent/40'
+                            selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-transparent hover:bg-accent/40'
                           }`}
                         >
                           <div className="text-[10px] sm:text-xs font-semibold text-foreground leading-tight">{t.name}</div>
@@ -331,17 +396,10 @@ export default function BarcodeGeneratorClient() {
                     ) : error ? (
                       <div className="text-center text-xs text-rose-600 max-w-xs">{error}</div>
                     ) : (
-                      <canvas
-                        ref={canvasRef}
-                        className="max-w-full"
-                        style={{ imageRendering: 'auto' }}
-                        aria-label={`${currentType?.name || 'Barcode'} preview`}
-                      />
+                      <canvas ref={canvasRef} className="max-w-full" style={{ imageRendering: 'auto' }} aria-label={`${currentType?.name || 'Barcode'} preview`} />
                     )}
                   </div>
-                  {currentType && (
-                    <p className="mt-2 text-center text-[10px] sm:text-xs text-muted-foreground">{currentType.desc}</p>
-                  )}
+                  {currentType && <p className="mt-2 text-center text-[10px] sm:text-xs text-muted-foreground">{currentType.desc}</p>}
                 </CardContent>
               </Card>
               <div className="flex flex-wrap gap-2 mt-3">
@@ -402,9 +460,11 @@ export default function BarcodeGeneratorClient() {
             </div>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* ═══ FEATURES ═══ */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 4: FEATURES
+          ═══════════════════════════════════════════════════════════════════ */}
       <section className="bg-background scroll-mt-14">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
@@ -412,6 +472,9 @@ export default function BarcodeGeneratorClient() {
             <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
               The Best Free Barcode Generator
             </h2>
+            <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+              More barcode types than most paid generators. No signup, no watermark, no limits. 100% browser-based.
+            </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {FEATURE_CARDS.map((card) => {
@@ -432,7 +495,76 @@ export default function BarcodeGeneratorClient() {
         </div>
       </section>
 
-      {/* ═══ BARCODE TYPES PREVIEW ═══ */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 5: HOW IT WORKS
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section className="bg-muted/20 scroll-mt-14">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+            <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
+            <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              Create a Barcode in 3 Steps
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            {HOW_IT_WORKS.map((step, i) => {
+              const Icon = step.icon;
+              return (
+                <Card key={i} className="border-border/40">
+                  <CardContent className="p-4 sm:p-5">
+                    <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                      <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </div>
+                    <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
+                    <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 6: USE CASES
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section className="bg-background scroll-mt-14">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+            <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
+            <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              Barcodes for Every Industry
+            </h2>
+            <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+              From retail products to postal services — generate the right barcode type for your needs.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            {USE_CASES.map((uc) => {
+              const Icon = uc.icon;
+              return (
+                <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
+                        <Icon className="h-4 w-4 text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
+                        <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 7: BARCODE TYPES
+          ═══════════════════════════════════════════════════════════════════ */}
       <section id="types" className="bg-muted/20 scroll-mt-14">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
@@ -453,7 +585,10 @@ export default function BarcodeGeneratorClient() {
                     {cat.types.map((t) => (
                       <button
                         key={t.id}
-                        onClick={() => { setSelectedType(t.id); document.getElementById('generator')?.scrollIntoView({ behavior: 'smooth' }); }}
+                        onClick={() => {
+                          setSelectedType(t.id);
+                          scrollToGenerator();
+                        }}
                         className="px-2 py-1 rounded-md bg-muted/40 hover:bg-primary/10 hover:text-primary text-[9px] sm:text-[10px] font-medium text-foreground transition-colors"
                       >
                         {t.name}
@@ -467,7 +602,9 @@ export default function BarcodeGeneratorClient() {
         </div>
       </section>
 
-      {/* ═══ FAQ ═══ */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 8: FAQ
+          ═══════════════════════════════════════════════════════════════════ */}
       <section className="bg-background scroll-mt-14">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <div className="max-w-3xl mx-auto">
@@ -492,7 +629,9 @@ export default function BarcodeGeneratorClient() {
         </div>
       </section>
 
-      {/* ═══ CTA ═══ */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 9: FINAL CTA
+          ═══════════════════════════════════════════════════════════════════ */}
       <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
           <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">
@@ -501,10 +640,13 @@ export default function BarcodeGeneratorClient() {
           <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
             Free, no signup, no watermark. {TOTAL_BARCODE_TYPES}+ barcode types. Download PNG or SVG. 100% browser-based.
           </p>
-          <a href="#generator" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20">
+          <button
+            onClick={scrollToGenerator}
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
+          >
             <Barcode className="h-4 w-4" /> Start Now
             <ArrowRight className="h-3.5 w-3.5 ml-1" />
-          </a>
+          </button>
           <div className="mt-4 text-[10px] sm:text-[11px] text-white/50">
             Also check out our <a href="/qr-generator/" className="text-white/80 underline underline-offset-2 hover:text-white">QR Code Generator</a> for 1,421+ QR types
           </div>
