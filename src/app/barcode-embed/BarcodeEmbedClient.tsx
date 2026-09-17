@@ -2,13 +2,7 @@
 
 import { useState, useCallback, useRef, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
-  ArrowLeft,
   Code2,
   Copy,
   Check,
@@ -17,8 +11,14 @@ import {
   Globe,
   Shield,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+import ContentPageShell from '@/components/shared/ContentPageShell';
 
 // ─── Barcode types for dropdown ──────────────────────────────────────────────
 const BARCODE_TYPES = [
@@ -71,19 +71,7 @@ export default function BarcodeEmbedClient() {
   }, [embedCode]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <header className="shrink-0 border-b border-border/40 bg-background/95 backdrop-blur-md sticky top-0 z-50">
-        <div className="mx-auto max-w-4xl flex items-center gap-3 px-4 sm:px-6 h-14 sm:h-16">
-          <Button variant="ghost" size="sm" asChild className="gap-1.5 text-muted-foreground hover:text-foreground shrink-0 -ml-1">
-            <a href="/"><ArrowLeft className="h-4 w-4" /> Home</a>
-          </Button>
-          <div className="flex-1 text-center">
-            <span className="text-xs sm:text-sm font-semibold text-foreground">Barcode Embed Widget</span>
-          </div>
-          <Badge variant="secondary" className="text-[9px] sm:text-[10px]">Free</Badge>
-        </div>
-      </header>
-
+    <ContentPageShell>
       <main className="flex-1">
         <section className="relative bg-gradient-to-br from-slate-800 via-slate-900 to-black">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-12 text-center">
@@ -277,6 +265,6 @@ export default function BarcodeEmbedClient() {
       </main>
 
       <PremiumFooter />
-    </div>
+    </ContentPageShell>
   );
 }
