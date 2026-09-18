@@ -16,6 +16,7 @@ import {
   Link2,
   Keyboard,
   Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -51,6 +52,7 @@ export default function BarcodeScannerClient() {
   // URL mode state
   const [urlInput, setUrlInput] = useState('');
   const [urlProcessing, setUrlProcessing] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false); // beep OFF by default — user can toggle on
 
   // Keyboard scanner state
   const [keyboardListening, setKeyboardListening] = useState(false);
@@ -143,9 +145,9 @@ export default function BarcodeScannerClient() {
         return [{ ...entry, count: 1 }, ...prev].slice(0, MAX_CAMERA_RESULTS);
       });
       setLastScan(entry.text);
-      playBeep();
+      if (soundEnabled) playBeep();
     },
-    [playBeep],
+    [playBeep, soundEnabled],
   );
 
   // ─── Image decode (file or fetched blob) ────────────────────────────────────
@@ -193,29 +195,18 @@ export default function BarcodeScannerClient() {
       if (fileArray.length === 0) return;
 
       setIsProcessing(true);
-      const pending: ScanResult[] = fileArray.map((f) => ({
-        filename: f.name,
-        format: '...',
-        text: null,
-        status: 'pending' as const,
-      }));
-      setResults((prev) => [...pending, ...prev]);
-
+      // Process files one by one — add each result as it completes (no fragile index math)
       for (let i = 0; i < fileArray.length; i++) {
         const result = await decodeImage(fileArray[i]);
-        setResults((prev) => {
-          const updated = [...prev];
-          const pendingIdx = updated.length - (pending.length - i);
-          if (pendingIdx >= 0 && updated[pendingIdx]?.status === 'pending') {
-            updated[pendingIdx] = result;
-          }
-          return updated;
-        });
-        if (result.status === 'success' && result.text) playBeep();
+        if (result.status === 'success' && result.text) {
+          addScanResult({ filename: result.filename, format: result.format, text: result.text, status: 'success' });
+        } else {
+          setResults((prev) => [{ ...result, count: 1 }, ...prev].slice(0, MAX_CAMERA_RESULTS));
+        }
       }
       setIsProcessing(false);
     },
-    [decodeImage, playBeep],
+    [decodeImage, addScanResult],
   );
 
   // ─── Paste URL mode ─────────────────────────────────────────────────────────
@@ -227,18 +218,12 @@ export default function BarcodeScannerClient() {
     if (urls.length === 0) return;
 
     setUrlProcessing(true);
-    const pending: ScanResult[] = urls.map((u) => ({
-      filename: u.length > 60 ? u.slice(0, 57) + '…' : u,
-      format: '...',
-      text: null,
-      status: 'pending' as const,
-    }));
-    setResults((prev) => [...pending, ...prev]);
 
     for (let i = 0; i < urls.length; i++) {
       const url = urls[i];
+      const label = url.length > 60 ? url.slice(0, 57) + '…' : url;
       const result: ScanResult = {
-        filename: url.length > 60 ? url.slice(0, 57) + '…' : url,
+        filename: label,
         format: 'Unknown',
         text: null,
         status: 'pending',
@@ -252,7 +237,7 @@ export default function BarcodeScannerClient() {
           throw new Error('Not an image');
         }
         const file = new File([blob], 'url-image', { type: blob.type });
-        const decoded = await decodeImage(file, result.filename);
+        const decoded = await decodeImage(file, label);
         result.format = decoded.format;
         result.text = decoded.text;
         result.status = decoded.status;
@@ -261,18 +246,14 @@ export default function BarcodeScannerClient() {
         result.text = null;
       }
 
-      setResults((prev) => {
-        const updated = [...prev];
-        const pendingIdx = updated.length - (pending.length - i);
-        if (pendingIdx >= 0 && updated[pendingIdx]?.status === 'pending') {
-          updated[pendingIdx] = result;
-        }
-        return updated;
-      });
-      if (result.status === 'success' && result.text) playBeep();
+      if (result.status === 'success' && result.text) {
+        addScanResult({ filename: label, format: result.format, text: result.text, status: 'success' });
+      } else {
+        setResults((prev) => [{ ...result, count: 1 }, ...prev].slice(0, MAX_CAMERA_RESULTS));
+      }
     }
     setUrlProcessing(false);
-  }, [urlInput, decodeImage, playBeep]);
+  }, [urlInput, decodeImage, addScanResult]);
 
   // ─── Camera mode (continuous scanning with retail dedup + beep) ──────────────
   const startCamera = useCallback(async () => {
@@ -514,10 +495,20 @@ export default function BarcodeScannerClient() {
                     </span>
                   </div>
                 )}
-                <div className="flex items-center gap-1.5 rounded-full px-2.5 py-1 bg-white/10 border border-white/15">
-                  <Volume2 className="h-3 w-3 text-white/80" aria-hidden="true" />
-                  <span className="text-[10px] font-semibold text-white/90">Retail-ready</span>
-                </div>
+                <button
+                  onClick={() => setSoundEnabled(v => !v)}
+                  className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 border transition-all ${
+                    soundEnabled
+                      ? 'bg-emerald-500/90 border-emerald-300/30'
+                      : 'bg-white/10 border-white/15'
+                  }`}
+                  title={soundEnabled ? 'Sound ON — click to mute' : 'Sound OFF — click to enable beep'}
+                >
+                  {soundEnabled
+                    ? <Volume2 className="h-3 w-3 text-white" aria-hidden="true" />
+                    : <VolumeX className="h-3 w-3 text-white/60" aria-hidden="true" />}
+                  <span className="text-[10px] font-semibold text-white">{soundEnabled ? 'Sound ON' : 'Sound OFF'}</span>
+                </button>
               </div>
             </div>
           </section>
@@ -575,8 +566,8 @@ export default function BarcodeScannerClient() {
                     onClick={() => fileInputRef.current?.click()}
                     className={`h-full flex flex-col items-center justify-center text-center cursor-pointer rounded-xl border-2 border-dashed p-4 transition-all ${
                       dragOver
-                        ? 'border-primary bg-primary/5'
-                        : 'border-border/60 hover:border-primary/50 hover:bg-primary/[0.03]'
+                        ? 'border-primary bg-primary/10 scale-[1.01]'
+                        : 'border-primary/40 bg-primary/5 hover:border-primary hover:bg-primary/10'
                     }`}
                   >
                     <input
