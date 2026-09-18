@@ -8,12 +8,12 @@
   var el = wp.element.createElement;
 
   var tools = [
-    { key: 'qr_generator', title: 'QR Generator', icon: '📊', desc: 'Create QR codes for 1,421+ types' },
-    { key: 'qr_bulk', title: 'Bulk QR Generator', icon: '📦', desc: 'Generate up to 5,000 QR codes at once' },
-    { key: 'qr_customize', title: 'QR Customizer', icon: '🎨', desc: 'Design QR codes with brand styling' },
-    { key: 'qr_scanner', title: 'QR Scanner', icon: '📷', desc: 'Scan QR codes from camera or images' },
-    { key: 'qr_enhancer', title: 'QR Enhancer', icon: '✨', desc: 'Fix blurry QR codes, upscale to 4K' },
-    { key: 'qr_decoder', title: 'QR Decoder', icon: '🔍', desc: 'Decode QR codes to 9 code formats' },
+    { key: 'qrenqrto_generator', title: 'QR Generator', icon: '📊', desc: 'Create QR codes for 1,421+ types' },
+    { key: 'qrenqrto_bulk', title: 'Bulk QR Generator', icon: '📦', desc: 'Generate up to 5,000 QR codes at once' },
+    { key: 'qrenqrto_customize', title: 'QR Customizer', icon: '🎨', desc: 'Design QR codes with brand styling' },
+    { key: 'qrenqrto_scanner', title: 'QR Scanner', icon: '📷', desc: 'Scan QR codes from camera or images' },
+    { key: 'qrenqrto_enhancer', title: 'QR Enhancer', icon: '✨', desc: 'Fix blurry QR codes, upscale to 4K' },
+    { key: 'qrenqrto_decoder', title: 'QR Decoder', icon: '🔍', desc: 'Decode QR codes to 9 code formats' },
   ];
 
   tools.forEach( function( tool ) {

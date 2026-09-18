@@ -83,8 +83,8 @@ class QREndlessPro_Cron {
         // Optionally inject a QR shortcode at the end of the post
         if (get_option('qrendlesspro_auto_inject_qr') === 'yes') {
             $content = $post->post_content;
-            if (strpos($content, '[qr_generator') === false) {
-                $qr_block = "\n\n<!-- QREndlessPro Auto-QR -->\n[qr_generator tool=\"qr-generator\" height=\"300px\"]\n<!-- /QREndlessPro Auto-QR -->\n";
+            if (strpos($content, '[qrenqrto_generator') === false) {
+                $qr_block = "\n\n<!-- QREndlessPro Auto-QR -->\n[qrenqrto_generator tool=\"qr-generator\" height=\"300px\"]\n<!-- /QREndlessPro Auto-QR -->\n";
                 wp_update_post(array(
                     'ID' => $post_id,
                     'post_content' => $content . $qr_block,
