@@ -1,12 +1,11 @@
 /* QREndlessPro QR Tools — Block Editor Script
  * Registers 6 custom blocks in the Gutenberg editor
- * Version: 1.0.0
+ * Version: 1.0.1
  */
 
 ( function( wp ) {
   var registerBlockType = wp.blocks.registerBlockType;
   var el = wp.element.createElement;
-  var useBlockProps = wp.blockEditor.useBlockProps;
 
   var tools = [
     { key: 'qr_generator', title: 'QR Generator', icon: '📊', desc: 'Create QR codes for 1,421+ types' },
@@ -28,9 +27,8 @@
           default: '800px',
         },
       },
-      edit: function( props ) {
-        var blockProps = useBlockProps();
-        return el( 'div', blockProps,
+      edit: function() {
+        return el( 'div', { className: 'qrendlesspro-block-' + tool.key },
           el( 'div', {
             style: {
               padding: '2rem',
@@ -53,7 +51,4 @@
       },
     } );
   } );
-
-  // Register block category
-  wp.blocks.registerBlockType;
 } )( window.wp );
