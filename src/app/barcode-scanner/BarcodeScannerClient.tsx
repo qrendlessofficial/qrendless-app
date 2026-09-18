@@ -17,15 +17,814 @@ import {
   Keyboard,
   Volume2,
   VolumeX,
+  // ─── Marketing-section icons ───
+  Zap,
+  Shield,
+  Layers,
+  Usb,
+  FileSpreadsheet,
+  Boxes,
+  Barcode,
+  Copy,
+  Eye,
+  ArrowRight,
+  CheckCircle2,
+  XCircle,
+  ShoppingCart,
+  Warehouse,
+  BookOpen,
+  HeartPulse,
+  Truck,
+  Ticket,
+  Repeat,
+  Search,
+  Lock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 import ContentPageShell from '@/components/shared/ContentPageShell';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MARKETING LANDING SECTIONS
+// Match the QR tools landing-page style: hero + scanner + how-it-works +
+// features + use cases + FAQ + CTA. Adapted for BARCODE scanning with
+// high-value SEO keywords (barcode scanner online free, EAN-13 scanner,
+// Code128 reader, batch barcode scan, barcode lookup, decode barcode, etc.)
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ─── Marketing data ──────────────────────────────────────────────────────────
+
+const MARKETING_HOW_IT_WORKS = [
+  {
+    num: '01',
+    title: 'Upload Image, Point Camera, or Paste URL',
+    desc: 'Drag and drop barcode images into the upload zone, switch to the live camera tab to point at any 1D or 2D barcode, paste remote image URLs for batch fetch-and-decode, or fire up keyboard mode for a physical USB / Bluetooth HID scanner. No format selection needed — the engine auto-detects every supported symbology.',
+    icon: Upload,
+    details: ['Drag & drop 100+ images', 'Live camera scanning', 'Paste URL batch mode', 'Physical USB / Bluetooth scanner'],
+  },
+  {
+    num: '02',
+    title: 'Instant Browser-Side Decode',
+    desc: 'ZXing BrowserMultiFormatReader decodes your barcode entirely in the browser using WebAssembly — no server round-trip, no API key, no rate limit. Retail-grade deduplication collapses repeat scans of the same code, and an optional beep (Web Audio API) confirms each new successful read.',
+    icon: Zap,
+    details: ['ZXing WASM engine', 'No server uploads', 'Retail duplicate counting', 'Optional sound beep'],
+  },
+  {
+    num: '03',
+    title: 'Copy, Export CSV, or Lookup',
+    desc: 'Every decoded barcode is shown with its format (Code128, EAN-13, Data Matrix, PDF417, …). Copy the raw value to your clipboard with one click, export the entire scan history to a UTF-8 BOM CSV for Excel / Google Sheets, or paste it into a barcode lookup engine to identify the product.',
+    icon: Copy,
+    details: ['One-click copy', 'CSV export for Excel / Sheets', 'Format-aware results', 'Barcode lookup ready'],
+  },
+];
+
+const SCAN_MODES = [
+  {
+    icon: Camera,
+    title: 'Camera Mode — Live Barcode Scanner',
+    desc: 'Point your device camera at any 1D or 2D barcode for continuous real-time scanning. A corner-accented reticle with an animated scan line guides framing, LIVE and READY badges confirm active capture, and the retail deduplication logic keeps your result list clean while still counting repeat scans of the same code.',
+    badges: ['30fps Live', 'Reticle Overlay', 'Beep on New Scan'],
+  },
+  {
+    icon: Upload,
+    title: 'Upload Mode — Bulk Image Decode',
+    desc: 'Drag and drop or click to select 100+ barcode images at once. PNG, JPG, WebP, GIF, and BMP are all supported. Each image is decoded sequentially with per-file status (pending / success / error) shown in the results grid — perfect for inventory counts and warehouse batch scanning.',
+    badges: ['100+ Files', '5 Image Formats', 'Sequential Batch'],
+  },
+  {
+    icon: Link2,
+    title: 'Paste URL Mode — Fetch & Decode',
+    desc: 'Paste one or more remote image URLs (one per line) and the scanner fetches each CORS-enabled image, decodes the barcode, and lists results. Great for scanning barcodes hosted on product pages, S3 buckets, or CDN URLs without downloading anything first.',
+    badges: ['Multi-URL', 'CORS Fetch', 'Remote Decode'],
+  },
+  {
+    icon: Keyboard,
+    title: 'Keyboard Scanner — USB / Bluetooth HID',
+    desc: 'Connect any USB or Bluetooth barcode scanner that emulates a keyboard (Honeywell, Zebra, Datalogic, Netum, NADAMOB, etc.). The keyboard tab captures the scanner\'s output, triggers on Enter, and logs the decoded barcode to results instantly — no driver or native app needed.',
+    badges: ['USB HID', 'Bluetooth HID', 'Trigger on Enter'],
+  },
+];
+
+const FORMATS_2D = [
+  'QR Code',
+  'Data Matrix',
+  'Aztec',
+  'PDF417',
+];
+
+const FORMATS_1D = [
+  'Code128',
+  'Code39',
+  'Code93',
+  'EAN-13',
+  'EAN-8',
+  'UPC-A',
+  'UPC-E',
+  'ITF',
+  'Codabar',
+];
+
+const ADDITIONAL_FORMATS = [
+  'GS1-128 (EAN-128)',
+  'GS1 DataBar',
+  'RSS-14',
+  'RSS Expanded',
+  'MSI Plessey',
+  'Pharmacode',
+  'Code 11',
+  'Code 32',
+  'Telepen',
+  'Patch Code',
+  'Matrix 2 of 5',
+  'Industrial 2 of 5',
+  'IATA 2 of 5',
+];
+
+const RETAIL_FEATURES = [
+  {
+    icon: Volume2,
+    title: 'Sound Beep (Toggle On)',
+    desc: 'Toggle the beep on the hero bar — every new successful scan emits a crisp A5 (880 Hz) retail beep via the Web Audio API. Off by default so you can scan silently in libraries or meetings; one tap turns it back on for warehouse and POS workflows.',
+  },
+  {
+    icon: Layers,
+    title: 'Duplicate Counting',
+    desc: 'Scanning the same barcode twice doesn\'t duplicate rows — it increments a ×N counter on the existing entry. Perfect for retail cycle counts: scan the same SKU ten times and you\'ll see one row with ×10 instead of ten identical rows cluttering your results.',
+  },
+  {
+    icon: Repeat,
+    title: 'Continuous Scanning',
+    desc: 'Camera mode runs continuous decoding with an 800 ms cooldown between identical reads. Walk the warehouse aisle and pull the trigger (or hold the camera) on every shelf — each unique barcode is captured without manual restart, and identical codes are throttled to avoid duplicates.',
+  },
+  {
+    icon: Keyboard,
+    title: 'Physical Scanner Support',
+    desc: 'The dedicated Keyboard tab accepts input from any USB or Bluetooth HID barcode scanner (Honeywell Voyager, Zebra DS2208, Datalogic QuickScan, etc.). Pull the trigger, the captured text streams into the hidden input, and on Enter the value lands in your results instantly.',
+  },
+  {
+    icon: FileSpreadsheet,
+    title: 'CSV Export for Excel / Sheets',
+    desc: 'Export every scanned barcode to a CSV file (filename, format, decoded text, count, status) with UTF-8 BOM encoding so Excel and Google Sheets open it without garbled characters. Drop straight into your inventory spreadsheet, WMS, or ERP import pipeline.',
+  },
+  {
+    icon: Search,
+    title: 'Barcode Lookup Ready',
+    desc: 'Every decoded barcode value is shown in monospace and one click away from being copied. Paste the GTIN / EAN-13 / UPC-A into Google Shopping, Amazon, Barcode Lookup, or your internal PIM to instantly identify the product, fetch pricing, or verify shelf placement.',
+  },
+];
+
+const USE_CASES = [
+  {
+    icon: ShoppingCart,
+    name: 'Retail & Shopping Malls',
+    desc: 'Scan EAN-13, UPC-A, and UPC-E product barcodes at point of sale or during cycle counts. Use the keyboard tab with a Honeywell or Zebra handheld scanner for high-throughput checkout and inventory audits without buying a dedicated POS terminal.',
+  },
+  {
+    icon: Warehouse,
+    name: 'Warehouse & Inventory',
+    desc: 'Bulk-scan 100+ Code128 / GS1-128 / ITF carton labels in one upload. Continuous camera mode with the beep on gives audible confirmation for each pick. CSV export drops straight into your WMS (SAP, NetSuite, Fishbowl) for stock reconciliation.',
+  },
+  {
+    icon: BookOpen,
+    name: 'Libraries & Book Stores',
+    desc: 'Codabar is the de-facto library barcode — scan book covers, member cards, and ISBN labels (EAN-13 starting with 978/979). Continuous mode with duplicate counting makes checkout and returns fast, and CSV exports feed your ILS (Koha, Evergreen, Sierra).',
+  },
+  {
+    icon: HeartPulse,
+    name: 'Healthcare & Pharma',
+    desc: 'Decode Data Matrix HIBC and GS1 GTIN codes on medication blister packs, vials, and surgical instruments. The 100% browser-based scanner keeps PHI on-device — no scanned drug data ever leaves the workstation, satisfying HIPAA-safe workflows.',
+  },
+  {
+    icon: Truck,
+    name: 'Shipping & Logistics',
+    desc: 'Scan PDF417 shipping labels, Code128 tracking numbers, and GS1-128 SSCC pallet labels. Paste tracking URLs from carrier APIs to bulk-decode consignment numbers, then export CSV for customs paperwork and last-mile delivery manifests.',
+  },
+  {
+    icon: Ticket,
+    name: 'Events & Tickets',
+    desc: 'Read PDF417 and Aztec codes on boarding passes, concert wristbands, and event tickets. Live camera mode with bounding-box reticle verifies each attendee in real time, and the duplicate counter flags fraudulent re-entries instantly at the gate.',
+  },
+];
+
+const FREE_VS_PAID = [
+  { feature: 'Camera live scanning', free: true, paid: true },
+  { feature: 'Upload 100+ images batch', free: true, paid: true },
+  { feature: 'Paste URL fetch & decode', free: true, paid: false },
+  { feature: 'USB / Bluetooth HID keyboard scanner', free: true, paid: false },
+  { feature: 'Decode 13+ barcode formats (Code128, EAN-13, PDF417, Data Matrix)', free: true, paid: true },
+  { feature: 'Retail duplicate counting (×N)', free: true, paid: false },
+  { feature: 'Optional sound beep (Web Audio API)', free: true, paid: true },
+  { feature: 'CSV export with UTF-8 BOM', free: true, paid: true },
+  { feature: 'No sign-up, no API key, no credit card', free: true, paid: false },
+  { feature: 'No watermark on results', free: true, paid: false },
+  { feature: 'No monthly usage cap', free: true, paid: false },
+  { feature: 'Works offline (PWA-ready)', free: true, paid: false },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: 'Is the barcode scanner free?',
+    a: 'Yes — every feature is 100% free forever. No sign-up, no API key, no credit card, no watermark, no usage cap. Camera scanning, 100+ image bulk upload, URL fetch-and-decode, USB / Bluetooth keyboard scanner mode, retail duplicate counting, beep toggle, and CSV export are all included at zero cost.',
+  },
+  {
+    q: 'How do I scan a barcode from an image?',
+    a: 'Open the Upload tab, drag and drop your barcode image (PNG, JPG, WebP, GIF, or BMP) onto the dashed drop zone, or click to select from your device. The image is decoded instantly in your browser using the ZXing BrowserMultiFormatReader — the decoded text and detected format (e.g. Code128, EAN-13, Data Matrix) appear in the results list, where you can copy the value or export it as CSV.',
+  },
+  {
+    q: 'How do I scan a barcode with my camera?',
+    a: 'Switch to the Camera tab and tap Start. The browser requests camera permission, then begins continuous live scanning. A reticle with corner accents and an animated scan line helps you frame the barcode; LIVE and READY badges confirm capture is active. Each new unique barcode is decoded and added to the results list with an optional beep.',
+  },
+  {
+    q: 'What barcode formats are supported?',
+    a: '13+ formats are auto-detected with no manual selection needed. 2D: QR Code, Data Matrix, Aztec, PDF417. 1D: Code128, Code39, Code93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, and Codabar. The engine also supports GS1-128 / EAN-128, GS1 DataBar, RSS-14, MSI Plessey, Pharmacode, Code 11, Code 32, Telepen, Patch Code, and 2-of-5 variants.',
+  },
+  {
+    q: 'Can I use my USB or Bluetooth barcode scanner?',
+    a: 'Yes — switch to the Keyboard tab. The scanner listens for any USB HID or Bluetooth HID barcode scanner (Honeywell, Zebra, Datalogic, Netum, NADAMOB, etc.) that emulates a keyboard. Pull the trigger, the captured text streams into a hidden input, and on Enter the value lands in your results list instantly with format detection. No driver or native app required.',
+  },
+  {
+    q: 'How do I bulk scan 100+ barcodes at once?',
+    a: 'Open the Upload tab and drag-and-drop 100+ barcode images at once (or shift-click to multi-select). Each file is decoded sequentially with per-file status (success / error / pending) shown in the results grid. When finished, click CSV to export every decoded value (filename, format, text, count, status) to a UTF-8 BOM spreadsheet-ready file. Perfect for warehouse inventory and cycle counts.',
+  },
+];
+
+// ─── Section header ──────────────────────────────────────────────────────────
+
+function SectionHeader({
+  badge,
+  title,
+  description,
+}: {
+  badge: string;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+      <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+        {badge}
+      </div>
+      <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+        {title}
+      </h2>
+      <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+// ─── Section 1: How It Works ─────────────────────────────────────────────────
+
+function HowItWorksSection() {
+  return (
+    <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+        <SectionHeader
+          badge="How It Works"
+          title="Decode Any Barcode in 3 Steps"
+          description="Upload an image, point your camera, paste a URL, or fire a USB scanner — instant in-browser decode, then copy or export the results. The fastest free barcode scanner online."
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          {MARKETING_HOW_IT_WORKS.map((step) => {
+            const Icon = step.icon;
+            return (
+              <Card key={step.num} className="border-border/40">
+                <CardContent className="p-4 sm:p-5">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm shrink-0">
+                      <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </div>
+                    <span className="text-xs sm:text-sm font-extrabold text-primary/60">
+                      {step.num}
+                    </span>
+                  </div>
+                  <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1.5">
+                    {step.title}
+                  </h3>
+                  <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mb-3">
+                    {step.desc}
+                  </p>
+                  <ul className="space-y-1">
+                    {step.details.map((d) => (
+                      <li
+                        key={d}
+                        className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-muted-foreground"
+                      >
+                        <CheckCircle2 className="h-3 w-3 text-primary shrink-0" />
+                        {d}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Section 2: Scan Modes ───────────────────────────────────────────────────
+
+function ScanModesSection() {
+  return (
+    <section className="bg-background scroll-mt-14">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+        <SectionHeader
+          badge="Scan Modes"
+          title="4 Ways to Scan Barcodes"
+          description="Camera live scanning, 100+ image bulk upload, paste URL fetch-and-decode, and USB / Bluetooth keyboard scanner support — every workflow in one free tool."
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {SCAN_MODES.map((mode) => {
+            const Icon = mode.icon;
+            return (
+              <Card key={mode.title} className="border-border/40 hover:border-border/80 transition-all">
+                <CardContent className="p-4 sm:p-5">
+                  <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white shadow-sm mb-2 sm:mb-3">
+                    <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </div>
+                  <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1.5">
+                    {mode.title}
+                  </h3>
+                  <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mb-3">
+                    {mode.desc}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {mode.badges.map((b) => (
+                      <Badge
+                        key={b}
+                        variant="secondary"
+                        className="text-[9px] sm:text-[10px] bg-primary/10 text-primary border border-primary/20"
+                      >
+                        {b}
+                      </Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Section 3: Supported Barcode Formats ────────────────────────────────────
+
+function FormatsSection() {
+  return (
+    <section className="bg-muted/20 scroll-mt-14">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+        <SectionHeader
+          badge="Supported Formats"
+          title="13+ Barcode Formats Auto-Detected"
+          description="From Code128 reader to EAN-13 scanner, from Data Matrix decoder to PDF417 — every common 1D and 2D symbology is recognized with no manual format selection."
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          <Card className="border-border/40">
+            <CardContent className="p-4 sm:p-5">
+              <div className="flex items-center gap-2 mb-3">
+                <Barcode className="h-4 w-4 text-primary" />
+                <h3 className="text-xs sm:text-sm font-bold text-foreground">2D Symbologies</h3>
+                <Badge variant="secondary" className="ml-auto text-[9px] sm:text-[10px]">2D</Badge>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {FORMATS_2D.map((f) => (
+                  <Badge
+                    key={f}
+                    variant="secondary"
+                    className="text-[10px] sm:text-xs bg-primary/10 text-primary border border-primary/20 px-2 py-0.5"
+                  >
+                    {f}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/40">
+            <CardContent className="p-4 sm:p-5">
+              <div className="flex items-center gap-2 mb-3">
+                <Barcode className="h-4 w-4 text-primary" />
+                <h3 className="text-xs sm:text-sm font-bold text-foreground">1D Symbologies</h3>
+                <Badge variant="secondary" className="ml-auto text-[9px] sm:text-[10px]">1D</Badge>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {FORMATS_1D.map((f) => (
+                  <Badge
+                    key={f}
+                    variant="secondary"
+                    className="text-[10px] sm:text-xs bg-primary/10 text-primary border border-primary/20 px-2 py-0.5"
+                  >
+                    {f}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/40">
+            <CardContent className="p-4 sm:p-5">
+              <div className="flex items-center gap-2 mb-3">
+                <Boxes className="h-4 w-4 text-primary" />
+                <h3 className="text-xs sm:text-sm font-bold text-foreground">13+ More</h3>
+                <Badge variant="secondary" className="ml-auto text-[9px] sm:text-[10px]">Extra</Badge>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {ADDITIONAL_FORMATS.map((f) => (
+                  <Badge
+                    key={f}
+                    variant="outline"
+                    className="text-[9px] sm:text-[10px] border-border/60 text-muted-foreground px-2 py-0.5"
+                  >
+                    {f}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+        <div className="text-center mt-5 sm:mt-6">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20">
+            <ScanLine className="h-4 w-4 text-primary" />
+            <span className="text-[11px] sm:text-xs font-medium text-foreground">
+              Auto-detection — no format selection needed, just scan and decode
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Section 4: Bulk Scanner ──────────────────────────────────────────────────
+
+function BulkScannerSection() {
+  return (
+    <section className="bg-background scroll-mt-14">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+        <SectionHeader
+          badge="Bulk Scanner"
+          title="Batch Decode 100+ Barcodes to CSV"
+          description="Drop a folder of barcode images — inventory photos, carton labels, warehouse shots — and the scanner decodes them all in one pass, then exports a UTF-8 BOM CSV ready for Excel, Google Sheets, or your WMS import pipeline."
+        />
+        <Card className="border-border/40 overflow-hidden">
+          <CardContent className="p-0">
+            <div className="flex flex-col lg:flex-row">
+              <div className="hidden lg:flex lg:w-2/5 bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 items-center justify-center p-8">
+                <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to shadow-lg">
+                  <Boxes className="h-10 w-10 text-white" />
+                </div>
+              </div>
+              <div className="flex-1 p-5 sm:p-6 lg:p-8 space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="lg:hidden flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
+                    <Boxes className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="space-y-1 flex-1">
+                    <h3 className="text-sm sm:text-base font-semibold text-foreground">
+                      Batch barcode scan — 100+ images, one CSV
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="secondary" className="text-[10px] sm:text-xs">100+ Images</Badge>
+                      <Badge variant="secondary" className="text-[10px] sm:text-xs">CSV Export</Badge>
+                      <Badge variant="secondary" className="text-[10px] sm:text-xs">Per-File Status</Badge>
+                      <Badge variant="secondary" className="text-[10px] sm:text-xs">UTF-8 BOM</Badge>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Built for inventory counts and warehouse batch scanning. Drag a folder of product photos
+                  onto the upload zone — the scanner decodes each Code128, EAN-13, UPC-A, Data Matrix, or
+                  PDF417 barcode sequentially, shows a per-file status row (pending → success / error) in the
+                  results grid, and lets you export the whole batch as a CSV with columns for filename,
+                  detected format, decoded text, count, and status. Retail duplicate counting carries
+                  through to the export so repeat scans collapse into ×N rows instead of duplicates.
+                </p>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[
+                    'Drag & drop 100+ images at once',
+                    'PNG · JPG · WebP · GIF · BMP',
+                    'Sequential decode with status grid',
+                    'Per-file success / error feedback',
+                    'CSV export with UTF-8 BOM for Excel',
+                    'Duplicate counting collapses repeat scans',
+                  ].map((d) => (
+                    <li
+                      key={d}
+                      className="flex items-center gap-2 text-[11px] sm:text-xs text-muted-foreground"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                      {d}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </section>
+  );
+}
+
+// ─── Section 5: Security & Privacy ───────────────────────────────────────────
+
+function SecuritySection() {
+  return (
+    <section className="bg-muted/20 scroll-mt-14">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+        <SectionHeader
+          badge="Security & Privacy"
+          title="100% Browser-Based — Zero Server Uploads"
+          description="Every barcode is decoded locally in your browser using WebAssembly. No images are uploaded to any server, no decoded text is logged anywhere, no cookies, no tracking. Your data never leaves your device."
+        />
+        <Card className="border-border/40 bg-card overflow-hidden">
+          <CardContent className="p-5 sm:p-6 lg:p-8">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+              <div className="text-center sm:col-span-1 flex flex-col items-center">
+                <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-500 text-white shadow-lg mb-3">
+                  <Lock className="h-7 w-7" />
+                </div>
+                <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">Zero Uploads</h3>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
+                  Barcode images and decoded text never leave your browser. No server round-trip, no API
+                  call, no log line on any backend.
+                </p>
+              </div>
+              <div className="text-center sm:col-span-1 flex flex-col items-center">
+                <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-500 text-white shadow-lg mb-3">
+                  <Shield className="h-7 w-7" />
+                </div>
+                <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">No Tracking</h3>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
+                  No analytics on scanned values, no cookies, no fingerprinting of barcodes. HIPAA- and
+                  GDPR-friendly because there is no data to leak.
+                </p>
+              </div>
+              <div className="text-center sm:col-span-1 flex flex-col items-center">
+                <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-500 text-white shadow-lg mb-3">
+                  <Usb className="h-7 w-7" />
+                </div>
+                <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">Works Offline</h3>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
+                  Once the page is loaded, the scanner works with no internet connection. Decoding runs
+                  entirely in WebAssembly on your device CPU.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </section>
+  );
+}
+
+// ─── Section 6: Retail & Warehouse Features ──────────────────────────────────
+
+function RetailFeaturesSection() {
+  return (
+    <section className="bg-background scroll-mt-14">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+        <SectionHeader
+          badge="Retail & Warehouse"
+          title="Built for POS, Inventory & Cycle Counts"
+          description="Retail-grade features that match a dedicated handheld scanner: toggleable sound beep, duplicate counting, continuous scanning, USB / Bluetooth HID support, and CSV export that drops straight into your WMS."
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          {RETAIL_FEATURES.map((f) => {
+            const Icon = f.icon;
+            return (
+              <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all">
+                <CardContent className="p-4 sm:p-5">
+                  <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 mb-2 sm:mb-3">
+                    <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+                  </div>
+                  <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{f.title}</h3>
+                  <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
+                    {f.desc}
+                  </p>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Section 7: Use Cases ─────────────────────────────────────────────────────
+
+function UseCasesSection() {
+  return (
+    <section className="bg-muted/20 scroll-mt-14">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+        <SectionHeader
+          badge="Use Cases"
+          title="Barcode Scanner for Every Industry"
+          description="From retail checkout to hospital pharma labels — one free tool covers every barcode scanning workflow in retail, warehouse, library, healthcare, shipping, and events."
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          {USE_CASES.map((uc) => {
+            const Icon = uc.icon;
+            return (
+              <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
+                <CardContent className="p-4 sm:p-5">
+                  <div className="flex items-start gap-3">
+                    <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white shadow-sm shrink-0">
+                      <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{uc.name}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
+                        {uc.desc}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Section 8: Free Features (Free vs Paid comparison) ───────────────────────
+
+function FreeFeaturesSection() {
+  return (
+    <section className="bg-background scroll-mt-14">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+        <SectionHeader
+          badge="100% Free"
+          title="Free vs Paid Barcode Scanners"
+          description="This scanner matches or beats paid barcode scanning apps and SDKs on every feature — and it costs nothing, requires no signup, and never expires. No watermark, no usage cap, no API key."
+        />
+        <Card className="border-border/40 overflow-hidden">
+          <CardContent className="p-0">
+            <div className="grid grid-cols-12 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground bg-muted/40 border-b border-border/40 px-3 sm:px-4 py-2.5">
+              <div className="col-span-6 sm:col-span-7">Feature</div>
+              <div className="col-span-3 sm:col-span-2 text-center text-emerald-600 dark:text-emerald-400">Free</div>
+              <div className="col-span-3 sm:col-span-3 text-center text-muted-foreground/70">Paid SDKs</div>
+            </div>
+            <div className="divide-y divide-border/40">
+              {FREE_VS_PAID.map((row) => (
+                <div
+                  key={row.feature}
+                  className="grid grid-cols-12 items-center px-3 sm:px-4 py-2.5 text-[11px] sm:text-sm"
+                >
+                  <div className="col-span-6 sm:col-span-7 text-foreground">{row.feature}</div>
+                  <div className="col-span-3 sm:col-span-2 flex justify-center">
+                    {row.free ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <XCircle className="h-4 w-4 text-muted-foreground/50" />
+                    )}
+                  </div>
+                  <div className="col-span-3 sm:col-span-3 flex justify-center">
+                    {row.paid ? (
+                      <CheckCircle2 className="h-4 w-4 text-muted-foreground/60" />
+                    ) : (
+                      <XCircle className="h-4 w-4 text-muted-foreground/40" />
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+        <div className="mt-5 sm:mt-6">
+          <Card className="border-0 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white shadow-lg">
+            <CardContent className="p-5 sm:p-6 text-center space-y-2">
+              <h3 className="text-sm sm:text-base font-bold">Free Forever Guarantee</h3>
+              <p className="text-[11px] sm:text-xs text-white/85 max-w-xl mx-auto leading-relaxed">
+                This barcode scanner will never charge you. No premium tiers will ever be added.
+                Every feature you see today will remain free tomorrow, next month, and forever.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                <Badge className="bg-white/15 text-white border-0 text-[10px]">No Credit Card</Badge>
+                <Badge className="bg-white/15 text-white border-0 text-[10px]">No Sign-Up</Badge>
+                <Badge className="bg-white/15 text-white border-0 text-[10px]">No Watermark</Badge>
+                <Badge className="bg-white/15 text-white border-0 text-[10px]">No Usage Cap</Badge>
+                <Badge className="bg-white/15 text-white border-0 text-[10px]">No Expiry</Badge>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Section 9: FAQ ──────────────────────────────────────────────────────────
+
+function FAQSection() {
+  return (
+    <section className="bg-muted/20 scroll-mt-14">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+        <div className="max-w-3xl mx-auto">
+          <SectionHeader
+            badge="FAQ"
+            title="Barcode Scanner FAQ"
+            description="Quick answers to the most common questions about this free online barcode decoder."
+          />
+          <div className="space-y-2">
+            {FAQ_ITEMS.map((item, i) => (
+              <details
+                key={i}
+                className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
+              >
+                <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+                  <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">
+                    {item.q}
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
+                </summary>
+                <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+                  {item.a}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Section 10: Final CTA (primary gradient + ScrollFadeSection) ────────────
+
+function CTASection() {
+  const badges = [
+    { icon: Lock, text: 'Zero Server Uploads' },
+    { icon: Zap, text: 'No Sign-Up Needed' },
+    { icon: Barcode, text: '13+ Barcode Formats' },
+    { icon: Eye, text: '4 Scan Modes' },
+    { icon: Shield, text: '100% Browser-Based' },
+    { icon: FileSpreadsheet, text: 'CSV Export' },
+  ];
+  return (
+    <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14 text-center">
+        <Badge variant="outline" className="mb-3 px-3 py-1 text-[10px] sm:text-xs font-medium border-0 bg-white/15 text-white">
+          Free Forever
+        </Badge>
+        <h2 className="text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white mb-2 sm:mb-3">
+          Ready to Decode Your Barcodes?
+        </h2>
+        <p className="text-[11px] sm:text-sm text-white/85 mb-4 sm:mb-5 max-w-xl mx-auto leading-relaxed">
+          Scan from camera, upload 100+ images, paste remote URLs, or fire a USB scanner — all 13+ barcode
+          formats, retail duplicate counting, beep on scan, and CSV export. Free, no signup, no watermark.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 mb-5 sm:mb-6">
+          <a
+            href="/barcode-generator/"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
+          >
+            <Barcode className="h-4 w-4" /> Generate a Barcode
+            <ArrowRight className="h-3.5 w-3.5 ml-1" />
+          </a>
+          <a
+            href="#how-it-works"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold transition-all active:scale-95"
+          >
+            How It Works
+          </a>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
+          {badges.map((b) => {
+            const Icon = b.icon;
+            return (
+              <div
+                key={b.text}
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm"
+              >
+                <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-300" />
+                <span className="text-[10px] sm:text-xs font-medium text-white">{b.text}</span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-4 sm:mt-5 text-white/70 text-[10px] sm:text-[11px]">
+          100% Browser-Based Barcode Scanning · No Server Processing · Your Data Never Leaves Your Device
+        </p>
+      </div>
+    </ScrollFadeSection>
+  );
+}
 
 interface ScanResult {
   filename: string;
@@ -961,6 +1760,24 @@ export default function BarcodeScannerClient() {
             </div>
           </main>
         </div>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            MARKETING LANDING SECTIONS (below the scanner results, above footer)
+            Same structure as QR tools landing pages — how-it-works, scan modes,
+            formats, bulk, security, retail features, use cases, free vs paid,
+            FAQ, and final CTA. Scroll-driven fade on the CTA section matches the
+            barcode generator landing page.
+            ═══════════════════════════════════════════════════════════════════ */}
+        <HowItWorksSection />
+        <ScanModesSection />
+        <FormatsSection />
+        <BulkScannerSection />
+        <SecuritySection />
+        <RetailFeaturesSection />
+        <UseCasesSection />
+        <FreeFeaturesSection />
+        <FAQSection />
+        <CTASection />
 
         {/* PremiumFooter (outside the scroll area — revealed when user scrolls the main viewport) */}
         <PremiumFooter />
