@@ -141,10 +141,12 @@ class QREndlessPro_Pages {
         }
         $html .= "</div>\n\n";
 
-        // Attribution
-        $html .= "<div class=\"qrendlesspro-attribution\">\n";
-        $html .= "  <p>QR tools powered by <a href=\"https://qrendless.pro\" target=\"_blank\" rel=\"noopener nofollow\">QREndlessPro</a> — 100% browser-based, no server processing.</p>\n";
-        $html .= "</div>\n\n";
+        // Attribution — only shows if admin explicitly opts in (Guideline 10 compliance)
+        if (get_option('qrendlesspro_show_credit') === 'yes') {
+            $html .= "<div class=\"qrendlesspro-attribution\">\n";
+            $html .= "  <p>QR tools powered by <a href=\"https://qrendless.pro\" target=\"_blank\" rel=\"noopener nofollow\">QREndlessPro</a> — 100% browser-based, no server processing.</p>\n";
+            $html .= "</div>\n\n";
+        }
 
         $html .= "</div>\n";
 

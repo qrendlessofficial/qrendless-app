@@ -2,7 +2,7 @@
 /**
  * Plugin Name: QREndlessPro QR Tools
  * Description: 6 free QR code tools for WordPress — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, no server processing. Auto-creates 6 SEO-optimized tool pages with Gutenberg blocks + shortcodes + WP Cron automation.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: QREndlessPro
  * Author URI: https://qrendless.pro/about/
  * License: GPL v2 or later
@@ -26,7 +26,7 @@ if (!defined('ABSPATH')) {
 }
 
 // ─── Plugin Constants ──────────────────────────────────────────────────────────
-define('QRENDLESSPRO_VERSION', '1.0.0');
+define('QRENDLESSPRO_VERSION', '1.0.1');
 define('QRENDLESSPRO_PLUGIN_FILE', __FILE__);
 define('QRENDLESSPRO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('QRENDLESSPRO_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -126,8 +126,8 @@ register_deactivation_hook(__FILE__, function () {
     flush_rewrite_rules();
 });
 
-// ─── Uninstall Hook — Remove pages only if user opts in ────────────────────
-register_uninstall_hook(__FILE__, function () {
+// ─── Uninstall Hook — Named function (closures cause fatal error on activation) ─
+function qrendlesspro_do_uninstall() {
     // Only remove pages if user explicitly enabled "remove on uninstall"
     if (get_option('qrendlesspro_remove_on_uninstall') === 'yes') {
         $pages = QREndlessPro_Pages::instance();
@@ -137,7 +137,12 @@ register_uninstall_hook(__FILE__, function () {
     delete_option('qrendlesspro_version');
     delete_option('qrendlesspro_remove_on_uninstall');
     delete_option('qrendlesspro_settings');
-});
+    delete_option('qrendlesspro_show_credit');
+    delete_option('qrendlesspro_needs_setup');
+    delete_option('qrendlesspro_pages');
+    delete_option('qrendlesspro_auto_inject_qr');
+}
+register_uninstall_hook(__FILE__, 'qrendlesspro_do_uninstall');
 
 // ─── Enqueue Frontend Assets ─────────────────────────────────────────────────
 add_action('wp_enqueue_scripts', function () {
@@ -324,6 +329,13 @@ function qrendlesspro_render_settings_page() {
                         <p class="description">If checked, all tool pages will be deleted when you uninstall the plugin. (Deactivating does NOT delete pages.)</p>
                     </td>
                 </tr>
+                <tr>
+                    <th>Show "Powered by" credit</th>
+                    <td>
+                        <input type="checkbox" name="qrendlesspro_show_credit" value="yes" <?php checked(get_option('qrendlesspro_show_credit'), 'yes'); ?> />
+                        <p class="description">If checked, a small "Powered by QREndlessPro" link will appear below each embedded tool. Off by default — enable only if you want to support QREndlessPro.</p>
+                    </td>
+                </tr>
             </table>
             <?php submit_button('Save Settings'); ?>
         </form>
@@ -418,6 +430,11 @@ add_action('admin_init', function () {
         'default' => '',
     ));
     register_setting('qrendlesspro_settings_group', 'qrendlesspro_remove_on_uninstall', array(
+        'type' => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default' => '',
+    ));
+    register_setting('qrendlesspro_settings_group', 'qrendlesspro_show_credit', array(
         'type' => 'string',
         'sanitize_callback' => 'sanitize_text_field',
         'default' => '',
