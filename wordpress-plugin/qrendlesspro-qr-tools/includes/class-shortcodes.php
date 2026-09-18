@@ -82,7 +82,10 @@ class QREndlessPro_Shortcodes {
         $html .= '    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"' . "\n";
         $html .= '    style="width:' . $width . ';height:' . $height . ';border:0;border-radius:12px;"' . "\n";
         $html .= '  ></iframe>' . "\n";
-        $html .= '  <p class="qrendlesspro-attribution-small">Powered by <a href="https://qrendless.pro" target="_blank" rel="noopener nofollow">QREndlessPro</a></p>' . "\n";
+        // Credit link only shows if admin explicitly opts in (Guideline 10 compliance)
+        if (get_option('qrendlesspro_show_credit') === 'yes') {
+            $html .= '  <p class="qrendlesspro-attribution-small">Powered by <a href="https://qrendless.pro" target="_blank" rel="noopener nofollow">QREndlessPro</a></p>' . "\n";
+        }
         $html .= '</div>' . "\n";
 
         return $html;

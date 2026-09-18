@@ -1,10 +1,10 @@
 === QREndlessPro QR Tools ===
 Contributors: qrendlesspro
-Tags: qr code, qr generator, qr scanner, qr decoder, barcode, bulk qr, qr customize
+Tags: qr code, qr generator, qr scanner, qr decoder, barcode
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,6 +103,11 @@ The QR tools embedded via iframe load from qrendless.pro, which is a privacy-fir
 9. Analytics dashboard — track tool page views
 
 == Changelog ==
+
+= 1.0.1 =
+* Fixed: Uninstall hook now uses a named function instead of an anonymous closure (prevents activation fatal error)
+* Fixed: "Powered by" credit links now require explicit admin opt-in (Guideline 10 compliance)
+* Fixed: Reduced tags to 5 (WordPress directory maximum)
 
 = 1.0.0 =
 * Initial release
