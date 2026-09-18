@@ -46,6 +46,8 @@ import {
   Settings2,
   Eraser,
   Barcode,
+  Search,
+  FileDown,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
@@ -323,6 +325,33 @@ export default function PremiumFooter() {
                   >
                     <Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Barcode Embed Widget
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/barcode-lookup/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Search className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Barcode Lookup
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/bulk-barcode/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Bulk Barcode Generator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/barcode-labels/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FileDown className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Barcode Label Generator
                   </a>
                 </li>
               </ul>
