@@ -1,6 +1,6 @@
 <?php
 /**
- * QREndlessPro Shortcodes — [qr_generator], [qr_scanner], etc.
+ * QREndlessPro Shortcodes — [qrenqrto_generator], [qrenqrto_scanner], etc.
  *
  * @package QREndlessPro_QR_Tools
  */
@@ -20,17 +20,17 @@ class QREndlessPro_Shortcodes {
 
     private function __construct() {
         // Register shortcodes for all 6 tools
-        add_shortcode('qr_generator', array($this, 'render_tool'));
-        add_shortcode('qr_bulk', array($this, 'render_tool'));
-        add_shortcode('qr_customize', array($this, 'render_tool'));
-        add_shortcode('qr_scanner', array($this, 'render_tool'));
-        add_shortcode('qr_enhancer', array($this, 'render_tool'));
-        add_shortcode('qr_decoder', array($this, 'render_tool'));
+        add_shortcode('qrenqrto_generator', array($this, 'render_tool'));
+        add_shortcode('qrenqrto_bulk', array($this, 'render_tool'));
+        add_shortcode('qrenqrto_customize', array($this, 'render_tool'));
+        add_shortcode('qrenqrto_scanner', array($this, 'render_tool'));
+        add_shortcode('qrenqrto_enhancer', array($this, 'render_tool'));
+        add_shortcode('qrenqrto_decoder', array($this, 'render_tool'));
     }
 
     /**
      * Render a tool iframe via shortcode.
-     * Usage: [qr_generator height="600px"]
+     * Usage: [qrenqrto_generator height="600px"]
      */
     public function render_tool($atts = array()) {
         $atts = shortcode_atts(array(
@@ -44,12 +44,12 @@ class QREndlessPro_Shortcodes {
 
         // Map shortcode tag to tool key
         $tool_map = array(
-            'qr_generator' => 'qr-generator',
-            'qr_bulk' => 'bulk-qr',
-            'qr_customize' => 'qr-customize',
-            'qr_scanner' => 'qr-scanner',
-            'qr_enhancer' => 'qr-enhancer',
-            'qr_decoder' => 'qr-decoder',
+            'qrenqrto_generator' => 'qr-generator',
+            'qrenqrto_bulk' => 'bulk-qr',
+            'qrenqrto_customize' => 'qr-customize',
+            'qrenqrto_scanner' => 'qr-scanner',
+            'qrenqrto_enhancer' => 'qr-enhancer',
+            'qrenqrto_decoder' => 'qr-decoder',
         );
 
         $tool_key = $tool_map[$tag] ?? 'qr-generator';
@@ -103,6 +103,6 @@ class QREndlessPro_Shortcodes {
                 return $frame['function'];
             }
         }
-        return 'qr_generator';
+        return 'qrenqrto_generator';
     }
 }

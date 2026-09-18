@@ -2,7 +2,7 @@
 /**
  * Plugin Name: QREndlessPro QR Tools
  * Description: 6 free QR code tools for WordPress — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, no server processing. Auto-creates 6 SEO-optimized tool pages with Gutenberg blocks + shortcodes + WP Cron automation.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: QREndlessPro
  * Author URI: https://qrendless.pro/about/
  * License: GPL v2 or later
@@ -26,7 +26,7 @@ if (!defined('ABSPATH')) {
 }
 
 // ─── Plugin Constants ──────────────────────────────────────────────────────────
-define('QRENDLESSPRO_VERSION', '1.0.1');
+define('QRENDLESSPRO_VERSION', '1.0.2');
 define('QRENDLESSPRO_PLUGIN_FILE', __FILE__);
 define('QRENDLESSPRO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('QRENDLESSPRO_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -292,14 +292,14 @@ function qrendlesspro_render_settings_page() {
                 $page_id = $pages[$key] ?? 0;
                 $page_url = $page_id ? get_permalink($page_id) : '#';
                 $shortcode_map = array(
-                    'qr-generator' => 'qr_generator',
-                    'bulk-qr' => 'qr_bulk',
-                    'qr-customize' => 'qr_customize',
-                    'qr-scanner' => 'qr_scanner',
-                    'qr-enhancer' => 'qr_enhancer',
-                    'qr-decoder' => 'qr_decoder',
+                    'qr-generator' => 'qrenqrto_generator',
+                    'bulk-qr' => 'qrenqrto_bulk',
+                    'qr-customize' => 'qrenqrto_customize',
+                    'qr-scanner' => 'qrenqrto_scanner',
+                    'qr-enhancer' => 'qrenqrto_enhancer',
+                    'qr-decoder' => 'qrenqrto_decoder',
                 );
-                $shortcode = $shortcode_map[$key] ?? 'qr_generator';
+                $shortcode = $shortcode_map[$key] ?? 'qrenqrto_generator';
             ?>
                 <tr>
                     <td><strong><?php echo esc_html($tool['title']); ?></strong></td>
@@ -379,12 +379,12 @@ function qrendlesspro_render_tool_pages() {
 // ─── Shortcodes Reference Page ───────────────────────────────────────────────
 function qrendlesspro_render_shortcodes_page() {
     $shortcodes = array(
-        array('tag' => 'qr_generator', 'tool' => 'QR Generator', 'desc' => 'Create QR codes for 1,421+ types'),
-        array('tag' => 'qr_bulk', 'tool' => 'Bulk QR Generator', 'desc' => 'Generate up to 5,000 codes at once'),
-        array('tag' => 'qr_customize', 'tool' => 'QR Customizer', 'desc' => 'Design with brand colors, logos, frames'),
-        array('tag' => 'qr_scanner', 'tool' => 'QR Scanner', 'desc' => 'Scan from camera or images, 13+ formats'),
-        array('tag' => 'qr_enhancer', 'tool' => 'QR Enhancer', 'desc' => 'Fix blurry QR, upscale to 4K, repair'),
-        array('tag' => 'qr_decoder', 'tool' => 'QR Decoder', 'desc' => 'Decode QR to JSON, Python, JS, 9 formats'),
+        array('tag' => 'qrenqrto_generator', 'tool' => 'QR Generator', 'desc' => 'Create QR codes for 1,421+ types'),
+        array('tag' => 'qrenqrto_bulk', 'tool' => 'Bulk QR Generator', 'desc' => 'Generate up to 5,000 codes at once'),
+        array('tag' => 'qrenqrto_customize', 'tool' => 'QR Customizer', 'desc' => 'Design with brand colors, logos, frames'),
+        array('tag' => 'qrenqrto_scanner', 'tool' => 'QR Scanner', 'desc' => 'Scan from camera or images, 13+ formats'),
+        array('tag' => 'qrenqrto_enhancer', 'tool' => 'QR Enhancer', 'desc' => 'Fix blurry QR, upscale to 4K, repair'),
+        array('tag' => 'qrenqrto_decoder', 'tool' => 'QR Decoder', 'desc' => 'Decode QR to JSON, Python, JS, 9 formats'),
     );
     ?>
     <div class="wrap">

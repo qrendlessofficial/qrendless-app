@@ -4,7 +4,7 @@ Tags: qr code, qr generator, qr scanner, qr decoder, barcode
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,7 @@ QREndlessPro QR Tools brings 6 professional QR code tools to your WordPress site
 = Features =
 
 * **Setup screen on activation**: Choose which tool pages to create (no silent page creation)
-* **Shortcodes**: `[qr_generator]`, `[qr_bulk]`, `[qr_customize]`, `[qr_scanner]`, `[qr_enhancer]`, `[qr_decoder]`
+* **Shortcodes**: `[qrenqrto_generator]`, `[qrenqrto_bulk]`, `[qrenqrto_customize]`, `[qrenqrto_scanner]`, `[qrenqrto_enhancer]`, `[qrenqrto_decoder]`
 * **Gutenberg blocks**: 6 custom blocks in the block editor under "QREndlessPro QR Tools"
 * **Optional WP-Cron automation**: Auto-generate QR codes for new blog posts (only if enabled)
 * **Optional WooCommerce integration**: Auto QR codes for products (only if enabled)
@@ -51,7 +51,7 @@ QREndlessPro QR Tools brings 6 professional QR code tools to your WordPress site
 2. Activate the plugin through the 'Plugins' menu in WordPress
 3. On activation, a setup screen appears — choose which tool pages to create
 4. Select the tools you want and click "Create Selected Pages"
-5. Use shortcodes like `[qr_generator]` in any post or page
+5. Use shortcodes like `[qrenqrto_generator]` in any post or page
 6. Or use the Gutenberg blocks in the block editor
 7. Configure optional settings under Settings → QREndlessPro QR Tools
 
@@ -103,6 +103,11 @@ The QR tools embedded via iframe load from qrendless.pro, which is a privacy-fir
 9. Analytics dashboard — track tool page views
 
 == Changelog ==
+
+= 1.0.2 =
+* Fixed: All shortcode prefixes changed from qr_ to qrenqrto_ (4+ character minimum)
+* Fixed: Gutenberg block names updated to match new prefix
+* Confirmed: Credit links behind admin opt-in (off by default)
 
 = 1.0.1 =
 * Fixed: Uninstall hook now uses a named function instead of an anonymous closure (prevents activation fatal error)
