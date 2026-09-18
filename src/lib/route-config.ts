@@ -46,6 +46,9 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'barcode-generator', path: '/barcode-generator/', priority: 0.9 },
   { mode: 'barcode-scanner', path: '/barcode-scanner/', priority: 0.8 },
   { mode: 'barcode-embed', path: '/barcode-embed/', priority: 0.7 },
+  { mode: 'barcode-lookup', path: '/barcode-lookup/', priority: 0.8 },
+  { mode: 'bulk-barcode', path: '/bulk-barcode/', priority: 0.8 },
+  { mode: 'barcode-labels', path: '/barcode-labels/', priority: 0.7 },
 
 
   { mode: 'about', path: '/about/', priority: 0.5 },
