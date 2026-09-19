@@ -173,6 +173,14 @@
 #       connect-src → www.googletagmanager.com (gtag data channel)
 #       connect-src → www.google-analytics.com (Measurement Protocol /collect endpoint)
 #       Gated behind cookie consent — only loads when analyticsConsent=true
+#   • Barcode Lookup tool (/barcode-lookup/) — 100% browser-based, no proxy:
+#       connect-src → world.openfoodfacts.org (food/grocery product API)
+#       connect-src → openlibrary.org (ISBN-13 book API)
+#       img-src → images.openfoodfacts.org (product photos returned by OFF)
+#       img-src → covers.openlibrary.org (book cover images returned by OL)
+#     Both APIs are CORS-enabled (Access-Control-Allow-Origin: *) and the
+#     requests go directly from the user's browser to those public databases
+#     — we do not proxy, log, or store the barcodes you search.
 /*
   Access-Control-Allow-Origin: https://qrendless.pro
   X-Frame-Options: SAMEORIGIN
@@ -190,7 +198,7 @@
   # This fixes: user sees old version after deploy because browser serves
   # stale HTML from its HTTP cache.
   Cache-Control: no-cache, must-revalidate
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro https://images.openfoodfacts.org https://covers.openlibrary.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com https://world.openfoodfacts.org https://openlibrary.org; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'; upgrade-insecure-requests
 
 # ─── version.json (NEVER cache — used for instant PWA update detection) ───
 # This file is fetched by SWUpdateNotifier with cache: 'no-store' to detect
