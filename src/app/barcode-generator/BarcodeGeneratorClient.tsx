@@ -103,6 +103,14 @@ export default function BarcodeGeneratorClient({
     ? (findBarcodeTypeBySlug(initialTypeSlug) || findBarcodeType(initialTypeSlug))?.id || 'code128'
     : 'code128';
   const [selectedType, setSelectedType] = useState(initialType);
+  // Defensive sync: if the parent route changes initialTypeSlug (e.g. on client-side
+  // navigation between /ean-13/ and /code-128/), keep selectedType in sync with the
+  // resolved initialType id from the new slug.
+  useEffect(() => {
+    if (initialType && initialType !== selectedType) {
+      setSelectedType(initialType);
+    }
+  }, [initialType]);
   const [data, setData] = useState(() => {
     const t = findBarcodeType(initialType);
     return t?.sample || 'ABC-1234';
@@ -143,7 +151,9 @@ export default function BarcodeGeneratorClient({
     import('bwip-js').then((mod) => {
       bwipjsRef.current = mod.default || mod;
       setBwipReady(true);
-    }).catch(() => {});
+    }).catch((err) => {
+      console.error('[BarcodeGenerator] bwip-js failed to load:', err);
+    });
   }, []);
 
   const currentType = findBarcodeType(selectedType);
@@ -231,12 +241,18 @@ export default function BarcodeGeneratorClient({
   // Scroll the type list to the selected type so it's visible after navigation
   // (prevents the list from staying at the first type when you click a different type).
   // Runs on mount (after navigation to /barcode-generator/<slug>/) and on type change.
+  // BUG-3 FIX: Only scroll on desktop (≥ 768px) — on mobile there is no separate scroll
+  // container for the type list, so scrollIntoView would push the H1 + preview canvas
+  // off-screen. Mobile users should see the preview at the top of the page.
   useEffect(() => {
     if (view !== 'tool') return;
     const timer = setTimeout(() => {
-      const selectedBtn = document.querySelector('button[class*="border-primary bg-primary/5"]');
-      if (selectedBtn) {
-        selectedBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      // Only scroll on desktop — mobile users should see the preview at the top
+      if (window.matchMedia('(min-width: 768px)').matches) {
+        const selectedBtn = document.querySelector('button[class*="border-primary bg-primary/5"]');
+        if (selectedBtn) {
+          selectedBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
       }
     }, 350);
     return () => clearTimeout(timer);
@@ -440,6 +456,28 @@ export default function BarcodeGeneratorClient({
             </div>
           </section>
 
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 2.5: HERO IMAGE (Google Discover friendly)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background" aria-label="Barcode generator illustration">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto">
+              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+                <img
+                  src="/images/barcode-tools/barcode-generator.png"
+                  alt="Free online barcode generator creating EAN-13, UPC-A, Code 128, QR Code — 100+ barcode types, instant PNG/SVG download, browser-based"
+                  width={1344}
+                  height={768}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
+                />
+                <figcaption className="sr-only">Illustration: generate any of 100+ barcode types free online — EAN-13, UPC-A, Code 128, ITF-14, GS1-128, and more. PNG, SVG, JPG download. 100% in your browser.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
           {/* ═══════════════════════════════════════════════════════════════════
               SECTION 3: FEATURES
               ═══════════════════════════════════════════════════════════════════ */}
@@ -585,6 +623,271 @@ export default function BarcodeGeneratorClient({
               </div>
             </div>
           </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode generator">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Barcode Generator: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about barcode types, generation, and how to create free barcodes online.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a Barcode Generator?</h3>
+                <p>
+                  A <strong>barcode generator</strong> is a tool that turns your text or numbers into a scannable
+                  barcode picture. You type in a value like <code>3017620422003</code>, pick a barcode type like
+                  EAN-13, and the tool draws the black and white bars that a scanner can read. The picture is a
+                  small image file that you can save, print, or put on a product, box, or ticket.
+                </p>
+                <p>
+                  Our generator supports <strong>100+ barcode types</strong>. That includes the most common
+                  retail barcodes (EAN-13, UPC-A, EAN-8), the shipping workhorses (Code 128, GS1-128, ITF-14),
+                  2D codes like Data Matrix and PDF417, and postal codes from around the world. Whatever
+                  barcode you need, this tool can probably make it.
+                </p>
+
+                <h3>Why Use Our Free Barcode Generator?</h3>
+                <p>Here are five reasons people pick our tool:</p>
+                <ul>
+                  <li>
+                    <strong>100+ barcode types in one place.</strong> EAN-13, UPC-A, Code 128, ITF-14, GS1-128,
+                    Data Matrix, PDF417, Aztec, postal codes, and many more — all free, all in one tool.
+                  </li>
+                  <li>
+                    <strong>Instant PNG, SVG, and JPG download.</strong> Pick the format that fits your job. PNG
+                    for the web, SVG for sharp print at any size, JPG for emails, and even GIF or PDF if you
+                    need them.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> Nothing is sent to a server. The barcode is drawn
+                    right inside your browser using a small open-source library called bwip-js. Your data stays
+                    on your computer.
+                  </li>
+                  <li>
+                    <strong>No signup, no API key.</strong> Open the page and start generating. No account, no
+                    email, no credit card. The tool is free for everyone, forever.
+                  </li>
+                  <li>
+                    <strong>Unlimited and no watermark.</strong> Make one barcode or one thousand. No daily
+                    limit, no watermark over your bars, no hidden upgrade prompt. What you see is what you get.
+                  </li>
+                </ul>
+
+                <h3>How Barcode Generation Works: A Simple Explanation</h3>
+                <p>
+                  Every barcode is built using a set of rules. The rules are called a <strong>symbology</strong>
+                  or barcode standard. EAN-13 has one set of rules. Code 128 has another. The rules tell the
+                  computer how wide to make each bar, how much space to leave between bars, and how to add a
+                  check digit so a scanner can tell if the barcode was read correctly.
+                </p>
+                <p>
+                  When you type your data into the box and pick a type, our generator passes both to bwip-js.
+                  The library reads the rules for that type, draws the bars on a small canvas inside your
+                  browser, and shows the picture on your screen. If your type includes human-readable text
+                  (like the 13 digits under an EAN-13), that text is part of the standard and is drawn at the
+                  same time. You do not need to add it yourself.
+                </p>
+
+                <h3>Step-by-Step: Using the Barcode Generator</h3>
+                <p>It only takes four steps to make a barcode:</p>
+                <ol>
+                  <li>
+                    <strong>Pick a barcode type.</strong> Choose from the type list at the top. The most popular
+                    types are EAN-13 (retail in Europe and most of the world), UPC-A (retail in North America),
+                    and Code 128 (shipping and logistics). Each type has its own rules.
+                  </li>
+                  <li>
+                    <strong>Type your data.</strong> Put your numbers or text in the data box. For EAN-13, that
+                    is 12 or 13 digits. For Code 128, it can be letters, numbers, or symbols. The sample value
+                    that loads with each type shows you what good data looks like.
+                  </li>
+                  <li>
+                    <strong>See the live preview.</strong> As you type, the barcode draws itself again. If the
+                    data is wrong for the type, you will see an error message. Fix the data and the preview
+                    updates.
+                  </li>
+                  <li>
+                    <strong>Download PNG, SVG, or JPG.</strong> Pick the format you need and click Download.
+                    The file saves to your device in a second. PNG for the web, SVG for print, JPG for email.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of Barcodes</h3>
+                <p>Here are three real barcodes you can generate right now:</p>
+                <ul>
+                  <li>
+                    <strong>Nutella EAN-13 — 3017620422003.</strong> This is the real barcode on a Nutella jar
+                    sold in Europe. Pick EAN-13, type <code>3017620422003</code>, and you get the same bars that
+                    appear on the jar. The last digit (3) is the check digit.
+                  </li>
+                  <li>
+                    <strong>Code 128 shipping label — ABC-1234.</strong> Many shipping labels use Code 128
+                    because it handles letters and numbers. Pick Code 128, type <code>ABC-1234</code>, and you
+                    get a clean barcode ready for a courier label.
+                  </li>
+                  <li>
+                    <strong>ITF-14 outer case — 1234567890123.</strong> Big cardboard shipping cases use ITF-14.
+                    Pick ITF-14, type <code>1234567890123</code>, and you get the thick bars you see on the side
+                    of wholesale boxes.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a Barcode Generator? Industries and Roles</h3>
+                <p>Lots of jobs need barcodes. Here are five big ones:</p>
+                <ul>
+                  <li>
+                    <strong>Retail.</strong> Shops and brands put EAN-13 or UPC-A barcodes on every product so
+                    the cash register can scan the price. A small maker selling soap at a market needs the same
+                    EAN-13 as a giant brand.
+                  </li>
+                  <li>
+                    <strong>Logistics.</strong> Shipping companies use Code 128 and GS1-128 on labels so
+                    packages can be tracked from warehouse to doorstep. SSCC-18 numbers label every pallet.
+                  </li>
+                  <li>
+                    <strong>Manufacturing.</strong> Factories tag parts, tools, and work-in-progress with Code
+                    39 or Data Matrix barcodes so the line can scan them at each step.
+                  </li>
+                  <li>
+                    <strong>Publishing.</strong> Every book has an ISBN, which becomes an EAN-13 barcode
+                    starting with 978 or 979. Bookstores and warehouses scan it to identify the title.
+                  </li>
+                  <li>
+                    <strong>Healthcare.</strong> Hospitals use HIBC barcodes on medicine and patient wristbands
+                    so the right drug goes to the right person. Pharmacy chains scan GS1-128 on every pack.
+                  </li>
+                </ul>
+
+                <h3>Barcode Generator Glossary: Key Terms Explained</h3>
+                <p>These six words come up a lot. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Barcode</strong></dt>
+                    <dd>A picture of black and white bars (or squares) that a scanner can read and turn back into
+                    text or numbers.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Symbology</strong></dt>
+                    <dd>The set of rules for one barcode type. EAN-13 is a symbology. Code 128 is another. Each
+                    symbology says how to draw the bars and how to add a check digit.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>EAN-13</strong></dt>
+                    <dd>The 13-digit retail barcode used in Europe and most of the world. The first digits are
+                    the country prefix, the next ones are the maker code, and the last is a check digit.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>UPC-A</strong></dt>
+                    <dd>The 12-digit retail barcode used in the United States and Canada. Same idea as EAN-13,
+                    just shorter. A UPC-A can be turned into an EAN-13 by adding a leading zero.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Code 128</strong></dt>
+                    <dd>A flexible barcode that holds letters, numbers, and symbols. Common on shipping labels
+                    and any time you need more than just digits.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Quiet Zone</strong></dt>
+                    <dd>The blank white space around the bars. Scanners need it to find where the barcode
+                    starts and ends. Too little quiet zone is a top cause of failed scans.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Five tips that will help your barcodes scan cleanly every time:</p>
+                <ul>
+                  <li>
+                    <strong>Pick the right type for your use case.</strong> Use EAN-13 for European retail, UPC-A
+                    for North American retail, Code 128 for shipping, ITF-14 for outer cases, and Data Matrix
+                    for tiny labels.
+                  </li>
+                  <li>
+                    <strong>Validate check digits first.</strong> EAN-13, UPC-A, ITF-14, and SSCC-18 all end in
+                    a check digit. Run your number through a check-digit calculator first so the barcode is
+                    not rejected at the till.
+                  </li>
+                  <li>
+                    <strong>Leave the quiet zone alone.</strong> The blank space around the bars is part of the
+                    standard. Do not crop it tight or cover it with text. A safe rule is at least 10x the
+                    narrowest bar width.
+                  </li>
+                  <li>
+                    <strong>Test scan before you print.</strong> Always scan a sample with a real scanner or a
+                    phone camera app before you print a thousand labels. Better to find a problem now than at
+                    the cash register.
+                  </li>
+                  <li>
+                    <strong>Use vector SVG for print.</strong> SVG stays sharp at any size. PNG can look blurry
+                    when scaled up. For anything that goes on a real product, label, or box, choose SVG.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>Four mistakes cause most barcode problems:</p>
+                <ul>
+                  <li>
+                    <strong>Using the wrong type for the country.</strong> EAN-13 is the standard in Europe and
+                    most of the world. UPC-A is the standard in the United States and Canada. Pick the wrong
+                    one and your product may not scan at foreign retailers.
+                  </li>
+                  <li>
+                    <strong>Wrong data length.</strong> EAN-13 needs 12 or 13 digits, no letters. UPC-A needs
+                    11 or 12 digits. Code 128 takes letters too. If your data is the wrong length, the generator
+                    will show an error.
+                  </li>
+                  <li>
+                    <strong>No quiet zone.</strong> If you crop the white border off the barcode, the scanner
+                    cannot find the start and end of the bars. Always keep the quiet zone the standard asks for.
+                  </li>
+                  <li>
+                    <strong>Low-resolution PNG for print.</strong> A small PNG looks fuzzy when printed on a
+                    product box. For anything that goes on a real product, label, or box, choose SVG or use a
+                    high scale.
+                  </li>
+                </ul>
+
+                <h3>Barcode Generator vs Other Methods</h3>
+                <p>
+                  There are paid barcode programs like <strong>BarTender</strong> and <strong>TEC-IT</strong>.
+                  They are good if you need to link barcodes to a database, print to a special label printer,
+                  or follow strict enterprise rules. They cost money, need a license, and often run on one
+                  computer. For a quick barcode or a small batch, they are overkill.
+                </p>
+                <p>
+                  There are also online barcode services that add a watermark unless you pay, or that send your
+                  data to a server. Our tool is different. It runs 100% in your browser, it never adds a
+                  watermark, and your data never leaves your device. For most jobs — a product launch, a
+                  shipping label, a school project, a one-off asset tag — this free tool does exactly what you
+                  need with no strings attached.
+                </p>
+
+                <h3>Ready to Generate Your Barcode?</h3>
+                <p>
+                  You now know what a barcode generator is, how it works, who uses it, and what mistakes to
+                  avoid. The next step is to try it yourself. Pick a barcode type from the list, type your data,
+                  watch the live preview, and download in your favorite format. It is free, private, and runs
+                  fully inside your browser — no signup, no watermark, no limits.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the generator above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
 
           {/* ═══════════════════════════════════════════════════════════════════
               SECTION 7: FAQ

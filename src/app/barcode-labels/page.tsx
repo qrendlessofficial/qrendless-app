@@ -18,6 +18,18 @@ export const metadata: Metadata = {
     'barcode label printer',
     'barcode label software',
     'Avery 5163 barcode',
+    'barcode label generator free online',
+    'avery 5160 barcode template',
+    'avery 5163 barcode labels',
+    'avery 5164 barcode labels',
+    'print barcode labels online free',
+    'barcode label maker avery 5160',
+    'barcode label sheet generator',
+    'free barcode label printer online',
+    'barcode label pdf generator',
+    'barcode label template a4',
+    'generate barcode labels for printing',
+    'barcode label designer free online',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -134,6 +146,23 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/barcode-labels.png',
+  url: 'https://qrendless.pro/images/barcode-tools/barcode-labels.png',
+  name: 'Barcode Label Generator Illustration',
+  description:
+    'Free barcode label generator for Avery 5160, 5163, 5164 templates — print barcode labels on A4 and Letter sheets.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function BarcodeLabelsPage() {
   return (
     <>
@@ -148,6 +177,10 @@ export default function BarcodeLabelsPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
       <BarcodeLabelsClient />
     </>
