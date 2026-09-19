@@ -49,6 +49,14 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'barcode-lookup', path: '/barcode-lookup/', priority: 0.8 },
   { mode: 'bulk-barcode', path: '/bulk-barcode/', priority: 0.8 },
   { mode: 'barcode-labels', path: '/barcode-labels/', priority: 0.7 },
+  // ── New Tier 1 compliance & utility tools (Sep 2026) ──
+  { mode: 'check-digit-calculator', path: '/check-digit-calculator/', priority: 0.8 },
+  { mode: 'gs1-prefix-lookup', path: '/gs1-prefix-lookup/', priority: 0.8 },
+  { mode: 'barcode-validator', path: '/barcode-validator/', priority: 0.8 },
+  { mode: 'sscc-generator', path: '/sscc-generator/', priority: 0.8 },
+  { mode: 'gs1-digital-link', path: '/gs1-digital-link/', priority: 0.9 },
+  { mode: 'zpl-generator', path: '/zpl-generator/', priority: 0.8 },
+  { mode: 'barcode-verifier', path: '/barcode-verifier/', priority: 0.8 },
 
 
   { mode: 'about', path: '/about/', priority: 0.5 },
