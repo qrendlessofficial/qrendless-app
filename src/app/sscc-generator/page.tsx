@@ -22,6 +22,18 @@ export const metadata: Metadata = {
     'sscc 18 code generator',
     'sscc number generator',
     'free sscc generator',
+    'sscc 18 generator free online',
+    'serial shipping container code generator',
+    'sscc 18 barcode generator',
+    'gs1 logistics unit barcode',
+    'sscc 18 check digit calculator',
+    'pallet label barcode generator',
+    'sscc 18 label maker online',
+    'gs1 company prefix lookup',
+    'sscc 18 serial number generator',
+    'warehouse barcode label creator',
+    'sscc 18 batch generator',
+    'logistics unit identifier generator',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -154,6 +166,22 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/sscc-generator.png',
+  url: 'https://qrendless.pro/images/barcode-tools/sscc-generator.png',
+  name: 'SSCC-18 Generator Illustration',
+  description: 'Free SSCC-18 serial shipping container code generator producing pallet barcode labels — GS1 logistics unit barcode creator.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function SSCCGeneratorPage() {
   return (
     <>
@@ -168,6 +196,10 @@ export default function SSCCGeneratorPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
       <SSCCGeneratorClient />
     </>

@@ -744,6 +744,28 @@ export default function CheckDigitCalculatorClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3.5: HERO IMAGE (Google Discover friendly)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background" aria-label="Barcode check digit calculator illustration">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto">
+              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+                <img
+                  src="/images/barcode-tools/check-digit-calculator.png"
+                  alt="Free barcode check digit calculator computing the mod-10 check digit of an EAN-13 barcode — instant online GTIN, EAN, UPC, ISBN, ISSN, SSCC calculator"
+                  width={1344}
+                  height={768}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
+                />
+                <figcaption className="sr-only">Illustration: enter the first N-1 digits of any barcode, get the correct check digit instantly — 100% in your browser.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14">
@@ -854,6 +876,200 @@ export default function CheckDigitCalculatorClient() {
                   </Card>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode check digit calculator">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Check Digit Calculator: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about barcode check digits — what they are, why they matter, how to calculate them, and how to use this free online tool.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a Barcode Check Digit?</h3>
+                <p>
+                  A <strong>check digit</strong> is the very last number at the end of a barcode. Think of it as a small math check that catches typing mistakes. When you type a long barcode by hand, it is easy to swap two digits, miss one, or hit a wrong key. The check digit makes sure the whole barcode is correct.
+                </p>
+                <p>
+                  Every barcode scanner uses this last digit to test if the scan was good. The scanner reads all the digits, runs the same math you can run on this page, and checks if its result matches the last digit. If they match, the scan is accepted. If they do not match, the scanner beeps and asks you to try again. That is why the check digit is sometimes called the <strong>barcode checksum</strong>. With our free barcode check digit calculator, you can compute that last number in less than a second.
+                </p>
+
+                <h3>Why Use Our Free Check Digit Calculator?</h3>
+                <ul>
+                  <li>
+                    <strong>Free forever, no signup.</strong> Open the page and start typing. There is no account to make, no email to give, and no trial that ends in 7 days.
+                  </li>
+                  <li>
+                    <strong>Runs 100% in your browser.</strong> The math happens on your device. Your digits never travel to a server, so the tool stays private and works even with a slow internet connection.
+                  </li>
+                  <li>
+                    <strong>Supports 8 barcode formats.</strong> GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8 are all built in. One tool covers every GS1, ISBN, and ISSN need.
+                  </li>
+                  <li>
+                    <strong>Instant and accurate.</strong> The result appears as you type. The mod-10 and mod-11 algorithms are the public GS1 standards, so the answer is always the exact correct digit.
+                  </li>
+                  <li>
+                    <strong>Copy buttons and auto-detect.</strong> Pick a format or let the tool guess it from the length of your digits. Click one button to copy the full barcode to your clipboard.
+                  </li>
+                </ul>
+
+                <h3>How the Check Digit Is Calculated: A Simple Explanation</h3>
+                <p>
+                  There are two main math rules used in barcodes. Both are easy to follow.
+                </p>
+                <p>
+                  <strong>The mod-10 algorithm</strong> is used for the whole GTIN family — GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13, ISBN-13), GTIN-14 (ITF-14), and SSCC-18. It is the GS1 check digit formula. Starting from the right side of the payload (the digits before the check digit), you multiply the first digit by 3, the next by 1, the next by 3, the next by 1, and so on, switching back and forth. You add up all those products. The check digit is the number that makes the total reach the next multiple of 10. For example, if the sum is 38, the check digit is 2, because 38 + 2 = 40, and 40 is a multiple of 10. That is the full rule. Nothing more to it.
+                </p>
+                <p>
+                  <strong>The mod-11 algorithm</strong> is used for ISBN-10 and ISSN-8. Here you multiply the first payload digit by 10, the next by 9, the next by 8, and so on, going down by 1 each time. You add those products. The check digit is 11 minus (sum mod 11). Because the modulus is 11, the answer can be 0 through 10. When the answer is 10, the check digit is written as the letter <strong>X</strong>. That is why some ISBN-10 and ISSN-8 codes end in X. This is the only place a letter appears in a barcode.
+                </p>
+
+                <h3>Step-by-Step: Using the Check Digit Calculator</h3>
+                <ol>
+                  <li>
+                    <strong>Pick a format.</strong> Choose GTIN-8, GTIN-12, GTIN-13, GTIN-14, SSCC-18, ISBN-10, or ISSN-8 from the dropdown. If you are not sure, leave it on auto-detect and the tool will guess from the number of digits you type.
+                  </li>
+                  <li>
+                    <strong>Type the first N-1 digits.</strong> For example, an EAN-13 has 13 digits total, so you type the first 12 and let the tool find digit 13. Do not include the check digit itself — that is the answer the tool gives you.
+                  </li>
+                  <li>
+                    <strong>See the check digit instantly.</strong> The result shows up below the input box as you type. There is no submit button to click. The tool is that fast.
+                  </li>
+                  <li>
+                    <strong>Copy the full barcode.</strong> Click the copy button to grab the complete barcode — payload plus check digit — and paste it into your label software, spreadsheet, or database.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of Check Digits</h3>
+                <p>
+                  Here are three real examples you can test on this page right now.
+                </p>
+                <ul>
+                  <li>
+                    <strong>Nutella EAN-13.</strong> The jar on supermarket shelves in Europe carries the barcode <code>3017620422003</code>. Type <code>301762042200</code> into the GTIN-13 box and the tool returns <strong>3</strong> — matching the printed jar exactly.
+                  </li>
+                  <li>
+                    <strong>Wikipedia UPC-A.</strong> The Wikipedia article on UPC-A uses the example <code>036000291452</code>. Type <code>03600029145</code> into the GTIN-12 box and the tool returns <strong>2</strong>, again matching the standard.
+                  </li>
+                  <li>
+                    <strong>Wikipedia ISBN-10.</strong> The Wikipedia ISBN article lists the book <code>0-306-40615-2</code>. Type <code>030640615</code> into the ISBN-10 box and the tool returns <strong>2</strong>. Notice this is a mod-11 result, not mod-10 — the algorithm switches automatically when you pick ISBN-10.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a Check Digit Calculator? Industries and Roles</h3>
+                <p>
+                  The barcode check digit calculator is used every day across many fields.
+                </p>
+                <ul>
+                  <li>
+                    <strong>Retail and grocery.</strong> Shops that sell food, drinks, and household goods print EAN-13 and UPC-A barcodes on every product tag. The check digit stops a wrong price from ringing up at the register.
+                  </li>
+                  <li>
+                    <strong>Publishing (ISBN).</strong> Book publishers and self-published authors need a valid ISBN-10 or ISBN-13 check digit before a store like Amazon will list the book.
+                  </li>
+                  <li>
+                    <strong>Periodicals (ISSN).</strong> Magazine and journal editors need a valid ISSN-8 check digit to register a new title with the ISSN International Centre.
+                  </li>
+                  <li>
+                    <strong>Logistics and warehousing (SSCC-18).</strong> Shipping teams print SSCC-18 labels on every pallet so warehouse scanners can track boxes through the supply chain.
+                  </li>
+                  <li>
+                    <strong>Manufacturing.</strong> Factories stamp GTIN-14 (ITF-14) codes on outer cartons and cases so retailers can scan a whole box at once instead of each item.
+                  </li>
+                </ul>
+
+                <h3>Check Digit Glossary: Key Terms Explained</h3>
+                <dl>
+                  <div>
+                    <dt><strong>Check Digit</strong></dt>
+                    <dd>The last digit of a barcode, used to catch typing and scanning errors.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Mod-10 Algorithm</strong></dt>
+                    <dd>The GS1 math rule for GTIN-8, GTIN-12, GTIN-13, GTIN-14, and SSCC-18. Digits are multiplied by 3 and 1 in turn.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Mod-11 Algorithm</strong></dt>
+                    <dd>The math rule for ISBN-10 and ISSN-8. Digits are multiplied by 10, 9, 8, 7, 6, 5, 4, 3, 2 going down.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>GTIN</strong></dt>
+                    <dd>Global Trade Item Number. The family of barcodes used in retail, including GTIN-8, GTIN-12, GTIN-13, and GTIN-14.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>EAN-13</strong></dt>
+                    <dd>The 13-digit European Article Number used on products sold outside North America. The same length as ISBN-13.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>ISBN-10 X</strong></dt>
+                    <dd>The letter X used as the check digit in an ISBN-10 when the mod-11 result is 10. It is the Roman numeral for 10.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <ul>
+                  <li>
+                    <strong>Type digits only.</strong> Do not paste hyphens or spaces. The tool reads the digits it sees, so any extra characters can throw off the count.
+                  </li>
+                  <li>
+                    <strong>Choose the right format.</strong> Pick the format that matches your barcode, or use auto-detect. The wrong format means the wrong algorithm, and that means a wrong check digit.
+                  </li>
+                  <li>
+                    <strong>Watch for ISBN-10's X check digit.</strong> Some ISBN-10 codes end in the letter X. That is normal and correct — it just means the mod-11 result was 10.
+                  </li>
+                  <li>
+                    <strong>Copy the full barcode.</strong> Always grab the full payload plus check digit together so the string you paste is complete and ready to print.
+                  </li>
+                  <li>
+                    <strong>Validate before printing.</strong> Run your final barcode through a barcode validator before you pay for a print run of labels. One wrong digit can ruin thousands of printed boxes.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <ul>
+                  <li>
+                    <strong>Using the ISBN-10 algorithm for ISSN-8.</strong> They look similar but use different weights. ISBN-10 goes 10, 9, 8, 7, 6, 5, 4, 3, 2. ISSN-8 goes 8, 7, 6, 5, 4, 3, 2. Our tool picks the right one for you.
+                  </li>
+                  <li>
+                    <strong>Forgetting the X in ISBN-10.</strong> If you copy an ISBN-10 check digit but drop the X, the barcode will fail at the register. Always copy the full string the tool gives you.
+                  </li>
+                  <li>
+                    <strong>Swapping the multiplier order in mod-10.</strong> The first digit from the right is multiplied by 3, not by 1. Get this backward and your check digit will be wrong.
+                  </li>
+                  <li>
+                    <strong>Including the check digit when computing.</strong> The check digit is the answer, not part of the input. Type only the payload digits, the digits before the check digit position.
+                  </li>
+                </ul>
+
+                <h3>Check Digit Calculator vs Other Methods</h3>
+                <p>
+                  You could calculate a check digit by hand with a pencil and paper, but it is slow and one wrong multiply spoils the answer. You could use a spreadsheet, but you have to build the formula, debug it, and remember which weights to use for each format. You could buy paid barcode software, but it costs money, needs an install, and often only works on one computer.
+                </p>
+                <p>
+                  This free online barcode check digit calculator avoids all of that. It is faster than paper, more reliable than a hand-built spreadsheet, cheaper than paid software, and works on any phone, tablet, or computer with a browser. The math is open and public, so you can trust the answer. There is no learning curve — type the digits, read the result, copy the full barcode. That is the whole tool.
+                </p>
+
+                <h3>Ready to Calculate Your Check Digit?</h3>
+                <p>
+                  Now you know what a check digit is, how the mod-10 and mod-11 algorithms work, and how to use this free online barcode checksum calculator for GTIN, EAN, UPC, ISBN, ISSN, and SSCC codes. The tool is open and ready. Type your payload digits into the calculator above and get the correct check digit in less than a second. No signup, no rate limit, 100% private — your digits never leave your browser.{' '}
+                  <a href="#tool" className="text-primary font-semibold underline underline-offset-2 hover:text-primary/80">Jump back to the calculator above ↑</a>
+                </p>
+
+              </article>
             </div>
           </div>
         </section>

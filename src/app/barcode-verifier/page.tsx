@@ -22,6 +22,18 @@ export const metadata: Metadata = {
     'barcode scan quality',
     'a-f barcode grade',
     'barcode inspection online',
+    'barcode verifier online free',
+    'iso 15415 barcode verification',
+    'barcode quality grade checker',
+    'barcode verification software free',
+    'barcode grade a b c d f',
+    'barcode quality check online',
+    'soft barcode verification tool',
+    'iso 15416 verification online',
+    'barcode print quality test',
+    'ansi barcode grade checker',
+    'barcode verifier scan grade',
+    'barcode quality parameters checker',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -154,6 +166,22 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/barcode-verifier.png',
+  url: 'https://qrendless.pro/images/barcode-tools/barcode-verifier.png',
+  name: 'Barcode Verifier Illustration',
+  description: 'Free online barcode verifier software scanning and grading barcode quality with A to F grade scale — soft ISO 15415 verification tool.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function BarcodeVerifierPage() {
   return (
     <>
@@ -168,6 +196,10 @@ export default function BarcodeVerifierPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
       <BarcodeVerifierClient />
     </>

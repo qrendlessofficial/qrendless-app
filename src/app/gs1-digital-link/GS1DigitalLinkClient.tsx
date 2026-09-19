@@ -1237,6 +1237,28 @@ export default function GS1DigitalLinkClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3.5: HERO IMAGE (Google Discover friendly)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background" aria-label="GS1 Digital Link generator illustration">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto">
+              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+                <img
+                  src="/images/barcode-tools/gs1-digital-link.png"
+                  alt="Free GS1 Digital Link generator creating QR code that resolves to product information page via smartphone scan — Sunrise 2027 ready 2D barcode"
+                  width={1344}
+                  height={768}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
+                />
+                <figcaption className="sr-only">Illustration: convert any GTIN, SSCC, GLN, or GS1 identifier into a web-friendly Digital Link URL — Sunrise 2027 ready, free and 100% browser-based.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14">
@@ -1345,6 +1367,121 @@ export default function GS1DigitalLinkClient() {
                   </Card>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to GS1 Digital Link generator">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  GS1 Digital Link Generator: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about GS1 Digital Link, Sunrise 2027, and how to convert barcodes to web-friendly URLs.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is the GS1 Digital Link?</h3>
+                <p>
+                  The GS1 Digital Link is a web-friendly URL that carries GS1 identifiers — like GTIN, SSCC, GLN, batch, expiry, and serial — so a smartphone can scan a 2D barcode and reach a product page directly. Think of it as a barcode that also works as a clickable link. Old 1D barcodes only hold a number (the GTIN). A GS1 Digital Link URL holds the same number plus extra data, all written as path pieces in the link. The result is one single QR code that can be scanned at the store checkout <em>and</em> by a shopper's phone to open product info. This is the heart of <strong>Sunrise 2027</strong> — the GS1 plan that will let 2D barcodes (QR or Data Matrix) replace the old 1D barcode at retail checkout worldwide by the year 2027. With our free <strong>GS1 Digital Link generator</strong>, you can build these URLs right now, no signup and no coding.
+                </p>
+
+                <h3>Why Use Our Free GS1 Digital Link Generator?</h3>
+                <ul>
+                  <li><strong>Build URLs from any GS1 identifier:</strong> start with a GTIN, SSCC, GLN, GCP, or any GS1 key — the tool will lay it out as a proper Digital Link URL.</li>
+                  <li><strong>Live QR code preview:</strong> see the QR code render in real time as you type, so you can verify the data before you print or share it.</li>
+                  <li><strong>Supports 30+ AI codes:</strong> AI 01 (GTIN), AI 10 (batch), AI 17 (expiry), AI 21 (serial), AI 240 (item reference), and many more — all in one form.</li>
+                  <li><strong>Runs 100% in your browser:</strong> no servers, no logs, no API keys. Your GTIN, batch, and serial never leave your device.</li>
+                  <li><strong>Free forever:</strong> unlimited URLs, unlimited QR codes, free for personal, school, or commercial use.</li>
+                </ul>
+
+                <h3>How the GS1 Digital Link Works: A Simple Explanation</h3>
+                <p>
+                  The Digital Link syntax uses path pieces instead of old-style <code>?key=value</code> query params. A normal URL might look like <code>example.com/?gtin=01&amp;batch=ABC</code>. The GS1 Digital Link URL writes it as <code>https://id.gs1.org/01/01234567890128/10/ABC123/17/251231</code>. Each piece of the path is an <strong>Application Identifier (AI)</strong> followed by its value. AI 01 means GTIN, AI 10 means batch, AI 17 means expiry date, AI 21 means serial number. The slashes separate every AI and value pair. A <strong>GS1 Digital Link resolver</strong> — like the free public one at <code>id.gs1.org</code> — reads those pieces and sends the shopper to the right product page. You can also host the resolver on your own brand domain (for example <code>yourbrand.com/01/...</code>) so the consumer sees a branded URL when they scan.
+                </p>
+
+                <h3>Step-by-Step: Using the GS1 Digital Link Generator</h3>
+                <ol>
+                  <li><strong>Enter your main identifier:</strong> type your GTIN, SSCC, or GLN in the first field. The tool checks the check digit (mod-10) so a typo shows up right away.</li>
+                  <li><strong>Add your secondary AIs:</strong> add AI 10 for the batch or lot number, AI 17 for the expiry date (YYMMDD), AI 21 for the serial number, or AI 240 for an internal item reference.</li>
+                  <li><strong>See the URL preview:</strong> the full <strong>GS1 Digital Link URL</strong> renders live below the form. The QR code preview updates at the same time.</li>
+                  <li><strong>Copy the URL or download the QR code:</strong> click Copy to grab the URL, or click Download to save the QR PNG. Paste the link anywhere, or print the QR code on your packaging.</li>
+                </ol>
+
+                <h3>Real-World Examples of GS1 Digital Link URLs</h3>
+                <p>Here are three real examples you can paste straight into the generator:</p>
+                <ul>
+                  <li><strong>GTIN + batch + expiry:</strong> <code>https://id.gs1.org/01/3017620422003/10/ABC123/17/251231</code> — a consumer product with a batch and a 31-Dec-2025 expiry.</li>
+                  <li><strong>SSCC (logistics unit):</strong> <code>https://id.gs1.org/00/000123456789012343</code> — a pallet or carton label for shipping and warehousing.</li>
+                  <li><strong>GTIN + serial:</strong> <code>https://id.gs1.org/01/01234567890128/21/SN12345</code> — a unique serial on a high-value item, used for track-and-trace and anti-counterfeit.</li>
+                </ul>
+
+                <h3>Who Uses a GS1 Digital Link Generator? Industries and Roles</h3>
+                <ul>
+                  <li><strong>Consumer Packaged Goods (CPG):</strong> food, drink, household, and personal care brands put a 2D code on the pack so shoppers can scan and open product info.</li>
+                  <li><strong>Pharmaceuticals:</strong> drug makers use the Digital Link to carry a GTIN plus serial and batch for track-and-trace, anti-counterfeit, and recalls.</li>
+                  <li><strong>Food and grocery:</strong> fresh food brands add AI 17 (expiry) and AI 10 (batch) so a scan shows the use-by date and lot in one click.</li>
+                  <li><strong>Retail (Sunrise 2027):</strong> supermarkets and big retailers must accept 2D codes at the POS by 2027 — the Digital Link is the URL syntax that powers it.</li>
+                  <li><strong>Smart packaging:</strong> brand owners put the QR code on a box or label so a shopper can scan for recycling rules, allergen lists, and warranty info.</li>
+                </ul>
+
+                <h3>GS1 Digital Link Glossary: Key Terms Explained</h3>
+                <dl>
+                  <dt><strong>GS1 Digital Link</strong></dt>
+                  <dd>A URL syntax from GS1 that puts GS1 keys and AIs into the path of a link so a 2D code can carry product data and also open a web page.</dd>
+                  <dt><strong>Application Identifier (AI)</strong></dt>
+                  <dd>A short 2–4 digit prefix that tells a scanner what kind of data follows — AI 01 for GTIN, AI 10 for batch, AI 17 for expiry, AI 21 for serial.</dd>
+                  <dt><strong>GTIN</strong></dt>
+                  <dd>Global Trade Item Number — the 8, 12, 13, or 14 digit number under a retail barcode that names a specific product and size.</dd>
+                  <dt><strong>Sunrise 2027</strong></dt>
+                  <dd>The GS1 industry plan that lets 2D barcodes (QR or Data Matrix) replace the old 1D barcode at retail point-of-sale by the year 2027.</dd>
+                  <dt><strong>Resolver</strong></dt>
+                  <dd>A web service that takes a Digital Link URL and sends the scanner to the right page. GS1 runs a free public resolver at id.gs1.org.</dd>
+                  <dt><strong>2D Barcode</strong></dt>
+                  <dd>A square barcode like a QR code or Data Matrix that holds more data than a 1D barcode and can also carry a clickable URL.</dd>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <ul>
+                  <li><strong>Use real GS1 identifiers:</strong> a Digital Link only works at retail checkout if your GTIN is a real, registered GS1 number tied to your brand prefix.</li>
+                  <li><strong>Validate the check digit first:</strong> use our Check Digit Calculator to verify the last digit of a GTIN or SSCC before you build the URL.</li>
+                  <li><strong>Pick the right AIs for your data:</strong> only use AI 17 for expiry dates, AI 10 for batch, AI 21 for serial — wrong AIs will confuse the resolver.</li>
+                  <li><strong>Test the QR code before mass-printing:</strong> scan a sample with two or three phones to make sure it opens the right page before you print 10,000 labels.</li>
+                  <li><strong>Use a public resolver like id.gs1.org:</strong> for testing, the GS1 public resolver is free and works with any valid GS1 identifier — switch to your own brand domain later.</li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <ul>
+                  <li><strong>Invalid GTIN (wrong check digit):</strong> a GTIN with a bad last digit will fail at the POS. Always check the mod-10 check digit before you print.</li>
+                  <li><strong>Wrong AI codes:</strong> putting a date in AI 21 (serial) instead of AI 17 (expiry) will send scanners to the wrong place and break the URL.</li>
+                  <li><strong>Missing leading zeros:</strong> GTIN-14, SSCC, and GLN must keep every leading zero — drop one and the number becomes a different key.</li>
+                  <li><strong>Forgetting the URL needs https:</strong> a Digital Link must start with <code>https://</code> — without it, phones and resolvers may not open the link.</li>
+                </ul>
+
+                <h3>GS1 Digital Link vs Old-School Barcodes</h3>
+                <p>
+                  An old 1D barcode (the EAN/UPC you see on a shop shelf) holds one thing — a GTIN, which is a 8, 12, 13, or 14 digit number. The POS scans the GTIN and looks up the price in the store system. That is all it can do. It cannot carry a batch, an expiry, a serial, or a link to a web page. A shopper with a phone cannot open product info from a 1D barcode — they can only see the number.
+                </p>
+                <p>
+                  A <strong>GS1 Digital Link</strong> 2D barcode (QR or Data Matrix) carries a full URL. The same code can be scanned at the checkout to send the GTIN to the POS, <em>and</em> scanned by a shopper's phone to open a product page with images, allergens, recycling rules, and warranty info. You can add batch (AI 10), expiry (AI 17), and serial (AI 21) on the same code for traceability. This is why Sunrise 2027 moves retail from 1D to 2D — one code does both jobs, the shopper and the POS, with no extra cost on the pack.
+                </p>
+
+                <h3>Ready to Generate Your GS1 Digital Link?</h3>
+                <p>
+                  You now know what a GS1 Digital Link is, why Sunrise 2027 matters, and how to convert a GTIN, SSCC, or GLN into a web-friendly URL. Open the tool above, type your identifier, add your AIs, and watch the live QR preview. When the URL looks right, copy it or download the PNG — free, no signup, no rate limit. <a href="#tool">Jump back to the generator above ↑</a>
+                </p>
+
+              </article>
             </div>
           </div>
         </section>

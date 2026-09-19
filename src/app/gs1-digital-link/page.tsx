@@ -24,6 +24,18 @@ export const metadata: Metadata = {
     'id.gs1.org',
     '2d barcode retail',
     'gs1 digital link example',
+    'gs1 digital link generator online',
+    'sunrise 2027 qr code generator',
+    'gs1 digital link url converter',
+    'convert gtin to digital link',
+    'gs1 2d barcode generator',
+    'gs1 digital link syntax example',
+    'gs1 digital link resolver url',
+    'gs1 digital link ai list',
+    'gs1 digital link qr code free',
+    'what is gs1 digital link',
+    'gs1 digital link standard 2027',
+    'gs1 digital link for retail',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -156,6 +168,22 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/gs1-digital-link.png',
+  url: 'https://qrendless.pro/images/barcode-tools/gs1-digital-link.png',
+  name: 'GS1 Digital Link Generator Illustration',
+  description: 'Free GS1 Digital Link generator creating QR code that resolves to product information page via smartphone scan — Sunrise 2027 ready 2D barcode.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function GS1DigitalLinkPage() {
   return (
     <>
@@ -170,6 +198,10 @@ export default function GS1DigitalLinkPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
       <GS1DigitalLinkClient />
     </>

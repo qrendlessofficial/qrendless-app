@@ -876,6 +876,28 @@ export default function SSCCGeneratorClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3.5: HERO IMAGE (Google Discover friendly)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background" aria-label="SSCC-18 generator illustration">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto">
+              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+                <img
+                  src="/images/barcode-tools/sscc-generator.png"
+                  alt="Free SSCC-18 serial shipping container code generator producing pallet barcode labels — GS1 logistics unit barcode creator"
+                  width={1344}
+                  height={768}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
+                />
+                <figcaption className="sr-only">Illustration: generate SSCC-18 serial shipping container codes for pallets and logistics units — GS1 standard, mod-10 check digit, free and unlimited.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14">
@@ -988,6 +1010,159 @@ export default function SSCCGeneratorClient() {
                   </Card>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to SSCC-18 generator">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  SSCC-18 Generator: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about SSCC-18 serial shipping container codes, logistics labels, and how to generate them free.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is an SSCC-18 Code?</h3>
+                <p>
+                  An SSCC-18 is an 18-digit number used to label a logistics unit such as a pallet, a big carton, or a shipping container. The letters stand for <strong>Serial Shipping Container Code</strong>, and the number 18 means it has 18 digits in total. Big shops like Walmart, Amazon, Tesco, and Target ask suppliers to put an SSCC-18 on every pallet so they can scan it at the dock and know what is inside. Think of it as a name tag for a box. When the warehouse barcode generator scans that name tag, the supply chain system knows exactly which pallet just arrived. The SSCC-18 generator on this page makes those name tags for you, free and unlimited.
+                </p>
+
+                <h3>Why Use Our Free SSCC-18 Generator?</h3>
+                <p>
+                  There are many ways to make SSCC-18 codes, but our tool is built to be the simplest one you will ever use. Here is what makes it special:
+                </p>
+                <ul>
+                  <li><strong>Batch generation:</strong> make up to 1,000 SSCC-18 codes in one click.</li>
+                  <li><strong>Automatic mod-10 check digit:</strong> the last digit is calculated for you, every time, with the real GS1 math.</li>
+                  <li><strong>GS1 standard compliant:</strong> the codes follow the official GS1 General Specifications, so retailers will accept them.</li>
+                  <li><strong>Runs in your browser:</strong> no server, no upload, no waiting. Your GS1 prefix never leaves your device.</li>
+                  <li><strong>Free forever, no signup:</strong> no account, no email, no credit card. Just open the page and generate.</li>
+                </ul>
+
+                <h3>How SSCC-18 Codes Are Built: A Simple Explanation</h3>
+                <p>
+                  An SSCC-18 code is 18 digits long, and every part has a job. Here is how the digits break down:
+                </p>
+                <ul>
+                  <li><strong>1-digit extension</strong> (digit 1): a number from 0 to 9. Usually 0, but you can use 1 to 9 to split batches.</li>
+                  <li><strong>7-digit GS1 Company Prefix</strong> (digits 2 to 8): the unique ID GS1 gives your company.</li>
+                  <li><strong>9-digit serial number</strong> (digits 9 to 17): a number you pick, like 000000001, 000000002, and so on.</li>
+                  <li><strong>1-digit mod-10 check digit</strong> (digit 18): a safety digit calculated from the other 17 so scanners can catch typos.</li>
+                </ul>
+                <p>
+                  Add them up: 1 + 7 + 9 + 1 = 18 digits. That is your SSCC-18. When you print it as a barcode, the GS1 system also adds the Application Identifier (00) in front, so humans can read it as <code>(00) 0 1234567 000000001 3</code>. The SSCC-18 check digit calculator in our tool does the mod-10 math for you, so the last digit is always correct.
+                </p>
+
+                <h3>Step-by-Step: Using the SSCC-18 Generator</h3>
+                <p>
+                  Making a batch of SSCC-18 codes takes less than a minute. Follow these four steps:
+                </p>
+                <ol>
+                  <li><strong>Enter your GS1 Company Prefix.</strong> This is the 7-digit number GS1 licensed to your company. Type it in the prefix box.</li>
+                  <li><strong>Pick a starting serial number.</strong> Use 000000001 for your first pallet, 000000101 for batch 2, and so on. Nine digits, padded with zeros.</li>
+                  <li><strong>Choose how many to generate.</strong> You can make 1 code or up to 1,000 codes in one batch. The tool will count up from your starting serial.</li>
+                  <li><strong>Copy or download the codes.</strong> Use the Copy button for quick paste, or download CSV / TXT for your warehouse management system.</li>
+                </ol>
+                <p>
+                  That is it. No install, no signup, no rate limit. The serial shipping container code generator runs in your browser, so you can even use it offline once the page is loaded.
+                </p>
+
+                <h3>Real-World Examples of SSCC-18 in Use</h3>
+                <p>
+                  Here are three real ways companies use SSCC-18 codes every day:
+                </p>
+                <ul>
+                  <li><strong>Pallet label for a retail shipment:</strong> a supplier puts <code>0 1234567 000000001 3</code> on a pallet of toys. The retailer scans it and links it to the ASN (Advance Shipping Notice) so they know which purchase order arrived.</li>
+                  <li><strong>Warehouse receiving:</strong> a forklift driver scans the SSCC-18 on a pallet at the dock door. The system adds it to inventory and finds the right storage bin automatically.</li>
+                  <li><strong>Cross-dock operations:</strong> a parcel hub scans SSCC-18 codes on incoming pallets and instantly sorts them onto the right outbound truck, with no manual lookup.</li>
+                </ul>
+                <p>
+                  In every case, the SSCC-18 is the single source of truth. The pallet barcode label tells the system what the pallet is, where it came from, and where it is going.
+                </p>
+
+                <h3>Who Uses an SSCC-18 Generator? Industries and Roles</h3>
+                <p>
+                  An SSCC-18 generator is used across many industries. Here are the top five:
+                </p>
+                <ul>
+                  <li><strong>Logistics &amp; Freight:</strong> freight forwarders and 3PLs print SSCC-18 codes on every pallet moving through their network.</li>
+                  <li><strong>Warehousing:</strong> warehouse managers use SSCC-18 to track inbound and outbound pallets.</li>
+                  <li><strong>Retail Distribution:</strong> big retailers require SSCC-18 on supplier pallets to speed up receiving.</li>
+                  <li><strong>Manufacturing:</strong> factories tag finished-goods pallets with SSCC-18 before shipping to distribution centers.</li>
+                  <li><strong>Customs &amp; Trade:</strong> customs brokers use SSCC-18 to identify cartons in mixed-load containers.</li>
+                </ul>
+                <p>
+                  If your job touches a pallet, a carton, or a shipping container, you will probably meet an SSCC-18 code sooner or later. Our warehouse barcode label creator is built to make that meeting easier.
+                </p>
+
+                <h3>SSCC-18 Glossary: Key Terms Explained</h3>
+                <p>
+                  Here is a quick glossary of the words you will see when working with SSCC-18 codes:
+                </p>
+                <dl>
+                  <dt><strong>SSCC-18</strong></dt>
+                  <dd>Serial Shipping Container Code, an 18-digit GS1 number used to identify one logistics unit (a pallet, carton, or container).</dd>
+                  <dt><strong>GS1 Company Prefix</strong></dt>
+                  <dd>The 6 to 12 digit number GS1 licenses to your company. It makes your SSCC-18 codes globally unique.</dd>
+                  <dt><strong>Extension Digit</strong></dt>
+                  <dd>The first digit of an SSCC-18 (0 to 9). It gives you extra capacity to split batches by line, plant, or lane.</dd>
+                  <dt><strong>Serial Number</strong></dt>
+                  <dd>The 9-digit sequence (after the prefix) that you choose. Each pallet gets a unique serial so no two SSCC-18 codes are ever the same.</dd>
+                  <dt><strong>Mod-10 Check Digit</strong></dt>
+                  <dd>The last digit of an SSCC-18. It is calculated with the GS1 mod-10 algorithm so scanners can catch a mistyped digit.</dd>
+                  <dt><strong>Logistics Unit</strong></dt>
+                  <dd>Any unit made for transport and storage — a pallet, a carton, or a container. The SSCC-18 is the unit's name tag.</dd>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>
+                  A few small habits will save you big headaches when you generate SSCC-18 codes:
+                </p>
+                <ul>
+                  <li><strong>Keep serial numbers sequential.</strong> Start at 000000001 and count up. It is much easier to find gaps later.</li>
+                  <li><strong>Never reuse SSCCs.</strong> Once a pallet has been assigned an SSCC-18, that number is retired — even if the pallet is destroyed.</li>
+                  <li><strong>Label each pallet uniquely.</strong> One SSCC-18 = one pallet. Mixing pallets under one code breaks tracking.</li>
+                  <li><strong>Validate before printing.</strong> Use a barcode validator or the mod-10 check digit calculator to confirm before you print 1,000 labels.</li>
+                  <li><strong>Store your prefix securely.</strong> Your GS1 Company Prefix is a licensed asset. Keep it somewhere safe so only approved staff can use it.</li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>
+                  Even smart teams make these four mistakes. Watch out for them:
+                </p>
+                <ul>
+                  <li><strong>Using the wrong company prefix.</strong> If you have more than one GS1 prefix, double-check you picked the right one before generating.</li>
+                  <li><strong>Reusing serial numbers.</strong> If pallet 000000001 was scrapped, do not give 000000001 to a new pallet. Pick the next free number.</li>
+                  <li><strong>Forgetting the check digit.</strong> An SSCC-18 with the wrong last digit will be rejected by every modern scanner. Our SSCC-18 check digit calculator does it for you.</li>
+                  <li><strong>Mixing up the extension digit.</strong> If you use extension 0 for domestic pallets and 1 for export, do not flip them by mistake. Write it down.</li>
+                </ul>
+
+                <h3>SSCC-18 Generator vs Other Methods</h3>
+                <p>
+                  You have a few choices when it comes to making SSCC-18 codes. Paid GS1 software is powerful but costs hundreds or thousands of dollars a year and usually needs an install or a login. Manual Excel formulas can work, but you have to write the mod-10 math yourself, and one typo in the formula can ruin a whole batch. Pre-printed label services are convenient, but you pay per label and you cannot change the serial range on the fly.
+                </p>
+                <p>
+                  Our free SSCC-18 generator sits in the middle. It runs in any browser, has no signup, and uses the real GS1 mod-10 algorithm so the codes are always valid. You can generate a batch of 1,000 codes, download CSV or TXT, and paste them straight into your warehouse management system. It is the simplest way to make a logistics unit identifier without buying software or risking a typo in a spreadsheet.
+                </p>
+
+                <h3>Ready to Generate Your SSCC-18 Codes?</h3>
+                <p>
+                  You now know what an SSCC-18 is, how it is built, who uses it, and the mistakes to avoid. The only thing left is to open the tool and start generating. Use your own GS1 Company Prefix, pick a starting serial, choose how many codes you need, and download your batch in seconds. Free, no signup, no rate limit. <a href="#tool">Jump back to the generator above ↑</a>
+                </p>
+
+              </article>
             </div>
           </div>
         </section>

@@ -1499,6 +1499,28 @@ export default function BarcodeVerifierClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3.5: HERO IMAGE (Google Discover friendly)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background" aria-label="Barcode verifier illustration">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto">
+              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+                <img
+                  src="/images/barcode-tools/barcode-verifier.png"
+                  alt="Free online barcode verifier software scanning and grading barcode quality with A to F grade scale — soft ISO 15415 verification tool"
+                  width={1344}
+                  height={768}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
+                />
+                <figcaption className="sr-only">Illustration: upload any barcode image to get a soft A-F quality grade — Decode, Contrast, Quiet Zone, Modulation, Defects, Edge Acuity — clearly labeled as soft verification, not ISO 15415 certified.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14">
@@ -1611,6 +1633,153 @@ export default function BarcodeVerifierClient() {
                   </Card>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode verifier">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Barcode Verifier: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about barcode verification, ISO 15415 / 15416 quality grades, and how to test barcode print quality free.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <p>
+                  New to barcode verification? This guide explains everything in simple words — no jargon, no math. You will learn what an A-to-F grade means, how to read the six quality parameters, and how to fix a failing barcode before you print thousands of copies. Everything here lines up with our free online soft barcode verifier above.
+                </p>
+
+                <h3>What Is a Barcode Verifier?</h3>
+                <p>
+                  A barcode verifier is a tool that grades the print quality of a barcode. A normal barcode scanner only reads the data. A verifier goes one step further — it tells you if a barcode will scan well at a retail store or a warehouse dock. Big retailers like Walmart, Target, and Costco require grade C or better on every product barcode they sell.
+                </p>
+                <p>
+                  There are two main rules for barcode quality. <strong>ISO 15415</strong> covers 2D barcodes like QR and Data Matrix. <strong>ISO 15416</strong> covers 1D barcodes like Code 128 and EAN-13. These rules need special hardware with controlled 45&deg; light, a set distance, and a fixed lens. <strong>Important:</strong> This tool is a <strong>soft verifier</strong>. It gives you a soft A-to-F grade using ZXing decode and Canvas pixel analysis. It is NOT an ISO-certified verifier. Use it as a quick pre-print check, not for official audits.
+                </p>
+
+                <h3>Why Use Our Free Soft Barcode Verifier?</h3>
+                <ul>
+                  <li><strong>Six quality parameters graded:</strong> Decode, Contrast, Quiet Zone, Modulation, Defects, and Edge Acuity.</li>
+                  <li><strong>A-to-F grade scale</strong> — the same scale that ISO 15415 and ISO 15416 use.</li>
+                  <li><strong>Runs 100% in your browser</strong> — no upload, no server, no logging. Your image never leaves your device.</li>
+                  <li><strong>Free forever</strong> — no signup, no API key, no credit card.</li>
+                  <li><strong>Any image format</strong> — PNG, JPG, WebP, GIF, or BMP all work.</li>
+                </ul>
+                <p>
+                  This tool is a soft verifier, not ISO certified. Think of it as a quick smoke test before you print a big batch. If your barcode fails the soft check, you know you need to fix the artwork before spending money on a full print run.
+                </p>
+
+                <h3>How Barcode Verification Works: A Simple Explanation</h3>
+                <p>
+                  The verifier works in two simple steps. Step one: it uses ZXing (an open-source decoder) to read the barcode. If ZXing cannot read it, the Decode parameter fails with grade F. If ZXing reads it well, the Decode grade is A.
+                </p>
+                <p>
+                  Step two: it loads the image to a Canvas and reads every pixel. Then it checks five more parameters. <strong>Contrast</strong> measures light vs dark. <strong>Quiet Zone</strong> checks the blank space on the sides. <strong>Modulation</strong> is the smallest dark-light gap. <strong>Defects</strong> looks for extra marks or holes. <strong>Edge Acuity</strong> measures how sharp the bar edges are.
+                </p>
+                <p>
+                  Each parameter gets an A-to-F grade. The overall grade is the worst one of all six. This is the same idea used by ISO 15415 and ISO 15416, but without the controlled lighting and calibrated hardware. That is why we call it a soft verification, not an ISO certification.
+                </p>
+
+                <h3>Step-by-Step: Using the Barcode Verifier</h3>
+                <ol>
+                  <li><strong>Upload your barcode image.</strong> Drag and drop a PNG, JPG, WebP, GIF, or BMP into the upload box. You can also click the box to pick a file from your device.</li>
+                  <li><strong>Use a sample</strong> (optional). If you have no image, click the &ldquo;Generate Sample&rdquo; button to make a clean test Code 128 barcode.</li>
+                  <li><strong>Click &ldquo;Verify Barcode&rdquo;.</strong> The tool runs ZXing decode and Canvas pixel analysis right inside your browser. No network call is made.</li>
+                  <li><strong>Read the results.</strong> Look at the A-to-F grade for each of the six parameters. Then check the overall grade at the top. The overall grade is always the worst (lowest) of the six.</li>
+                </ol>
+
+                <h3>Real-World Examples of Barcode Verification</h3>
+                <p>
+                  <strong>Clean Code 128 sample.</strong> A 600 DPI black-on-white barcode with a 5&nbsp;mm quiet zone and sharp edges. Result: grade A on all six parameters. This barcode will scan at any retail checkout, self-checkout kiosk, or warehouse scanner.
+                </p>
+                <p>
+                  <strong>Blurry retail EAN-13.</strong> A photo of a barcode on a cereal box. The lighting was poor and the phone moved a little. Result: Decode grade A (ZXing read it), but Modulation grade C and Defects grade C. Overall grade = C. It will scan at most retail checkouts, but it may fail at older self-checkout kiosks.
+                </p>
+                <p>
+                  <strong>Damaged warehouse label.</strong> An SSCC-18 pallet label got smeared by a forklift and the bars are partly missing. Result: Decode grade F (ZXing cannot read it). Overall grade = F. This label must be reprinted before the pallet can ship.
+                </p>
+
+                <h3>Who Uses a Barcode Verifier? Industries and Roles</h3>
+                <p>
+                  <strong>Retail.</strong> Stores like Walmart, Target, and Costco require grade C or better on every product barcode. This is part of the Sunrise 2027 plan that moves from UPC-A to GS1 DataBar and 2D barcodes.
+                </p>
+                <p>
+                  <strong>Pharmaceuticals.</strong> Drug makers must mark every pack with a Data Matrix (GS1) for DSCSA track-and-trace. Most drug supply chains require grade B or better on every pack.
+                </p>
+                <p>
+                  <strong>Logistics.</strong> Pallet labels use SSCC-18 (the GS1 Logistics Label). Truck yards use a verifier to make sure labels scan on the dock without re-printing.
+                </p>
+                <p>
+                  <strong>Manufacturing.</strong> Part marks (Code 39, Data Matrix) on car parts and airplane parts must hit grade B per ATA Spec 2000.
+                </p>
+                <p>
+                  <strong>Healthcare.</strong> Patient wristbands use Code 128. A grade B wristband helps a nurse scan on the first try at the bedside, which saves time and prevents errors.
+                </p>
+
+                <h3>Barcode Verifier Glossary: Key Terms Explained</h3>
+                <dl>
+                  <dt><strong>Verification</strong></dt>
+                  <dd>The act of grading a barcode&rsquo;s print quality, not just reading the data.</dd>
+                  <dt><strong>ISO 15415</strong></dt>
+                  <dd>The international standard for grading 2D barcodes (QR, Data Matrix). It needs a calibrated hardware verifier with controlled light.</dd>
+                  <dt><strong>ISO 15416</strong></dt>
+                  <dd>The international standard for grading 1D barcodes (EAN, Code 128). It also needs a hardware verifier.</dd>
+                  <dt><strong>A-to-F Grade</strong></dt>
+                  <dd>The ISO quality scale. A = best, F = fail. Most retailers demand C or better. Aerospace and pharma often demand B.</dd>
+                  <dt><strong>Quiet Zone</strong></dt>
+                  <dd>The empty space around the barcode. Too small a quiet zone is one of the most common causes of scan failure.</dd>
+                  <dt><strong>Modulation</strong></dt>
+                  <dd>The smallest difference between a dark bar and a light space. Low modulation gives a grade F.</dd>
+                  <dt><strong>Soft Verification</strong></dt>
+                  <dd>A software-only check that gives an A-to-F grade using decode plus pixel analysis. It is not ISO-certified, but it catches most common print issues.</dd>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <ol>
+                  <li><strong>Use a high-resolution image.</strong> Aim for 300 DPI or more. Low-res images always score low on Edge Acuity and Modulation.</li>
+                  <li><strong>Crop to the barcode only.</strong> Extra white space around the image changes the quiet zone reading and can drop your grade.</li>
+                  <li><strong>Use even lighting</strong> if you scan with a phone. No shadows, no glare, no flash spot on the barcode.</li>
+                  <li><strong>Check the quiet zone.</strong> The blank space on each side should be at least 10&times; the narrowest bar width.</li>
+                  <li><strong>Always test before mass-printing.</strong> A 30-second soft check can save a full print run of 10,000 boxes. Fixing a barcode at the design stage is much cheaper than reprinting later.</li>
+                </ol>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <ul>
+                  <li><strong>Thinking soft verification equals ISO certification.</strong> It does not. A soft grade is a useful sanity check, but it is not a legal audit.</li>
+                  <li><strong>Uploading low-resolution images.</strong> A 72 DPI web thumbnail will always score F on Edge Acuity. Use the original print-ready file when you can.</li>
+                  <li><strong>Ignoring the quiet zone.</strong> Many people crop too tight. Without a quiet zone, no scanner can find the start of the barcode.</li>
+                  <li><strong>Printing without testing.</strong> A soft check takes 30 seconds. Re-printing 5,000 labels takes days. When in doubt, fix the artwork and re-test before you commit to a print run.</li>
+                </ul>
+
+                <h3>Soft Verifier vs ISO-Certified Verifier</h3>
+                <p>
+                  This free soft tool gives you a useful A-to-F grade in seconds. It runs ZXing for decode and Canvas for pixel analysis. It will catch the most common issues — low contrast, narrow quiet zone, bad modulation, and visible defects. For most small teams, indie sellers, and quick artwork checks, this is enough to catch problems before they cost money.
+                </p>
+                <p>
+                  But it cannot replace a $1,500+ ISO-certified hardware verifier. Tools like the <strong>Axicon 6510</strong>, <strong>Cognex DataVu</strong>, and <strong>Honeywell VM1</strong> use controlled 45&deg; lighting, a calibrated lens, and a fixed aperture. That is the only way to produce a grade that an auditor or retailer will accept as official. Use this soft verifier for fast pre-print checks during artwork design. Use an ISO-certified verifier for official compliance audits, retailer audits, and new-product qualifications.
+                </p>
+
+                <h3>Ready to Verify Your Barcode?</h3>
+                <p>
+                  You now know what a barcode verifier does, how the soft check works, and how to read an A-to-F grade. Scroll up to the tool, drop in your image, and click Verify Barcode. The whole check runs in your browser in under a second, and your image never leaves your device. If you get grade C or better, you are good to ship. If you get D or F, fix the artwork and try again.
+                </p>
+                <p>
+                  Ready to test? <a href="#tool">Jump back to the verifier above &uarr;</a>
+                </p>
+
+              </article>
             </div>
           </div>
         </section>
