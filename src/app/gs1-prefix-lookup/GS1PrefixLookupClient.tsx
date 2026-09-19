@@ -567,6 +567,28 @@ export default function GS1PrefixLookupClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3.5: HERO IMAGE (Google Discover friendly)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background" aria-label="GS1 prefix lookup illustration">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto">
+              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+                <img
+                  src="/images/barcode-tools/gs1-prefix-lookup.png"
+                  alt="Free GS1 prefix lookup tool showing a world map with barcode prefix regions highlighted by country — instant EAN-13 country code identifier"
+                  width={1344}
+                  height={768}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
+                />
+                <figcaption className="sr-only">Illustration: enter any barcode to instantly identify the country and GS1 Member Organization that issued its prefix — 250+ real prefix ranges.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14">
@@ -640,6 +662,129 @@ export default function GS1PrefixLookupClient() {
                   </Card>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 5.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to GS1 prefix lookup">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  GS1 Prefix Lookup: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about barcode prefixes, country codes, and how to identify where any barcode was registered.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a GS1 Prefix?</h3>
+                <p>
+                  A <strong>GS1 prefix</strong> is the first 3 digits of any barcode. When you look at a barcode on a box of cereal, a bottle of shampoo, or the back of a book, the very first three numbers tell you something useful: <strong>which country or region the barcode was registered in</strong>. That country or region is managed by a local GS1 office. GS1 is the global, non-profit organization that hands out barcode prefixes to companies all over the world. So when you read the first 3 digits, you are reading a small piece of the barcode's origin story. A GS1 prefix lookup is a fast way to turn those three little numbers into a real place name — like France, China, or the United States — and the name of the GS1 member organization that issued it.
+                </p>
+
+                <h3>Why Use Our Free GS1 Prefix Lookup?</h3>
+                <ul>
+                  <li><strong>250+ real prefix ranges:</strong> Our table covers every assigned 3-digit prefix from 000 to 999, including special ranges like 977 for ISSN journals and 978 for ISBN books.</li>
+                  <li><strong>Instant results:</strong> The answer appears the moment you type. No clicking, no waiting, no page reloads.</li>
+                  <li><strong>100% browser-based:</strong> The entire prefix table is embedded in the page bundle. Your barcode never leaves your device. No server, no API, no tracking.</li>
+                  <li><strong>Free forever:</strong> No signup, no credit card, no rate limit. Use it once or one million times — it costs nothing.</li>
+                  <li><strong>No signup:</strong> Open the page and start typing. No account, no email, no password to remember.</li>
+                </ul>
+
+                <h3>How GS1 Prefixes Work: A Simple Explanation</h3>
+                <p>
+                  GS1 is a non-profit organization based in Brussels that runs the global barcode system. GS1 does not sell barcodes to companies directly. Instead, it works through <strong>local GS1 Member Organizations</strong> in over 100 countries. Each Member Organization gets its own block of 3-digit prefixes. When a company in that country joins GS1, it gets a company prefix that starts with one of those 3 digits. That is why the first 3 digits point to a country — they were assigned to a country's GS1 office.
+                </p>
+                <p>
+                  For example, the prefix range <strong>000-019</strong> belongs to GS1 US (United States), <strong>300-379</strong> belongs to GS1 France, and <strong>690-699</strong> belongs to GS1 China. Some prefixes are reserved for special uses: <strong>978 and 979</strong> are for books (called Bookland), <strong>977</strong> is for magazines and journals (ISSN), and <strong>020-029</strong> is for in-store use only (like loose fruit weighed at the checkout).
+                </p>
+
+                <h3>Step-by-Step: Using the GS1 Prefix Lookup</h3>
+                <ol>
+                  <li><strong>Type or paste any barcode</strong> into the lookup box above. EAN-13, EAN-8, UPC-A, GTIN-14, SSCC-18, or ISBN-13 all work.</li>
+                  <li><strong>Watch the prefix get highlighted</strong> as you type. The tool reads the first 3 digits in real time.</li>
+                  <li><strong>Read the country and GS1 Member Organization</strong> that issued the prefix. The result card shows both.</li>
+                  <li><strong>Optionally cross-link</strong> to our <a href="/barcode-validator/">barcode validator</a> to confirm the check digit, or our <a href="/gs1-check-digit/">check digit calculator</a> to build a new barcode.</li>
+                </ol>
+
+                <h3>Real-World Examples of GS1 Prefixes</h3>
+                <p>
+                  Here are three real barcodes you can find in stores right now:
+                </p>
+                <ul>
+                  <li><strong>Nutella (3017620422003):</strong> The first 3 digits are <strong>301</strong>, which falls in the 300-379 range. That means it was registered with <strong>GS1 France</strong>. (Nutella is made by Ferrero, an Italian company, but Ferrero registered this product code in France.)</li>
+                  <li><strong>Coca-Cola can (5449000000996):</strong> The first 3 digits are <strong>544</strong>, which falls in the 540-549 range. That block belongs to <strong>GS1 Belgium &amp; Luxembourg</strong>. (The Coca-Cola Company is American, but this specific barcode was registered in Belgium for the European market.)</li>
+                  <li><strong>Matilda book (9780140328721):</strong> The first 3 digits are <strong>978</strong>, which is the Bookland prefix used for ISBN-13 books. The 978 block is administered by the <strong>International ISBN Agency</strong>, not a country GS1 office.</li>
+                </ul>
+
+                <h3>Who Uses a GS1 Prefix Lookup? Industries and Roles</h3>
+                <p>
+                  A barcode prefix identifier is useful in many fields:
+                </p>
+                <ul>
+                  <li><strong>Retail &amp; Grocery:</strong> Buyers check where a product was registered before stocking it. A 690 prefix on a shampoo might raise questions about sourcing.</li>
+                  <li><strong>Customs &amp; Import:</strong> Inspectors spot-check barcodes against shipping paperwork. A mismatch between the prefix and the declared origin is a red flag.</li>
+                  <li><strong>Books &amp; Publishing:</strong> Librarians and booksellers confirm a 978/979 ISBN is legitimate and identify the registration group.</li>
+                  <li><strong>Logistics:</strong> Warehouse managers spot SSCC-18 shipping labels (prefix 000-019 is common for US shippers) and route them correctly.</li>
+                  <li><strong>Consumer Trust:</strong> Shoppers check a 544 prefix on a "Made in USA" claim. If the prefix says Belgium, the label might be misleading — this is how parallel-import detection works.</li>
+                </ul>
+
+                <h3>GS1 Prefix Glossary: Key Terms Explained</h3>
+                <dl>
+                  <dt><strong>GS1 Prefix</strong></dt>
+                  <dd>The first 3 digits of an EAN/UPC/GTIN barcode. They identify which GS1 Member Organization issued the company prefix.</dd>
+                  <dt><strong>EAN-13</strong></dt>
+                  <dd>The 13-digit European Article Number, used worldwide outside North America for retail products. The first 3 digits are the GS1 prefix.</dd>
+                  <dt><strong>UPC-A</strong></dt>
+                  <dd>The 12-digit Universal Product Code, used mostly in the US and Canada. The first digit is the number system; the next digits include the company prefix.</dd>
+                  <dt><strong>Bookland (978/979)</strong></dt>
+                  <dd>Special GS1 prefixes reserved for ISBN-13 books under the International ISBN Agency. 978 was the original; 979 was added as ISBN-10 ran out of numbers.</dd>
+                  <dt><strong>ISSN (977)</strong></dt>
+                  <dd>The International Standard Serial Number — a barcode prefix reserved for serial publications like journals, magazines, and newspapers.</dd>
+                  <dt><strong>GS1 Member Organization</strong></dt>
+                  <dd>A local, non-profit GS1 office in a country or region (like GS1 US, GS1 France, GS1 China). They issue company prefixes to local businesses.</dd>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <ul>
+                  <li><strong>Enter digits only.</strong> Don't paste the hyphens from an ISBN like 978-0-14-032872-1. The lookup reads the first 3 numeric characters.</li>
+                  <li><strong>Remember prefix ≠ country of manufacture.</strong> A 000 prefix means the barcode was registered in the US, not that the product was made in the US.</li>
+                  <li><strong>Know the special prefixes.</strong> 977 is for journals, 978/979 is for books, 020-029 is in-store only, and 981-984 are for coupons. Don't treat them as country codes.</li>
+                  <li><strong>Use the cross-link tools.</strong> After the prefix lookup, validate the full barcode with our barcode validator to confirm the check digit is correct.</li>
+                  <li><strong>Save the result.</strong> Screenshot or copy the result card if you need it for a customs form, an audit, or a shopping list.</li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <ul>
+                  <li><strong>Confusing prefix with country of manufacture.</strong> A Coca-Cola can with a 544 prefix is not "made in Belgium." The prefix only tells you where the barcode was registered — the syrup could be made anywhere.</li>
+                  <li><strong>Assuming 020-029 is a real country.</strong> It isn't. That range is reserved for in-store use (like loose produce weighed at the checkout). Every grocery store uses these numbers differently.</li>
+                  <li><strong>Thinking 979 is only books.</strong> The 979 prefix covers both ISBN-13 books (979-1 through 979-9) and ISMN music scores (979-0). Don't assume a 979 barcode is automatically a book.</li>
+                  <li><strong>Forgetting that prefixes can be reassigned.</strong> GS1 occasionally reassigns unused prefix ranges. Our table is current, but always cross-check with the official GS1 list for brand-new allocations.</li>
+                </ul>
+
+                <h3>GS1 Prefix Lookup vs Other Methods</h3>
+                <p>
+                  You could buy a paid GS1 company prefix database subscription for hundreds of dollars a year. Those services give you the full company-prefix table (not just the 3-digit prefix), but they are overkill for someone who just wants to know "what country is this barcode from?" Our free GS1 prefix lookup gives you the country and Member Organization instantly, with no contract, no rate limit, and no signup.
+                </p>
+                <p>
+                  You could also Google the prefix and sift through Wikipedia or random forum posts. That works, but it takes 30 seconds and you can never be sure the page you found is up to date. Our tool embeds the full official 250+ entry table from GS1 Global Office, so the answer is one keystroke away and always accurate. The difference between this tool and Wikipedia is the difference between a calculator and a math textbook — same data, much faster.
+                </p>
+
+                <h3>Ready to Look Up a Barcode?</h3>
+                <p>
+                  You now know what a GS1 prefix is, how it works, what the special ranges mean, and how to avoid the common mistakes. The lookup tool above is ready whenever you are — type any EAN-13, UPC-A, ISBN-13, GTIN-14, or SSCC-18 and you'll see the country and Member Organization in milliseconds. It's free, private, and never expires. <a href="#tool">Jump back to the lookup tool above ↑</a>
+                </p>
+
+              </article>
             </div>
           </div>
         </section>

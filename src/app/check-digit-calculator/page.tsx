@@ -24,6 +24,18 @@ export const metadata: Metadata = {
     'barcode last digit calculator',
     'free barcode check digit tool',
     'compute check digit online',
+    'how to calculate barcode check digit',
+    'ean 13 check digit formula',
+    'upc check digit calculation',
+    'isbn 10 check digit calculator with x',
+    'isbn 13 check digit validator',
+    'issn 8 check digit verification',
+    'gtin 14 check digit generator',
+    'sscc 18 check digit online',
+    'gs1 mod 10 algorithm calculator',
+    'mod 11 algorithm for isbn',
+    'barcode last digit calculator free',
+    'barcode checksum calculator online',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -156,6 +168,22 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/check-digit-calculator.png',
+  url: 'https://qrendless.pro/images/barcode-tools/check-digit-calculator.png',
+  name: 'Barcode Check Digit Calculator Illustration',
+  description: 'Free online barcode check digit calculator computing the mod-10 check digit of an EAN-13 barcode — supports GTIN, EAN, UPC, ISBN, ISSN, SSCC.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function CheckDigitCalculatorPage() {
   return (
     <>
@@ -170,6 +198,10 @@ export default function CheckDigitCalculatorPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
       <CheckDigitCalculatorClient />
     </>

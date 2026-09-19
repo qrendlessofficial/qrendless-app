@@ -1411,6 +1411,28 @@ export default function ZPLGeneratorClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3.5: HERO IMAGE (Google Discover friendly)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background" aria-label="ZPL generator illustration">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto">
+              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+                <img
+                  src="/images/barcode-tools/zpl-generator.png"
+                  alt="Free ZPL II generator online creating Zebra printer label commands with barcode preview — ZPL code creator for thermal label printers"
+                  width={1344}
+                  height={768}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
+                />
+                <figcaption className="sr-only">Illustration: generate ZPL II printer commands for Zebra and other thermal label printers — Code 128, EAN-13, UPC-A, QR Code, live PNG preview.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14">
@@ -1516,6 +1538,172 @@ export default function ZPLGeneratorClient() {
                   </Card>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to ZPL generator">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  ZPL Generator: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about ZPL II label commands, Zebra thermal printers, and how to generate labels free.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is ZPL?</h3>
+                <p>
+                  ZPL stands for <strong>Zebra Programming Language</strong>. It is a small text-based command
+                  language used to print labels on <strong>Zebra thermal printers</strong> and other industrial
+                  label printers like Honeywell and TSC. The current version is called <strong>ZPL II</strong>.
+                  A ZPL label is just a short list of text lines. Each line is one command that tells the printer
+                  what to do — like draw a barcode, print a line of text, or move to a new spot on the label.
+                </p>
+                <p>
+                  Every ZPL command starts with the <code>^</code> symbol (called a caret) and then two letters.
+                  For example, <code>^XA</code> means <em>start the label</em>, <code>^FD</code> means
+                  <em>field data</em> (the text or numbers you want to print), and <code>^XZ</code> means
+                  <em>end the label</em>. A whole ZPL label is usually only a few lines long. You can write
+                  ZPL code by hand, but a <strong>ZPL generator</strong> makes the code for you in seconds.
+                </p>
+
+                <h3>Why Use Our Free ZPL Generator?</h3>
+                <p>
+                  Our free ZPL generator was built to be the simplest way to make ZPL II label code online.
+                  Here is what you get:
+                </p>
+                <ul>
+                  <li><strong>Generate ZPL II code instantly</strong> — type your data and copy the ready-to-print ZPL text.</li>
+                  <li><strong>Live PNG preview</strong> — see a real image of your barcode before you print anything.</li>
+                  <li><strong>10 barcode types</strong> — Code 128, EAN-13, UPC-A, ITF, Code 39, PDF417, Data Matrix, QR Code, GS1 DataBar, and EAN-8.</li>
+                  <li><strong>Runs in your browser</strong> — 100% client-side. Your data never leaves your device.</li>
+                  <li><strong>Free forever, no signup</strong> — no account, no email, no API key, no watermarks.</li>
+                </ul>
+
+                <h3>How ZPL Works: A Simple Explanation</h3>
+                <p>
+                  ZPL is a list of short text commands. Every command starts with the <code>^</code> caret symbol
+                  followed by two letters and then some numbers or text. The numbers tell the printer
+                  <strong>where</strong> and <strong>how big</strong> to print, and the text says
+                  <strong>what</strong> to print. The printer reads each line one by one, top to bottom, and
+                  prints the label exactly as told.
+                </p>
+                <p>
+                  Here are the four commands you will see in almost every ZPL label:
+                </p>
+                <ul>
+                  <li><code>^XA</code> — <strong>start the label</strong>. Always the first line.</li>
+                  <li><code>^FO20,50</code> — <strong>field origin</strong>. Tells the printer the x (across) and y (down) position in dots. <code>^FO20,50</code> means 20 dots from the left edge and 50 dots from the top.</li>
+                  <li><code>^FDHello^FS</code> — <strong>field data</strong>. The actual text or barcode value to print. <code>^FS</code> means <em>field separator</em> (end of this field).</li>
+                  <li><code>^XZ</code> — <strong>end the label</strong>. Always the last line.</li>
+                </ul>
+                <p>
+                  That is the whole idea. The ZPL generator builds these lines for you so you do not have to
+                  remember the codes by heart.
+                </p>
+
+                <h3>Step-by-Step: Using the ZPL Generator</h3>
+                <p>
+                  Follow these four steps to generate a working ZPL label:
+                </p>
+                <ol>
+                  <li><strong>Pick your barcode type.</strong> Choose Code 128 for shipping, EAN-13 for retail products, UPC-A for North American retail, or QR Code for asset tags and URLs.</li>
+                  <li><strong>Enter your data.</strong> Type the numbers or text you want the barcode to encode — for example a 12-digit UPC number or a tracking ID.</li>
+                  <li><strong>Set label size and position.</strong> Tell the tool how wide and tall the label stock is (in dots) and where the barcode and caption should sit using x and y values.</li>
+                  <li><strong>Copy the ZPL code or print the PNG preview.</strong> Click <em>Copy</em> to grab the ZPL text and send it to your printer, or save the PNG image to verify the layout visually first.</li>
+                </ol>
+
+                <h3>Real-World Examples of ZPL Labels</h3>
+                <p>Here are three common labels that a ZPL generator makes easy:</p>
+                <ul>
+                  <li><strong>Shipping label with Code 128 + address</strong> — used by parcel carriers. The barcode carries a long tracking number (up to 30+ characters) and the human-readable address sits below.</li>
+                  <li><strong>Retail label with EAN-13 + price</strong> — used on store shelves worldwide. The 13-digit EAN-13 barcode encodes the product GTIN and the caption shows the price and product name.</li>
+                  <li><strong>Asset tag with QR code + serial</strong> — used for IT equipment tracking. The QR code links to a maintenance page and the printed serial number helps workers read the tag without a scanner.</li>
+                </ul>
+
+                <h3>Who Uses a ZPL Generator? Industries and Roles</h3>
+                <p>
+                  ZPL II is the de-facto label language for industrial thermal label printers. Many fields rely
+                  on it every day:
+                </p>
+                <ul>
+                  <li><strong>Logistics &amp; Shipping</strong> — parcel labels, packing slips, and carrier-compliant shipping labels.</li>
+                  <li><strong>Retail</strong> — shelf-edge price labels, product stickers, and weight labels for fresh goods.</li>
+                  <li><strong>Manufacturing</strong> — work-in-progress tags, part labels, and carton labels on the production line.</li>
+                  <li><strong>Healthcare</strong> — patient wristbands, specimen tube labels, and pharmacy unit-dose labels.</li>
+                  <li><strong>Warehousing</strong> — bin labels, location labels, and pallet SSCC labels for stock control.</li>
+                </ul>
+
+                <h3>ZPL Glossary: Key Terms Explained</h3>
+                <dl>
+                  <dt><strong>ZPL</strong></dt>
+                  <dd>Zebra Programming Language — the original text-based command language for Zebra printers.</dd>
+                  <dt><strong>ZPL II</strong></dt>
+                  <dd>The modern version of ZPL. Adds faster printing and more commands. Almost every Zebra printer in use today speaks ZPL II.</dd>
+                  <dt><strong>Zebra Printer</strong></dt>
+                  <dd>A brand of industrial thermal label printer. Zebra models include the ZT411, ZT421, ZD420, ZD621, GX420, and many others.</dd>
+                  <dt><strong>Thermal Label</strong></dt>
+                  <dd>A label printed using heat, not ink. Either direct thermal (heat-sensitive paper) or thermal transfer (a heated ribbon melts wax or resin onto the label).</dd>
+                  <dt><strong>^FO (Field Origin)</strong></dt>
+                  <dd>The ZPL command that sets the x and y position of the next field, measured in dots from the top-left corner of the label.</dd>
+                  <dt><strong>^FD (Field Data)</strong></dt>
+                  <dd>The ZPL command that holds the actual text or barcode value you want to print. Closed by ^FS.</dd>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Keep these five tips in mind and your ZPL labels will print cleanly every time:</p>
+                <ul>
+                  <li><strong>Know your printer model.</strong> Each Zebra model has a fixed DPI (203, 300, or 600). The DPI decides how many dots make one inch, so pick the right one in the tool.</li>
+                  <li><strong>Set label width (^PW) and length (^LL) to match stock.</strong> Wrong sizes make the printer cut the label in the wrong spot or waste media.</li>
+                  <li><strong>Use ^CI28 for UTF-8 text.</strong> This tells the printer to expect international characters and symbols, which is needed for non-English labels.</li>
+                  <li><strong>Preview before printing.</strong> Always check the PNG preview first. It saves labels, ribbon, and time.</li>
+                  <li><strong>Save ZPL as .prn files.</strong> Many print spoolers expect the <code>.prn</code> extension for raw ZPL files. Rename your <code>.zpl</code> to <code>.prn</code> if your spooler complains.</li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>Four mistakes cause most ZPL printing problems. Skip them and you will save hours:</p>
+                <ul>
+                  <li><strong>Forgetting ^XA at the start and ^XZ at the end.</strong> Without these, the printer will not see a complete label and will skip it.</li>
+                  <li><strong>Mixing up x and y coordinates.</strong> In <code>^FO</code> the first number is x (across) and the second is y (down). Swap them and your field lands in the wrong place.</li>
+                  <li><strong>Wrong DPI scaling.</strong> If your label was designed at 203 DPI but the printer is 300 DPI, the barcode will look stretched. Always match the tool's DPI to the printer.</li>
+                  <li><strong>Using unsupported characters.</strong> Some special symbols are not in the default ZPL font table. Use <code>^CI28</code> for UTF-8 or switch to a TrueType font with <code>^A@</code>.</li>
+                </ul>
+
+                <h3>ZPL Generator vs Label Design Software</h3>
+                <p>
+                  Paid label design software like <strong>BarTender</strong>, <strong>ZebraDesigner</strong>,
+                  and <strong>NiceLabel</strong> gives you drag-and-drop design, database connections, and
+                  print automation. They are great if you print thousands of varying labels every day across
+                  a big factory. The downside is cost (hundreds of dollars per seat), install time, and
+                  learning curve.
+                </p>
+                <p>
+                  Our free ZPL generator is the right pick when you need a quick, correct ZPL II label without
+                  installing anything. It covers the most common barcode types and label sizes, runs in any
+                  browser, and never charges you. For one-off labels, prototype testing, or learning how
+                  ZPL commands work, the free tool is faster and easier than the paid suites.
+                </p>
+
+                <h3>Ready to Generate Your ZPL Label?</h3>
+                <p>
+                  You now know what ZPL is, how ZPL commands work, who uses ZPL labels, and the common mistakes
+                  to dodge. Pick a barcode type, type your data, copy the ZPL II code, and print it on your
+                  Zebra, Honeywell, or TSC thermal label printer. It is free, private, and takes about ten
+                  seconds. <a href="#tool">Jump back to the generator above ↑</a>
+                </p>
+
+              </article>
             </div>
           </div>
         </section>

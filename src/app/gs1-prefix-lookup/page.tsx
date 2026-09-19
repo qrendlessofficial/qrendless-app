@@ -24,6 +24,18 @@ export const metadata: Metadata = {
     'gs1 prefix list',
     'barcode region lookup',
     'free barcode country tool',
+    'ean 13 country code lookup',
+    'barcode 690 country',
+    'barcode 544 country',
+    'barcode prefix 000 019 usa',
+    'gs1 company prefix database',
+    'barcode country of origin lookup',
+    'ean prefix list by country',
+    'gs1 prefix 978 bookland',
+    'barcode prefix 977 issn',
+    'barcode first 3 digits country',
+    'gs1 member organization search',
+    'barcode region identifier',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -156,6 +168,22 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/gs1-prefix-lookup.png',
+  url: 'https://qrendless.pro/images/barcode-tools/gs1-prefix-lookup.png',
+  name: 'GS1 Prefix Lookup World Map Illustration',
+  description: 'Free online GS1 prefix lookup tool showing a world map with barcode prefix regions highlighted by country — instant EAN-13 country code identifier.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function GS1PrefixLookupPage() {
   return (
     <>
@@ -170,6 +198,10 @@ export default function GS1PrefixLookupPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
       <GS1PrefixLookupClient />
     </>

@@ -24,6 +24,18 @@ export const metadata: Metadata = {
     'GS1 barcode check',
     'free barcode validator',
     'barcode integrity check',
+    'how to validate a barcode online',
+    'ean 13 checksum validator',
+    'upc a check digit validator',
+    'isbn 10 validator with x',
+    'isbn 13 validator online free',
+    'gtin 14 validator online',
+    'sscc 18 check digit validator',
+    'barcode checksum checker online',
+    'is my barcode valid',
+    'barcode validity check free',
+    'barcode integrity checker',
+    'ean 8 validator online',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -156,6 +168,22 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/barcode-validator.png',
+  url: 'https://qrendless.pro/images/barcode-tools/barcode-validator.png',
+  name: 'Barcode Validator Illustration',
+  description: 'Free online barcode validator checking EAN-13 validity with green checkmark stamp — instant UPC-A, ISBN, GTIN, SSCC checksum checker.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function BarcodeValidatorPage() {
   return (
     <>
@@ -170,6 +198,10 @@ export default function BarcodeValidatorPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
       <BarcodeValidatorClient />
     </>

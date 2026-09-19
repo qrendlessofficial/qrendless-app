@@ -24,6 +24,18 @@ export const metadata: Metadata = {
     'zpl file generator',
     'free zpl generator online',
     'zpl2 generator',
+    'zpl generator online free',
+    'zpl ii code generator',
+    'zebra zpl label maker online',
+    'zpl code creator for barcode',
+    'zpl command generator online',
+    'thermal label printer zpl generator',
+    'zpl label designer free',
+    'zpl programming language tutorial',
+    'zpl ii commands reference',
+    'zebra printer label code generator',
+    'zpl barcode code 128 generator',
+    'zpl label preview online',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -157,6 +169,22 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/zpl-generator.png',
+  url: 'https://qrendless.pro/images/barcode-tools/zpl-generator.png',
+  name: 'ZPL Generator Illustration',
+  description: 'Free ZPL II generator online creating Zebra printer label commands with barcode preview — ZPL code creator for thermal label printers.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function ZPLGeneratorPage() {
   return (
     <>
@@ -171,6 +199,10 @@ export default function ZPLGeneratorPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
       <ZPLGeneratorClient />
     </>
