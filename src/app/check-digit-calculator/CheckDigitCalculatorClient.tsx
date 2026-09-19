@@ -35,7 +35,7 @@ import {
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 // ─── Format catalog ───────────────────────────────────────────────────────
-type Algo = 'mod10' | 'mod11';
+type Algo = 'mod10' | 'mod11' | 'mod11-issn';
 
 interface FormatDef {
   id: string;
@@ -54,7 +54,7 @@ const FORMATS: FormatDef[] = [
   { id: 'gtin14', label: 'GTIN-14 (ITF-14)', shortName: 'GTIN-14', payloadLength: 13, fullLength: 14, algo: 'mod10', description: '13 payload digits → mod-10' },
   { id: 'sscc18', label: 'SSCC-18', shortName: 'SSCC-18', payloadLength: 17, fullLength: 18, algo: 'mod10', description: '17 payload digits → mod-10' },
   { id: 'isbn10', label: 'ISBN-10', shortName: 'ISBN-10', payloadLength: 9, fullLength: 10, algo: 'mod11', description: '9 payload digits → mod-11 (may be X)' },
-  { id: 'issn8', label: 'ISSN-8', shortName: 'ISSN-8', payloadLength: 7, fullLength: 8, algo: 'mod11', description: '7 payload digits → mod-11 (may be X)' },
+  { id: 'issn8', label: 'ISSN-8', shortName: 'ISSN-8', payloadLength: 7, fullLength: 8, algo: 'mod11-issn', description: '7 payload digits → mod-11 with ISSN weights (may be X)' },
 ];
 
 const FORMAT_BY_ID: Record<string, FormatDef> = Object.fromEntries(
@@ -99,7 +99,7 @@ function computeMod10(payload: string): string {
   return String((10 - (sum % 10)) % 10);
 }
 
-// mod-11 (ISBN-10 / ISSN-8): weights 10,9,8,...,2 descending left-to-right.
+// mod-11 (ISBN-10): weights 10,9,8,...,2 descending left-to-right.
 function computeMod11(payload: string): string {
   if (!payload) return '';
   let sum = 0;
@@ -114,8 +114,26 @@ function computeMod11(payload: string): string {
   return r === 10 ? 'X' : String(r);
 }
 
+// mod-11 (ISSN-8): weights 8,7,6,5,4,3,2 descending left-to-right (per ISO 3297).
+// DIFFERENT from ISBN-10 weights — verified against real ISSNs:
+//   Nature 0028-0836 → 6, Science 0036-8075 → 5, The Lancet 0140-6736 → 6.
+function computeMod11Issn(payload: string): string {
+  if (!payload) return '';
+  let sum = 0;
+  let weight = 8;
+  for (let i = 0; i < payload.length; i++) {
+    const d = payload.charCodeAt(i) - 48;
+    if (d < 0 || d > 9) return ''; // non-digit
+    sum += d * weight;
+    weight -= 1;
+  }
+  const r = (11 - (sum % 11)) % 11;
+  return r === 10 ? 'X' : String(r);
+}
+
 function computeCheckDigit(payload: string, algo: Algo): string {
   if (algo === 'mod10') return computeMod10(payload);
+  if (algo === 'mod11-issn') return computeMod11Issn(payload);
   return computeMod11(payload);
 }
 
