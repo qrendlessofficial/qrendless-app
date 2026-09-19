@@ -24,6 +24,12 @@ import {
   Barcode,
   Search,
   FileDown,
+  // ── Icons for the 7 new Tier 1 barcode compliance & utility tools (Sep 2026) ──
+  Calculator,
+  Globe,
+  Package,
+  Link2,
+  Gauge,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -161,6 +167,14 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/barcode-lookup/', label: 'Barcode Lookup', icon: Search, title: 'Free Barcode Lookup' },
   { href: '/bulk-barcode/', label: 'Bulk Barcode', icon: Layers, title: 'Free Bulk Barcode Generator' },
   { href: '/barcode-labels/', label: 'Barcode Labels', icon: FileDown, title: 'Free Barcode Label Generator' },
+  // ── New Tier 1 compliance & utility tools (Sep 2026) ──
+  { href: '/check-digit-calculator/', label: 'Check Digit Calculator', icon: Calculator, title: 'Free Barcode Check Digit Calculator — GTIN, EAN, UPC, ISBN' },
+  { href: '/gs1-prefix-lookup/', label: 'GS1 Prefix Lookup', icon: Globe, title: 'Free GS1 Prefix Lookup — Identify Barcode Country & Company' },
+  { href: '/barcode-validator/', label: 'Barcode Validator', icon: ShieldCheck, title: 'Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN' },
+  { href: '/sscc-generator/', label: 'SSCC-18 Generator', icon: Package, title: 'Free SSCC-18 Generator — Serial Shipping Container Code' },
+  { href: '/gs1-digital-link/', label: 'GS1 Digital Link', icon: Link2, title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes' },
+  { href: '/zpl-generator/', label: 'ZPL Generator', icon: Code2, title: 'Free ZPL Generator — Zebra Programming Language Labels' },
+  { href: '/barcode-verifier/', label: 'Barcode Verifier', icon: Gauge, title: 'Free Soft Barcode Verifier — ISO-Style Quality Grade' },
 ];
 
 const MORE_TOOLS_NAV: ToolItem[] = ALL_TOOLS_NAV.filter(t => !QUICK_TOOLS_NAV.some(q => q.href === t.href));

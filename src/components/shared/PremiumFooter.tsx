@@ -48,6 +48,12 @@ import {
   Barcode,
   Search,
   FileDown,
+  // ── Icons for the 7 new Tier 1 barcode compliance & utility tools (Sep 2026) ──
+  Calculator,
+  Package,
+  Link2,
+  Gauge,
+  MapPin,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
@@ -352,6 +358,70 @@ export default function PremiumFooter() {
                   >
                     <FileDown className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Barcode Label Generator
+                  </a>
+                </li>
+                {/* ── New Tier 1 compliance & utility tools (Sep 2026) ── */}
+                <li>
+                  <a
+                    href="/check-digit-calculator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Calculator className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Check Digit Calculator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/gs1-prefix-lookup/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <MapPin className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    GS1 Prefix Lookup
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/barcode-validator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Barcode Validator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/sscc-generator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Package className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    SSCC-18 Generator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/gs1-digital-link/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Link2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    GS1 Digital Link
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/zpl-generator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    ZPL Generator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/barcode-verifier/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Gauge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Barcode Verifier
                   </a>
                 </li>
               </ul>
