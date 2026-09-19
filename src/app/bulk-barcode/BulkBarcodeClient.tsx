@@ -222,11 +222,14 @@ export default function BulkBarcodeClient() {
           scale,
           height: 10,
           includetext: true,
-          barcolor: '000000',
-          backgroundcolor: 'ffffff',
+          barcolor: '#000000',
+          backgroundcolor: '#ffffff',
           paddingwidth: 4,
           paddingheight: 2,
         };
+        // Merge per-type default options (e.g. d3aqr needs category:0)
+        const typeDef = findBarcodeType(selectedType);
+        if (typeDef?.options) Object.assign(opts, typeDef.options);
         bwipjs.toCanvas(canvas, opts);
         return {
           data: text,
@@ -248,6 +251,12 @@ export default function BulkBarcodeClient() {
     },
     [selectedType, scale],
   );
+
+  // Auto-fill sample data when barcode type changes
+  useEffect(() => {
+    const t = findBarcodeType(selectedType);
+    if (t) setDataText(t.sample);
+  }, [selectedType]);
 
   const handleGenerate = useCallback(async () => {
     if (!bwipReady || !bwipjsRef.current) {
