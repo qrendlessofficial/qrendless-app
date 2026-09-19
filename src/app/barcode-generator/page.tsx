@@ -20,6 +20,19 @@ export const metadata: Metadata = {
     'GS1 DataBar generator',
     'QR code generator',
     '2D barcode generator',
+    // ─── SEO upgrade (Task seo-old-tool-1-barcodegen): 12 high-value long-tail ───
+    'online barcode generator free',
+    'create barcode ean 13 online',
+    'code 128 barcode generator',
+    'upc a barcode maker online',
+    'generate barcode png svg download',
+    'barcode maker with text caption',
+    'barcode image generator no watermark',
+    'free online barcode creator unlimited',
+    'ean 8 barcode generator online',
+    'itf 14 barcode generator',
+    'generate barcode from text free',
+    'barcode types explained guide',
   ],
   alternates: {
     canonical: 'https://qrendless.pro/barcode-generator/',
@@ -66,10 +79,60 @@ const faqSchema = {
   ],
 };
 
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Barcode Generator',
+  description:
+    'Free online barcode generator. Create Code128, EAN-13, UPC-A, Data Matrix, PDF417, Aztec and 100+ barcode types. No signup, no watermark. Download as PNG, SVG, or JPG. 100% browser-based, runs in your browser via bwip-js.',
+  url: 'https://qrendless.pro/barcode-generator/',
+  applicationCategory: 'UtilityApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
+  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://qrendless.pro/' },
+    { '@type': 'ListItem', position: 2, name: 'Barcode Generator', item: 'https://qrendless.pro/barcode-generator/' },
+  ],
+};
+
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/barcode-generator.png',
+  url: 'https://qrendless.pro/images/barcode-tools/barcode-generator.png',
+  name: 'Barcode Generator Illustration',
+  description: 'Free online barcode generator creating EAN-13, UPC-A, Code 128, QR Code — 100+ barcode types, instant PNG/SVG download, browser-based.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function BarcodeGeneratorPage() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+      />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
+      />
       <BarcodeGeneratorClient />
     </>
   );

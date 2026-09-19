@@ -18,6 +18,18 @@ export const metadata: Metadata = {
     'barcode information',
     'barcode search',
     'what product is this barcode',
+    'barcode lookup product information',
+    'ean 13 product search online',
+    'upc product lookup free',
+    'barcode to product database',
+    'scan barcode find product',
+    'open food facts barcode search',
+    'barcode product information api',
+    'ean search product details',
+    'isbn book lookup by barcode',
+    'barcode lookup nutritional info',
+    'product info from barcode number',
+    'free barcode product search',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -134,6 +146,22 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/barcode-lookup.png',
+  url: 'https://qrendless.pro/images/barcode-tools/barcode-lookup.png',
+  name: 'Barcode Lookup Illustration',
+  description: 'Free barcode lookup tool finding product information from EAN-13, UPC-A, ISBN — OpenFoodFacts and Open Library database search online.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function BarcodeLookupPage() {
   return (
     <>
@@ -148,6 +176,10 @@ export default function BarcodeLookupPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
       <BarcodeLookupClient />
     </>

@@ -729,6 +729,142 @@ function FreeFeaturesSection() {
   );
 }
 
+// ─── A-to-Z Guide Section (SEO long-form content) ─────────────────────────────
+
+function AToZGuideSection() {
+  return (
+    <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode scanner">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-5 sm:mb-8">
+            <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+              Complete Guide
+            </div>
+            <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              Barcode Scanner: The Complete A-to-Z Guide
+            </h2>
+            <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+              Everything you need to know about barcode scanning, formats, and how to scan barcodes free online.
+            </p>
+          </div>
+
+          <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+            <h3>What Is a Barcode Scanner?</h3>
+            <p>
+              A barcode scanner is a tool that reads a barcode from a picture or your camera. A barcode is a small pattern of black and white lines or squares printed on a product, a box, or a ticket. The scanner looks at the pattern and turns it into plain text. The text can be a number (like a product code), a website link, or any other data. Think of it as a translator between the stripes and your screen. You scan the code, and the scanner shows you the message hidden inside. People use a barcode scanner at the store, in a warehouse, or at home to read a QR Code on a poster.
+            </p>
+
+            <h3>Why Use Our Free Barcode Scanner?</h3>
+            <p>
+              Our free barcode scanner is built for everyone — shoppers, store clerks, drivers, nurses, and curious people. It runs in any modern web browser on a phone, tablet, laptop, or desktop. There is nothing to install and nothing to pay. Here are five reasons people pick this tool:
+            </p>
+            <ul>
+              <li><strong>Powered by ZXing</strong> — the same open-source engine used by Android and many big enterprise apps.</li>
+              <li><strong>Reads 100+ barcode formats</strong> — EAN-13, UPC-A, Code 128, QR Code, Data Matrix, PDF417, and many more.</li>
+              <li><strong>Two ways to scan</strong> — use your device camera for live scans, or upload an image file from your device.</li>
+              <li><strong>Runs 100% in your browser</strong> — your pictures never leave your device, so your data stays private.</li>
+              <li><strong>No signup, no cost, no limit</strong> — scan as many barcodes as you want, today and forever.</li>
+            </ul>
+
+            <h3>How Barcode Scanning Works: A Simple Explanation</h3>
+            <p>
+              When you point your camera at a barcode (or upload a picture), the scanner first grabs a snapshot of the image. The ZXing engine then studies the bars or squares and measures how wide each black bar is and how wide each white gap is. The engine also notes where the code starts and ends. Next, it matches the pattern to a known barcode type, like EAN-13 or Code 128. Each barcode type has its own rules, so the engine picks the right rule book for the shape it sees. The matched pattern is then turned into letters, numbers, or a website link. Finally, the text appears on your screen in about one second. There is no magic and no mystery — just careful math happening inside your web browser, completely free.
+            </p>
+
+            <h3>Step-by-Step: Using the Barcode Scanner</h3>
+            <p>
+              Using the scanner is easy. You do not need any special skills or training. Just follow these four simple steps:
+            </p>
+            <ol>
+              <li><strong>Pick a mode</strong> — click the Camera tab to scan a live barcode, or click the Upload tab to use a saved picture from your phone or computer.</li>
+              <li><strong>Allow camera access</strong> (for camera mode) or drag and drop your image file into the upload box. The browser will ask for camera permission the first time.</li>
+              <li><strong>Frame the barcode</strong> — center it inside the viewfinder rectangle, or wait for the upload to finish so the scanner can read the file.</li>
+              <li><strong>Read the result</strong> — the decoded text and the barcode type appear in the results list right away. Tap Copy to save the text to your clipboard.</li>
+            </ol>
+
+            <h3>Real-World Examples of Barcode Scanning</h3>
+            <p>
+              Here are three quick examples of what the scanner can read for you:
+            </p>
+            <ul>
+              <li><strong>Grocery store checkout:</strong> You scan a Nutella jar EAN-13 barcode. The scanner shows <code>3017620422003</code> — the 13-digit European product code. A store database can look up the price from this number.</li>
+              <li><strong>Restaurant menu:</strong> You scan a QR Code printed on a table card. The scanner shows <code>https://menu.pizzapalace.com</code> — tap the link to open the full menu on your phone.</li>
+              <li><strong>Shipping department:</strong> You scan a Code 128 label on a delivery box. The scanner shows <code>1Z999AA10123456784</code> — the carrier tracking number. You can paste it into the shipping website to track the package.</li>
+            </ul>
+
+            <h3>Who Uses a Barcode Scanner? Industries and Roles</h3>
+            <p>
+              Barcodes are everywhere, so scanners are used by people in many jobs. Here are five common groups:
+            </p>
+            <ul>
+              <li><strong>Retail:</strong> Store clerks scan items to check prices and ring up sales at the register. Managers scan shelves to count stock.</li>
+              <li><strong>Warehousing:</strong> Workers scan boxes to add new stock, find missing items, and prepare orders for shipping.</li>
+              <li><strong>Logistics:</strong> Delivery drivers scan labels to track packages from pickup to drop-off and prove a parcel arrived.</li>
+              <li><strong>Healthcare:</strong> Nurses scan patient wristbands to confirm identity before giving medicine or drawing blood.</li>
+              <li><strong>Consumers:</strong> Everyday shoppers scan a product to look up reviews, check prices at other stores, or open a website link.</li>
+            </ul>
+
+            <h3>Barcode Scanner Glossary: Key Terms Explained</h3>
+            <p>
+              Some words in this guide may be new to you. Here is a simple list:
+            </p>
+            <dl>
+              <dt>Scanner</dt>
+              <dd>The tool (or app) that reads a barcode from a picture or a camera feed.</dd>
+              <dt>ZXing</dt>
+              <dd>A free, open-source barcode library that powers this scanner. The name means zebra crossing in German.</dd>
+              <dt>Decode</dt>
+              <dd>Turn a barcode pattern into plain readable text that you can copy and share.</dd>
+              <dt>Camera API</dt>
+              <dd>The browser feature that lets a website ask for and use your device camera safely.</dd>
+              <dt>Data Matrix</dt>
+              <dd>A 2D barcode made of small black-and-white squares in a square grid. Used on tiny parts and circuit boards.</dd>
+              <dt>PDF417</dt>
+              <dd>A 2D barcode stacked in many rows. Used on driver licenses, boarding passes, and shipping forms because it holds a lot of data.</dd>
+            </dl>
+
+            <h3>Tips for Getting the Best Results</h3>
+            <p>
+              A few small habits make every scan sharper. Follow these tips for the best results:
+            </p>
+            <ul>
+              <li><strong>Use good lighting</strong> — bright, even light helps the scanner see the bars and squares clearly. Daylight by a window works great.</li>
+              <li><strong>Hold steady</strong> — a shaky hand blurs the lines and slows down the decoder. Rest your hand on a table if needed.</li>
+              <li><strong>Fill the frame</strong> — make the barcode big in the viewfinder, but keep all four edges visible so the engine can find it.</li>
+              <li><strong>Clean your camera lens</strong> — a smudged lens makes every scan look fuzzy. Wipe it with a soft cloth first.</li>
+              <li><strong>Use sharp images</strong> — for uploads, pick a clear PNG or JPG with strong black-and-white contrast. Avoid blurry photos.</li>
+            </ul>
+
+            <h3>Common Mistakes to Avoid</h3>
+            <p>
+              Even with a great scanner, a few mistakes can break a scan. Watch out for these:
+            </p>
+            <ul>
+              <li><strong>Blurry image</strong> — blurry bars confuse the engine. Take a fresh picture, hold still, and try again.</li>
+              <li><strong>Bad lighting</strong> — strong glare or deep shadows can hide parts of the code. Move to a softer light source.</li>
+              <li><strong>Too far away</strong> — tiny barcodes are hard to read. Move closer until the code fills more of the frame.</li>
+              <li><strong>Dirty lens</strong> — a fingerprint on the lens looks like a smudge on every barcode. Wipe the lens and try again.</li>
+            </ul>
+
+            <h3>Barcode Scanner vs Mobile Apps</h3>
+            <p>
+              This free web tool opens in any modern browser — Chrome, Safari, Edge, or Firefox — on a phone, tablet, laptop, or desktop. You do not install anything, you give no permissions beyond a one-time camera access prompt, and you pay nothing. Updates happen on our side, so you always have the latest version without lifting a finger. There are no ads inside the scanner, and your images never leave your device. The tool is perfect for quick scans at home, at school, or in a small shop.
+            </p>
+            <p>
+              Native mobile scanner apps live on your phone home screen and can scan offline, work faster with hardware buttons (like a trigger on a rugged case), and link to other phone features such as contacts, calendar, or storage. Many of those apps are great, but some show ads, ask for an account, demand location access, or push you toward a paid premium tier. For daily heavy scanning in a busy store or warehouse, a native app or a dedicated handheld scanner may fit better. For everyone else, this free web tool is more than enough.
+            </p>
+
+            <h3>Ready to Scan a Barcode?</h3>
+            <p>
+              You have read the guide. You know what a barcode scanner is, how it works, who uses it, and how to get the best results. Now it is time to try one for yourself. Scroll back to the top of this page, point your camera at any barcode, or drop an image into the upload box. The decoded text will appear on your screen in seconds — and you can copy it, share it, or export it as a CSV file. It is free, private, and works on any device with a browser. <a href="#tool">Jump back to the scanner above ↑</a>
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ─── Section 9: FAQ ──────────────────────────────────────────────────────────
 
 function FAQSection() {
@@ -1317,7 +1453,7 @@ export default function BarcodeScannerClient() {
               Desktop: scanner (45%) | results (55%)
               Mobile:  scanner (48vh) on top / results below
               ═══════════════════════════════════════════════════════════════════ */}
-          <main className="flex-1 min-h-0 flex flex-col md:flex-row gap-2 sm:gap-3 p-2 sm:p-3 md:p-4 overflow-hidden">
+          <main id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row gap-2 sm:gap-3 p-2 sm:p-3 md:p-4 overflow-hidden">
             {/* ─── LEFT/TOP: Scanner area ─── */}
             <div className="md:w-[45%] md:shrink-0 h-[48vh] md:h-auto md:min-h-0 flex flex-col min-h-0">
               <Tabs
@@ -1762,6 +1898,28 @@ export default function BarcodeScannerClient() {
         </div>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            HERO IMAGE (Google Discover friendly)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background" aria-label="Barcode scanner illustration">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto">
+              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+                <img
+                  src="/images/barcode-tools/barcode-scanner.png"
+                  alt="Free online barcode scanner using device camera or image upload — decode EAN-13, UPC-A, Code 128, QR Code, Data Matrix, PDF417 online"
+                  width={1344}
+                  height={768}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
+                />
+                <figcaption className="sr-only">Illustration: scan any barcode with your device camera or upload an image — ZXing-powered decoder supports 100+ formats including EAN-13, UPC-A, Code 128, QR Code, Data Matrix, PDF417.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             MARKETING LANDING SECTIONS (below the scanner results, above footer)
             Same structure as QR tools landing pages — how-it-works, scan modes,
             formats, bulk, security, retail features, use cases, free vs paid,
@@ -1776,6 +1934,7 @@ export default function BarcodeScannerClient() {
         <RetailFeaturesSection />
         <UseCasesSection />
         <FreeFeaturesSection />
+        <AToZGuideSection />
         <FAQSection />
         <CTASection />
 

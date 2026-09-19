@@ -768,6 +768,28 @@ export default function BarcodeLabelsClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3.5: HERO IMAGE (Google Discover friendly)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background" aria-label="Barcode label generator illustration">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto">
+              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+                <img
+                  src="/images/barcode-tools/barcode-labels.png"
+                  alt="Free barcode label generator for Avery 5160, 5163, 5164 templates — print barcode labels on A4 and Letter sheets"
+                  width={1344}
+                  height={768}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
+                />
+                <figcaption className="sr-only">Illustration: generate barcode labels on Avery 5160, 5163, 5164, 8160 templates or custom A4/Letter sheets. Print-ready PDF output. 100% browser-based.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14">
@@ -873,6 +895,128 @@ export default function BarcodeLabelsClient() {
                   </Card>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode label generator">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Barcode Label Generator: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about barcode labels, Avery templates, and how to print barcode labels free.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+                <h3>What Is a Barcode Label Generator?</h3>
+                <p>
+                  A barcode label generator is a tool that puts barcodes into label templates so you can print many labels on one sheet of paper. For example, an Avery 5160 sheet has 30 labels on it. The generator takes your list of barcode values and places one barcode in each of those 30 spots. When you print the sheet on a real Avery label sheet, every label already has its own barcode. This saves you from typing each barcode one by one or paying for special label software. You just type, click, and print. The tool works in your web browser, so you do not need to install anything.
+                </p>
+
+                <h3>Why Use Our Free Barcode Label Generator?</h3>
+                <p>Our generator makes label printing easy and fast. Here is why people choose it for their daily work:</p>
+                <ul>
+                  <li>Works with Avery 5160, 5163, 5164, 5167, and 22806 templates</li>
+                  <li>Supports both A4 (Europe) and Letter (US) paper sizes</li>
+                  <li>Produces a print-ready PDF you can print at home or at work</li>
+                  <li>Runs 100% in your browser — no install, no signup, no login</li>
+                  <li>Free and unlimited, with no watermark on the PDF output</li>
+                </ul>
+                <p>You can use it from any computer, tablet, or phone with a browser.</p>
+
+                <h3>How Barcode Labels Are Generated: A Simple Explanation</h3>
+                <p>
+                  When you click &quot;Generate Labels PDF,&quot; here is what happens behind the screen. First, you type your barcode values — one value per line. Next, you pick an Avery template. For example, Avery 5160 fits 30 labels on one Letter sheet. The tool then takes each value, turns it into a real barcode using a library called bwip-js, and places that barcode in the next empty spot on the label sheet. When all 30 spots are full, the sheet is done. The tool then makes a PDF file with the barcodes in the exact right positions, ready for an Avery sheet. The whole process runs in your browser. No data ever leaves your computer.
+                </p>
+
+                <h3>Step-by-Step: Using the Barcode Label Generator</h3>
+                <p>Follow these four simple steps to make your label sheet:</p>
+                <ol>
+                  <li>Type your barcode values in the text box. Put one value on each line. You can also type just one value to repeat it on every label.</li>
+                  <li>Pick an Avery template from the list. Choose 5160 for 30 small labels, 5163 for 10 medium labels, 5164 for 3 big labels, 5167 for 80 tiny labels, or 22806 for 10 round labels.</li>
+                  <li>Look at the live preview. You will see exactly how your barcodes fit on the page before you print.</li>
+                  <li>Click &quot;Generate Labels PDF.&quot; Save the PDF and print it on a real Avery sheet. Make sure your printer is set to 100% scale, not &quot;fit to page.&quot;</li>
+                </ol>
+
+                <h3>Real-World Examples of Barcode Labels</h3>
+                <p>Here are three real examples of how people use the tool every day:</p>
+                <ul>
+                  <li><strong>30 product EAN-13s on Avery 5160:</strong> A small shop owner makes 30 price labels for new products. Each label shows the EAN-13 barcode and the number under it. The owner sticks them on the shelves next to the prices.</li>
+                  <li><strong>10 shipping SSCC-18s on Avery 5163:</strong> A warehouse prints 10 large shipping labels for pallets going out the door. Each pallet gets one big label so the truck driver can scan it.</li>
+                  <li><strong>6 asset tags on Avery 5164:</strong> A school puts asset tags on 6 new laptops. Each laptop gets a Code 128 barcode label so the school can track who borrowed it.</li>
+                </ul>
+                <p>You can also print student ID labels, file folder labels, event tickets, name tags, and bin labels.</p>
+
+                <h3>Who Uses a Barcode Label Generator? Industries and Roles</h3>
+                <p>Many jobs use barcode labels every single day:</p>
+                <ul>
+                  <li><strong>Retail:</strong> Shops print price labels for shelves and products. Each label helps a cashier scan the price fast.</li>
+                  <li><strong>Logistics:</strong> Shipping and warehouse teams print SSCC-18 labels for boxes and pallets. Each label tracks the box on its journey.</li>
+                  <li><strong>Manufacturing:</strong> Factories print asset tags for tools and machines. Each tag tells the team who owns the tool and when it was checked.</li>
+                  <li><strong>Education:</strong> Schools print student ID labels and library book labels. Each label helps the school know who borrowed what.</li>
+                  <li><strong>Offices:</strong> Offices print file folder labels and equipment tags. Each tag keeps files and gear in the right place.</li>
+                </ul>
+                <p>Any person who needs to print many barcodes on one sheet can use this tool.</p>
+
+                <h3>Barcode Label Glossary: Key Terms Explained</h3>
+                <p>Here are some words you may see when making labels. Learn these and label printing will feel easy:</p>
+                <dl>
+                  <dt>Label</dt>
+                  <dd>A small sticker on a sheet. One sheet has many labels in a grid.</dd>
+                  <dt>Avery Template</dt>
+                  <dd>A layout made by the Avery company. It tells you where each label sits on the sheet and how big it is.</dd>
+                  <dt>A4</dt>
+                  <dd>A paper size used in Europe and most of the world. It measures 210 × 297 mm.</dd>
+                  <dt>Letter</dt>
+                  <dd>A paper size used in the United States and Canada. It measures 8.5 × 11 inches.</dd>
+                  <dt>Margin</dt>
+                  <dd>The empty space around the edge of the page. Printers need it so the print does not get cut off.</dd>
+                  <dt>Gutter</dt>
+                  <dd>The empty space between two labels on the same sheet. It stops one label from touching the next.</dd>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips for clean, scannable labels every time:</p>
+                <ol>
+                  <li><strong>Pick the right template for your label sheets.</strong> Check the Avery box to find the number. Using the wrong template makes the barcodes print in the wrong spots.</li>
+                  <li><strong>Test print on plain paper first.</strong> Hold the printed page over a real label sheet up to the light. If the barcodes line up with the labels, you are good to print.</li>
+                  <li><strong>Calibrate your printer.</strong> Some printers shift the print a tiny bit. Fix this once and save the setting so every page comes out right.</li>
+                  <li><strong>Use the vector PDF output.</strong> Vector barcodes stay sharp at any size. PNG or JPG can look fuzzy.</li>
+                  <li><strong>Leave the quiet zone.</strong> The quiet zone is the white space around a barcode. Scanners need it to read the code.</li>
+                </ol>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>Watch out for these four common mistakes:</p>
+                <ol>
+                  <li><strong>Wrong template for your label sheets:</strong> If you pick 5160 but your sheet is 5163, the barcodes will not line up with the die-cut labels. The print is wasted.</li>
+                  <li><strong>Low-resolution print:</strong> Always print barcodes at 600 dpi or higher. Low dpi makes fuzzy barcodes that scanners cannot read.</li>
+                  <li><strong>Forgetting the quiet zone:</strong> The white border around a barcode is part of the code. Without it, scanners fail. Leave at least a small white border.</li>
+                  <li><strong>Misaligned margins:</strong> Always print at 100% scale. Do not pick &quot;fit to page&quot; — that shrinks the print and breaks the layout.</li>
+                </ol>
+
+                <h3>Barcode Label Generator vs Label Software</h3>
+                <p>
+                  Our free tool is great for most people. It runs in your browser, needs no install, and makes clean PDFs in seconds. You can use it from any computer, tablet, or phone. It works for small shops, schools, home projects, and one-off office jobs. There is no signup, no login, and no watermark.
+                </p>
+                <p>
+                  Paid label software like Avery Design &amp; Print or BarTender has more power. It can pull data from Excel, link to a database, and print to many printers at once. Big factories and big warehouses often pay for these tools because they print thousands of labels every day. But for one sheet or even a hundred sheets, our free generator does the job well and costs you nothing.
+                </p>
+
+                <h3>Ready to Generate Barcode Labels?</h3>
+                <p>
+                  You now know what a barcode label generator is, how it works, and how to use it the right way. Pick your Avery template, type your values, and download your print-ready PDF in seconds. <a href="#labels-tool">Jump back to the label generator above ↑</a>
+                </p>
+              </article>
             </div>
           </div>
         </section>

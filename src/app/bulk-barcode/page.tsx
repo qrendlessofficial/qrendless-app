@@ -18,6 +18,18 @@ export const metadata: Metadata = {
     'batch barcode creator',
     'barcode generator from list',
     'barcode generator 100',
+    'bulk barcode generator free online',
+    'generate multiple barcodes at once',
+    'barcode csv generator online',
+    'bulk barcode maker csv input',
+    'generate 1000 barcodes at once',
+    'batch barcode generator online',
+    'bulk ean 13 generator free',
+    'bulk upc a generator online',
+    'barcode bulk generator excel csv',
+    'mass barcode generator online',
+    'bulk barcode download zip',
+    'barcode batch creation tool',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -134,6 +146,22 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/bulk-barcode.png',
+  url: 'https://qrendless.pro/images/barcode-tools/bulk-barcode.png',
+  name: 'Bulk Barcode Generator Illustration',
+  description: 'Free bulk barcode generator creating hundreds of barcodes at once from CSV data — batch EAN-13, UPC-A, Code 128 download as ZIP.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function BulkBarcodePage() {
   return (
     <>
@@ -148,6 +176,10 @@ export default function BulkBarcodePage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
       <BulkBarcodeClient />
     </>

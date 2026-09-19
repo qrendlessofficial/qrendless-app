@@ -25,6 +25,18 @@ export const metadata: Metadata = {
     '1D barcode scanner',
     '2D barcode scanner',
     'UPC scanner online',
+    'online barcode scanner free',
+    'scan barcode from image online',
+    'barcode reader camera online',
+    'decode barcode online free',
+    'ean 13 scanner online',
+    'upc a scanner free online',
+    'code 128 reader online',
+    'scan barcode from picture',
+    'barcode scanner web app free',
+    'online barcode reader unlimited',
+    'barcode decoder online',
+    'zxing barcode scanner online',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -97,12 +109,29 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/barcode-scanner.png',
+  url: 'https://qrendless.pro/images/barcode-tools/barcode-scanner.png',
+  name: 'Barcode Scanner Illustration',
+  description: 'Free online barcode scanner using device camera or image upload — decode EAN-13, UPC-A, Code 128, QR Code, Data Matrix, PDF417 online.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function BarcodeScannerPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }} />
       <BarcodeScannerClient />
     </>
   );

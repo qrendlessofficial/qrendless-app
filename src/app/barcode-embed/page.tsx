@@ -19,6 +19,18 @@ export const metadata: Metadata = {
     'barcode snippet',
     'barcode iframe alternative',
     'static barcode HTML',
+    // SEO long-tail additions (Discover / AdSense)
+    'barcode embed widget html',
+    'add barcode to website free',
+    'free barcode widget for website',
+    'barcode iframe embed code',
+    'embed ean 13 in html',
+    'barcode html snippet generator',
+    'embed barcode in wordpress',
+    'barcode widget for blog',
+    'barcode embed for website free',
+    'html barcode embed code',
+    'barcode javascript embed',
   ],
   creator: 'QREndlessPro',
   publisher: 'QREndlessPro',
@@ -143,6 +155,22 @@ const breadcrumbSchema = {
   ],
 };
 
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/images/barcode-tools/barcode-embed.png',
+  url: 'https://qrendless.pro/images/barcode-tools/barcode-embed.png',
+  name: 'Barcode Embed Widget Illustration',
+  description: 'Free barcode embed widget generator creating HTML code snippet for any website — EAN-13, UPC-A, Code 128 embeddable barcodes.',
+  width: '1344',
+  height: '768',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
 export default function BarcodeEmbedPage() {
   return (
     <>
@@ -157,6 +185,10 @@ export default function BarcodeEmbedPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
       <BarcodeEmbedClient />
     </>
