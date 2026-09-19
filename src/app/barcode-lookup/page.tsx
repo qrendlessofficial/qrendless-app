@@ -4,7 +4,7 @@ import BarcodeLookupClient from './BarcodeLookupClient';
 export const metadata: Metadata = {
   title: 'Free Barcode Lookup — UPC, EAN, ISBN Product Search | QREndlessPro',
   description:
-    'Free barcode lookup tool. Enter any UPC, EAN, or ISBN barcode number to instantly fetch product details from the OpenFoodFacts database — name, brand, category, image, ingredients. 100% browser-based, no signup.',
+    'Free barcode lookup tool. Enter any UPC, EAN, or ISBN barcode number to instantly fetch product details from OpenFoodFacts (food & grocery) and Open Library (books). Name, brand, category, image, ingredients, authors. 100% browser-based, no signup.',
   keywords: [
     'barcode lookup',
     'UPC lookup',
@@ -82,7 +82,7 @@ const faqSchema = {
       name: 'Where does the product data come from?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'OpenFoodFacts — a free, open database of food products from around the world. The lookup hits their public REST API directly from your browser, so there is no server in the middle and your barcode never leaves your device except for the OpenFoodFacts query itself.',
+        text: 'Two public, free databases. Food, grocery, and supplement products come from OpenFoodFacts (world.openfoodfacts.org). Books identified by ISBN-13 (978/979 prefix) come from the Open Library (openlibrary.org). Both are queried directly from your browser, so there is no server in the middle and your barcode never leaves your device except for those public queries.',
       },
     },
     {
@@ -90,7 +90,7 @@ const faqSchema = {
       name: 'Why does my barcode return "no product found"?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'OpenFoodFacts focuses on food and grocery products. Non-food items (electronics, books without ISBN food entries, industrial parts) are usually not in the database. Try the ISBN Lookup for books or search a UPC on a retail database like Amazon or Google Shopping.',
+        text: 'OpenFoodFacts focuses on food, grocery, and supplement products. Non-food items (electronics, clothing, hardware) are usually not in the database. For books, enter the 13-digit ISBN-13 (starting 978 or 979) — the tool automatically routes book lookups to Open Library. For other items, search the same barcode on Amazon or Google Shopping.',
       },
     },
     {
@@ -98,7 +98,7 @@ const faqSchema = {
       name: 'Can I look up barcodes in bulk?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'This tool is designed for single lookups, but you can keep entering new barcodes — the last 10 lookups are stored as a clickable history so you can re-view results without re-querying.',
+        text: 'This tool is designed for single lookups, but the last 25 barcodes are kept as a clickable history so you can re-view results without re-querying. History persists in your browser localStorage across page reloads, and you can export the entire history as a CSV file with one click. For batch barcode generation or scanning, try our Bulk Barcode Generator or Barcode Scanner.',
       },
     },
     {
@@ -106,7 +106,7 @@ const faqSchema = {
       name: 'Is my barcode data private?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'The lookup request goes directly from your browser to world.openfoodfacts.org. We do not proxy or log your queries. No tracking, no analytics on the barcode you searched.',
+        text: 'The lookup requests go directly from your browser to world.openfoodfacts.org and openlibrary.org. We do not proxy or log your queries. Your recent lookup history (last 25 entries) is stored only in your own browser localStorage — never sent to our server. No tracking, no analytics on the barcode you searched.',
       },
     },
   ],

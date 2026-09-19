@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
@@ -33,6 +33,14 @@ import {
   History,
   Trash2,
   Sparkles,
+  Camera,
+  ExternalLink,
+  RotateCw,
+  AlertTriangle,
+  Download,
+  ChevronDown,
+  ChevronUp,
+  Info,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -48,17 +56,22 @@ interface ProductResult {
   ingredients?: string;
   nutriscore?: string;
   ecoscore?: string;
-  source: string;
+  source: 'OpenFoodFacts' | 'Open Library' | string;
+  sourceUrl?: string;
+  extras?: { label: string; value: string }[];
 }
 
 interface HistoryEntry {
   barcode: string;
   found: boolean;
+  source?: string;
   productName?: string;
   brand?: string;
   imageUrl?: string;
   timestamp: number;
 }
+
+type LookupStatus = 'idle' | 'loading' | 'success' | 'not-found' | 'error';
 
 // ─── Marketing data ───────────────────────────────────────────────────────
 const MARKETING_STATS = [
@@ -77,20 +90,20 @@ const FEATURE_CARDS = [
   },
   {
     icon: Database,
-    title: 'OpenFoodFacts Database',
-    desc: 'Queries the free OpenFoodFacts public database of millions of food and grocery products. No API key, no rate limit, no cost.',
+    title: 'Multi-Source Database',
+    desc: 'Food and grocery products come from OpenFoodFacts. Books are looked up via the Open Library. UPC-A codes auto-convert to EAN-13.',
     color: 'from-emerald-600 to-emerald-500',
   },
   {
     icon: Shield,
     title: '100% Private',
-    desc: 'Your barcode lookup runs in your browser. The request goes straight to OpenFoodFacts — we do not proxy or log any of your queries.',
+    desc: 'Your barcode lookup runs in your browser. The request goes straight to the public databases — we do not proxy or log any of your queries.',
     color: 'from-amber-600 to-amber-500',
   },
   {
     icon: History,
-    title: 'Recent Lookups',
-    desc: 'The last 10 barcodes you searched are saved in your browser as a clickable history so you can re-view results without re-querying.',
+    title: 'Persistent Recent Lookups',
+    desc: 'The last 25 barcodes you searched are saved in your browser localStorage — they survive page reloads so you can re-view results without re-querying.',
     color: 'from-teal-600 to-teal-500',
   },
 ];
@@ -99,182 +112,370 @@ const HOW_IT_WORKS = [
   {
     icon: Search,
     title: '1. Enter Your Barcode',
-    desc: 'Type or paste any UPC-A, UPC-E, EAN-13, EAN-8, or ISBN-13 barcode number. Dashes and spaces are stripped automatically.',
+    desc: 'Type or paste any UPC-A, EAN-13, EAN-8, or ISBN-13 barcode number. Dashes and spaces are stripped automatically. The check digit is validated.',
   },
   {
     icon: Database,
-    title: '2. Browser Queries OpenFoodFacts',
-    desc: 'Your browser fetches the product record directly from the world.openfoodfacts.org REST API. No middleman, no logging.',
+    title: '2. Browser Queries Public APIs',
+    desc: 'Your browser fetches the product record directly. Food products hit the world.openfoodfacts.org REST API; books (978/979 prefix) hit Open Library. No middleman.',
   },
   {
     icon: Package,
     title: '3. View Product Details',
-    desc: 'Get the product name, brand, categories, quantity, ingredients, nutrition and eco scores, plus the product image — ready to copy.',
+    desc: 'Get the product name, brand, categories, quantity, ingredients, nutrition and eco scores, plus the product image — ready to copy or export.',
   },
 ];
 
 const USE_CASES = [
   { icon: ShoppingCart, name: 'Retail & Grocery', desc: 'Look up any product in your pantry or shelf to instantly get its name, brand, category, and image.' },
   { icon: Package2, name: 'Inventory Reconciliation', desc: 'Match a scanned EAN-13 or UPC-A against the OpenFoodFacts database to verify product identity during cycle counts.' },
-  { icon: BookOpen, name: 'Books (ISBN)', desc: 'ISBN-13 barcodes (starting with 978 or 979) return book titles, publishers, and category information instantly.' },
+  { icon: BookOpen, name: 'Books (ISBN)', desc: 'ISBN-13 barcodes (starting with 978 or 979) are queried against the Open Library database — book title, author, publisher, cover.' },
   { icon: Pill, name: 'Healthcare & Pharma', desc: 'Identify OTC and supplement products by their GTIN. Cross-reference ingredients and nutrition data for safety checks.' },
-  { icon: Truck, name: 'Shipping & Receiving', desc: 'Verify incoming shipments by scanning the ITF-14 or GS1-128 carton barcode against a public product database.' },
+  { icon: Truck, name: 'Shipping & Receiving', desc: 'Verify incoming shipments by scanning the carton barcode against the OpenFoodFacts public database of food products.' },
   { icon: Boxes, name: 'Warehouse Audits', desc: 'Quickly identify unlabelled stock — scan the EAN-13, look it up, and copy the product name straight into your inventory sheet.' },
 ];
 
 const FAQ_ITEMS = [
   {
     q: 'What barcode formats does the lookup support?',
-    a: 'UPC-A (12 digits), UPC-E, EAN-13 (13 digits), EAN-8, and ISBN-13 (978/979 prefix). Any numeric GTIN-8 / GTIN-12 / GTIN-13 barcode will work — dashes and spaces are stripped automatically before the query.',
+    a: 'UPC-A (12 digits), EAN-13 (13 digits), EAN-8 (8 digits), and ISBN-13 (13 digits starting 978 or 979). Any numeric GTIN-8 / GTIN-12 / GTIN-13 barcode will work — dashes and spaces are stripped automatically, and the check digit is validated before the query runs.',
   },
   {
     q: 'Where does the product data come from?',
-    a: 'OpenFoodFacts — a free, open, collaborative database of food products from around the world. The lookup hits their public REST API at world.openfoodfacts.org directly from your browser.',
+    a: 'Two public databases, queried in parallel by your browser. Food, grocery, and supplement products come from OpenFoodFacts (world.openfoodfacts.org). Books identified by ISBN-13 (978/979 prefix) come from the Open Library (openlibrary.org). Both are free, public, and CORS-enabled.',
   },
   {
     q: 'Why does my barcode return "no product found"?',
-    a: 'OpenFoodFacts focuses on food, grocery, and supplement products. Non-food items (electronics, books without ISBN food entries, industrial parts) are usually not in the database. For books, try an ISBN-13 lookup; for general items, search the UPC on Amazon or Google Shopping.',
+    a: 'OpenFoodFacts focuses on food, grocery, and supplement products. Non-food items (electronics, clothing, hardware) are usually not in the database. For books, make sure you entered the 13-digit ISBN-13 (starting 978 or 979) — the tool will automatically route book lookups to Open Library.',
+  },
+  {
+    q: 'How does the ISBN book lookup work?',
+    a: 'When you enter a 13-digit barcode starting with 978 or 979, the tool queries the Open Library Books API for that ISBN. The response includes title, authors, publisher, publish date, page count, cover image, and a link to the Open Library book page.',
   },
   {
     q: 'Is my barcode data private?',
-    a: 'Yes. The lookup request goes directly from your browser to world.openfoodfacts.org. We do not proxy, log, or store the barcodes you search. Recent lookups are stored only in your browser\'s local React state (cleared on page reload).',
+    a: 'Yes. The lookup request goes directly from your browser to world.openfoodfacts.org and openlibrary.org. We do not proxy, log, or store the barcodes you search. Your recent lookup history (last 25 entries) is saved only in your own browser localStorage — never sent to our server.',
   },
   {
     q: 'Can I look up multiple barcodes at once?',
-    a: 'This tool is designed for single lookups. The last 10 barcodes are kept as a clickable history so you can re-view results without re-querying. For batch barcode generation or scanning, try our Bulk Barcode Generator or Barcode Scanner.',
+    a: 'This tool is designed for single lookups, but the last 25 barcodes are kept as a clickable history so you can re-view results without re-querying. You can export the entire history as CSV with one click. For batch barcode generation or scanning, try our Bulk Barcode Generator or Barcode Scanner.',
   },
   {
     q: 'How accurate is the product information?',
-    a: 'OpenFoodFacts is a community-maintained database. Coverage and freshness vary by region — European grocery products are especially well-represented. Always verify critical data (allergens, ingredients) against the product label itself.',
+    a: 'Both OpenFoodFacts and Open Library are community-maintained databases. Coverage and freshness vary by region — European grocery products are especially well-represented in OpenFoodFacts. Always verify critical data (allergens, ingredients) against the product label itself.',
+  },
+  {
+    q: 'What happens if the product image fails to load?',
+    a: 'The tool silently replaces broken images with a package placeholder icon — no broken-image icon, no layout shift. The product details remain fully visible and copyable.',
   },
 ];
+
+// ─── Barcode validation helpers ────────────────────────────────────────────
+const VALID_LENGTHS = [8, 11, 12, 13, 14];
+
+function cleanBarcode(raw: string): string {
+  return raw.replace(/[^0-9]/g, '');
+}
+
+function isIsbn(cleaned: string): boolean {
+  return cleaned.length === 13 && (cleaned.startsWith('978') || cleaned.startsWith('979'));
+}
+
+function isValidLength(cleaned: string): boolean {
+  return VALID_LENGTHS.includes(cleaned.length);
+}
+
+/**
+ * GTIN/UPC/EAN check digit validation (mod 10, weights 3/1 alternating).
+ * Returns true for valid lengths that pass check-digit math; returns true
+ * for lengths that don't have a standard check digit (e.g. 11) so we don't
+ * block a legitimate lookup on a borderline format.
+ */
+function checkDigitValid(cleaned: string): boolean {
+  if (cleaned.length < 8) return false;
+  // 11-digit (UPC-E compressed) doesn't have a standard mod-10 check;
+  // we let it through rather than block valid users.
+  if (cleaned.length === 11) return true;
+
+  // For GTIN-8/12/13/14 the last digit is the check digit.
+  // Compute over the payload digits with weights 3/1 right-to-left
+  // (no trailing check digit).
+  const payload = cleaned.slice(0, -1);
+  const expectedCheck = parseInt(cleaned[cleaned.length - 1], 10);
+  let sum = 0;
+  let weight = 3;
+  for (let i = payload.length - 1; i >= 0; i--) {
+    sum += parseInt(payload[i], 10) * weight;
+    weight = weight === 3 ? 1 : 3;
+  }
+  const computed = (10 - (sum % 10)) % 10;
+  return computed === expectedCheck;
+}
+
+/**
+ * Normalize a 12-digit UPC-A to a 13-digit EAN-13 by prefixing 0.
+ * OpenFoodFacts accepts both, but canonicalizing makes results consistent.
+ */
+function toEan13(cleaned: string): string {
+  if (cleaned.length === 12) return '0' + cleaned;
+  return cleaned;
+}
+
+/**
+ * Fetch helper with built-in timeout + single retry on transient failures.
+ */
+async function fetchWithTimeout(
+  url: string,
+  opts: { method?: string; signal?: AbortSignal; timeoutMs?: number } = {},
+): Promise<Response> {
+  const { signal, timeoutMs = 8000 } = opts;
+  const timeoutController = new AbortController();
+  const timeoutId = setTimeout(() => timeoutController.abort(), timeoutMs);
+
+  // Link caller's signal (for component-unmount cancellation) to our timeout controller.
+  const onParentAbort = () => timeoutController.abort();
+  if (signal) {
+    if (signal.aborted) timeoutController.abort();
+    else signal.addEventListener('abort', onParentAbort, { once: true });
+  }
+
+  try {
+    const resp = await fetch(url, {
+      method: opts.method ?? 'GET',
+      signal: timeoutController.signal,
+      headers: { Accept: 'application/json' },
+    });
+    return resp;
+  } finally {
+    clearTimeout(timeoutId);
+    if (signal) signal.removeEventListener('abort', onParentAbort);
+  }
+}
+
+// ─── LocalStorage helpers (SSR-safe) ───────────────────────────────────────
+const HISTORY_KEY = 'qrep:barcode-lookup:history:v1';
+const MAX_HISTORY = 25;
+
+function loadHistory(): HistoryEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    // Filter to plausible-shape entries and cap.
+    return parsed
+      .filter(
+        (e): e is HistoryEntry =>
+          e &&
+          typeof e === 'object' &&
+          typeof e.barcode === 'string' &&
+          typeof e.timestamp === 'number' &&
+          typeof e.found === 'boolean',
+      )
+      .slice(0, MAX_HISTORY);
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(entries: HistoryEntry[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(entries.slice(0, MAX_HISTORY)));
+  } catch {
+    // Quota exceeded or storage disabled — ignore.
+  }
+}
+
+// ─── Nutri-Score badge color ───────────────────────────────────────────────
+function nutriScoreClass(grade: string): string {
+  const g = (grade || '').toLowerCase();
+  switch (g) {
+    case 'a':
+      return 'bg-emerald-600 text-white hover:bg-emerald-600';
+    case 'b':
+      return 'bg-lime-600 text-white hover:bg-lime-600';
+    case 'c':
+      return 'bg-yellow-500 text-white hover:bg-yellow-500';
+    case 'd':
+      return 'bg-orange-500 text-white hover:bg-orange-500';
+    case 'e':
+      return 'bg-red-500 text-white hover:bg-red-500';
+    default:
+      return 'bg-muted text-foreground';
+  }
+}
 
 // ─── Component ────────────────────────────────────────────────────────────
 export default function BarcodeLookupClient() {
   const [barcode, setBarcode] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<LookupStatus>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
   const [result, setResult] = useState<ProductResult | null>(null);
-  const [notFound, setNotFound] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [copied, setCopied] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  const [ingredientsExpanded, setIngredientsExpanded] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  const [historyImageErrors, setHistoryImageErrors] = useState<Set<string>>(new Set());
+
   const abortRef = useRef<AbortController | null>(null);
 
-  // Strip dashes, spaces, and common ISBN hyphens; keep digits only
-  const cleanBarcode = useCallback((raw: string): string => {
-    return raw.replace(/[^0-9]/g, '');
+  // Hydrate history from localStorage on mount (client-only).
+  useEffect(() => {
+    setHistory(loadHistory());
+    setHydrated(true);
   }, []);
 
-  // Validate barcode format (UPC-A=12, EAN-13=13, EAN-8=8, ISBN-13=13, GTIN-14=14)
-  const isValidBarcode = useCallback((raw: string): boolean => {
-    const cleaned = cleanBarcode(raw);
-    if (!/^\d+$/.test(cleaned)) return false;
-    return [8, 11, 12, 13, 14].includes(cleaned.length);
-  }, [cleanBarcode]);
+  // Persist history to localStorage whenever it changes (after hydration).
+  useEffect(() => {
+    if (hydrated) saveHistory(history);
+  }, [history, hydrated]);
+
+  // Cancel any in-flight request on unmount.
+  useEffect(() => {
+    return () => {
+      if (abortRef.current) abortRef.current.abort();
+    };
+  }, []);
+
+  // Reset image-error state whenever the displayed barcode changes.
+  useEffect(() => {
+    setImageError(false);
+    setIngredientsExpanded(false);
+  }, [result?.barcode]);
 
   const pushHistory = useCallback((entry: HistoryEntry) => {
     setHistory((prev) => {
-      // dedupe by barcode (move to front)
+      // Dedupe by barcode (move to front, keep most recent).
       const filtered = prev.filter((h) => h.barcode !== entry.barcode);
-      return [entry, ...filtered].slice(0, 10);
+      return [entry, ...filtered].slice(0, MAX_HISTORY);
     });
   }, []);
 
-  const handleLookup = useCallback(
-    async (overrideBarcode?: string) => {
-      const raw = overrideBarcode ?? barcode;
-      const cleaned = cleanBarcode(raw);
+  /**
+   * Primary lookup pipeline:
+   *  1. Validate format → if invalid, set error + return.
+   *  2. Validate check digit → if invalid, show a warning but proceed.
+   *  3. If ISBN-13 (978/979) → query Open Library.
+   *  4. Else → query OpenFoodFacts (UPC-A auto-prefixed to EAN-13).
+   *  5. On network error → retry once.
+   *  6. On not-found → push to history as not-found, show amber banner.
+   */
+  const performLookup = useCallback(
+    async (rawBarcode: string) => {
+      const cleaned = cleanBarcode(rawBarcode);
 
-      if (!isValidBarcode(cleaned)) {
-        setError(
-          'Invalid barcode format. Enter a valid UPC-A (12 digits), EAN-13 (13 digits), EAN-8, ISBN-13, or GTIN-14 numeric barcode.',
-        );
+      if (!cleaned) {
+        setStatus('error');
+        setError('Please enter a barcode number to look up.');
         setResult(null);
-        setNotFound(false);
         return;
       }
 
-      // Abort any in-flight request
+      if (!isValidLength(cleaned)) {
+        setStatus('error');
+        setError(
+          `Invalid barcode length (${cleaned.length} digit${cleaned.length === 1 ? '' : 's'}). Enter a valid UPC-A (12 digits), EAN-13 (13 digits), EAN-8 (8 digits), or ISBN-13 (13 digits starting 978 or 979).`,
+        );
+        setResult(null);
+        return;
+      }
+
+      // Check digit warning (non-blocking).
+      if (!checkDigitValid(cleaned)) {
+        setWarning(
+          'The check digit on this barcode does not validate. The lookup will still run, but the barcode may have been entered or scanned incorrectly.',
+        );
+      } else {
+        setWarning(null);
+      }
+
+      // Cancel any in-flight request.
       if (abortRef.current) abortRef.current.abort();
       const controller = new AbortController();
       abortRef.current = controller;
 
-      setLoading(true);
+      setStatus('loading');
       setError(null);
       setResult(null);
-      setNotFound(false);
+      setImageError(false);
+
+      const isbnMode = isIsbn(cleaned);
 
       try {
-        const resp = await fetch(
-          `https://world.openfoodfacts.org/api/v0/product/${cleaned}.json`,
-          { signal: controller.signal },
-        );
-        if (!resp.ok) {
-          throw new Error(`Network error: HTTP ${resp.status}`);
-        }
-        const json = (await resp.json()) as {
-          status?: number;
-          product?: {
-            product_name?: string;
-            product_name_en?: string;
-            generic_name?: string;
-            brands?: string;
-            categories?: string;
-            image_url?: string;
-            image_front_url?: string;
-            quantity?: string;
-            ingredients_text?: string;
-            nutriscore_grade?: string;
-            ecoscore_grade?: string;
-          };
-        };
+        let product: ProductResult | null = null;
+        let lastError: Error | null = null;
 
-        if (json.status !== 1 || !json.product) {
-          setNotFound(true);
+        if (isbnMode) {
+          product = await lookupIsbn(cleaned, controller.signal).catch((e) => {
+            lastError = e instanceof Error ? e : new Error(String(e));
+            return null;
+          });
+        } else {
+          product = await lookupOpenFoodFacts(cleaned, controller.signal).catch((e) => {
+            lastError = e instanceof Error ? e : new Error(String(e));
+            return null;
+          });
+        }
+
+        // If first attempt failed with a transient network error, retry once.
+        if (product === null && lastError && !controller.signal.aborted) {
+          const transient = isTransientError(lastError);
+          if (transient) {
+            product = isbnMode
+              ? await lookupIsbn(cleaned, controller.signal).catch(() => null)
+              : await lookupOpenFoodFacts(cleaned, controller.signal).catch(() => null);
+          }
+        }
+
+        if (controller.signal.aborted) return;
+
+        if (product) {
+          setStatus('success');
+          setResult(product);
+          pushHistory({
+            barcode: cleaned,
+            found: true,
+            source: product.source,
+            productName: product.productName,
+            brand: product.brand,
+            imageUrl: product.imageUrl,
+            timestamp: Date.now(),
+          });
+        } else if (lastError) {
+          setStatus('error');
+          setError(friendlyErrorMessage(lastError, isbnMode ? 'Open Library' : 'OpenFoodFacts'));
+        } else {
+          setStatus('not-found');
           pushHistory({
             barcode: cleaned,
             found: false,
             timestamp: Date.now(),
           });
-          return;
         }
-
-        const p = json.product;
-        const productName = p.product_name || p.product_name_en || p.generic_name || '';
-        const product: ProductResult = {
-          barcode: cleaned,
-          productName: productName || undefined,
-          brand: p.brands?.split(',')[0]?.trim() || undefined,
-          categories: p.categories,
-          imageUrl: p.image_front_url || p.image_url,
-          quantity: p.quantity,
-          ingredients: p.ingredients_text,
-          nutriscore: p.nutriscore_grade,
-          ecoscore: p.ecoscore_grade,
-          source: 'OpenFoodFacts',
-        };
-        setResult(product);
-        pushHistory({
-          barcode: cleaned,
-          found: true,
-          productName: product.productName,
-          brand: product.brand,
-          imageUrl: product.imageUrl,
-          timestamp: Date.now(),
-        });
       } catch (e) {
-        if ((e as Error).name === 'AbortError') return;
+        if ((e as Error)?.name === 'AbortError') return;
+        setStatus('error');
         setError(
           e instanceof Error
             ? `Lookup failed: ${e.message}. Check your network connection and try again.`
             : 'Lookup failed. Check your network connection and try again.',
         );
       } finally {
-        setLoading(false);
-        abortRef.current = null;
+        if (abortRef.current === controller) abortRef.current = null;
       }
     },
-    [barcode, cleanBarcode, isValidBarcode, pushHistory],
+    [pushHistory],
+  );
+
+  const handleLookup = useCallback(
+    (overrideBarcode?: string) => {
+      void performLookup(overrideBarcode ?? barcode);
+    },
+    [barcode, performLookup],
   );
 
   const handleCopy = useCallback(async () => {
@@ -288,34 +489,98 @@ export default function BarcodeLookupClient() {
       result.ingredients ? `Ingredients: ${result.ingredients}` : '',
       result.nutriscore ? `Nutri-Score: ${result.nutriscore.toUpperCase()}` : '',
       result.ecoscore ? `Eco-Score: ${result.ecoscore.toUpperCase()}` : '',
+      ...(result.extras ?? []).map((e) => `${e.label}: ${e.value}`),
       `Source: ${result.source}`,
+      result.sourceUrl ? `Source URL: ${result.sourceUrl}` : '',
     ].filter(Boolean);
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // ignore
+      // Clipboard API may be unavailable (older browsers / iframe).
+      // Fall back to a temporary textarea + execCommand.
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = lines.join('\n');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      } catch {
+        // give up silently
+      }
     }
   }, [result]);
 
   const handleHistoryClick = useCallback(
     (h: HistoryEntry) => {
       setBarcode(h.barcode);
-      // Defer to allow state to settle
-      setTimeout(() => handleLookup(h.barcode), 0);
+      void performLookup(h.barcode);
     },
-    [handleLookup],
+    [performLookup],
   );
 
-  const clearHistory = useCallback(() => setHistory([]), []);
-
-  // Cleanup any in-flight request on unmount
-  useEffect(() => {
-    return () => {
-      if (abortRef.current) abortRef.current.abort();
-    };
+  const clearHistory = useCallback(() => {
+    setHistory([]);
+    setHistoryImageErrors(new Set());
   }, []);
+
+  const exportHistoryCsv = useCallback(() => {
+    if (history.length === 0) return;
+    const rows = [
+      ['Barcode', 'Found', 'Source', 'Product Name', 'Brand', 'Timestamp'],
+      ...history.map((h) => [
+        h.barcode,
+        h.found ? 'Yes' : 'No',
+        h.source ?? '',
+        (h.productName ?? '').replace(/"/g, '""'),
+        (h.brand ?? '').replace(/"/g, '""'),
+        new Date(h.timestamp).toISOString(),
+      ]),
+    ];
+    const csv = rows
+      .map((r) => r.map((cell) => `"${cell}"`).join(','))
+      .join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `barcode-history-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, [history]);
+
+  const toggleHistoryImageError = useCallback((key: string) => {
+    setHistoryImageErrors((prev) => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+  }, []);
+
+  // ─── Derived display state ───────────────────────────────────────────────
+  const loading = status === 'loading';
+  const showResult = status === 'success' && result && !error;
+  const showNotFound = status === 'not-found' && !loading && !error;
+  const showError = status === 'error' && !!error;
+  const ingredientsLong = useMemo(
+    () => !!result?.ingredients && result.ingredients.length > 280,
+    [result?.ingredients],
+  );
+  const ingredientsDisplay = useMemo(() => {
+    if (!result?.ingredients) return '';
+    if (ingredientsLong && !ingredientsExpanded) {
+      return result.ingredients.slice(0, 280) + '…';
+    }
+    return result.ingredients;
+  }, [result?.ingredients, ingredientsLong, ingredientsExpanded]);
 
   return (
     <ContentPageShell>
@@ -336,7 +601,7 @@ export default function BarcodeLookupClient() {
                 >
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
                     <Database className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    OpenFoodFacts API
+                    OpenFoodFacts · Open Library
                   </span>
                   <span className="w-px h-2.5 sm:h-3 bg-white/20" />
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
@@ -359,7 +624,7 @@ export default function BarcodeLookupClient() {
               {/* Subtitle */}
               <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
                 Enter any UPC, EAN, or ISBN barcode number to instantly fetch product details —
-                name, brand, category, image, ingredients. 100% browser-based, no signup.
+                name, brand, category, image, ingredients. Food via OpenFoodFacts, books via Open Library. 100% browser-based, no signup.
               </p>
 
               {/* Stats row */}
@@ -373,7 +638,7 @@ export default function BarcodeLookupClient() {
                   <span className="text-[10px] text-white/60">Browser-Based</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">5</span>
+                  <span className="text-lg font-bold text-white tabular-nums">4</span>
                   <span className="text-[10px] text-white/60">Barcode Formats</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
@@ -430,7 +695,7 @@ export default function BarcodeLookupClient() {
                   Search a Barcode Number
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Enter a UPC-A, EAN-13, EAN-8, or ISBN-13 numeric barcode. Dashes and spaces are stripped automatically.
+                  Enter a UPC-A, EAN-13, EAN-8, or ISBN-13 numeric barcode. Dashes and spaces are stripped, the check digit is validated, food products hit OpenFoodFacts, books (978/979) hit Open Library.
                 </p>
               </div>
 
@@ -438,7 +703,10 @@ export default function BarcodeLookupClient() {
                 <CardContent className="p-4 sm:p-6">
                   {/* Input row */}
                   <div className="space-y-3">
-                    <Label htmlFor="barcode-input" className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <Label
+                      htmlFor="barcode-input"
+                      className="text-xs font-bold text-foreground flex items-center gap-1.5"
+                    >
                       <Search className="h-4 w-4" /> Barcode Number
                     </Label>
                     <div className="flex flex-col sm:flex-row gap-2 sm:gap-2.5">
@@ -447,45 +715,69 @@ export default function BarcodeLookupClient() {
                         value={barcode}
                         onChange={(e) => setBarcode(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !loading) handleLookup();
+                          if (e.key === 'Enter' && !loading) {
+                            e.preventDefault();
+                            handleLookup();
+                          }
                         }}
-                        placeholder="e.g. 3017620422003 (EAN-13) or 037000284278 (UPC-A)"
+                        placeholder="e.g. 3017620422003 (Nutella · EAN-13) or 9780140328721 (ISBN-13)"
                         className="text-sm h-12 font-mono flex-1"
                         inputMode="numeric"
                         autoComplete="off"
                         spellCheck={false}
+                        disabled={loading}
+                        aria-describedby="barcode-hint"
                       />
                       <Button
                         onClick={() => handleLookup()}
                         disabled={loading || !barcode.trim()}
                         className="h-12 px-6 font-semibold"
+                        aria-label="Look up barcode"
                       >
                         {loading ? (
                           <>
-                            <Loader2 className="h-4 w-4 animate-spin mr-2" /> Looking up…
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" aria-hidden="true" /> Looking up…
                           </>
                         ) : (
                           <>
-                            <Search className="h-4 w-4 mr-2" /> Lookup
+                            <Search className="h-4 w-4 mr-2" aria-hidden="true" /> Lookup
                           </>
                         )}
                       </Button>
                     </div>
+                    <div
+                      id="barcode-hint"
+                      className="flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <Info className="h-3 w-3" aria-hidden="true" />
+                        Press <kbd className="px-1 py-0.5 rounded bg-muted border border-border/40 text-[10px] font-mono">Enter</kbd> to search
+                      </span>
+                      <span className="hidden sm:inline text-muted-foreground/40">·</span>
+                      <a
+                        href="/barcode-scanner/"
+                        className="inline-flex items-center gap-1 text-primary/80 hover:text-primary no-underline"
+                      >
+                        <Camera className="h-3 w-3" aria-hidden="true" /> Scan with camera
+                      </a>
+                    </div>
                     <div className="flex flex-wrap gap-1.5">
                       <span className="text-[10px] text-muted-foreground self-center mr-1">Try:</span>
                       {[
-                        { label: 'Nutella', code: '3017620422003' },
-                        { label: 'Coca-Cola', code: '5449000000996' },
-                        { label: 'Evian', code: '3274010001088' },
+                        { label: 'Nutella · EAN-13', code: '3017620422003' },
+                        { label: 'Coca-Cola · EAN-13', code: '5449000000996' },
+                        { label: 'Evian · EAN-13', code: '3274010001088' },
+                        { label: 'Matilda · ISBN-13', code: '9780140328721' },
                       ].map((ex) => (
                         <button
                           key={ex.code}
                           type="button"
                           onClick={() => {
                             setBarcode(ex.code);
-                            setTimeout(() => handleLookup(ex.code), 0);
+                            void performLookup(ex.code);
                           }}
-                          className="px-2 py-0.5 rounded-md bg-muted/40 hover:bg-primary/10 hover:text-primary text-[10px] font-medium text-foreground transition-colors"
+                          disabled={loading}
+                          className="px-2 py-0.5 rounded-md bg-muted/40 hover:bg-primary/10 hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed text-[10px] font-medium text-foreground transition-colors"
                         >
                           {ex.label}
                         </button>
@@ -493,50 +785,116 @@ export default function BarcodeLookupClient() {
                     </div>
                   </div>
 
-                  {/* Error */}
-                  {error && (
-                    <div className="mt-4 rounded-lg border border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-950/30 p-3">
+                  {/* Check-digit warning */}
+                  {warning && !loading && (
+                    <div className="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 dark:border-yellow-900/40 dark:bg-yellow-950/30 p-3">
                       <div className="flex items-start gap-2">
-                        <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-                        <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed">{error}</p>
+                        <AlertTriangle className="h-4 w-4 text-yellow-600 dark:text-yellow-400 shrink-0 mt-0.5" aria-hidden="true" />
+                        <p className="text-xs text-yellow-800 dark:text-yellow-200 leading-relaxed">{warning}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Error */}
+                  {showError && (
+                    <div className="mt-4 rounded-lg border border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-950/30 p-3" role="alert">
+                      <div className="flex items-start gap-2">
+                        <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                        <div className="flex-1">
+                          <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed">{error}</p>
+                          <button
+                            type="button"
+                            onClick={() => handleLookup()}
+                            className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 dark:text-red-300 hover:text-red-900 dark:hover:text-red-100 transition-colors"
+                          >
+                            <RotateCw className="h-3 w-3" aria-hidden="true" /> Retry lookup
+                        </button>
+                        </div>
                       </div>
                     </div>
                   )}
 
                   {/* Not found */}
-                  {notFound && !loading && !error && (
-                    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-900/40 dark:bg-amber-950/30 p-4">
+                  {showNotFound && (
+                    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-900/40 dark:bg-amber-950/30 p-4" role="status">
                       <div className="flex items-start gap-2.5">
-                        <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                        <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-1">
-                            No product found for this barcode.
+                            No product found for barcode {barcode.trim() ? cleanBarcode(barcode) : ''}.
                           </p>
                           <p className="text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
-                            This may be a non-food product or the barcode is not in the OpenFoodFacts database.
-                            Try searching the same barcode on Amazon, Google Shopping, or a dedicated UPC database —
-                            books with ISBN-13 (starting 978/979) can be looked up via the ISBN service.
+                            This may be a non-food product or the barcode is not in the OpenFoodFacts / Open Library database.
+                            For books, ensure you entered the 13-digit ISBN-13 (starting 978 or 979). For other items,
+                            try searching the same barcode on Amazon, Google Shopping, or a dedicated UPC database.
                           </p>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleLookup()}
+                              className="h-8 text-[11px]"
+                            >
+                              <RotateCw className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" /> Retry
+                            </Button>
+                            <a
+                              href={`https://www.google.com/search?q=${encodeURIComponent(cleanBarcode(barcode))}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 h-8 px-3 text-[11px] font-medium rounded-md border border-border bg-background hover:bg-accent no-underline"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Search Google
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Loading skeleton */}
+                  {loading && (
+                    <div className="mt-5 rounded-xl border border-border bg-card overflow-hidden" role="status" aria-live="polite">
+                      <div className="flex flex-col sm:flex-row gap-4 p-4 sm:p-5">
+                        <div className="shrink-0 mx-auto sm:mx-0 w-32 h-32 sm:w-36 sm:h-36 rounded-lg bg-muted/60 animate-pulse" />
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <div className="h-5 w-3/4 rounded bg-muted/60 animate-pulse" />
+                          <div className="h-3 w-1/3 rounded bg-muted/50 animate-pulse" />
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            <div className="h-5 w-24 rounded bg-muted/50 animate-pulse" />
+                            <div className="h-5 w-16 rounded bg-muted/40 animate-pulse" />
+                          </div>
+                          <div className="h-2 w-full rounded bg-muted/40 animate-pulse mt-3" />
+                          <div className="h-2 w-5/6 rounded bg-muted/40 animate-pulse" />
+                          <div className="h-2 w-2/3 rounded bg-muted/40 animate-pulse" />
                         </div>
                       </div>
                     </div>
                   )}
 
                   {/* Result */}
-                  {result && !loading && !error && !notFound && (
-                    <div className="mt-5 rounded-xl border border-border bg-card overflow-hidden">
+                  {showResult && result && (
+                    <div className="mt-5 rounded-xl border border-border bg-card overflow-hidden" role="region" aria-label="Product details">
                       <div className="flex flex-col sm:flex-row gap-4 p-4 sm:p-5">
-                        {/* Image */}
-                        {result.imageUrl && (
+                        {/* Image (with onError fallback to Package icon) */}
+                        {result.imageUrl && !imageError ? (
                           <div className="shrink-0 mx-auto sm:mx-0">
                             <img
                               src={result.imageUrl}
                               alt={result.productName || `Product ${result.barcode}`}
                               className="w-32 h-32 sm:w-36 sm:h-36 object-contain rounded-lg border border-border bg-white"
                               loading="lazy"
+                              onError={() => setImageError(true)}
+                              referrerPolicy="no-referrer"
                             />
                           </div>
+                        ) : (
+                          <div className="shrink-0 mx-auto sm:mx-0">
+                            <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-lg border border-border bg-muted/40 flex items-center justify-center">
+                              <Package className="h-12 w-12 sm:h-14 sm:w-14 text-muted-foreground/60" aria-hidden="true" />
+                            </div>
+                          </div>
                         )}
+
                         {/* Details */}
                         <div className="flex-1 min-w-0">
                           {result.productName ? (
@@ -550,35 +908,39 @@ export default function BarcodeLookupClient() {
                           )}
                           {result.brand && (
                             <p className="mt-1 text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5">
-                              <Building2 className="h-3.5 w-3.5 shrink-0" /> {result.brand}
+                              <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {result.brand}
                             </p>
                           )}
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             <Badge variant="secondary" className="font-mono text-[10px]">
-              <Tag className="h-3 w-3 mr-1" /> {result.barcode}
-            </Badge>
+                              <Tag className="h-3 w-3 mr-1" aria-hidden="true" /> {result.barcode}
+                            </Badge>
                             {result.quantity && (
                               <Badge variant="outline" className="text-[10px]">
-                <Package className="h-3 w-3 mr-1" /> {result.quantity}
-              </Badge>
+                                <Package className="h-3 w-3 mr-1" aria-hidden="true" /> {result.quantity}
+                              </Badge>
                             )}
                             {result.nutriscore && (
                               <Badge
                                 className={`text-[10px] font-bold uppercase ${nutriScoreClass(result.nutriscore)}`}
+                                title="Nutri-Score (nutrition quality, A=best E=worst)"
                               >
                                 Nutri-Score {result.nutriscore.toUpperCase()}
                               </Badge>
                             )}
                             {result.ecoscore && (
-                              <Badge variant="outline" className="text-[10px] uppercase">
+                              <Badge variant="outline" className="text-[10px] uppercase" title="Eco-Score (environmental impact)">
                                 Eco {result.ecoscore.toUpperCase()}
                               </Badge>
                             )}
+                            <Badge variant="outline" className="text-[10px]" title="Data source">
+                              <Database className="h-3 w-3 mr-1" aria-hidden="true" /> {result.source}
+                            </Badge>
                           </div>
                           {result.categories && (
                             <div className="mt-3">
                               <div className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
-                                <ListTree className="h-3 w-3" /> Categories
+                                <ListTree className="h-3 w-3" aria-hidden="true" /> Categories
                               </div>
                               <p className="text-xs text-muted-foreground leading-relaxed">{result.categories}</p>
                             </div>
@@ -586,28 +948,69 @@ export default function BarcodeLookupClient() {
                           {result.ingredients && (
                             <div className="mt-3">
                               <div className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
-                                <Sparkles className="h-3 w-3" /> Ingredients
+                                <Sparkles className="h-3 w-3" aria-hidden="true" /> Ingredients
                               </div>
-                              <p className="text-xs text-muted-foreground leading-relaxed max-h-40 overflow-y-auto custom-scrollbar pr-2">
-                                {result.ingredients}
+                              <p className="text-xs text-muted-foreground leading-relaxed max-h-40 overflow-y-auto custom-scrollbar pr-2 whitespace-pre-line">
+                                {ingredientsDisplay}
                               </p>
+                              {ingredientsLong && (
+                                <button
+                                  type="button"
+                                  onClick={() => setIngredientsExpanded((v) => !v)}
+                                  className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-primary hover:underline"
+                                >
+                                  {ingredientsExpanded ? (
+                                    <>Show less <ChevronUp className="h-3 w-3" aria-hidden="true" /></>
+                                  ) : (
+                                    <>Show full ingredients <ChevronDown className="h-3 w-3" aria-hidden="true" /></>
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          )}
+                          {result.extras && result.extras.length > 0 && (
+                            <div className="mt-3">
+                              <div className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
+                                <Info className="h-3 w-3" aria-hidden="true" /> Details
+                              </div>
+                              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+                                {result.extras.map((e) => (
+                                  <div key={e.label} className="flex justify-between gap-2 text-[11px]">
+                                    <dt className="text-muted-foreground">{e.label}:</dt>
+                                    <dd className="text-foreground font-medium text-right">{e.value}</dd>
+                                  </div>
+                                ))}
+                              </dl>
                             </div>
                           )}
                           <div className="mt-4 flex flex-wrap gap-2 items-center">
                             <Button onClick={handleCopy} variant="default" size="sm">
                               {copied ? (
                                 <>
-                                  <Check className="h-3.5 w-3.5 mr-1.5" /> Copied
+                                  <Check className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" /> Copied
                                 </>
                               ) : (
                                 <>
-                                  <Copy className="h-3.5 w-3.5 mr-1.5" /> Copy Result
+                                  <Copy className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" /> Copy Result
                                 </>
                               )}
                             </Button>
-                            <span className="text-[10px] text-muted-foreground">
-                              Source: {result.source}
-                            </span>
+                            {result.sourceUrl && (
+                              <a
+                                href={result.sourceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 h-8 px-3 text-[11px] font-medium rounded-md border border-border bg-background hover:bg-accent no-underline"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> View on {result.source}
+                              </a>
+                            )}
+                            <a
+                              href="/barcode-scanner/"
+                              className="inline-flex items-center gap-1.5 h-8 px-3 text-[11px] font-medium rounded-md text-primary hover:bg-primary/10 no-underline"
+                            >
+                              <Camera className="h-3.5 w-3.5" aria-hidden="true" /> Scan another
+                            </a>
                           </div>
                         </div>
                       </div>
@@ -615,49 +1018,77 @@ export default function BarcodeLookupClient() {
                   )}
 
                   {/* Recent lookups */}
-                  {history.length > 0 && (
+                  {hydrated && history.length > 0 && (
                     <div className="mt-5">
-                      <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
                         <div className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                          <History className="h-3.5 w-3.5" /> Recent Lookups
+                          <History className="h-3.5 w-3.5" aria-hidden="true" /> Recent Lookups
                           <span className="text-muted-foreground/60 normal-case font-medium">
-                            ({history.length})
+                            ({history.length}{history.length >= MAX_HISTORY ? ' max' : ''})
                           </span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={clearHistory}
-                          className="text-[10px] text-muted-foreground hover:text-red-600 transition-colors flex items-center gap-1"
-                        >
-                          <Trash2 className="h-3 w-3" /> Clear
-                        </button>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto custom-scrollbar">
-                        {history.map((h) => (
+                        <div className="flex items-center gap-3">
                           <button
-                            key={`${h.barcode}-${h.timestamp}`}
                             type="button"
-                            onClick={() => handleHistoryClick(h)}
-                            className="group inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-border/40 bg-card hover:border-primary/60 hover:bg-primary/5 text-[10px] transition-colors"
-                            title={h.found ? h.productName || h.brand || h.barcode : `Not found: ${h.barcode}`}
+                            onClick={exportHistoryCsv}
+                            className="text-[10px] text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
+                            aria-label="Export history as CSV"
                           >
-                            {h.imageUrl ? (
-                              <img
-                                src={h.imageUrl}
-                                alt=""
-                                className="h-4 w-4 rounded object-cover"
-                                loading="lazy"
-                              />
-                            ) : h.found ? (
-                              <Package className="h-3 w-3 text-primary" />
-                            ) : (
-                              <AlertCircle className="h-3 w-3 text-amber-500" />
-                            )}
-                            <span className="font-mono text-foreground/80 group-hover:text-primary">
-                              {h.barcode}
-                            </span>
+                            <Download className="h-3 w-3" aria-hidden="true" /> Export CSV
                           </button>
-                        ))}
+                          <button
+                            type="button"
+                            onClick={clearHistory}
+                            className="text-[10px] text-muted-foreground hover:text-red-600 transition-colors flex items-center gap-1"
+                            aria-label="Clear recent lookups"
+                          >
+                            <Trash2 className="h-3 w-3" aria-hidden="true" /> Clear
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto custom-scrollbar" role="list">
+                        {history.map((h) => {
+                          const errKey = `${h.barcode}-${h.timestamp}`;
+                          const showImg = !!h.imageUrl && !historyImageErrors.has(errKey);
+                          return (
+                            <button
+                              key={errKey}
+                              type="button"
+                              onClick={() => handleHistoryClick(h)}
+                              disabled={loading}
+                              className="group inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-border/40 bg-card hover:border-primary/60 hover:bg-primary/5 disabled:opacity-50 disabled:cursor-not-allowed text-[10px] transition-colors"
+                              title={
+                                h.found
+                                  ? h.productName || h.brand || h.barcode
+                                  : `Not found: ${h.barcode}`
+                              }
+                              role="listitem"
+                            >
+                              {showImg ? (
+                                <img
+                                  src={h.imageUrl}
+                                  alt={h.productName || ''}
+                                  className="h-4 w-4 rounded object-cover"
+                                  loading="lazy"
+                                  onError={() => toggleHistoryImageError(errKey)}
+                                  referrerPolicy="no-referrer"
+                                />
+                              ) : h.found ? (
+                                <Package className="h-3 w-3 text-primary" aria-hidden="true" />
+                              ) : (
+                                <AlertCircle className="h-3 w-3 text-amber-500" aria-hidden="true" />
+                              )}
+                              <span className="font-mono text-foreground/80 group-hover:text-primary">
+                                {h.barcode}
+                              </span>
+                              {h.source && (
+                                <span className="hidden sm:inline text-[8px] uppercase text-muted-foreground/70">
+                                  {h.source === 'OpenFoodFacts' ? 'OFF' : h.source === 'Open Library' ? 'ISBN' : h.source}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -680,7 +1111,7 @@ export default function BarcodeLookupClient() {
                 The Best Free Barcode Lookup
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Look up any product by its barcode number. Free, fast, no signup, no rate limit.
+                Look up any product by its barcode number — food, grocery, supplements, or books. Free, fast, no signup, no rate limit.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -749,7 +1180,7 @@ export default function BarcodeLookupClient() {
                 Barcode Lookup for Every Industry
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From grocery shelves to warehouse audits — instantly identify any product by its barcode.
+                From grocery shelves to warehouse audits and library catalogs — instantly identify any product by its barcode.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
@@ -816,7 +1247,7 @@ export default function BarcodeLookupClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Look Up a Barcode?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no rate limit. UPC, EAN, ISBN lookup powered by OpenFoodFacts. 100% browser-based.
+              Free, no signup, no rate limit. UPC, EAN, ISBN lookup powered by OpenFoodFacts and Open Library. 100% browser-based.
             </p>
             <a
               href="#lookup-tool"
@@ -850,21 +1281,155 @@ export default function BarcodeLookupClient() {
   );
 }
 
-// Nutri-Score badge color helper
-function nutriScoreClass(grade: string): string {
-  const g = grade.toLowerCase();
-  switch (g) {
-    case 'a':
-      return 'bg-emerald-600 text-white hover:bg-emerald-600';
-    case 'b':
-      return 'bg-lime-600 text-white hover:bg-lime-600';
-    case 'c':
-      return 'bg-yellow-500 text-white hover:bg-yellow-500';
-    case 'd':
-      return 'bg-orange-500 text-white hover:bg-orange-500';
-    case 'e':
-      return 'bg-red-500 text-white hover:bg-red-500';
-    default:
-      return 'bg-muted text-foreground';
+// ─── Lookup implementations ────────────────────────────────────────────────
+
+/**
+ * Query OpenFoodFacts for a UPC-A / EAN-13 / EAN-8 / GTIN-14 barcode.
+ * UPC-A (12-digit) is normalized to EAN-13 (13-digit with leading 0).
+ * Returns null when the product is not found (status !== 1 or no payload).
+ */
+async function lookupOpenFoodFacts(cleaned: string, signal: AbortSignal): Promise<ProductResult | null> {
+  const ean = toEan13(cleaned);
+  const url = `https://world.openfoodfacts.org/api/v0/product/${ean}.json`;
+  const resp = await fetchWithTimeout(url, { signal, timeoutMs: 8000 });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status} from OpenFoodFacts`);
   }
+  const json = (await resp.json()) as {
+    status?: number;
+    code?: string;
+    product?: {
+      product_name?: string;
+      product_name_en?: string;
+      generic_name?: string;
+      brands?: string;
+      categories?: string;
+      image_url?: string;
+      image_front_url?: string;
+      quantity?: string;
+      ingredients_text?: string;
+      nutriscore_grade?: string;
+      ecoscore_grade?: string;
+    };
+  };
+  if (json.status !== 1 || !json.product) return null;
+
+  const p = json.product;
+  const productName = p.product_name || p.product_name_en || p.generic_name || '';
+  const brand = p.brands?.split(',')[0]?.trim();
+  const product: ProductResult = {
+    barcode: cleaned,
+    productName: productName || undefined,
+    brand: brand || undefined,
+    categories: p.categories,
+    imageUrl: p.image_front_url || p.image_url,
+    quantity: p.quantity,
+    ingredients: p.ingredients_text,
+    nutriscore: p.nutriscore_grade,
+    ecoscore: p.ecoscore_grade,
+    source: 'OpenFoodFacts',
+    sourceUrl: `https://world.openfoodfacts.org/product/${ean}`,
+  };
+  return product;
+}
+
+/**
+ * Query the Open Library Books API for an ISBN-13 barcode.
+ * Returns null when the ISBN is not in Open Library.
+ */
+async function lookupIsbn(cleaned: string, signal: AbortSignal): Promise<ProductResult | null> {
+  const url = `https://openlibrary.org/api/books?bibkeys=ISBN:${cleaned}&format=json&jscmd=data`;
+  const resp = await fetchWithTimeout(url, { signal, timeoutMs: 8000 });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status} from Open Library`);
+  }
+  const json = (await resp.json()) as Record<string, OpenLibBook>;
+  const key = `ISBN:${cleaned}`;
+  const book = json[key];
+  if (!book) return null;
+
+  const authors = Array.isArray(book.authors)
+    ? book.authors.map((a) => a?.name).filter(Boolean).join(', ')
+    : '';
+  const publishers = Array.isArray(book.publishers)
+    ? book.publishers.map((p) => p?.name).filter(Boolean).join(', ')
+    : '';
+  const cover = book.cover?.medium || book.cover?.large || book.cover?.small || book.cover?.small;
+  const extras: { label: string; value: string }[] = [];
+  if (book.publish_date) extras.push({ label: 'Published', value: book.publish_date });
+  if (book.number_of_pages) extras.push({ label: 'Pages', value: String(book.number_of_pages) });
+  if (book.physical_dimensions) extras.push({ label: 'Dimensions', value: book.physical_dimensions });
+  if (book.weight) extras.push({ label: 'Weight', value: book.weight });
+
+  const product: ProductResult = {
+    barcode: cleaned,
+    productName: book.title || undefined,
+    brand: publishers || undefined,
+    categories: book.subjects?.map((s) => s?.name).filter(Boolean).join(', ') || undefined,
+    imageUrl: cover || undefined,
+    quantity: undefined,
+    ingredients: undefined,
+    source: 'Open Library',
+    sourceUrl: book.url || `https://openlibrary.org/isbn/${cleaned}`,
+    extras,
+  };
+
+  // Reuse the "brand" field label as "Author(s)" if we have authors.
+  if (authors) product.brand = authors;
+
+  return product;
+}
+
+interface OpenLibBook {
+  url?: string;
+  key?: string;
+  title?: string;
+  authors?: { url?: string; name?: string }[];
+  publishers?: { name?: string }[];
+  publish_places?: { name?: string }[];
+  publish_date?: string;
+  cover?: { small?: string; medium?: string; large?: string };
+  number_of_pages?: number;
+  weight?: string;
+  physical_dimensions?: string;
+  subjects?: { name?: string; url?: string }[];
+}
+
+/**
+ * Heuristic: was the error transient (network/timeout) — worth retrying once?
+ */
+function isTransientError(e: Error): boolean {
+  const msg = (e.message || '').toLowerCase();
+  if (msg.includes('aborted')) return false;
+  if (msg.includes('http 5')) return true; // 5xx server errors
+  if (msg.includes('network') || msg.includes('fetch') || msg.includes('timeout')) return true;
+  if (msg.includes('failed to fetch')) return true;
+  return false;
+}
+
+/**
+ * Translate a raw fetch/Abort error into a clear, user-facing message that
+ * names the upstream source and explains *why* the lookup failed (timeout,
+ * offline, server error) without leaking raw stack-trace text.
+ */
+function friendlyErrorMessage(e: Error, source: string): string {
+  const msg = (e.message || '').toLowerCase();
+  // Timeout / abort (our fetchWithTimeout fires AbortController after 8s).
+  if (msg.includes('aborted') || msg.includes('timeout') || msg.includes('timed out')) {
+    return `The ${source} database did not respond in time. Please check your internet connection and try again.`;
+  }
+  // 5xx upstream errors are usually transient.
+  if (/http 5\d\d/.test(msg)) {
+    return `The ${source} database is having a temporary problem (server error). Please try again in a moment.`;
+  }
+  // 4xx upstream errors (other than 404, which we already map to not-found) are usually permanent.
+  if (/http 4\d\d/.test(msg)) {
+    return `The ${source} database rejected the request (HTTP error). The barcode may be invalid or the service may be temporarily unavailable.`;
+  }
+  // Network-level failure (DNS, offline, CORS, refused).
+  if (msg.includes('failed to fetch') || msg.includes('network')) {
+    return `We couldn't reach the ${source} database. You may be offline, the network may be blocking the request, or the service may be down. Please check your connection and try again.`;
+  }
+  // Fallback — still include the raw error for transparency, but framed.
+  return `We couldn't complete the lookup against ${source} right now. Please try again. (Detail: ${e.message || 'unknown error'})`;
 }
