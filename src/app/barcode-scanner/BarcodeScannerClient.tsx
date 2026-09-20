@@ -45,7 +45,6 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -901,7 +900,7 @@ function FAQSection() {
   );
 }
 
-// ─── Section 10: Final CTA (primary gradient + ScrollFadeSection) ────────────
+// ─── Section 10: Final CTA (primary gradient) ─────────────────────────────
 
 function CTASection() {
   const badges = [
@@ -913,7 +912,7 @@ function CTASection() {
     { icon: FileSpreadsheet, text: 'CSV Export' },
   ];
   return (
-    <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+    <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
       <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14 text-center">
         <Badge variant="outline" className="mb-3 px-3 py-1 text-[10px] sm:text-xs font-medium border-0 bg-white/15 text-white">
           Free Forever
@@ -958,7 +957,7 @@ function CTASection() {
           100% Browser-Based Barcode Scanning · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
-    </ScrollFadeSection>
+    </section>
   );
 }
 
