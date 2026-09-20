@@ -8,6 +8,15 @@
 import type { LucideIcon } from 'lucide-react';
 import { Lightbulb, Zap, BookOpen, Shield, Heart, QrCode, Layers, Palette, ScanLine, Sparkles, Code2, Calendar, Clock, Mail, GitCompareArrows, Contact, TicketCheck, Wrench, Ruler, Printer, FileText, Image as ImageIcon, ShoppingCart, UtensilsCrossed, Home, GraduationCap, FileImage, Download } from 'lucide-react';
 
+// ─── Barcode Blog Posts (13 guides for the 13 barcode tools) ───────────────
+// Each guide covers one barcode tool with A-to-Z SEO content, simple words,
+// E-E-A-T signals, internal links to the tool, and Google Discover images.
+// Category: 'Barcode Guides' — separated from QR blog posts for clean UX.
+import { PART_1_POSTS } from './barcode-blog-posts/part-1';
+import { PART_2_POSTS } from './barcode-blog-posts/part-2';
+import { PART_3_POSTS } from './barcode-blog-posts/part-3';
+import { PART_4_POSTS } from './barcode-blog-posts/part-4';
+
 export interface BlogPost {
   slug: string;
   icon: LucideIcon;
@@ -9422,12 +9431,17 @@ Yes. The API is a single file written in TypeScript. It runs as a Cloudflare Pag
 <p>Want to generate QR codes in your browser without any code? Try the <a href="/qr-generator/">QR Code Generator</a> — it supports all 1,421+ QR types with live preview and instant download.</p>`,
   },
 
+  // ─── Barcode Blog Posts (13 guides) ──────────────────────────────────────
+  ...PART_1_POSTS,
+  ...PART_2_POSTS,
+  ...PART_3_POSTS,
+  ...PART_4_POSTS,
 ];
 
 // Fixed category list — keeps the filter bar clean and professional.
-// New posts should use one of these 5 categories. Adding a new category
-// here is intentional, not accidental.
-export const BLOG_CATEGORIES = ['Fundamentals', 'Business', 'Technical', 'Design', 'Tools'] as const;
+// 'Barcode Guides' is a separate category for the 13 barcode tool guides,
+// keeping barcode content separate from QR content for clean UX + SEO.
+export const BLOG_CATEGORIES = ['Fundamentals', 'Business', 'Technical', 'Design', 'Tools', 'Barcode Guides'] as const;
 
 export function getBlogPost(slug: string): BlogPost | undefined {
   return BLOG_POSTS.find((p) => p.slug === slug);
