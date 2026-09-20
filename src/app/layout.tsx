@@ -233,6 +233,9 @@ export default async function RootLayout({
         <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
         <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        {/* Sitemap reference — helps Google/Bing discover all 1673+ URLs including
+            the 104 /barcode-generator/<slug>/ type pages and 104 /barcode/<slug>/ SEO landing pages */}
+        <link rel="sitemap" type="application/xml" title="QREndlessPro Sitemap" href="/sitemap.xml" />
         <meta name="application-name" content="QREndlessPro" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
