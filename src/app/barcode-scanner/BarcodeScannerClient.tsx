@@ -870,7 +870,7 @@ function AToZGuideSection() {
 function FAQSection() {
   return (
     <section className="bg-muted/20 scroll-mt-14">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
         <div className="max-w-3xl mx-auto">
           <SectionHeader
             badge="FAQ"
