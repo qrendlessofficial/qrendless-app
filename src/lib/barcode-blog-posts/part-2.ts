@@ -27,7 +27,7 @@ export const PART_2_POSTS: BlogPost[] = [
     title: 'Barcode Lookup Guide — Find Any Product by EAN-13, UPC, or ISBN',
     description:
       'Free barcode lookup guide. Search any EAN-13, UPC, or ISBN barcode to find the product name, brand, and details. Step-by-step examples with real barcodes, tips, and FAQs.',
-    category: 'Barcode Guides',
+    category: 'Barcode Tools',
     readTime: '12 min read',
     publishedAt: '2026-02-10',
     coverImage: '/images/barcode-tools/barcode-lookup.png',
@@ -153,7 +153,7 @@ Yes. The tool has a Copy button on every result. You can copy the barcode, the p
       'Bulk Barcode Generator Guide — Make 1000+ Barcodes at Once (CSV to ZIP)',
     description:
       'Complete bulk barcode generator guide. Create 1000+ EAN-13, SSCC-18, or asset tags from a CSV. Step-by-step, real examples, tips, FAQs, and a free tool.',
-    category: 'Barcode Guides',
+    category: 'Barcode Tools',
     readTime: '13 min read',
     publishedAt: '2026-02-12',
     coverImage: '/images/barcode-tools/bulk-barcode.png',
@@ -297,7 +297,7 @@ Yes. The PNGs, SVGs, and PDFs the tool produces have no watermark, no logo, no "
       'Barcode Label Generator Guide — Print Avery 5160 Labels in Minutes',
     description:
       'Free barcode label generator guide. Print EAN-13, SSCC-18, or asset tags on Avery 5160, 5163, and 5164 templates. Step-by-step, real examples, FAQs.',
-    category: 'Barcode Guides',
+    category: 'Barcode Design',
     readTime: '13 min read',
     publishedAt: '2026-02-14',
     coverImage: '/images/barcode-tools/barcode-labels.png',
