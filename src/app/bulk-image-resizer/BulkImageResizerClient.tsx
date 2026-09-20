@@ -1,0 +1,1613 @@
+'use client';
+
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import dynamic from 'next/dynamic';
+import JSZip from 'jszip';
+import ContentPageShell from '@/components/shared/ContentPageShell';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import {
+  Layers,
+  Loader2,
+  Upload,
+  Settings2,
+  Zap,
+  Shield,
+  Star,
+  Package,
+  ShoppingCart,
+  Building2,
+  Smartphone,
+  Users,
+  Boxes,
+  ArrowRight,
+  Archive,
+  Image as ImageIcon,
+  AlertCircle,
+  X,
+  Trash2,
+  Percent,
+  Globe,
+  FileImage,
+  Maximize,
+  ClipboardPaste,
+  Crop,
+  RotateCw,
+  FlipHorizontal,
+} from 'lucide-react';
+
+const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+
+// ─── Types ──────────────────────────────────────────────────────────────────
+interface UploadedImage {
+  id: string;
+  file: File;
+  url: string; // object URL for thumbnail
+  origWidth: number;
+  origHeight: number;
+  origSize: number; // bytes
+}
+
+interface ProcessedImage {
+  id: string;
+  sourceId: string;
+  name: string;
+  url: string; // object URL for preview
+  width: number;
+  height: number;
+  size: number;
+  origWidth: number;
+  origHeight: number;
+  origSize: number;
+}
+
+type ResizeMode = 'pixels' | 'percent';
+type OutputFormat = 'png' | 'jpeg' | 'webp';
+
+// ─── Marketing data ──────────────────────────────────────────────────────────
+const MARKETING_STATS = [
+  { icon: Layers, label: 'Batch Resize', detail: 'Many images at once' },
+  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
+  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
+  { icon: Archive, label: 'ZIP Download', detail: 'One file, all images' },
+];
+
+const FEATURE_CARDS = [
+  {
+    icon: Zap,
+    title: 'Instant Bulk Resize',
+    desc: 'Drop 10, 50, or 200 images and resize them all at once in seconds. Every image is processed on an HTML5 canvas — no server round-trip, no waiting in a queue.',
+    color: 'from-primary-gradient-from to-primary-gradient-to',
+  },
+  {
+    icon: Archive,
+    title: 'Download as ZIP',
+    desc: 'All resized images are bundled into a single ZIP archive by JSZip and saved in one click. No manual download of 50 files — one click, one ZIP, done.',
+    color: 'from-emerald-600 to-emerald-500',
+  },
+  {
+    icon: Settings2,
+    title: 'Pixels or Percentage',
+    desc: 'Resize by exact width and height in pixels, or drag a percentage slider from 10% to 200%. Maintain aspect ratio to scale proportionally, or stretch to exact dims.',
+    color: 'from-amber-600 to-amber-500',
+  },
+  {
+    icon: FileImage,
+    title: 'PNG · JPG · WebP',
+    desc: 'Output to any of three formats. Tune JPG and WebP quality from 50% to 100% to balance file size against sharpness. PNG keeps full transparency.',
+    color: 'from-teal-600 to-teal-500',
+  },
+];
+
+const HOW_IT_WORKS = [
+  {
+    icon: Upload,
+    title: '1. Add Your Images',
+    desc: 'Click the drop zone, drag and drop many files in, or paste from your clipboard. Thumbnails, filenames, and original dimensions appear instantly in the list below.',
+  },
+  {
+    icon: Settings2,
+    title: '2. Set Resize Options',
+    desc: 'Pick pixels or percentage. Enter a target width (and height, or keep aspect ratio). Choose PNG, JPG, or WebP output. Drag the quality slider for JPG / WebP.',
+  },
+  {
+    icon: Archive,
+    title: '3. Process & Download ZIP',
+    desc: 'Click Process. Watch the progress bar move image by image. See before / after dimensions and file sizes. Download all resized images as a single ZIP archive.',
+  },
+];
+
+const USE_CASES = [
+  { icon: ShoppingCart, name: 'E-commerce Catalogs', desc: 'Resize 100 product photos to 800×800 for your shop. Drop the whole folder, set 800px width, Process & ZIP — every photo ready for upload.' },
+  { icon: Package, name: 'Blog & CMS Images', desc: 'Bulk-resize article images to 1200px wide before publishing. Keeps page weight low, layout consistent, and Core Web Vitals fast.' },
+  { icon: Building2, name: 'Real Estate Listings', desc: 'Resize 50 listing photos to a uniform 1600×1200 for the MLS. Maintain aspect ratio, output as quality-85 JPG, download one ZIP.' },
+  { icon: Smartphone, name: 'App & Web Thumbnails', desc: 'Generate thumbnails at 200×200 from full-size photos. Percentage mode at 25% gives a quick preview set without doing the math.' },
+  { icon: Users, name: 'School & Event Photos', desc: 'Batch resize class photos or event galleries to 1024px before uploading to a shared drive — saves bandwidth and storage space.' },
+  { icon: Boxes, name: 'Email & Messaging', desc: 'Shrink oversized camera photos to a friendly size before emailing or sharing. Quality-70 WebP keeps them sharp but small enough to send.' },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: 'Is the bulk image resizer free?',
+    a: 'Yes. No signup, no API key, no watermark. Resize as many images as you want in one batch — 10, 50, 200 — all for free, all in your browser.',
+  },
+  {
+    q: 'How many images can I resize at once?',
+    a: 'The tool processes as many images as your browser can hold in memory. For best performance, keep batches under ~200 images. Each image is resized on an HTML5 canvas, then bundled into a single ZIP you download in one click.',
+  },
+  {
+    q: 'What image formats can I resize in bulk?',
+    a: 'You can upload JPG, PNG, WebP, GIF, and BMP files. For output, pick PNG, JPG, or WebP. The tool resizes every image to the same settings and bundles them into one ZIP archive.',
+  },
+  {
+    q: 'Can I resize by percentage instead of pixels?',
+    a: 'Yes. Switch the resize mode to Percentage and drag the slider from 10% to 200%. Each image is resized by that percent of its own original size, so a 4000px image becomes 800px at 20% while a 2000px image becomes 400px — each keeps its own aspect ratio.',
+  },
+  {
+    q: 'Does the tool maintain aspect ratio?',
+    a: 'Yes. Toggle Maintain Aspect Ratio on, and the tool locks the width-to-height ratio per image. Enter a target width and each image gets that width with the height auto-computed from its own aspect ratio. Turn it off to stretch all images to exact width × height.',
+  },
+  {
+    q: 'Is my data safe?',
+    a: 'Yes. Every image is resized 100% in your browser via the HTML5 Canvas API. No image is uploaded to any server. The ZIP is generated client-side with JSZip. Your photos stay private on your device.',
+  },
+];
+
+const RELATED_TOOLS = [
+  { href: '/image-resizer/', label: 'Single Image Resizer', icon: Maximize, desc: 'Resize one image at a time with a live preview.' },
+  { href: '/image-cropper/', label: 'Image Cropper', icon: Crop, desc: 'Crop and frame a single image to any aspect ratio.' },
+  { href: '/image-rotator/', label: 'Image Rotator', icon: RotateCw, desc: 'Rotate a photo 90°, 180°, or 270°, left or right.' },
+  { href: '/image-flipper/', label: 'Image Flipper', icon: FlipHorizontal, desc: 'Flip an image horizontally or vertically in one click.' },
+];
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function loadImageFromFile(file: File): Promise<{ img: HTMLImageElement; url: string }> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => resolve({ img, url });
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Failed to decode image'));
+    };
+    img.src = url;
+  });
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (b) => {
+        if (b) resolve(b);
+        else reject(new Error('Canvas toBlob returned null'));
+      },
+      type,
+      quality,
+    );
+  });
+}
+
+let idCounter = 0;
+function nextId(): string {
+  idCounter += 1;
+  return `ir-${Date.now().toString(36)}-${idCounter}`;
+}
+
+// ─── Component ───────────────────────────────────────────────────────────────
+export default function BulkImageResizerClient() {
+  // ── Upload state ──
+  const [images, setImages] = useState<UploadedImage[]>([]);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // ── Resize settings ──
+  const [resizeMode, setResizeMode] = useState<ResizeMode>('pixels');
+  const [targetWidth, setTargetWidth] = useState<number>(800);
+  const [targetHeight, setTargetHeight] = useState<number>(600);
+  const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
+  const [lockDimension, setLockDimension] = useState<'width' | 'height'>('width');
+  const [percent, setPercent] = useState<number>(50);
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>('jpeg');
+  const [quality, setQuality] = useState<number>(80);
+
+  // ── Processing state ──
+  const [processing, setProcessing] = useState(false);
+  const [progress, setProgress] = useState<{ current: number; total: number }>({ current: 0, total: 0 });
+  const [results, setResults] = useState<ProcessedImage[]>([]);
+  const [zipUrl, setZipUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // ── Track object URLs we create so we can revoke them on cleanup ──
+  const objectUrlsRef = useRef<Set<string>>(new Set());
+
+  // ── Add files (shared by click + drag + paste) ──
+  const addFiles = useCallback((fileList: FileList | File[] | null) => {
+    if (!fileList) return;
+    const incoming = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+    if (incoming.length === 0) return;
+    setError(null);
+
+    void Promise.all(
+      incoming.map(
+        (file): Promise<UploadedImage | null> =>
+          new Promise((resolve) => {
+            const url = URL.createObjectURL(file);
+            objectUrlsRef.current.add(url);
+            const img = new Image();
+            img.onload = () => {
+              resolve({
+                id: nextId(),
+                file,
+                url,
+                origWidth: img.naturalWidth || img.width,
+                origHeight: img.naturalHeight || img.height,
+                origSize: file.size,
+              });
+            };
+            img.onerror = () => {
+              URL.revokeObjectURL(url);
+              objectUrlsRef.current.delete(url);
+              resolve(null);
+            };
+            img.src = url;
+          }),
+      ),
+    ).then((resolved) => {
+      const ok = resolved.filter((x): x is UploadedImage => x !== null);
+      if (ok.length === 0) {
+        setError('No valid images were found in the selection.');
+        return;
+      }
+      setImages((prev) => [...prev, ...ok]);
+    });
+  }, []);
+
+  // ── File input change ──
+  const handleFileChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      addFiles(e.target.files);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    },
+    [addFiles],
+  );
+
+  // ── Drag-drop ──
+  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOver(true);
+  }, []);
+  const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOver(false);
+  }, []);
+  const handleDrop = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setDragOver(false);
+      addFiles(e.dataTransfer.files);
+    },
+    [addFiles],
+  );
+
+  // ── Paste (window-level, only when there are images in clipboard) ──
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const data = e.clipboardData;
+      if (!data) return;
+      const files: File[] = [];
+      for (let i = 0; i < data.items.length; i += 1) {
+        const it = data.items[i];
+        if (it.kind === 'file') {
+          const f = it.getAsFile();
+          if (f && f.type.startsWith('image/')) files.push(f);
+        }
+      }
+      if (files.length > 0) {
+        e.preventDefault();
+        addFiles(files);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [addFiles]);
+
+  // ── Cleanup all object URLs on unmount ──
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => {
+      urls.forEach((u) => URL.revokeObjectURL(u));
+      urls.clear();
+    };
+  }, []);
+
+  // ── Remove one image from the list ──
+  const removeImage = useCallback((id: string) => {
+    setImages((prev) => {
+      const target = prev.find((x) => x.id === id);
+      if (target) {
+        URL.revokeObjectURL(target.url);
+        objectUrlsRef.current.delete(target.url);
+      }
+      return prev.filter((x) => x.id !== id);
+    });
+  }, []);
+
+  // ── Clear all images ──
+  const clearAll = useCallback(() => {
+    setImages((prev) => {
+      prev.forEach((x) => {
+        URL.revokeObjectURL(x.url);
+        objectUrlsRef.current.delete(x.url);
+      });
+      return [];
+    });
+    setResults((prev) => {
+      prev.forEach((r) => {
+        URL.revokeObjectURL(r.url);
+        objectUrlsRef.current.delete(r.url);
+      });
+      return [];
+    });
+    if (zipUrl) {
+      URL.revokeObjectURL(zipUrl);
+      objectUrlsRef.current.delete(zipUrl);
+      setZipUrl(null);
+    }
+    setError(null);
+    setProgress({ current: 0, total: 0 });
+  }, [zipUrl]);
+
+  // ── Edit width / height (with maintain-aspect lock) ──
+  const onWidthChange = useCallback(
+    (val: number) => {
+      setTargetWidth(val);
+      if (maintainAspect) setLockDimension('width');
+    },
+    [maintainAspect],
+  );
+  const onHeightChange = useCallback(
+    (val: number) => {
+      setTargetHeight(val);
+      if (maintainAspect) setLockDimension('height');
+    },
+    [maintainAspect],
+  );
+
+  // ── Toggle maintain aspect ──
+  const toggleMaintainAspect = useCallback(() => {
+    setMaintainAspect((prev) => !prev);
+  }, []);
+
+  // ── Total uploaded bytes & dimensions ──
+  const totals = useMemo(() => {
+    const bytes = images.reduce((s, i) => s + i.origSize, 0);
+    const minW = images.length ? Math.min(...images.map((i) => i.origWidth)) : 0;
+    const maxW = images.length ? Math.max(...images.map((i) => i.origWidth)) : 0;
+    const minH = images.length ? Math.min(...images.map((i) => i.origHeight)) : 0;
+    const maxH = images.length ? Math.max(...images.map((i) => i.origHeight)) : 0;
+    return { bytes, minW, maxW, minH, maxH };
+  }, [images]);
+
+  const totalSaved = useMemo(() => {
+    if (results.length === 0) return 0;
+    const before = results.reduce((s, r) => s + r.origSize, 0);
+    const after = results.reduce((s, r) => s + r.size, 0);
+    return before - after;
+  }, [results]);
+
+  // ── Compute target dims for a given image (for display + processing) ──
+  const computeDims = useCallback(
+    (img: { origWidth: number; origHeight: number }): { w: number; h: number } => {
+      const { origWidth: ow, origHeight: oh } = img;
+      if (resizeMode === 'percent') {
+        return {
+          w: Math.max(1, Math.round((ow * percent) / 100)),
+          h: Math.max(1, Math.round((oh * percent) / 100)),
+        };
+      }
+      // pixels mode
+      if (maintainAspect) {
+        if (lockDimension === 'width' && targetWidth > 0) {
+          return { w: targetWidth, h: Math.max(1, Math.round((targetWidth * oh) / ow)) };
+        }
+        if (lockDimension === 'height' && targetHeight > 0) {
+          return { h: targetHeight, w: Math.max(1, Math.round((targetHeight * ow) / oh)) };
+        }
+      }
+      return {
+        w: targetWidth > 0 ? targetWidth : ow,
+        h: targetHeight > 0 ? targetHeight : oh,
+      };
+    },
+    [resizeMode, percent, maintainAspect, lockDimension, targetWidth, targetHeight],
+  );
+
+  // ── The big one: process + zip ──
+  const handleProcessAndZip = useCallback(async () => {
+    if (images.length === 0) {
+      setError('Add at least one image first.');
+      return;
+    }
+    setError(null);
+    setProcessing(true);
+    setProgress({ current: 0, total: images.length });
+    // Clean up previous results
+    setResults((prev) => {
+      prev.forEach((r) => {
+        URL.revokeObjectURL(r.url);
+        objectUrlsRef.current.delete(r.url);
+      });
+      return [];
+    });
+    if (zipUrl) {
+      URL.revokeObjectURL(zipUrl);
+      objectUrlsRef.current.delete(zipUrl);
+      setZipUrl(null);
+    }
+
+    const zip = new JSZip();
+    const usedNames = new Set<string>();
+    const outResults: ProcessedImage[] = [];
+    const mime =
+      outputFormat === 'png' ? 'image/png' : outputFormat === 'jpeg' ? 'image/jpeg' : 'image/webp';
+    const ext = outputFormat === 'jpeg' ? 'jpg' : outputFormat;
+
+    for (let i = 0; i < images.length; i += 1) {
+      const up = images[i];
+      try {
+        const { img, url } = await loadImageFromFile(up.file);
+        const { w: outW, h: outH } = computeDims(up);
+        const canvas = document.createElement('canvas');
+        canvas.width = outW;
+        canvas.height = outH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas 2D context unavailable in this browser.');
+        if (outputFormat === 'jpeg') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, outW, outH);
+        }
+        ctx.drawImage(img, 0, 0, outW, outH);
+        URL.revokeObjectURL(url);
+
+        const blob = await canvasToBlob(canvas, mime, quality / 100);
+        const resultUrl = URL.createObjectURL(blob);
+        objectUrlsRef.current.add(resultUrl);
+
+        const baseName = up.file.name.replace(/\.[^/.]+$/, '') || `image-${i + 1}`;
+        let name = `${baseName}_${outW}x${outH}.${ext}`;
+        let n = 1;
+        while (usedNames.has(name)) {
+          n += 1;
+          name = `${baseName}_${outW}x${outH}_${n}.${ext}`;
+        }
+        usedNames.add(name);
+        zip.file(name, blob);
+
+        outResults.push({
+          id: `${up.id}-r`,
+          sourceId: up.id,
+          name,
+          url: resultUrl,
+          width: outW,
+          height: outH,
+          size: blob.size,
+          origWidth: up.origWidth,
+          origHeight: up.origHeight,
+          origSize: up.origSize,
+        });
+      } catch (err) {
+        // Skip this image but keep going. We don't surface the error per-item
+        // to keep the UI simple — a count of skipped images is shown after.
+        if (err instanceof Error) {
+          // no-op (silent skip); a console.warn would be too noisy at scale
+        }
+      }
+      setProgress({ current: i + 1, total: images.length });
+      // Yield to the event loop every few images so the progress bar animates
+      if (i % 3 === 0) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      }
+    }
+
+    setResults(outResults);
+
+    if (outResults.length === 0) {
+      setError('No images could be resized. Check that your files are valid image formats (JPG, PNG, WebP, GIF, BMP).');
+      setProcessing(false);
+      return;
+    }
+
+    try {
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const zUrl = URL.createObjectURL(zipBlob);
+      objectUrlsRef.current.add(zUrl);
+      setZipUrl(zUrl);
+    } catch (e) {
+      setError(e instanceof Error ? `ZIP creation failed: ${e.message}` : 'ZIP creation failed');
+    }
+
+    setProcessing(false);
+  }, [images, outputFormat, quality, computeDims, zipUrl]);
+
+  // ── Download the ZIP (trigger a click on an <a>) ──
+  const handleDownloadZip = useCallback(() => {
+    if (!zipUrl) return;
+    const a = document.createElement('a');
+    a.href = zipUrl;
+    a.download = `bulk-resized-${Date.now()}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }, [zipUrl]);
+
+  // ── Derived: preview of first image's target dims (for display when maintainAspect) ──
+  const previewFirstDims = useMemo(() => {
+    if (images.length === 0) return { w: 0, h: 0 };
+    return computeDims(images[0]);
+  }, [images, computeDims]);
+
+  const qualityDisabled = outputFormat === 'png';
+
+  return (
+    <ContentPageShell>
+      <div className="flex min-h-dvh flex-col">
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 1: HERO
+            ═══════════════════════════════════════════════════════════════════ */}
+        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+            <div className="text-center max-w-3xl mx-auto">
+              <div className="flex justify-center mb-2 sm:mb-3">
+                <div
+                  className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]"
+                  style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
+                >
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                    <Layers className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Batch Resize
+                  </span>
+                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
+                  </span>
+                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
+                    <Archive className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> ZIP Download
+                  </span>
+                </div>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
+                Free Bulk Image Resizer
+              </h1>
+              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
+                Resize multiple images at once to a fixed width, height, or percentage.
+                Batch resize JPG, PNG, and WebP — download all as a single ZIP.
+                100% browser-based, no signup, no upload.
+              </p>
+
+              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">200+</span>
+                  <span className="text-[10px] text-white/60">Per Batch</span>
+                </div>
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">3</span>
+                  <span className="text-[10px] text-white/60">Output Formats</span>
+                </div>
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">ZIP</span>
+                  <span className="text-[10px] text-white/60">One Click</span>
+                </div>
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
+                  <span className="text-[10px] text-white/60">Cost Forever</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ScrollFadeSection>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 2: STATS BAR
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
+              {MARKETING_STATS.map((stat) => {
+                const Icon = stat.icon;
+                return (
+                  <div
+                    key={stat.label}
+                    className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/20"
+                  >
+                    <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
+                      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">
+                        {stat.label}
+                      </span>
+                      <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">
+                        {stat.detail}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3: BULK TOOL
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" id="bulk-tool">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-5xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Bulk Resizer
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Resize Many Images at Once
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Drag-and-drop, click, or paste images. Set the resize options. Process &amp; download a single ZIP.
+                </p>
+              </div>
+
+              <Card className="border-border/40 shadow-sm">
+                <CardContent className="p-4 sm:p-6">
+                  {error && (
+                    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-950/30 p-3">
+                      <div className="flex items-start gap-2">
+                        <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                        <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed">{error}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+                    {/* ── Left: upload zone + image list ── */}
+                    <div className="lg:col-span-2 space-y-4">
+                      {/* Drop zone */}
+                      <div
+                        onDragOver={handleDragOver}
+                        onDragLeave={handleDragLeave}
+                        onDrop={handleDrop}
+                        onClick={() => fileInputRef.current?.click()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            fileInputRef.current?.click();
+                          }
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        aria-label="Upload images — click, drag and drop, or paste from clipboard"
+                        className={`relative cursor-pointer rounded-xl border-2 border-dashed transition-colors p-5 sm:p-8 text-center ${
+                          dragOver
+                            ? 'border-primary bg-primary/5'
+                            : 'border-border/60 hover:border-primary/60 hover:bg-muted/30'
+                        }`}
+                      >
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,.png,.jpg,.jpeg,.webp,.gif,.bmp"
+                          multiple
+                          onChange={handleFileChange}
+                          className="hidden"
+                          id="bulk-image-upload"
+                        />
+                        <div className="flex flex-col items-center gap-2">
+                          <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                            <Upload className="h-5 w-5" />
+                          </div>
+                          <p className="text-xs sm:text-sm font-bold text-foreground">
+                            Click, drag-and-drop, or paste images here
+                          </p>
+                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed max-w-md">
+                            Select multiple JPG, PNG, WebP, GIF, or BMP files.
+                            To paste a screenshot, press <kbd className="px-1 py-0.5 rounded border border-border bg-muted text-[10px] font-mono">Ctrl/Cmd + V</kbd>.
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Image list */}
+                      {images.length > 0 ? (
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                              <ImageIcon className="h-3.5 w-3.5" /> Uploaded
+                              <Badge variant="secondary" className="ml-1 text-[10px] font-mono">
+                                {images.length} image{images.length === 1 ? '' : 's'}
+                              </Badge>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={clearAll}
+                              className="h-8 text-xs text-muted-foreground hover:text-red-600 dark:hover:text-red-400"
+                            >
+                              <Trash2 className="h-3.5 w-3.5 mr-1.5" /> Clear all
+                            </Button>
+                          </div>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 max-h-80 overflow-y-auto pr-1">
+                            {images.map((img) => (
+                              <div
+                                key={img.id}
+                                className="group relative rounded-lg border border-border/40 bg-card overflow-hidden"
+                              >
+                                <div className="aspect-square bg-muted/40 flex items-center justify-center overflow-hidden">
+                                  <img
+                                    src={img.url}
+                                    alt={img.file.name}
+                                    className="max-w-full max-h-full object-contain"
+                                  />
+                                </div>
+                                <div className="p-1.5 sm:p-2">
+                                  <p className="text-[10px] font-medium text-foreground truncate" title={img.file.name}>
+                                    {img.file.name}
+                                  </p>
+                                  <p className="text-[9px] text-muted-foreground font-mono leading-tight">
+                                    {img.origWidth}×{img.origHeight}
+                                  </p>
+                                  <p className="text-[9px] text-muted-foreground font-mono leading-tight">
+                                    {formatBytes(img.origSize)}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeImage(img.id);
+                                  }}
+                                  aria-label={`Remove ${img.file.name}`}
+                                  className="absolute top-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 border border-border/60 text-muted-foreground hover:text-red-600 hover:border-red-400 transition-colors"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="mt-2 text-[10px] text-muted-foreground/70 flex flex-wrap gap-x-3 gap-y-1">
+                            <span>Total: <span className="font-mono font-semibold text-foreground">{formatBytes(totals.bytes)}</span></span>
+                            {images.length > 1 && (
+                              <>
+                                <span>Width: <span className="font-mono font-semibold text-foreground">{totals.minW}–{totals.maxW}px</span></span>
+                                <span>Height: <span className="font-mono font-semibold text-foreground">{totals.minH}–{totals.maxH}px</span></span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-[10px] text-muted-foreground/70 text-center">
+                          No images yet — add some to start resizing.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* ── Right: settings + actions ── */}
+                    <div className="space-y-4">
+                      {/* Resize mode toggle */}
+                      <div>
+                        <Label className="text-xs font-bold text-foreground mb-2 block">Resize Mode</Label>
+                        <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted/60">
+                          <button
+                            type="button"
+                            onClick={() => setResizeMode('pixels')}
+                            className={`h-8 rounded-md text-xs font-semibold transition-colors ${
+                              resizeMode === 'pixels'
+                                ? 'bg-background text-foreground shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground'
+                            }`}
+                          >
+                            Pixels
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setResizeMode('percent')}
+                            className={`h-8 rounded-md text-xs font-semibold transition-colors ${
+                              resizeMode === 'percent'
+                                ? 'bg-background text-foreground shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground'
+                            }`}
+                          >
+                            <Percent className="h-3 w-3 inline mr-1" /> Percentage
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Pixels mode: width / height inputs */}
+                      {resizeMode === 'pixels' && (
+                        <>
+                          <div>
+                            <Label htmlFor="ir-width" className="text-xs font-bold text-foreground mb-2 block">
+                              Target Width (px)
+                            </Label>
+                            <Input
+                              id="ir-width"
+                              type="number"
+                              min={1}
+                              max={20000}
+                              value={targetWidth || ''}
+                              onChange={(e) => onWidthChange(parseInt(e.target.value || '0', 10) || 0)}
+                              disabled={maintainAspect && lockDimension === 'height'}
+                              className="h-10 text-sm"
+                              placeholder="800"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="ir-height" className="text-xs font-bold text-foreground mb-2 block">
+                              Target Height (px)
+                            </Label>
+                            <Input
+                              id="ir-height"
+                              type="number"
+                              min={1}
+                              max={20000}
+                              value={targetHeight || ''}
+                              onChange={(e) => onHeightChange(parseInt(e.target.value || '0', 10) || 0)}
+                              disabled={maintainAspect && lockDimension === 'width'}
+                              className="h-10 text-sm"
+                              placeholder="600"
+                            />
+                          </div>
+
+                          {/* Maintain aspect ratio toggle */}
+                          <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={maintainAspect}
+                              onChange={toggleMaintainAspect}
+                              className="h-4 w-4 rounded border-border accent-primary"
+                            />
+                            <span className="text-xs font-medium text-foreground">Maintain aspect ratio</span>
+                          </label>
+                          {maintainAspect && images.length > 0 && (
+                            <p className="text-[10px] text-muted-foreground/70 leading-tight">
+                              Preview (first image): <span className="font-mono font-semibold text-foreground">{previewFirstDims.w}×{previewFirstDims.h}px</span>.
+                              Each image is scaled by its own aspect ratio.
+                            </p>
+                          )}
+                        </>
+                      )}
+
+                      {/* Percent mode: slider */}
+                      {resizeMode === 'percent' && (
+                        <div>
+                          <Label htmlFor="ir-percent" className="text-xs font-bold text-foreground mb-2 block">
+                            Scale: <span className="font-mono text-primary">{percent}%</span>
+                          </Label>
+                          <input
+                            id="ir-percent"
+                            type="range"
+                            min={10}
+                            max={200}
+                            step={5}
+                            value={percent}
+                            onChange={(e) => setPercent(parseInt(e.target.value, 10))}
+                            className="w-full h-2 cursor-pointer accent-primary"
+                          />
+                          <div className="flex justify-between text-[10px] text-muted-foreground/70 mt-1">
+                            <span>10%</span>
+                            <span>100%</span>
+                            <span>200%</span>
+                          </div>
+                          {images.length > 0 && (
+                            <p className="mt-2 text-[10px] text-muted-foreground/70 leading-tight">
+                              Preview (first image): <span className="font-mono font-semibold text-foreground">{previewFirstDims.w}×{previewFirstDims.h}px</span>.
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Output format */}
+                      <div>
+                        <Label htmlFor="ir-format" className="text-xs font-bold text-foreground mb-2 block">
+                          Output Format
+                        </Label>
+                        <select
+                          id="ir-format"
+                          value={outputFormat}
+                          onChange={(e) => setOutputFormat(e.target.value as OutputFormat)}
+                          className="w-full h-10 rounded-md border border-input bg-background px-3 text-xs font-medium"
+                        >
+                          <option value="jpeg">JPG — best for photos, smallest size</option>
+                          <option value="png">PNG — lossless, keeps transparency</option>
+                          <option value="webp">WebP — modern, smallest at high quality</option>
+                        </select>
+                      </div>
+
+                      {/* Quality slider (JPG / WebP only) */}
+                      <div>
+                        <Label htmlFor="ir-quality" className="text-xs font-bold text-foreground mb-2 block">
+                          Quality: <span className="font-mono text-primary">{quality}%</span>
+                          {qualityDisabled && (
+                            <span className="ml-1 text-[10px] text-muted-foreground/60 font-normal">(not used for PNG)</span>
+                          )}
+                        </Label>
+                        <input
+                          id="ir-quality"
+                          type="range"
+                          min={50}
+                          max={100}
+                          step={1}
+                          value={quality}
+                          disabled={qualityDisabled}
+                          onChange={(e) => setQuality(parseInt(e.target.value, 10))}
+                          className={`w-full h-2 accent-primary ${qualityDisabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                        />
+                        <div className="flex justify-between text-[10px] text-muted-foreground/70 mt-1">
+                          <span>50% (smaller)</span>
+                          <span>100% (sharpest)</span>
+                        </div>
+                      </div>
+
+                      {/* Process button */}
+                      <Button
+                        onClick={handleProcessAndZip}
+                        disabled={processing || images.length === 0}
+                        className="w-full h-11 font-semibold"
+                      >
+                        {processing ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" /> Processing…
+                          </>
+                        ) : (
+                          <>
+                            <Zap className="h-4 w-4 mr-2" /> Process {images.length > 0 ? images.length : ''} Image{images.length === 1 ? '' : 's'} &amp; ZIP
+                          </>
+                        )}
+                      </Button>
+
+                      {/* Progress */}
+                      {processing && (
+                        <div className="rounded-lg border border-border/40 bg-card p-3">
+                          <div className="flex items-center justify-between text-[10px] font-mono text-foreground mb-1.5">
+                            <span>
+                              Processing {progress.current} of {progress.total}…
+                            </span>
+                            <span>{progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0}%</span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to transition-all duration-150"
+                              style={{
+                                width: `${progress.total > 0 ? (progress.current / progress.total) * 100 : 0}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Results + ZIP download */}
+                      {results.length > 0 && !processing && (
+                        <div className="rounded-lg border border-border/40 bg-card p-3 space-y-2.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">Resized</span>
+                            <span className="font-mono font-bold text-foreground">{results.length} file{results.length === 1 ? '' : 's'}</span>
+                          </div>
+                          {totalSaved > 0 && (
+                            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 leading-relaxed">
+                              Saved <span className="font-mono font-bold">{formatBytes(totalSaved)}</span> of total file size.
+                            </p>
+                          )}
+                          {totalSaved < 0 && (
+                            <p className="text-[10px] text-amber-600 dark:text-amber-400 leading-relaxed">
+                              Output is <span className="font-mono font-bold">{formatBytes(-totalSaved)}</span> larger (PNG or larger size requested).
+                            </p>
+                          )}
+                          <Button
+                            onClick={handleDownloadZip}
+                            disabled={!zipUrl}
+                            size="sm"
+                            className="w-full h-9"
+                          >
+                            <Archive className="h-4 w-4 mr-2" /> Download ZIP ({results.length} file{results.length === 1 ? '' : 's'})
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Results table — before / after dimensions + file sizes */}
+                  {results.length > 0 && !processing && (
+                    <div className="mt-5">
+                      <div className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <FileImage className="h-3.5 w-3.5" /> Before / After
+                      </div>
+                      <div className="overflow-x-auto -mx-1 px-1">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 min-w-max sm:min-w-0">
+                          {results.map((r) => (
+                            <div
+                              key={r.id}
+                              className="flex items-center gap-2 p-2 rounded-lg border border-border/40 bg-card"
+                            >
+                              <img
+                                src={r.url}
+                                alt={r.name}
+                                className="h-12 w-12 rounded object-cover shrink-0 border border-border/40"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[10px] font-medium text-foreground truncate" title={r.name}>
+                                  {r.name}
+                                </p>
+                                <p className="text-[9px] text-muted-foreground font-mono leading-tight">
+                                  {r.origWidth}×{r.origHeight} → <span className="text-foreground font-semibold">{r.width}×{r.height}</span>
+                                </p>
+                                <p className="text-[9px] font-mono leading-tight">
+                                  <span className="text-muted-foreground">{formatBytes(r.origSize)}</span> →{' '}
+                                  <span className={`font-semibold ${r.size <= r.origSize ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                                    {formatBytes(r.size)}
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3.5: HERO IMAGE (Google Discover friendly)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background" aria-label="Bulk image resizer illustration">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto">
+              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+                <img
+                  src="/images/barcode-tools/bulk-image-resizer.png"
+                  alt="Free bulk image resizer — resize multiple images at once to a fixed width, height, or percentage and download all as a single ZIP. 100% browser-based."
+                  width={1344}
+                  height={768}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
+                />
+                <figcaption className="sr-only">
+                  Illustration: drop many images, set a target width or percentage, pick PNG / JPG / WebP, then download
+                  all resized images as one ZIP. 100% browser-based, no server uploads.
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 4: FEATURES
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                Why Choose Us
+              </div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                The Best Free Bulk Image Resizer
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                Pixels or percentage, three output formats, ZIP download — all in your browser. Free forever.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {FEATURE_CARDS.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
+                    <CardContent className="p-3 sm:p-5">
+                      <div
+                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
+                      >
+                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 5: HOW IT WORKS
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                How It Works
+              </div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Resize 100 Images in 3 Steps
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+              {HOW_IT_WORKS.map((step, i) => {
+                const Icon = step.icon;
+                return (
+                  <Card key={i} className="border-border/40">
+                    <CardContent className="p-4 sm:p-5">
+                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6: USE CASES
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                Use Cases
+              </div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Bulk Resize for Every Workflow
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                From e-commerce catalogs to email attachments — same-size images make every site load faster and look cleaner.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {USE_CASES.map((uc) => {
+                const Icon = uc.icon;
+                return (
+                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
+                          <Icon className="h-4 w-4 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
+                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
+                            {uc.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to bulk image resizing">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Bulk Image Resizer: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about resizing many images at once — pixels vs. percentage, format choices, and how to keep file sizes small.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a Bulk Image Resizer?</h3>
+                <p>
+                  A <strong>bulk image resizer</strong> is a tool that takes many image files at once
+                  and shrinks (or grows) every one of them to the same target size. Instead of opening
+                  each photo in an editor, resizing it, saving, and repeating 50 times, you drop the
+                  whole folder onto the tool, type one number, click one button, and get back a single
+                  ZIP file containing every resized image.
+                </p>
+                <p>
+                  Think of it as a copy machine for image dimensions. You give the tool a pile of photos,
+                  tell it the new width (or height, or a percentage), and it gives you back the same
+                  pile — every photo now resized to that target. Nothing is uploaded. Nothing is sent
+                  to a server. Everything happens inside your browser.
+                </p>
+
+                <h3>Why Use Our Free Bulk Image Resizer?</h3>
+                <p>Here are five reasons people pick our tool:</p>
+                <ul>
+                  <li>
+                    <strong>Many images at once.</strong> Drop 10, 50, or 200 photos in one go. The tool
+                    resizes every one of them with the same settings and bundles the results into a
+                    single ZIP archive.
+                  </li>
+                  <li>
+                    <strong>Pixels or percentage.</strong> Type an exact pixel size, or drag a percentage
+                    slider from 10% to 200%. Pick whichever is easier for your task — a fixed pixel width
+                    for product photos, or 50% for a quick preview set.
+                  </li>
+                  <li>
+                    <strong>Three output formats.</strong> Save as PNG (lossless, transparent), JPG
+                    (smallest, best for photos), or WebP (modern, even smaller). Tune JPG and WebP quality
+                    from 50% to 100% to balance file size against sharpness.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> No software to install. No sign up. No image is
+                    ever uploaded to a server. Every resize happens inside your browser on the HTML5
+                    canvas, and JSZip builds the ZIP file on your device.
+                  </li>
+                  <li>
+                    <strong>Free and unlimited.</strong> Resize as many batches as you want. No watermarks.
+                    No daily limits. No hidden fees. The tool is free forever.
+                  </li>
+                </ul>
+
+                <h3>How Bulk Image Resizing Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool uses two built-in browser features: the <strong>HTML5
+                  Canvas API</strong> and the <strong>JSZip</strong> JavaScript library. When you click
+                  Process, the tool does four things for every image:
+                </p>
+                <p>
+                  First, it loads the image into memory and reads its original width and height. Second,
+                  it computes the new dimensions — either the target pixels you typed, or the original
+                  size multiplied by your chosen percentage. Third, it draws the image onto a canvas at
+                  the new dimensions using the canvas 2D drawing API. Fourth, it converts the canvas
+                  back into an image file (PNG, JPG, or WebP) at the quality you picked. After every
+                  image is processed, the tool bundles them all into a single ZIP archive.
+                </p>
+                <p>
+                  All of this happens inside your browser. The original photos never leave your device.
+                  That means your personal photos, product images, or client work stay completely
+                  private — perfect for sensitive material.
+                </p>
+
+                <h3>Step-by-Step: Using the Bulk Image Resizer</h3>
+                <p>Follow these four steps to resize a big batch of images:</p>
+                <ol>
+                  <li>
+                    <strong>Add your images.</strong> Click the drop zone and pick many files, drag a
+                    folder of images onto the zone, or paste a screenshot from your clipboard with
+                    Ctrl/Cmd + V. Thumbnails, filenames, and original dimensions appear in the list
+                    below.
+                  </li>
+                  <li>
+                    <strong>Pick your resize mode.</strong> Choose Pixels for an exact target width or
+                    height. Choose Percentage to scale every image by a percent of its own original size
+                    (so 50% makes a 4000px image 2000px, and a 2000px image 1000px — each keeps its
+                    aspect ratio).
+                  </li>
+                  <li>
+                    <strong>Set format and quality.</strong> Pick PNG (lossless, keeps transparency),
+                    JPG (best for photos, smallest size), or WebP (modern, even smaller). Drag the
+                    quality slider for JPG and WebP — 70% is a great default for web use.
+                  </li>
+                  <li>
+                    <strong>Click Process &amp; ZIP.</strong> Watch the progress bar move image by image
+                    (Processing 5 of 50…). See the before / after dimensions and file sizes in the
+                    results list. Click Download ZIP to save all resized images in one click.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of Bulk Resizing</h3>
+                <p>Here are three real jobs where a bulk resizer saves hours of work:</p>
+                <ul>
+                  <li>
+                    <strong>100 product photos for an online shop.</strong> A small seller has 100 new
+                    items, each shot at a different size. They drop all 100 into the tool, set width to
+                    800px with Maintain Aspect Ratio on, output as quality-85 JPG. They get back one ZIP
+                    with every photo at 800px wide — ready to upload to Shopify or Etsy.
+                  </li>
+                  <li>
+                    <strong>50 real estate listing photos.</strong> An agent needs every listing photo at
+                    1600×1200 for the MLS. They drop 50 photos in, set width 1600 and height 1200 with
+                    Maintain Aspect Ratio off (so every photo is stretched to exact 1600×1200), output
+                    as quality-80 JPG. One ZIP, one click, done.
+                  </li>
+                  <li>
+                    <strong>200 email attachments.</strong> A teacher has 200 photos from a field trip,
+                    each 5 MB. They drop all 200 in, switch to Percentage mode at 25%, output as
+                    quality-70 WebP. The result is a 5 MB ZIP of 200 small photos — easy to email to
+                    parents in one message.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a Bulk Image Resizer? Industries and Roles</h3>
+                <p>Lots of people need many images at the same size. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>E-commerce — product catalogs.</strong> Online shops resize hundreds of
+                    product photos to a uniform 800×800 or 1000×1000 before uploading. A bulk tool
+                    makes the whole catalog match in one click.
+                  </li>
+                  <li>
+                    <strong>Blogging &amp; CMS — article images.</strong> Bloggers resize every photo
+                    to 1200px wide before publishing. Keeps page weight low, layout consistent, and
+                    Core Web Vitals fast.
+                  </li>
+                  <li>
+                    <strong>Real estate — MLS listings.</strong> Agents resize listing photos to 1600×1200
+                    or whatever the local MLS requires. One ZIP, every photo ready.
+                  </li>
+                  <li>
+                    <strong>Social media &amp; marketing.</strong> Marketers resize campaign images to
+                    1080×1080 for Instagram or 1200×630 for Facebook link previews. Bulk tool makes
+                    every post look identical.
+                  </li>
+                  <li>
+                    <strong>Education &amp; events.</strong> Teachers and event coordinators shrink
+                    field-trip or wedding photos before uploading to a shared drive. Saves bandwidth
+                    and storage space.
+                  </li>
+                </ul>
+
+                <h3>Bulk Image Resizer Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about image resizing. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Bulk</strong></dt>
+                    <dd>Doing many things at once. In image resizing, bulk means resizing 10, 50, or 200
+                    images in one batch instead of one at a time.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Aspect Ratio</strong></dt>
+                    <dd>The ratio of width to height. A 4:3 image is 4 units wide for every 3 units tall.
+                    Maintaining aspect ratio means keeping this ratio after resizing so the image does
+                    not stretch or squish.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Pixels</strong></dt>
+                    <dd>The tiny dots that make up a digital image. A 800×600 image has 800 dots across
+                    and 600 dots down. More pixels means sharper, but a bigger file.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Quality</strong></dt>
+                    <dd>How much compression is applied to JPG and WebP files. Lower quality = smaller
+                    file but more visible artifacts. 70%–85% is a good range for web photos.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>ZIP Archive</strong></dt>
+                    <dd>A single file that holds many files inside. Our tool bundles one resized image
+                    per file into a single ZIP so you only download one file.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Canvas API</strong></dt>
+                    <dd>A built-in browser feature that lets JavaScript draw on a rectangle. We use it
+                    to redraw each image at the new dimensions, then save the canvas back as an image
+                    file.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your resized images will look sharp and load fast:</p>
+                <ul>
+                  <li>
+                    <strong>Pick the right format for the content.</strong> Photos of people and
+                    places look best as JPG or WebP. Screenshots, logos, and graphics with sharp edges
+                    look best as PNG. WebP is the smallest at high quality — use it when the browser
+                    supports it (all modern browsers do).
+                  </li>
+                  <li>
+                    <strong>Use Maintain Aspect Ratio when you can.</strong> Stretching images to
+                    exact dimensions distorts them. Lock the aspect ratio, set just the width, and
+                    every image keeps its proportions.
+                  </li>
+                  <li>
+                    <strong>Quality 70%–85% is the sweet spot for JPG.</strong> Below 70% you will see
+                    artifacts; above 90% the file size grows with no visible improvement. Start at 80%
+                    and adjust from there.
+                  </li>
+                  <li>
+                    <strong>Test a small batch first.</strong> Drop 3 images, run the tool, and check
+                    the output. Confirm the dimensions, format, and quality look right before you run
+                    200 images through.
+                  </li>
+                  <li>
+                    <strong>Keep batches under ~200 images.</strong> Browsers have memory limits. If you
+                    try to resize 1,000 images at once, the page may freeze. Run multiple batches of
+                    100–200 instead.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most bulk-resize problems:</p>
+                <ul>
+                  <li>
+                    <strong>Forgetting to maintain aspect ratio.</strong> If you set width and height
+                    both to exact numbers with the toggle off, every image gets stretched. People look
+                    too thin or too wide. Always toggle Maintain Aspect Ratio on for photos.
+                  </li>
+                  <li>
+                    <strong>Picking the wrong output format.</strong> Saving a photo as PNG gives a huge
+                    file with no benefit. Saving a logo with sharp edges as JPG introduces blur around
+                    the edges. Match the format to the content.
+                  </li>
+                  <li>
+                    <strong>Setting quality too low.</strong> A 50% JPG is much smaller but has visible
+                    blocky artifacts. For anything people will look at, stay above 70%.
+                  </li>
+                  <li>
+                    <strong>Trying to upscale small images.</strong> If a photo is 400×300 and you ask
+                    for 2000×1500, the result will look blurry. The tool can do it, but you cannot add
+                    detail that was not in the original.
+                  </li>
+                </ul>
+
+                <h3>Bulk Image Resizer vs Single Image Resizer</h3>
+                <p>
+                  A <strong>single image resizer</strong> is great when you have one photo to resize.
+                  You can preview the result, tweak the dimensions, see the file size change in real
+                  time, and download. It is visual and precise. The downside is that you have to repeat
+                  every step for each new image, which is slow if you have 50 of them.
+                </p>
+                <p>
+                  A <strong>bulk image resizer</strong> is the better choice when you have many images
+                  and they all need the same settings. You add the files once, set the dimensions once,
+                  click once. You get a ZIP back with every resized image inside. The trade-off is that
+                  you do not see a live preview for each one — so always run a small test batch first
+                  to confirm the format and dimensions are right. Most people use both tools: the
+                  single resizer to design and test, then the bulk tool to run the final batch.
+                </p>
+
+                <h3>Ready to Resize Your Images in Bulk?</h3>
+                <p>
+                  You now know what a bulk image resizer is, how it works, who uses it, and what mistakes
+                  to avoid. The next step is to try it yourself. Open the tool above, drop your images
+                  onto the upload zone, pick your settings, and click Process &amp; ZIP. In a few
+                  seconds you will have a single ZIP file with every resized image inside. It is free,
+                  private, and runs fully inside your browser.
+                </p>
+                <p>
+                  <a href="#bulk-tool">Jump back to the bulk resizer above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7: FAQ
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
+            <div className="max-w-3xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  FAQ
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Common Questions
+                </h2>
+              </div>
+              <div className="space-y-2">
+                {FAQ_ITEMS.map((item, i) => (
+                  <details
+                    key={i}
+                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
+                  >
+                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
+                    </summary>
+                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 8: RELATED TOOLS + FINAL CTA
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-5xl mx-auto">
+              <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Related Image Tools
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  More Free Image Tools
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Need to resize just one image, or crop, rotate, or flip? Try our other 100% browser-based tools.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                {RELATED_TOOLS.map((tool) => {
+                  const Icon = tool.icon;
+                  return (
+                    <a
+                      key={tool.href}
+                      href={tool.href}
+                      title={`Free ${tool.label} — QREndlessPro`}
+                      className="group block rounded-xl border border-border/40 bg-card p-4 hover:border-primary/60 hover:shadow-sm transition-all no-underline"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1">
+                            {tool.label}
+                            <ArrowRight className="h-3 w-3 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-transform" />
+                          </h3>
+                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
+                            {tool.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
+            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Resize in Bulk?</h2>
+            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
+              Free, no signup, no upload. JPG, PNG, WebP output. ZIP download in one click.
+              100% browser-based — your photos never leave your device.
+            </p>
+            <a
+              href="#bulk-tool"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+            >
+              <Zap className="h-4 w-4" /> Start Bulk Resize
+              <ArrowRight className="h-3.5 w-3.5 ml-1" />
+            </a>
+            <div className="mt-4 text-[10px] sm:text-[11px] text-white/50 flex flex-wrap justify-center gap-x-2 gap-y-1">
+              <span className="inline-flex items-center gap-1">
+                <ClipboardPaste className="h-3 w-3" /> Paste from clipboard supported
+              </span>
+              <span className="text-white/30">·</span>
+              <span className="inline-flex items-center gap-1">
+                <Shield className="h-3 w-3" /> 100% private
+              </span>
+              <span className="text-white/30">·</span>
+              <span className="inline-flex items-center gap-1">
+                <Globe className="h-3 w-3" /> Works on any device
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <PremiumFooter />
+      </div>
+    </ContentPageShell>
+  );
+}

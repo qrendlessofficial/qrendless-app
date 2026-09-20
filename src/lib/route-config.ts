@@ -58,6 +58,13 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'zpl-generator', path: '/zpl-generator/', priority: 0.8 },
   { mode: 'barcode-verifier', path: '/barcode-verifier/', priority: 0.8 },
 
+  // ── Image Tools (Image Resizer category — 100% browser-based Canvas API) ──
+  { mode: 'image-resizer', path: '/image-resizer/', priority: 0.9 },
+  { mode: 'image-cropper', path: '/image-cropper/', priority: 0.8 },
+  { mode: 'image-rotator', path: '/image-rotator/', priority: 0.8 },
+  { mode: 'image-flipper', path: '/image-flipper/', priority: 0.8 },
+  { mode: 'bulk-image-resizer', path: '/bulk-image-resizer/', priority: 0.8 },
+
 
   { mode: 'about', path: '/about/', priority: 0.5 },
   { mode: 'contact', path: '/contact/', priority: 0.5 },

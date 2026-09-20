@@ -1,0 +1,1319 @@
+'use client';
+
+/**
+ * ImageFlipperClient — Free Image Flipper tool UI + marketing sections.
+ *
+ * Architecture (mirrors barcode-embed / barcode-generator):
+ *   - ContentPageShell — full-bleed header + scrollable main
+ *   - ScrollFadeSection — parallax hero fade
+ *   - PremiumFooter (dynamic import) — site-wide footer
+ *   - 8 marketing sections: HERO → STATS → TOOL → FEATURES → USE CASES → A-TO-Z GUIDE → FAQ → CTA
+ *
+ * Tool engine: HTML5 Canvas API. 100% browser-based. No server uploads.
+ *   - Drag-drop, click-to-upload, or paste (Ctrl/Cmd+V) an image
+ *   - Flip Horizontal, Flip Vertical, or Flip Both (toggle buttons)
+ *   - Live preview updates instantly when flip state changes
+ *   - Download as PNG, JPG, or WebP (JPG composited on white for alpha support)
+ */
+
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import dynamic from 'next/dynamic';
+import ContentPageShell from '@/components/shared/ContentPageShell';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import {
+  FlipHorizontal,
+  FlipVertical,
+  ArrowRight,
+  Download,
+  Shield,
+  Star,
+  Zap,
+  Globe,
+  Layers,
+  Image as ImageIcon,
+  Upload,
+  Trash2,
+  Settings2,
+  MousePointerClick,
+  FileDown,
+  Check,
+  AlertCircle,
+  AlertTriangle,
+  Camera,
+  Smartphone,
+  Share2,
+  Users,
+  Palette,
+  BookOpen,
+  Sparkles,
+  RotateCw,
+  ClipboardPaste,
+} from 'lucide-react';
+
+const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+
+// ─── Marketing data ──────────────────────────────────────────────────────────
+const MARKETING_STATS = [
+  { icon: Layers, label: '3 Flip Modes', detail: 'Horizontal, vertical, both' },
+  { icon: Shield, label: '100% Browser-Based', detail: 'No server uploads' },
+  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
+  { icon: Zap, label: 'PNG · JPG · WebP', detail: 'Choose your download format' },
+];
+
+const FEATURE_CARDS = [
+  {
+    icon: Zap,
+    title: 'Instant Live Preview',
+    desc: 'Click a flip button and see the result immediately. The Canvas API renders the mirrored image in your browser — no waiting, no page reload. Toggle flips on and off until it looks right.',
+    color: 'from-primary-gradient-from to-primary-gradient-to',
+  },
+  {
+    icon: Shield,
+    title: '100% Private',
+    desc: 'Your image never leaves your device. The flip happens locally via the Canvas API. No server uploads, no tracking, no logs. Safe for sensitive or private photos.',
+    color: 'from-emerald-600 to-emerald-500',
+  },
+  {
+    icon: FlipHorizontal,
+    title: 'Three Flip Modes',
+    desc: 'Flip horizontal (mirror left-right), flip vertical (mirror top-bottom), or flip both at once (equivalent to a 180° rotation). Toggle any combination.',
+    color: 'from-amber-600 to-amber-500',
+  },
+  {
+    icon: Download,
+    title: 'Download in 3 Formats',
+    desc: 'Export as PNG (lossless, supports transparency), JPG (smallest file, white background), or WebP (modern, small, alpha-supported). Pick the right one for your use case.',
+    color: 'from-teal-600 to-teal-500',
+  },
+];
+
+const USE_CASES = [
+  { icon: Camera, name: 'Selfie Mirroring', desc: 'Phone cameras save selfies un-mirrored. Flip them horizontally so they look like what you see in the mirror — natural for sharing.' },
+  { icon: Share2, name: 'Social Media', desc: 'Mirror a photo for a more dramatic composition, fix a backwards logo, or create a perfect left-right symmetric pair for Instagram.' },
+  { icon: Palette, name: 'Design & Art', desc: 'Create symmetric patterns, mirror a graphic for a duotone effect, or flip an asset to face the other direction in your layout.' },
+  { icon: Smartphone, name: 'E-commerce Photos', desc: 'Flip product photos so they all face the same direction in a grid. Align shadows and reflections consistently across a catalog.' },
+  { icon: Users, name: 'Profile Pictures', desc: 'Mirror a profile photo so your face looks toward the content. Subtle but powerful — eye direction changes how a page reads.' },
+  { icon: BookOpen, name: 'School & Research', desc: 'Flip a diagram for a left-to-right reading order, mirror a microscope image to compare two halves, or reverse a scan for analysis.' },
+  { icon: Sparkles, name: 'Meme & Sticker Making', desc: 'Flip a meme template so the characters face each other. Mirror a sticker for a WhatsApp or Telegram pack. Fast and free.' },
+  { icon: Globe, name: 'Print & Document Prep', desc: 'Flip an image for iron-on transfers, fabric prints, or back-side printing where the final output must read in reverse.' },
+];
+
+const HOW_IT_WORKS = [
+  {
+    icon: MousePointerClick,
+    title: '1. Upload Your Image',
+    desc: 'Drag and drop an image onto the upload zone, click to pick a file, or paste (Ctrl/Cmd+V) a screenshot or copied image. PNG, JPG, WebP, GIF, and BMP are all supported.',
+  },
+  {
+    icon: Settings2,
+    title: '2. Pick a Flip Direction',
+    desc: 'Toggle Flip Horizontal, Flip Vertical, or both. The live preview updates instantly as you toggle. Try every combination until the image looks the way you want.',
+  },
+  {
+    icon: FileDown,
+    title: '3. Download the Result',
+    desc: 'Choose PNG, JPG, or WebP and click Download. The flipped image saves to your device immediately. No watermark, no signup, no upload. Free forever.',
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: 'Is the image flipper free?',
+    a: 'Yes. The image flipper is 100% free. No signup, no API key, no credit card. Flip unlimited images — photos, PNGs, JPGs, WebPs — for personal or commercial use. Free forever.',
+  },
+  {
+    q: 'How does the image flipper work?',
+    a: 'The image flipper uses the HTML5 Canvas API. When you click Flip Horizontal or Flip Vertical, your browser creates a canvas the same size as your image, translates the drawing context to a flipped origin, scales it by -1 on the chosen axis, then draws the image. The result is a brand-new image data URL that you can preview and download. No data leaves your device.',
+  },
+  {
+    q: 'Is my image uploaded to a server?',
+    a: 'No. Your image never leaves your browser. The flip happens 100% locally using the Canvas API. We do not upload, store, log, or transmit your image anywhere. You can use this tool on sensitive or private photos safely — even offline after the page loads.',
+  },
+  {
+    q: 'What is the difference between flip horizontal and flip vertical?',
+    a: 'Flip horizontal mirrors the image left-to-right (every pixel swaps with the one across the vertical center line — text appears backwards). Flip vertical mirrors the image top-to-bottom (every pixel swaps with the one across the horizontal center line — the image appears upside-down). Flip Both applies both at once — equivalent to a 180-degree rotation.',
+  },
+  {
+    q: 'What image formats can I flip?',
+    a: 'You can upload PNG, JPG, JPEG, WebP, GIF (first frame), BMP, and other browser-supported image formats. You can download the flipped result as PNG (best for transparency), JPG (smallest file, no alpha), or WebP (modern, small, supports alpha).',
+  },
+  {
+    q: 'Can I flip multiple images at once?',
+    a: 'This tool flips one image at a time so the live preview stays fast and simple. For batch flipping, you can open multiple browser tabs, or use our Bulk Image Resizer tool which supports folders of images. Each image is processed locally — never uploaded.',
+  },
+  {
+    q: 'Does flipping reduce image quality?',
+    a: 'No. Flipping via the Canvas API is a lossless geometric transform — every pixel is moved to a new position but no pixel data is changed, recompressed, or resampled. The download is a fresh encode of the same pixels. Choose PNG for a guaranteed lossless result; JPG and WebP apply their normal compression on save.',
+  },
+  {
+    q: 'Does the image flipper work offline?',
+    a: 'Yes, if you install QREndlessPro as a PWA. After the first load, the page is cached by your service worker and the Canvas API runs locally — so you can flip images even with no internet connection. Without the PWA install, you need a connection to load the page first.',
+  },
+];
+
+// ─── Types ──────────────────────────────────────────────────────────────────
+type DownloadFormat = 'image/png' | 'image/jpeg' | 'image/webp';
+type FlipStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+interface ImageState {
+  /** The HTMLImageElement used as the source for canvas drawing */
+  img: HTMLImageElement;
+  /** The original data URL of the uploaded image (for download fallbacks) */
+  dataUrl: string;
+  /** Original file name (without extension) — used to name the download */
+  baseName: string;
+  /** Original file type (e.g. 'image/png') */
+  mimeType: string;
+  /** Natural pixel dimensions of the source image */
+  naturalWidth: number;
+  naturalHeight: number;
+  /** Human-readable size label (e.g. '240 KB') of the source file */
+  sizeLabel: string;
+}
+
+// ─── Canvas API: flip an image horizontally, vertically, or both ────────────
+//
+// Implementation note: we translate the drawing context to a flipped origin,
+// then scale by -1 on the chosen axis. This is the standard pattern from the
+// MDN Canvas tutorial — drawImage then renders the image into the mirrored
+// coordinate space, producing a brand-new bitmap.
+//
+// For JPG export (no alpha channel), we first fill the canvas with white so
+// transparent pixels composite correctly instead of becoming black.
+
+function flipAndExport(
+  img: HTMLImageElement,
+  flipH: boolean,
+  flipV: boolean,
+  format: DownloadFormat,
+  bg: string = '#ffffff',
+): string {
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (w === 0 || h === 0) return '';
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  // For JPG: fill white background so transparent pixels become white (not black)
+  if (format === 'image/jpeg') {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Translate to flip origin, then scale
+  ctx.translate(flipH ? w : 0, flipV ? h : 0);
+  ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+  ctx.drawImage(img, 0, 0);
+
+  // PNG/WebP: undefined quality (browser default); JPG/WebP: 0.92 quality
+  const quality = format === 'image/png' ? undefined : 0.92;
+  try {
+    return canvas.toDataURL(format, quality);
+  } catch {
+    // Some browsers cannot encode WebP — fall back to PNG silently.
+    try {
+      return canvas.toDataURL('image/png');
+    } catch {
+      return '';
+    }
+  }
+}
+
+/** Format a byte count as a human-readable string. */
+function formatBytes(bytes: number): string {
+  if (!bytes || bytes < 1) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Read an uploaded File into an HTMLImageElement + data URL. */
+function readImageFile(file: File): Promise<ImageState> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) {
+      reject(new Error('Please pick an image file (PNG, JPG, WebP, GIF, or BMP).'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      if (!dataUrl) {
+        reject(new Error('Could not read the image file.'));
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        resolve({
+          img,
+          dataUrl,
+          baseName: file.name.replace(/\.[^.]+$/, '') || 'image',
+          mimeType: file.type || 'image/png',
+          naturalWidth: img.naturalWidth || img.width,
+          naturalHeight: img.naturalHeight || img.height,
+          sizeLabel: formatBytes(file.size),
+        });
+      };
+      img.onerror = () => reject(new Error('The image file could not be decoded.'));
+      img.src = dataUrl;
+    };
+    reader.onerror = () => reject(new Error('Could not read the image file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Read an image from a ClipboardEvent (paste). */
+async function readPastedImage(e: ClipboardEvent): Promise<ImageState | null> {
+  const items = e.clipboardData?.items;
+  if (!items) return null;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      if (file) {
+        try {
+          return await readImageFile(file);
+        } catch {
+          return null;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+// ─── Component ──────────────────────────────────────────────────────────────
+export default function ImageFlipperClient() {
+  // ── Image state ──
+  const [imageState, setImageState] = useState<ImageState | null>(null);
+  const [flipH, setFlipH] = useState(false);
+  const [flipV, setFlipV] = useState(false);
+  const [downloadFormat, setDownloadFormat] = useState<DownloadFormat>('image/png');
+
+  // ── UI / status state ──
+  const [status, setStatus] = useState<FlipStatus>('idle');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [copiedHint, setCopiedHint] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // ── Apply a flip toggle and clear the matching flip if both are off ──
+  const handleToggleFlipH = useCallback(() => {
+    setFlipH((prev) => !prev);
+  }, []);
+  const handleToggleFlipV = useCallback(() => {
+    setFlipV((prev) => !prev);
+  }, []);
+  const handleFlipBoth = useCallback(() => {
+    // Toggle BOTH at once — if either is off, turn both on; otherwise turn both off
+    setFlipH((prevH) => {
+      const nextBoth = !(prevH && flipV);
+      setFlipV(nextBoth);
+      return nextBoth;
+    });
+  }, [flipV]);
+
+  // ── Set an image from a File object ──
+  const setImageFromFile = useCallback(async (file: File) => {
+    setStatus('loading');
+    setErrorMessage(null);
+    try {
+      const state = await readImageFile(file);
+      setImageState(state);
+      setStatus('ready');
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Could not load the image.';
+      setErrorMessage(msg);
+      setStatus('error');
+      setImageState(null);
+    }
+  }, []);
+
+  // ── Hidden <input type="file"> change handler ──
+  const handleFileInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        void setImageFromFile(file);
+      }
+      // Reset so the same file can be picked again after a clear
+      e.target.value = '';
+    },
+    [setImageFromFile],
+  );
+
+  // ── Click the upload zone → open file picker ──
+  const handleUploadClick = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  // ── Drag and drop handlers ──
+  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  }, []);
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsDragging(false);
+      const file = e.dataTransfer.files?.[0];
+      if (file) {
+        void setImageFromFile(file);
+      }
+    },
+    [setImageFromFile],
+  );
+
+  // ── Paste handler (attached to window) ──
+  useEffect(() => {
+    const onPaste = async (e: ClipboardEvent) => {
+      // If the user is typing in an input, let the default paste happen.
+      const target = e.target as Element | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+      const pastedImage = await readPastedImage(e);
+      if (pastedImage) {
+        e.preventDefault();
+        setStatus('loading');
+        setErrorMessage(null);
+        setImageState(pastedImage);
+        setStatus('ready');
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
+
+  // ── Live preview data URL — derived from imageState + flip state ──
+  // Using useMemo instead of useEffect+setState to avoid cascading renders.
+  // flipAndExport is a synchronous Canvas API call that runs locally.
+  const previewUrl = useMemo(() => {
+    if (!imageState) return '';
+    // When both flips are off, just show the original — no canvas work needed
+    if (!flipH && !flipV) return imageState.dataUrl;
+    // Otherwise, render the flipped version to a PNG data URL for preview
+    return flipAndExport(imageState.img, flipH, flipV, 'image/png');
+  }, [imageState, flipH, flipV]);
+
+  // ── Download the flipped image in the chosen format ──
+  const handleDownload = useCallback(
+    (format: DownloadFormat) => {
+      if (!imageState) return;
+      const url = flipAndExport(imageState.img, flipH, flipV, format);
+      if (!url) {
+        setErrorMessage('Your browser could not export the image. Try a different format.');
+        setStatus('error');
+        return;
+      }
+      const ext = format === 'image/png' ? 'png' : format === 'image/jpeg' ? 'jpg' : 'webp';
+      const flipTag = [flipH ? 'h' : '', flipV ? 'v' : ''].filter(Boolean).join('') || 'orig';
+      const filename = `${imageState.baseName}-flipped-${flipTag}.${ext}`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    },
+    [imageState, flipH, flipV],
+  );
+
+  // ── Copy the flipped image to the clipboard (PNG only — clipboard supports PNG) ──
+  const handleCopyToClipboard = useCallback(async () => {
+    if (!imageState) return;
+    const url = flipAndExport(imageState.img, flipH, flipV, 'image/png');
+    if (!url) return;
+    try {
+      const resp = await fetch(url);
+      const blob = await resp.blob();
+      // Clipboard API supports PNG writes on modern Chromium / Firefox / Safari
+      type ClipboardItemLike = { new (items: Record<string, Blob>): { write: () => Promise<void> } };
+      const ClipboardItemCtor = (window as unknown as { ClipboardItem?: ClipboardItemLike }).ClipboardItem;
+      if (ClipboardItemCtor && navigator.clipboard?.write) {
+        const item = new ClipboardItemCtor({ [blob.type]: blob });
+        await navigator.clipboard.write([item]);
+        setCopiedHint(true);
+        setTimeout(() => setCopiedHint(false), 1500);
+      } else {
+        setErrorMessage('Your browser does not support copying images to the clipboard. Use Download instead.');
+        setStatus('error');
+      }
+    } catch {
+      setErrorMessage('Could not copy the image to the clipboard. Use Download instead.');
+      setStatus('error');
+    }
+  }, [imageState, flipH, flipV]);
+
+  // ── Reset everything ──
+  const handleReset = useCallback(() => {
+    setImageState(null);
+    setFlipH(false);
+    setFlipV(false);
+    setStatus('idle');
+    setErrorMessage(null);
+    setIsDragging(false);
+    setCopiedHint(false);
+  }, []);
+
+  // ── Derived state for rendering ──
+  const hasImage = !!imageState;
+  const flipStatusBadge = useMemo(() => {
+    if (!hasImage) return 'No image loaded';
+    if (!flipH && !flipV) return 'Original (no flip)';
+    const parts: string[] = [];
+    if (flipH) parts.push('Horizontal');
+    if (flipV) parts.push('Vertical');
+    return `Flipped: ${parts.join(' + ')}`;
+  }, [hasImage, flipH, flipV]);
+
+  const downloadExtLabel = (fmt: DownloadFormat) =>
+    fmt === 'image/png' ? 'PNG' : fmt === 'image/jpeg' ? 'JPG' : 'WebP';
+
+  return (
+    <ContentPageShell>
+      <div className="flex min-h-dvh flex-col">
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 1: HERO (primary gradient)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <ScrollFadeSection
+          className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
+        >
+          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+            <div className="text-center max-w-3xl mx-auto">
+              {/* Social proof */}
+              <div className="flex justify-center mb-2 sm:mb-3">
+                <div
+                  className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]"
+                  style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
+                >
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                    <FlipHorizontal className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                    3 Flip Modes
+                  </span>
+                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                    Free · No Signup
+                  </span>
+                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
+                    <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                    100% Browser-Based
+                  </span>
+                </div>
+              </div>
+
+              {/* Headline */}
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
+                Free Image Flipper
+              </h1>
+
+              {/* Subtitle */}
+              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
+                Flip images horizontally, vertically, or both — instantly in your browser. Mirror selfies, photos,
+                PNGs, JPGs, and WebPs. No uploads, no signup, no watermark. Download as PNG, JPG, or WebP.
+              </p>
+
+              {/* Stats row */}
+              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">3</span>
+                  <span className="text-[10px] text-white/60">Flip Modes</span>
+                </div>
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
+                  <span className="text-[10px] text-white/60">Browser-Based</span>
+                </div>
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">3</span>
+                  <span className="text-[10px] text-white/60">Export Formats</span>
+                </div>
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
+                  <span className="text-[10px] text-white/60">Cost Forever</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ScrollFadeSection>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 2: STATS BAR
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
+              {MARKETING_STATS.map((stat) => {
+                const Icon = stat.icon;
+                return (
+                  <div
+                    key={stat.label}
+                    className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/20"
+                  >
+                    <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
+                      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">
+                        {stat.label}
+                      </span>
+                      <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">
+                        {stat.detail}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3: FLIP TOOL
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" id="flip-tool">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-6xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Flip Tool
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Upload, Flip, Download — In Your Browser
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Drag and drop, click to pick, or paste (Ctrl/Cmd+V) an image. Toggle flips to see the live preview.
+                  Download as PNG, JPG, or WebP. Nothing leaves your device.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                {/* ── LEFT: Upload + Flip Buttons ── */}
+                <div className="space-y-4">
+                  <Card className="border-border/40 shadow-sm">
+                    <CardContent className="p-4 sm:p-6">
+                      <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
+                        <Upload className="h-4 w-4" aria-hidden="true" /> Upload Image
+                      </h3>
+
+                      {/* Drop zone / preview thumbnail */}
+                      <div
+                        onDragOver={handleDragOver}
+                        onDragLeave={handleDragLeave}
+                        onDrop={handleDrop}
+                        onClick={hasImage ? undefined : handleUploadClick}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (!hasImage && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault();
+                            handleUploadClick();
+                          }
+                        }}
+                        aria-label={hasImage ? 'Image loaded' : 'Click or drag an image to upload'}
+                        className={`relative w-full rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${
+                          isDragging
+                            ? 'border-primary bg-primary/10'
+                            : 'border-border/60 hover:border-primary/60 hover:bg-muted/30'
+                        } ${hasImage ? 'p-3' : 'p-6 sm:p-10'}`}
+                        style={{ minHeight: hasImage ? 'auto' : '180px' }}
+                      >
+                        {hasImage && imageState ? (
+                          <div className="flex flex-col items-center gap-2 w-full">
+                            <img
+                              src={imageState.dataUrl}
+                              alt="Uploaded original"
+                              className="max-h-32 sm:max-h-40 max-w-full object-contain rounded-md border border-border/30"
+                            />
+                            <div className="text-[10px] sm:text-xs text-muted-foreground leading-tight">
+                              <span className="font-semibold text-foreground">{imageState.baseName}</span>
+                              {' · '}
+                              {imageState.naturalWidth}×{imageState.naturalHeight}px
+                              {' · '}
+                              {imageState.sizeLabel}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleUploadClick();
+                              }}
+                              className="text-[10px] sm:text-xs font-semibold text-primary hover:underline"
+                            >
+                              Replace image
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <ImageIcon className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground/60 mb-2" />
+                            <p className="text-xs sm:text-sm font-semibold text-foreground">
+                              Drop an image here, click to upload, or paste
+                            </p>
+                            <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground/70">
+                              PNG · JPG · WebP · GIF · BMP — up to your browser limit
+                            </p>
+                            <div className="mt-3 inline-flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground">
+                              <ClipboardPaste className="h-3 w-3" /> Press Ctrl / Cmd + V to paste
+                            </div>
+                          </>
+                        )}
+                      </div>
+
+                      {/* Hidden file input */}
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileInputChange}
+                        className="sr-only"
+                        aria-hidden="true"
+                        tabIndex={-1}
+                      />
+
+                      {/* Error message */}
+                      {status === 'error' && errorMessage && (
+                        <div className="mt-3 flex items-start gap-2 p-2 sm:p-3 rounded-md bg-destructive/10 border border-destructive/30 text-[11px] sm:text-xs text-destructive">
+                          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                          <span className="leading-relaxed">{errorMessage}</span>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Flip buttons */}
+                  <Card className="border-border/40 shadow-sm">
+                    <CardContent className="p-4 sm:p-6">
+                      <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
+                        <Settings2 className="h-4 w-4" aria-hidden="true" /> Flip Direction
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={handleToggleFlipH}
+                          disabled={!hasImage}
+                          aria-pressed={flipH}
+                          className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                            flipH
+                              ? 'bg-primary text-primary-foreground shadow-sm'
+                              : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
+                          }`}
+                        >
+                          <FlipHorizontal className="h-4 w-4" />
+                          {flipH ? 'Horizontal ✓' : 'Horizontal'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleToggleFlipV}
+                          disabled={!hasImage}
+                          aria-pressed={flipV}
+                          className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                            flipV
+                              ? 'bg-primary text-primary-foreground shadow-sm'
+                              : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
+                          }`}
+                        >
+                          <FlipVertical className="h-4 w-4" />
+                          {flipV ? 'Vertical ✓' : 'Vertical'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleFlipBoth}
+                          disabled={!hasImage}
+                          aria-pressed={flipH && flipV}
+                          className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                            flipH && flipV
+                              ? 'bg-primary text-primary-foreground shadow-sm'
+                              : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
+                          }`}
+                        >
+                          <RotateCw className="h-4 w-4" />
+                          {flipH && flipV ? 'Both ✓' : 'Both (180°)'}
+                        </button>
+                      </div>
+
+                      {/* Status badge */}
+                      <div className="mt-3 flex items-center gap-2 text-[10px] sm:text-xs">
+                        <span className="text-muted-foreground/80">Status:</span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold ${
+                            !hasImage
+                              ? 'bg-muted text-muted-foreground'
+                              : (!flipH && !flipV)
+                                ? 'bg-muted text-muted-foreground'
+                                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          }`}
+                        >
+                          {hasImage && (flipH || flipV) && <Check className="h-3 w-3" />}
+                          {flipStatusBadge}
+                        </span>
+                      </div>
+
+                      {/* Reset button */}
+                      {hasImage && (
+                        <button
+                          type="button"
+                          onClick={handleReset}
+                          className="mt-3 inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground hover:underline"
+                        >
+                          <Trash2 className="h-3 w-3" /> Clear image
+                        </button>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* ── RIGHT: Live Preview + Download ── */}
+                <div className="space-y-4">
+                  <Card className="border-border/40 shadow-sm">
+                    <CardContent className="p-4 sm:p-6">
+                      <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
+                        <ImageIcon className="h-4 w-4" aria-hidden="true" /> Live Preview
+                      </h3>
+                      <div
+                        className="relative w-full rounded-lg border border-border/40 bg-muted/20 flex items-center justify-center overflow-hidden"
+                        style={{ minHeight: '260px' }}
+                        aria-label={hasImage ? 'Flipped image preview' : 'No image loaded yet'}
+                      >
+                        {previewUrl ? (
+                          <img
+                            src={previewUrl}
+                            alt="Flipped preview"
+                            className="max-h-72 sm:max-h-80 max-w-full object-contain"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center gap-2 text-muted-foreground/60 py-10">
+                            <ImageIcon className="h-10 w-10" />
+                            <p className="text-xs sm:text-sm font-medium">Your preview appears here</p>
+                            <p className="text-[10px] sm:text-xs">Upload an image to get started</p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Dimension + flip badge under preview */}
+                      {hasImage && imageState && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] sm:text-xs">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
+                            <ImageIcon className="h-3 w-3" /> {imageState.naturalWidth}×{imageState.naturalHeight}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold ${
+                              flipH || flipV
+                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                : 'bg-muted text-muted-foreground'
+                            }`}
+                          >
+                            {flipStatusBadge}
+                          </span>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Download buttons */}
+                  <Card className="border-border/40 shadow-sm">
+                    <CardContent className="p-4 sm:p-6">
+                      <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
+                        <FileDown className="h-4 w-4" aria-hidden="true" /> Download Flipped Image
+                      </h3>
+
+                      {/* Format selector */}
+                      <div className="mb-3">
+                        <label className="text-[10px] sm:text-xs font-semibold text-muted-foreground block mb-1.5">
+                          Format
+                        </label>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(['image/png', 'image/jpeg', 'image/webp'] as DownloadFormat[]).map((fmt) => (
+                            <button
+                              key={fmt}
+                              type="button"
+                              onClick={() => setDownloadFormat(fmt)}
+                              disabled={!hasImage}
+                              className={`px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                                downloadFormat === fmt
+                                  ? 'bg-primary text-primary-foreground'
+                                  : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
+                              }`}
+                            >
+                              {downloadExtLabel(fmt)}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="mt-1.5 text-[9px] sm:text-[10px] text-muted-foreground/70 leading-snug">
+                          {downloadFormat === 'image/png' && 'PNG: lossless, supports transparency.'}
+                          {downloadFormat === 'image/jpeg' && 'JPG: smallest file, no transparency (white background).'}
+                          {downloadFormat === 'image/webp' && 'WebP: modern, small, supports transparency.'}
+                        </p>
+                      </div>
+
+                      {/* How it works (compact, in-tool) */}
+                      <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        {HOW_IT_WORKS.map((step, i) => {
+                          const Icon = step.icon;
+                          return (
+                            <div
+                              key={i}
+                              className="rounded-lg border border-border/30 bg-muted/20 p-2.5 sm:p-3 text-center"
+                            >
+                              <div className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm mb-1.5">
+                                <Icon className="h-4 w-4" />
+                              </div>
+                              <h4 className="text-[10px] sm:text-xs font-bold text-foreground">{step.title}</h4>
+                              <p className="text-[9px] sm:text-[10px] text-muted-foreground mt-1 leading-relaxed">
+                                {step.desc}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <Button
+                          type="button"
+                          onClick={() => handleDownload(downloadFormat)}
+                          disabled={!hasImage}
+                          className="flex-1 h-10 text-xs sm:text-sm font-semibold"
+                        >
+                          <Download className="h-4 w-4" />
+                          Download {downloadExtLabel(downloadFormat)}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleCopyToClipboard}
+                          disabled={!hasImage}
+                          className="flex-1 h-10 text-xs sm:text-sm font-semibold"
+                        >
+                          {copiedHint ? <Check className="h-4 w-4 text-emerald-600" /> : <Share2 className="h-4 w-4" />}
+                          {copiedHint ? 'Copied!' : 'Copy to Clipboard'}
+                        </Button>
+                      </div>
+
+                      {!hasImage && (
+                        <div className="mt-2 flex items-start gap-1.5 p-2 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200/50 dark:border-amber-800/40 text-[10px] sm:text-xs text-amber-700 dark:text-amber-300">
+                          <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
+                          <span>Upload an image first to enable downloads.</span>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 4: FEATURES
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                Why Choose Us
+              </div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                The Best Free Image Flipper Online
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                A fast, private, no-watermark image flipper that runs entirely in your browser. No installs, no logins.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {FEATURE_CARDS.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
+                    <CardContent className="p-3 sm:p-5">
+                      <div
+                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
+                      >
+                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 5: USE CASES
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                Use Cases
+              </div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Flip Images for Any Purpose
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                From fixing selfies to prepping prints, mirroring an image is one of the most common photo edits — done
+                locally in one click.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {USE_CASES.map((uc) => {
+                const Icon = uc.icon;
+                return (
+                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
+                          <Icon className="h-4 w-4 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
+                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
+                            {uc.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6: A-TO-Z GUIDE (long-form SEO content for AdSense)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to image flipping">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Free Image Flipper: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about flipping images online — in plain, simple words.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+                <h3>What Is an Image Flipper?</h3>
+                <p>
+                  An image flipper is a tool that mirrors a picture. When you flip an image, every pixel moves to a new
+                  spot on the other side of a center line. The picture stays the same size and shape, but it looks like
+                  its mirror reflection. You can flip left to right, top to bottom, or both at the same time.
+                </p>
+                <p>
+                  People flip images for many reasons. Selfies often need a horizontal flip because phone cameras save
+                  them un-mirrored. Product photos may need a flip so all items in a grid face the same way. Designers
+                  flip assets to fit a layout. Teachers flip diagrams for a left-to-right reading order. Whatever your
+                  reason, this tool does the job in one click — in your browser, for free.
+                </p>
+
+                <h3>Why Would You Flip an Image?</h3>
+                <p>Here are the most common reasons people use an image flipper:</p>
+                <ul>
+                  <li>
+                    <strong>Fixing selfies.</strong> Phone front cameras save selfies the way others see you, not the
+                    way you see yourself in the mirror. A horizontal flip makes the photo look natural to you.
+                  </li>
+                  <li>
+                    <strong>Aligning product photos.</strong> If items in a shop grid face mixed directions, the grid
+                    looks messy. Flip a few so they all face right, and the catalog looks clean and pro.
+                  </li>
+                  <li>
+                    <strong>Reading backwards text.</strong> Sometimes a sign or document in a photo is mirrored (a
+                    reflection in glass, for example). Flip the photo so the text reads correctly.
+                  </li>
+                  <li>
+                    <strong>Composing symmetric art.</strong> Flip one half of an image and place it next to the
+                    original for a perfect mirror effect. This is great for posters, album covers, and stickers.
+                  </li>
+                  <li>
+                    <strong>Prepping prints.</strong> Iron-on transfers and back-side prints need a mirrored image so
+                    the final result reads correctly. Flip before you print.
+                  </li>
+                  <li>
+                    <strong>Fixing scanned slides or negatives.</strong> Some scanners flip the image. A quick flip
+                    restores the correct orientation.
+                  </li>
+                </ul>
+
+                <h3>Horizontal Flip vs Vertical Flip vs Both</h3>
+                <p>There are three ways to flip any image. Here is what each one does:</p>
+                <dl>
+                  <dt>
+                    <strong>Horizontal flip (mirror left-right)</strong>
+                  </dt>
+                  <dd>
+                    Every pixel swaps with the one across the vertical center line. The left side becomes the right
+                    side and vice versa. Text appears backwards. This is the most common flip — what most people mean
+                    by &quot;mirror.&quot;
+                  </dd>
+                  <dt>
+                    <strong>Vertical flip (mirror top-bottom)</strong>
+                  </dt>
+                  <dd>
+                    Every pixel swaps with the one across the horizontal center line. The top becomes the bottom and
+                    vice versa. The image looks upside down. This is less common but useful for reflections, shadows,
+                    and prepping some print layouts.
+                  </dd>
+                  <dt>
+                    <strong>Flip both (180° rotation)</strong>
+                  </dt>
+                  <dd>
+                    Applying both flips at once is the same as rotating the image 180 degrees. Each pixel moves to the
+                    opposite corner. Text appears upside down and backwards. This is handy for fixing photos that were
+                    shot or scanned upside down.
+                  </dd>
+                </dl>
+
+                <h3>What Happens Inside the Browser (Canvas API)</h3>
+                <p>
+                  When you click a flip button, your browser does a few small things very fast. First, it creates an
+                  empty canvas the exact same size as your image. A canvas is a blank picture area built into every web
+                  browser. Next, the browser sets up a flipped drawing space — it moves the starting point (the origin)
+                  to the corner on the side you want to flip, and it flips the drawing direction by using a negative
+                  scale. Finally, it draws your original image into this flipped space. The result is a brand-new
+                  picture that is the mirror of the original.
+                </p>
+                <p>
+                  The whole process happens on your device. Your image is never sent to a server. The browser does the
+                  math, builds the new picture, and shows it to you — all locally. When you click Download, the browser
+                  turns the new picture into a file you can save. Nothing about your image ever leaves your computer or
+                  phone.
+                </p>
+
+                <h3>Supported Image Formats</h3>
+                <p>You can upload almost any common image format:</p>
+                <ul>
+                  <li>
+                    <strong>PNG</strong> — best for graphics with sharp edges and transparency. Lossless, but the file
+                    can be larger.
+                  </li>
+                  <li>
+                    <strong>JPG / JPEG</strong> — best for photos. Small file, no transparency. Most cameras save in
+                    this format.
+                  </li>
+                  <li>
+                    <strong>WebP</strong> — modern format. Small file, supports transparency. Works in all modern
+                    browsers.
+                  </li>
+                  <li>
+                    <strong>GIF</strong> — the first frame is flipped. The tool does not preserve animation.
+                  </li>
+                  <li>
+                    <strong>BMP</strong> — older Windows format. The tool will read it and export as PNG, JPG, or
+                    WebP.
+                  </li>
+                </ul>
+
+                <h3>PNG vs JPG vs WebP — Which to Download</h3>
+                <p>After you flip the image, you pick a download format. Here is a simple guide:</p>
+                <ul>
+                  <li>
+                    <strong>Pick PNG</strong> if your image has transparency (like a logo or sticker), or if you want
+                    the exact original pixels with no quality loss. PNG is the safest choice.
+                  </li>
+                  <li>
+                    <strong>Pick JPG</strong> if your image is a photo, has no transparency, and you want a small file.
+                    The tool fills any transparent areas with white before saving as JPG.
+                  </li>
+                  <li>
+                    <strong>Pick WebP</strong> if you want a small file with transparency support. WebP is the modern
+                    choice for websites — most browsers support it now.
+                  </li>
+                </ul>
+                <p>
+                  If you are not sure, pick PNG. You will not lose quality, and you can always convert later with
+                  another tool.
+                </p>
+
+                <h3>Tips for the Best Flip Results</h3>
+                <p>Follow these five tips for the best results:</p>
+                <ul>
+                  <li>
+                    <strong>Flip once, not many times.</strong> Flipping is lossless, but every download re-encodes
+                    the image. Flip, check the preview, then download once.
+                  </li>
+                  <li>
+                    <strong>Watch out for text.</strong> A horizontal flip makes text read backwards. If your image
+                    has text, decide if backwards text is what you want.
+                  </li>
+                  <li>
+                    <strong>Check the preview before downloading.</strong> The live preview shows exactly what you
+                    will get. Take a second to look before you download.
+                  </li>
+                  <li>
+                    <strong>Use the right format for the job.</strong> Photos look best as JPG or WebP. Graphics and
+                    logos look best as PNG. Pick the format that fits.
+                  </li>
+                  <li>
+                    <strong>For batch work, open multiple tabs.</strong> This tool flips one image at a time. If you
+                    have many images, open a few browser tabs and flip them in parallel — all locally, no uploads.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>Watch out for these four mistakes:</p>
+                <ul>
+                  <li>
+                    <strong>Forgetting the original flip.</strong> If you upload an already-flipped image, you may end
+                    up back where you started. Always check the preview.
+                  </li>
+                  <li>
+                    <strong>Choosing JPG for a transparent logo.</strong> JPG does not support transparency. Transparent
+                    areas become white. Use PNG or WebP instead.
+                  </li>
+                  <li>
+                    <strong>Flipping an animated GIF.</strong> This tool only flips the first frame. If you need to
+                    flip an animated GIF, use a dedicated GIF tool.
+                  </li>
+                  <li>
+                    <strong>Assuming a flip is the same as a rotate.</strong> A 90° rotate turns the image on its side.
+                    A horizontal flip mirrors it left-right. They look similar but they are different transforms. Pick
+                    the right one for your need.
+                  </li>
+                </ul>
+
+                <h3>Image Flipper vs Image Rotator</h3>
+                <p>
+                  A flip and a rotate are not the same thing. A flip is a mirror — pixels swap across a center line. A
+                  rotate turns the whole image like a steering wheel. A 180° rotate looks the same as a flip-both, but a
+                  90° or 270° rotate changes the orientation of the image (portrait to landscape, for example).
+                </p>
+                <p>
+                  Use the Image Flipper when you want a mirror image. Use the Image Rotator when you want to turn an
+                  image on its side. They are different tools for different jobs. We have both — and a few more image
+                  tools in the related links below.
+                </p>
+
+                <h3>Ready to Flip an Image?</h3>
+                <p>
+                  You are now ready to flip an image. Scroll up to the flip tool, drop in your photo, pick a flip
+                  direction, and click Download. The whole process takes a few seconds and runs in your browser.
+                </p>
+                <p>
+                  It is free, fast, and private. You do not need to sign up. You do not need to pay. You do not need
+                  to install anything. The tool does all the work in your browser.
+                </p>
+                <p>
+                  Want to go back to the tool now? Click the link below.
+                </p>
+                <p>
+                  <a href="#flip-tool">Jump back to the image flipper above ↑</a>
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7: FAQ
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
+            <div className="max-w-3xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  FAQ
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Common Questions
+                </h2>
+              </div>
+              <div className="space-y-2">
+                {FAQ_ITEMS.map((item, i) => (
+                  <details
+                    key={i}
+                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
+                  >
+                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
+                    </summary>
+                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 8: FINAL CTA (with internal links to related image tools)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
+            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Flip an Image?</h2>
+            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
+              Free, no signup, no watermark. Three flip modes. Live preview. PNG, JPG, or WebP download. 100%
+              browser-based — your image never leaves your device.
+            </p>
+            <a
+              href="#flip-tool"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+            >
+              <FlipHorizontal className="h-4 w-4" /> Open the Flip Tool
+              <ArrowRight className="h-3.5 w-3.5 ml-1" />
+            </a>
+
+            {/* Internal links to related image tools */}
+            <div className="mt-6">
+              <div className="text-[10px] sm:text-[11px] font-semibold text-white/60 uppercase tracking-wider mb-2">
+                Related Image Tools
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-[10px] sm:text-[11px]">
+                <a
+                  href="/image-resizer/"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
+                >
+                  <Layers className="h-3 w-3" /> Image Resizer
+                </a>
+                <a
+                  href="/image-cropper/"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
+                >
+                  <Palette className="h-3 w-3" /> Image Cropper
+                </a>
+                <a
+                  href="/image-rotator/"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
+                >
+                  <RotateCw className="h-3 w-3" /> Image Rotator
+                </a>
+                <a
+                  href="/bulk-image-resizer/"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
+                >
+                  <Layers className="h-3 w-3" /> Bulk Image Resizer
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <PremiumFooter />
+      </div>
+    </ContentPageShell>
+  );
+}

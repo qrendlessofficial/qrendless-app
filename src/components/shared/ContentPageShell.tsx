@@ -30,6 +30,12 @@ import {
   Package,
   Link2,
   Gauge,
+  // ── Icons for the 5 image tools (Image Resizer category) ──
+  Maximize,
+  Crop,
+  RotateCw,
+  FlipHorizontal,
+  Images,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -175,6 +181,12 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/gs1-digital-link/', label: 'GS1 Digital Link', icon: Link2, title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes' },
   { href: '/zpl-generator/', label: 'ZPL Generator', icon: Code2, title: 'Free ZPL Generator — Zebra Programming Language Labels' },
   { href: '/barcode-verifier/', label: 'Barcode Verifier', icon: Gauge, title: 'Free Soft Barcode Verifier — ISO-Style Quality Grade' },
+  // ── Image Tools (Image Resizer category — 100% browser-based) ──
+  { href: '/image-resizer/', label: 'Image Resizer', icon: Maximize, title: 'Free Image Resizer Online — Resize by Pixels or Percentage' },
+  { href: '/image-cropper/', label: 'Image Cropper', icon: Crop, title: 'Free Image Cropper Online — Crop to Any Size' },
+  { href: '/image-rotator/', label: 'Image Rotator', icon: RotateCw, title: 'Free Image Rotator Online — Rotate 90 180 270 Degrees' },
+  { href: '/image-flipper/', label: 'Image Flipper', icon: FlipHorizontal, title: 'Free Image Flipper Online — Flip Horizontally or Vertically' },
+  { href: '/bulk-image-resizer/', label: 'Bulk Image Resizer', icon: Images, title: 'Free Bulk Image Resizer — Resize Multiple Images at Once' },
 ];
 
 const MORE_TOOLS_NAV: ToolItem[] = ALL_TOOLS_NAV.filter(t => !QUICK_TOOLS_NAV.some(q => q.href === t.href));

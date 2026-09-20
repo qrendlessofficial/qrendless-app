@@ -54,6 +54,12 @@ import {
   Link2,
   Gauge,
   MapPin,
+  // ── Icons for the 5 image tools (Image Resizer category) ──
+  Maximize,
+  Crop,
+  RotateCw,
+  FlipHorizontal,
+  Images,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
@@ -422,6 +428,60 @@ export default function PremiumFooter() {
                   >
                     <Gauge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Barcode Verifier
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* ── Column 5b: Image Tools ── */}
+            <div>
+              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+                Image Tools
+              </h4>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <a
+                    href="/image-resizer/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Maximize className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Resizer
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-cropper/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Crop className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Cropper
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-rotator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <RotateCw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Rotator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-flipper/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FlipHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Flipper
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/bulk-image-resizer/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Images className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Bulk Image Resizer
                   </a>
                 </li>
               </ul>
