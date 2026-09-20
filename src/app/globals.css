@@ -247,6 +247,20 @@
    AdSense <INS> elements are handled by the tool app's own
    overflow-hidden wrapper, not by body-level constraints. */
 
+/* Fix: Lock html/body scroll on tool pages that use ContentPageShell
+   (which renders [data-scroll-root]). Without this, the html element's
+   scrollHeight can exceed the viewport due to nested scroll containers
+   (main overflow-y-auto), creating a scrollable area in the html that
+   shows blank space below the h-dvh overflow-hidden wrapper.
+   The :has() selector is supported in Chrome 105+, Safari 15.4+, Firefox 121+.
+   For older browsers, overflow remains visible (no worse than before). */
+html:has([data-scroll-root]) {
+  overflow: hidden;
+}
+body:has([data-scroll-root]) {
+  overflow: hidden;
+}
+
 /* overflow: clip — clips visual overflow like overflow:hidden but does NOT
    create a scroll container, so touch/wheel scroll events pass through to
    the parent scrollable ancestor. Used on hero/CTA sections with decorative

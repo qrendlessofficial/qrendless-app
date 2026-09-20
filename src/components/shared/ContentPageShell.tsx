@@ -393,6 +393,26 @@ const ContentPageHeader = memo(ContentPageHeaderImpl);
 
 // ─── ContentPageShell — identical layout to AppPageShell ──────────────────────
 export default function ContentPageShell({ children }: { children: React.ReactNode }) {
+  // Lock html/body scroll to prevent blank space below the viewport.
+  // The h-dvh overflow-hidden wrapper clips its own content, but the html
+  // element's scrollHeight can still exceed the viewport when nested scroll
+  // containers (main overflow-y-auto) exist — this creates a scrollable area
+  // in the html that shows blank space below the shell. Locking html/body
+  // overflow: hidden on mount eliminates this. Safe because utility pages
+  // (about, privacy, blog) don't use ContentPageShell and scroll via body.
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const savedHtmlOverflowY = html.style.overflowY;
+    const savedBodyOverflowY = body.style.overflowY;
+    html.style.overflowY = 'hidden';
+    body.style.overflowY = 'hidden';
+    return () => {
+      html.style.overflowY = savedHtmlOverflowY;
+      body.style.overflowY = savedBodyOverflowY;
+    };
+  }, []);
+
   return (
     <TooltipProvider delayDuration={300}>
       <div className="h-dvh overflow-hidden flex flex-col bg-background text-foreground" data-scroll-root>

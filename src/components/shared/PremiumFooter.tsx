@@ -511,7 +511,7 @@ export default function PremiumFooter() {
               BOTTOM BAR: Copyright + Legal links
           ═══════════════════════════════════════════════════════════════════ */}
           <Separator className="bg-border/30" />
-          <div className="py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="pt-4 sm:pt-5 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center sm:text-left leading-relaxed">
               &copy; {new Date().getFullYear()} QREndlessPro. All rights reserved. Free, open-source QR code toolkit. 100% browser-based. qrendless.pro
             </p>
