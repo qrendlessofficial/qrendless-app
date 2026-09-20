@@ -104,11 +104,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8 as const,
     });
     // Tool page (the generator, type pre-selected): /barcode-generator/<slug>/
+    // Priority 0.8 (boosted from 0.6) — these 104 type-specific tool pages
+    // target high-value "{type} generator" keywords (e.g., "ean-13 generator",
+    // "code 128 generator") and must be prioritized for Google indexing.
     entries.push({
       url: `${BASE_URL}/barcode-generator/${slug}/`,
       lastModified: today,
       changeFrequency: 'weekly' as const,
-      priority: 0.6 as const,
+      priority: 0.8 as const,
     });
   }
 
