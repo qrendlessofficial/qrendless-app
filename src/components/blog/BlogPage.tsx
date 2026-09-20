@@ -3,26 +3,67 @@
 /**
  * QREndless — Blog Page Component
  * ─────────────────────────────────────────────────────────────────────────────
- * Displays a grid of blog articles with category filtering and cover images.
+ * Displays a grid of blog articles with a two-level category filtering system:
+ *
+ * Level 1: All Posts | QR Blog | Barcode Blog
+ * Level 2 (QR): Fundamentals, Business, Technical, Design, Tools
+ * Level 2 (Barcode): Barcode Basics, Barcode Business, Barcode Technical, Barcode Design, Barcode Tools
+ *
+ * When user clicks "QR Blog", the 5 QR sub-category tags appear.
+ * When user clicks "Barcode Blog", the 5 Barcode sub-category tags appear.
+ * When user clicks "All Posts", no sub-categories are shown (all 50 posts visible).
+ *
  * Renders within the main SPA shell via the /blog route.
  */
 
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { BLOG_POSTS, BLOG_CATEGORIES } from '@/lib/blog-data';
+import { BLOG_POSTS, QR_CATEGORIES, BARCODE_CATEGORIES } from '@/lib/blog-data';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Clock, Calendar, Tag } from 'lucide-react';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import dynamic from 'next/dynamic';
 const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
 
+type BlogType = 'all' | 'qr' | 'barcode';
+
 export default function BlogPage() {
+  const [blogType, setBlogType] = useState<BlogType>('all');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
-  const filteredPosts = activeCategory
-    ? BLOG_POSTS.filter((p) => p.category === activeCategory)
-    : BLOG_POSTS;
+  // Reset sub-category when changing blog type
+  const handleTypeChange = (type: BlogType) => {
+    setBlogType(type);
+    setActiveCategory(null);
+  };
+
+  // Filter posts based on blog type + active sub-category
+  let filteredPosts = BLOG_POSTS;
+  if (blogType === 'qr') {
+    filteredPosts = filteredPosts.filter((p) => (QR_CATEGORIES as readonly string[]).includes(p.category));
+  } else if (blogType === 'barcode') {
+    filteredPosts = filteredPosts.filter((p) => (BARCODE_CATEGORIES as readonly string[]).includes(p.category));
+  }
+  if (activeCategory) {
+    filteredPosts = filteredPosts.filter((p) => p.category === activeCategory);
+  }
+
+  // Sub-categories to show based on blog type
+  const subCategories =
+    blogType === 'qr'
+      ? (QR_CATEGORIES as readonly string[])
+      : blogType === 'barcode'
+        ? (BARCODE_CATEGORIES as readonly string[])
+        : [];
+
+  // Button style helper
+  const btnClass = (active: boolean) =>
+    `px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all min-h-[36px] border ${
+      active
+        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+        : 'bg-card text-muted-foreground hover:text-foreground hover:bg-muted border-border/50'
+    }`;
 
   return (
     <div className="min-h-dvh bg-background">
@@ -37,43 +78,59 @@ export default function BlogPage() {
         </Link>
 
         {/* Branded Purple Hero */}
-        <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0 mb-8 sm:mb-10">
+        <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0 mb-6 sm:mb-8">
           <div className="px-4 sm:px-8 py-8 sm:py-12 text-center">
             <h1 className="text-white font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight mb-2">
               Blog & Resources
             </h1>
             <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-              Guides, tutorials, and best practices for QR codes — from fundamentals to advanced security and design techniques.
+              Guides, tutorials, and best practices for QR codes and barcodes — from fundamentals to advanced tools and techniques.
             </p>
           </div>
         </div>
 
-        {/* Category filters */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-8 sm:mb-10">
+        {/* ─── Level 1: Blog type filter (All Posts | QR Blog | Barcode Blog) ─── */}
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
           <button
-            onClick={() => setActiveCategory(null)}
-            className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all min-h-[36px] border ${
-              activeCategory === null
-                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                : 'bg-card text-muted-foreground hover:text-foreground hover:bg-muted border-border/50'
-            }`}
+            onClick={() => handleTypeChange('all')}
+            className={btnClass(blogType === 'all')}
           >
             All Posts
           </button>
-          {BLOG_CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat === activeCategory ? null : cat)}
-              className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all min-h-[36px] border ${
-                activeCategory === cat
-                  ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                  : 'bg-card text-muted-foreground hover:text-foreground hover:bg-muted border-border/50'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+          <button
+            onClick={() => handleTypeChange('qr')}
+            className={btnClass(blogType === 'qr')}
+          >
+            QR Blog
+          </button>
+          <button
+            onClick={() => handleTypeChange('barcode')}
+            className={btnClass(blogType === 'barcode')}
+          >
+            Barcode Blog
+          </button>
         </div>
+
+        {/* ─── Level 2: Sub-category filter (conditional — only when QR or Barcode is selected) ─── */}
+        {subCategories.length > 0 && (
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-8 sm:mb-10 pt-2 border-t border-border/30">
+            <button
+              onClick={() => setActiveCategory(null)}
+              className={btnClass(activeCategory === null)}
+            >
+              All {blogType === 'qr' ? 'QR' : 'Barcode'}
+            </button>
+            {subCategories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat === activeCategory ? null : cat)}
+                className={btnClass(activeCategory === cat)}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Article grid — 3 columns on desktop for better density */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">

@@ -9439,9 +9439,17 @@ Yes. The API is a single file written in TypeScript. It runs as a Cloudflare Pag
 ];
 
 // Fixed category list — keeps the filter bar clean and professional.
-// 'Barcode Guides' is a separate category for the 13 barcode tool guides,
-// keeping barcode content separate from QR content for clean UX + SEO.
-export const BLOG_CATEGORIES = ['Fundamentals', 'Business', 'Technical', 'Design', 'Tools', 'Barcode Guides'] as const;
+// QR categories: Fundamentals, Business, Technical, Design, Tools
+// Barcode categories: Barcode Basics, Barcode Business, Barcode Technical, Barcode Design, Barcode Tools
+// The blog page uses a two-level filter: Level 1 (All/QR/Barcode) → Level 2 (sub-categories)
+export const BLOG_CATEGORIES = [
+  'Fundamentals', 'Business', 'Technical', 'Design', 'Tools',
+  'Barcode Basics', 'Barcode Business', 'Barcode Technical', 'Barcode Design', 'Barcode Tools',
+] as const;
+
+// Category groups for the two-level filter system
+export const QR_CATEGORIES = ['Fundamentals', 'Business', 'Technical', 'Design', 'Tools'] as const;
+export const BARCODE_CATEGORIES = ['Barcode Basics', 'Barcode Business', 'Barcode Technical', 'Barcode Design', 'Barcode Tools'] as const;
 
 export function getBlogPost(slug: string): BlogPost | undefined {
   return BLOG_POSTS.find((p) => p.slug === slug);
