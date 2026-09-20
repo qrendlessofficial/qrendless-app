@@ -11,7 +11,8 @@ import { Lightbulb, Zap, BookOpen, Shield, Heart, QrCode, Layers, Palette, ScanL
 // ─── Barcode Blog Posts (13 guides for the 13 barcode tools) ───────────────
 // Each guide covers one barcode tool with A-to-Z SEO content, simple words,
 // E-E-A-T signals, internal links to the tool, and Google Discover images.
-// Category: 'Barcode Guides' — separated from QR blog posts for clean UX.
+// Categories: Barcode Basics, Barcode Business, Barcode Technical, Barcode Design, Barcode Tools
+// The blog page uses a two-level filter: Level 1 (All/QR/Barcode) → Level 2 (sub-categories)
 import { PART_1_POSTS } from './barcode-blog-posts/part-1';
 import { PART_2_POSTS } from './barcode-blog-posts/part-2';
 import { PART_3_POSTS } from './barcode-blog-posts/part-3';
