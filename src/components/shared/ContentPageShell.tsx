@@ -36,6 +36,12 @@ import {
   RotateCw,
   FlipHorizontal,
   Images,
+  Minimize2,
+  Merge,
+  Scissors,
+  FileImage,
+  FileText,
+  RotateCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -187,6 +193,13 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/image-rotator/', label: 'Image Rotator', icon: RotateCw, title: 'Free Image Rotator Online — Rotate 90 180 270 Degrees' },
   { href: '/image-flipper/', label: 'Image Flipper', icon: FlipHorizontal, title: 'Free Image Flipper Online — Flip Horizontally or Vertically' },
   { href: '/bulk-image-resizer/', label: 'Bulk Image Resizer', icon: Images, title: 'Free Bulk Image Resizer — Resize Multiple Images at Once' },
+  // ── PDF Tools (100% browser-based) ──
+  { href: '/pdf-compressor/', label: 'PDF Compressor', icon: Minimize2, title: 'Free PDF Compressor Online' },
+  { href: '/pdf-merger/', label: 'PDF Merger', icon: Merge, title: 'Free PDF Merger Online' },
+  { href: '/pdf-splitter/', label: 'PDF Splitter', icon: Scissors, title: 'Free PDF Splitter Online' },
+  { href: '/pdf-to-jpg/', label: 'PDF to JPG', icon: FileImage, title: 'Free PDF to JPG Converter' },
+  { href: '/jpg-to-pdf/', label: 'JPG to PDF', icon: FileText, title: 'Free JPG to PDF Converter' },
+  { href: '/pdf-rotator/', label: 'PDF Rotator', icon: RotateCw, title: 'Free PDF Rotator Online' },
 ];
 
 const MORE_TOOLS_NAV: ToolItem[] = ALL_TOOLS_NAV.filter(t => !QUICK_TOOLS_NAV.some(q => q.href === t.href));
