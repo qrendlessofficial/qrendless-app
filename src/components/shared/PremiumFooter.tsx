@@ -72,6 +72,10 @@ import {
   FileImage,
   Info,
   LayoutGrid,
+  // ── Icons for the 3 new batch-7 PDF tools (pdf-to-markdown, pdf-extract-pages, pdf-add-text) ──
+  Type,
+  FileInput,
+  Braces,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
@@ -629,6 +633,51 @@ export default function PremiumFooter() {
                   >
                     <LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Organizer
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-redact/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Eraser className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Redact
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-compare/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Search className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Compare
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-to-markdown/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Braces className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF to Markdown
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-extract-pages/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FileInput className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Extract Pages
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-add-text/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Add Text to PDF
                   </a>
                 </li>
               </ul>

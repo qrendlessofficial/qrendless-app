@@ -48,6 +48,12 @@ import {
   FileImage,
   FileText,
   Lock,
+  EyeOff,
+  GitCompareArrows,
+  // ── Icons for the 3 new batch-7 PDF tools (pdf-to-markdown, pdf-extract-pages, pdf-add-text) ──
+  Type,
+  FileInput,
+  Braces,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -217,6 +223,12 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/html-to-pdf/', label: 'HTML to PDF', icon: FileCode, title: 'Free HTML to PDF Converter' },
   { href: '/pdf-metadata/', label: 'PDF Metadata', icon: Info, title: 'Free PDF Metadata Editor' },
   { href: '/pdf-organizer/', label: 'PDF Organizer', icon: LayoutGrid, title: 'Free PDF Organizer Online' },
+  { href: '/pdf-redact/', label: 'PDF Redact', icon: EyeOff, title: 'Free PDF Redaction Online — Black Out Text in PDF' },
+  { href: '/pdf-compare/', label: 'PDF Compare', icon: GitCompareArrows, title: 'Free PDF Compare Online — Compare Two PDFs Side by Side' },
+  // ── New batch-7 PDF tools (Sep 2026) ──
+  { href: '/pdf-to-markdown/', label: 'PDF to Markdown', icon: Braces, title: 'Free PDF to Markdown Converter Online' },
+  { href: '/pdf-extract-pages/', label: 'PDF Extract Pages', icon: FileInput, title: 'Free PDF Extract Pages Online' },
+  { href: '/pdf-add-text/', label: 'Add Text to PDF', icon: Type, title: 'Free Add Text to PDF Online' },
 ];
 
 const MORE_TOOLS_NAV: ToolItem[] = ALL_TOOLS_NAV.filter(t => !QUICK_TOOLS_NAV.some(q => q.href === t.href));

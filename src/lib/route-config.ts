@@ -82,6 +82,11 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'pdf-crop', path: '/pdf-crop/', priority: 0.7 },
   { mode: 'pdf-metadata', path: '/pdf-metadata/', priority: 0.7 },
   { mode: 'pdf-organizer', path: '/pdf-organizer/', priority: 0.8 },
+  { mode: 'pdf-redact', path: '/pdf-redact/', priority: 0.7 },
+  { mode: 'pdf-compare', path: '/pdf-compare/', priority: 0.7 },
+  { mode: 'pdf-to-markdown', path: '/pdf-to-markdown/', priority: 0.7 },
+  { mode: 'pdf-extract-pages', path: '/pdf-extract-pages/', priority: 0.7 },
+  { mode: 'pdf-add-text', path: '/pdf-add-text/', priority: 0.7 },
 
 
   { mode: 'about', path: '/about/', priority: 0.5 },
