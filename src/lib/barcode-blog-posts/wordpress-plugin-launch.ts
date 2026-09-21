@@ -17,8 +17,8 @@ export const WORDPRESS_PLUGIN_LAUNCH_POST: BlogPost[] = [
     readTime: '12 min read',
     publishedAt: '2026-09-21',
     coverImage: '/blog/wordpress-plugin-main-image.png',
-    coverImageAlt: 'QREndlessPro QR Tools — website with 6 QR code tools on the LEFT, connected via PLUGIN to a WordPress dashboard laptop on the RIGHT. Tools: QR Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder.',
-    contentImage: '/blog/wordpress-plugin-official-banner.png',
+    coverImageAlt: 'QREndlessPro QR Tools WordPress plugin page — 6 free QR code tools with Install from WordPress.org button, 100% browser-based',,
+    contentImage: '/blog/wordpress-plugin-tool-screenshot.png',
     contentImageAlt: 'QREndlessPro QR Tools plugin page on qrendless.pro showing 6 tools, install button, and plugin details',
     content: `
 <h2>Do You Need QR Codes on Your WordPress Site?</h2>
@@ -28,8 +28,8 @@ export const WORDPRESS_PLUGIN_LAUNCH_POST: BlogPost[] = [
 <p>The plugin is now <strong>live on the WordPress.org Plugin Directory</strong>. You can install it with one click. Let us show you how it works.</p>
 
 <figure style="margin:2rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
-<img src="/blog/wordpress-plugin-main-image.png" alt="QREndlessPro QR Tools marketing illustration — website with QR code, 6 tools in a circle, connected to WordPress laptop dashboard" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
-<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">Marketing illustration: QREndlessPro QR Tools connects your website's QR tools to a WordPress dashboard on a laptop</figcaption>
+<img src="/blog/wordpress-plugin-main-image.png" alt="QR Code Generator tool on qrendless.pro — real-time preview with 1421+ QR types and instant PNG SVG download" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">The QREndlessPro QR Tools plugin page on qrendless.pro — showing 6 QR tools and the Install from WordPress.org button</figcaption>
 </figure>
 
 <h2>What Does This Plugin Do?</h2>
@@ -73,8 +73,8 @@ export const WORDPRESS_PLUGIN_LAUNCH_POST: BlogPost[] = [
 <p><strong>Solution:</strong> The Decoder reads QR, Data Matrix, Aztec, and 11+ barcode formats. It converts the data to 9 formats: JSON, Python, JavaScript, SVG, HTML, and more. It can parse vCard contacts, WiFi, calendar events, and URLs.</p>
 
 <figure style="margin:2rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
-<img src="/blog/wordpress-plugin-official-banner.png" alt="QREndlessPro QR Tools plugin page on qrendless.pro showing all 6 tools and the Install from WordPress.org button" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
-<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">The QREndlessPro QR Tools plugin page — showing 6 QR code tools and the Install from WordPress.org button</figcaption>
+<img src="/blog/wordpress-plugin-tool-screenshot.png" alt="QREndlessPro QR Tools plugin page showing all 6 tools and the Install from WordPress.org button" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">The QREndlessPro QR Tools plugin page — 6 QR code tools with Install from WordPress.org button</figcaption>
 </figure>
 
 <h2>How to Install — Step by Step (Takes 2 Minutes)</h2>
