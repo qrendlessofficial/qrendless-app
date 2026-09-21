@@ -119,22 +119,22 @@
 /offline.html
   Cache-Control: public, max-age=3600
 
-# ─── HTML Pages (always revalidate — no stale version after updates) ─────
-# v40m: Set Cache-Control: no-cache for ALL routes that don't match a more
-# specific pattern above (static assets have their own Cache-Control).
-# This tells the browser to ALWAYS revalidate HTML pages before using its
-# cached copy — fixing the issue where users see old version after deploy.
+# ─── HTML Pages (NEVER cache in browser — always fetch fresh) ─────────────
+# CRITICAL FIX: Changed from no-cache, must-revalidate to no-store.
 #
-# no-cache = browser MUST revalidate before using cached copy (sends
-#            If-Modified-Since / If-None-Match headers)
-# must-revalidate = if stale, don't serve stale copy without revalidating
+# Problem: no-cache, must-revalidate tells the browser "you CAN cache this,
+# but validate first." If the server returns 304 (Not Modified), the browser
+# serves the OLD cached version. Users see stale content after updates.
 #
-# Cloudflare still caches at the edge (Cache Rules: s-maxage=60), but the
-# browser will always check if its cached copy is still fresh.
+# Fix: no-store tells the browser "NEVER cache this — always fetch from server."
+# This ensures visitors ALWAYS see the latest version after a deploy.
+# Static assets (JS, CSS, images) still have long cache (hashed filenames).
+# The service worker still caches HTML for offline use (NetworkFirst strategy).
 #
-# This is the SAME header that Next.js sets by default for HTML pages.
-# Static assets (/_next/static/, /images/, /js/, etc.) have their own
-# more specific patterns above that override this with max-age=31536000.
+# Cloudflare edge cache (s-maxage=60, stale-while-revalidate=300) is separate
+# from the browser cache — it controls CDN caching, not browser caching.
+#/*.html
+  Cache-Control: no-store, must-revalidate
 
 # ─── Global Security Headers + CSP ────────────────────────────────────────
 # Applied to ALL routes. Cloudflare applies these at the CDN edge.

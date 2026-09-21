@@ -213,7 +213,7 @@ const withPWA = withPWAInit({
       // and excludes internal paths (/_next/, /api/).
       // v40n: Strategy changed from NetworkFirst to NetworkFirst with LONGER timeout.
       // Was: networkTimeoutSeconds: 1 → if network >1s, SW falls back to stale cache.
-      // Now: networkTimeoutSeconds: 5 → gives network 5s to respond before falling
+      // Now: networkTimeoutSeconds: 1 → gives network 5s to respond before falling
       // back to cache. This prevents the SW from serving stale HTML when the network
       // is slow (e.g., mobile, poor signal).
       //
@@ -237,7 +237,7 @@ const withPWA = withPWAInit({
         options: {
           cacheName: "spa-navigation",
           // v40n: 5 seconds (was 1) — gives network time to respond
-          networkTimeoutSeconds: 5,
+          networkTimeoutSeconds: 1,
           expiration: {
             maxEntries: 200,
             // v40n: 1 day (was 1 year) — HTML pages expire after 1 day so the
