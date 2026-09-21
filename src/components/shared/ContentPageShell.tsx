@@ -34,6 +34,12 @@ import {
   Maximize,
   Crop,
   RotateCw,
+  FileCode,
+  Unlock,
+  Hash,
+  Droplets,
+  ArrowUpDown,
+  Trash2,
   FlipHorizontal,
   Images,
   Minimize2,
@@ -41,7 +47,6 @@ import {
   Scissors,
   FileImage,
   FileText,
-  RotateCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -200,6 +205,20 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/pdf-to-jpg/', label: 'PDF to JPG', icon: FileImage, title: 'Free PDF to JPG Converter' },
   { href: '/jpg-to-pdf/', label: 'JPG to PDF', icon: FileText, title: 'Free JPG to PDF Converter' },
   { href: '/pdf-rotator/', label: 'PDF Rotator', icon: RotateCw, title: 'Free PDF Rotator Online' },
+  { href: '/pdf-to-html/', label: 'PDF to HTML', icon: FileText, title: 'Free PDF to HTML Converter — Extract Text from PDF' },
+  { href: '/html-to-pdf/', label: 'HTML to PDF', icon: Code2, title: 'Free HTML to PDF Converter — Convert Web Page to PDF' },
+  { href: '/pdf-crop/', label: 'PDF Crop', icon: Crop, title: 'Free PDF Crop Online — Crop PDF Pages' },
+  { href: '/pdf-page-remover/', label: 'PDF Page Remover', icon: Trash2, title: 'Free PDF Page Remover Online' },
+  { href: '/pdf-page-reorder/', label: 'PDF Page Reorder', icon: ArrowUpDown, title: 'Free PDF Page Reorder Online' },
+  { href: '/pdf-watermark/', label: 'PDF Watermark', icon: Droplets, title: 'Free PDF Watermark Online' },
+  { href: '/pdf-page-numbers/', label: 'PDF Page Numbers', icon: Hash, title: 'Free PDF Page Numbers Online' },
+  { href: '/pdf-protect/', label: 'PDF Protect', icon: Lock, title: 'Free PDF Password Protect Online' },
+  { href: '/pdf-unlock/', label: 'PDF Unlock', icon: Unlock, title: 'Free PDF Unlock Online' },
+  { href: '/pdf-to-html/', label: 'PDF to HTML', icon: Code2, title: 'Free PDF to HTML Converter' },
+  { href: '/html-to-pdf/', label: 'HTML to PDF', icon: FileCode, title: 'Free HTML to PDF Converter' },
+  { href: '/pdf-crop/', label: 'PDF Crop', icon: Crop, title: 'Free PDF Crop Online' },
+  { href: '/pdf-metadata/', label: 'PDF Metadata', icon: Info, title: 'Free PDF Metadata Editor' },
+  { href: '/pdf-organizer/', label: 'PDF Organizer', icon: LayoutGrid, title: 'Free PDF Organizer Online' },
 ];
 
 const MORE_TOOLS_NAV: ToolItem[] = ALL_TOOLS_NAV.filter(t => !QUICK_TOOLS_NAV.some(q => q.href === t.href));

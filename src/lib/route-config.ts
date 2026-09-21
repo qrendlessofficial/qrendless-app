@@ -71,6 +71,17 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'pdf-to-jpg', path: '/pdf-to-jpg/', priority: 0.8 },
   { mode: 'jpg-to-pdf', path: '/jpg-to-pdf/', priority: 0.8 },
   { mode: 'pdf-rotator', path: '/pdf-rotator/', priority: 0.8 },
+  { mode: 'pdf-page-remover', path: '/pdf-page-remover/', priority: 0.8 },
+  { mode: 'pdf-page-reorder', path: '/pdf-page-reorder/', priority: 0.8 },
+  { mode: 'pdf-watermark', path: '/pdf-watermark/', priority: 0.8 },
+  { mode: 'pdf-page-numbers', path: '/pdf-page-numbers/', priority: 0.8 },
+  { mode: 'pdf-protect', path: '/pdf-protect/', priority: 0.8 },
+  { mode: 'pdf-unlock', path: '/pdf-unlock/', priority: 0.8 },
+  { mode: 'pdf-to-html', path: '/pdf-to-html/', priority: 0.7 },
+  { mode: 'html-to-pdf', path: '/html-to-pdf/', priority: 0.7 },
+  { mode: 'pdf-crop', path: '/pdf-crop/', priority: 0.7 },
+  { mode: 'pdf-metadata', path: '/pdf-metadata/', priority: 0.7 },
+  { mode: 'pdf-organizer', path: '/pdf-organizer/', priority: 0.8 },
 
 
   { mode: 'about', path: '/about/', priority: 0.5 },

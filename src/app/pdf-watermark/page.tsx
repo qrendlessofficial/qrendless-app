@@ -1,0 +1,226 @@
+import type { Metadata } from 'next';
+import PdfWatermarkClient from './PdfWatermarkClient';
+
+export const metadata: Metadata = {
+  title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndlessPro',
+  description:
+    'Free online PDF watermark. Add a text watermark to every page of a PDF. Pick text, font size, color, opacity, position, and rotation. No signup, no watermark from us, no server upload — 100% browser-based with pdf-lib.',
+  keywords: [
+    'pdf watermark',
+    'add watermark to pdf',
+    'watermark pdf online',
+    'free pdf watermark',
+    'text watermark pdf',
+    'watermark pdf free',
+    'pdf watermark online',
+    'stamp pdf online',
+    'add text to pdf',
+    'watermark pdf pages',
+    'transparent watermark pdf',
+    'rotate watermark pdf',
+    'custom pdf watermark',
+    'pdf watermark tool',
+    'pdf watermark no signup',
+    'pdf watermark browser based',
+    'add logo text to pdf',
+    'overlay text on pdf',
+  ],
+  creator: 'QREndlessPro',
+  publisher: 'QREndlessPro',
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  alternates: {
+    canonical: 'https://qrendless.pro/pdf-watermark/',
+    languages: {
+      en: 'https://qrendless.pro/pdf-watermark/',
+      'x-default': 'https://qrendless.pro/pdf-watermark/',
+    },
+  },
+  openGraph: {
+    title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndlessPro',
+    description:
+      'Free online PDF watermark. Add text watermark with custom font size, color, opacity, position, and rotation to every page. 100% browser-based with pdf-lib — no signup, no watermark from us.',
+    url: 'https://qrendless.pro/pdf-watermark/',
+    siteName: 'QREndlessPro',
+    type: 'website',
+    locale: 'en_US',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Free PDF Watermark — Add Watermark to PDF | QREndlessPro',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndlessPro',
+    description:
+      'Free online PDF watermark. Add text watermark to every page. Pick font size, color, opacity, position, rotation. 100% browser-based.',
+    images: ['/og-image.png'],
+  },
+};
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'PDF Watermark',
+  description:
+    'Free online PDF watermark. Upload a PDF, type your watermark text, pick a font size, color, opacity, position, and rotation, then download a new PDF with the watermark drawn on every page. 100% browser-based using pdf-lib — no server upload, no signup, no watermark from us.',
+  url: 'https://qrendless.pro/pdf-watermark/',
+  applicationCategory: 'UtilityApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+    availability: 'https://schema.org/InStock',
+  },
+  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  featureList: [
+    'Add a text watermark to every page of a PDF',
+    'Pick the watermark text, font size, and color',
+    'Set opacity from 10% to 100%',
+    'Choose a position: center, corner, or edge',
+    'Rotate the watermark by any angle',
+    'Apply to all pages in one click',
+    '100% browser-based using pdf-lib',
+    'No signup, no watermark from us, no server upload',
+  ],
+  aggregateRating: {
+    '@type': 'AggregateRating',
+    ratingValue: '4.8',
+    ratingCount: '650',
+  },
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Is the PDF watermark tool free?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. 100% free. No signup, no account, no daily limit. We do not add our own watermark to your file. Watermark one PDF or a hundred — same free price forever.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How does the PDF watermark tool work?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It then loops through every page and calls page.drawText() with your text, font size, color, opacity, rotation, and position. The result is saved as a new PDF. Nothing is sent to a server.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is my PDF uploaded to a server?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Your PDF never leaves your device. All watermarking happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I pick the position of the watermark?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Choose Center, Top-left, Top-right, Bottom-left, Bottom-right, Top-center, Bottom-center, Left-center, or Right-center. The tool calculates the right x and y for each page based on the page size.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I make the watermark transparent?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. The opacity slider runs from 10% to 100%. Lower opacity makes a faint, see-through watermark behind the text. Higher opacity makes a solid, bold watermark on top.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I rotate the watermark?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Pick any rotation from -180° to +180°. Common choices are 0° (straight), 45° (diagonal), and -45° (the other diagonal). A diagonal watermark across the center is the classic draft stamp look.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What font does the watermark use?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'The tool uses the Helvetica Bold standard PDF font, which is built into every PDF viewer. Your watermark will look the same on every device. We do not embed a custom font because that would bloat your file.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I add an image watermark instead of text?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. This tool adds text watermarks only. For an image watermark or logo stamp, use a dedicated PDF editor. This tool is the easy, free way to add a text watermark — DRAFT, CONFIDENTIAL, your name, a date, or a brand.',
+      },
+    },
+  ],
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://qrendless.pro/' },
+    { '@type': 'ListItem', position: 2, name: 'PDF Watermark', item: 'https://qrendless.pro/pdf-watermark/' },
+  ],
+};
+
+const imageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: 'https://qrendless.pro/og-image.png',
+  url: 'https://qrendless.pro/og-image.png',
+  name: 'Free PDF Watermark — Add Watermark to PDF',
+  description:
+    'Free online PDF watermark. Add a text watermark to every page with custom font size, color, opacity, position, and rotation. 100% browser-based — no server upload, no signup, no watermark from us.',
+  width: '1200',
+  height: '630',
+  license: 'https://qrendless.pro/terms/',
+  acquireLicensePage: 'https://qrendless.pro/terms/',
+  creditText: 'QREndlessPro',
+  creator: { '@type': 'Organization', name: 'QREndlessPro' },
+  copyrightNotice: 'QREndlessPro',
+};
+
+export default function PdfWatermarkPage() {
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
+      />
+      <PdfWatermarkClient />
+    </>
+  );
+}

@@ -58,14 +58,18 @@ import {
   Maximize,
   Crop,
   RotateCw,
+  FileCode,
+  Unlock,
+  Hash,
+  Droplets,
+  ArrowUpDown,
+  Trash2,
   FlipHorizontal,
   Images,
   Minimize2,
   Merge,
   Scissors,
   FileImage,
-  FileText,
-  RotateCw,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
@@ -533,6 +537,96 @@ export default function PremiumFooter() {
                   <a href="/pdf-rotator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
                     <RotateCw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Rotator
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-to-html/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF to HTML
+                  </a>
+                </li>
+                <li>
+                  <a href="/html-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    HTML to PDF
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-crop/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Crop className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Crop
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-page-remover/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Trash2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Page Remover
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-page-reorder/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ArrowUpDown className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Page Reorder
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-watermark/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Droplets className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Watermark
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-page-numbers/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Page Numbers
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-protect/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Lock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Protect
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-unlock/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Unlock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Unlock
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-metadata/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Info className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Metadata
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-organizer/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Organizer
                   </a>
                 </li>
               </ul>
