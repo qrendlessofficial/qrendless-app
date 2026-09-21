@@ -166,7 +166,7 @@ export default function WordPressPluginPage() {
           <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0 mb-4 sm:mb-8">
             <div className="px-4 sm:px-8 py-4 sm:py-8 text-center">
               <Badge variant="outline" className="mb-3 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
-                Free WordPress Plugin · v1.0.0 · GPL v2
+                ✅ Now Live on WordPress.org · v1.0.5 · GPL v2
               </Badge>
               <h1 className="text-white font-extrabold text-xl sm:text-2xl lg:text-4xl tracking-tight mb-3">
                 QREndlessPro QR Tools
@@ -175,23 +175,32 @@ export default function WordPressPluginPage() {
                 6 free QR code tools for WordPress. Auto-creates SEO pages, Gutenberg blocks, shortcodes, and WP Cron automation. 100% browser-based — zero server processing.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <a
+                  href="https://wordpress.org/plugins/qrendlesspro-qr-tools/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-white text-primary text-sm font-bold hover:bg-white/90 active:scale-95 transition-all shadow-lg"
+                >
+                  <ExternalLink className="h-5 w-5" />
+                  Install from WordPress.org
+                </a>
                 <button
                   onClick={handleDownload}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-white text-primary text-sm font-bold hover:bg-white/90 active:scale-95 transition-all shadow-lg max-w-[280px] mx-auto"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-white/15 backdrop-blur-sm text-white text-sm font-semibold hover:bg-white/25 transition-all"
                 >
                   <Download className="h-5 w-5" />
-                  Get the Plugin
+                  Download .zip
                 </button>
                 <a
                   href="https://qrendless.pro"
                   target="_blank"
                   rel="noopener"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white/15 backdrop-blur-sm text-white text-sm font-semibold hover:bg-white/25 transition-all"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-white/10 border border-white/20 text-white text-sm font-medium hover:bg-white/20 transition-all"
                 >
                   Try Tools Live
                 </a>
               </div>
-              <p className="text-white/70 text-[10px] mt-2">23KB · Requires WordPress 5.8+ · PHP 7.4+</p>
+              <p className="text-white/70 text-[10px] mt-2">1-click install from WordPress.org · Requires WordPress 5.8+ · PHP 7.4+</p>
             </div>
           </div>
 
