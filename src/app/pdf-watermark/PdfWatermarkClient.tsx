@@ -3,13 +3,15 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import { Progress } from '@/components/ui/progress';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Stamp,
-  Upload,
+  UploadCloud,
   Download,
   Loader2,
   Settings2,
@@ -18,7 +20,6 @@ import {
   Star,
   Layers,
   ArrowRight,
-  ArrowLeft,
   MousePointerClick,
   FileDown,
   FileText,
@@ -30,6 +31,9 @@ import {
   Move,
   RotateCw,
   Type,
+  Eye,
+  X,
+  CheckCircle2,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -114,6 +118,35 @@ const PRESET_COLORS = [
   { name: 'Gray', hex: '#6B7280' },
 ];
 
+// Font options as required by iLovePDF spec. Maps to pdf-lib StandardFonts.
+type WmFont = 'Helvetica' | 'HelveticaBold' | 'Times' | 'TimesBold' | 'Courier' | 'CourierBold';
+const FONT_OPTIONS: { key: WmFont; label: string; css: string }[] = [
+  { key: 'Helvetica', label: 'Helvetica', css: 'Helvetica, Arial, sans-serif' },
+  { key: 'HelveticaBold', label: 'Helvetica Bold', css: 'Helvetica, Arial, sans-serif' },
+  { key: 'Times', label: 'Times', css: 'Times, "Times New Roman", serif' },
+  { key: 'TimesBold', label: 'Times Bold', css: 'Times, "Times New Roman", serif' },
+  { key: 'Courier', label: 'Courier', css: 'Courier, "Courier New", monospace' },
+  { key: 'CourierBold', label: 'Courier Bold', css: 'Courier, "Courier New", monospace' },
+];
+
+// Map UI font key to a pdf-lib StandardFonts enum value. The StandardFonts
+// enum is passed in at call-time so we don't need to bundle pdf-lib at module
+// load — keeps the watermark tool's JS light until the user actually clicks
+// "Add Watermark".
+type StdFontLike = 'Helvetica' | 'HelveticaBold' | 'TimesRoman' | 'TimesRomanBold' | 'Courier' | 'CourierBold';
+function fontKeyToStdFont<T extends StdFontLike>(key: WmFont, stdFonts: Record<StdFontLike, T>): T {
+  switch (key) {
+    case 'Helvetica': return stdFonts.Helvetica;
+    case 'HelveticaBold': return stdFonts.HelveticaBold;
+    case 'Times': return stdFonts.TimesRoman;
+    case 'TimesBold': return stdFonts.TimesRomanBold;
+    case 'Courier': return stdFonts.Courier;
+    case 'CourierBold': return stdFonts.CourierBold;
+  }
+}
+
+type WmLayer = 'over' | 'under';
+
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const m = hex.replace('#', '').match(/.{2}/g);
   if (!m || m.length < 3) return { r: 0, g: 0, b: 0 };
@@ -134,6 +167,8 @@ export default function PdfWatermarkClient() {
   const [opacity, setOpacity] = useState<number>(30);
   const [position, setPosition] = useState<WmPosition>('center');
   const [rotation, setRotation] = useState<number>(45);
+  const [font, setFont] = useState<WmFont>('HelveticaBold');
+  const [layer, setLayer] = useState<WmLayer>('over');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
@@ -239,6 +274,8 @@ export default function PdfWatermarkClient() {
   const onOpacityChange = useCallback((v: number) => { setOpacity(v); clearResult(); }, [clearResult]);
   const onPositionChange = useCallback((v: WmPosition) => { setPosition(v); clearResult(); }, [clearResult]);
   const onRotationChange = useCallback((v: number) => { setRotation(v); clearResult(); }, [clearResult]);
+  const onFontChange = useCallback((v: WmFont) => { setFont(v); clearResult(); }, [clearResult]);
+  const onLayerChange = useCallback((v: WmLayer) => { setLayer(v); clearResult(); }, [clearResult]);
 
   // ─── Add watermark using pdf-lib drawText ───
   const handleAddWatermark = useCallback(async () => {
@@ -260,7 +297,8 @@ export default function PdfWatermarkClient() {
       setProgress(20);
       const bytes = await pdfFile.arrayBuffer();
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      const helvBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      const stdFont = fontKeyToStdFont(font, StandardFonts);
+      const fontObj = await pdfDoc.embedFont(stdFont);
       setProgressLabel('Drawing watermark...');
       setProgress(50);
       const pages = pdfDoc.getPages();
@@ -272,7 +310,7 @@ export default function PdfWatermarkClient() {
       // Measure text width for positioning
       let textWidth = 0;
       try {
-        textWidth = helvBold.widthOfTextAtSize(text, fontSize);
+        textWidth = fontObj.widthOfTextAtSize(text, fontSize);
       } catch {
         textWidth = text.length * fontSize * 0.55; // rough fallback
       }
@@ -332,15 +370,63 @@ export default function PdfWatermarkClient() {
             y = (height - rotH) / 2;
             break;
         }
-        page.drawText(text, {
-          x,
-          y,
-          size: fontSize,
-          font: helvBold,
-          color: textColor,
-          opacity: op,
-          rotate: degrees(rotation),
-        });
+        // Layer "over": drawText appends ops to the END of the page's content
+        // stream — the watermark sits ON TOP of existing page content.
+        // Layer "under": pdf-lib does not expose a clean "prepend" API, so
+        // for "under" we use page.node's low-level access: snapshot the
+        // existing content stream operators, then redraw them AFTER the
+        // watermark text. The watermark content appears first in the stream
+        // → PDF viewers render it UNDER the original page content.
+        if (layer === 'under') {
+          // Snapshot the original content stream operators so we can
+          // replay them on top of the watermark.
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const node = (page as any).node;
+          let existingOps: unknown[] = [];
+          try {
+            // pdf-lib internal: get normalized content stream operators
+            node.normalizeContentStream?.();
+            const contentStream = node.getOrCreateContentStream?.();
+            if (contentStream?.operators) {
+              existingOps = [...contentStream.operators];
+              // Clear the existing operators so watermark draws first
+              contentStream.operators.length = 0;
+            }
+          } catch {
+            // ignore — fall back to drawing on top
+          }
+          // Draw the watermark — appended to the now-empty stream
+          page.drawText(text, {
+            x,
+            y,
+            size: fontSize,
+            font: fontObj,
+            color: textColor,
+            opacity: op,
+            rotate: degrees(rotation),
+          });
+          // Re-append the original operators so existing page content
+          // renders on top of the watermark (i.e. watermark is "under").
+          try {
+            if (existingOps.length > 0) {
+              // pushOperators accepts PDFOperator[]
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (page as any).pushOperators(...(existingOps as any[]));
+            }
+          } catch {
+            // ignore — at worst the watermark is the only thing on the page
+          }
+        } else {
+          page.drawText(text, {
+            x,
+            y,
+            size: fontSize,
+            font: fontObj,
+            color: textColor,
+            opacity: op,
+            rotate: degrees(rotation),
+          });
+        }
         if (i % 5 === 0 && i > 0) {
           setProgress(50 + Math.round((i / pages.length) * 30));
         }
@@ -365,7 +451,7 @@ export default function PdfWatermarkClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation]);
+  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, font, layer]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
@@ -393,72 +479,23 @@ export default function PdfWatermarkClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO
+            SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" /> Text · Color · Opacity
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
-                    <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark From Us
-                  </span>
-                </div>
+              <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-3 sm:mb-4">
+                <Stamp className="h-7 w-7 sm:h-8 sm:w-8" />
               </div>
-
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
-                Free PDF Watermark
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
+                PDF Watermark
               </h1>
-
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
+              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
                 Add a text watermark to every page of a PDF. Pick text, font size, color, opacity, position, and rotation. 100% browser-based — your PDF never leaves your device.
               </p>
-
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                <a
-                  href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-                >
-                  <Stamp className="h-4 w-4" /> Add Watermark
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
-                >
-                  <Layers className="h-4 w-4" /> How It Works
-                </a>
-              </div>
-
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">0</span>
-                  <span className="text-[10px] text-white/60">Uploads</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                  <span className="text-[10px] text-white/60">Cost Forever</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">9</span>
-                  <span className="text-[10px] text-white/60">Positions</span>
-                </div>
-              </div>
             </div>
           </div>
-        </ScrollFadeSection>
+        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
@@ -488,26 +525,16 @@ export default function PdfWatermarkClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Watermark Tool</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Stamp Text on Every Page
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Drop your PDF, type your watermark, pick the options, click Add Watermark. 100% in your browser.
-              </p>
-            </div>
-
-            <div className="max-w-3xl mx-auto">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
+            <div className="max-w-2xl mx-auto">
               {!pdfFile ? (
-                /* ── UPLOAD AREA ── */
+                /* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */
                 <div
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
+                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -516,7 +543,7 @@ export default function PdfWatermarkClient() {
                       fileInputRef.current?.click();
                     }
                   }}
-                  aria-label="Upload PDF: click, drag and drop, or paste from clipboard"
+                  aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
                 >
                   <input
                     ref={fileInputRef}
@@ -525,14 +552,24 @@ export default function PdfWatermarkClient() {
                     onChange={handleFileInput}
                     className="hidden"
                   />
-                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
-                    {isReading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
+                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                    {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
                   </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
-                    {dragOver ? 'Drop your PDF here' : 'Click, drop, or paste a PDF'}
+                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
-                    Supports any .pdf file. You can also paste with Ctrl+V (Cmd+V on Mac). Your PDF never leaves your device.
+                  <Button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    className="rounded-full px-6 py-2.5 h-auto"
+                  >
+                    <UploadCloud className="h-4 w-4" /> Select PDF file
+                  </Button>
+                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                    100% browser-based · No upload to server
                   </p>
                   {error && (
                     <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
@@ -542,8 +579,8 @@ export default function PdfWatermarkClient() {
                 </div>
               ) : (
                 /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. PDF info card */}
+                <div className="space-y-4 sm:space-y-5">
+                  {/* 1. PDF info row with X remove */}
                   <Card className="border-border/40">
                     <CardContent className="p-3 sm:p-5">
                       <div className="flex items-center gap-3 sm:gap-4">
@@ -558,12 +595,15 @@ export default function PdfWatermarkClient() {
                             <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
                           </div>
                         </div>
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
+                          aria-label="Remove file"
+                          className="shrink-0 text-muted-foreground hover:text-foreground"
                         >
-                          <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Pick Another</span>
-                        </button>
+                          <X className="h-5 w-5" />
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -586,6 +626,31 @@ export default function PdfWatermarkClient() {
                           className="mt-1.5 text-sm h-10"
                         />
                         <p className="text-[10px] text-muted-foreground mt-1">Up to 200 characters. Common stamps: DRAFT, CONFIDENTIAL, SAMPLE, DO NOT COPY.</p>
+                      </div>
+
+                      {/* Font */}
+                      <div>
+                        <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
+                          <Type className="h-3.5 w-3.5" /> Font
+                        </Label>
+                        <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                          {FONT_OPTIONS.map((f) => {
+                            const active = font === f.key;
+                            return (
+                              <button
+                                key={f.key}
+                                type="button"
+                                onClick={() => onFontChange(f.key)}
+                                aria-pressed={active}
+                                className={`px-2 py-1.5 rounded-md text-[10px] font-semibold transition-colors border ${active ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/60 text-foreground hover:bg-muted border-border/60'}`}
+                              >
+                                <span style={{ fontFamily: f.css, fontWeight: f.key.endsWith('Bold') ? 700 : 400 }}>
+                                  {f.label}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       {/* Font size */}
@@ -739,33 +804,104 @@ export default function PdfWatermarkClient() {
                         </div>
                       </div>
 
+                      {/* Layer (over / under) */}
+                      <div>
+                        <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
+                          <Layers className="h-3.5 w-3.5" /> Layer
+                        </Label>
+                        <div className="mt-1.5 grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onLayerChange('over')}
+                            className={`px-2.5 py-2 rounded-md text-[11px] font-semibold transition-colors border ${layer === 'over' ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border-border/60'}`}
+                          >
+                            Over — on top of page content
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onLayerChange('under')}
+                            className={`px-2.5 py-2 rounded-md text-[11px] font-semibold transition-colors border ${layer === 'under' ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border-border/60'}`}
+                          >
+                            Under — behind page content
+                          </button>
+                        </div>
+                        <p className="mt-1 text-[10px] text-muted-foreground/80 leading-snug">
+                          Over: watermark is drawn on top of existing text and images. Under: watermark is drawn first, so page content appears in front of it (best for faint stamps).
+                        </p>
+                      </div>
+
+                      {/* Live SVG preview */}
+                      <div>
+                        <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
+                          <Eye className="h-3.5 w-3.5" /> Live preview
+                        </Label>
+                        <div className="mt-2 mx-auto max-w-[260px] aspect-[3/4] rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative">
+                          <svg viewBox="0 0 300 400" className="w-full h-full" aria-label="Watermark live preview">
+                            {/* Faint page background lines so the page looks like a real document */}
+                            {Array.from({ length: 12 }).map((_, idx) => (
+                              <line
+                                key={idx}
+                                x1={32}
+                                x2={268}
+                                y1={40 + idx * 26}
+                                y2={40 + idx * 26}
+                                stroke="#e5e7eb"
+                                strokeWidth={2}
+                              />
+                            ))}
+                            {/* Watermark text at chosen position + rotation + opacity */}
+                            <text
+                              x={
+                                position === 'top-left' || position === 'left-center' || position === 'bottom-left' ? 30 :
+                                position === 'top-right' || position === 'right-center' || position === 'bottom-right' ? 270 :
+                                150
+                              }
+                              y={
+                                position === 'top-left' || position === 'top-center' || position === 'top-right' ? 30 + fontSize * 0.6 :
+                                position === 'bottom-left' || position === 'bottom-center' || position === 'bottom-right' ? 370 :
+                                200
+                              }
+                              textAnchor="middle"
+                              fontFamily={(FONT_OPTIONS.find((f) => f.key === font)?.css) || 'Helvetica, Arial, sans-serif'}
+                              fontSize={Math.max(12, Math.min(fontSize, 64))}
+                              fontWeight={font.endsWith('Bold') ? 700 : 400}
+                              fill={color}
+                              opacity={opacity / 100}
+                              transform={`rotate(${rotation} 150 200)`}
+                            >
+                              {wmText.slice(0, 50) || 'DRAFT'}
+                            </text>
+                          </svg>
+                        </div>
+                        <p className="mt-1 text-center text-[10px] text-muted-foreground/80 leading-snug">
+                          Shows the watermark on a sample page. Actual PDF render may differ slightly.
+                        </p>
+                      </div>
+
                       {/* Action row */}
                       <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center pt-1">
-                        <button
+                        <Button
                           onClick={handleAddWatermark}
                           disabled={isProcessing || !numPages || !wmText.trim()}
-                          className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                          className="rounded-full px-6 py-2.5 h-auto text-xs sm:text-sm font-bold w-full sm:w-auto"
                         >
                           {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Stamp className="h-4 w-4" />}
                           {isProcessing ? 'Adding...' : 'Add Watermark'}
-                        </button>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95 sm:ml-auto"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" /> Pick Another PDF
-                        </button>
+                        </Button>
                       </div>
+                      <Alert className="mt-3 border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">
+                        <AlertDescription className="text-[11px] sm:text-xs leading-relaxed">
+                          Opacity is approximate — pdf-lib applies text alpha via the ca operator, which most modern viewers honor but some older viewers may render at full color.
+                        </AlertDescription>
+                      </Alert>
 
                       {isProcessing && (
-                        <div className="mt-1">
+                        <div className="mt-4">
                           <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
                             <span>{progressLabel}</span>
                             <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
                           </div>
-                          <div className="h-2 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
-                          </div>
+                          <Progress value={progress} />
                         </div>
                       )}
                       {error && (
@@ -779,23 +915,38 @@ export default function PdfWatermarkClient() {
                   {/* 3. Result */}
                   {resultBlobUrl && (
                     <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5">
+                      <CardContent className="p-3 sm:p-5 space-y-4">
                         <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
+                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                            <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your watermarked PDF is ready</div>
+                            <div className="text-xs sm:text-sm font-bold text-foreground">Your watermarked PDF is ready!</div>
                             <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
                               {numPages} page{numPages === 1 ? '' : 's'} stamped · &quot;{wmText.slice(0, 30)}{wmText.length > 30 ? '…' : ''}&quot; · {formatBytes(resultSize)}
                             </div>
                           </div>
-                          <button
+                          <Button
                             onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
                           >
-                            <Download className="h-4 w-4" /> Download PDF
-                          </button>
+                            <Download className="h-4 w-4" /> Download
+                          </Button>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                          <Button
+                            variant="outline"
+                            onClick={handleReset}
+                            className="rounded-full px-5 py-2.5 h-auto"
+                          >
+                            <RotateCw className="h-3.5 w-3.5" /> Start over
+                          </Button>
+                          <a
+                            href="/"
+                            className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                          >
+                            Back to home
+                          </a>
                         </div>
                       </CardContent>
                     </Card>

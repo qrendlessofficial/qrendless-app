@@ -6,10 +6,12 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   Scissors,
   Upload,
+  UploadCloud,
   Download,
   Loader2,
   Settings2,
@@ -316,68 +318,32 @@ export default function PdfExtractPagesClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO
+            SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+        <ScrollFadeSection className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
             <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" /> One New PDF
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
-                    <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark
-                  </span>
+              <div className="flex justify-center mb-3 sm:mb-4">
+                <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm shadow-primary/30">
+                  <Scissors className="h-6 w-6 sm:h-7 sm:w-7" />
                 </div>
               </div>
-
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
-                Free PDF Extract Pages
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
+                Extract pages
               </h1>
-
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                Pick the pages you want from any PDF. Type "1, 3, 5-7" and get a new PDF with only those pages, in order. 100% browser-based — your PDF never leaves your device.
+              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
+                Pick the pages you want from any PDF and get a new PDF with just those pages, in your chosen order. 100% browser-based.
               </p>
-
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                <a
-                  href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-                >
-                  <Scissors className="h-4 w-4" /> Extract Now
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
-                >
-                  <Layers className="h-4 w-4" /> How It Works
-                </a>
-              </div>
-
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">1</span>
-                  <span className="text-[10px] text-white/60">Output PDF</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">A-Z</span>
-                  <span className="text-[10px] text-white/60">Any Page Order</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                  <span className="text-[10px] text-white/60">Cost Forever</span>
-                </div>
+              <div className="mt-3 sm:mt-4 flex flex-wrap justify-center gap-1.5 sm:gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
+                  <Shield className="h-3 w-3 text-primary" /> 100% Browser-Based
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
+                  <Star className="h-3 w-3 text-amber-500" /> No Signup
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
+                  <Zap className="h-3 w-3 text-primary" /> No Watermark
+                </span>
               </div>
             </div>
           </div>
@@ -425,7 +391,7 @@ export default function PdfExtractPagesClient() {
               </p>
             </div>
 
-            <div className="max-w-5xl mx-auto">
+            <div className="max-w-2xl mx-auto">
               {!pdfFile ? (
                 /* ── UPLOAD AREA ── */
                 <div
@@ -433,7 +399,7 @@ export default function PdfExtractPagesClient() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
+                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-6 sm:p-10 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60 bg-muted/20'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -451,15 +417,25 @@ export default function PdfExtractPagesClient() {
                     onChange={handleFileInput}
                     className="hidden"
                   />
-                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
-                    {isReading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
+                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                    {isReading ? <Loader2 className="h-6 w-6 animate-spin" /> : <UploadCloud className="h-6 w-6" />}
                   </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
-                    {dragOver ? 'Drop your PDF here' : 'Click, drop, or paste a PDF'}
+                  <h3 className="text-base sm:text-lg font-bold text-foreground mb-1">
+                    {dragOver ? 'Drop PDF file here' : 'Drop PDF file here or click to browse'}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
-                    Supports any PDF. You can also paste a copied PDF with Ctrl+V (Cmd+V on Mac). Your file never leaves your device.
+                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto mb-4">
+                    Pick any .pdf file. You can also paste from your clipboard. Your file never leaves your device.
                   </p>
+                  <Button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110"
+                  >
+                    <Upload className="h-4 w-4" /> Select PDF file
+                  </Button>
                   {error && (
                     <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
                       {error}
@@ -473,7 +449,7 @@ export default function PdfExtractPagesClient() {
                   <Card className="border-border/40">
                     <CardContent className="p-3 sm:p-5">
                       <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 shrink-0">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
                           <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -519,21 +495,24 @@ export default function PdfExtractPagesClient() {
                         )}
                       </p>
 
-                      <div className="mt-4 flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
-                        <button
+                      <div className="mt-4 flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center sm:justify-center">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleReset}
+                          className="rounded-full px-6 py-2.5 h-auto"
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" /> Pick another PDF
+                        </Button>
+                        <Button
+                          type="button"
                           onClick={handleExtract}
                           disabled={isProcessing || !numPages || selectedCount === 0}
-                          className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                          className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
                         >
                           {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scissors className="h-4 w-4" />}
-                          {isProcessing ? 'Extracting...' : `Extract ${selectedCount} Page${selectedCount === 1 ? '' : 's'}`}
-                        </button>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" /> Pick Another PDF
-                        </button>
+                          {isProcessing ? 'Extracting...' : `Extract ${selectedCount} page${selectedCount === 1 ? '' : 's'}`}
+                        </Button>
                       </div>
 
                       {isProcessing && (
@@ -560,21 +539,36 @@ export default function PdfExtractPagesClient() {
                     <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
                       <CardContent className="p-3 sm:p-5">
                         <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
                             <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your extracted PDF is ready</div>
+                            <div className="text-xs sm:text-sm font-bold text-foreground">Your extracted PDF is ready!</div>
                             <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
                               {resultPageCount} page{resultPageCount === 1 ? '' : 's'} · {formatBytes(resultSize)}
                             </div>
                           </div>
-                          <button
+                          <Button
+                            type="button"
                             onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
                           >
-                            <Download className="h-4 w-4" /> Download PDF
-                          </button>
+                            <Download className="h-4 w-4" /> Download
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={handleReset}
+                            className="rounded-full px-6 py-2.5 h-auto"
+                          >
+                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                          </Button>
+                          <a
+                            href="/"
+                            className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
+                          >
+                            Back to home
+                          </a>
                         </div>
                       </CardContent>
                     </Card>

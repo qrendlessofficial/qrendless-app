@@ -3,9 +3,10 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import { Progress } from '@/components/ui/progress';
 import {
   FileText,
   Code2,
@@ -16,9 +17,7 @@ import {
   Shield,
   Globe,
   Star,
-  Layers,
   ArrowRight,
-  ArrowLeft,
   MousePointerClick,
   FileDown,
   Eye,
@@ -405,72 +404,23 @@ export default function HtmlToPdfClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (marketing landing)
+            SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" /> HTML · URL
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
-                    <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark
-                  </span>
-                </div>
+              <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-3 sm:mb-4">
+                <FileText className="h-7 w-7 sm:h-8 sm:w-8" />
               </div>
-
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
-                Free HTML to PDF Converter
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
+                HTML to PDF Converter
               </h1>
-
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
+              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
                 Paste HTML code or enter a URL, click convert, download a PDF. 100% browser-based using jsPDF — your content never leaves your device.
               </p>
-
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                <a
-                  href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-                >
-                  <FileText className="h-4 w-4" /> Convert Now
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
-                >
-                  <Layers className="h-4 w-4" /> How It Works
-                </a>
-              </div>
-
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">PDF</span>
-                  <span className="text-[10px] text-white/60">Output Format</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">3</span>
-                  <span className="text-[10px] text-white/60">Page Sizes</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                  <span className="text-[10px] text-white/60">Cost Forever</span>
-                </div>
-              </div>
             </div>
           </div>
-        </ScrollFadeSection>
+        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
@@ -497,25 +447,12 @@ export default function HtmlToPdfClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 3: TOOL (the actual HTML to PDF UI)
+            SECTION 3: TOOL (ilovepdf-style: input → options → process → download)
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">HTML to PDF Tool</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Convert Your HTML to PDF
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Paste HTML code or enter a URL. Pick a page size and margins. Click convert. 100% in your browser.
-              </p>
-              <p className="mt-2 text-[10px] sm:text-[11px] text-amber-700 dark:text-amber-400/90 leading-relaxed">
-                Note: This tool extracts text content from your HTML into a PDF. Complex CSS layouts, fonts, colors, and images may not be perfectly preserved.
-              </p>
-            </div>
-
-            <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6">
-              {/* 1. Mode tabs + input */}
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
+            <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
+              {/* 1. Mode tabs + input (ilovepdf-style input card) */}
               <Card className="border-border/40">
                 <CardContent className="p-3 sm:p-5">
                   <div className="flex flex-col sm:flex-row gap-2 sm:gap-2 mb-3 sm:mb-4">
@@ -549,7 +486,7 @@ export default function HtmlToPdfClient() {
                       />
                       <div className="mt-1.5 flex items-center justify-between gap-2">
                         <p className="text-[10px] sm:text-[11px] text-muted-foreground">
-                          Paste your full HTML source. Script and style tags are ignored — only the visible text is read.
+                          100% browser-based · No upload to server
                         </p>
                         <button
                           type="button"
@@ -574,7 +511,7 @@ export default function HtmlToPdfClient() {
                         aria-label="Enter a web page URL to fetch and convert"
                       />
                       <p className="mt-1.5 text-[10px] sm:text-[11px] text-muted-foreground">
-                        Most sites block cross-origin requests (CORS). If the URL fails, open the page in a new tab, view source, copy the HTML, and paste it into the HTML box.
+                        100% browser-based · No upload to server. Most sites block cross-origin (CORS) — if URL fails, copy the page source and paste it instead.
                       </p>
                     </div>
                   )}
@@ -586,7 +523,7 @@ export default function HtmlToPdfClient() {
                 </CardContent>
               </Card>
 
-              {/* 2. Settings: page size + orientation + margin */}
+              {/* 2. Settings: page size + orientation + margin + process button */}
               <Card className="border-border/40">
                 <CardContent className="p-3 sm:p-5">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
@@ -640,21 +577,15 @@ export default function HtmlToPdfClient() {
                       </div>
                     </div>
                   </div>
-                  <div className="mt-4 flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
-                    <button
+                  <div className="mt-4">
+                    <Button
                       onClick={handleConvert}
                       disabled={isProcessing}
-                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                      className="w-full sm:w-auto rounded-full px-6 py-2.5 h-auto text-xs sm:text-sm font-bold"
                     >
                       {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
                       {isProcessing ? 'Converting...' : 'Convert to PDF'}
-                    </button>
-                    <button
-                      onClick={handleReset}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" /> Clear Output
-                    </button>
+                    </Button>
                   </div>
                   {isProcessing && (
                     <div className="mt-4">
@@ -662,34 +593,32 @@ export default function HtmlToPdfClient() {
                         <span>{progressLabel}</span>
                         <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
                       </div>
-                      <div className="h-2 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
-                      </div>
+                      <Progress value={progress} />
                     </div>
                   )}
                 </CardContent>
               </Card>
 
-              {/* 3. Results: preview + download */}
+              {/* 3. Success card with green Download + preview + Start over + Back to home */}
               {pdfBlobUrl && (
-                <Card className="border-border/40">
-                  <CardContent className="p-3 sm:p-5">
-                    <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                        <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider">
-                          PDF Ready
-                        </span>
-                        <span className="text-[10px] sm:text-xs text-muted-foreground">
-                          {pdfSize > 0 ? `${(pdfSize / 1024).toFixed(1)} KB` : ''} · {pageSize.toUpperCase()} {orientation}
-                        </span>
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <CardContent className="p-3 sm:p-5 space-y-4">
+                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                       </div>
-                      <button
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-foreground">Your PDF is ready!</div>
+                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                          {pdfSize > 0 ? `${(pdfSize / 1024).toFixed(1)} KB` : ''} · {pageSize.toUpperCase()} {orientation}
+                        </div>
+                      </div>
+                      <Button
                         onClick={handleDownload}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                        className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
                       >
                         <Download className="h-4 w-4" /> Download PDF
-                      </button>
+                      </Button>
                     </div>
                     {previewText && (
                       <div className="rounded-lg border border-border/40 p-3 sm:p-4 bg-muted/20">
@@ -699,6 +628,21 @@ export default function HtmlToPdfClient() {
                         <pre className="whitespace-pre-wrap break-words text-[11px] sm:text-xs text-foreground/90 font-mono leading-relaxed">{previewText}</pre>
                       </div>
                     )}
+                    <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                      <Button
+                        variant="outline"
+                        onClick={handleReset}
+                        className="rounded-full px-5 py-2.5 h-auto"
+                      >
+                        <RotateCw className="h-3.5 w-3.5" /> Start over
+                      </Button>
+                      <a
+                        href="/"
+                        className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                      >
+                        Back to home
+                      </a>
+                    </div>
                   </CardContent>
                 </Card>
               )}

@@ -2,8 +2,10 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { Reorder } from 'framer-motion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   FileText,
@@ -21,16 +23,15 @@ import {
   Settings2,
   FileDown,
   Check,
-  ChevronUp,
-  ChevronDown,
   X,
   Plus,
-  Files,
   Mail,
   Briefcase,
   BookOpen,
   ScrollText,
   FileStack,
+  GripVertical,
+  UploadCloud,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -46,7 +47,7 @@ const MARKETING_STATS = [
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Merging', desc: 'Combine 2 or 20 PDFs in seconds. No waiting, no queue. The merged PDF is ready as soon as you click.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDFs never leave your device. The pdf-lib library does all the work inside your browser. No uploads. No tracking.', color: 'from-emerald-600 to-emerald-500' },
-  { icon: Settings2, title: 'Reorder Files', desc: 'Use the up and down arrows to change the order of files. The merged PDF follows the order shown on your screen.', color: 'from-amber-600 to-amber-500' },
+  { icon: Settings2, title: 'Reorder Files', desc: 'Drag the handle on each file to change the order. Remove any file with the X button. Add more files anytime.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Merge PDFs on the go.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -61,7 +62,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDFs', desc: 'Click to pick files, drag and drop many at once, or paste from your clipboard. Add as many PDFs as you need.' },
-  { icon: Settings2, title: '2. Reorder If Needed', desc: 'Use the up and down arrows to change the order. Remove any file with the X button. Add more files anytime.' },
+  { icon: Settings2, title: '2. Reorder If Needed', desc: 'Drag the handle on each file to change the order. Remove any file with the X button. Add more files anytime.' },
   { icon: FileDown, title: '3. Download the Merged PDF', desc: 'Click Merge PDFs. The combined PDF is built in your browser. Click Download and the file saves to your device.' },
 ];
 
@@ -69,7 +70,7 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF merger free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Merge two PDFs or twenty — same free price forever.' },
   { q: 'How does the PDF merger work?', a: 'The tool loads each PDF you add using the pdf-lib JavaScript library. It creates a new empty PDF, copies all pages from each file in the order you set, and saves the result as one combined PDF. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDFs never leave your device. All merging happens inside your browser using pdf-lib. There is no upload, no server, no copy of your files saved anywhere. 100% private.' },
-  { q: 'Can I reorder the PDFs before merging?', a: 'Yes. Use the up and down arrows next to each file in the list to change the order. The merged PDF will combine the files in the order shown on screen, top to bottom.' },
+  { q: 'Can I reorder the PDFs before merging?', a: 'Yes. Drag the handle on the left of each file in the list to change the order. The merged PDF will combine the files in the order shown on screen, top to bottom.' },
   { q: 'How many PDFs can I merge at once?', a: 'There is no fixed limit. The limit is your device memory. Most phones and laptops can merge 20 to 50 PDFs at once. Very large or many large PDFs may take longer or use a lot of memory.' },
   { q: 'Does merging reduce PDF quality?', a: 'No. Merging copies the pages as-is. The text, fonts, and images in each PDF stay exactly the same in the merged file. There is no recompression or quality loss.' },
   { q: 'Can I merge password-protected PDFs?', a: 'No. The tool cannot open password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then merge that copy here.' },
@@ -214,27 +215,7 @@ export default function PdfMergerClient() {
     };
   }, []);
 
-  // ─── Reorder + remove ───
-  const moveUp = useCallback((id: string) => {
-    setItems((prev) => {
-      const idx = prev.findIndex((it) => it.id === id);
-      if (idx <= 0) return prev;
-      const next = [...prev];
-      [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-      return next;
-    });
-  }, []);
-
-  const moveDown = useCallback((id: string) => {
-    setItems((prev) => {
-      const idx = prev.findIndex((it) => it.id === id);
-      if (idx < 0 || idx >= prev.length - 1) return prev;
-      const next = [...prev];
-      [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
-      return next;
-    });
-  }, []);
-
+  // ─── Remove ───
   const removeItem = useCallback((id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
   }, []);
@@ -342,68 +323,32 @@ export default function PdfMergerClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO
+            SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+        <ScrollFadeSection className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
             <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Files className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Combine 2 or 20 PDFs
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
-                    <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark
-                  </span>
+              <div className="flex justify-center mb-3 sm:mb-4">
+                <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm shadow-primary/30">
+                  <Layers className="h-6 w-6 sm:h-7 sm:w-7" />
                 </div>
               </div>
-
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
-                Free PDF Merger
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
+                Merge PDF
               </h1>
-
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                Combine many PDFs into one file. Drag, drop, reorder, and merge. See the page count for each file. 100% browser-based — your PDFs never leave your device.
+              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
+                Combine PDFs in the order you want with just a few clicks. 100% browser-based — your files never leave your device.
               </p>
-
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                <a
-                  href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-                >
-                  <FileText className="h-4 w-4" /> Start Merging
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
-                >
-                  <Layers className="h-4 w-4" /> How It Works
-                </a>
-              </div>
-
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">∞</span>
-                  <span className="text-[10px] text-white/60">Files</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">0</span>
-                  <span className="text-[10px] text-white/60">Uploads</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                  <span className="text-[10px] text-white/60">Cost Forever</span>
-                </div>
+              <div className="mt-3 sm:mt-4 flex flex-wrap justify-center gap-1.5 sm:gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
+                  <Shield className="h-3 w-3 text-primary" /> 100% Browser-Based
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
+                  <Star className="h-3 w-3 text-amber-500" /> No Signup
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
+                  <Zap className="h-3 w-3 text-primary" /> No Watermark
+                </span>
               </div>
             </div>
           </div>
@@ -448,14 +393,14 @@ export default function PdfMergerClient() {
               </p>
             </div>
 
-            <div className="max-w-3xl mx-auto space-y-4 sm:space-y-5">
+            <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
               {/* Upload area (always visible at top, so users can add more) */}
               <div
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onClick={() => fileInputRef.current?.click()}
-                className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-6 sm:p-8 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
+                className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-6 sm:p-10 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60 bg-muted/20'}`}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
@@ -474,15 +419,25 @@ export default function PdfMergerClient() {
                   onChange={handleFileInput}
                   className="hidden"
                 />
-                <div className="inline-flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-primary/10 text-primary mb-2">
-                  {isProcessing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
+                <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                  {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <UploadCloud className="h-6 w-6" />}
                 </div>
-                <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
-                  {dragOver ? 'Drop your PDFs here' : 'Click, drop, or paste PDFs'}
+                <h3 className="text-base sm:text-lg font-bold text-foreground mb-1">
+                  {dragOver ? 'Drop PDF files here' : 'Drop PDF files here or click to browse'}
                 </h3>
-                <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
-                  Pick one or many .pdf files. Reorder them in the list below. You can also paste with Ctrl+V (Cmd+V on Mac).
+                <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto mb-4">
+                  Add two or more PDFs to combine. Reorder by dragging the handle. You can also paste from your clipboard.
                 </p>
+                <Button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    fileInputRef.current?.click();
+                  }}
+                  className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110"
+                >
+                  <Upload className="h-4 w-4" /> Select PDF files
+                </Button>
               </div>
 
               {error && (
@@ -491,7 +446,7 @@ export default function PdfMergerClient() {
                 </div>
               )}
 
-              {/* File list (reorderable) */}
+              {/* File list (reorderable via framer-motion Reorder) */}
               {items.length > 0 && (
                 <Card className="border-border/40">
                   <CardContent className="p-3 sm:p-5">
@@ -507,12 +462,16 @@ export default function PdfMergerClient() {
                         <X className="h-3.5 w-3.5" /> Clear All
                       </button>
                     </div>
-                    <div className="space-y-2">
+                    <Reorder.Group axis="y" values={items} onReorder={setItems} className="space-y-2">
                       {items.map((item, idx) => (
-                        <div
+                        <Reorder.Item
                           key={item.id}
-                          className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/40"
+                          value={item}
+                          className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/40 cursor-grab active:cursor-grabbing"
                         >
+                          <span className="inline-flex items-center justify-center text-muted-foreground/60 shrink-0" aria-hidden="true">
+                            <GripVertical className="h-4 w-4 sm:h-5 sm:w-5" />
+                          </span>
                           <span className="text-[10px] sm:text-xs font-bold text-muted-foreground tabular-nums w-5 sm:w-6 text-center shrink-0">
                             {idx + 1}
                           </span>
@@ -525,34 +484,16 @@ export default function PdfMergerClient() {
                               {item.pageCount !== null ? `${item.pageCount} page${item.pageCount === 1 ? '' : 's'}` : 'pages unread'} · {formatBytes(item.size)}
                             </p>
                           </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              onClick={() => moveUp(item.id)}
-                              disabled={idx === 0}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-background border border-border text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors active:scale-95"
-                              aria-label={`Move ${item.name} up`}
-                            >
-                              <ChevronUp className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              onClick={() => moveDown(item.id)}
-                              disabled={idx === items.length - 1}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-background border border-border text-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors active:scale-95"
-                              aria-label={`Move ${item.name} down`}
-                            >
-                              <ChevronDown className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              onClick={() => removeItem(item.id)}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-background border border-border text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors active:scale-95"
-                              aria-label={`Remove ${item.name}`}
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
+                          <button
+                            onClick={() => removeItem(item.id)}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-background border border-border text-foreground hover:bg-muted transition-colors active:scale-95 shrink-0"
+                            aria-label={`Remove ${item.name}`}
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </Reorder.Item>
                       ))}
-                    </div>
+                    </Reorder.Group>
                   </CardContent>
                 </Card>
               )}
@@ -573,26 +514,37 @@ export default function PdfMergerClient() {
                 </Card>
               )}
 
-              {/* Merge button */}
+              {/* Merge + Add more buttons */}
               {!hasResult && !isProcessing && items.length >= 1 && (
-                <button
-                  onClick={handleMerge}
-                  disabled={items.length < 2}
-                  className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <Layers className="h-4 w-4" /> Merge {items.length} PDF{items.length === 1 ? '' : 's'}
-                </button>
+                <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center sm:justify-center">
+                  <Button
+                    variant="outline"
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="rounded-full px-6 py-2.5 h-auto"
+                  >
+                    <Plus className="h-4 w-4" /> Add more PDF files
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={handleMerge}
+                    disabled={items.length < 2}
+                    className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
+                  >
+                    <Layers className="h-4 w-4" /> Merge {items.length} PDF{items.length === 1 ? '' : 's'}
+                  </Button>
+                </div>
               )}
 
               {/* Result card */}
               {hasResult && (
-                <Card className="border-primary/40 bg-primary/5">
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
                   <CardContent className="p-3 sm:p-5">
                     <div className="flex items-center gap-2 mb-3">
                       <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
                         <Check className="h-4 w-4" />
                       </div>
-                      <span className="text-xs sm:text-sm font-bold text-foreground">Done! Your PDFs are merged.</span>
+                      <span className="text-xs sm:text-sm font-bold text-foreground">Your merged PDF is ready!</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
                       <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
@@ -601,22 +553,31 @@ export default function PdfMergerClient() {
                       </div>
                       <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
                         <div className="text-[10px] text-muted-foreground mb-0.5">Merged Size</div>
-                        <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(mergedSize)}</div>
+                        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(mergedSize)}</div>
                       </div>
                     </div>
-                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                      <button
+                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
+                      <Button
+                        type="button"
                         onClick={handleDownload}
-                        className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                        className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
                       >
-                        <Download className="h-4 w-4" /> Download Merged PDF
-                      </button>
-                      <button
+                        <Download className="h-4 w-4" /> Download
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
                         onClick={handleReset}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                        className="rounded-full px-6 py-2.5 h-auto"
                       >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Start Over
-                      </button>
+                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                      </Button>
+                      <a
+                        href="/"
+                        className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
+                      >
+                        Back to home
+                      </a>
                     </div>
                   </CardContent>
                 </Card>

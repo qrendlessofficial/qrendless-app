@@ -3,12 +3,13 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import { Progress } from '@/components/ui/progress';
 import {
   FileText,
-  Upload,
+  UploadCloud,
   Download,
   Loader2,
   Zap,
@@ -17,7 +18,6 @@ import {
   Star,
   Layers,
   ArrowRight,
-  ArrowLeft,
   MousePointerClick,
   Settings2,
   FileDown,
@@ -30,6 +30,8 @@ import {
   Smartphone,
   Briefcase,
   X,
+  CheckCircle2,
+  RotateCw,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -85,6 +87,11 @@ function formatBytes(bytes: number): string {
 
 type Position = 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
 type NumFormat = 'plain' | 'page' | 'of-n' | 'slash-n';
+// Font options as required by iLovePDF spec. Maps to pdf-lib StandardFonts.
+type NumFont = 'Helvetica' | 'Times' | 'Courier';
+// Margin presets: distance from page edge to the page number text.
+// None = flush to edge (2 pt), Small = 8 pt, Medium = 28 pt, Large = 56 pt.
+type NumMargin = 'none' | 'small' | 'medium' | 'large';
 
 const POSITION_META: Record<Position, { label: string; icon: typeof AlignLeft; align: 'left' | 'center' | 'right'; vertical: 'top' | 'bottom' }> = {
   'top-left': { label: 'Top Left', icon: AlignLeft, align: 'left', vertical: 'top' },
@@ -102,7 +109,20 @@ const FORMAT_META: Record<NumFormat, { label: string; sample: string }> = {
   'slash-n': { label: '1/N', sample: '1/10' },
 };
 
-const EDGE_MARGIN = 28; // points from the page edge
+const FONT_META: Record<NumFont, { label: string; css: string }> = {
+  Helvetica: { label: 'Helvetica', css: 'Helvetica, Arial, sans-serif' },
+  Times: { label: 'Times', css: 'Times, "Times New Roman", serif' },
+  Courier: { label: 'Courier', css: 'Courier, "Courier New", monospace' },
+};
+
+// Page-edge margin (in points) for each NumMargin preset.
+const MARGIN_PT: Record<NumMargin, number> = {
+  none: 2,
+  small: 8,
+  medium: 28,
+  large: 56,
+};
+
 const NUMBER_PADDING = 4; // points inside the position cell
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -112,6 +132,8 @@ export default function PdfPageNumbersClient() {
   const [pageCount, setPageCount] = useState<number>(0);
   const [position, setPosition] = useState<Position>('bottom-center');
   const [fontSize, setFontSize] = useState<number>(12);
+  const [font, setFont] = useState<NumFont>('Helvetica');
+  const [margin, setMargin] = useState<NumMargin>('medium');
   const [format, setFormat] = useState<NumFormat>('plain');
   const [startPage, setStartPage] = useState<number>(1);
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
@@ -233,14 +255,19 @@ export default function PdfPageNumbersClient() {
       const total = pdfDoc.getPageCount();
       setProgress(55);
 
-      // Embed the standard Helvetica font (one of the 14 PDF base fonts)
-      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      // Embed the chosen standard PDF font (one of the 14 PDF base fonts)
+      const stdFont =
+        font === 'Times' ? StandardFonts.TimesRoman :
+        font === 'Courier' ? StandardFonts.Courier :
+        StandardFonts.Helvetica;
+      const fontObj = await pdfDoc.embedFont(stdFont);
       const textColor = rgb(0.1, 0.1, 0.1); // near-black
       setProgress(65);
 
       const startPos = Math.max(1, Math.min(startPage, total));
       const numberForDisplay = (pageIdx0: number) => pageIdx0 - (startPos - 1) + 1;
       const totalDisplay = total - (startPos - 1);
+      const edgeMargin = MARGIN_PT[margin];
 
       // Loop pages and draw the page number text
       const pages = pdfDoc.getPages();
@@ -267,25 +294,25 @@ export default function PdfPageNumbersClient() {
             text = String(display);
             break;
         }
-        const textWidth = font.widthOfTextAtSize(text, fontSize);
+        const textWidth = fontObj.widthOfTextAtSize(text, fontSize);
         const meta = POSITION_META[position];
         // Compute x,y at baseline (pdf-lib uses bottom-left origin)
         let x: number;
         if (meta.align === 'left') {
-          x = EDGE_MARGIN + NUMBER_PADDING;
+          x = edgeMargin + NUMBER_PADDING;
         } else if (meta.align === 'center') {
           x = (width - textWidth) / 2;
         } else {
-          x = width - EDGE_MARGIN - NUMBER_PADDING - textWidth;
+          x = width - edgeMargin - NUMBER_PADDING - textWidth;
         }
         let y: number;
         if (meta.vertical === 'top') {
-          y = height - EDGE_MARGIN - fontSize - NUMBER_PADDING;
+          y = height - edgeMargin - fontSize - NUMBER_PADDING;
         } else {
-          y = EDGE_MARGIN + NUMBER_PADDING;
+          y = edgeMargin + NUMBER_PADDING;
         }
         try {
-          page.drawText(text, { x, y, size: fontSize, font, color: textColor });
+          page.drawText(text, { x, y, size: fontSize, font: fontObj, color: textColor });
         } catch {
           // Skip this page if drawText fails (rare; possible on broken/empty pages)
         }
@@ -317,7 +344,7 @@ export default function PdfPageNumbersClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, position, fontSize, format, startPage]);
+  }, [originalFile, position, fontSize, font, margin, format, startPage]);
 
   // ─── Download numbered PDF ───
   const handleDownload = useCallback(() => {
@@ -368,72 +395,23 @@ export default function PdfPageNumbersClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO
+            SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" /> 6 Positions · 4 Formats
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
-                    <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark
-                  </span>
-                </div>
+              <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-3 sm:mb-4">
+                <Hash className="h-7 w-7 sm:h-8 sm:w-8" />
               </div>
-
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
-                Free PDF Page Numbers
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
+                PDF Page Numbers
               </h1>
-
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
+              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
                 Add page numbers to any PDF in your browser. Pick where the number goes, the font size, and the format (1, Page 1, 1 of N, 1/N). 100% browser-based — your PDF never leaves your device.
               </p>
-
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                <a
-                  href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-                >
-                  <Hash className="h-4 w-4" /> Start Numbering
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
-                >
-                  <Layers className="h-4 w-4" /> How It Works
-                </a>
-              </div>
-
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">6</span>
-                  <span className="text-[10px] text-white/60">Positions</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">0</span>
-                  <span className="text-[10px] text-white/60">Uploads</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                  <span className="text-[10px] text-white/60">Cost Forever</span>
-                </div>
-              </div>
             </div>
           </div>
-        </ScrollFadeSection>
+        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
@@ -463,26 +441,16 @@ export default function PdfPageNumbersClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Page Numbers Tool</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Add Page Numbers Now
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Drop your PDF, pick position, size, and format, click Add Page Numbers. 100% in your browser.
-              </p>
-            </div>
-
-            <div className="max-w-3xl mx-auto">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
+            <div className="max-w-2xl mx-auto">
               {!originalFile ? (
-                /* ── UPLOAD AREA ── */
+                /* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */
                 <div
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
+                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -491,7 +459,7 @@ export default function PdfPageNumbersClient() {
                       fileInputRef.current?.click();
                     }
                   }}
-                  aria-label="Upload PDF: click, drag and drop, or paste from clipboard"
+                  aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
                 >
                   <input
                     ref={fileInputRef}
@@ -500,14 +468,24 @@ export default function PdfPageNumbersClient() {
                     onChange={handleFileInput}
                     className="hidden"
                   />
-                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
-                    {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
+                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                    {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
                   </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
-                    {dragOver ? 'Drop your PDF here' : 'Click, drop, or paste a PDF'}
+                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
-                    Supports any .pdf file. You can also paste with Ctrl+V (Cmd+V on Mac). Your PDF never leaves your device.
+                  <Button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    className="rounded-full px-6 py-2.5 h-auto"
+                  >
+                    <UploadCloud className="h-4 w-4" /> Select PDF file
+                  </Button>
+                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                    100% browser-based · No upload to server
                   </p>
                   {error && (
                     <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
@@ -517,28 +495,30 @@ export default function PdfPageNumbersClient() {
                 </div>
               ) : (
                 /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. File info card */}
+                <div className="space-y-4 sm:space-y-5">
+                  {/* 1. PDF info row with X remove */}
                   <Card className="border-border/40">
                     <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-start gap-3 sm:gap-4">
-                        <div className="inline-flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                      <div className="flex items-center gap-3 sm:gap-4">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
                           <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs sm:text-sm font-bold text-foreground truncate">{originalFile.name}</p>
-                          <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 tabular-nums">
-                            {formatBytes(originalSize)}
-                            {pageCount > 0 ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
-                          </p>
+                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{originalFile.name}</div>
+                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
+                            <span className="tabular-nums">{formatBytes(originalSize)}</span>
+                            {pageCount > 0 ? <><span className="text-border/60">·</span><span>{pageCount} page{pageCount === 1 ? '' : 's'}</span></> : null}
+                          </div>
                         </div>
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
-                          aria-label="Remove PDF and pick another"
+                          aria-label="Remove file"
+                          className="shrink-0 text-muted-foreground hover:text-foreground"
                         >
-                          <X className="h-3.5 w-3.5" /> Remove
-                        </button>
+                          <X className="h-5 w-5" />
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -574,7 +554,7 @@ export default function PdfPageNumbersClient() {
                     </Card>
                   )}
 
-                  {/* 3. Format + size + start page */}
+                  {/* 3. Format + size + font + margin + start page */}
                   {!hasResult && (
                     <Card className="border-border/40">
                       <CardContent className="p-3 sm:p-5 space-y-3 sm:space-y-4">
@@ -594,6 +574,33 @@ export default function PdfPageNumbersClient() {
                                 >
                                   <div className={`text-[11px] sm:text-xs font-bold tabular-nums ${active ? 'text-primary' : 'text-foreground'}`}>{meta.sample}</div>
                                   <div className="text-[9px] sm:text-[10px] text-muted-foreground mt-0.5">{meta.label}</div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div>
+                          <Label className="text-[10px] sm:text-xs font-semibold">Font</Label>
+                          <div className="mt-2 grid grid-cols-3 gap-2 sm:gap-3">
+                            {(Object.keys(FONT_META) as NumFont[]).map((f) => {
+                              const meta = FONT_META[f];
+                              const active = font === f;
+                              return (
+                                <button
+                                  key={f}
+                                  type="button"
+                                  onClick={() => setFont(f)}
+                                  className={`text-left p-2 sm:p-2.5 rounded-lg border transition-all no-underline ${active ? 'border-primary bg-primary/5' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
+                                  aria-pressed={active}
+                                >
+                                  <div className="flex items-center gap-1.5 mb-0.5">
+                                    <Type className={`h-3.5 w-3.5 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
+                                    <span className={`text-[11px] sm:text-xs font-bold ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</span>
+                                  </div>
+                                  <div className="text-[9px] sm:text-[10px] text-muted-foreground" style={{ fontFamily: meta.css }}>
+                                    Aa Bb 123
+                                  </div>
                                 </button>
                               );
                             })}
@@ -621,6 +628,29 @@ export default function PdfPageNumbersClient() {
                         </div>
 
                         <div>
+                          <Label className="text-[10px] sm:text-xs font-semibold">Margin from page edge</Label>
+                          <div className="mt-2 grid grid-cols-4 gap-2">
+                            {(Object.keys(MARGIN_PT) as NumMargin[]).map((m) => {
+                              const active = margin === m;
+                              return (
+                                <button
+                                  key={m}
+                                  type="button"
+                                  onClick={() => setMargin(m)}
+                                  className={`px-2 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all border capitalize no-underline ${active ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border-border/60'}`}
+                                  aria-pressed={active}
+                                >
+                                  {m}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-1 text-[10px] text-muted-foreground/80 leading-snug">
+                            Distance from page edge to the number text. None = flush to edge ({MARGIN_PT.none} pt). Large = {MARGIN_PT.large} pt from edge.
+                          </p>
+                        </div>
+
+                        <div>
                           <Label className="text-[10px] sm:text-xs font-semibold">Start page (skip cover or title)</Label>
                           <input
                             type="number"
@@ -633,6 +663,52 @@ export default function PdfPageNumbersClient() {
                           />
                           <p className="mt-1 text-[10px] text-muted-foreground/80 leading-snug">
                             Page 1 stays clean. Numbering starts on the page you pick. The first number shown is "1".
+                          </p>
+                        </div>
+
+                        {/* Live SVG preview — shows a sample page with the number at the chosen position */}
+                        <div>
+                          <Label className="text-[10px] sm:text-xs font-semibold">Live preview</Label>
+                          <div className="mt-2 mx-auto max-w-[260px] aspect-[3/4] rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative">
+                            <svg viewBox="0 0 300 400" className="w-full h-full" aria-label="Page number live preview">
+                              {/* Faint page background lines so the page looks like a real document */}
+                              {Array.from({ length: 12 }).map((_, idx) => (
+                                <line
+                                  key={idx}
+                                  x1={32}
+                                  x2={268}
+                                  y1={40 + idx * 26}
+                                  y2={40 + idx * 26}
+                                  stroke="#e5e7eb"
+                                  strokeWidth={2}
+                                />
+                              ))}
+                              {/* The number text positioned at the chosen spot */}
+                              <text
+                                x={
+                                  POSITION_META[position].align === 'left' ? MARGIN_PT[margin] + 6 :
+                                  POSITION_META[position].align === 'center' ? 150 :
+                                  300 - MARGIN_PT[margin] - 6
+                                }
+                                y={
+                                  POSITION_META[position].vertical === 'top'
+                                    ? MARGIN_PT[margin] + 6 + (fontSize * 0.75)
+                                    : 400 - MARGIN_PT[margin] - 6
+                                }
+                                textAnchor={
+                                  POSITION_META[position].align === 'left' ? 'start' :
+                                  POSITION_META[position].align === 'center' ? 'middle' : 'end'
+                                }
+                                fontFamily={FONT_META[font].css}
+                                fontSize={fontSize * 1.1}
+                                fill="#1f2937"
+                              >
+                                {FORMAT_META[format].sample.replace(/10$/, String(pageCount || 10)).replace('1 of N', `1 of ${pageCount || 10}`).replace('1/N', `1/${pageCount || 10}`).replace('Page 1', 'Page 1')}
+                              </text>
+                            </svg>
+                          </div>
+                          <p className="mt-1 text-center text-[10px] text-muted-foreground/80 leading-snug">
+                            Shows where the number will appear on each page. Not an exact render of your PDF.
                           </p>
                         </div>
                       </CardContent>
@@ -648,37 +724,44 @@ export default function PdfPageNumbersClient() {
                           <span className="text-xs sm:text-sm font-semibold text-foreground">Adding page numbers…</span>
                           <span className="ml-auto text-xs font-bold text-primary tabular-nums">{progress}%</span>
                         </div>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className="h-full bg-primary transition-all"
-                            style={{ width: `${progress}%` }}
-                          />
-                        </div>
+                        <Progress value={progress} />
                       </CardContent>
                     </Card>
                   )}
 
                   {/* 5. Add numbers button */}
                   {!hasResult && !isProcessing && (
-                    <button
+                    <Button
                       onClick={handleAddNumbers}
-                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm w-full sm:w-auto"
+                      disabled={isProcessing || !originalFile}
+                      className="rounded-full px-6 py-2.5 h-auto text-xs sm:text-sm font-bold w-full sm:w-auto"
                     >
                       <Hash className="h-4 w-4" /> Add Page Numbers
-                    </button>
+                    </Button>
                   )}
 
                   {/* 6. Result card */}
                   {hasResult && (
-                    <Card className="border-primary/40 bg-primary/5">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
-                            <Check className="h-4 w-4" />
+                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                      <CardContent className="p-3 sm:p-5 space-y-4">
+                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                            <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                           </div>
-                          <span className="text-xs sm:text-sm font-bold text-foreground">Done! Page numbers added.</span>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-xs sm:text-sm font-bold text-foreground">Your numbered PDF is ready!</div>
+                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                              {formatBytes(originalSize)} → {formatBytes(resultSize)}
+                            </div>
+                          </div>
+                          <Button
+                            onClick={handleDownload}
+                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                          >
+                            <Download className="h-4 w-4" /> Download
+                          </Button>
                         </div>
-                        <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
+                        <div className="grid grid-cols-2 gap-2 sm:gap-3">
                           <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
                             <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
                             <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
@@ -688,19 +771,20 @@ export default function PdfPageNumbersClient() {
                             <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(resultSize)}</div>
                           </div>
                         </div>
-                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                          <button
-                            onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
-                          >
-                            <Download className="h-4 w-4" /> Download Numbered PDF
-                          </button>
-                          <button
+                        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                          <Button
+                            variant="outline"
                             onClick={handleReset}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                            className="rounded-full px-5 py-2.5 h-auto"
                           >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Pick Another PDF
-                          </button>
+                            <RotateCw className="h-3.5 w-3.5" /> Start over
+                          </Button>
+                          <a
+                            href="/"
+                            className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                          >
+                            Back to home
+                          </a>
                         </div>
                       </CardContent>
                     </Card>

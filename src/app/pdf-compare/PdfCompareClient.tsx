@@ -31,6 +31,7 @@ import {
   X,
   Scale,
   FileDiff,
+  Home as HomeIcon,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -521,6 +522,11 @@ export default function PdfCompareClient() {
     setIsReadingB(false);
   }, []);
 
+  // ─── Back to home ───
+  const handleBackHome = useCallback(() => {
+    if (typeof window !== 'undefined') window.location.href = '/';
+  }, []);
+
   const readyToCompare = fileA && fileB && !isProcessing;
   const totalLines = counts.added + counts.removed + counts.unchanged;
   const changePct = totalLines > 0
@@ -748,7 +754,7 @@ export default function PdfCompareClient() {
                     <button
                       onClick={handleCompare}
                       disabled={!readyToCompare}
-                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm w-full sm:w-auto"
+                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm w-full sm:w-auto"
                     >
                       <GitCompareArrows className="h-4 w-4" /> Compare PDFs
                     </button>
@@ -778,8 +784,8 @@ export default function PdfCompareClient() {
               {/* Result */}
               {diff && !isProcessing && (
                 <div className="space-y-4 sm:space-y-5">
-                  {/* Summary card */}
-                  <Card className="border-primary/40 bg-primary/5">
+                  {/* Summary card — green success per ilovepdf spec */}
+                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
                     <CardContent className="p-3 sm:p-5">
                       <div className="flex items-center gap-2 mb-3">
                         <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
@@ -811,15 +817,21 @@ export default function PdfCompareClient() {
                       <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                         <button
                           onClick={handleDownload}
-                          className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                          className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
                         >
                           <Download className="h-4 w-4" /> Download HTML Report
                         </button>
                         <button
                           onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
                         >
-                          <ArrowLeft className="h-3.5 w-3.5" /> Compare Another Pair
+                          <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                        </button>
+                        <button
+                          onClick={handleBackHome}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                        >
+                          <HomeIcon className="h-3.5 w-3.5" /> Back to home
                         </button>
                       </div>
                     </CardContent>

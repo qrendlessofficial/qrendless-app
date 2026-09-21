@@ -34,6 +34,7 @@ import {
   Lock,
   Briefcase,
   ScrollText,
+  Home as HomeIcon,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -354,6 +355,11 @@ export default function PdfMetadataClient() {
     setUpdatedOnce(false);
   }, []);
 
+  // ─── Back to home ───
+  const handleBackHome = useCallback(() => {
+    if (typeof window !== 'undefined') window.location.href = '/';
+  }, []);
+
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
@@ -512,7 +518,7 @@ export default function PdfMetadataClient() {
                   <Card className="border-border/40">
                     <CardContent className="p-3 sm:p-5">
                       <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 shrink-0">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
                           <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -732,9 +738,21 @@ export default function PdfMetadataClient() {
                           </div>
                           <button
                             onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
                           >
                             <Download className="h-4 w-4" /> Download PDF
+                          </button>
+                          <button
+                            onClick={handleReset}
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                          >
+                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                          </button>
+                          <button
+                            onClick={handleBackHome}
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                          >
+                            <HomeIcon className="h-3.5 w-3.5" /> Back to home
                           </button>
                         </div>
                       </CardContent>

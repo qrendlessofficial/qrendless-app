@@ -37,6 +37,7 @@ import {
   Move,
   Palette,
   Sparkles,
+  Home as HomeIcon,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -398,6 +399,11 @@ export default function PdfAddTextClient() {
     setError(null);
   }, []);
 
+  // ─── Back to home ───
+  const handleBackHome = useCallback(() => {
+    if (typeof window !== 'undefined') window.location.href = '/';
+  }, []);
+
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
@@ -559,7 +565,7 @@ export default function PdfAddTextClient() {
                   <Card className="border-border/40">
                     <CardContent className="p-3 sm:p-5">
                       <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 shrink-0">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
                           <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -810,7 +816,37 @@ export default function PdfAddTextClient() {
                           Page {applyMode === 'all' ? 1 : selectedPage} of {numPages ?? '?'} · {Math.round(pageVpRef.current.width)}×{Math.round(pageVpRef.current.height)} pt
                         </span>
                       </div>
-                      <div className="flex justify-center rounded-lg border border-border/40 bg-muted/20 p-3 sm:p-4">
+                      <div className="relative flex justify-center rounded-lg border border-border/40 bg-muted/20 p-3 sm:p-4">
+                        {/* Position marker overlay — small red dot showing current X/Y on the rendered page */}
+                        {(() => {
+                          const vp = pageVpRef.current;
+                          const scale = renderScaleRef.current || 1;
+                          if (!vp || vp.width <= 0 || vp.height <= 0 || isRenderingPreview) return null;
+                          // Convert PDF coords (bottom-left origin) to screen coords (top-left) at our render scale.
+                          // We add p-3 (12px) padding offset on the wrapper, but the canvas itself starts at the centered position.
+                          const sx = (posX * scale);
+                          const sy = ((vp.height - posY) * scale);
+                          return (
+                            <div
+                              aria-hidden
+                              style={{
+                                position: 'absolute',
+                                left: '50%',
+                                top: '50%',
+                                marginLeft: `${sx - ((vp.width * scale) / 2)}px`,
+                                marginTop: `${sy - ((vp.height * scale) / 2) - 12}px`,
+                                transform: 'translate(-50%, -50%)',
+                                width: '12px',
+                                height: '12px',
+                                borderRadius: '9999px',
+                                background: '#dc2626',
+                                boxShadow: '0 0 0 2px rgba(255,255,255,0.95), 0 0 0 5px rgba(220,38,38,0.55)',
+                                pointerEvents: 'none',
+                                zIndex: 5,
+                              }}
+                            />
+                          );
+                        })()}
                         {isRenderingPreview ? (
                           <div className="flex items-center justify-center h-64 w-full">
                             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -826,7 +862,7 @@ export default function PdfAddTextClient() {
                         )}
                       </div>
                       <p className="mt-2 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed text-center">
-                        The preview shows the page. A red marker shows where the text will go after you click "Add Text". Click anywhere on the page to set X and Y.
+                        The preview shows the page so you can click anywhere to set X and Y. The red dot is the current position. After you click "Add Text", pdf-lib writes your text at that position. (The text appears only in the final PDF — the preview does not update.)
                       </p>
                     </CardContent>
                   </Card>
@@ -847,9 +883,21 @@ export default function PdfAddTextClient() {
                           </div>
                           <button
                             onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
                           >
                             <Download className="h-4 w-4" /> Download PDF
+                          </button>
+                          <button
+                            onClick={handleReset}
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                          >
+                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                          </button>
+                          <button
+                            onClick={handleBackHome}
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                          >
+                            <HomeIcon className="h-3.5 w-3.5" /> Back to home
                           </button>
                         </div>
                       </CardContent>
