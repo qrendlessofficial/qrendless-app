@@ -1,0 +1,996 @@
+'use client';
+
+import { useState, useCallback, useRef, useEffect } from 'react';
+import dynamic from 'next/dynamic';
+import JSZip from 'jszip';
+import ContentPageShell from '@/components/shared/ContentPageShell';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import {
+  FileText,
+  Upload,
+  Download,
+  Loader2,
+  Zap,
+  Shield,
+  Globe,
+  Star,
+  Layers,
+  ArrowRight,
+  ArrowLeft,
+  MousePointerClick,
+  Settings2,
+  FileDown,
+  Check,
+  X,
+  Scissors,
+  Archive,
+  Mail,
+  Briefcase,
+  BookOpen,
+  FileStack,
+  SplitSquareHorizontal,
+} from 'lucide-react';
+
+const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+
+// ─── Marketing data ──────────────────────────────────────────────────────────
+const MARKETING_STATS = [
+  { icon: Scissors, label: '3 Split Modes', detail: 'Ranges · Pages · Every N' },
+  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
+  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
+  { icon: Archive, label: 'ZIP Download', detail: 'All splits in one file' },
+];
+
+const FEATURE_CARDS = [
+  { icon: Zap, title: 'Fast Splitting', desc: 'Break a PDF into many smaller PDFs in seconds. No waiting, no queue. The splits are ready as soon as you click.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and JSZip do all the work inside your browser. No uploads. No tracking.', color: 'from-emerald-600 to-emerald-500' },
+  { icon: Settings2, title: 'Three Split Modes', desc: 'Pick page ranges like 1-3, 5-7. Split into one PDF per page. Or split every N pages into chunks. Whatever you need.', color: 'from-amber-600 to-amber-500' },
+  { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Split PDFs on the go.', color: 'from-teal-600 to-teal-500' },
+];
+
+const USE_CASES = [
+  { icon: Mail, name: 'Send One Page', desc: 'Need to send only page 3 of a 50-page PDF? Split it out and email just that one page. Faster for you and the reader.' },
+  { icon: BookOpen, name: 'Split a Book', desc: 'Break a long PDF book into chapters. Each chapter becomes its own PDF you can read or share separately.' },
+  { icon: Briefcase, name: 'Work Documents', desc: 'Pull out the signature page, the cover page, or the appendix from a contract. Share the right pages only.' },
+  { icon: FileStack, name: 'Form Pages', desc: 'Split a 10-page form into 10 one-page files. Each form is filled out and saved on its own.' },
+  { icon: SplitSquareHorizontal, name: 'Magazine Articles', desc: 'An article in a magazine PDF starts on page 5 and ends on page 8. Use 5-8 to pull the whole article.' },
+  { icon: Archive, name: 'Batch Archive', desc: 'Split a big report into smaller chunks so each one opens fast and is easy to store and search.' },
+];
+
+const HOW_IT_WORKS = [
+  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
+  { icon: Settings2, title: '2. Pick a Split Mode', desc: 'Choose page ranges (like 1-3, 5-7, 10), one PDF per page, or split every N pages. Type your numbers in the box.' },
+  { icon: FileDown, title: '3. Download the ZIP', desc: 'Click Split PDF. The splits are built in your browser, zipped with JSZip, and offered as one download.' },
+];
+
+const FAQ_ITEMS = [
+  { q: 'Is the PDF splitter free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Split one PDF or a hundred — same free price forever.' },
+  { q: 'How does the PDF splitter work?', a: 'The tool loads your PDF using the pdf-lib JavaScript library. It reads the page count, then splits the PDF into smaller PDFs based on your settings — page ranges, one page per file, or chunks of N pages. Each split is zipped with JSZip so you download one ZIP archive.' },
+  { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All splitting happens inside your browser using pdf-lib and JSZip. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
+  { q: 'What are page ranges?', a: 'A page range tells the tool which pages to put in each split. For example, 1-3 means pages 1 through 3. 5-7 means pages 5 through 7. A single number like 10 means just page 10. You can mix them: 1-3, 5-7, 10 creates three splits.' },
+  { q: 'Can I split every page into its own PDF?', a: 'Yes. Pick the "Split into individual pages" option. The tool will create one small PDF for each page of your PDF. For a 10-page PDF you get 10 small PDFs, all in one ZIP.' },
+  { q: 'Can I split every N pages?', a: 'Yes. Pick the "Split every N pages" option and type a number N. The tool will create a new split every N pages. For a 10-page PDF with N=3 you get 4 splits: pages 1-3, 4-6, 7-9, and 10.' },
+  { q: 'Does splitting reduce PDF quality?', a: 'No. Splitting copies pages as-is into new PDFs. The text, fonts, and images stay exactly the same as the original. There is no recompression or quality loss.' },
+  { q: 'Can I split a password-protected PDF?', a: 'No. The tool cannot open password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then split that copy here.' },
+];
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function formatBytes(bytes: number): string {
+  if (!bytes || bytes <= 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+type SplitMode = 'ranges' | 'individual' | 'every';
+
+interface SplitResult {
+  name: string;
+  size: number;
+  pageCount: number;
+}
+
+/**
+ * Parse a ranges string like "1-3, 5-7, 10" into an array of page-index arrays
+ * (0-based). Invalid tokens are skipped. Pages outside the PDF are clamped.
+ * Example: "1-3, 5-7, 10" with totalPages=10 → [[0,1,2],[4,5,6],[9]]
+ */
+function parseRanges(input: string, totalPages: number): number[][] {
+  const out: number[][] = [];
+  const tokens = input.split(/[,\n;]+/).map((s) => s.trim()).filter(Boolean);
+  for (const tok of tokens) {
+    const dash = tok.indexOf('-');
+    if (dash >= 0) {
+      const left = tok.slice(0, dash).trim();
+      const right = tok.slice(dash + 1).trim();
+      const start = parseInt(left, 10);
+      const end = parseInt(right, 10);
+      if (Number.isNaN(start) || Number.isNaN(end) || start < 1 || end < 1) continue;
+      const lo = Math.min(start, end);
+      const hi = Math.max(start, end);
+      const arr: number[] = [];
+      for (let p = lo; p <= hi; p += 1) {
+        if (p >= 1 && p <= totalPages) {
+          arr.push(p - 1);
+        }
+      }
+      if (arr.length > 0) out.push(arr);
+    } else {
+      const single = parseInt(tok, 10);
+      if (!Number.isNaN(single) && single >= 1 && single <= totalPages) {
+        out.push([single - 1]);
+      }
+    }
+  }
+  return out;
+}
+
+function chunkPages(totalPages: number, n: number): number[][] {
+  const out: number[][] = [];
+  if (n < 1) return out;
+  for (let i = 0; i < totalPages; i += n) {
+    const chunk: number[] = [];
+    for (let j = i; j < Math.min(i + n, totalPages); j += 1) {
+      chunk.push(j);
+    }
+    out.push(chunk);
+  }
+  return out;
+}
+
+function buildPreviewLabel(arr: number[][]): string {
+  return arr
+    .map((group) => {
+      if (group.length === 0) return '';
+      if (group.length === 1) return `${group[0] + 1}`;
+      const first = group[0] + 1;
+      const last = group[group.length - 1] + 1;
+      const isConsecutive = group.every((v, i) => i === 0 || v === group[i - 1] + 1);
+      return isConsecutive ? `${first}-${last}` : group.map((v) => v + 1).join(',');
+    })
+    .filter(Boolean)
+    .join(', ');
+}
+
+// ─── Component ───────────────────────────────────────────────────────────────
+export default function PdfSplitterClient() {
+  const [originalFile, setOriginalFile] = useState<File | null>(null);
+  const [originalSize, setOriginalSize] = useState<number>(0);
+  const [pageCount, setPageCount] = useState<number>(0);
+  const [mode, setMode] = useState<SplitMode>('ranges');
+  const [rangesInput, setRangesInput] = useState<string>('1-3, 5-7, 10');
+  const [everyN, setEveryN] = useState<number>(5);
+  const [splitResults, setSplitResults] = useState<SplitResult[]>([]);
+  const [zipBytes, setZipBytes] = useState<Blob | null>(null);
+  const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [progress, setProgress] = useState<number>(0);
+  const [error, setError] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState<boolean>(false);
+  const [hasResult, setHasResult] = useState<boolean>(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const zipUrlRef = useRef<string | null>(null);
+
+  // ─── Load file ───
+  const loadFile = useCallback(async (file: File) => {
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (!isPdf) {
+      setError('Please pick a PDF file (.pdf).');
+      return;
+    }
+    setError(null);
+    setIsProcessing(false);
+    setHasResult(false);
+    setSplitResults([]);
+    setZipBytes(null);
+    setProgress(0);
+    if (zipUrlRef.current && zipUrlRef.current.startsWith('blob:')) {
+      URL.revokeObjectURL(zipUrlRef.current);
+      zipUrlRef.current = null;
+    }
+    setOriginalFile(file);
+    setOriginalSize(file.size);
+    try {
+      const { PDFDocument } = await import('pdf-lib');
+      const arrayBuffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuffer);
+      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      setPageCount(doc.getPageCount());
+      // Default ranges — try a sensible preview
+      if (doc.getPageCount() >= 10) {
+        setRangesInput('1-3, 5-7, 10');
+      } else if (doc.getPageCount() >= 3) {
+        setRangesInput(`1-${doc.getPageCount()}`);
+      } else {
+        setRangesInput('1');
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (/encrypted|password/i.test(message)) {
+        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      } else {
+        setError(`Could not read that PDF: ${message}`);
+      }
+      setPageCount(0);
+    }
+  }, []);
+
+  // ─── File input + drag/drop + paste handlers ───
+  const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) void loadFile(file);
+    e.target.value = '';
+  }, [loadFile]);
+
+  const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) void loadFile(file);
+  }, [loadFile]);
+
+  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragOver(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragOver(false);
+  }, []);
+
+  // Paste from clipboard
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i += 1) {
+        const it = items[i];
+        if (it.kind === 'file') {
+          const file = it.getAsFile();
+          if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
+            void loadFile(file);
+            e.preventDefault();
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [loadFile]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (zipUrlRef.current && zipUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(zipUrlRef.current);
+      }
+    };
+  }, []);
+
+  // ─── Computed splits preview (depends on mode, ranges, everyN, pageCount) ───
+  const previewSplits: number[][] = pageCount > 0
+    ? mode === 'ranges'
+      ? parseRanges(rangesInput, pageCount)
+      : mode === 'individual'
+        ? Array.from({ length: pageCount }, (_, i) => [i])
+        : chunkPages(pageCount, everyN)
+    : [];
+
+  // ─── Split PDF ───
+  const handleSplit = useCallback(async () => {
+    if (!originalFile || pageCount === 0) return;
+    setError(null);
+    setIsProcessing(true);
+    setProgress(5);
+    setHasResult(false);
+    setSplitResults([]);
+    setZipBytes(null);
+    try {
+      const { PDFDocument } = await import('pdf-lib');
+      const arrayBuffer = await originalFile.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuffer);
+      const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      setProgress(15);
+
+      let groups: number[][] = [];
+      if (mode === 'ranges') {
+        groups = parseRanges(rangesInput, pageCount);
+        if (groups.length === 0) {
+          setError('No valid page ranges. Use the format 1-3, 5-7, 10 with pages that exist in your PDF.');
+          setIsProcessing(false);
+          return;
+        }
+      } else if (mode === 'individual') {
+        groups = Array.from({ length: pageCount }, (_, i) => [i]);
+      } else {
+        groups = chunkPages(pageCount, everyN);
+        if (groups.length === 0) {
+          setError('Please type a number N of 1 or more for "Split every N pages".');
+          setIsProcessing(false);
+          return;
+        }
+      }
+
+      const zip = new JSZip();
+      const outResults: SplitResult[] = [];
+      const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'document';
+      const total = groups.length;
+      const usedNames = new Set<string>();
+
+      for (let g = 0; g < total; g += 1) {
+        const group = groups[g];
+        if (group.length === 0) continue;
+        const out = await PDFDocument.create();
+        const copied = await out.copyPages(srcDoc, group);
+        for (const page of copied) {
+          out.addPage(page);
+        }
+        const outBytes = await out.save({ useObjectStreams: true, addDefaultPage: false });
+        const outBuf = outBytes.slice().buffer;
+        const blob = new Blob([outBuf], { type: 'application/pdf' });
+
+        // Build a clean file name based on the actual page numbers (1-based)
+        const humanPages = group.map((p) => p + 1);
+        let nameSuffix: string;
+        if (group.length === 1) {
+          nameSuffix = `page-${humanPages[0]}`;
+        } else {
+          const first = humanPages[0];
+          const last = humanPages[humanPages.length - 1];
+          const isConsecutive = humanPages.every((v, i) => i === 0 || v === humanPages[i - 1] + 1);
+          nameSuffix = isConsecutive ? `pages-${first}-${last}` : `pages-${humanPages.join('-')}`;
+        }
+        let name = `${baseName}-${nameSuffix}.pdf`;
+        let counter = 1;
+        while (usedNames.has(name)) {
+          counter += 1;
+          name = `${baseName}-${nameSuffix}-${counter}.pdf`;
+        }
+        usedNames.add(name);
+        zip.file(name, blob);
+        outResults.push({ name, size: blob.size, pageCount: group.length });
+
+        setProgress(Math.round(((g + 1) / total) * 75) + 15);
+        if (g % 3 === 0) {
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        }
+      }
+
+      setSplitResults(outResults);
+      setProgress(95);
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      if (zipUrlRef.current && zipUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(zipUrlRef.current);
+      }
+      setZipBytes(zipBlob);
+      setProgress(100);
+      setHasResult(true);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (/encrypted|password/i.test(message)) {
+        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      } else {
+        setError(`Could not split that PDF: ${message}`);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [originalFile, pageCount, mode, rangesInput, everyN]);
+
+  // ─── Download ZIP ───
+  const handleDownload = useCallback(() => {
+    if (!zipBytes) return;
+    if (zipUrlRef.current && zipUrlRef.current.startsWith('blob:')) {
+      URL.revokeObjectURL(zipUrlRef.current);
+    }
+    const url = URL.createObjectURL(zipBytes);
+    zipUrlRef.current = url;
+    const a = document.createElement('a');
+    a.href = url;
+    const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'document';
+    a.download = `${baseName}-split.zip`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => {
+      if (zipUrlRef.current === url) {
+        URL.revokeObjectURL(url);
+        zipUrlRef.current = null;
+      }
+    }, 1500);
+  }, [zipBytes, originalFile]);
+
+  // ─── Reset ───
+  const handleReset = useCallback(() => {
+    if (zipUrlRef.current && zipUrlRef.current.startsWith('blob:')) {
+      URL.revokeObjectURL(zipUrlRef.current);
+      zipUrlRef.current = null;
+    }
+    setOriginalFile(null);
+    setOriginalSize(0);
+    setPageCount(0);
+    setSplitResults([]);
+    setZipBytes(null);
+    setError(null);
+    setProgress(0);
+    setHasResult(false);
+    setIsProcessing(false);
+  }, []);
+
+  return (
+    <ContentPageShell>
+      <div className="flex min-h-dvh flex-col">
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 1: HERO
+            ═══════════════════════════════════════════════════════════════════ */}
+        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+            <div className="text-center max-w-3xl mx-auto">
+              <div className="flex justify-center mb-2 sm:mb-3">
+                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                    <Scissors className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Ranges · Pages · Every N
+                  </span>
+                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
+                  </span>
+                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
+                    <Archive className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> ZIP Download
+                  </span>
+                </div>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
+                Free PDF Splitter
+              </h1>
+
+              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
+                Split a PDF by page ranges, into individual pages, or every N pages. Download all splits as one ZIP. 100% browser-based — your PDF never leaves your device.
+              </p>
+
+              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
+                <a
+                  href="#tool"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+                >
+                  <Scissors className="h-4 w-4" /> Start Splitting
+                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                </a>
+                <a
+                  href="#how-it-works"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
+                >
+                  <Layers className="h-4 w-4" /> How It Works
+                </a>
+              </div>
+
+              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">3</span>
+                  <span className="text-[10px] text-white/60">Split Modes</span>
+                </div>
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
+                  <span className="text-[10px] text-white/60">Browser-Based</span>
+                </div>
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">0</span>
+                  <span className="text-[10px] text-white/60">Uploads</span>
+                </div>
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
+                  <span className="text-[10px] text-white/60">Cost Forever</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ScrollFadeSection>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 2: STATS BAR
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
+              {MARKETING_STATS.map((stat) => {
+                const Icon = stat.icon;
+                return (
+                  <div key={stat.label} className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/20">
+                    <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
+                      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{stat.label}</span>
+                      <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{stat.detail}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3: TOOL
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section id="tool" className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
+            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Splitter Tool</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Split Your PDF Now
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                Drop your PDF, pick a split mode, click Split. 100% in your browser.
+              </p>
+            </div>
+
+            <div className="max-w-3xl mx-auto">
+              {!originalFile ? (
+                /* ── UPLOAD AREA ── */
+                <div
+                  onDrop={handleDrop}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  aria-label="Upload PDF: click, drag and drop, or paste from clipboard"
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={handleFileInput}
+                    className="hidden"
+                  />
+                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
+                    {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
+                  </div>
+                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
+                    {dragOver ? 'Drop your PDF here' : 'Click, drop, or paste a PDF'}
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
+                    Supports any .pdf file. You can also paste with Ctrl+V (Cmd+V on Mac). Your PDF never leaves your device.
+                  </p>
+                  {error && (
+                    <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                      {error}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                /* ── FULL TOOL UI ── */
+                <div className="space-y-4 sm:space-y-6">
+                  {/* 1. File info card */}
+                  <Card className="border-border/40">
+                    <CardContent className="p-3 sm:p-5">
+                      <div className="flex items-start gap-3 sm:gap-4">
+                        <div className="inline-flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs sm:text-sm font-bold text-foreground truncate">{originalFile.name}</p>
+                          <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 tabular-nums">
+                            {pageCount > 0 ? `${pageCount} page${pageCount === 1 ? '' : 's'}` : 'pages unread'} · {formatBytes(originalSize)}
+                          </p>
+                        </div>
+                        <button
+                          onClick={handleReset}
+                          className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
+                          aria-label="Remove PDF and pick another"
+                        >
+                          <X className="h-3.5 w-3.5" /> Remove
+                        </button>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* 2. Split mode selector */}
+                  {!hasResult && (
+                    <Card className="border-border/40">
+                      <CardContent className="p-3 sm:p-5">
+                        <Label className="text-[10px] sm:text-xs font-semibold">Split mode</Label>
+                        <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                          {([
+                            { key: 'ranges' as const, label: 'Page Ranges', icon: Settings2, desc: 'e.g. 1-3, 5-7, 10' },
+                            { key: 'individual' as const, label: 'Individual Pages', icon: FileText, desc: 'one PDF per page' },
+                            { key: 'every' as const, label: 'Every N Pages', icon: Layers, desc: 'chunks of N pages' },
+                          ]).map((opt) => {
+                            const Icon = opt.icon;
+                            const active = mode === opt.key;
+                            return (
+                              <button
+                                key={opt.key}
+                                type="button"
+                                onClick={() => setMode(opt.key)}
+                                className={`text-left p-2.5 sm:p-3 rounded-lg border transition-all no-underline ${active ? 'border-primary bg-primary/5' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
+                                aria-pressed={active}
+                              >
+                                <div className="flex items-center gap-1.5 mb-1">
+                                  <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
+                                  <span className={`text-xs sm:text-sm font-bold ${active ? 'text-primary' : 'text-foreground'}`}>{opt.label}</span>
+                                  {active && <Check className="h-3.5 w-3.5 text-primary ml-auto" />}
+                                </div>
+                                <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-tight">{opt.desc}</p>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Mode-specific inputs */}
+                        <div className="mt-4">
+                          {mode === 'ranges' && (
+                            <div>
+                              <Label htmlFor="split-ranges" className="text-[10px] sm:text-xs font-semibold">Page ranges</Label>
+                              <Input
+                                id="split-ranges"
+                                type="text"
+                                value={rangesInput}
+                                onChange={(e) => setRangesInput(e.target.value)}
+                                placeholder="1-3, 5-7, 10"
+                                className="mt-1 text-sm h-10 tabular-nums"
+                              />
+                              <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+                                Use commas to separate. 1-3 means pages 1, 2, and 3. A single number means just that page.
+                              </p>
+                            </div>
+                          )}
+                          {mode === 'individual' && (
+                            <p className="text-[11px] sm:text-xs text-muted-foreground">
+                              Each page of your PDF will be saved as its own small PDF. For a {pageCount}-page PDF you get {pageCount} files.
+                            </p>
+                          )}
+                          {mode === 'every' && (
+                            <div>
+                              <Label htmlFor="split-every-n" className="text-[10px] sm:text-xs font-semibold">Number of pages per split (N)</Label>
+                              <Input
+                                id="split-every-n"
+                                type="number"
+                                min={1}
+                                max={pageCount > 0 ? pageCount : 1000}
+                                value={everyN}
+                                onChange={(e) => setEveryN(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                className="mt-1 text-sm h-10 tabular-nums w-32"
+                              />
+                              <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+                                A new split starts every N pages. For a {pageCount}-page PDF with N={everyN} you get {Math.max(1, Math.ceil(pageCount / everyN))} splits.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Live preview */}
+                        {previewSplits.length > 0 && (
+                          <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-muted/30 border border-border/40">
+                            <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground mb-1">
+                              Preview — {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} will be created:
+                            </div>
+                            <p className="text-[11px] sm:text-xs text-foreground font-mono break-words tabular-nums">
+                              {buildPreviewLabel(previewSplits)}
+                            </p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* 3. Progress bar (while processing) */}
+                  {isProcessing && (
+                    <Card className="border-border/40">
+                      <CardContent className="p-3 sm:p-5">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                          <span className="text-xs sm:text-sm font-semibold text-foreground">Splitting your PDF…</span>
+                          <span className="ml-auto text-xs font-bold text-primary tabular-nums">{progress}%</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* 4. Split button */}
+                  {!hasResult && !isProcessing && (
+                    <button
+                      onClick={handleSplit}
+                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm w-full sm:w-auto"
+                    >
+                      <Scissors className="h-4 w-4" /> Split PDF
+                    </button>
+                  )}
+
+                  {/* 5. Result card */}
+                  {hasResult && (
+                    <Card className="border-primary/40 bg-primary/5">
+                      <CardContent className="p-3 sm:p-5">
+                        <div className="flex items-center gap-2 mb-3">
+                          <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
+                            <Check className="h-4 w-4" />
+                          </div>
+                          <span className="text-xs sm:text-sm font-bold text-foreground">
+                            Done! {splitResults.length} split{splitResults.length === 1 ? '' : 's'} created.
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
+                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                            <div className="text-[10px] text-muted-foreground mb-0.5">Splits Created</div>
+                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{splitResults.length}</div>
+                          </div>
+                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                            <div className="text-[10px] text-muted-foreground mb-0.5">ZIP Size</div>
+                            <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{zipBytes ? formatBytes(zipBytes.size) : '—'}</div>
+                          </div>
+                        </div>
+                        {/* File list preview */}
+                        <div className="mb-4 max-h-40 overflow-y-auto rounded-lg border border-border/40 bg-background/40">
+                          <table className="w-full text-[10px] sm:text-[11px]">
+                            <thead className="bg-muted/30">
+                              <tr>
+                                <th className="text-left px-2 sm:px-3 py-1.5 font-semibold text-muted-foreground">File</th>
+                                <th className="text-right px-2 sm:px-3 py-1.5 font-semibold text-muted-foreground">Pages</th>
+                                <th className="text-right px-2 sm:px-3 py-1.5 font-semibold text-muted-foreground">Size</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {splitResults.map((r) => (
+                                <tr key={r.name} className="border-t border-border/30">
+                                  <td className="px-2 sm:px-3 py-1.5 text-foreground truncate max-w-[60%]" title={r.name}>{r.name}</td>
+                                  <td className="px-2 sm:px-3 py-1.5 text-right tabular-nums text-muted-foreground">{r.pageCount}</td>
+                                  <td className="px-2 sm:px-3 py-1.5 text-right tabular-nums text-muted-foreground">{formatBytes(r.size)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                          <button
+                            onClick={handleDownload}
+                            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                          >
+                            <Download className="h-4 w-4" /> Download ZIP
+                          </button>
+                          <button
+                            onClick={handleReset}
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                          >
+                            <ArrowLeft className="h-3.5 w-3.5" /> Pick Another PDF
+                          </button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {error && !isProcessing && (
+                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                      {error}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 4: FEATURES
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                The Best Free PDF Splitter
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                Three split modes, live preview, ZIP download. No signup, no watermark, no limits. 100% browser-based.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {FEATURE_CARDS.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
+                    <CardContent className="p-3 sm:p-5">
+                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
+                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 5: HOW IT WORKS
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Split a PDF in 3 Steps
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+              {HOW_IT_WORKS.map((step, i) => {
+                const Icon = step.icon;
+                return (
+                  <Card key={i} className="border-border/40">
+                    <CardContent className="p-4 sm:p-5">
+                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6: USE CASES
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Split PDFs for Every Job
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                From email attachments to form pages — split PDFs the easy way.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {USE_CASES.map((uc) => {
+                const Icon = uc.icon;
+                return (
+                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
+                          <Icon className="h-4 w-4 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
+                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: RELATED PDF TOOLS (internal links)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related PDF Tools</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                More Free PDF Tools
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                All free, all browser-based. Pick the right tool for the job.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 max-w-3xl mx-auto">
+              <a href="/pdf-compressor/" className="group no-underline">
+                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                  <CardContent className="p-4 text-center">
+                    <Zap className="h-6 w-6 mx-auto text-primary mb-2" />
+                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Compressor</h3>
+                    <p className="text-[10px] text-muted-foreground mt-1">Shrink PDF file size</p>
+                  </CardContent>
+                </Card>
+              </a>
+              <a href="/pdf-merger/" className="group no-underline">
+                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                  <CardContent className="p-4 text-center">
+                    <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
+                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Merger</h3>
+                    <p className="text-[10px] text-muted-foreground mt-1">Combine PDFs into one</p>
+                  </CardContent>
+                </Card>
+              </a>
+              <a href="/pdf-to-jpg/" className="group no-underline">
+                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                  <CardContent className="p-4 text-center">
+                    <FileDown className="h-6 w-6 mx-auto text-primary mb-2" />
+                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF to JPG</h3>
+                    <p className="text-[10px] text-muted-foreground mt-1">Convert PDF pages to images</p>
+                  </CardContent>
+                </Card>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7: FAQ
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
+            <div className="max-w-3xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Common Questions
+                </h2>
+              </div>
+              <div className="space-y-2">
+                {FAQ_ITEMS.map((item, i) => (
+                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
+                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
+                    </summary>
+                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 8: FINAL CTA
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
+            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">
+              Ready to Split Your PDF?
+            </h2>
+            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
+              Free, no signup, no watermark. Three split modes. ZIP download. 100% browser-based.
+            </p>
+            <a
+              href="#tool"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+            >
+              <Scissors className="h-4 w-4" /> Start Now
+              <ArrowRight className="h-3.5 w-3.5 ml-1" />
+            </a>
+            <div className="mt-4 text-[10px] sm:text-[11px] text-white/50">
+              More free PDF tools —{' '}
+              <a href="/pdf-compressor/" className="text-white/80 underline underline-offset-2 hover:text-white">PDF Compressor</a>{' · '}
+              <a href="/pdf-merger/" className="text-white/80 underline underline-offset-2 hover:text-white">PDF Merger</a>{' · '}
+              <a href="/pdf-to-jpg/" className="text-white/80 underline underline-offset-2 hover:text-white">PDF to JPG</a>{' · '}
+              <a href="/jpg-to-pdf/" className="text-white/80 underline underline-offset-2 hover:text-white">JPG to PDF</a>{' · '}
+              <a href="/pdf-rotator/" className="text-white/80 underline underline-offset-2 hover:text-white">PDF Rotator</a>
+            </div>
+          </div>
+        </section>
+
+        <PremiumFooter />
+      </div>
+    </ContentPageShell>
+  );
+}

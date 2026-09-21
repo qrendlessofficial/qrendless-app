@@ -60,6 +60,12 @@ import {
   RotateCw,
   FlipHorizontal,
   Images,
+  Minimize2,
+  Merge,
+  Scissors,
+  FileImage,
+  FileText,
+  RotateCw,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
@@ -482,6 +488,51 @@ export default function PremiumFooter() {
                   >
                     <Images className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Bulk Image Resizer
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* ── Column 5c: PDF Tools ── */}
+            <div>
+              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+                PDF Tools
+              </h4>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <a href="/pdf-compressor/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Minimize2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Compressor
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-merger/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Merge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Merger
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-splitter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Scissors className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Splitter
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-to-jpg/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <FileImage className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF to JPG
+                  </a>
+                </li>
+                <li>
+                  <a href="/jpg-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    JPG to PDF
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-rotator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <RotateCw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Rotator
                   </a>
                 </li>
               </ul>
