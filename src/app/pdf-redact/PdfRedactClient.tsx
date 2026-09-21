@@ -32,6 +32,7 @@ import {
   Mail,
   X,
   Type,
+  Home as HomeIcon,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -424,6 +425,11 @@ export default function PdfRedactClient() {
     setIsReading(false);
   }, []);
 
+  // ─── Back to home ───
+  const handleBackHome = useCallback(() => {
+    if (typeof window !== 'undefined') window.location.href = '/';
+  }, []);
+
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
@@ -688,15 +694,15 @@ export default function PdfRedactClient() {
                   {!resultBlobUrl && !isProcessing && (
                     <button
                       onClick={handleRedact}
-                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm w-full sm:w-auto"
+                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm w-full sm:w-auto"
                     >
                       <EyeOff className="h-4 w-4" /> Find &amp; Redact
                     </button>
                   )}
 
-                  {/* 6. Result card */}
+                  {/* 6. Result card — green success per ilovepdf spec */}
                   {resultBlobUrl && (
-                    <Card className="border-primary/40 bg-primary/5">
+                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
                       <CardContent className="p-3 sm:p-5">
                         <div className="flex items-center gap-2 mb-3">
                           <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
@@ -721,15 +727,21 @@ export default function PdfRedactClient() {
                         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                           <button
                             onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
                           >
                             <Download className="h-4 w-4" /> Download Redacted PDF
                           </button>
                           <button
                             onClick={handleReset}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
                           >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Pick Another PDF
+                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                          </button>
+                          <button
+                            onClick={handleBackHome}
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                          >
+                            <HomeIcon className="h-3.5 w-3.5" /> Back to home
                           </button>
                         </div>
                       </CardContent>

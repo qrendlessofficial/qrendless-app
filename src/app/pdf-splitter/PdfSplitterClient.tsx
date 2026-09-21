@@ -7,10 +7,12 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   FileText,
   Upload,
+  UploadCloud,
   Download,
   Loader2,
   Zap,
@@ -32,13 +34,14 @@ import {
   BookOpen,
   FileStack,
   SplitSquareHorizontal,
+  HardDrive,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
-  { icon: Scissors, label: '3 Split Modes', detail: 'Ranges · Pages · Every N' },
+  { icon: Scissors, label: '4 Split Modes', detail: 'Ranges · Pages · Size · Every N' },
   { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
   { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Archive, label: 'ZIP Download', detail: 'All splits in one file' },
@@ -47,7 +50,7 @@ const MARKETING_STATS = [
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Splitting', desc: 'Break a PDF into many smaller PDFs in seconds. No waiting, no queue. The splits are ready as soon as you click.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and JSZip do all the work inside your browser. No uploads. No tracking.', color: 'from-emerald-600 to-emerald-500' },
-  { icon: Settings2, title: 'Three Split Modes', desc: 'Pick page ranges like 1-3, 5-7. Split into one PDF per page. Or split every N pages into chunks. Whatever you need.', color: 'from-amber-600 to-amber-500' },
+  { icon: Settings2, title: 'Four Split Modes', desc: 'Pick page ranges like 1-3, 5-7. Split into one PDF per page. Or split every N pages into chunks. Or split by target size in KB. Whatever you need.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Split PDFs on the go.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -85,7 +88,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-type SplitMode = 'ranges' | 'individual' | 'every';
+type SplitMode = 'ranges' | 'individual' | 'every' | 'size';
 
 interface SplitResult {
   name: string;
@@ -141,6 +144,37 @@ function chunkPages(totalPages: number, n: number): number[][] {
   return out;
 }
 
+/**
+ * Greedily group pages into chunks where each chunk's total page-byte-size
+ * is approximately <= sizeLimitBytes. Pages that on their own exceed the
+ * limit become singletons. pageSizes must be a 0-based array of single-page
+ * PDF byte sizes (in the same order as the source PDF).
+ */
+function chunkBySize(pageSizes: number[], sizeLimitBytes: number): number[][] {
+  const out: number[][] = [];
+  let cur: number[] = [];
+  let curBytes = 0;
+  for (let i = 0; i < pageSizes.length; i += 1) {
+    const sz = pageSizes[i];
+    if (sz > sizeLimitBytes) {
+      // Page alone exceeds limit — give it its own chunk
+      if (cur.length > 0) { out.push(cur); cur = []; curBytes = 0; }
+      out.push([i]);
+      continue;
+    }
+    if (curBytes + sz > sizeLimitBytes) {
+      if (cur.length > 0) out.push(cur);
+      cur = [i];
+      curBytes = sz;
+    } else {
+      cur.push(i);
+      curBytes += sz;
+    }
+  }
+  if (cur.length > 0) out.push(cur);
+  return out;
+}
+
 function buildPreviewLabel(arr: number[][]): string {
   return arr
     .map((group) => {
@@ -163,6 +197,7 @@ export default function PdfSplitterClient() {
   const [mode, setMode] = useState<SplitMode>('ranges');
   const [rangesInput, setRangesInput] = useState<string>('1-3, 5-7, 10');
   const [everyN, setEveryN] = useState<number>(5);
+  const [sizeKB, setSizeKB] = useState<number>(500);
   const [splitResults, setSplitResults] = useState<SplitResult[]>([]);
   const [zipBytes, setZipBytes] = useState<Blob | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -272,13 +307,23 @@ export default function PdfSplitterClient() {
   }, []);
 
   // ─── Computed splits preview (depends on mode, ranges, everyN, pageCount) ───
+  // For 'size' mode we don't compute the actual splits here (expensive — we
+  // would need to render each single-page PDF). Instead we show a rough
+  // estimate based on the source file's average page byte size.
   const previewSplits: number[][] = pageCount > 0
     ? mode === 'ranges'
       ? parseRanges(rangesInput, pageCount)
       : mode === 'individual'
         ? Array.from({ length: pageCount }, (_, i) => [i])
-        : chunkPages(pageCount, everyN)
+        : mode === 'every'
+          ? chunkPages(pageCount, everyN)
+          : [] // 'size' — no free preview
     : [];
+
+  // Rough chunk count for 'size' mode (estimate only).
+  const sizeChunksEstimate = (pageCount > 0 && originalSize > 0 && sizeKB > 0)
+    ? Math.max(1, Math.ceil(originalSize / (sizeKB * 1024)))
+    : 0;
 
   // ─── Split PDF ───
   const handleSplit = useCallback(async () => {
@@ -306,10 +351,32 @@ export default function PdfSplitterClient() {
         }
       } else if (mode === 'individual') {
         groups = Array.from({ length: pageCount }, (_, i) => [i]);
-      } else {
+      } else if (mode === 'every') {
         groups = chunkPages(pageCount, everyN);
         if (groups.length === 0) {
           setError('Please type a number N of 1 or more for "Split every N pages".');
+          setIsProcessing(false);
+          return;
+        }
+      } else {
+        // mode === 'size' — pre-compute each single-page PDF's byte size,
+        // then greedily chunk by accumulated size.
+        const limitBytes = Math.max(1, sizeKB) * 1024;
+        const pageSizes: number[] = [];
+        for (let i = 0; i < pageCount; i += 1) {
+          const tmp = await PDFDocument.create();
+          const [p] = await tmp.copyPages(srcDoc, [i]);
+          tmp.addPage(p);
+          const tmpBytes = await tmp.save({ useObjectStreams: true, addDefaultPage: false });
+          pageSizes.push(tmpBytes.length);
+          setProgress(15 + Math.round(((i + 1) / pageCount) * 35));
+          if (i % 4 === 0) {
+            await new Promise<void>((resolve) => setTimeout(resolve, 0));
+          }
+        }
+        groups = chunkBySize(pageSizes, limitBytes);
+        if (groups.length === 0) {
+          setError('Could not split by size — please try a larger size limit.');
           setIsProcessing(false);
           return;
         }
@@ -363,7 +430,10 @@ export default function PdfSplitterClient() {
       setSplitResults(outResults);
       setProgress(95);
 
-      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const zipBlob = await zip.generateAsync({
+        type: 'blob',
+        mimeType: 'application/zip',
+      });
       if (zipUrlRef.current && zipUrlRef.current.startsWith('blob:')) {
         URL.revokeObjectURL(zipUrlRef.current);
       }
@@ -380,7 +450,7 @@ export default function PdfSplitterClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, mode, rangesInput, everyN]);
+  }, [originalFile, pageCount, mode, rangesInput, everyN, sizeKB]);
 
   // ─── Download ZIP ───
   const handleDownload = useCallback(() => {
@@ -426,68 +496,32 @@ export default function PdfSplitterClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO
+            SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+        <ScrollFadeSection className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
             <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Scissors className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Ranges · Pages · Every N
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
-                    <Archive className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> ZIP Download
-                  </span>
+              <div className="flex justify-center mb-3 sm:mb-4">
+                <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm shadow-primary/30">
+                  <Scissors className="h-6 w-6 sm:h-7 sm:w-7" />
                 </div>
               </div>
-
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
-                Free PDF Splitter
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
+                Split PDF
               </h1>
-
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                Split a PDF by page ranges, into individual pages, or every N pages. Download all splits as one ZIP. 100% browser-based — your PDF never leaves your device.
+              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
+                Split a PDF by page ranges, by size, or extract every page into separate files. Download all as a ZIP. 100% browser-based.
               </p>
-
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                <a
-                  href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-                >
-                  <Scissors className="h-4 w-4" /> Start Splitting
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
-                >
-                  <Layers className="h-4 w-4" /> How It Works
-                </a>
-              </div>
-
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">3</span>
-                  <span className="text-[10px] text-white/60">Split Modes</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">0</span>
-                  <span className="text-[10px] text-white/60">Uploads</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                  <span className="text-[10px] text-white/60">Cost Forever</span>
-                </div>
+              <div className="mt-3 sm:mt-4 flex flex-wrap justify-center gap-1.5 sm:gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
+                  <Shield className="h-3 w-3 text-primary" /> 100% Browser-Based
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
+                  <Star className="h-3 w-3 text-amber-500" /> No Signup
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
+                  <Archive className="h-3 w-3 text-primary" /> ZIP Download
+                </span>
               </div>
             </div>
           </div>
@@ -532,7 +566,7 @@ export default function PdfSplitterClient() {
               </p>
             </div>
 
-            <div className="max-w-3xl mx-auto">
+            <div className="max-w-2xl mx-auto">
               {!originalFile ? (
                 /* ── UPLOAD AREA ── */
                 <div
@@ -540,7 +574,7 @@ export default function PdfSplitterClient() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
+                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-6 sm:p-10 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60 bg-muted/20'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -558,15 +592,25 @@ export default function PdfSplitterClient() {
                     onChange={handleFileInput}
                     className="hidden"
                   />
-                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
-                    {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
+                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                    {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <UploadCloud className="h-6 w-6" />}
                   </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
-                    {dragOver ? 'Drop your PDF here' : 'Click, drop, or paste a PDF'}
+                  <h3 className="text-base sm:text-lg font-bold text-foreground mb-1">
+                    {dragOver ? 'Drop PDF file here' : 'Drop PDF file here or click to browse'}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
-                    Supports any .pdf file. You can also paste with Ctrl+V (Cmd+V on Mac). Your PDF never leaves your device.
+                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto mb-4">
+                    Pick any .pdf file. You can also paste from your clipboard. Your file never leaves your device.
                   </p>
+                  <Button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110"
+                  >
+                    <Upload className="h-4 w-4" /> Select PDF file
+                  </Button>
                   {error && (
                     <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
                       {error}
@@ -605,11 +649,12 @@ export default function PdfSplitterClient() {
                     <Card className="border-border/40">
                       <CardContent className="p-3 sm:p-5">
                         <Label className="text-[10px] sm:text-xs font-semibold">Split mode</Label>
-                        <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                        <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
                           {([
                             { key: 'ranges' as const, label: 'Page Ranges', icon: Settings2, desc: 'e.g. 1-3, 5-7, 10' },
-                            { key: 'individual' as const, label: 'Individual Pages', icon: FileText, desc: 'one PDF per page' },
+                            { key: 'individual' as const, label: 'Extract Every Page', icon: FileText, desc: 'one PDF per page' },
                             { key: 'every' as const, label: 'Every N Pages', icon: Layers, desc: 'chunks of N pages' },
+                            { key: 'size' as const, label: 'By Size (KB)', icon: HardDrive, desc: '~target KB per split' },
                           ]).map((opt) => {
                             const Icon = opt.icon;
                             const active = mode === opt.key;
@@ -672,9 +717,25 @@ export default function PdfSplitterClient() {
                               </p>
                             </div>
                           )}
+                          {mode === 'size' && (
+                            <div>
+                              <Label htmlFor="split-size-kb" className="text-[10px] sm:text-xs font-semibold">Target size per split (KB)</Label>
+                              <Input
+                                id="split-size-kb"
+                                type="number"
+                                min={1}
+                                value={sizeKB}
+                                onChange={(e) => setSizeKB(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                className="mt-1 text-sm h-10 tabular-nums w-32"
+                              />
+                              <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+                                Pages are packed greedily into each split until the next page would exceed {sizeKB} KB. Single pages larger than the limit become their own split. Estimated output: ~{sizeChunksEstimate} split{sizeChunksEstimate === 1 ? '' : 's'}.
+                              </p>
+                            </div>
+                          )}
                         </div>
 
-                        {/* Live preview */}
+                        {/* Live preview (ranges / individual / every only) */}
                         {previewSplits.length > 0 && (
                           <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-muted/30 border border-border/40">
                             <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground mb-1">
@@ -707,34 +768,46 @@ export default function PdfSplitterClient() {
 
                   {/* 4. Split button */}
                   {!hasResult && !isProcessing && (
-                    <button
-                      onClick={handleSplit}
-                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm w-full sm:w-auto"
-                    >
-                      <Scissors className="h-4 w-4" /> Split PDF
-                    </button>
+                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center sm:justify-center">
+                      <Button
+                        variant="outline"
+                        type="button"
+                        onClick={handleReset}
+                        className="rounded-full px-6 py-2.5 h-auto"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Pick another PDF
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={handleSplit}
+                        disabled={pageCount === 0}
+                        className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
+                      >
+                        <Scissors className="h-4 w-4" /> Split PDF
+                      </Button>
+                    </div>
                   )}
 
                   {/* 5. Result card */}
                   {hasResult && (
-                    <Card className="border-primary/40 bg-primary/5">
+                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
                       <CardContent className="p-3 sm:p-5">
                         <div className="flex items-center gap-2 mb-3">
                           <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
                             <Check className="h-4 w-4" />
                           </div>
                           <span className="text-xs sm:text-sm font-bold text-foreground">
-                            Done! {splitResults.length} split{splitResults.length === 1 ? '' : 's'} created.
+                            Your splits are ready! {splitResults.length} file{splitResults.length === 1 ? '' : 's'} created.
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
                           <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Splits Created</div>
+                            <div className="text-[10px] text-muted-foreground mb-0.5">Files in ZIP</div>
                             <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{splitResults.length}</div>
                           </div>
                           <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
                             <div className="text-[10px] text-muted-foreground mb-0.5">ZIP Size</div>
-                            <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{zipBytes ? formatBytes(zipBytes.size) : '—'}</div>
+                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{zipBytes ? formatBytes(zipBytes.size) : '—'}</div>
                           </div>
                         </div>
                         {/* File list preview */}
@@ -758,19 +831,28 @@ export default function PdfSplitterClient() {
                             </tbody>
                           </table>
                         </div>
-                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                          <button
+                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
+                          <Button
+                            type="button"
                             onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
                           >
-                            <Download className="h-4 w-4" /> Download ZIP
-                          </button>
-                          <button
+                            <Download className="h-4 w-4" /> Download ZIP ({splitResults.length} file{splitResults.length === 1 ? '' : 's'})
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
                             onClick={handleReset}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                            className="rounded-full px-6 py-2.5 h-auto"
                           >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Pick Another PDF
-                          </button>
+                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                          </Button>
+                          <a
+                            href="/"
+                            className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
+                          >
+                            Back to home
+                          </a>
                         </div>
                       </CardContent>
                     </Card>
@@ -798,7 +880,7 @@ export default function PdfSplitterClient() {
                 The Best Free PDF Splitter
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Three split modes, live preview, ZIP download. No signup, no watermark, no limits. 100% browser-based.
+                Four split modes, live preview, ZIP download. No signup, no watermark, no limits. 100% browser-based.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -969,7 +1051,7 @@ export default function PdfSplitterClient() {
               Ready to Split Your PDF?
             </h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. Three split modes. ZIP download. 100% browser-based.
+              Free, no signup, no watermark. Four split modes. ZIP download. 100% browser-based.
             </p>
             <a
               href="#tool"
