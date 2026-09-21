@@ -17,6 +17,7 @@ import { PART_1_POSTS } from './barcode-blog-posts/part-1';
 import { PART_2_POSTS } from './barcode-blog-posts/part-2';
 import { PART_3_POSTS } from './barcode-blog-posts/part-3';
 import { PART_4_POSTS } from './barcode-blog-posts/part-4';
+import { WORDPRESS_PLUGIN_LAUNCH_POST } from './barcode-blog-posts/wordpress-plugin-launch';
 
 export interface BlogPost {
   slug: string;
@@ -9437,6 +9438,8 @@ Yes. The API is a single file written in TypeScript. It runs as a Cloudflare Pag
   ...PART_2_POSTS,
   ...PART_3_POSTS,
   ...PART_4_POSTS,
+  // ─── WordPress Plugin Launch Announcement ────────────────────────────────
+  ...WORDPRESS_PLUGIN_LAUNCH_POST,
 ];
 
 // Fixed category list — keeps the filter bar clean and professional.
