@@ -70,6 +70,8 @@ import {
   Merge,
   Scissors,
   FileImage,
+  Info,
+  LayoutGrid,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
