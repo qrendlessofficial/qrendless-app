@@ -17,7 +17,7 @@ export const WORDPRESS_PLUGIN_LAUNCH_POST: BlogPost[] = [
     readTime: '12 min read',
     publishedAt: '2026-09-21',
     coverImage: '/blog/wordpress-plugin-main-image.png',
-    coverImageAlt: 'QREndlessPro QR Tools — 6 free QR code tools connected to WordPress in a hub-and-spoke diagram. Tools: QR Generator, Bulk QR, Customizer, QR Scanner, QR Enhancer, QR Decoder.',
+    coverImageAlt: 'QREndlessPro QR Tools — website with 6 QR code tools on the LEFT, connected via PLUGIN to a WordPress dashboard laptop on the RIGHT. Tools: QR Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder.',
     contentImage: '/blog/wordpress-plugin-official-banner.png',
     contentImageAlt: 'QREndlessPro QR Tools plugin page on qrendless.pro showing 6 tools, install button, and plugin details',
     content: `
