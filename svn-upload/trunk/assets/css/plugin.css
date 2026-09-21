@@ -1,0 +1,136 @@
+/* QREndlessPro QR Tools — Plugin Stylesheet
+ * Minimal, lightweight CSS for tool pages and iframes
+ * Version: 1.0.0
+ */
+
+/* ─── Tool Page Layout ──────────────────────────────────────────── */
+.qrendlesspro-tool-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.qrendlesspro-tool-page h1 {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+.qrendlesspro-tool-page h2 {
+  font-size: 1.5rem;
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+}
+
+/* ─── Iframe Wrapper ────────────────────────────────────────────── */
+.qrendlesspro-iframe-wrapper {
+  position: relative;
+  width: 100%;
+  margin: 1.5rem 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.qrendlesspro-iframe,
+.qrendlesspro-iframe-shortcode {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+/* ─── Features & Use Cases Lists ───────────────────────────────── */
+.qrendlesspro-features,
+.qrendlesspro-usecases {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0.5rem;
+}
+
+.qrendlesspro-features li,
+.qrendlesspro-usecases li {
+  padding: 0.5rem 1rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 3px solid #7c3aed;
+}
+
+.qrendlesspro-features li::before {
+  content: "✓ ";
+  color: #22c55e;
+  font-weight: bold;
+}
+
+/* ─── FAQ ──────────────────────────────────────────────────────── */
+.qrendlesspro-faq {
+  margin-top: 1rem;
+}
+
+.qrendlesspro-faq-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #fff;
+}
+
+.qrendlesspro-faq-item summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.5rem 0;
+}
+
+.qrendlesspro-faq-item summary::marker {
+  color: #7c3aed;
+}
+
+.qrendlesspro-faq-item p {
+  padding: 0.5rem 0;
+  margin: 0;
+  color: #64748b;
+}
+
+/* ─── Attribution ──────────────────────────────────────────────── */
+.qrendlesspro-attribution,
+.qrendlesspro-attribution-small {
+  text-align: center;
+  margin-top: 1.5rem;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.qrendlesspro-attribution a,
+.qrendlesspro-attribution-small a {
+  color: #7c3aed;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.qrendlesspro-attribution a:hover,
+.qrendlesspro-attribution-small a:hover {
+  text-decoration: underline;
+}
+
+/* ─── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .qrendlesspro-tool-page {
+    padding: 0.5rem;
+  }
+
+  .qrendlesspro-tool-page h1 {
+    font-size: 1.5rem;
+  }
+
+  .qrendlesspro-features,
+  .qrendlesspro-usecases {
+    grid-template-columns: 1fr;
+  }
+
+  .qrendlesspro-iframe-wrapper {
+    border-radius: 8px;
+  }
+}
