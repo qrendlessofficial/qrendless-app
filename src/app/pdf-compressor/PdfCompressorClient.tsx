@@ -115,6 +115,9 @@ export default function PdfCompressorClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
+  const [previewRotation, setPreviewRotation] = useState<number>(0);
+  const [pageCount, setPageCount] = useState<number | null>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const compressedUrlRef = useRef<string | null>(null);
 
@@ -131,6 +134,8 @@ export default function PdfCompressorClient() {
     setCompressedBytes(null);
     setCompressedSize(0);
     setProgress(0);
+    setPreviewRotation(0);
+    setPageCount(null);
     if (compressedUrlRef.current && compressedUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(compressedUrlRef.current);
       compressedUrlRef.current = null;
@@ -139,6 +144,44 @@ export default function PdfCompressorClient() {
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     setOriginalSize(file.size);
   }, []);
+
+  // ─── Render first page of uploaded PDF to canvas (real preview, not placeholder) ───
+  useEffect(() => {
+    let cancelled = false;
+    async function renderPreview() {
+      if (!originalFile || !previewCanvasRef.current) return;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        // @ts-expect-error – worker URL is fine at runtime
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const buf = await originalFile.arrayBuffer();
+        const doc = await pdfjs.getDocument({ data: buf }).promise;
+        if (cancelled) return;
+        setPageCount(doc.numPages);
+        const page = await doc.getPage(1);
+        const canvas = previewCanvasRef.current;
+        if (!canvas || cancelled) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        // render at a constrained scale so the preview fits in the viewport
+        const targetWidth = 220;
+        const viewportBase = page.getViewport({ scale: 1 });
+        const scale = targetWidth / viewportBase.width;
+        const viewport = page.getViewport({ scale });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.style.width = viewport.width + 'px';
+        canvas.style.height = viewport.height + 'px';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      } catch {
+        // fall back to leaving canvas blank (placeholder lines stay visible)
+      }
+    }
+    renderPreview();
+    return () => { cancelled = true; };
+  }, [originalFile]);
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -354,7 +397,7 @@ export default function PdfCompressorClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
+          <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
                 <div className="max-w-2xl mx-auto">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
@@ -468,12 +511,54 @@ export default function PdfCompressorClient() {
                     title="Compress PDF"
                     icon={<Minimize2 className="h-5 w-5" />}
                     leftPane={
-                      <div className="flex items-center justify-center h-full py-6">
-                        <PdfFileCard
-                          filename={originalFile.name}
-                          fileSize={formatBytes(originalSize)}
-                          onRemove={handleReset}
-                        />
+                      <div className="flex flex-col items-center justify-center h-full gap-3 py-2">
+                        {/* File card with REAL PDF page preview (pdfjs-rendered) */}
+                        <div className="group/card relative rounded-2xl bg-white dark:bg-slate-900 shadow-[0_10px_40px_rgba(0,0,0,0.10)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[260px]">
+                          {/* Preview area — constrained height, shows real canvas with rotation */}
+                          <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-4" style={{ minHeight: '200px', maxHeight: '320px', overflow: 'hidden' }}>
+                            <canvas
+                              ref={previewCanvasRef}
+                              className="bg-white rounded shadow-sm border border-slate-200 dark:border-slate-600"
+                              style={{
+                                maxWidth: '100%',
+                                maxHeight: '280px',
+                                transform: `rotate(${previewRotation}deg)`,
+                                transition: 'transform 0.3s ease',
+                              }}
+                            />
+                            {/* Remove X — top-right, hover only */}
+                            <button
+                              type="button"
+                              onClick={handleReset}
+                              className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                              aria-label={`Remove ${originalFile.name}`}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M18 6 6 18M6 6l12 12" />
+                              </svg>
+                            </button>
+                          </div>
+                          {/* Filename footer */}
+                          <div className="px-4 py-2.5 text-center">
+                            <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>
+                              {originalFile.name}
+                            </p>
+                            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                              {formatBytes(originalSize)}
+                              {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        {/* Rotate button — under the page (ilovepdf-style page control) */}
+                        <button
+                          type="button"
+                          onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-2 text-xs font-semibold text-muted-foreground hover:text-primary hover:border-primary/50 hover:bg-muted transition-colors shadow-sm"
+                          aria-label="Rotate preview"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" />
+                          Rotate
+                        </button>
                       </div>
                     }
                     rightPane={

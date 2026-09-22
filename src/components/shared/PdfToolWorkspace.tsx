@@ -102,7 +102,7 @@ export function PdfToolWorkspace({
         'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_clamp(340px,34vw,420px)] ' +
         'gap-0 overflow-hidden rounded-2xl border border-border/60 bg-muted/30 ' +
         'dark:bg-slate-950/40 ' +
-        'min-h-[calc(100dvh-64px)] lg:min-h-[calc(100dvh-64px)] ' +
+        'min-h-[calc(100dvh-57px)] lg:min-h-[calc(100dvh-57px)] ' +
         (className ?? '')
       }
     >
