@@ -34,6 +34,7 @@ import {
   CheckCircle2,
   RotateCw,
   Minimize2,
+  ArrowLeft,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -508,9 +509,18 @@ export default function PdfCompressorClient() {
                   <PdfToolWorkspace
                     title="Compress PDF"
                     icon={<Minimize2 className="h-5 w-5" />}
-                    className="bg-background! dark:bg-background! lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! border-border/40"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! border-border/40"
                     leftPane={
-                      <div className="flex flex-col items-center justify-center h-full gap-3 py-2">
+                      <div className="flex flex-col items-center justify-center h-full gap-3 py-2 w-full">
+                        {/* White back button at top-left (visible on indigo bg) */}
+                        <button
+                          type="button"
+                          onClick={handleReset}
+                          className="group inline-flex items-center gap-1.5 self-start mb-2 px-1 py-1 text-sm font-medium text-white/80 hover:text-white transition-colors"
+                        >
+                          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                          Back to upload
+                        </button>
                         {/* File card with REAL PDF page preview (pdfjs-rendered) */}
                         <div className="group/card relative rounded-2xl bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
                           {/* Preview area — constrained height, shows real canvas with rotation */}
@@ -548,11 +558,11 @@ export default function PdfCompressorClient() {
                             </p>
                           </div>
                         </div>
-                        {/* Rotate button — under the page (ilovepdf-style page control) */}
+                        {/* Rotate button — under the page (on indigo bg, white outline) */}
                         <button
                           type="button"
                           onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-2 text-xs font-semibold text-muted-foreground hover:text-primary hover:border-primary/50 hover:bg-muted transition-colors shadow-sm"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                           aria-label="Rotate preview"
                         >
                           <RotateCw className="h-3.5 w-3.5" />
@@ -600,7 +610,6 @@ export default function PdfCompressorClient() {
                     onAction={handleCompress}
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
-                    onBack={handleReset}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
