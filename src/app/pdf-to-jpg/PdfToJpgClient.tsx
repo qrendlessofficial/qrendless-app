@@ -489,6 +489,7 @@ export default function PdfToJpgClient() {
                     progress={isProcessing ? progress : null}
                     actionDisabled={!numPages}
                     actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                    onBack={handleReset}
                   />
 
                   {error && (
@@ -555,6 +556,7 @@ export default function PdfToJpgClient() {
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -785,6 +787,7 @@ export default function PdfToJpgClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

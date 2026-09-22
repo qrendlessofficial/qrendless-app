@@ -574,6 +574,7 @@ export default function PdfMergerClient() {
                       </div>
                     </div>
                   }
+                  onBack={handleReset}
                 />
               )}
 
@@ -633,6 +634,7 @@ export default function PdfMergerClient() {
           </div>
         </section>
 
+        {items.length === 0 && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -836,6 +838,7 @@ export default function PdfMergerClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

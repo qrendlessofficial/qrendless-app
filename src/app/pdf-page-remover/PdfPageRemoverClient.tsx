@@ -629,6 +629,7 @@ export default function PdfPageRemoverClient() {
                       </div>
                     </div>
                   }
+                  onBack={handleReset}
                 />
               )}
               {error && !resultBlobUrl && (
@@ -640,6 +641,7 @@ export default function PdfPageRemoverClient() {
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -870,6 +872,7 @@ export default function PdfPageRemoverClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

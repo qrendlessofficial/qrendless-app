@@ -726,12 +726,14 @@ export default function PdfMetadataClient() {
                   onAction={handleUpdate}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
+                  onBack={handleReset}
                 />
               )}
             </div>
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -962,6 +964,7 @@ export default function PdfMetadataClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

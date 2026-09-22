@@ -546,6 +546,7 @@ export default function PdfExtractPagesClient() {
                       )}
                     </div>
                   }
+                  onBack={handleReset}
                 />
               )}
               {error && !resultBlobUrl && (
@@ -557,6 +558,7 @@ export default function PdfExtractPagesClient() {
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -833,6 +835,7 @@ export default function PdfExtractPagesClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

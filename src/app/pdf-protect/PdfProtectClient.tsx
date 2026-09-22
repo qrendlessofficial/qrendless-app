@@ -654,6 +654,7 @@ export default function PdfProtectClient() {
                   onAction={handleProtect}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
+                  onBack={handleReset}
                 />
               )}
               {error && !isProcessing && hasResult && (
@@ -665,6 +666,7 @@ export default function PdfProtectClient() {
           </div>
         </section>
 
+        {!originalFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -896,6 +898,7 @@ export default function PdfProtectClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

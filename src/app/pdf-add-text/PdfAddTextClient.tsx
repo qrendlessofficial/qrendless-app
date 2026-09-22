@@ -933,12 +933,14 @@ export default function PdfAddTextClient() {
                   isProcessing={isProcessing}
                   actionDisabled={!numPages || !text.trim()}
                   progress={isProcessing ? progress : null}
+                  onBack={handleReset}
                 />
               )}
             </div>
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1206,6 +1208,7 @@ export default function PdfAddTextClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

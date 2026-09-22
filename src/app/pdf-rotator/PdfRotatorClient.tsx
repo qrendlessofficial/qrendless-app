@@ -700,6 +700,7 @@ export default function PdfRotatorClient() {
                     actionDisabled={!numPages || rotatedCount === 0}
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : 'Rotate every page with the buttons on the right, or rotate individual pages on the left.'}
+                    onBack={handleReset}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
@@ -712,6 +713,7 @@ export default function PdfRotatorClient() {
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -942,6 +944,7 @@ export default function PdfRotatorClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

@@ -960,12 +960,14 @@ export default function PdfCompareClient() {
                   onAction={handleCompare}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
+                  onBack={handleReset}
                 />
               )}
             </div>
           </div>
         </section>
 
+        {!fileA && !fileB && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1169,6 +1171,7 @@ export default function PdfCompareClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

@@ -562,6 +562,7 @@ export default function PdfToMarkdownClient() {
                     progress={isProcessing ? progress : null}
                     actionDisabled={!numPages}
                     actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                    onBack={handleReset}
                   />
 
                   {error && (
@@ -633,6 +634,7 @@ export default function PdfToMarkdownClient() {
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -891,6 +893,7 @@ export default function PdfToMarkdownClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

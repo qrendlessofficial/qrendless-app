@@ -861,6 +861,7 @@ export default function PdfRedactClient() {
                   isProcessing={isProcessing}
                   actionDisabled={!pdfFile || (!keyword.trim() && manualRects.length === 0)}
                   progress={isProcessing ? progress : null}
+                  onBack={handleReset}
                 />
               )}
               {error && !isProcessing && resultBlobUrl && (
@@ -872,6 +873,7 @@ export default function PdfRedactClient() {
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1075,6 +1077,7 @@ export default function PdfRedactClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

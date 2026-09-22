@@ -609,6 +609,7 @@ export default function PdfUnlockClient() {
                   onAction={handleUnlock}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
+                  onBack={handleReset}
                 />
               )}
               {error && !isProcessing && hasResult && (
@@ -620,6 +621,7 @@ export default function PdfUnlockClient() {
           </div>
         </section>
 
+        {!originalFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -851,6 +853,7 @@ export default function PdfUnlockClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

@@ -37,7 +37,7 @@
 
 import { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Info, Loader2, ArrowRight } from 'lucide-react';
+import { Info, Loader2, ArrowRight, ArrowLeft } from 'lucide-react';
 
 export interface PdfToolWorkspaceProps {
   /** Tool title shown in the sidebar header (e.g. "Compress PDF") */
@@ -72,6 +72,10 @@ export interface PdfToolWorkspaceProps {
   progress?: number | null;
   /** ClassName override for the outer grid */
   className?: string;
+  /** Back button handler — when set, a "Back to upload" button renders at the bottom-left of the left pane */
+  onBack?: () => void;
+  /** Back button label (defaults to "Back to upload") */
+  backLabel?: string;
 }
 
 export function PdfToolWorkspace({
@@ -88,6 +92,8 @@ export function PdfToolWorkspace({
   headerBadge,
   progress,
   className,
+  onBack,
+  backLabel = 'Back to upload',
 }: PdfToolWorkspaceProps) {
   return (
     <div
@@ -95,12 +101,27 @@ export function PdfToolWorkspace({
         'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_clamp(320px,32vw,400px)] ' +
         'gap-0 overflow-hidden rounded-2xl border border-border bg-muted/30 ' +
         'dark:bg-slate-950/40 ' +
+        // Fill the viewport below the top nav (~64px) so no page scroll happens (ilovepdf pattern)
+        'min-h-[calc(100dvh-64px)] lg:min-h-[calc(100dvh-64px)] ' +
         (className ?? '')
       }
     >
       {/* ─── LEFT: file cards / thumbnails / preview ─── */}
       <div className="relative p-4 sm:p-6 lg:p-8 min-h-[280px] sm:min-h-[360px] flex flex-col">
-        {leftPane}
+        <div className="flex-1">{leftPane}</div>
+        {/* Back button at the bottom-left (ilovepdf-style return to upload state) */}
+        {onBack ? (
+          <div className="mt-4 pt-3 shrink-0">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground hover:border-primary/50 hover:bg-muted transition-colors shadow-sm"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {backLabel}
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {/* ─── RIGHT: options sidebar + sticky action ─── */}

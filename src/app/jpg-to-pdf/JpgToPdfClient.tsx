@@ -584,6 +584,7 @@ export default function JpgToPdfClient() {
                   progress={isProcessing ? progress : null}
                   actionDisabled={imageItems.length === 0}
                   actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                  onBack={handleReset}
                 />
               )}
 
@@ -630,6 +631,7 @@ export default function JpgToPdfClient() {
           </div>
         </section>
 
+        {imageItems.length === 0 && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -860,6 +862,7 @@ export default function JpgToPdfClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

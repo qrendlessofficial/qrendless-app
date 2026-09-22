@@ -524,6 +524,7 @@ export default function PdfToHtmlClient() {
                     progress={isProcessing ? progress : null}
                     actionDisabled={!numPages}
                     actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                    onBack={handleReset}
                   />
 
                   {error && (
@@ -602,6 +603,7 @@ export default function PdfToHtmlClient() {
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -860,6 +862,7 @@ export default function PdfToHtmlClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

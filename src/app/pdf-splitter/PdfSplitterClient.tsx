@@ -882,6 +882,7 @@ export default function PdfSplitterClient() {
                       )}
                     </div>
                   }
+                  onBack={handleReset}
                 />
               )}
 
@@ -894,6 +895,7 @@ export default function PdfSplitterClient() {
           </div>
         </section>
 
+        {!originalFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1097,6 +1099,7 @@ export default function PdfSplitterClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

@@ -751,6 +751,7 @@ export default function PdfCropClient() {
                     actionDisabled={!numPages}
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : 'Margins trim from each side. The dashed box on the left shows the kept area.'}
+                    onBack={handleReset}
                   />
 
                   {/* Page dimensions preview (preserved) */}
@@ -825,6 +826,7 @@ export default function PdfCropClient() {
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1083,6 +1085,7 @@ export default function PdfCropClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

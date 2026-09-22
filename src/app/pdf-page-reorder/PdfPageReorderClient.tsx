@@ -642,6 +642,7 @@ export default function PdfPageReorderClient() {
                       </div>
                     </div>
                   }
+                  onBack={handleReset}
                 />
               )}
               {error && !resultBlobUrl && (
@@ -653,6 +654,7 @@ export default function PdfPageReorderClient() {
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -883,6 +885,7 @@ export default function PdfPageReorderClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );
