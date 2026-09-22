@@ -555,7 +555,6 @@ export default function PdfMetadataClient() {
                 <PdfToolWorkspace
                   title="Edit PDF Metadata"
                   icon={<Pencil className="h-5 w-5" />}
-                  infoText="Edit the document properties. Changes are saved into the PDF's info dictionary."
                   leftPane={
                     <div className="flex-1 flex flex-col items-center justify-center gap-3">
                       <PdfFileCard

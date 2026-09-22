@@ -700,13 +700,12 @@ export default function PdfSplitterClient() {
                 <PdfToolWorkspace
                   title="Split PDF"
                   icon={<Scissors className="h-5 w-5" />}
-                  infoText="Split your PDF by page ranges, fixed intervals, or file size. Output is a ZIP of separate PDFs."
                   actionLabel="Split PDF"
                   onAction={handleSplit}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
                   actionDisabled={pageCount === 0}
-                  actionHint={pageCount > 0 ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)}` : 'Reading PDF…'}
+                  actionHint={pageCount > 0 ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Split outputs a ZIP of multiple PDFs.` : 'Reading PDF…'}
                   leftPane={
                     <div className="flex-1 flex flex-col gap-4">
                       {/* File card */}
@@ -716,12 +715,6 @@ export default function PdfSplitterClient() {
                           fileSize={formatBytes(originalSize)}
                           pageCount={pageCount > 0 ? pageCount : undefined}
                           onRemove={handleReset}
-                          thumbnail={
-                            <div className="flex flex-col items-center justify-center gap-1.5 h-full">
-                              <FileText className="h-10 w-10 text-muted-foreground/40" />
-                              <span className="text-[10px] font-medium text-muted-foreground/70">PDF</span>
-                            </div>
-                          }
                           badge={
                             pageCount > 0 ? (
                               <span className="inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">

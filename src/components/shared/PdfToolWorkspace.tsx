@@ -98,60 +98,55 @@ export function PdfToolWorkspace({
   return (
     <div
       className={
-        'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_clamp(320px,32vw,400px)] ' +
-        'gap-0 overflow-hidden rounded-2xl border border-border bg-muted/30 ' +
+        // ilovepdf pattern: 65/35 split, light gray bg, fills viewport below nav
+        'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_clamp(340px,34vw,420px)] ' +
+        'gap-0 overflow-hidden rounded-2xl border border-border/60 bg-muted/30 ' +
         'dark:bg-slate-950/40 ' +
-        // Fill the viewport below the top nav (~64px) so no page scroll happens (ilovepdf pattern)
         'min-h-[calc(100dvh-64px)] lg:min-h-[calc(100dvh-64px)] ' +
         (className ?? '')
       }
     >
       {/* ─── LEFT: file cards / thumbnails / preview ─── */}
       <div className="relative p-4 sm:p-6 lg:p-8 min-h-[280px] sm:min-h-[360px] flex flex-col">
-        <div className="flex-1">{leftPane}</div>
-        {/* Back button at the bottom-left (ilovepdf-style return to upload state) */}
+        {/* Back button — top-left text link (ilovepdf pattern) */}
         {onBack ? (
-          <div className="mt-4 pt-3 shrink-0">
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground hover:border-primary/50 hover:bg-muted transition-colors shadow-sm"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {backLabel}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onBack}
+            className="group inline-flex items-center gap-1.5 self-start mb-4 px-1 py-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+          >
+            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+            {backLabel}
+          </button>
         ) : null}
+        <div className="flex-1 flex flex-col justify-center">{leftPane}</div>
       </div>
 
       {/* ─── RIGHT: options sidebar + sticky action ─── */}
       <aside className="relative flex flex-col bg-background dark:bg-card border-t lg:border-t-0 lg:border-l border-border">
-        <div className="flex-1 p-4 sm:p-5 lg:p-6 flex flex-col">
-          {/* Header: icon + title + optional badge */}
-          <div className="flex items-center gap-2.5 mb-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              {icon}
-            </div>
-            <h2 className="text-base sm:text-lg font-bold tracking-tight leading-tight">
+        <div className="flex-1 p-5 sm:p-6 lg:p-7 flex flex-col overflow-y-auto">
+          {/* Header: title only (no icon — ilovepdf pattern) + optional badge */}
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight text-foreground">
               {title}
             </h2>
             {headerBadge ? (
-              <div className="ml-auto">{headerBadge}</div>
+              <div>{headerBadge}</div>
             ) : null}
           </div>
 
-          {/* Info alert box (sky-blue callout) */}
+          {/* Info alert box (optional, subtle) */}
           {infoText ? (
-            <div className="flex items-start gap-2 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-900 px-3 py-2.5 mb-4">
-              <Info className="h-4 w-4 mt-0.5 text-sky-600 dark:text-sky-400 shrink-0" />
-              <p className="text-xs text-sky-800 dark:text-sky-200 leading-snug">
+            <div className="flex items-start gap-2 rounded-lg bg-muted/60 dark:bg-muted/20 border border-border/60 px-3 py-2.5 mb-5">
+              <Info className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+              <p className="text-xs text-muted-foreground leading-snug">
                 {infoText}
               </p>
             </div>
           ) : null}
 
           {/* Options panel */}
-          <div className="flex-1 space-y-4">{rightPane}</div>
+          <div className="flex-1">{rightPane}</div>
 
           {/* Progress bar (when processing) */}
           {typeof progress === 'number' && progress >= 0 ? (
@@ -222,34 +217,31 @@ export function PdfFileCard({
   badge?: ReactNode;
 }) {
   return (
-    <div className="relative rounded-xl border border-border bg-white dark:bg-slate-900 shadow-sm hover:shadow-md transition-shadow overflow-hidden max-w-[280px]">
-      {/* Thumbnail area (16:9-ish) */}
-      <div className="aspect-[3/4] bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-3 relative">
+    // ilovepdf pattern: larger white card, A4 portrait aspect, soft shadow, no visible border.
+    // Remove X hidden by default — appears on hover (top-right corner).
+    <div className="group/card relative rounded-2xl bg-white dark:bg-slate-900 shadow-[0_10px_40px_rgba(0,0,0,0.10)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)] transition-shadow hover:shadow-[0_15px_50px_rgba(0,0,0,0.15)] overflow-hidden w-full max-w-[300px]">
+      {/* Thumbnail area — A4 portrait aspect (1:1.414) */}
+      <div className="aspect-[1/1.414] bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-4 relative">
         {thumbnail ?? (
-          <div className="text-slate-400 dark:text-slate-600 text-xs font-medium">
-            PDF preview
+          // Default thumbnail: a stylized PDF page with text lines (ilovepdf-style placeholder)
+          <div className="w-full h-full max-w-[160px] mx-auto bg-white dark:bg-slate-700 rounded shadow-sm border border-slate-200 dark:border-slate-600 p-3 flex flex-col gap-1.5">
+            <div className="h-2 w-1/2 bg-slate-300 dark:bg-slate-500 rounded" />
+            <div className="h-1.5 w-full bg-slate-200 dark:bg-slate-600 rounded mt-2" />
+            <div className="h-1.5 w-full bg-slate-200 dark:bg-slate-600 rounded" />
+            <div className="h-1.5 w-4/5 bg-slate-200 dark:bg-slate-600 rounded" />
+            <div className="h-1.5 w-full bg-slate-200 dark:bg-slate-600 rounded mt-2" />
+            <div className="h-1.5 w-3/4 bg-slate-200 dark:bg-slate-600 rounded" />
           </div>
         )}
         {badge ? (
           <div className="absolute top-2 left-2">{badge}</div>
         ) : null}
-      </div>
-      {/* Filename + size footer */}
-      <div className="px-3 py-2.5 flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-foreground truncate" title={filename}>
-            {filename}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            {fileSize}
-            {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
-          </p>
-        </div>
+        {/* Remove X — top-right, hidden by default, appears on hover (ilovepdf pattern) */}
         {onRemove ? (
           <button
             type="button"
             onClick={onRemove}
-            className="shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
             aria-label={`Remove ${filename}`}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -257,6 +249,16 @@ export function PdfFileCard({
             </svg>
           </button>
         ) : null}
+      </div>
+      {/* Filename footer — centered, subtle (ilovepdf pattern) */}
+      <div className="px-4 py-3 text-center">
+        <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={filename}>
+          {filename}
+        </p>
+        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+          {fileSize}
+          {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+        </p>
       </div>
     </div>
   );
@@ -348,6 +350,69 @@ export function PdfPillSelect<T extends string>({
       })}
     </div>
   );
+}
+
+/**
+ * PdfOptionItem — a single selectable list option (ilovepdf pattern).
+ * Renders as a flat row separated by dividers (NOT a card with border).
+ * Selected state shows a green check circle on the RIGHT, no bg highlight.
+ * No icon by default (ilovepdf options are text-only).
+ */
+export function PdfOptionItem({
+  title,
+  subtitle,
+  selected,
+  onClick,
+  titleClassName = '',
+}: {
+  title: string;
+  subtitle?: string;
+  selected: boolean;
+  onClick: () => void;
+  titleClassName?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        'group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-1 text-left transition-colors last:border-b-0 hover:bg-muted/40 -mx-1 px-3 ' +
+        (selected ? 'bg-muted/40' : '')
+      }
+    >
+      <div className="min-w-0 flex-1">
+        <p className={'text-sm font-bold uppercase tracking-wide text-foreground ' + titleClassName}>
+          {title}
+        </p>
+        {subtitle ? (
+          <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{subtitle}</p>
+        ) : null}
+      </div>
+      {/* Green check circle on the right (ilovepdf selected indicator) */}
+      <div
+        className={
+          'flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-all ' +
+          (selected
+            ? 'bg-emerald-500 text-white opacity-100 scale-100'
+            : 'bg-transparent border border-border opacity-0 group-hover:opacity-40 scale-90')
+        }
+      >
+        {selected ? (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        ) : null}
+      </div>
+    </button>
+  );
+}
+
+/**
+ * PdfOptionList — container for PdfOptionItems with divider separators.
+ * Wrap your <PdfOptionItem> children in this for the ilovepdf list style.
+ */
+export function PdfOptionList({ children }: { children: ReactNode }) {
+  return <div className="w-full">{children}</div>;
 }
 
 /**

@@ -6,6 +6,13 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import {
   FileText,
@@ -553,7 +560,6 @@ export default function PdfPageNumbersClient() {
                   <PdfToolWorkspace
                     title="Add Page Numbers"
                     icon={<Hash className="h-5 w-5" />}
-                    infoText="Page numbers are added to every page in your chosen position and format."
                     leftPane={
                       <div className="flex flex-col h-full">
                         {/* Small file header row with X remove */}
@@ -637,87 +643,57 @@ export default function PdfPageNumbersClient() {
                       <div className="space-y-4">
                         {/* Position selector */}
                         <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Position</Label>
-                          <div className="mt-1.5 grid grid-cols-3 gap-1.5 sm:gap-2">
-                            {positionList.map((p) => {
-                              const meta = POSITION_META[p];
-                              const Icon = meta.icon;
-                              const active = position === p;
-                              return (
-                                <button
-                                  key={p}
-                                  type="button"
-                                  onClick={() => setPosition(p)}
-                                  className={`flex items-center justify-center p-2 sm:p-2.5 rounded-lg border transition-all no-underline ${active ? 'border-primary bg-primary/5 ring-1 ring-primary/30' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
-                                  aria-pressed={active}
-                                  aria-label={meta.label}
-                                  title={meta.label}
-                                >
-                                  <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                                </button>
-                              );
-                            })}
-                          </div>
+                          <Label htmlFor="pn-position" className="text-[10px] sm:text-xs font-semibold">Position</Label>
+                          <Select value={position} onValueChange={(v) => setPosition(v as Position)}>
+                            <SelectTrigger id="pn-position" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
+                              <SelectValue placeholder="Pick a position" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {positionList.map((p) => (
+                                <SelectItem key={p} value={p}>{POSITION_META[p].label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
 
                         {/* Number format */}
                         <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Number format</Label>
-                          <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:gap-2">
-                            {formatList.map((f) => {
-                              const meta = FORMAT_META[f];
-                              const active = format === f;
-                              return (
-                                <button
-                                  key={f}
-                                  type="button"
-                                  onClick={() => setFormat(f)}
-                                  className={`text-left p-2 sm:p-2.5 rounded-lg border transition-all no-underline ${active ? 'border-primary bg-primary/5' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
-                                  aria-pressed={active}
-                                >
-                                  <div className={`text-[11px] sm:text-xs font-bold tabular-nums ${active ? 'text-primary' : 'text-foreground'}`}>{meta.sample}</div>
-                                  <div className="text-[9px] sm:text-[10px] text-muted-foreground mt-0.5">{meta.label}</div>
-                                </button>
-                              );
-                            })}
-                          </div>
+                          <Label htmlFor="pn-format" className="text-[10px] sm:text-xs font-semibold">Number format</Label>
+                          <Select value={format} onValueChange={(v) => setFormat(v as NumFormat)}>
+                            <SelectTrigger id="pn-format" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
+                              <SelectValue placeholder="Pick a format" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {formatList.map((f) => (
+                                <SelectItem key={f} value={f}>{FORMAT_META[f].label} — {FORMAT_META[f].sample}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
 
                         {/* Font */}
                         <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Font</Label>
-                          <div className="mt-1.5 grid grid-cols-3 gap-1.5 sm:gap-2">
-                            {(Object.keys(FONT_META) as NumFont[]).map((f) => {
-                              const meta = FONT_META[f];
-                              const active = font === f;
-                              return (
-                                <button
-                                  key={f}
-                                  type="button"
-                                  onClick={() => setFont(f)}
-                                  className={`text-left p-2 sm:p-2.5 rounded-lg border transition-all no-underline ${active ? 'border-primary bg-primary/5' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
-                                  aria-pressed={active}
-                                >
-                                  <div className="flex items-center gap-1.5 mb-0.5">
-                                    <Type className={`h-3.5 w-3.5 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                                    <span className={`text-[11px] sm:text-xs font-bold ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</span>
-                                  </div>
-                                  <div className="text-[9px] sm:text-[10px] text-muted-foreground" style={{ fontFamily: meta.css }}>
-                                    Aa Bb 123
-                                  </div>
-                                </button>
-                              );
-                            })}
-                          </div>
+                          <Label htmlFor="pn-font" className="text-[10px] sm:text-xs font-semibold">Font</Label>
+                          <Select value={font} onValueChange={(v) => setFont(v as NumFont)}>
+                            <SelectTrigger id="pn-font" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
+                              <SelectValue placeholder="Pick a font" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {(Object.keys(FONT_META) as NumFont[]).map((f) => (
+                                <SelectItem key={f} value={f}>{FONT_META[f].label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
 
                         {/* Font size */}
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
-                            <Label className="text-[10px] sm:text-xs font-semibold">Font size</Label>
+                            <Label htmlFor="pn-size" className="text-[10px] sm:text-xs font-semibold">Font size</Label>
                             <span className="text-[10px] sm:text-xs font-bold text-primary tabular-nums">{fontSize} pt</span>
                           </div>
                           <input
+                            id="pn-size"
                             type="range"
                             min={8}
                             max={24}
@@ -734,32 +710,24 @@ export default function PdfPageNumbersClient() {
 
                         {/* Margin preset */}
                         <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Margin from page edge</Label>
-                          <div className="mt-1.5 grid grid-cols-4 gap-1.5 sm:gap-2">
-                            {(Object.keys(MARGIN_PT) as NumMargin[]).map((m) => {
-                              const active = margin === m;
-                              return (
-                                <button
-                                  key={m}
-                                  type="button"
-                                  onClick={() => setMargin(m)}
-                                  className={`px-2 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all border capitalize no-underline ${active ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border-border/60'}`}
-                                  aria-pressed={active}
-                                >
-                                  {m}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <p className="mt-1 text-[10px] text-muted-foreground/80 leading-snug">
-                            None = flush to edge ({MARGIN_PT.none} pt). Large = {MARGIN_PT.large} pt from edge.
-                          </p>
+                          <Label htmlFor="pn-margin" className="text-[10px] sm:text-xs font-semibold">Margin from page edge</Label>
+                          <Select value={margin} onValueChange={(v) => setMargin(v as NumMargin)}>
+                            <SelectTrigger id="pn-margin" className="w-full mt-1.5 h-9 text-xs sm:text-sm capitalize">
+                              <SelectValue placeholder="Pick a margin" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {(Object.keys(MARGIN_PT) as NumMargin[]).map((m) => (
+                                <SelectItem key={m} value={m} className="capitalize">{m} — {MARGIN_PT[m]} pt</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
 
                         {/* Start page */}
                         <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Start at page (skip cover or title)</Label>
+                          <Label htmlFor="pn-start" className="text-[10px] sm:text-xs font-semibold">Start at page (skip cover or title)</Label>
                           <input
+                            id="pn-start"
                             type="number"
                             min={1}
                             max={Math.max(1, pageCount)}

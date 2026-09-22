@@ -24,7 +24,6 @@ import {
   FileDown,
   Search,
   Check,
-  AlertTriangle,
   Smartphone,
   Briefcase,
   Lock,
@@ -677,7 +676,6 @@ export default function PdfRedactClient() {
                 <PdfToolWorkspace
                   title="Redact PDF"
                   icon={<EyeOff className="h-5 w-5" />}
-                  infoText="Drag on the page to draw black boxes. Read the honest limit — this is overlay-only."
                   leftPane={
                     <div className="flex-1 flex flex-col gap-3">
                       <PdfFileCard
@@ -715,31 +713,11 @@ export default function PdfRedactClient() {
                             ))}
                           </ul>
                         )}
-                        {manualRects.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={handleClearAllManual}
-                            className="mt-2 w-full text-[10px] font-semibold text-muted-foreground hover:text-foreground underline underline-offset-2"
-                          >
-                            Clear all manual boxes
-                          </button>
-                        )}
                       </div>
                     </div>
                   }
                   rightPane={
                     <>
-                      {/* ⚠ Honest limitation — amber alert */}
-                      <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2.5">
-                        <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200">Honest limit</p>
-                          <p className="text-[11px] text-amber-800/90 dark:text-amber-200/80 leading-snug mt-0.5">
-                            Draws black boxes over content. The underlying text may still be selectable/copyable in some PDF readers. For true redaction, use a server-side tool.
-                          </p>
-                        </div>
-                      </div>
-
                       {/* Keyword search */}
                       <div>
                         <Label htmlFor="redact-keyword" className="text-xs font-semibold">Word or phrase to redact (optional)</Label>
@@ -845,7 +823,17 @@ export default function PdfRedactClient() {
                         <p className="text-[10px] text-muted-foreground leading-snug">
                           All values in points (1 pt = 1/72 inch). X/Y from bottom-left.
                         </p>
-                        <PdfAddButton label="Add redaction box" onClick={handleAddManualRect} />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <PdfAddButton label="Add redaction box" onClick={handleAddManualRect} />
+                          <button
+                            type="button"
+                            onClick={handleClearAllManual}
+                            disabled={manualRects.length === 0}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 disabled:pointer-events-none transition-colors"
+                          >
+                            <Eraser className="h-3.5 w-3.5" /> Clear all
+                          </button>
+                        </div>
                       </div>
 
                       {/* Error */}
@@ -861,6 +849,7 @@ export default function PdfRedactClient() {
                   isProcessing={isProcessing}
                   actionDisabled={!pdfFile || (!keyword.trim() && manualRects.length === 0)}
                   progress={isProcessing ? progress : null}
+                  actionHint="Black boxes drawn over content — underlying text may still be selectable"
                   onBack={handleReset}
                 />
               )}

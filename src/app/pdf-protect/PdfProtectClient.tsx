@@ -552,7 +552,6 @@ export default function PdfProtectClient() {
                 <PdfToolWorkspace
                   title="Protect PDF"
                   icon={<Lock className="h-5 w-5" />}
-                  infoText="Set a password and permissions. Read the honest limit note — pdf-lib cannot truly encrypt."
                   leftPane={
                     <div className="flex-1 flex items-center justify-center">
                       <PdfFileCard
@@ -564,17 +563,6 @@ export default function PdfProtectClient() {
                   }
                   rightPane={
                     <>
-                      {/* ⚠ Honest limitation — upfront yellow warning */}
-                      <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2.5">
-                        <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200">Honest limitation</p>
-                          <p className="text-[11px] text-amber-800/90 dark:text-amber-200/80 leading-snug mt-0.5">
-                            <strong>pdf-lib cannot encrypt PDFs in the browser.</strong> The download will NOT be password-protected. For real encryption, use Adobe Acrobat or qpdf.
-                          </p>
-                        </div>
-                      </div>
-
                       {/* Password field with show/hide toggle */}
                       <div>
                         <Label htmlFor="pdf-protect-password" className="text-xs font-semibold">Password</Label>
@@ -625,7 +613,7 @@ export default function PdfProtectClient() {
 
                       {/* Permissions — cosmetic only (pdf-lib cannot enforce) */}
                       <div>
-                        <Label className="text-xs font-semibold">Permissions <span className="text-muted-foreground font-normal">(cosmetic — pdf-lib cannot enforce)</span></Label>
+                        <Label className="text-xs font-semibold">Permissions</Label>
                         <div className="mt-2 grid grid-cols-1 gap-2">
                           <label className="flex items-center gap-2 rounded-lg border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
                             <Checkbox checked={allowPrinting} onCheckedChange={(v) => setAllowPrinting(v === true)} aria-label="Allow printing" />
@@ -654,6 +642,7 @@ export default function PdfProtectClient() {
                   onAction={handleProtect}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
+                  actionHint="pdf-lib cannot encrypt in-browser — download is NOT password-protected"
                   onBack={handleReset}
                 />
               )}

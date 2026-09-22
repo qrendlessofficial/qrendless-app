@@ -19,7 +19,6 @@ import {
   FileDown,
   FileText,
   Check,
-  AlertTriangle,
   Smartphone,
   Briefcase,
   Search,
@@ -754,21 +753,6 @@ export default function PdfCompareClient() {
               {!fileA || !fileB ? (
                 /* ── PRE-UPLOAD: two upload boxes ── */
                 <>
-                  {/* Honesty note */}
-                  <Card className="border-amber-500/40 bg-amber-500/5 mb-4">
-                    <CardContent className="p-3 sm:p-4">
-                      <div className="flex items-start gap-2.5">
-                        <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                        <div className="min-w-0">
-                          <p className="text-[11px] sm:text-xs font-bold text-amber-700 dark:text-amber-300">Honest note</p>
-                          <p className="text-[10px] sm:text-[11px] text-amber-700/90 dark:text-amber-300/80 leading-relaxed mt-0.5">
-                            This tool compares text content only, not visual layout or images. If you move a paragraph, change a font, or swap an image, the text may be the same so the diff may show no changes.
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
                   {/* Two upload areas */}
                   <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                     {renderUploadBox('a', 'Original', fileA, numPagesA, isReadingA, handleFileInputA, handleDropA, fileInputRefA, () => { setFileA(null); setNumPagesA(null); })}
@@ -780,7 +764,6 @@ export default function PdfCompareClient() {
                 <PdfToolWorkspace
                   title="Compare PDFs"
                   icon={<GitCompareArrows className="h-5 w-5" />}
-                  infoText="Upload two PDFs. Their text content is diffed line-by-line."
                   leftPane={
                     <div className="flex-1 flex flex-col gap-3">
                       {/* Two file cards side by side */}
@@ -861,17 +844,6 @@ export default function PdfCompareClient() {
                   }
                   rightPane={
                     <>
-                      {/* ⚠ Honest limitation — amber alert */}
-                      <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2.5">
-                        <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200">Honest limit</p>
-                          <p className="text-[11px] text-amber-800/90 dark:text-amber-200/80 leading-snug mt-0.5">
-                            Compares text content only, not visual layout or images.
-                          </p>
-                        </div>
-                      </div>
-
                       {/* Summary (when diff is ready) */}
                       {diff && !isProcessing ? (
                         <div className="rounded-lg border border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10 p-3 space-y-2">
@@ -960,6 +932,7 @@ export default function PdfCompareClient() {
                   onAction={handleCompare}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
+                  actionHint="Compares text content only — visual layout and images are not diffed"
                   onBack={handleReset}
                 />
               )}

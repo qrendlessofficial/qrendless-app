@@ -5,7 +5,8 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import {
   PdfToolWorkspace,
-  PdfPillSelect,
+  PdfOptionList,
+  PdfOptionItem,
 } from '@/components/shared/PdfToolWorkspace';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -38,8 +39,6 @@ import {
   Minimize2,
   Merge,
   Crop,
-  Link as LinkIcon,
-  ClipboardPaste,
   CheckCircle2,
 } from 'lucide-react';
 
@@ -465,7 +464,6 @@ export default function HtmlToPdfClient() {
               <PdfToolWorkspace
                 title="HTML to PDF"
                 icon={<FileText className="h-5 w-5" />}
-                infoText="Renders your HTML/CSS into a paginated PDF using jsPDF."
                 leftPane={
                   <div className="flex flex-col h-full">
                     <div className="flex items-center justify-between mb-2">
@@ -500,20 +498,21 @@ export default function HtmlToPdfClient() {
                   </div>
                 }
                 rightPane={
-                  <>
-                    <div>
-                      <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Input mode</Label>
-                      <div className="mt-2">
-                        <PdfPillSelect
-                          value={mode}
-                          onChange={(v: 'paste' | 'url') => setMode(v)}
-                          options={[
-                            { value: 'paste', label: 'Paste HTML', icon: <ClipboardPaste className="h-3 w-3" /> },
-                            { value: 'url', label: 'Enter URL', icon: <LinkIcon className="h-3 w-3" /> },
-                          ]}
-                        />
-                      </div>
-                    </div>
+                  <div className="space-y-5">
+                    <PdfOptionList>
+                      <PdfOptionItem
+                        title="Paste HTML"
+                        subtitle="Type or paste your HTML code directly"
+                        selected={mode === 'paste'}
+                        onClick={() => setMode('paste')}
+                      />
+                      <PdfOptionItem
+                        title="Enter URL"
+                        subtitle="Fetch a web page and render it to PDF"
+                        selected={mode === 'url'}
+                        onClick={() => setMode('url')}
+                      />
+                    </PdfOptionList>
                     {mode === 'paste' ? (
                       <div>
                         <div className="flex items-center justify-between gap-2">
@@ -592,13 +591,14 @@ export default function HtmlToPdfClient() {
                         </SelectContent>
                       </Select>
                     </div>
-                  </>
+                  </div>
                 }
                 actionLabel="Convert to PDF"
                 onAction={handleConvert}
                 isProcessing={isProcessing}
                 progress={isProcessing ? progress : null}
                 actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                onBack={handleReset}
               />
 
               {error && (

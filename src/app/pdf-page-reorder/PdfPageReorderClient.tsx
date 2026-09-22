@@ -510,13 +510,12 @@ export default function PdfPageReorderClient() {
                 <PdfToolWorkspace
                   title="Reorder Pages"
                   icon={<MoveVertical className="h-5 w-5" />}
-                  infoText="Drag the thumbnails to reorder pages. The new order is applied when you click Reorder."
                   actionLabel="Reorder Pages"
                   onAction={handleReorder}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
                   actionDisabled={!numPages || order.length === 0}
-                  actionHint={numPages ? `${order.length} of ${numPages} page${numPages === 1 ? '' : 's'} · ${formatBytes(pdfFile.size)}` : 'Reading PDF…'}
+                  actionHint={numPages ? `${order.length} of ${numPages} page${numPages === 1 ? '' : 's'} ready · ${formatBytes(pdfFile.size)} · Drag thumbnails to reorder.` : 'Reading PDF…'}
                   leftPane={
                     <div className="flex-1 flex flex-col">
                       {/* Header row */}
@@ -598,48 +597,26 @@ export default function PdfPageReorderClient() {
                     </div>
                   }
                   rightPane={
-                    <div className="space-y-3">
-                      <div className="rounded-lg border border-border bg-muted/30 px-3 py-2.5">
-                        <div className="flex items-center gap-2 text-xs">
-                          <MoveVertical className="h-3.5 w-3.5 text-primary" />
-                          <span className="text-muted-foreground">
-                            <span className="font-bold text-foreground tabular-nums">{order.length}</span> page{order.length === 1 ? '' : 's'} ready to reorder
-                          </span>
-                        </div>
-                        {numPages !== null && numPages !== order.length && (
-                          <div className="mt-1.5 text-[11px] text-amber-600 dark:text-amber-400 leading-snug">
-                            Order list has {order.length} of {numPages} pages — some pages may be missing.
-                          </div>
-                        )}
+                    <div className="space-y-4">
+                      {/* Summary — flat text line */}
+                      <div className="text-sm text-foreground">
+                        <span className="font-bold tabular-nums">{order.length}</span>
+                        <span className="text-muted-foreground"> of </span>
+                        <span className="font-bold tabular-nums">{numPages ?? '—'}</span>
+                        <span className="text-muted-foreground"> page{(numPages ?? 0) === 1 ? '' : 's'} ready to reorder</span>
                       </div>
 
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">
-                        Drag the thumbnails to reorder pages. New order is shown left-to-right, top-to-bottom. Click Reorder to build a new PDF with that order.
-                      </p>
-
-                      {/* Quick actions */}
-                      <div className="flex flex-col gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={handleResetOrder}
-                          disabled={isProcessing || isOriginalOrder}
-                          className="rounded-full h-8 text-[11px] justify-start"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" /> Reset to original order
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={handleReverse}
-                          disabled={isProcessing || order.length === 0}
-                          className="rounded-full h-8 text-[11px] justify-start"
-                        >
-                          <FlipHorizontal className="h-3.5 w-3.5" /> Reverse order
-                        </Button>
-                      </div>
+                      {/* Quick action — reset to original */}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleResetOrder}
+                        disabled={isProcessing || isOriginalOrder}
+                        className="rounded-full h-8 text-[11px]"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" /> Reset to original order
+                      </Button>
                     </div>
                   }
                   onBack={handleReset}

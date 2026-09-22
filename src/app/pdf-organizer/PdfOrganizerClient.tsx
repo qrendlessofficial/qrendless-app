@@ -601,7 +601,6 @@ export default function PdfOrganizerClient() {
                   <PdfToolWorkspace
                     title="Organize PDF"
                     icon={<LayoutGrid className="h-5 w-5" />}
-                    infoText="Reorder, rotate, or delete pages. All changes apply when you click Organize."
                     leftPane={
                       <div className="flex flex-col h-full">
                         {/* Small file header row with X remove */}
@@ -735,8 +734,8 @@ export default function PdfOrganizerClient() {
                           </div>
                         )}
                         {numPages && numPages > MAX_THUMBS && (
-                          <div className="mt-3 text-center text-[10px] sm:text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-lg px-3 py-2">
-                            This PDF has {numPages} pages. Only the first {MAX_THUMBS} pages are shown for organizer performance. For larger PDFs, split the file first with the PDF Splitter tool.
+                          <div className="mt-3 text-center text-[10px] sm:text-xs text-muted-foreground leading-snug">
+                            Showing the first {MAX_THUMBS} of {numPages} pages. For larger PDFs, split the file first with the PDF Splitter.
                           </div>
                         )}
                         {isRenderingThumbs && pages.length > 0 && (
@@ -747,27 +746,25 @@ export default function PdfOrganizerClient() {
                       </div>
                     }
                     rightPane={
-                      <div className="space-y-3">
+                      <div className="space-y-4">
                         {/* Summary */}
-                        <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-2">
-                          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider">Summary</div>
-                          <div className="space-y-1.5 text-xs sm:text-sm">
-                            <div className="flex items-center justify-between">
-                              <span className="text-muted-foreground">Pages</span>
-                              <span className="font-bold text-foreground tabular-nums">{pages.length}</span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span className="text-muted-foreground">Deleted</span>
-                              <span className="font-bold text-foreground tabular-nums">{pages.filter((p) => p.deleted).length}</span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span className="text-muted-foreground">Rotated</span>
-                              <span className="font-bold text-foreground tabular-nums">{pages.filter((p) => p.addedRotation !== 0).length}</span>
-                            </div>
-                            <div className="flex items-center justify-between pt-1.5 mt-1.5 border-t border-border/40">
-                              <span className="text-muted-foreground">Kept</span>
-                              <span className="font-bold text-primary tabular-nums">{pages.filter((p) => !p.deleted).length}</span>
-                            </div>
+                        <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-1.5">
+                          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Summary</div>
+                          <div className="flex items-center justify-between text-xs sm:text-sm">
+                            <span className="text-muted-foreground">Pages</span>
+                            <span className="font-bold text-foreground tabular-nums">{pages.length}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs sm:text-sm">
+                            <span className="text-muted-foreground">Deleted</span>
+                            <span className="font-bold text-foreground tabular-nums">{pages.filter((p) => p.deleted).length}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs sm:text-sm">
+                            <span className="text-muted-foreground">Rotated</span>
+                            <span className="font-bold text-foreground tabular-nums">{pages.filter((p) => p.addedRotation !== 0).length}</span>
+                          </div>
+                          <div className="flex items-center justify-between pt-1.5 mt-1.5 border-t border-border/40 text-xs sm:text-sm">
+                            <span className="text-muted-foreground">Kept</span>
+                            <span className="font-bold text-primary tabular-nums">{pages.filter((p) => !p.deleted).length}</span>
                           </div>
                         </div>
 
@@ -780,13 +777,6 @@ export default function PdfOrganizerClient() {
                         >
                           <RotateCcw className="h-3.5 w-3.5" /> Reset all changes
                         </Button>
-
-                        {/* Hint */}
-                        <div className="rounded-lg bg-muted/30 border border-border/40 p-3 text-[11px] sm:text-xs text-muted-foreground leading-relaxed space-y-1">
-                          <p><span className="font-semibold text-foreground">Drag</span> thumbnails to reorder.</p>
-                          <p>Click the <span className="font-semibold text-foreground">X</span> to delete (use Undo to restore).</p>
-                          <p className="flex items-center gap-1 flex-wrap">Click <RotateCw className="inline h-3 w-3 -mt-0.5" /> to rotate a page 90° clockwise.</p>
-                        </div>
                       </div>
                     }
                     actionLabel="Organize PDF"
@@ -794,7 +784,7 @@ export default function PdfOrganizerClient() {
                     isProcessing={isProcessing}
                     actionDisabled={pages.filter((p) => !p.deleted).length === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Drag pages to reorder, click X to delete, click rotate to turn.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Drag thumbnails to reorder. Click X to delete. Click rotate to turn a page 90°.'}
                     onBack={handleReset}
                   />
                   {error && !isProcessing && (

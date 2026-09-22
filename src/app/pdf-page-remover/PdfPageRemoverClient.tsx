@@ -503,13 +503,12 @@ export default function PdfPageRemoverClient() {
                 <PdfToolWorkspace
                   title="Delete Pages"
                   icon={<Trash2 className="h-5 w-5" />}
-                  infoText="Click the X on any thumbnail to mark it. Marked pages will be removed when you click Delete."
                   actionLabel={removeSet.size > 0 ? `Delete ${removeSet.size} page${removeSet.size === 1 ? '' : 's'}` : 'Delete Pages'}
                   onAction={handleRemove}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
                   actionDisabled={!numPages || removeSet.size === 0 || removeSet.size >= (numPages ?? 1)}
-                  actionHint={numPages ? `${numPages} page${numPages === 1 ? '' : 's'} in source · ${formatBytes(pdfFile.size)}` : 'Reading PDF…'}
+                  actionHint={numPages ? `${numPages} page${numPages === 1 ? '' : 's'} in source · ${formatBytes(pdfFile.size)} · Result keeps ${remainingCount} page${remainingCount === 1 ? '' : 's'}.` : 'Reading PDF…'}
                   leftPane={
                     <div className="flex-1 flex flex-col">
                       {/* Header row */}
@@ -583,28 +582,16 @@ export default function PdfPageRemoverClient() {
                     </div>
                   }
                   rightPane={
-                    <div className="space-y-3">
-                      {/* Summary card */}
-                      <div className="rounded-lg border border-border bg-muted/30 px-3 py-2.5">
-                        <div className="flex items-center gap-2 text-xs">
-                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                          <span className="text-muted-foreground">
-                            <span className="font-bold text-destructive tabular-nums">{removeSet.size}</span> of{' '}
-                            <span className="font-bold text-foreground tabular-nums">{numPages ?? '—'}</span> page{(numPages ?? 0) === 1 ? '' : 's'} marked
-                          </span>
-                        </div>
-                        {numPages !== null && (
-                          <div className="mt-1.5 text-[11px] text-muted-foreground leading-snug">
-                            Result: <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{remainingCount}</span> page{remainingCount === 1 ? '' : 's'} · {formatBytes(pdfFile.size)}
-                          </div>
-                        )}
+                    <div className="space-y-4">
+                      {/* Summary — flat text line */}
+                      <div className="text-sm text-foreground">
+                        <span className="font-bold tabular-nums">{removeSet.size}</span>
+                        <span className="text-muted-foreground"> of </span>
+                        <span className="font-bold tabular-nums">{numPages ?? '—'}</span>
+                        <span className="text-muted-foreground"> page{(numPages ?? 0) === 1 ? '' : 's'} marked</span>
                       </div>
 
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">
-                        Click the X on any thumbnail to mark it. Click again to undo. Marked pages will be removed when you click Delete.
-                      </p>
-
-                      {/* Quick actions */}
+                      {/* Quick actions — simple outline buttons */}
                       <div className="flex flex-wrap gap-2">
                         <Button
                           type="button"

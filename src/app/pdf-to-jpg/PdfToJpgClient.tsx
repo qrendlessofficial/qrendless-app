@@ -6,7 +6,8 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import {
   PdfToolWorkspace,
   PdfFileCard,
-  PdfPillSelect,
+  PdfOptionList,
+  PdfOptionItem,
 } from '@/components/shared/PdfToolWorkspace';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -32,7 +33,6 @@ import {
   Smartphone,
   Boxes,
   RotateCw,
-  FileText,
   CheckCircle2,
 } from 'lucide-react';
 
@@ -414,41 +414,33 @@ export default function PdfToJpgClient() {
                   <PdfToolWorkspace
                     title="PDF to JPG"
                     icon={<FileImage className="h-5 w-5" />}
-                    infoText={`Each PDF page becomes a ${format.toUpperCase()} image. Multiple pages download as a single ZIP file.`}
                     leftPane={
-                      <PdfFileCard
-                        filename={pdfFile.name}
-                        fileSize={formatBytes(pdfFile.size)}
-                        pageCount={numPages ?? undefined}
-                        thumbnail={
-                          <div className="flex flex-col items-center gap-2 text-slate-400 dark:text-slate-500">
-                            <FileText className="h-12 w-12" />
-                            <span className="text-[10px] uppercase tracking-wider font-semibold">
-                              {format.toUpperCase()} · {scale}x
-                            </span>
-                          </div>
-                        }
-                        onRemove={handleReset}
-                      />
+                      <div className="flex items-center justify-center h-full py-6">
+                        <PdfFileCard
+                          filename={pdfFile.name}
+                          fileSize={formatBytes(pdfFile.size)}
+                          pageCount={numPages ?? undefined}
+                          onRemove={handleReset}
+                        />
+                      </div>
                     }
                     rightPane={
                       <>
-                        <div>
-                          <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                            Output format
-                          </Label>
-                          <div className="mt-2">
-                            <PdfPillSelect
-                              value={format}
-                              onChange={(v: 'jpg' | 'png') => setFormat(v)}
-                              options={[
-                                { value: 'jpg', label: 'JPG', icon: <FileImage className="h-3 w-3" /> },
-                                { value: 'png', label: 'PNG', icon: <FileImage className="h-3 w-3" /> },
-                              ]}
-                            />
-                          </div>
-                        </div>
-                        <div>
+                        <PdfOptionList>
+                          <PdfOptionItem
+                            title="JPG"
+                            subtitle="Smaller file size, best for photos"
+                            selected={format === 'jpg'}
+                            onClick={() => setFormat('jpg')}
+                          />
+                          <PdfOptionItem
+                            title="PNG"
+                            subtitle="Lossless, sharp text and lines"
+                            selected={format === 'png'}
+                            onClick={() => setFormat('png')}
+                          />
+                        </PdfOptionList>
+                        <div className="mt-5">
                           <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             Quality {format === 'png' ? '(PNG only)' : `(${quality}%)`}
                           </Label>
@@ -465,7 +457,7 @@ export default function PdfToJpgClient() {
                             <span>50%</span><span>100%</span>
                           </div>
                         </div>
-                        <div>
+                        <div className="mt-5">
                           <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
                             <Eye className="h-3 w-3" /> Render scale {scale}x
                           </Label>

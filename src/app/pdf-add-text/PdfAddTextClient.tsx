@@ -633,24 +633,8 @@ export default function PdfAddTextClient() {
                 <PdfToolWorkspace
                   title="Add Text to PDF"
                   icon={<Type className="h-5 w-5" />}
-                  infoText="Click on the page preview to place text boxes. Configure each box on the right."
                   leftPane={
                     <div className="flex-1 flex flex-col gap-3">
-                      {/* File badge (small) */}
-                      <div className="flex items-center justify-between gap-2 rounded-lg border border-border/40 bg-card px-3 py-2">
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-foreground truncate">{pdfFile.name}</p>
-                          <p className="text-[10px] text-muted-foreground tabular-nums">{formatBytes(pdfFile.size)}{numPages ? ` · ${numPages} page${numPages === 1 ? '' : 's'}` : ''}</p>
-                        </div>
-                        <button
-                          onClick={handleReset}
-                          className="shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                          aria-label="Pick another PDF"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-
                       {/* Canvas + marker overlay */}
                       <div className="relative flex justify-center rounded-lg border border-border/40 bg-muted/20 p-3 flex-1 flex items-center min-h-[280px]">
                         {/* Position marker — 12px red dot + white ring */}
@@ -730,7 +714,7 @@ export default function PdfAddTextClient() {
                   rightPane={
                     <>
                       {/* Text box row 1 — single text box per session */}
-                      <div className="rounded-lg border border-border/40 p-3 space-y-3">
+                      <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
                             <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary text-[10px] font-bold">1</span>

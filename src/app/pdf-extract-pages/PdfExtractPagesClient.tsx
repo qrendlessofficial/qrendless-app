@@ -484,13 +484,12 @@ export default function PdfExtractPagesClient() {
                 <PdfToolWorkspace
                   title="Extract Pages"
                   icon={<Scissors className="h-5 w-5" />}
-                  infoText="Enter the page numbers you want. The output is a single PDF with just those pages, in the order you typed."
                   actionLabel={selectedCount > 0 ? `Extract ${selectedCount} page${selectedCount === 1 ? '' : 's'}` : 'Extract Pages'}
                   onAction={handleExtract}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
                   actionDisabled={!numPages || selectedCount === 0}
-                  actionHint={numPages ? `${numPages} page${numPages === 1 ? '' : 's'} in source · ${formatBytes(pdfFile.size)}` : 'Reading PDF…'}
+                  actionHint={numPages ? `${numPages} page${numPages === 1 ? '' : 's'} in source · ${formatBytes(pdfFile.size)} · Output is a single PDF with just the pages you enter.` : 'Reading PDF…'}
                   leftPane={
                     <div className="flex-1 flex items-center justify-center">
                       <PdfFileCard
@@ -498,12 +497,6 @@ export default function PdfExtractPagesClient() {
                         fileSize={formatBytes(pdfFile.size)}
                         pageCount={numPages ?? undefined}
                         onRemove={handleReset}
-                        thumbnail={
-                          <div className="flex flex-col items-center justify-center gap-1.5 h-full">
-                            <FileText className="h-10 w-10 text-muted-foreground/40" />
-                            <span className="text-[10px] font-medium text-muted-foreground/70">PDF</span>
-                          </div>
-                        }
                         badge={
                           numPages ? (
                             <span className="inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">

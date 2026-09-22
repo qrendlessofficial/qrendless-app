@@ -6,10 +6,12 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+
 import {
   PdfToolWorkspace,
   PdfFileCard,
+  PdfOptionItem,
+  PdfOptionList,
 } from '@/components/shared/PdfToolWorkspace';
 import {
   FileText,
@@ -461,61 +463,40 @@ export default function PdfCompressorClient() {
                 </div>
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
-                <div className="max-w-5xl mx-auto space-y-4">
+                <div className="max-w-6xl mx-auto">
                   <PdfToolWorkspace
                     title="Compress PDF"
                     icon={<Minimize2 className="h-5 w-5" />}
-                    infoText="Pick a compression level. Recommended is balanced for most PDFs."
                     leftPane={
                       <div className="flex items-center justify-center h-full py-6">
                         <PdfFileCard
                           filename={originalFile.name}
                           fileSize={formatBytes(originalSize)}
                           onRemove={handleReset}
-                          thumbnail={
-                            <div className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                              <FileText className="h-6 w-6" />
-                            </div>
-                          }
                         />
                       </div>
                     }
                     rightPane={
-                      <div className="space-y-2.5">
-                        <Label className="text-[10px] sm:text-xs font-semibold">Compression level</Label>
+                      <PdfOptionList>
                         {(Object.keys(LEVEL_META) as CompressionLevel[]).map((lv) => {
                           const meta = LEVEL_META[lv];
-                          const Icon = lv === 'extreme' ? Gauge : lv === 'recommended' ? Sparkles : Shield;
-                          const active = level === lv;
                           const subtitle =
                             lv === 'extreme'
-                              ? 'Best for size, lower quality'
+                              ? 'Less quality, high compression'
                               : lv === 'recommended'
-                                ? 'Balanced'
-                                : 'Best quality, larger size';
+                                ? 'Good quality, good compression'
+                                : 'High quality, less compression';
                           return (
-                            <button
+                            <PdfOptionItem
                               key={lv}
-                              type="button"
+                              title={meta.label + ' compression'}
+                              subtitle={subtitle}
+                              selected={level === lv}
                               onClick={() => setLevel(lv)}
-                              className={`w-full text-left p-3 rounded-lg border transition-all no-underline ${active ? 'ring-2 ring-primary border-primary bg-primary/5' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
-                              aria-pressed={active}
-                            >
-                              <div className="flex items-center gap-2 mb-1">
-                                <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                                <span className={`text-xs sm:text-sm font-bold ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</span>
-                                {active && <Check className="h-3.5 w-3.5 text-primary ml-auto" />}
-                              </div>
-                              <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-tight">{subtitle}</p>
-                            </button>
+                            />
                           );
                         })}
-                        <Alert className="border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">
-                          <AlertDescription className="text-[11px] sm:text-xs leading-relaxed">
-                            {COMPRESSION_HINT}
-                          </AlertDescription>
-                        </Alert>
-                      </div>
+                      </PdfOptionList>
                     }
                     actionLabel="Compress PDF"
                     onAction={handleCompress}

@@ -7,7 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import {
   Stamp,
@@ -627,7 +633,6 @@ export default function PdfWatermarkClient() {
                   <PdfToolWorkspace
                     title="Add Watermark"
                     icon={<Stamp className="h-5 w-5" />}
-                    infoText="Configure your watermark. The live preview on the left shows placement."
                     leftPane={
                       <div className="flex flex-col h-full">
                         {/* Small file header row with X remove */}
@@ -724,27 +729,19 @@ export default function PdfWatermarkClient() {
 
                         {/* Font */}
                         <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
+                          <Label htmlFor="wm-font" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
                             <Type className="h-3.5 w-3.5" /> Font
                           </Label>
-                          <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-                            {FONT_OPTIONS.map((f) => {
-                              const active = font === f.key;
-                              return (
-                                <button
-                                  key={f.key}
-                                  type="button"
-                                  onClick={() => onFontChange(f.key)}
-                                  aria-pressed={active}
-                                  className={`px-2 py-1.5 rounded-md text-[10px] font-semibold transition-colors border ${active ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/60 text-foreground hover:bg-muted border-border/60'}`}
-                                >
-                                  <span style={{ fontFamily: f.css, fontWeight: f.key.endsWith('Bold') ? 700 : 400 }}>
-                                    {f.label}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
+                          <Select value={font} onValueChange={(v) => onFontChange(v as WmFont)}>
+                            <SelectTrigger id="wm-font" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
+                              <SelectValue placeholder="Pick a font" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {FONT_OPTIONS.map((f) => (
+                                <SelectItem key={f.key} value={f.key}>{f.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
 
                         {/* Font size */}
@@ -844,92 +841,53 @@ export default function PdfWatermarkClient() {
 
                         {/* Position */}
                         <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
+                          <Label htmlFor="wm-position" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
                             <Move className="h-3.5 w-3.5" /> Position
                           </Label>
-                          <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-                            {POSITION_OPTIONS.map((pos) => {
-                              const active = position === pos;
-                              return (
-                                <button
-                                  key={pos}
-                                  type="button"
-                                  onClick={() => onPositionChange(pos)}
-                                  aria-pressed={active}
-                                  className={`px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-all border ${active ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border-border/60'}`}
-                                >
-                                  {POSITION_LABELS[pos]}
-                                </button>
-                              );
-                            })}
-                          </div>
+                          <Select value={position} onValueChange={(v) => onPositionChange(v as WmPosition)}>
+                            <SelectTrigger id="wm-position" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
+                              <SelectValue placeholder="Pick a position" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {POSITION_OPTIONS.map((pos) => (
+                                <SelectItem key={pos} value={pos}>{POSITION_LABELS[pos]}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
 
                         {/* Rotation */}
                         <div>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <Label htmlFor="wm-rotation" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
-                              <RotateCw className="h-3.5 w-3.5" /> Rotation
-                            </Label>
-                            <span className="text-[10px] sm:text-xs font-bold text-foreground tabular-nums">{rotation}°</span>
-                          </div>
-                          <input
-                            id="wm-rotation"
-                            type="range"
-                            min={-180}
-                            max={180}
-                            step={1}
-                            value={rotation}
-                            onChange={(e) => onRotationChange(parseInt(e.target.value, 10))}
-                            className="w-full h-2 rounded-full bg-muted accent-primary"
-                            aria-label="Rotation"
-                          />
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            {[-45, 0, 45, 90, -90, 180].map((preset) => (
-                              <button
-                                key={preset}
-                                type="button"
-                                onClick={() => onRotationChange(preset)}
-                                className={`px-2.5 py-1 rounded-md text-[10px] font-semibold transition-colors border ${rotation === preset ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/60 text-foreground hover:bg-muted border-border/60'}`}
-                              >
-                                {preset}°
-                              </button>
-                            ))}
-                          </div>
+                          <Label htmlFor="wm-rotation" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
+                            <RotateCw className="h-3.5 w-3.5" /> Rotation
+                          </Label>
+                          <Select value={String(rotation)} onValueChange={(v) => onRotationChange(parseInt(v, 10))}>
+                            <SelectTrigger id="wm-rotation" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
+                              <SelectValue placeholder="Pick a rotation" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {[0, 45, 90, 180, -45, -90, -180].map((r) => (
+                                <SelectItem key={r} value={String(r)}>{r}°</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
 
                         {/* Layer (over / under) */}
                         <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
+                          <Label htmlFor="wm-layer" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
                             <Layers className="h-3.5 w-3.5" /> Layer
                           </Label>
-                          <div className="mt-1.5 grid grid-cols-2 gap-2">
-                            <button
-                              type="button"
-                              onClick={() => onLayerChange('over')}
-                              className={`px-2.5 py-2 rounded-md text-[11px] font-semibold transition-colors border ${layer === 'over' ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border-border/60'}`}
-                            >
-                              Over — on top of page content
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onLayerChange('under')}
-                              className={`px-2.5 py-2 rounded-md text-[11px] font-semibold transition-colors border ${layer === 'under' ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border-border/60'}`}
-                            >
-                              Under — behind page content
-                            </button>
-                          </div>
-                          <p className="mt-1 text-[10px] text-muted-foreground/80 leading-snug">
-                            Over: watermark is drawn on top of existing text and images. Under: watermark is drawn first, so page content appears in front of it.
-                          </p>
+                          <Select value={layer} onValueChange={(v) => onLayerChange(v as WmLayer)}>
+                            <SelectTrigger id="wm-layer" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
+                              <SelectValue placeholder="Pick a layer" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="over">Over — on top of page content</SelectItem>
+                              <SelectItem value="under">Under — behind page content</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </div>
-
-                        {/* Opacity approximation alert */}
-                        <Alert className="border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">
-                          <AlertDescription className="text-[11px] sm:text-xs leading-relaxed">
-                            Opacity is approximate — pdf-lib applies text alpha via the ca operator, which most modern viewers honor but some older viewers may render at full color.
-                          </AlertDescription>
-                        </Alert>
                       </div>
                     }
                     actionLabel="Add Watermark"
@@ -937,7 +895,7 @@ export default function PdfWatermarkClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || !wmText.trim()}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview on the left reflects your text, color, opacity, position, and rotation.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview on the left reflects your text, color, opacity, position, and rotation. Opacity is approximate — most modern viewers honor it, but a few older viewers may render at full color.'}
                     onBack={handleReset}
                   />
                   {error && !isProcessing && (

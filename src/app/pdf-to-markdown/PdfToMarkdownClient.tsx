@@ -526,31 +526,24 @@ export default function PdfToMarkdownClient() {
                   <PdfToolWorkspace
                     title="PDF to Markdown"
                     icon={<FileText className="h-5 w-5" />}
-                    infoText="Extracts text from your PDF and formats it as Markdown with headings and lists."
                     leftPane={
-                      <PdfFileCard
-                        filename={pdfFile.name}
-                        fileSize={formatBytes(pdfFile.size)}
-                        pageCount={numPages ?? undefined}
-                        thumbnail={
-                          <div className="flex flex-col items-center gap-2 text-slate-400 dark:text-slate-500">
-                            <FileText className="h-12 w-12" />
-                            <span className="text-[10px] uppercase tracking-wider font-semibold">.md</span>
-                          </div>
-                        }
-                        onRemove={handleReset}
-                      />
+                      <div className="flex items-center justify-center h-full py-6">
+                        <PdfFileCard
+                          filename={pdfFile.name}
+                          fileSize={formatBytes(pdfFile.size)}
+                          pageCount={numPages ?? undefined}
+                          onRemove={handleReset}
+                        />
+                      </div>
                     }
                     rightPane={
                       <div className="space-y-3 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                        <div className="rounded-lg border border-border/40 bg-muted/40 p-3">
-                          <p className="font-semibold text-foreground mb-1">Output: one .md file</p>
-                          <p>
-                            Each PDF page becomes a section with a{' '}
-                            <code className="px-1 py-0.5 rounded bg-muted text-foreground text-[10px]">## Page N</code>{' '}
-                            header. Headings are detected from font sizes; bullet points are detected from bullet characters.
-                          </p>
-                        </div>
+                        <p className="font-semibold text-foreground">Output: one .md file</p>
+                        <p>
+                          Each PDF page becomes a section with a{' '}
+                          <code className="px-1 py-0.5 rounded bg-muted text-foreground text-[10px]">## Page N</code>{' '}
+                          header. Headings are detected from font sizes; bullet points are detected from bullet characters.
+                        </p>
                         <p>
                           Click <span className="font-semibold text-foreground">Convert to Markdown</span> below to extract the text layer of your PDF using pdf.js. Images are not extracted — only text.
                         </p>

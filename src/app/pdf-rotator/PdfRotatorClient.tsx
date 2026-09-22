@@ -6,10 +6,13 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import {
+  PdfToolWorkspace,
+  PdfOptionList,
+  PdfOptionItem,
+} from '@/components/shared/PdfToolWorkspace';
 import {
   RotateCw,
-  RotateCcw,
   UploadCloud,
   Download,
   Loader2,
@@ -555,7 +558,6 @@ export default function PdfRotatorClient() {
                   <PdfToolWorkspace
                     title="Rotate PDF"
                     icon={<RotateCw className="h-5 w-5" />}
-                    infoText="Rotate all pages at once, or rotate individual pages on the left."
                     leftPane={
                       <div className="flex flex-col h-full">
                         {/* Small file header row with X remove */}
@@ -652,39 +654,26 @@ export default function PdfRotatorClient() {
                       <div className="space-y-3">
                         <div>
                           <Label className="text-[10px] sm:text-xs font-semibold">Rotate all pages</Label>
-                          <p className="text-[10px] text-muted-foreground mt-0.5 mb-2.5 leading-snug">
-                            Apply a rotation to every page at once. For per-page rotation, use the rotate button on each thumbnail on the left.
-                          </p>
-                          <div className="grid grid-cols-3 gap-2">
-                            <button
-                              type="button"
+                          <PdfOptionList>
+                            <PdfOptionItem
+                              title="Rotate all 90°"
+                              subtitle="Clockwise quarter turn"
+                              selected={false}
                               onClick={() => handleRotateAll(90)}
-                              className="flex flex-col items-center gap-1.5 px-2 py-3 rounded-lg text-[11px] sm:text-xs font-semibold transition-all no-underline bg-muted/60 hover:bg-primary/15 hover:text-primary text-foreground border border-border/40"
-                            >
-                              <RotateCw className="h-5 w-5" /> All 90°
-                            </button>
-                            <button
-                              type="button"
+                            />
+                            <PdfOptionItem
+                              title="Rotate all 180°"
+                              subtitle="Half-turn (upside down)"
+                              selected={false}
                               onClick={() => handleRotateAll(180)}
-                              className="flex flex-col items-center gap-1.5 px-2 py-3 rounded-lg text-[11px] sm:text-xs font-semibold transition-all no-underline bg-muted/60 hover:bg-primary/15 hover:text-primary text-foreground border border-border/40"
-                            >
-                              <RotateCw className="h-5 w-5 opacity-50" /> All 180°
-                            </button>
-                            <button
-                              type="button"
+                            />
+                            <PdfOptionItem
+                              title="Rotate all 270°"
+                              subtitle="Counter-clockwise quarter turn"
+                              selected={false}
                               onClick={() => handleRotateAll(270)}
-                              className="flex flex-col items-center gap-1.5 px-2 py-3 rounded-lg text-[11px] sm:text-xs font-semibold transition-all no-underline bg-muted/60 hover:bg-primary/15 hover:text-primary text-foreground border border-border/40"
-                            >
-                              <RotateCcw className="h-5 w-5" /> All 270°
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Hint */}
-                        <div className="rounded-lg bg-muted/30 border border-border/40 p-3 text-[11px] sm:text-xs text-muted-foreground leading-relaxed space-y-1">
-                          <p>Each click on <RotateCw className="inline h-3 w-3 -mt-0.5" /> adds 90° to a page.</p>
-                          <p>Click the same page up to 3 times to cycle through 90° → 180° → 270°.</p>
-                          <p>Click <span className="font-semibold text-foreground">Rotate PDF</span> below to apply all queued rotations and download.</p>
+                            />
+                          </PdfOptionList>
                         </div>
 
                         {rotatedCount > 0 && (
@@ -699,7 +688,7 @@ export default function PdfRotatorClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || rotatedCount === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Rotate every page with the buttons on the right, or rotate individual pages on the left.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Use the buttons on the right to rotate every page, or click rotate on individual thumbnails on the left. Each click adds 90°.'}
                     onBack={handleReset}
                   />
                   {error && !isProcessing && (

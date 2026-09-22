@@ -522,7 +522,6 @@ export default function PdfUnlockClient() {
                 <PdfToolWorkspace
                   title="Unlock PDF"
                   icon={<Unlock className="h-5 w-5" />}
-                  infoText="Enter the owner password if prompted. Open-password PDFs cannot be unlocked here."
                   leftPane={
                     <div className="flex-1 flex flex-col items-center justify-center gap-3">
                       <PdfFileCard
@@ -550,17 +549,6 @@ export default function PdfUnlockClient() {
                   }
                   rightPane={
                     <>
-                      {/* ⚠ Honest limitation — yellow warning */}
-                      <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2.5">
-                        <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200">Honest limitation</p>
-                          <p className="text-[11px] text-amber-800/90 dark:text-amber-200/80 leading-snug mt-0.5">
-                            <strong>Removes owner-password restrictions only.</strong> Cannot decrypt PDFs that require an open-password — pdf-lib loads with <code>ignoreEncryption</code> and re-saves without the /Encrypt dictionary. For AES-256 open passwords, use Adobe Acrobat or qpdf.
-                          </p>
-                        </div>
-                      </div>
-
                       {/* Password field — only when encrypted */}
                       {needsPassword ? (
                         <div>
@@ -609,6 +597,7 @@ export default function PdfUnlockClient() {
                   onAction={handleUnlock}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
+                  actionHint="Removes owner-password restrictions only — cannot decrypt open-password PDFs in-browser"
                   onBack={handleReset}
                 />
               )}

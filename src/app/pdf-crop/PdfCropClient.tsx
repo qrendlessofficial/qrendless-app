@@ -6,7 +6,6 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import {
   Crop,
@@ -568,7 +567,6 @@ export default function PdfCropClient() {
                   <PdfToolWorkspace
                     title="Crop PDF"
                     icon={<Crop className="h-5 w-5" />}
-                    infoText="Set the crop margins. The visible area becomes the new page."
                     leftPane={
                       <div className="flex flex-col h-full">
                         {/* Small file header */}
@@ -633,48 +631,6 @@ export default function PdfCropClient() {
                             Dashed box = area that will be kept. Outer box = full page.
                           </p>
                         </div>
-
-                        {/* Apply to (toggle) + page navigator */}
-                        <div className="mt-3 pt-3 border-t border-border/40">
-                          <Label className="text-[10px] sm:text-xs font-semibold">Apply to</Label>
-                          <div className="mt-1.5 flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setApplyMode('all')}
-                              className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${applyMode === 'all' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                            >
-                              All {numPages ?? ''} pages
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setApplyMode('specific')}
-                              className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${applyMode === 'specific' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                            >
-                              Specific pages
-                            </button>
-                          </div>
-                          {applyMode === 'specific' && (
-                            <div className="mt-2">
-                              <input
-                                type="text"
-                                value={pageRange}
-                                onChange={(e) => setPageRange(e.target.value)}
-                                placeholder="e.g. 1, 3, 5-7"
-                                spellCheck={false}
-                                className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
-                                aria-label="Page range to crop"
-                              />
-                              <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
-                                Page numbers start at 1. Commas list pages, dashes give a range.
-                              </p>
-                            </div>
-                          )}
-                          {numPages && numPages > 1 ? (
-                            <p className="mt-2 text-center text-[10px] sm:text-[11px] text-muted-foreground tabular-nums">
-                              Page 1 of {numPages} (preview shown above)
-                            </p>
-                          ) : null}
-                        </div>
                       </div>
                     }
                     rightPane={
@@ -737,12 +693,42 @@ export default function PdfCropClient() {
                           </div>
                         </div>
 
-                        {/* CropBox behavior alert */}
-                        <Alert className="border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">
-                          <AlertDescription className="text-[11px] sm:text-xs leading-relaxed">
-                            Crop sets the PDF CropBox; some viewers may still show the original page area until the file is re-saved by another tool.
-                          </AlertDescription>
-                        </Alert>
+                        {/* Page range */}
+                        <div>
+                          <Label className="text-[10px] sm:text-xs font-semibold">Apply to</Label>
+                          <div className="mt-1.5 flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setApplyMode('all')}
+                              className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${applyMode === 'all' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                            >
+                              All {numPages ?? ''} pages
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setApplyMode('specific')}
+                              className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${applyMode === 'specific' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                            >
+                              Specific pages
+                            </button>
+                          </div>
+                          {applyMode === 'specific' && (
+                            <div className="mt-2">
+                              <input
+                                type="text"
+                                value={pageRange}
+                                onChange={(e) => setPageRange(e.target.value)}
+                                placeholder="e.g. 1, 3, 5-7"
+                                spellCheck={false}
+                                className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+                                aria-label="Page range to crop"
+                              />
+                              <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+                                Page numbers start at 1. Commas list pages, dashes give a range.
+                              </p>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     }
                     actionLabel="Crop PDF"
@@ -750,7 +736,7 @@ export default function PdfCropClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Margins trim from each side. The dashed box on the left shows the kept area.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Margins trim from each side. The dashed box on the left shows the kept area. Crop sets the PDF CropBox — some viewers may still show the original page area until the file is re-saved by another tool.'}
                     onBack={handleReset}
                   />
 

@@ -467,7 +467,6 @@ export default function JpgToPdfClient() {
                 <PdfToolWorkspace
                   title="JPG to PDF"
                   icon={<FileImage className="h-5 w-5" />}
-                  infoText="Combine your JPG images into one PDF. Drag a card up or down to reorder pages on the left."
                   headerBadge={
                     <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary text-[11px] font-semibold px-2.5 py-0.5">
                       {imageItems.length} image{imageItems.length === 1 ? '' : 's'}
@@ -532,7 +531,7 @@ export default function JpgToPdfClient() {
                     </div>
                   }
                   rightPane={
-                    <>
+                    <div className="space-y-5">
                       <div>
                         <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Page size</Label>
                         <Select value={pageSize} onValueChange={(v) => setPageSize(v as 'a4' | 'letter' | 'fit')}>
@@ -576,7 +575,7 @@ export default function JpgToPdfClient() {
                           </SelectContent>
                         </Select>
                       </div>
-                    </>
+                    </div>
                   }
                   actionLabel={`Convert to PDF${imageItems.length > 0 ? ` (${imageItems.length} page${imageItems.length === 1 ? '' : 's'})` : ''}`}
                   onAction={handleCreatePdf}

@@ -11,6 +11,8 @@ import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   PdfToolWorkspace,
   PdfFileCard,
+  PdfOptionList,
+  PdfOptionItem,
 } from '@/components/shared/PdfToolWorkspace';
 import {
   FileText,
@@ -35,7 +37,6 @@ import {
   BookOpen,
   ScrollText,
   FileStack,
-  GripVertical,
   UploadCloud,
   ArrowDownAZ,
 } from 'lucide-react';
@@ -520,12 +521,6 @@ export default function PdfMergerClient() {
                                     {idx + 1}
                                   </span>
                                 }
-                                thumbnail={
-                                  <div className="flex flex-col items-center justify-center gap-1.5 h-full">
-                                    <GripVertical className="h-4 w-4 text-muted-foreground/40" />
-                                    <FileText className="h-10 w-10 text-muted-foreground/30" />
-                                  </div>
-                                }
                               />
                             </Reorder.Item>
                           ))}
@@ -558,21 +553,16 @@ export default function PdfMergerClient() {
                     </div>
                   }
                   rightPane={
-                    <div className="space-y-3">
-                      <label className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2.5 cursor-pointer hover:bg-muted/50 transition-colors">
-                        <input
-                          type="checkbox"
-                          defaultChecked
-                          className="mt-0.5 h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
-                        />
-                        <span className="text-xs text-foreground leading-snug">
-                          Merge all files in the order shown
-                        </span>
-                      </label>
-                      <div className="text-[11px] text-muted-foreground leading-relaxed">
-                        Files will be combined left-to-right in the order above. Drag the cards to reorder them, or click the sort button to alphabetize.
-                      </div>
-                    </div>
+                    <PdfOptionList>
+                      <PdfOptionItem
+                        title="Merge all files in the order shown"
+                        subtitle="Files combine left-to-right as displayed above."
+                        selected
+                        onClick={() => {
+                          /* informational row — order is implicit, nothing to toggle */
+                        }}
+                      />
+                    </PdfOptionList>
                   }
                   onBack={handleReset}
                 />
