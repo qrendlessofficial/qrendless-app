@@ -104,8 +104,7 @@ const COMPRESSION_HINT =
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfCompressorClient() {
-  const [originalFile, setOriginalFile] = useState<File | null>(null);
-  const [originalSize, setOriginalSize] = useState<number>(0);
+  const [files, setFiles] = useState<File[]>([]);
   const [level, setLevel] = useState<CompressionLevel>('recommended');
   const [compressedBytes, setCompressedBytes] = useState<Uint8Array | null>(null);
   const [compressedSize, setCompressedSize] = useState<number>(0);
@@ -119,12 +118,17 @@ export default function PdfCompressorClient() {
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const compressedUrlRef = useRef<string | null>(null);
+  // Derived: the primary file for preview (first in the array)
+  const originalFile = files[0] ?? null;
+  const originalSize = files.reduce((s, f) => s + f.size, 0);
 
-  // ─── Load file: validate, set state ───
-  const loadFile = useCallback((file: File) => {
-    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-    if (!isPdf) {
-      setError('Please pick a PDF file (.pdf).');
+  // ─── Add files (bulk support — append to array) ───
+  const addFiles = useCallback((newFiles: FileList | File[]) => {
+    const pdfs = Array.from(newFiles).filter(
+      (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+    );
+    if (pdfs.length === 0) {
+      setError('Please pick PDF files (.pdf).');
       return;
     }
     setError(null);
@@ -139,9 +143,8 @@ export default function PdfCompressorClient() {
       URL.revokeObjectURL(compressedUrlRef.current);
       compressedUrlRef.current = null;
     }
-    setOriginalFile(file);
+    setFiles((prev) => [...prev, ...pdfs]);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-    setOriginalSize(file.size);
   }, []);
 
   // ─── Render first page of uploaded PDF to canvas (real preview, not placeholder) ───
@@ -182,19 +185,17 @@ export default function PdfCompressorClient() {
     return () => { cancelled = true; };
   }, [originalFile]);
 
-  // ─── File input + drag/drop + paste handlers ───
+  // ─── File input + drag/drop + paste handlers (bulk — accept multiple) ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) loadFile(file);
+    if (e.target.files && e.target.files.length > 0) addFiles(e.target.files);
     e.target.value = '';
-  }, [loadFile]);
+  }, [addFiles]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) loadFile(file);
-  }, [loadFile]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files);
+  }, [addFiles]);
 
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -211,21 +212,24 @@ export default function PdfCompressorClient() {
     const handlePaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
       if (!items) return;
+      const pasted: File[] = [];
       for (let i = 0; i < items.length; i += 1) {
         const it = items[i];
         if (it.kind === 'file') {
           const file = it.getAsFile();
           if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
-            loadFile(file);
-            e.preventDefault();
-            break;
+            pasted.push(file);
           }
         }
+      }
+      if (pasted.length > 0) {
+        addFiles(pasted);
+        e.preventDefault();
       }
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [loadFile]);
+  }, [addFiles]);
 
   // Cleanup blob URL on unmount
   useEffect(() => {
@@ -236,55 +240,57 @@ export default function PdfCompressorClient() {
     };
   }, []);
 
-  // ─── Compress PDF (100% browser-based via pdf-lib) ───
+  // ─── Compress PDFs (100% browser-based via pdf-lib; bulk → ZIP via JSZip) ───
   const handleCompress = useCallback(async () => {
-    if (!originalFile) return;
+    if (files.length === 0) return;
     setError(null);
     setIsProcessing(true);
-    setProgress(10);
+    setProgress(5);
     setHasResult(false);
     setCompressedBytes(null);
     setCompressedSize(0);
     try {
-      // dynamic import — keeps pdf-lib out of the main bundle
       const { PDFDocument } = await import('pdf-lib');
-      setProgress(25);
-
-      const arrayBuffer = await originalFile.arrayBuffer();
-      const bytes = new Uint8Array(arrayBuffer);
-      setProgress(45);
-
-      // Load the source PDF (ignoreEncryption so it does not fail on locked-but-not-encrypted docs)
-      const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      setProgress(65);
-
-      // Apply compression based on level
-      if (level === 'extreme') {
-        // Strip extra metadata to make the file smaller
-        try {
-          srcDoc.setProducer('');
-          srcDoc.setCreator('');
-          // Trapped is not directly settable in pdf-lib; metadata strip via setTitle/setSubject etc.
-          srcDoc.setSubject('');
-          srcDoc.setKeywords([]);
-        } catch {
-          // no-op — some PDFs may not have these fields
-        }
-      }
-
       const useObjectStreams = level !== 'less';
-      const outBytes = await srcDoc.save({
-        useObjectStreams,
-        addDefaultPage: false,
-        objectsPerTick: 50,
-      });
-      setProgress(90);
-
-      // Convert Uint8Array to a Blob-friendly ArrayBuffer copy
-      const outBuf = outBytes.slice().buffer;
-      const blob = new Blob([outBuf], { type: 'application/pdf' });
-      setCompressedBytes(outBytes);
-      setCompressedSize(blob.size);
+      const isExtreme = level === 'extreme';
+      const results: { name: string; bytes: Uint8Array }[] = [];
+      const total = files.length;
+      for (let i = 0; i < total; i += 1) {
+        const f = files[i];
+        const arrayBuffer = await f.arrayBuffer();
+        const bytes = new Uint8Array(arrayBuffer);
+        const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        if (isExtreme) {
+          try {
+            srcDoc.setProducer('');
+            srcDoc.setCreator('');
+            srcDoc.setSubject('');
+            srcDoc.setKeywords([]);
+          } catch { /* no-op */ }
+        }
+        const outBytes = await srcDoc.save({ useObjectStreams, addDefaultPage: false, objectsPerTick: 50 });
+        results.push({ name: f.name, bytes: outBytes });
+        setProgress(Math.round(((i + 1) / total) * 90) + 5);
+      }
+      // Single file → direct PDF; multiple → ZIP
+      if (results.length === 1) {
+        const outBytes = results[0].bytes;
+        const outBuf = outBytes.slice().buffer;
+        const blob = new Blob([outBuf], { type: 'application/pdf' });
+        setCompressedBytes(outBytes);
+        setCompressedSize(blob.size);
+      } else {
+        const JSZip = (await import('jszip')).default;
+        const zip = new JSZip();
+        for (const r of results) {
+          const baseName = r.name.replace(/\.[^.]+$/, '') || 'document';
+          zip.file(`${baseName}-compressed.pdf`, r.bytes);
+        }
+        const zipBytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+        const blob = new Blob([zipBytes.slice().buffer], { type: 'application/zip' });
+        setCompressedBytes(zipBytes);
+        setCompressedSize(blob.size);
+      }
       setProgress(100);
       setHasResult(true);
     } catch (err) {
@@ -297,22 +303,24 @@ export default function PdfCompressorClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, level]);
+  }, [files, level]);
 
-  // ─── Download compressed PDF ───
+  // ─── Download compressed output (PDF for single, ZIP for bulk) ───
   const handleDownload = useCallback(() => {
-    if (!compressedBytes || !originalFile) return;
-    const outBuf = compressedBytes.slice().buffer;
-    const blob = new Blob([outBuf], { type: 'application/pdf' });
+    if (!compressedBytes || files.length === 0) return;
+    const isBulk = files.length > 1;
+    const mime = isBulk ? 'application/zip' : 'application/pdf';
+    const ext = isBulk ? 'zip' : 'pdf';
+    const blob = new Blob([compressedBytes.slice().buffer], { type: mime });
     if (compressedUrlRef.current && compressedUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(compressedUrlRef.current);
     }
     const url = URL.createObjectURL(blob);
     compressedUrlRef.current = url;
     const a = document.createElement('a');
-    const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'document';
+    const baseName = files[0].name.replace(/\.[^.]+$/, '') || 'document';
     a.href = url;
-    a.download = `${baseName}-compressed.pdf`;
+    a.download = isBulk ? `${baseName}-compressed-bulk.zip` : `${baseName}-compressed.pdf`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -322,7 +330,7 @@ export default function PdfCompressorClient() {
         compressedUrlRef.current = null;
       }
     }, 1500);
-  }, [compressedBytes, originalFile]);
+  }, [compressedBytes, files]);
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
@@ -330,14 +338,20 @@ export default function PdfCompressorClient() {
       URL.revokeObjectURL(compressedUrlRef.current);
       compressedUrlRef.current = null;
     }
-    setOriginalFile(null);
-    setOriginalSize(0);
+    setFiles([]);
     setCompressedBytes(null);
     setCompressedSize(0);
     setError(null);
     setProgress(0);
     setHasResult(false);
     setIsProcessing(false);
+    setPreviewRotation(0);
+    setPageCount(null);
+  }, []);
+
+  // ─── Remove a single file from the bulk list ───
+  const removeFile = useCallback((idx: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== idx));
   }, []);
 
   const savedPercent = originalSize > 0 && compressedSize > 0
@@ -420,6 +434,7 @@ export default function PdfCompressorClient() {
                       ref={fileInputRef}
                       type="file"
                       accept="application/pdf,.pdf"
+                      multiple
                       onChange={handleFileInput}
                       className="hidden"
                     />
@@ -437,7 +452,7 @@ export default function PdfCompressorClient() {
                       }}
                       className="rounded-full px-6 py-2.5 h-auto"
                     >
-                      <UploadCloud className="h-4 w-4" /> Select PDF file
+                      <UploadCloud className="h-4 w-4" /> Select PDF files
                     </Button>
                     <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
                       100% browser-based · No upload to server
@@ -506,70 +521,100 @@ export default function PdfCompressorClient() {
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
                 <div className="max-w-7xl mx-auto compressor-workspace">
-                  {/* Scoped style: make ALL elements flat (no curve) — matches QR generator download page */}
-                  <style>{`.compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }`}</style>
+                  {/* Scoped style: make ALL elements flat (no curve) + hide sidebar title + no scroll */}
+                  <style>{`
+                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    .compressor-workspace aside h2 { display: none !important; }
+                    .compressor-workspace { overflow: hidden !important; }
+                  `}</style>
                   <PdfToolWorkspace
                     title="Compress PDF"
                     icon={<Minimize2 className="h-5 w-5" />}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! rounded-none! border-0"
                     leftPane={
-                      <div className="flex flex-col items-center justify-center h-full gap-3 py-2 w-full">
-                        {/* White back button at top-left (visible on indigo bg) */}
-                        <button
-                          type="button"
-                          onClick={handleReset}
-                          className="group inline-flex items-center gap-1.5 self-start mb-2 px-1 py-1 text-sm font-medium text-white/80 hover:text-white transition-colors"
-                        >
-                          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                          Back to upload
-                        </button>
-                        {/* File card with REAL PDF page preview (pdfjs-rendered) — flat, no curve */}
-                        <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
-                          {/* Preview area — constrained height, shows real canvas with rotation */}
-                          <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
-                            <canvas
-                              ref={previewCanvasRef}
-                              className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                              style={{
-                                maxWidth: '100%',
-                                maxHeight: '200px',
-                                transform: `rotate(${previewRotation}deg)`,
-                                transition: 'transform 0.3s ease',
-                              }}
-                            />
-                            {/* Remove X — top-right, hover only, flat */}
-                            <button
-                              type="button"
-                              onClick={handleReset}
-                              className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
-                              aria-label={`Remove ${originalFile.name}`}
-                            >
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M18 6 6 18M6 6l12 12" />
-                              </svg>
-                            </button>
+                      <div className="flex flex-col h-full w-full">
+                        {/* Top section: file card + rotate + bulk list (centered) */}
+                        <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-0 overflow-hidden">
+                          {/* File count badge (bulk) */}
+                          {files.length > 1 ? (
+                            <div className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                              {files.length} PDFs selected
+                            </div>
+                          ) : null}
+                          {/* File card with REAL PDF page preview (first file) */}
+                          <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
+                            <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                              <canvas
+                                ref={previewCanvasRef}
+                                className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => removeFile(0)}
+                                className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                aria-label={`Remove ${originalFile.name}`}
+                              >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                              </button>
+                            </div>
+                            <div className="px-4 py-2.5 text-center">
+                              <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
+                              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                {formatBytes(originalSize)}
+                                {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+                              </p>
+                            </div>
                           </div>
-                          {/* Filename footer */}
-                          <div className="px-4 py-2.5 text-center">
-                            <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>
-                              {originalFile.name}
-                            </p>
-                            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                              {formatBytes(originalSize)}
-                              {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
-                            </p>
-                          </div>
+                          {/* Rotate button */}
+                          <button
+                            type="button"
+                            onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                            className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                            aria-label="Rotate preview"
+                          >
+                            <RotateCw className="h-3.5 w-3.5" /> Rotate
+                          </button>
+                          {/* Bulk file list (if more than 1 file) */}
+                          {files.length > 1 ? (
+                            <div className="w-full max-w-[260px] max-h-[120px] overflow-y-auto rounded-none border border-white/20 bg-white/5 backdrop-blur-sm">
+                              {files.slice(1).map((f, i) => (
+                                <div key={i} className="flex items-center gap-2 px-2.5 py-1.5 border-b border-white/10 last:border-b-0">
+                                  <FileText className="h-3.5 w-3.5 text-white/60 shrink-0" />
+                                  <span className="text-[11px] text-white/80 truncate flex-1">{f.name}</span>
+                                  <span className="text-[10px] text-white/50 shrink-0">{formatBytes(f.size)}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeFile(i + 1)}
+                                    className="text-white/40 hover:text-white shrink-0"
+                                    aria-label={`Remove ${f.name}`}
+                                  >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          ) : null}
+                          {/* Add more PDFs button (bulk) */}
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                          >
+                            <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
+                          </button>
                         </div>
-                        {/* Rotate button — under the page (flat, on indigo bg) */}
-                        <button
-                          type="button"
-                          onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
-                          className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                          aria-label="Rotate preview"
-                        >
-                          <RotateCw className="h-3.5 w-3.5" />
-                          Rotate
-                        </button>
+                        {/* Bottom: back button */}
+                        <div className="shrink-0 pt-2">
+                          <button
+                            type="button"
+                            onClick={handleReset}
+                            className="group inline-flex items-center gap-1.5 px-1 py-1 text-sm font-medium text-white/80 hover:text-white transition-colors"
+                          >
+                            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                            Back to upload
+                          </button>
+                        </div>
                       </div>
                     }
                     rightPane={
@@ -608,7 +653,7 @@ export default function PdfCompressorClient() {
                         })}
                       </div>
                     }
-                    actionLabel="Compress PDF"
+                    actionLabel={files.length > 1 ? `Compress ${files.length} PDFs` : 'Compress PDF'}
                     onAction={handleCompress}
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
