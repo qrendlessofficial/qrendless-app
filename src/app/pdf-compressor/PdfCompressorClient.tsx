@@ -10,8 +10,6 @@ import { Label } from '@/components/ui/label';
 import {
   PdfToolWorkspace,
   PdfFileCard,
-  PdfOptionItem,
-  PdfOptionList,
 } from '@/components/shared/PdfToolWorkspace';
 import {
   FileText,
@@ -506,11 +504,11 @@ export default function PdfCompressorClient() {
                 </div>
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
-                <div className="max-w-6xl mx-auto">
+                <div className="max-w-7xl mx-auto">
                   <PdfToolWorkspace
                     title="Compress PDF"
                     icon={<Minimize2 className="h-5 w-5" />}
-                    className="!bg-background !dark:bg-background border-border/40"
+                    className="bg-background! dark:bg-background! lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! border-border/40"
                     leftPane={
                       <div className="flex flex-col items-center justify-center h-full gap-3 py-2">
                         {/* File card with REAL PDF page preview (pdfjs-rendered) */}
@@ -563,7 +561,7 @@ export default function PdfCompressorClient() {
                       </div>
                     }
                     rightPane={
-                      <PdfOptionList>
+                      <div className="w-full">
                         {(Object.keys(LEVEL_META) as CompressionLevel[]).map((lv) => {
                           const meta = LEVEL_META[lv];
                           const subtitle =
@@ -572,17 +570,31 @@ export default function PdfCompressorClient() {
                               : lv === 'recommended'
                                 ? 'Good quality, good compression'
                                 : 'High quality, less compression';
+                          const active = level === lv;
                           return (
-                            <PdfOptionItem
+                            <button
                               key={lv}
-                              title={meta.label + ' compression'}
-                              subtitle={subtitle}
-                              selected={level === lv}
+                              type="button"
                               onClick={() => setLevel(lv)}
-                            />
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              aria-pressed={active}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label} compression</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{subtitle}</p>
+                              </div>
+                              {/* Indigo-only check circle (no green) */}
+                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                {active ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 6 9 17l-5-5" />
+                                  </svg>
+                                ) : null}
+                              </div>
+                            </button>
                           );
                         })}
-                      </PdfOptionList>
+                      </div>
                     }
                     actionLabel="Compress PDF"
                     onAction={handleCompress}
