@@ -505,11 +505,13 @@ export default function PdfCompressorClient() {
                 </div>
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
-                <div className="max-w-7xl mx-auto">
+                <div className="max-w-7xl mx-auto compressor-workspace">
+                  {/* Scoped style: make ALL elements flat (no curve) — matches QR generator download page */}
+                  <style>{`.compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }`}</style>
                   <PdfToolWorkspace
                     title="Compress PDF"
                     icon={<Minimize2 className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! border-border/40"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col items-center justify-center h-full gap-3 py-2 w-full">
                         {/* White back button at top-left (visible on indigo bg) */}
@@ -521,13 +523,13 @@ export default function PdfCompressorClient() {
                           <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
                           Back to upload
                         </button>
-                        {/* File card with REAL PDF page preview (pdfjs-rendered) */}
-                        <div className="group/card relative rounded-2xl bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
+                        {/* File card with REAL PDF page preview (pdfjs-rendered) — flat, no curve */}
+                        <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
                           {/* Preview area — constrained height, shows real canvas with rotation */}
                           <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
                             <canvas
                               ref={previewCanvasRef}
-                              className="bg-white rounded shadow-sm border border-slate-200 dark:border-slate-600"
+                              className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
                               style={{
                                 maxWidth: '100%',
                                 maxHeight: '200px',
@@ -535,11 +537,11 @@ export default function PdfCompressorClient() {
                                 transition: 'transform 0.3s ease',
                               }}
                             />
-                            {/* Remove X — top-right, hover only */}
+                            {/* Remove X — top-right, hover only, flat */}
                             <button
                               type="button"
                               onClick={handleReset}
-                              className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                              className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
                               aria-label={`Remove ${originalFile.name}`}
                             >
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -558,11 +560,11 @@ export default function PdfCompressorClient() {
                             </p>
                           </div>
                         </div>
-                        {/* Rotate button — under the page (on indigo bg, white outline) */}
+                        {/* Rotate button — under the page (flat, on indigo bg) */}
                         <button
                           type="button"
                           onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                          className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                           aria-label="Rotate preview"
                         >
                           <RotateCw className="h-3.5 w-3.5" />
