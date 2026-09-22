@@ -164,7 +164,7 @@ export default function PdfCompressorClient() {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         // render at a constrained scale so the preview fits in the viewport
-        const targetWidth = 220;
+        const targetWidth = 170;
         const viewportBase = page.getViewport({ scale: 1 });
         const scale = targetWidth / viewportBase.width;
         const viewport = page.getViewport({ scale });
@@ -510,18 +510,19 @@ export default function PdfCompressorClient() {
                   <PdfToolWorkspace
                     title="Compress PDF"
                     icon={<Minimize2 className="h-5 w-5" />}
+                    className="!bg-background !dark:bg-background border-border/40"
                     leftPane={
                       <div className="flex flex-col items-center justify-center h-full gap-3 py-2">
                         {/* File card with REAL PDF page preview (pdfjs-rendered) */}
-                        <div className="group/card relative rounded-2xl bg-white dark:bg-slate-900 shadow-[0_10px_40px_rgba(0,0,0,0.10)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[260px]">
+                        <div className="group/card relative rounded-2xl bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
                           {/* Preview area — constrained height, shows real canvas with rotation */}
-                          <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-4" style={{ minHeight: '200px', maxHeight: '320px', overflow: 'hidden' }}>
+                          <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
                             <canvas
                               ref={previewCanvasRef}
                               className="bg-white rounded shadow-sm border border-slate-200 dark:border-slate-600"
                               style={{
                                 maxWidth: '100%',
-                                maxHeight: '280px',
+                                maxHeight: '200px',
                                 transform: `rotate(${previewRotation}deg)`,
                                 transition: 'transform 0.3s ease',
                               }}
