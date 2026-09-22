@@ -520,17 +520,20 @@ export default function PdfCompressorClient() {
                 </div>
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
-                <div className="max-w-7xl mx-auto compressor-workspace">
-                  {/* Scoped style: make ALL elements flat (no curve) + hide sidebar title + no scroll */}
+                <div className="max-w-7xl mx-auto compressor-workspace flex flex-col" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* Scoped style: flat (no curve) + hide sidebar title + hide sidebar action button (use bottom bar) + no scroll */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
                     .compressor-workspace aside h2 { display: none !important; }
+                    .compressor-workspace aside > div:last-child { display: none !important; }
+                    .compressor-workspace > div:first-of-type { flex: 1; min-height: 0; overflow: hidden; }
                     .compressor-workspace { overflow: hidden !important; }
                   `}</style>
+                  <div className="flex-1 min-h-0 overflow-hidden">
                   <PdfToolWorkspace
                     title="Compress PDF"
                     icon={<Minimize2 className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! rounded-none! border-0 min-h-0! h-full!"
                     leftPane={
                       <div className="flex flex-col h-full w-full">
                         {/* Top section: file card + rotate + bulk list (centered) */}
@@ -575,13 +578,13 @@ export default function PdfCompressorClient() {
                           >
                             <RotateCw className="h-3.5 w-3.5" /> Rotate
                           </button>
-                          {/* Bulk file list (if more than 1 file) */}
+                          {/* Bulk file list (if more than 1 file) — each file separated distinctly */}
                           {files.length > 1 ? (
-                            <div className="w-full max-w-[260px] max-h-[120px] overflow-y-auto rounded-none border border-white/20 bg-white/5 backdrop-blur-sm">
+                            <div className="w-full max-w-[280px] max-h-[140px] overflow-y-auto flex flex-col gap-1.5">
                               {files.slice(1).map((f, i) => (
-                                <div key={i} className="flex items-center gap-2 px-2.5 py-1.5 border-b border-white/10 last:border-b-0">
-                                  <FileText className="h-3.5 w-3.5 text-white/60 shrink-0" />
-                                  <span className="text-[11px] text-white/80 truncate flex-1">{f.name}</span>
+                                <div key={i} className="flex items-center gap-2 px-2.5 py-2 bg-white/10 border border-white/20 backdrop-blur-sm">
+                                  <FileText className="h-3.5 w-3.5 text-white/70 shrink-0" />
+                                  <span className="text-[11px] text-white/90 truncate flex-1 font-medium">{f.name}</span>
                                   <span className="text-[10px] text-white/50 shrink-0">{formatBytes(f.size)}</span>
                                   <button
                                     type="button"
@@ -602,17 +605,6 @@ export default function PdfCompressorClient() {
                             className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                           >
                             <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
-                          </button>
-                        </div>
-                        {/* Bottom: back button */}
-                        <div className="shrink-0 pt-2">
-                          <button
-                            type="button"
-                            onClick={handleReset}
-                            className="group inline-flex items-center gap-1.5 px-1 py-1 text-sm font-medium text-white/80 hover:text-white transition-colors"
-                          >
-                            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                            Back to upload
                           </button>
                         </div>
                       </div>
@@ -658,6 +650,36 @@ export default function PdfCompressorClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                   />
+                  </div>
+                  {/* Bottom bar — same line: [Back to upload] left + [Compress PDFs] right */}
+                  <div className="shrink-0 flex items-center justify-between gap-3 border-t border-border/40 bg-background px-4 sm:px-6 py-3">
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="group inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                    >
+                      <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                      Back to upload
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCompress}
+                      disabled={isProcessing || files.length === 0}
+                      className="inline-flex items-center gap-2 bg-primary px-6 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors shadow-lg"
+                    >
+                      {isProcessing ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Processing…
+                        </>
+                      ) : (
+                        <>
+                          {files.length > 1 ? `Compress ${files.length} PDFs` : 'Compress PDF'}
+                          <ArrowRight className="h-4 w-4" />
+                        </>
+                      )}
+                    </button>
+                  </div>
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
