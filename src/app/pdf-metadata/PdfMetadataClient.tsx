@@ -3,12 +3,13 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { PdfToolWorkspace, PdfFileCard } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
-  FileText,
   Upload,
   Download,
   Loader2,
@@ -162,6 +163,7 @@ export default function PdfMetadataClient() {
     setReadOnly(null);
     setUpdatedOnce(false);
     setPdfFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
       const { PDFDocument } = await import('pdf-lib');
       setProgress(40);
@@ -366,6 +368,7 @@ export default function PdfMetadataClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO
             ═══════════════════════════════════════════════════════════════════ */}
+        {!pdfFile && (<>
         <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -454,6 +457,7 @@ export default function PdfMetadataClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
@@ -511,260 +515,218 @@ export default function PdfMetadataClient() {
                     </div>
                   )}
                 </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. PDF info card */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{pdfFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span>{formatBytes(pdfFile.size)}</span>
-                            <span className="text-border/60">·</span>
-                            <span>{isReading ? 'Reading...' : (readOnly ? `${readOnly.pageCount} page${readOnly.pageCount === 1 ? '' : 's'}` : '—')}</span>
-                            {readOnly && (
-                              <>
-                                <span className="text-border/60">·</span>
-                                <span>{readOnly.pdfVersion}</span>
-                              </>
-                            )}
-                            {readOnly?.isEncrypted && (
-                              <>
-                                <span className="text-border/60">·</span>
-                                <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold">
-                                  <Lock className="h-3 w-3" /> Encrypted
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Pick Another</span>
-                        </button>
+              ) : resultBlobUrl ? (
+                /* ── RESULT CARD ── (post-process success per ilovepdf spec) */
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <CardContent className="p-3 sm:p-5">
+                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <Check className="h-5 w-5 sm:h-6 sm:w-6" />
                       </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Editable metadata fields */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                        <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                          <Pencil className="h-3.5 w-3.5" /> Editable Metadata
-                        </span>
-                        <span className="text-[10px] sm:text-xs text-muted-foreground">
-                          Empty a field to clear it
-                        </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-foreground">Your updated PDF is ready</div>
+                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                          Metadata written · {formatBytes(resultSize)}
+                        </div>
                       </div>
-                      {isReading ? (
-                        <div className="flex items-center justify-center py-6 text-muted-foreground">
-                          <div className="flex items-center gap-2 text-xs">
-                            <Loader2 className="h-4 w-4 animate-spin" /> Reading metadata...
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="space-y-3 sm:space-y-4">
-                          <div>
-                            <Label htmlFor="m-title" className="text-[10px] sm:text-xs font-semibold">Title</Label>
-                            <Input
-                              id="m-title"
-                              type="text"
-                              value={meta.title}
-                              onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}
-                              placeholder="Document title"
-                              className="mt-1 text-sm h-10"
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="m-author" className="text-[10px] sm:text-xs font-semibold">Author</Label>
-                            <Input
-                              id="m-author"
-                              type="text"
-                              value={meta.author}
-                              onChange={(e) => setMeta((m) => ({ ...m, author: e.target.value }))}
-                              placeholder="Author name"
-                              className="mt-1 text-sm h-10"
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="m-subject" className="text-[10px] sm:text-xs font-semibold">Subject</Label>
-                            <Input
-                              id="m-subject"
-                              type="text"
-                              value={meta.subject}
-                              onChange={(e) => setMeta((m) => ({ ...m, subject: e.target.value }))}
-                              placeholder="Subject or short description"
-                              className="mt-1 text-sm h-10"
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="m-keywords" className="text-[10px] sm:text-xs font-semibold">Keywords (comma-separated)</Label>
-                            <Input
-                              id="m-keywords"
-                              type="text"
-                              value={meta.keywords}
-                              onChange={(e) => setMeta((m) => ({ ...m, keywords: e.target.value }))}
-                              placeholder="e.g. invoice, 2025, q1, finance"
-                              className="mt-1 text-sm h-10"
-                            />
-                            <p className="text-[10px] text-muted-foreground mt-1">Separate keywords with commas. Extra spaces are trimmed.</p>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                            <div>
-                              <Label htmlFor="m-creator" className="text-[10px] sm:text-xs font-semibold">Creator</Label>
-                              <Input
-                                id="m-creator"
-                                type="text"
-                                value={meta.creator}
-                                onChange={(e) => setMeta((m) => ({ ...m, creator: e.target.value }))}
-                                placeholder="Original app that made the PDF"
-                                className="mt-1 text-sm h-10"
-                              />
-                            </div>
-                            <div>
-                              <Label htmlFor="m-producer" className="text-[10px] sm:text-xs font-semibold">Producer</Label>
-                              <Input
-                                id="m-producer"
-                                type="text"
-                                value={meta.producer}
-                                onChange={(e) => setMeta((m) => ({ ...m, producer: e.target.value }))}
-                                placeholder="Library that wrote the PDF"
-                                className="mt-1 text-sm h-10"
-                              />
-                            </div>
-                          </div>
-                          <div>
-                            <Label htmlFor="m-creation" className="text-[10px] sm:text-xs font-semibold">Creation Date (local time)</Label>
-                            <Input
-                              id="m-creation"
-                              type="datetime-local"
-                              value={meta.creationDate}
-                              onChange={(e) => setMeta((m) => ({ ...m, creationDate: e.target.value }))}
-                              className="mt-1 text-sm h-10"
-                            />
-                            <p className="text-[10px] text-muted-foreground mt-1">Clear the field to remove the date from the PDF.</p>
-                          </div>
-
-                          <div className="mt-2 flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
-                            <button
-                              onClick={handleUpdate}
-                              disabled={isProcessing}
-                              className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
-                            >
-                              {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="h-4 w-4" />}
-                              {isProcessing ? 'Updating...' : 'Update Metadata'}
-                            </button>
-                            <button
-                              onClick={handleReset}
-                              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                            >
-                              <ArrowLeft className="h-3.5 w-3.5" /> Pick Another PDF
-                            </button>
-                          </div>
-
-                          {isProcessing && (
-                            <div className="mt-4">
-                              <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
-                                <span>Writing metadata...</span>
-                                <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
-                              </div>
-                              <div className="h-2 rounded-full bg-muted overflow-hidden">
-                                <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
-                              </div>
-                            </div>
-                          )}
-                          {error && (
-                            <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                              {error}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* 3. Read-only info */}
-                  {readOnly && (
-                    <Card className="border-border/40 bg-muted/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5 mb-3">
-                          <Info className="h-3.5 w-3.5" /> Read-Only Info (from PDF structure)
-                        </span>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-                          <div className="p-2 sm:p-3 rounded-lg bg-muted/40 border border-border/30">
-                            <div className="text-[10px] text-muted-foreground">Page Count</div>
-                            <div className="text-sm font-bold text-foreground mt-0.5">{readOnly.pageCount}</div>
-                          </div>
-                          <div className="p-2 sm:p-3 rounded-lg bg-muted/40 border border-border/30">
-                            <div className="text-[10px] text-muted-foreground">File Size</div>
-                            <div className="text-sm font-bold text-foreground mt-0.5">{formatBytes(readOnly.fileSize)}</div>
-                          </div>
-                          <div className="p-2 sm:p-3 rounded-lg bg-muted/40 border border-border/30">
-                            <div className="text-[10px] text-muted-foreground">PDF Version</div>
-                            <div className="text-sm font-bold text-foreground mt-0.5">{readOnly.pdfVersion}</div>
-                          </div>
-                          <div className="p-2 sm:p-3 rounded-lg bg-muted/40 border border-border/30">
-                            <div className="text-[10px] text-muted-foreground">Encrypted</div>
-                            <div className={`text-sm font-bold mt-0.5 ${readOnly.isEncrypted ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
-                              {readOnly.isEncrypted ? 'Yes' : 'No'}
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 4. Result */}
-                  {resultBlobUrl && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <Check className="h-5 w-5 sm:h-6 sm:w-6" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your updated PDF is ready</div>
-                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                              Metadata written · {formatBytes(resultSize)}
-                            </div>
-                          </div>
-                          <button
-                            onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
-                          >
-                            <Download className="h-4 w-4" /> Download PDF
-                          </button>
-                          <button
-                            onClick={handleReset}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                          </button>
-                          <button
-                            onClick={handleBackHome}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <HomeIcon className="h-3.5 w-3.5" /> Back to home
-                          </button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {updatedOnce && !resultBlobUrl && (
-                    <div className="text-center text-[11px] text-muted-foreground">
-                      Metadata updated. Click Download to save the new PDF.
+                      <button
+                        onClick={handleDownload}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
+                      >
+                        <Download className="h-4 w-4" /> Download PDF
+                      </button>
+                      <button
+                        onClick={handleReset}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                      </button>
+                      <button
+                        onClick={handleBackHome}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <HomeIcon className="h-3.5 w-3.5" /> Back to home
+                      </button>
                     </div>
-                  )}
-                </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                /* ── OPTIONS WORKSPACE ── (ilovepdf.com-style split-view) */
+                <PdfToolWorkspace
+                  title="Edit PDF Metadata"
+                  icon={<Pencil className="h-5 w-5" />}
+                  infoText="Edit the document properties. Changes are saved into the PDF's info dictionary."
+                  leftPane={
+                    <div className="flex-1 flex flex-col items-center justify-center gap-3">
+                      <PdfFileCard
+                        filename={pdfFile.name}
+                        fileSize={formatBytes(pdfFile.size)}
+                        pageCount={readOnly?.pageCount}
+                        onRemove={handleReset}
+                        badge={
+                          readOnly?.isEncrypted ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold">
+                              <Lock className="h-3 w-3" /> Encrypted
+                            </span>
+                          ) : undefined
+                        }
+                      />
+                      {readOnly ? (
+                        <div className="w-full max-w-[280px] rounded-lg border border-border/40 bg-card p-3">
+                          <p className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5 mb-2">
+                            <Info className="h-3 w-3" /> Read-only info
+                          </p>
+                          <div className="grid grid-cols-2 gap-2 text-[10px]">
+                            <div>
+                              <div className="text-muted-foreground">Pages</div>
+                              <div className="font-bold text-foreground">{readOnly.pageCount}</div>
+                            </div>
+                            <div>
+                              <div className="text-muted-foreground">PDF version</div>
+                              <div className="font-bold text-foreground">{readOnly.pdfVersion}</div>
+                            </div>
+                            <div>
+                              <div className="text-muted-foreground">Encrypted</div>
+                              <div className={`font-bold ${readOnly.isEncrypted ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
+                                {readOnly.isEncrypted ? 'Yes' : 'No'}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-muted-foreground">Size</div>
+                              <div className="font-bold text-foreground">{formatBytes(readOnly.fileSize)}</div>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  }
+                  rightPane={
+                    isReading ? (
+                      <div className="flex items-center justify-center py-6 text-muted-foreground">
+                        <div className="flex items-center gap-2 text-xs">
+                          <Loader2 className="h-4 w-4 animate-spin" /> Reading metadata...
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Pencil className="h-3.5 w-3.5" /> Editable Metadata
+                          </span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-7 px-2.5 text-[11px] rounded-md"
+                            onClick={() => setMeta(EMPTY_META)}
+                          >
+                            Clear all
+                          </Button>
+                        </div>
+
+                        <div>
+                          <Label htmlFor="m-title" className="text-xs font-semibold">Title</Label>
+                          <Input
+                            id="m-title"
+                            type="text"
+                            value={meta.title}
+                            onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}
+                            placeholder="Document title"
+                            className="mt-1 text-sm h-10"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="m-author" className="text-xs font-semibold">Author</Label>
+                          <Input
+                            id="m-author"
+                            type="text"
+                            value={meta.author}
+                            onChange={(e) => setMeta((m) => ({ ...m, author: e.target.value }))}
+                            placeholder="Author name"
+                            className="mt-1 text-sm h-10"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="m-subject" className="text-xs font-semibold">Subject</Label>
+                          <Input
+                            id="m-subject"
+                            type="text"
+                            value={meta.subject}
+                            onChange={(e) => setMeta((m) => ({ ...m, subject: e.target.value }))}
+                            placeholder="Subject or short description"
+                            className="mt-1 text-sm h-10"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="m-keywords" className="text-xs font-semibold">Keywords (comma-separated)</Label>
+                          <Input
+                            id="m-keywords"
+                            type="text"
+                            value={meta.keywords}
+                            onChange={(e) => setMeta((m) => ({ ...m, keywords: e.target.value }))}
+                            placeholder="e.g. invoice, 2025, q1, finance"
+                            className="mt-1 text-sm h-10"
+                          />
+                          <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Separate keywords with commas. Extra spaces are trimmed.</p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <Label htmlFor="m-creator" className="text-xs font-semibold">Creator</Label>
+                            <Input
+                              id="m-creator"
+                              type="text"
+                              value={meta.creator}
+                              onChange={(e) => setMeta((m) => ({ ...m, creator: e.target.value }))}
+                              placeholder="Original app that made the PDF"
+                              className="mt-1 text-sm h-10"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="m-producer" className="text-xs font-semibold">Producer</Label>
+                            <Input
+                              id="m-producer"
+                              type="text"
+                              value={meta.producer}
+                              onChange={(e) => setMeta((m) => ({ ...m, producer: e.target.value }))}
+                              placeholder="Library that wrote the PDF"
+                              className="mt-1 text-sm h-10"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <Label htmlFor="m-creation" className="text-xs font-semibold">Creation Date (local time)</Label>
+                          <Input
+                            id="m-creation"
+                            type="datetime-local"
+                            value={meta.creationDate}
+                            onChange={(e) => setMeta((m) => ({ ...m, creationDate: e.target.value }))}
+                            className="mt-1 text-sm h-10"
+                          />
+                          <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Clear the field to remove the date from the PDF.</p>
+                        </div>
+
+                        {updatedOnce && (
+                          <div className="flex items-start gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 px-3 py-2">
+                            <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                            <p className="text-[11px] text-emerald-800 dark:text-emerald-200 leading-snug">
+                              Metadata saved. Click "Save Metadata" again to write further edits, or download above.
+                            </p>
+                          </div>
+                        )}
+
+                        {error && !isProcessing && (
+                          <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                            {error}
+                          </div>
+                        )}
+                      </>
+                    )
+                  }
+                  actionLabel="Save Metadata"
+                  onAction={handleUpdate}
+                  isProcessing={isProcessing}
+                  progress={isProcessing ? progress : null}
+                />
               )}
             </div>
           </div>

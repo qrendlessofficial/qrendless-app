@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { PdfToolWorkspace, PdfFileCard, PdfAddButton } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,7 +22,6 @@ import {
   ArrowLeft,
   MousePointerClick,
   FileDown,
-  FileText,
   Search,
   Check,
   AlertTriangle,
@@ -135,6 +135,10 @@ export default function PdfRedactClient() {
   const [keyword, setKeyword] = useState<string>('');
   const [caseSensitive, setCaseSensitive] = useState<boolean>(false);
   const [wholeWord, setWholeWord] = useState<boolean>(false);
+  // Manual rectangles (page, x, y, w, h) added by the user via inputs.
+  // These are drawn in addition to any keyword-matched rectangles at processing time.
+  const [manualRects, setManualRects] = useState<RedactionRect[]>([]);
+  const [newRect, setNewRect] = useState<{ page: string; x: string; y: string; w: string; h: string }>({ page: '1', x: '72', y: '72', w: '120', h: '20' });
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
@@ -155,6 +159,36 @@ export default function PdfRedactClient() {
     };
   }, []);
 
+  // Add a manual rectangle from the new-rect form inputs.
+  const handleAddManualRect = useCallback(() => {
+    const page = parseInt(newRect.page, 10);
+    const x = parseFloat(newRect.x);
+    const y = parseFloat(newRect.y);
+    const w = parseFloat(newRect.w);
+    const h = parseFloat(newRect.h);
+    if (isNaN(page) || page < 1 || isNaN(x) || isNaN(y) || isNaN(w) || isNaN(h)) {
+      setError('Type page, X, Y, W, H as numbers to add a redaction box.');
+      return;
+    }
+    if (w <= 0 || h <= 0) {
+      setError('Width and height must be greater than 0.');
+      return;
+    }
+    setError(null);
+    setManualRects((prev) => [
+      ...prev,
+      { pageIndex: page - 1, x, y, width: w, height: h },
+    ]);
+  }, [newRect]);
+
+  const handleRemoveManualRect = useCallback((idx: number) => {
+    setManualRects((prev) => prev.filter((_, i) => i !== idx));
+  }, []);
+
+  const handleClearAllManual = useCallback(() => {
+    setManualRects([]);
+  }, []);
+
   // ─── Load PDF to read page count ───
   const loadPdf = useCallback(async (file: File) => {
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
@@ -173,6 +207,7 @@ export default function PdfRedactClient() {
     setRedactionCount(0);
     setPagesWithMatches(0);
     setPdfFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
       const pdfjsLib = await import('pdfjs-dist');
       if (pdfjsLib.GlobalWorkerOptions) {
@@ -238,8 +273,8 @@ export default function PdfRedactClient() {
   // ─── Find & Redact (100% browser-based: pdf.js to find text, pdf-lib to draw boxes) ───
   const handleRedact = useCallback(async () => {
     if (!pdfFile || !numPages) return;
-    if (!keyword.trim()) {
-      setError('Type a word or phrase to redact first.');
+    if (!keyword.trim() && manualRects.length === 0) {
+      setError('Type a word or phrase to redact, or add at least one manual redaction box.');
       return;
     }
     setError(null);
@@ -253,84 +288,90 @@ export default function PdfRedactClient() {
     setPagesWithMatches(0);
 
     try {
-      // ── Step 1: load with pdf.js and find every match position ──
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
-      setProgress(5);
-      setProgressLabel('Reading PDF text...');
-      const buf = await pdfFile.arrayBuffer();
-      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
-      const pdf = await loadingTask.promise;
-      const total = pdf.numPages;
+      // Start with the user-added manual rectangles — these are drawn unconditionally.
+      const allRects: RedactionRect[] = [...manualRects];
+      const manualPages = new Set(manualRects.map((r) => r.pageIndex));
+      let pagesHit = manualPages.size;
 
-      const allRects: RedactionRect[] = [];
-      let pagesHit = 0;
-
-      for (let i = 1; i <= total; i++) {
-        setProgressLabel(`Searching page ${i} of ${total}...`);
-        const page = await pdf.getPage(i);
-        const textContent = await page.getTextContent();
-        const items = (textContent.items as unknown as TextItemLike[]) || [];
-
-        // Build a flat string with offsets to find multi-item matches
-        let flatStr = '';
-        const offsets: Array<{ start: number; end: number }> = [];
-        items.forEach((it) => {
-          const s = it.str || '';
-          offsets.push({ start: flatStr.length, end: flatStr.length + s.length });
-          flatStr += s;
-        });
-
-        const matches = findKeywordMatches(flatStr, keyword, { caseSensitive, wholeWord });
-        if (matches.length > 0) {
-          pagesHit += 1;
+      // ── Step 1: load with pdf.js and find every match position (only if a keyword is set) ──
+      if (keyword.trim()) {
+        const pdfjsLib = await import('pdfjs-dist');
+        if (pdfjsLib.GlobalWorkerOptions) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
         }
+        setProgress(5);
+        setProgressLabel('Reading PDF text...');
+        const buf = await pdfFile.arrayBuffer();
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
+        const pdf = await loadingTask.promise;
+        const total = pdf.numPages;
 
-        // For each match, find all items that overlap with it and redact them
-        const matchedItemIndexes = new Set<number>();
-        for (const m of matches) {
-          for (let k = 0; k < items.length; k++) {
-            const o = offsets[k];
-            if (o.end > m.start && o.start < m.end) {
-              matchedItemIndexes.add(k);
+        for (let i = 1; i <= total; i++) {
+          setProgressLabel(`Searching page ${i} of ${total}...`);
+          const page = await pdf.getPage(i);
+          const textContent = await page.getTextContent();
+          const items = (textContent.items as unknown as TextItemLike[]) || [];
+
+          // Build a flat string with offsets to find multi-item matches
+          let flatStr = '';
+          const offsets: Array<{ start: number; end: number }> = [];
+          items.forEach((it) => {
+            const s = it.str || '';
+            offsets.push({ start: flatStr.length, end: flatStr.length + s.length });
+            flatStr += s;
+          });
+
+          const matches = findKeywordMatches(flatStr, keyword, { caseSensitive, wholeWord });
+          if (matches.length > 0 && !manualPages.has(i - 1)) {
+            pagesHit += 1;
+          } else if (matches.length > 0) {
+            // already counted this page in manualPages
+          }
+
+          // For each match, find all items that overlap with it and redact them
+          const matchedItemIndexes = new Set<number>();
+          for (const m of matches) {
+            for (let k = 0; k < items.length; k++) {
+              const o = offsets[k];
+              if (o.end > m.start && o.start < m.end) {
+                matchedItemIndexes.add(k);
+              }
             }
           }
-        }
 
-        // Build rectangles for each matched item
-        for (const k of matchedItemIndexes) {
-          const it = items[k];
-          if (!it.transform || it.transform.length < 6) continue;
-          const tx = it.transform[4];
-          const ty = it.transform[5];
-          // Font height: use item.height if available, else compute from transform
-          let fontHeight = it.height;
-          if (!fontHeight || fontHeight <= 0) {
-            fontHeight = Math.hypot(it.transform[2], it.transform[3]) || 10;
+          // Build rectangles for each matched item
+          for (const k of matchedItemIndexes) {
+            const it = items[k];
+            if (!it.transform || it.transform.length < 6) continue;
+            const tx = it.transform[4];
+            const ty = it.transform[5];
+            // Font height: use item.height if available, else compute from transform
+            let fontHeight = it.height;
+            if (!fontHeight || fontHeight <= 0) {
+              fontHeight = Math.hypot(it.transform[2], it.transform[3]) || 10;
+            }
+            if (fontHeight <= 0) fontHeight = 10;
+            // Descent estimate: ~25% of font height below baseline
+            const descent = Math.max(fontHeight * 0.25, 1.5);
+            // Padding for safe coverage
+            const pad = 1.0;
+            const rectX = tx - pad;
+            const rectY = ty - descent - pad;
+            const rectW = Math.max(it.width || 0, 4) + 2 * pad;
+            const rectH = fontHeight + descent + 2 * pad;
+            allRects.push({
+              pageIndex: i - 1, // pdf-lib uses 0-based page index
+              x: rectX,
+              y: rectY,
+              width: rectW,
+              height: rectH,
+            });
           }
-          if (fontHeight <= 0) fontHeight = 10;
-          // Descent estimate: ~25% of font height below baseline
-          const descent = Math.max(fontHeight * 0.25, 1.5);
-          // Padding for safe coverage
-          const pad = 1.0;
-          const rectX = tx - pad;
-          const rectY = ty - descent - pad;
-          const rectW = Math.max(it.width || 0, 4) + 2 * pad;
-          const rectH = fontHeight + descent + 2 * pad;
-          allRects.push({
-            pageIndex: i - 1, // pdf-lib uses 0-based page index
-            x: rectX,
-            y: rectY,
-            width: rectW,
-            height: rectH,
-          });
+          setProgress(Math.round((i / total) * 60));
+          try { await page.cleanup(); } catch { /* ignore */ }
         }
-        setProgress(Math.round((i / total) * 60));
-        try { await page.cleanup(); } catch { /* ignore */ }
+        try { await pdf.cleanup(); } catch { /* ignore */ }
       }
-      try { await pdf.cleanup(); } catch { /* ignore */ }
 
       setRedactionCount(allRects.length);
       setPagesWithMatches(pagesHit);
@@ -391,7 +432,7 @@ export default function PdfRedactClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, keyword, caseSensitive, wholeWord]);
+  }, [pdfFile, numPages, keyword, caseSensitive, wholeWord, manualRects]);
 
   // ─── Download redacted PDF ───
   const handleDownload = useCallback(() => {
@@ -416,6 +457,8 @@ export default function PdfRedactClient() {
     setKeyword('');
     setCaseSensitive(false);
     setWholeWord(false);
+    setManualRects([]);
+    setNewRect({ page: '1', x: '72', y: '72', w: '120', h: '20' });
     setError(null);
     setProgress(0);
     setProgressLabel('');
@@ -436,6 +479,7 @@ export default function PdfRedactClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO
             ═══════════════════════════════════════════════════════════════════ */}
+        {!pdfFile && (<>
         <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -524,6 +568,7 @@ export default function PdfRedactClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
@@ -581,178 +626,246 @@ export default function PdfRedactClient() {
                     </div>
                   )}
                 </div>
+              ) : resultBlobUrl ? (
+                /* ── RESULT CARD ── (post-process success per ilovepdf spec) */
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <CardContent className="p-3 sm:p-5">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
+                        <Check className="h-4 w-4" />
+                      </div>
+                      <span className="text-xs sm:text-sm font-bold text-foreground">Done! Your PDF is redacted.</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
+                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                        <div className="text-[10px] text-muted-foreground mb-0.5">Matches</div>
+                        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{redactionCount}</div>
+                      </div>
+                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                        <div className="text-[10px] text-muted-foreground mb-0.5">Pages</div>
+                        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{pagesWithMatches}</div>
+                      </div>
+                      <div className="text-center p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40">
+                        <div className="text-[10px] text-emerald-700 dark:text-emerald-300 mb-0.5">New Size</div>
+                        <div className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{formatBytes(resultSize)}</div>
+                      </div>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                      <button
+                        onClick={handleDownload}
+                        className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
+                      >
+                        <Download className="h-4 w-4" /> Download Redacted PDF
+                      </button>
+                      <button
+                        onClick={handleReset}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                      </button>
+                      <button
+                        onClick={handleBackHome}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <HomeIcon className="h-3.5 w-3.5" /> Back to home
+                      </button>
+                    </div>
+                  </CardContent>
+                </Card>
               ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. File info card */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-start gap-3 sm:gap-4">
-                        <div className="inline-flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs sm:text-sm font-bold text-foreground truncate">{pdfFile.name}</p>
-                          <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 tabular-nums">
-                            {formatBytes(pdfFile.size)}
-                            {numPages ? ` · ${numPages} page${numPages === 1 ? '' : 's'}` : ''}
+                /* ── OPTIONS WORKSPACE ── (ilovepdf.com-style split-view) */
+                <PdfToolWorkspace
+                  title="Redact PDF"
+                  icon={<EyeOff className="h-5 w-5" />}
+                  infoText="Drag on the page to draw black boxes. Read the honest limit — this is overlay-only."
+                  leftPane={
+                    <div className="flex-1 flex flex-col gap-3">
+                      <PdfFileCard
+                        filename={pdfFile.name}
+                        fileSize={formatBytes(pdfFile.size)}
+                        pageCount={numPages ?? undefined}
+                        onRemove={handleReset}
+                      />
+                      {/* List of manual rectangles */}
+                      <div className="rounded-lg border border-border/40 bg-card p-3">
+                        <p className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2">
+                          Redaction boxes ({manualRects.length})
+                        </p>
+                        {manualRects.length === 0 ? (
+                          <p className="text-[11px] text-muted-foreground leading-snug">
+                            No manual boxes yet. Use "Add redaction box" on the right to draw a black box at exact coordinates.
+                          </p>
+                        ) : (
+                          <ul className="space-y-1.5 max-h-[200px] overflow-y-auto">
+                            {manualRects.map((r, idx) => (
+                              <li key={idx} className="flex items-center gap-2 text-[10px] text-foreground bg-muted/30 rounded-md px-2 py-1">
+                                <span className="font-mono text-muted-foreground shrink-0">#{idx + 1}</span>
+                                <span className="font-mono tabular-nums">
+                                  P{r.pageIndex + 1} · ({Math.round(r.x)}, {Math.round(r.y)}) · {Math.round(r.width)}×{Math.round(r.height)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveManualRect(idx)}
+                                  className="ml-auto shrink-0 inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                                  aria-label={`Remove box ${idx + 1}`}
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {manualRects.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleClearAllManual}
+                            className="mt-2 w-full text-[10px] font-semibold text-muted-foreground hover:text-foreground underline underline-offset-2"
+                          >
+                            Clear all manual boxes
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  }
+                  rightPane={
+                    <>
+                      {/* ⚠ Honest limitation — amber alert */}
+                      <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2.5">
+                        <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200">Honest limit</p>
+                          <p className="text-[11px] text-amber-800/90 dark:text-amber-200/80 leading-snug mt-0.5">
+                            Draws black boxes over content. The underlying text may still be selectable/copyable in some PDF readers. For true redaction, use a server-side tool.
                           </p>
                         </div>
+                      </div>
+
+                      {/* Keyword search */}
+                      <div>
+                        <Label htmlFor="redact-keyword" className="text-xs font-semibold">Word or phrase to redact (optional)</Label>
+                        <Input
+                          id="redact-keyword"
+                          type="text"
+                          value={keyword}
+                          onChange={(e) => setKeyword(e.target.value)}
+                          placeholder="e.g. John Smith, CONFIDENTIAL, 555-1234"
+                          className="mt-1.5 text-sm h-10"
+                          autoComplete="off"
+                          autoCorrect="off"
+                          spellCheck={false}
+                        />
+                        <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
+                          Leave empty to use only manual boxes below. Matching is case-insensitive by default.
+                        </p>
+                      </div>
+
+                      {/* Match options */}
+                      <div className="flex flex-wrap gap-2">
                         <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
-                          aria-label="Remove PDF and pick another"
+                          type="button"
+                          onClick={() => setCaseSensitive((v) => !v)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${caseSensitive ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60'}`}
+                          aria-pressed={caseSensitive}
                         >
-                          <X className="h-3.5 w-3.5" /> Remove
+                          <Check className={`h-3.5 w-3.5 ${caseSensitive ? 'text-primary' : 'text-muted-foreground/40'}`} />
+                          Case-sensitive
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setWholeWord((v) => !v)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${wholeWord ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60'}`}
+                          aria-pressed={wholeWord}
+                        >
+                          <Check className={`h-3.5 w-3.5 ${wholeWord ? 'text-primary' : 'text-muted-foreground/40'}`} />
+                          Whole word only
                         </button>
                       </div>
-                    </CardContent>
-                  </Card>
 
-                  {/* 2. Honesty note */}
-                  <Card className="border-amber-500/40 bg-amber-500/5">
-                    <CardContent className="p-3 sm:p-4">
-                      <div className="flex items-start gap-2.5">
-                        <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                        <div className="min-w-0">
-                          <p className="text-[11px] sm:text-xs font-bold text-amber-700 dark:text-amber-300">Honest note</p>
-                          <p className="text-[10px] sm:text-[11px] text-amber-700/90 dark:text-amber-300/80 leading-relaxed mt-0.5">
-                            This tool covers text with black rectangles drawn on top of the page. The text itself is still inside the PDF file. Anyone with a PDF editor can move or delete the boxes. For true redaction (removing text data from the file), use Adobe Acrobat.
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 3. Keyword input + options */}
-                  {!resultBlobUrl && !isProcessing && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5 space-y-3">
-                        <div>
-                          <Label htmlFor="redact-keyword" className="text-[10px] sm:text-xs font-semibold">Word or phrase to redact</Label>
-                          <div className="mt-1.5 flex gap-2">
+                      {/* Manual add box */}
+                      <div className="rounded-lg border border-border/40 p-3 space-y-2">
+                        <p className="text-[10px] font-bold text-foreground uppercase tracking-wider">Add redaction box</p>
+                        <div className="grid grid-cols-5 gap-1.5">
+                          <div>
+                            <Label htmlFor="new-rect-page" className="text-[10px] text-muted-foreground">Page</Label>
                             <Input
-                              id="redact-keyword"
-                              type="text"
-                              value={keyword}
-                              onChange={(e) => setKeyword(e.target.value)}
-                              placeholder="e.g. John Smith, CONFIDENTIAL, 555-1234"
-                              className="flex-1 text-xs sm:text-sm h-9 sm:h-10"
-                              autoComplete="off"
-                              autoCorrect="off"
-                              spellCheck={false}
+                              id="new-rect-page"
+                              type="number"
+                              min={1}
+                              max={numPages ?? undefined}
+                              value={newRect.page}
+                              onChange={(e) => setNewRect((r) => ({ ...r, page: e.target.value }))}
+                              className="mt-0.5 h-9 text-xs"
                             />
                           </div>
-                          <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-tight">
-                            The tool searches the whole PDF and finds every match on every page. Matching is case-insensitive by default.
-                          </p>
-                        </div>
-                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
-                          <button
-                            type="button"
-                            onClick={() => setCaseSensitive((v) => !v)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition-colors ${caseSensitive ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60'}`}
-                            aria-pressed={caseSensitive}
-                          >
-                            <Check className={`h-3.5 w-3.5 ${caseSensitive ? 'text-primary' : 'text-muted-foreground/40'}`} />
-                            Case-sensitive
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setWholeWord((v) => !v)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition-colors ${wholeWord ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60'}`}
-                            aria-pressed={wholeWord}
-                          >
-                            <Check className={`h-3.5 w-3.5 ${wholeWord ? 'text-primary' : 'text-muted-foreground/40'}`} />
-                            Whole word only
-                          </button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 4. Progress bar */}
-                  {isProcessing && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                          <span className="text-xs sm:text-sm font-semibold text-foreground flex-1 truncate">{progressLabel || 'Working...'}</span>
-                          <span className="ml-auto text-xs font-bold text-primary tabular-nums">{progress}%</span>
-                        </div>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className="h-full bg-primary transition-all"
-                            style={{ width: `${progress}%` }}
-                          />
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 5. Find & Redact button */}
-                  {!resultBlobUrl && !isProcessing && (
-                    <button
-                      onClick={handleRedact}
-                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm w-full sm:w-auto"
-                    >
-                      <EyeOff className="h-4 w-4" /> Find &amp; Redact
-                    </button>
-                  )}
-
-                  {/* 6. Result card — green success per ilovepdf spec */}
-                  {resultBlobUrl && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
-                            <Check className="h-4 w-4" />
+                          <div>
+                            <Label htmlFor="new-rect-x" className="text-[10px] text-muted-foreground">X</Label>
+                            <Input
+                              id="new-rect-x"
+                              type="number"
+                              min={0}
+                              value={newRect.x}
+                              onChange={(e) => setNewRect((r) => ({ ...r, x: e.target.value }))}
+                              className="mt-0.5 h-9 text-xs"
+                            />
                           </div>
-                          <span className="text-xs sm:text-sm font-bold text-foreground">Done! Your PDF is redacted.</span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Matches</div>
-                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{redactionCount}</div>
+                          <div>
+                            <Label htmlFor="new-rect-y" className="text-[10px] text-muted-foreground">Y</Label>
+                            <Input
+                              id="new-rect-y"
+                              type="number"
+                              min={0}
+                              value={newRect.y}
+                              onChange={(e) => setNewRect((r) => ({ ...r, y: e.target.value }))}
+                              className="mt-0.5 h-9 text-xs"
+                            />
                           </div>
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Pages</div>
-                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{pagesWithMatches}</div>
+                          <div>
+                            <Label htmlFor="new-rect-w" className="text-[10px] text-muted-foreground">W</Label>
+                            <Input
+                              id="new-rect-w"
+                              type="number"
+                              min={1}
+                              value={newRect.w}
+                              onChange={(e) => setNewRect((r) => ({ ...r, w: e.target.value }))}
+                              className="mt-0.5 h-9 text-xs"
+                            />
                           </div>
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40">
-                            <div className="text-[10px] text-emerald-700 dark:text-emerald-300 mb-0.5">New Size</div>
-                            <div className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{formatBytes(resultSize)}</div>
+                          <div>
+                            <Label htmlFor="new-rect-h" className="text-[10px] text-muted-foreground">H</Label>
+                            <Input
+                              id="new-rect-h"
+                              type="number"
+                              min={1}
+                              value={newRect.h}
+                              onChange={(e) => setNewRect((r) => ({ ...r, h: e.target.value }))}
+                              className="mt-0.5 h-9 text-xs"
+                            />
                           </div>
                         </div>
-                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                          <button
-                            onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
-                          >
-                            <Download className="h-4 w-4" /> Download Redacted PDF
-                          </button>
-                          <button
-                            onClick={handleReset}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                          </button>
-                          <button
-                            onClick={handleBackHome}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <HomeIcon className="h-3.5 w-3.5" /> Back to home
-                          </button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                        <p className="text-[10px] text-muted-foreground leading-snug">
+                          All values in points (1 pt = 1/72 inch). X/Y from bottom-left.
+                        </p>
+                        <PdfAddButton label="Add redaction box" onClick={handleAddManualRect} />
+                      </div>
 
-                  {error && !isProcessing && (
-                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                      {error}
-                    </div>
-                  )}
+                      {/* Error */}
+                      {error && !isProcessing && (
+                        <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                          {error}
+                        </div>
+                      )}
+                    </>
+                  }
+                  actionLabel="Apply Redaction"
+                  onAction={handleRedact}
+                  isProcessing={isProcessing}
+                  actionDisabled={!pdfFile || (!keyword.trim() && manualRects.length === 0)}
+                  progress={isProcessing ? progress : null}
+                />
+              )}
+              {error && !isProcessing && resultBlobUrl && (
+                <div className="mt-4 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                  {error}
                 </div>
               )}
             </div>

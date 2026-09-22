@@ -2,14 +2,16 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { Reorder } from 'framer-motion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
+  PdfToolWorkspace,
+} from '@/components/shared/PdfToolWorkspace';
+import {
   MoveVertical,
-  ArrowUp,
-  ArrowDown,
   Upload,
   UploadCloud,
   Download,
@@ -31,6 +33,7 @@ import {
   FileImage,
   FlipHorizontal,
   GripVertical,
+  RotateCcw,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -103,14 +106,10 @@ export default function PdfPageReorderClient() {
   const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
-  const [progressLabel, setProgressLabel] = useState<string>('');
   const [resultBlobUrl, setResultBlobUrl] = useState<string | null>(null);
   const [resultSize, setResultSize] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
-  // HTML5 drag state: index of the item being dragged
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const [dropIndex, setDropIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const thumbUrlsRef = useRef<string[]>([]);
@@ -143,8 +142,8 @@ export default function PdfPageReorderClient() {
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
-    setProgressLabel('');
     setPdfFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
       const pdfjsLib = await import('pdfjs-dist');
       if (pdfjsLib.GlobalWorkerOptions) {
@@ -245,56 +244,6 @@ export default function PdfPageReorderClient() {
     return () => window.removeEventListener('paste', handlePaste);
   }, [loadPdf]);
 
-  // ─── Move a page up or down in the order ───
-  const moveBy = useCallback((index: number, delta: -1 | 1) => {
-    setOrder((prev) => {
-      if (index < 0 || index >= prev.length) return prev;
-      const target = index + delta;
-      if (target < 0 || target >= prev.length) return prev;
-      const next = prev.slice();
-      const tmp = next[index];
-      next[index] = next[target];
-      next[target] = tmp;
-      return next;
-    });
-    // Reset result if user changes the order
-    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-    setResultBlobUrl(null);
-    setResultSize(0);
-    setError(null);
-  }, []);
-
-  // ─── HTML5 drag-and-drop reorder ───
-  const handleItemDragStart = useCallback((index: number) => {
-    setDragIndex(index);
-    setDropIndex(null);
-  }, []);
-  const handleItemDragOver = useCallback((e: React.DragEvent<HTMLDivElement>, index: number) => {
-    e.preventDefault();
-    if (dragIndex === null || dragIndex === index) return;
-    setDropIndex(index);
-  }, [dragIndex]);
-  const handleItemDrop = useCallback((index: number) => {
-    if (dragIndex === null || dragIndex === index) {
-      setDragIndex(null);
-      setDropIndex(null);
-      return;
-    }
-    setOrder((prev) => {
-      const next = prev.slice();
-      const [moved] = next.splice(dragIndex, 1);
-      next.splice(index, 0, moved);
-      return next;
-    });
-    setDragIndex(null);
-    setDropIndex(null);
-    // Reset result
-    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-    setResultBlobUrl(null);
-    setResultSize(0);
-    setError(null);
-  }, [dragIndex]);
-
   const handleReverse = useCallback(() => {
     setOrder((prev) => prev.slice().reverse());
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
@@ -322,17 +271,14 @@ export default function PdfPageReorderClient() {
     setError(null);
     setIsProcessing(true);
     setProgress(0);
-    setProgressLabel('Loading PDF...');
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     setResultBlobUrl(null);
     setResultSize(0);
     try {
       const { PDFDocument } = await import('pdf-lib');
-      setProgressLabel('Reading file...');
       setProgress(20);
       const bytes = await pdfFile.arrayBuffer();
       const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      setProgressLabel('Creating new PDF...');
       setProgress(50);
       const newPdf = await PDFDocument.create();
       // copy each source page (0-based idx) into the new PDF in user's chosen order
@@ -343,7 +289,6 @@ export default function PdfPageReorderClient() {
           newPdf.addPage(copied);
         }
       }
-      setProgressLabel('Saving new PDF...');
       setProgress(80);
       const outBytes = await newPdf.save();
       const blob = new Blob([outBytes], { type: 'application/pdf' });
@@ -352,7 +297,6 @@ export default function PdfPageReorderClient() {
       resultBlobUrlRef.current = url;
       setResultSize(blob.size);
       setProgress(100);
-      setProgressLabel('Done!');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong while reordering pages. Please try again.';
       if (/encrypted|password/i.test(message)) {
@@ -386,10 +330,7 @@ export default function PdfPageReorderClient() {
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
-    setProgressLabel('');
     setError(null);
-    setDragIndex(null);
-    setDropIndex(null);
   }, []);
 
   // Build a lookup of thumb by page number
@@ -405,6 +346,7 @@ export default function PdfPageReorderClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
+        {!pdfFile && (<>
         <ScrollFadeSection className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
             <div className="text-center max-w-3xl mx-auto">
@@ -457,6 +399,7 @@ export default function PdfPageReorderClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
@@ -473,7 +416,7 @@ export default function PdfPageReorderClient() {
               </p>
             </div>
 
-            <div className="max-w-2xl mx-auto">
+            <div className={pdfFile && !resultBlobUrl ? 'max-w-5xl mx-auto' : 'max-w-2xl mx-auto'}>
               {!pdfFile ? (
                 /* ── UPLOAD AREA ── */
                 <div
@@ -524,65 +467,76 @@ export default function PdfPageReorderClient() {
                     </div>
                   )}
                 </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. PDF info card */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{pdfFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span>{formatBytes(pdfFile.size)}</span>
-                            <span className="text-border/60">·</span>
-                            <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
-                          </div>
-                        </div>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Pick Another</span>
-                        </button>
+              ) : resultBlobUrl ? (
+                /* ── RESULT CARD (post-process ─ unchanged from prior audit) ── */
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <CardContent className="p-3 sm:p-5">
+                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <FileText className="h-5 w-5 sm:h-6 w-6" />
                       </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Reorderable page list */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-foreground">Your reordered PDF is ready!</div>
+                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                          {order.length} page{order.length === 1 ? '' : 's'} in new order · {formatBytes(resultSize)}
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={handleDownload}
+                        className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        <Download className="h-4 w-4" /> Download
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleReset}
+                        className="rounded-full px-6 py-2.5 h-auto"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                      </Button>
+                      <a
+                        href="/"
+                        className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
+                      >
+                        Back to home
+                      </a>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                /* ── ilovepdf-style SPLIT-VIEW WORKSPACE (post-upload options) ── */
+                <PdfToolWorkspace
+                  title="Reorder Pages"
+                  icon={<MoveVertical className="h-5 w-5" />}
+                  infoText="Drag the thumbnails to reorder pages. The new order is applied when you click Reorder."
+                  actionLabel="Reorder Pages"
+                  onAction={handleReorder}
+                  isProcessing={isProcessing}
+                  progress={isProcessing ? progress : null}
+                  actionDisabled={!numPages || order.length === 0}
+                  actionHint={numPages ? `${order.length} of ${numPages} page${numPages === 1 ? '' : 's'} · ${formatBytes(pdfFile.size)}` : 'Reading PDF…'}
+                  leftPane={
+                    <div className="flex-1 flex flex-col">
+                      {/* Header row */}
                       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                         <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                          <MoveVertical className="h-3.5 w-3.5" /> Drag or Use Arrows
+                          <MoveVertical className="h-3.5 w-3.5" /> Drag to Reorder
                         </span>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={handleReverse}
-                            disabled={isProcessing || order.length === 0}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[10px] sm:text-[11px] font-semibold transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-                            aria-label="Reverse the page order"
-                          >
-                            <FlipHorizontal className="h-3.5 w-3.5" /> Reverse
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleResetOrder}
-                            disabled={isProcessing || isOriginalOrder}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[10px] sm:text-[11px] font-semibold transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-                            aria-label="Reset to original page order"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Reset Order
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={handleReverse}
+                          disabled={isProcessing || order.length === 0}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[10px] sm:text-[11px] font-semibold transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                          aria-label="Reverse the page order"
+                        >
+                          <FlipHorizontal className="h-3.5 w-3.5" /> Reverse
+                        </button>
                       </div>
 
                       {order.length === 0 ? (
-                        <div className="flex items-center justify-center py-6 text-muted-foreground">
+                        <div className="flex-1 flex items-center justify-center py-12 text-muted-foreground">
                           {isGeneratingThumbs ? (
                             <div className="flex items-center gap-2 text-xs">
                               <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
@@ -592,154 +546,107 @@ export default function PdfPageReorderClient() {
                           )}
                         </div>
                       ) : (
-                        <>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+                        <div className="flex-1 overflow-y-auto pr-1 -mr-1">
+                          <Reorder.Group
+                            axis="y"
+                            values={order}
+                            onReorder={setOrder}
+                            as="div"
+                            className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3"
+                          >
                             {order.map((pageNum, index) => {
                               const thumb = thumbByPage.get(pageNum);
-                              const isDragging = dragIndex === index;
-                              const isDropTarget = dropIndex === index && dragIndex !== null && dragIndex !== index;
                               return (
-                                <div
+                                <Reorder.Item
                                   key={`slot-${index}`}
-                                  draggable={!isProcessing}
-                                  onDragStart={() => handleItemDragStart(index)}
-                                  onDragOver={(e) => handleItemDragOver(e, index)}
-                                  onDrop={() => handleItemDrop(index)}
-                                  onDragEnd={() => { setDragIndex(null); setDropIndex(null); }}
-                                  className={`flex items-center gap-2 sm:gap-3 p-2 rounded-lg border-2 transition-all bg-card ${isDragging ? 'border-primary opacity-50' : isDropTarget ? 'border-primary bg-primary/5' : 'border-border/40 hover:border-border/80'}`}
+                                  value={pageNum}
+                                  as="div"
+                                  className="shrink-0 cursor-grab active:cursor-grabbing"
+                                  style={{ touchAction: 'none' }}
+                                  drag={!isProcessing}
                                 >
-                                  <div className="inline-flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-md bg-muted/60 text-muted-foreground text-[10px] font-bold shrink-0 tabular-nums">
-                                    {index + 1}
+                                  <div className="relative rounded-lg border border-border/60 bg-card p-1.5 transition-shadow hover:shadow-md">
+                                    <div className="absolute top-1.5 left-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-md bg-black/60 text-white text-[10px] font-bold tabular-nums">
+                                      {index + 1}
+                                    </div>
+                                    <div className="absolute top-1.5 right-1.5 z-10 text-muted-foreground/70">
+                                      <GripVertical className="h-4 w-4" />
+                                    </div>
+                                    <div className="aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
+                                      {thumb ? (
+                                        <img src={thumb.url} alt={`Source page ${pageNum}`} className="max-w-full max-h-full object-contain" />
+                                      ) : (
+                                        <FileText className="h-6 w-6 text-muted-foreground/60" />
+                                      )}
+                                    </div>
+                                    <div className="mt-1 text-[10px] text-center font-semibold text-foreground tabular-nums">
+                                      Page {pageNum}
+                                    </div>
                                   </div>
-                                  <GripVertical className="h-4 w-4 text-muted-foreground/60 shrink-0 cursor-grab hidden sm:block" aria-hidden="true" />
-                                  <div className="h-14 sm:h-16 w-12 sm:w-14 bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1 shrink-0">
-                                    {thumb ? (
-                                      <img src={thumb.url} alt={`Source page ${pageNum}`} className="max-w-full max-h-full object-contain" />
-                                    ) : (
-                                      <FileText className="h-5 w-5 text-muted-foreground/60" />
-                                    )}
-                                  </div>
-                                  <div className="flex-1 min-w-0 text-xs sm:text-sm">
-                                    <div className="font-semibold text-foreground">Page {pageNum}</div>
-                                    <div className="text-[10px] text-muted-foreground">Source page {pageNum}</div>
-                                  </div>
-                                  <div className="flex flex-col gap-0.5 shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => moveBy(index, -1)}
-                                      disabled={isProcessing || index === 0}
-                                      aria-label={`Move source page ${pageNum} earlier`}
-                                      className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-muted/60 hover:bg-muted border border-border text-foreground transition-colors active:scale-90 disabled:opacity-30 disabled:cursor-not-allowed"
-                                    >
-                                      <ArrowUp className="h-3.5 w-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => moveBy(index, 1)}
-                                      disabled={isProcessing || index === order.length - 1}
-                                      aria-label={`Move source page ${pageNum} later`}
-                                      className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-muted/60 hover:bg-muted border border-border text-foreground transition-colors active:scale-90 disabled:opacity-30 disabled:cursor-not-allowed"
-                                    >
-                                      <ArrowDown className="h-3.5 w-3.5" />
-                                    </button>
-                                  </div>
-                                </div>
+                                </Reorder.Item>
                               );
                             })}
-                          </div>
+                          </Reorder.Group>
 
-                          {/* Hint */}
                           {numPages && numPages > MAX_THUMBS && (
                             <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-3 leading-relaxed">
-                              Showing thumbnails for the first {MAX_THUMBS} pages. Pages {MAX_THUMBS + 1} to {numPages} appear in the list without a thumbnail — drag or arrow them the same way. Page numbers shown are source page numbers.
+                              Showing thumbnails for the first {MAX_THUMBS} pages. Pages {MAX_THUMBS + 1} to {numPages} appear in the grid without a thumbnail — drag them the same way. Page numbers shown are source page numbers.
                             </p>
                           )}
-                        </>
+                        </div>
                       )}
-                    </CardContent>
-                  </Card>
+                    </div>
+                  }
+                  rightPane={
+                    <div className="space-y-3">
+                      <div className="rounded-lg border border-border bg-muted/30 px-3 py-2.5">
+                        <div className="flex items-center gap-2 text-xs">
+                          <MoveVertical className="h-3.5 w-3.5 text-primary" />
+                          <span className="text-muted-foreground">
+                            <span className="font-bold text-foreground tabular-nums">{order.length}</span> page{order.length === 1 ? '' : 's'} ready to reorder
+                          </span>
+                        </div>
+                        {numPages !== null && numPages !== order.length && (
+                          <div className="mt-1.5 text-[11px] text-amber-600 dark:text-amber-400 leading-snug">
+                            Order list has {order.length} of {numPages} pages — some pages may be missing.
+                          </div>
+                        )}
+                      </div>
 
-                  {/* 3. Action bar */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center sm:justify-center">
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        Drag the thumbnails to reorder pages. New order is shown left-to-right, top-to-bottom. Click Reorder to build a new PDF with that order.
+                      </p>
+
+                      {/* Quick actions */}
+                      <div className="flex flex-col gap-2">
                         <Button
                           type="button"
                           variant="outline"
-                          onClick={handleReset}
-                          className="rounded-full px-6 py-2.5 h-auto"
+                          size="sm"
+                          onClick={handleResetOrder}
+                          disabled={isProcessing || isOriginalOrder}
+                          className="rounded-full h-8 text-[11px] justify-start"
                         >
-                          <ArrowLeft className="h-3.5 w-3.5" /> Pick another PDF
+                          <RotateCcw className="h-3.5 w-3.5" /> Reset to original order
                         </Button>
                         <Button
                           type="button"
-                          onClick={handleReorder}
-                          disabled={isProcessing || !numPages || order.length === 0}
-                          className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleReverse}
+                          disabled={isProcessing || order.length === 0}
+                          className="rounded-full h-8 text-[11px] justify-start"
                         >
-                          {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoveVertical className="h-4 w-4" />}
-                          {isProcessing ? 'Reordering...' : 'Reorder pages'}
+                          <FlipHorizontal className="h-3.5 w-3.5" /> Reverse order
                         </Button>
                       </div>
-
-                      {isProcessing && (
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
-                            <span>{progressLabel}</span>
-                            <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
-                          </div>
-                          <div className="h-2 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
-                          </div>
-                        </div>
-                      )}
-                      {error && (
-                        <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                          {error}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* 4. Result */}
-                  {resultBlobUrl && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your reordered PDF is ready!</div>
-                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                              {order.length} page{order.length === 1 ? '' : 's'} in new order · {formatBytes(resultSize)}
-                            </div>
-                          </div>
-                          <Button
-                            type="button"
-                            onClick={handleDownload}
-                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
-                          >
-                            <Download className="h-4 w-4" /> Download
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={handleReset}
-                            className="rounded-full px-6 py-2.5 h-auto"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                          </Button>
-                          <a
-                            href="/"
-                            className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
-                          >
-                            Back to home
-                          </a>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                    </div>
+                  }
+                />
+              )}
+              {error && !resultBlobUrl && (
+                <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                  {error}
                 </div>
               )}
             </div>

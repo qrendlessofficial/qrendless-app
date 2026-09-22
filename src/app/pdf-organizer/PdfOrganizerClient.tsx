@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
+import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import {
   FileText,
   UploadCloud,
@@ -28,7 +28,6 @@ import {
   Trash2,
   GripVertical,
   Eye,
-  Check,
   Wand2,
   ScrollText,
   X,
@@ -175,6 +174,7 @@ export default function PdfOrganizerClient() {
     setProgress(0);
     setProgressLabel('');
     setPdfFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
       const pdfjsLib = await import('pdfjs-dist');
       if (pdfjsLib.GlobalWorkerOptions) {
@@ -343,6 +343,47 @@ export default function PdfOrganizerClient() {
     srcBytesRef.current = null;
   }, []);
 
+  // ─── Reset just the page-level changes (keep the file loaded) ───
+  // Undoes all soft-deletes, restores original rotations to 0, and restores
+  // the original page order (sorted by srcIndex).
+  const handleResetPages = useCallback(async () => {
+    if (!srcBytesRef.current) return;
+    // Reset state optimistically
+    setPages((prev) =>
+      [...prev]
+        .sort((a, b) => a.srcIndex - b.srcIndex)
+        .map((p) => ({ ...p, deleted: false, addedRotation: 0 as 0 | 90 | 180 | 270 }))
+    );
+    // Re-render thumbnails at rotation 0 for any page that was rotated
+    try {
+      const pdfjsLib = await import('pdfjs-dist');
+      if (pdfjsLib.GlobalWorkerOptions) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      }
+      const buf = srcBytesRef.current;
+      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
+      const pdf = await loadingTask.promise;
+      const total = Math.min(pdf.numPages, MAX_THUMBS);
+      setPages((prev) => {
+        const sorted = [...prev].sort((a, b) => a.srcIndex - b.srcIndex);
+        const next = sorted.map((p, i) => ({ ...p, deleted: false as const, addedRotation: 0 as 0 | 90 | 180 | 270, thumbUrl: i < total ? p.thumbUrl : p.thumbUrl }));
+        return next;
+      });
+      // Re-render thumbnails in the background
+      for (let i = 0; i < total; i += 1) {
+        try {
+          const url = await renderThumb(buf, i, 0, pdfjsLib, pdf);
+          setPages((prev) => prev.map((p, idx) => (idx === i ? { ...p, thumbUrl: url ?? p.thumbUrl } : p)));
+        } catch {
+          // ignore individual render errors
+        }
+      }
+      try { await pdf.cleanup(); } catch { /* ignore */ }
+    } catch {
+      // ignore — state already reset
+    }
+  }, [renderThumb]);
+
   // ─── Organize and download (rebuild PDF with pdf-lib) ───
   const handleOrganize = useCallback(async () => {
     // Filter out soft-deleted pages — they should not appear in the output PDF.
@@ -415,6 +456,7 @@ export default function PdfOrganizerClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
+        {!pdfFile && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -454,286 +496,313 @@ export default function PdfOrganizerClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
-            <div className="max-w-5xl mx-auto">
               {!pdfFile ? (
-                /* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      fileInputRef.current?.click();
-                    }
-                  }}
-                  aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    onChange={handleFileInput}
-                    className="hidden"
-                  />
-                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                    {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-                  </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
-                  </h3>
-                  <Button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
+                <div className="max-w-2xl mx-auto">
+                  {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
                     }}
-                    className="rounded-full px-6 py-2.5 h-auto"
+                    aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
                   >
-                    <UploadCloud className="h-4 w-4" /> Select PDF file
-                  </Button>
-                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                    100% browser-based · No upload to server
-                  </p>
-                  {error && (
-                    <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      onChange={handleFileInput}
+                      className="hidden"
+                    />
+                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                      {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                      {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
+                    </h3>
+                    <Button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                      className="rounded-full px-6 py-2.5 h-auto"
+                    >
+                      <UploadCloud className="h-4 w-4" /> Select PDF file
+                    </Button>
+                    <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                      100% browser-based · No upload to server
+                    </p>
+                    {error && (
+                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                        {error}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : resultBlobUrl ? (
+                /* ── RESULT CARD (preserved) ── */
+                <div className="max-w-2xl mx-auto">
+                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                    <CardContent className="p-3 sm:p-5 space-y-4">
+                      <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Your organized PDF is ready!</div>
+                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                            {pages.filter((p) => !p.deleted).length} page{pages.filter((p) => !p.deleted).length === 1 ? '' : 's'} · {formatBytes(resultSize)}
+                          </div>
+                        </div>
+                        <Button
+                          onClick={handleDownload}
+                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <Download className="h-4 w-4" /> Download
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                        <Button
+                          variant="outline"
+                          onClick={handleReset}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" /> Start over
+                        </Button>
+                        <a
+                          href="/"
+                          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                        >
+                          Back to home
+                        </a>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              ) : (
+                /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
+                <div className="max-w-5xl mx-auto space-y-4">
+                  <PdfToolWorkspace
+                    title="Organize PDF"
+                    icon={<LayoutGrid className="h-5 w-5" />}
+                    infoText="Reorder, rotate, or delete pages. All changes apply when you click Organize."
+                    leftPane={
+                      <div className="flex flex-col h-full">
+                        {/* Small file header row with X remove */}
+                        <div className="flex items-center gap-3 mb-3 pb-3 border-b border-border/40">
+                          <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                            <FileText className="h-4 w-4" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-xs font-bold text-foreground truncate">{pdfFile.name}</div>
+                            <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
+                              <span>{formatBytes(pdfFile.size)}</span>
+                              <span className="text-border/60">·</span>
+                              <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
+                              <span className="text-border/60">·</span>
+                              <span className="inline-flex items-center gap-1 font-semibold text-primary">
+                                <Layers className="h-3 w-3" /> {pages.filter((p) => !p.deleted).length} kept
+                              </span>
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={handleReset}
+                            aria-label="Remove file"
+                            className="shrink-0 h-8 w-8 text-muted-foreground hover:text-foreground"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+
+                        {/* Thumbnails grid (native HTML5 drag/drop) */}
+                        <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
+                          <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Eye className="h-3.5 w-3.5" /> Page Thumbnails
+                          </span>
+                          <span className="text-[10px] sm:text-xs text-muted-foreground">
+                            Drag to reorder · Rotate · Delete · Undo
+                          </span>
+                        </div>
+                        {pages.length === 0 && isReading ? (
+                          <div className="flex items-center justify-center py-6 text-muted-foreground">
+                            <div className="flex items-center gap-2 text-xs">
+                              <Loader2 className="h-4 w-4 animate-spin" /> Reading PDF...
+                            </div>
+                          </div>
+                        ) : pages.length === 0 ? (
+                          <div className="flex items-center justify-center py-6 text-muted-foreground">
+                            <span className="text-xs">No pages.</span>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+                            {pages.map((entry, i) => {
+                              const isDragOver = dragOverId === entry.id;
+                              return (
+                                <div
+                                  key={entry.id}
+                                  draggable={!entry.deleted}
+                                  onDragStart={(e) => onCardDragStart(e, entry.id)}
+                                  onDragOver={(e) => onCardDragOver(e, entry.id)}
+                                  onDrop={(e) => onCardDrop(e, entry.id)}
+                                  onDragEnd={onCardDragEnd}
+                                  className={`group relative rounded-lg border-2 transition-all ${entry.deleted ? 'border-border/40 bg-muted/20 opacity-60' : isDragOver ? 'border-primary bg-primary/5 ring-2 ring-primary/30 cursor-grab active:cursor-grabbing' : 'border-border/40 hover:border-border/80 bg-card cursor-grab active:cursor-grabbing'}`}
+                                  aria-label={`Page ${i + 1} of ${pages.length}. Drag to reorder. Use the rotate and delete buttons on the card.`}
+                                >
+                                  {/* Top-right: Delete (X) — Undo when soft-deleted */}
+                                  <div className="absolute top-1 right-1 z-10">
+                                    {entry.deleted ? (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); handleUndoDelete(entry.id); }}
+                                        className="inline-flex items-center gap-0.5 h-6 px-2 rounded-md bg-emerald-600/90 hover:bg-emerald-700 text-white text-[10px] font-semibold transition-colors active:scale-90 shadow-sm"
+                                        aria-label={`Undo delete page ${i + 1}`}
+                                        title="Undo delete"
+                                      >
+                                        <RotateCcw className="h-3 w-3" /> Undo
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); handleDeletePage(entry.id); }}
+                                        className="inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-amber-500/15 hover:text-amber-700 dark:hover:text-amber-300 text-foreground text-[10px] font-semibold transition-colors active:scale-90 shadow-sm border border-border/40"
+                                        aria-label={`Delete page ${i + 1}`}
+                                        title="Delete page"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
+                                  {/* Top-left: drag handle */}
+                                  {!entry.deleted && (
+                                    <div className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm border border-border/40 text-muted-foreground/80 cursor-grab active:cursor-grabbing">
+                                      <GripVertical className="h-3 w-3" />
+                                    </div>
+                                  )}
+                                  {/* Thumbnail */}
+                                  <div className="aspect-[3/4] bg-muted/30 overflow-hidden flex items-center justify-center p-1">
+                                    {entry.thumbUrl ? (
+                                      <img
+                                        src={entry.thumbUrl}
+                                        alt={`Page ${i + 1}`}
+                                        className={`max-w-full max-h-full object-contain pointer-events-none ${entry.deleted ? 'grayscale' : ''}`}
+                                        draggable={false}
+                                      />
+                                    ) : (
+                                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                                    )}
+                                  </div>
+                                  {/* Bottom-right: Rotate-90 (RotateCw) — hidden when soft-deleted */}
+                                  {!entry.deleted && (
+                                    <div className="absolute bottom-1 right-1 z-10">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); handleRotatePage(entry.id); }}
+                                        className="inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-primary/15 hover:text-primary text-foreground text-[10px] font-semibold transition-colors active:scale-90 shadow-sm border border-border/40"
+                                        aria-label={`Rotate page ${i + 1} 90 degrees clockwise`}
+                                        title="Rotate 90° clockwise"
+                                      >
+                                        <RotateCw className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  )}
+                                  {/* Bottom-left: page number */}
+                                  <div className="px-1.5 py-1 border-t border-border/30 text-center">
+                                    <span className={`text-[9px] sm:text-[10px] font-bold tabular-nums ${entry.deleted ? 'text-muted-foreground line-through' : 'text-foreground'}`}>
+                                      {i + 1}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {numPages && numPages > MAX_THUMBS && (
+                          <div className="mt-3 text-center text-[10px] sm:text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-lg px-3 py-2">
+                            This PDF has {numPages} pages. Only the first {MAX_THUMBS} pages are shown for organizer performance. For larger PDFs, split the file first with the PDF Splitter tool.
+                          </div>
+                        )}
+                        {isRenderingThumbs && pages.length > 0 && (
+                          <div className="mt-3 text-center text-[10px] sm:text-xs text-muted-foreground flex items-center justify-center gap-1.5">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Rendering thumbnails...
+                          </div>
+                        )}
+                      </div>
+                    }
+                    rightPane={
+                      <div className="space-y-3">
+                        {/* Summary */}
+                        <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-2">
+                          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider">Summary</div>
+                          <div className="space-y-1.5 text-xs sm:text-sm">
+                            <div className="flex items-center justify-between">
+                              <span className="text-muted-foreground">Pages</span>
+                              <span className="font-bold text-foreground tabular-nums">{pages.length}</span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-muted-foreground">Deleted</span>
+                              <span className="font-bold text-foreground tabular-nums">{pages.filter((p) => p.deleted).length}</span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-muted-foreground">Rotated</span>
+                              <span className="font-bold text-foreground tabular-nums">{pages.filter((p) => p.addedRotation !== 0).length}</span>
+                            </div>
+                            <div className="flex items-center justify-between pt-1.5 mt-1.5 border-t border-border/40">
+                              <span className="text-muted-foreground">Kept</span>
+                              <span className="font-bold text-primary tabular-nums">{pages.filter((p) => !p.deleted).length}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Reset all */}
+                        <Button
+                          variant="outline"
+                          onClick={handleResetPages}
+                          disabled={isProcessing || (pages.every((p) => !p.deleted && p.addedRotation === 0) && pages.every((p, i) => p.srcIndex === i))}
+                          className="w-full rounded-full px-5 py-2.5 h-auto text-xs sm:text-sm font-bold"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" /> Reset all changes
+                        </Button>
+
+                        {/* Hint */}
+                        <div className="rounded-lg bg-muted/30 border border-border/40 p-3 text-[11px] sm:text-xs text-muted-foreground leading-relaxed space-y-1">
+                          <p><span className="font-semibold text-foreground">Drag</span> thumbnails to reorder.</p>
+                          <p>Click the <span className="font-semibold text-foreground">X</span> to delete (use Undo to restore).</p>
+                          <p className="flex items-center gap-1 flex-wrap">Click <RotateCw className="inline h-3 w-3 -mt-0.5" /> to rotate a page 90° clockwise.</p>
+                        </div>
+                      </div>
+                    }
+                    actionLabel="Organize PDF"
+                    onAction={handleOrganize}
+                    isProcessing={isProcessing}
+                    actionDisabled={pages.filter((p) => !p.deleted).length === 0}
+                    progress={isProcessing ? progress : null}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Drag pages to reorder, click X to delete, click rotate to turn.'}
+                  />
+                  {error && !isProcessing && (
+                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
                     </div>
                   )}
                 </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-5">
-                  {/* 1. PDF info row with X remove */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{pdfFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span>{formatBytes(pdfFile.size)}</span>
-                            <span className="text-border/60">·</span>
-                            <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
-                            <span className="text-border/60">·</span>
-                            <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                              <Layers className="h-3 w-3" /> {pages.filter((p) => !p.deleted).length} kept
-                            </span>
-                          </div>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={handleReset}
-                          aria-label="Remove file"
-                          className="shrink-0 text-muted-foreground hover:text-foreground"
-                        >
-                          <X className="h-5 w-5" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Thumbnails grid */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                        <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                          <Eye className="h-3.5 w-3.5" /> Page Thumbnails
-                        </span>
-                        <span className="text-[10px] sm:text-xs text-muted-foreground">
-                          Drag to reorder · Rotate · Delete · Undo
-                        </span>
-                      </div>
-                      {pages.length === 0 && isReading ? (
-                        <div className="flex items-center justify-center py-6 text-muted-foreground">
-                          <div className="flex items-center gap-2 text-xs">
-                            <Loader2 className="h-4 w-4 animate-spin" /> Reading PDF...
-                          </div>
-                        </div>
-                      ) : pages.length === 0 ? (
-                        <div className="flex items-center justify-center py-6 text-muted-foreground">
-                          <span className="text-xs">No pages.</span>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
-                          {pages.map((entry, i) => {
-                            const isDragOver = dragOverId === entry.id;
-                            return (
-                              <div
-                                key={entry.id}
-                                draggable={!entry.deleted}
-                                onDragStart={(e) => onCardDragStart(e, entry.id)}
-                                onDragOver={(e) => onCardDragOver(e, entry.id)}
-                                onDrop={(e) => onCardDrop(e, entry.id)}
-                                onDragEnd={onCardDragEnd}
-                                className={`group relative rounded-lg border-2 transition-all ${entry.deleted ? 'border-border/40 bg-muted/20 opacity-60' : isDragOver ? 'border-primary bg-primary/5 ring-2 ring-primary/30 cursor-grab active:cursor-grabbing' : 'border-border/40 hover:border-border/80 bg-card cursor-grab active:cursor-grabbing'}`}
-                                aria-label={`Page ${i + 1} of ${pages.length}. Drag to reorder. Use the rotate and delete buttons on the card.`}
-                              >
-                                {/* Top-right: Delete (X) — Undo when soft-deleted */}
-                                <div className="absolute top-1 right-1 z-10">
-                                  {entry.deleted ? (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => { e.stopPropagation(); handleUndoDelete(entry.id); }}
-                                      className="inline-flex items-center gap-0.5 h-6 px-2 rounded-md bg-emerald-600/90 hover:bg-emerald-700 text-white text-[10px] font-semibold transition-colors active:scale-90 shadow-sm"
-                                      aria-label={`Undo delete page ${i + 1}`}
-                                      title="Undo delete"
-                                    >
-                                      <RotateCcw className="h-3 w-3" /> Undo
-                                    </button>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => { e.stopPropagation(); handleDeletePage(entry.id); }}
-                                      className="inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-amber-500/15 hover:text-amber-700 dark:hover:text-amber-300 text-foreground text-[10px] font-semibold transition-colors active:scale-90 shadow-sm border border-border/40"
-                                      aria-label={`Delete page ${i + 1}`}
-                                      title="Delete page"
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5" />
-                                    </button>
-                                  )}
-                                </div>
-                                {/* Top-left: drag handle */}
-                                {!entry.deleted && (
-                                  <div className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm border border-border/40 text-muted-foreground/80 cursor-grab active:cursor-grabbing">
-                                    <GripVertical className="h-3 w-3" />
-                                  </div>
-                                )}
-                                {/* Thumbnail */}
-                                <div className="aspect-[3/4] bg-muted/30 overflow-hidden flex items-center justify-center p-1">
-                                  {entry.thumbUrl ? (
-                                    <img
-                                      src={entry.thumbUrl}
-                                      alt={`Page ${i + 1}`}
-                                      className={`max-w-full max-h-full object-contain pointer-events-none ${entry.deleted ? 'grayscale' : ''}`}
-                                      draggable={false}
-                                    />
-                                  ) : (
-                                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                                  )}
-                                </div>
-                                {/* Bottom-right: Rotate-90 (RotateCw) — hidden when soft-deleted */}
-                                {!entry.deleted && (
-                                  <div className="absolute bottom-1 right-1 z-10">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => { e.stopPropagation(); handleRotatePage(entry.id); }}
-                                      className="inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-primary/15 hover:text-primary text-foreground text-[10px] font-semibold transition-colors active:scale-90 shadow-sm border border-border/40"
-                                      aria-label={`Rotate page ${i + 1} 90 degrees clockwise`}
-                                      title="Rotate 90° clockwise"
-                                    >
-                                      <RotateCw className="h-3.5 w-3.5" />
-                                    </button>
-                                  </div>
-                                )}
-                                {/* Bottom-left: page number */}
-                                <div className="px-1.5 py-1 border-t border-border/30 text-center">
-                                  <span className={`text-[9px] sm:text-[10px] font-bold tabular-nums ${entry.deleted ? 'text-muted-foreground line-through' : 'text-foreground'}`}>
-                                    {i + 1}
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                      {numPages && numPages > MAX_THUMBS && (
-                        <div className="mt-3 text-center text-[10px] sm:text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-lg px-3 py-2">
-                          This PDF has {numPages} pages. Only the first {MAX_THUMBS} pages are shown for organizer performance. For larger PDFs, split the file first with the PDF Splitter tool.
-                        </div>
-                      )}
-                      {isRenderingThumbs && pages.length > 0 && (
-                        <div className="mt-3 text-center text-[10px] sm:text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Rendering thumbnails...
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* 3. Action bar */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <Button
-                        onClick={handleOrganize}
-                        disabled={isProcessing || pages.filter((p) => !p.deleted).length === 0}
-                        className="rounded-full px-6 py-2.5 h-auto text-xs sm:text-sm font-bold w-full sm:w-auto"
-                      >
-                        {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-                        {isProcessing ? 'Organizing...' : `Organize & Download (${pages.filter((p) => !p.deleted).length} page${pages.filter((p) => !p.deleted).length === 1 ? '' : 's'})`}
-                      </Button>
-
-                      {isProcessing && (
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
-                            <span>{progressLabel}</span>
-                            <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
-                          </div>
-                          <Progress value={progress} />
-                        </div>
-                      )}
-                      {error && (
-                        <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                          {error}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* 4. Result */}
-                  {resultBlobUrl && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5 space-y-4">
-                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your organized PDF is ready!</div>
-                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                              {pages.filter((p) => !p.deleted).length} page{pages.filter((p) => !p.deleted).length === 1 ? '' : 's'} · {formatBytes(resultSize)}
-                            </div>
-                          </div>
-                          <Button
-                            onClick={handleDownload}
-                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
-                          >
-                            <Download className="h-4 w-4" /> Download
-                          </Button>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
-                          <Button
-                            variant="outline"
-                            onClick={handleReset}
-                            className="rounded-full px-5 py-2.5 h-auto"
-                          >
-                            <RotateCw className="h-3.5 w-3.5" /> Start over
-                          </Button>
-                          <a
-                            href="/"
-                            className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
-                          >
-                            Back to home
-                          </a>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-                </div>
               )}
-            </div>
           </div>
         </section>
 

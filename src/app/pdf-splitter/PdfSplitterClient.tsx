@@ -10,6 +10,12 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
+  PdfToolWorkspace,
+  PdfFileCard,
+  PdfModeTab,
+  PdfPillSelect,
+} from '@/components/shared/PdfToolWorkspace';
+import {
   FileText,
   Upload,
   UploadCloud,
@@ -26,7 +32,6 @@ import {
   Settings2,
   FileDown,
   Check,
-  X,
   Scissors,
   Archive,
   Mail,
@@ -35,6 +40,8 @@ import {
   FileStack,
   SplitSquareHorizontal,
   HardDrive,
+  GitBranch,
+  Columns2,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -226,6 +233,7 @@ export default function PdfSplitterClient() {
       zipUrlRef.current = null;
     }
     setOriginalFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     setOriginalSize(file.size);
     try {
       const { PDFDocument } = await import('pdf-lib');
@@ -498,6 +506,7 @@ export default function PdfSplitterClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
+        {!originalFile && (<>
         <ScrollFadeSection className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
             <div className="text-center max-w-3xl mx-auto">
@@ -550,6 +559,7 @@ export default function PdfSplitterClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
@@ -566,7 +576,7 @@ export default function PdfSplitterClient() {
               </p>
             </div>
 
-            <div className="max-w-2xl mx-auto">
+            <div className={originalFile && !hasResult ? 'max-w-5xl mx-auto' : 'max-w-2xl mx-auto'}>
               {!originalFile ? (
                 /* ── UPLOAD AREA ── */
                 <div
@@ -617,92 +627,213 @@ export default function PdfSplitterClient() {
                     </div>
                   )}
                 </div>
+              ) : hasResult ? (
+                /* ── RESULT CARD (post-process — unchanged from prior audit) ── */
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <CardContent className="p-3 sm:p-5">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
+                        <Check className="h-4 w-4" />
+                      </div>
+                      <span className="text-xs sm:text-sm font-bold text-foreground">
+                        Your splits are ready! {splitResults.length} file{splitResults.length === 1 ? '' : 's'} created.
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
+                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                        <div className="text-[10px] text-muted-foreground mb-0.5">Files in ZIP</div>
+                        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{splitResults.length}</div>
+                      </div>
+                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                        <div className="text-[10px] text-muted-foreground mb-0.5">ZIP Size</div>
+                        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{zipBytes ? formatBytes(zipBytes.size) : '—'}</div>
+                      </div>
+                    </div>
+                    {/* File list preview */}
+                    <div className="mb-4 max-h-40 overflow-y-auto rounded-lg border border-border/40 bg-background/40">
+                      <table className="w-full text-[10px] sm:text-[11px]">
+                        <thead className="bg-muted/30">
+                          <tr>
+                            <th className="text-left px-2 sm:px-3 py-1.5 font-semibold text-muted-foreground">File</th>
+                            <th className="text-right px-2 sm:px-3 py-1.5 font-semibold text-muted-foreground">Pages</th>
+                            <th className="text-right px-2 sm:px-3 py-1.5 font-semibold text-muted-foreground">Size</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {splitResults.map((r) => (
+                            <tr key={r.name} className="border-t border-border/30">
+                              <td className="px-2 sm:px-3 py-1.5 text-foreground truncate max-w-[60%]" title={r.name}>{r.name}</td>
+                              <td className="px-2 sm:px-3 py-1.5 text-right tabular-nums text-muted-foreground">{r.pageCount}</td>
+                              <td className="px-2 sm:px-3 py-1.5 text-right tabular-nums text-muted-foreground">{formatBytes(r.size)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
+                      <Button
+                        type="button"
+                        onClick={handleDownload}
+                        className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        <Download className="h-4 w-4" /> Download ZIP ({splitResults.length} file{splitResults.length === 1 ? '' : 's'})
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleReset}
+                        className="rounded-full px-6 py-2.5 h-auto"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                      </Button>
+                      <a
+                        href="/"
+                        className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
+                      >
+                        Back to home
+                      </a>
+                    </div>
+                  </CardContent>
+                </Card>
               ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. File info card */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-start gap-3 sm:gap-4">
-                        <div className="inline-flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
+                /* ── ilovepdf-style SPLIT-VIEW WORKSPACE (post-upload options) ── */
+                <PdfToolWorkspace
+                  title="Split PDF"
+                  icon={<Scissors className="h-5 w-5" />}
+                  infoText="Split your PDF by page ranges, fixed intervals, or file size. Output is a ZIP of separate PDFs."
+                  actionLabel="Split PDF"
+                  onAction={handleSplit}
+                  isProcessing={isProcessing}
+                  progress={isProcessing ? progress : null}
+                  actionDisabled={pageCount === 0}
+                  actionHint={pageCount > 0 ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)}` : 'Reading PDF…'}
+                  leftPane={
+                    <div className="flex-1 flex flex-col gap-4">
+                      {/* File card */}
+                      <div className="flex justify-center">
+                        <PdfFileCard
+                          filename={originalFile.name}
+                          fileSize={formatBytes(originalSize)}
+                          pageCount={pageCount > 0 ? pageCount : undefined}
+                          onRemove={handleReset}
+                          thumbnail={
+                            <div className="flex flex-col items-center justify-center gap-1.5 h-full">
+                              <FileText className="h-10 w-10 text-muted-foreground/40" />
+                              <span className="text-[10px] font-medium text-muted-foreground/70">PDF</span>
+                            </div>
+                          }
+                          badge={
+                            pageCount > 0 ? (
+                              <span className="inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                                {pageCount}
+                              </span>
+                            ) : undefined
+                          }
+                        />
+                      </div>
+
+                      {/* Range 1 dashed preview (ranges mode only — per ilovepdf screenshot) */}
+                      {mode === 'ranges' && previewSplits.length > 0 && (
+                        <div className="mx-auto max-w-[280px] w-full">
+                          <div className="rounded-lg border-2 border-dashed border-primary/50 bg-primary/5 p-3">
+                            <div className="flex items-center justify-between mb-1.5">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary">
+                                <Columns2 className="h-3.5 w-3.5" /> Range 1
+                              </span>
+                              <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">
+                                {previewSplits[0]?.length ?? 0} page{(previewSplits[0]?.length ?? 0) === 1 ? '' : 's'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-foreground font-mono tabular-nums break-words leading-snug">
+                              {previewSplits[0] && previewSplits[0].length > 0
+                                ? previewSplits[0].length === 1
+                                  ? `Page ${previewSplits[0][0] + 1}`
+                                  : `Pages ${previewSplits[0][0] + 1}–${previewSplits[0][previewSplits[0].length - 1] + 1}`
+                                : '—'}
+                            </p>
+                          </div>
+                          {previewSplits.length > 1 && (
+                            <p className="mt-1.5 text-[10px] text-muted-foreground text-center leading-snug">
+                              + {previewSplits.length - 1} more range{previewSplits.length - 1 === 1 ? '' : 's'} · {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} total
+                            </p>
+                          )}
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs sm:text-sm font-bold text-foreground truncate">{originalFile.name}</p>
-                          <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 tabular-nums">
-                            {pageCount > 0 ? `${pageCount} page${pageCount === 1 ? '' : 's'}` : 'pages unread'} · {formatBytes(originalSize)}
+                      )}
+
+                      {/* Live preview (non-ranges modes) */}
+                      {previewSplits.length > 0 && mode !== 'ranges' && (
+                        <div className="mx-auto max-w-[280px] w-full p-2.5 rounded-lg bg-muted/30 border border-border/40">
+                          <div className="text-[10px] font-semibold text-muted-foreground mb-1">
+                            Preview — {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} will be created:
+                          </div>
+                          <p className="text-[11px] text-foreground font-mono break-words tabular-nums leading-snug">
+                            {buildPreviewLabel(previewSplits)}
                           </p>
                         </div>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
-                          aria-label="Remove PDF and pick another"
-                        >
-                          <X className="h-3.5 w-3.5" /> Remove
-                        </button>
+                      )}
+                    </div>
+                  }
+                  rightPane={
+                    <div className="space-y-4">
+                      {/* Mode tabs (3 — Range / Pages / Size) */}
+                      <div className="grid grid-cols-3 gap-2">
+                        <PdfModeTab
+                          active={mode === 'ranges'}
+                          onClick={() => setMode('ranges')}
+                          icon={<Columns2 className="h-full w-full" />}
+                          label="Range"
+                        />
+                        <PdfModeTab
+                          active={mode === 'individual' || mode === 'every'}
+                          onClick={() => setMode(mode === 'every' ? 'every' : 'individual')}
+                          icon={<GitBranch className="h-full w-full" />}
+                          label="Pages"
+                        />
+                        <PdfModeTab
+                          active={mode === 'size'}
+                          onClick={() => setMode('size')}
+                          icon={<HardDrive className="h-full w-full" />}
+                          label="Size"
+                        />
                       </div>
-                    </CardContent>
-                  </Card>
 
-                  {/* 2. Split mode selector */}
-                  {!hasResult && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
-                        <Label className="text-[10px] sm:text-xs font-semibold">Split mode</Label>
-                        <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-                          {([
-                            { key: 'ranges' as const, label: 'Page Ranges', icon: Settings2, desc: 'e.g. 1-3, 5-7, 10' },
-                            { key: 'individual' as const, label: 'Extract Every Page', icon: FileText, desc: 'one PDF per page' },
-                            { key: 'every' as const, label: 'Every N Pages', icon: Layers, desc: 'chunks of N pages' },
-                            { key: 'size' as const, label: 'By Size (KB)', icon: HardDrive, desc: '~target KB per split' },
-                          ]).map((opt) => {
-                            const Icon = opt.icon;
-                            const active = mode === opt.key;
-                            return (
-                              <button
-                                key={opt.key}
-                                type="button"
-                                onClick={() => setMode(opt.key)}
-                                className={`text-left p-2.5 sm:p-3 rounded-lg border transition-all no-underline ${active ? 'border-primary bg-primary/5' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
-                                aria-pressed={active}
-                              >
-                                <div className="flex items-center gap-1.5 mb-1">
-                                  <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                                  <span className={`text-xs sm:text-sm font-bold ${active ? 'text-primary' : 'text-foreground'}`}>{opt.label}</span>
-                                  {active && <Check className="h-3.5 w-3.5 text-primary ml-auto" />}
-                                </div>
-                                <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-tight">{opt.desc}</p>
-                              </button>
-                            );
-                          })}
+                      {/* Range mode — text input for ranges like "1-3, 5-7, 10" */}
+                      {mode === 'ranges' && (
+                        <div>
+                          <Label htmlFor="split-ranges" className="text-[10px] font-semibold">Page ranges</Label>
+                          <Input
+                            id="split-ranges"
+                            type="text"
+                            value={rangesInput}
+                            onChange={(e) => setRangesInput(e.target.value)}
+                            placeholder="1-3, 5-7, 10"
+                            className="mt-1 text-sm h-10 tabular-nums"
+                          />
+                          <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
+                            Use commas to separate. 1-3 means pages 1, 2, and 3. A single number means just that page.
+                          </p>
                         </div>
+                      )}
 
-                        {/* Mode-specific inputs */}
-                        <div className="mt-4">
-                          {mode === 'ranges' && (
-                            <div>
-                              <Label htmlFor="split-ranges" className="text-[10px] sm:text-xs font-semibold">Page ranges</Label>
-                              <Input
-                                id="split-ranges"
-                                type="text"
-                                value={rangesInput}
-                                onChange={(e) => setRangesInput(e.target.value)}
-                                placeholder="1-3, 5-7, 10"
-                                className="mt-1 text-sm h-10 tabular-nums"
-                              />
-                              <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
-                                Use commas to separate. 1-3 means pages 1, 2, and 3. A single number means just that page.
-                              </p>
-                            </div>
-                          )}
+                      {/* Pages mode — pill select: Extract Every Page | Every N Pages */}
+                      {(mode === 'individual' || mode === 'every') && (
+                        <div className="space-y-3">
+                          <PdfPillSelect<'individual' | 'every'>
+                            value={mode === 'every' ? 'every' : 'individual'}
+                            onChange={(v) => setMode(v)}
+                            options={[
+                              { value: 'individual', label: 'Every Page', icon: <FileText className="h-3 w-3" /> },
+                              { value: 'every', label: 'Every N Pages', icon: <Layers className="h-3 w-3" /> },
+                            ]}
+                          />
                           {mode === 'individual' && (
-                            <p className="text-[11px] sm:text-xs text-muted-foreground">
-                              Each page of your PDF will be saved as its own small PDF. For a {pageCount}-page PDF you get {pageCount} files.
+                            <p className="text-[11px] text-muted-foreground leading-relaxed">
+                              Each page becomes its own small PDF. For a {pageCount}-page PDF you get {pageCount} files in the ZIP.
                             </p>
                           )}
                           {mode === 'every' && (
                             <div>
-                              <Label htmlFor="split-every-n" className="text-[10px] sm:text-xs font-semibold">Number of pages per split (N)</Label>
+                              <Label htmlFor="split-every-n" className="text-[10px] font-semibold">Pages per split (N)</Label>
                               <Input
                                 id="split-every-n"
                                 type="number"
@@ -712,157 +843,51 @@ export default function PdfSplitterClient() {
                                 onChange={(e) => setEveryN(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
                                 className="mt-1 text-sm h-10 tabular-nums w-32"
                               />
-                              <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+                              <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
                                 A new split starts every N pages. For a {pageCount}-page PDF with N={everyN} you get {Math.max(1, Math.ceil(pageCount / everyN))} splits.
                               </p>
                             </div>
                           )}
-                          {mode === 'size' && (
-                            <div>
-                              <Label htmlFor="split-size-kb" className="text-[10px] sm:text-xs font-semibold">Target size per split (KB)</Label>
-                              <Input
-                                id="split-size-kb"
-                                type="number"
-                                min={1}
-                                value={sizeKB}
-                                onChange={(e) => setSizeKB(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
-                                className="mt-1 text-sm h-10 tabular-nums w-32"
-                              />
-                              <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
-                                Pages are packed greedily into each split until the next page would exceed {sizeKB} KB. Single pages larger than the limit become their own split. Estimated output: ~{sizeChunksEstimate} split{sizeChunksEstimate === 1 ? '' : 's'}.
-                              </p>
-                            </div>
-                          )}
                         </div>
+                      )}
 
-                        {/* Live preview (ranges / individual / every only) */}
-                        {previewSplits.length > 0 && (
-                          <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-muted/30 border border-border/40">
-                            <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground mb-1">
-                              Preview — {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} will be created:
-                            </div>
-                            <p className="text-[11px] sm:text-xs text-foreground font-mono break-words tabular-nums">
-                              {buildPreviewLabel(previewSplits)}
-                            </p>
+                      {/* Size mode — KB target input */}
+                      {mode === 'size' && (
+                        <div>
+                          <Label htmlFor="split-size-kb" className="text-[10px] font-semibold">Target size per split (KB)</Label>
+                          <Input
+                            id="split-size-kb"
+                            type="number"
+                            min={1}
+                            value={sizeKB}
+                            onChange={(e) => setSizeKB(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                            className="mt-1 text-sm h-10 tabular-nums w-32"
+                          />
+                          <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
+                            Pages are packed greedily into each split until the next page would exceed {sizeKB} KB. Single pages larger than the limit become their own split. Estimated output: ~{sizeChunksEstimate} split{sizeChunksEstimate === 1 ? '' : 's'}.
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Live preview (ranges mode only — non-ranges are in leftPane) */}
+                      {mode === 'ranges' && previewSplits.length > 0 && (
+                        <div className="p-2.5 rounded-lg bg-muted/30 border border-border/40">
+                          <div className="text-[10px] font-semibold text-muted-foreground mb-1">
+                            Preview — {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} will be created:
                           </div>
-                        )}
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 3. Progress bar (while processing) */}
-                  {isProcessing && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                          <span className="text-xs sm:text-sm font-semibold text-foreground">Splitting your PDF…</span>
-                          <span className="ml-auto text-xs font-bold text-primary tabular-nums">{progress}%</span>
+                          <p className="text-[11px] text-foreground font-mono break-words tabular-nums leading-snug">
+                            {buildPreviewLabel(previewSplits)}
+                          </p>
                         </div>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 4. Split button */}
-                  {!hasResult && !isProcessing && (
-                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center sm:justify-center">
-                      <Button
-                        variant="outline"
-                        type="button"
-                        onClick={handleReset}
-                        className="rounded-full px-6 py-2.5 h-auto"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Pick another PDF
-                      </Button>
-                      <Button
-                        type="button"
-                        onClick={handleSplit}
-                        disabled={pageCount === 0}
-                        className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
-                      >
-                        <Scissors className="h-4 w-4" /> Split PDF
-                      </Button>
+                      )}
                     </div>
-                  )}
+                  }
+                />
+              )}
 
-                  {/* 5. Result card */}
-                  {hasResult && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
-                            <Check className="h-4 w-4" />
-                          </div>
-                          <span className="text-xs sm:text-sm font-bold text-foreground">
-                            Your splits are ready! {splitResults.length} file{splitResults.length === 1 ? '' : 's'} created.
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Files in ZIP</div>
-                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{splitResults.length}</div>
-                          </div>
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">ZIP Size</div>
-                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{zipBytes ? formatBytes(zipBytes.size) : '—'}</div>
-                          </div>
-                        </div>
-                        {/* File list preview */}
-                        <div className="mb-4 max-h-40 overflow-y-auto rounded-lg border border-border/40 bg-background/40">
-                          <table className="w-full text-[10px] sm:text-[11px]">
-                            <thead className="bg-muted/30">
-                              <tr>
-                                <th className="text-left px-2 sm:px-3 py-1.5 font-semibold text-muted-foreground">File</th>
-                                <th className="text-right px-2 sm:px-3 py-1.5 font-semibold text-muted-foreground">Pages</th>
-                                <th className="text-right px-2 sm:px-3 py-1.5 font-semibold text-muted-foreground">Size</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {splitResults.map((r) => (
-                                <tr key={r.name} className="border-t border-border/30">
-                                  <td className="px-2 sm:px-3 py-1.5 text-foreground truncate max-w-[60%]" title={r.name}>{r.name}</td>
-                                  <td className="px-2 sm:px-3 py-1.5 text-right tabular-nums text-muted-foreground">{r.pageCount}</td>
-                                  <td className="px-2 sm:px-3 py-1.5 text-right tabular-nums text-muted-foreground">{formatBytes(r.size)}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
-                          <Button
-                            type="button"
-                            onClick={handleDownload}
-                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
-                          >
-                            <Download className="h-4 w-4" /> Download ZIP ({splitResults.length} file{splitResults.length === 1 ? '' : 's'})
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={handleReset}
-                            className="rounded-full px-6 py-2.5 h-auto"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                          </Button>
-                          <a
-                            href="/"
-                            className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
-                          >
-                            Back to home
-                          </a>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {error && !isProcessing && (
-                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                      {error}
-                    </div>
-                  )}
+              {error && !hasResult && (
+                <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                  {error}
                 </div>
               )}
             </div>

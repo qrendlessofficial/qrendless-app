@@ -9,6 +9,10 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
+  PdfToolWorkspace,
+  PdfFileCard,
+} from '@/components/shared/PdfToolWorkspace';
+import {
   Scissors,
   Upload,
   UploadCloud,
@@ -132,7 +136,6 @@ export default function PdfExtractPagesClient() {
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
-  const [progressLabel, setProgressLabel] = useState<string>('');
   const [resultBlobUrl, setResultBlobUrl] = useState<string | null>(null);
   const [resultSize, setResultSize] = useState<number>(0);
   const [resultPageCount, setResultPageCount] = useState<number>(0);
@@ -162,9 +165,9 @@ export default function PdfExtractPagesClient() {
     setResultSize(0);
     setResultPageCount(0);
     setProgress(0);
-    setProgressLabel('');
     setNumPages(null);
     setPdfFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
       const { PDFDocument } = await import('pdf-lib');
       const buf = await file.arrayBuffer();
@@ -247,18 +250,15 @@ export default function PdfExtractPagesClient() {
     setError(null);
     setIsProcessing(true);
     setProgress(0);
-    setProgressLabel('Loading PDF...');
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     setResultBlobUrl(null);
     setResultSize(0);
     setResultPageCount(0);
     try {
       const { PDFDocument } = await import('pdf-lib');
-      setProgressLabel('Reading file...');
       setProgress(20);
       const bytes = await pdfFile.arrayBuffer();
       const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      setProgressLabel('Copying pages...');
       setProgress(50);
       const newPdf = await PDFDocument.create();
       // copyPages takes 0-based indices.
@@ -267,7 +267,6 @@ export default function PdfExtractPagesClient() {
       for (const p of pages) {
         newPdf.addPage(p);
       }
-      setProgressLabel('Saving PDF...');
       setProgress(85);
       const outBytes = await newPdf.save();
       const blob = new Blob([outBytes], { type: 'application/pdf' });
@@ -277,7 +276,6 @@ export default function PdfExtractPagesClient() {
       setResultSize(blob.size);
       setResultPageCount(pages.length);
       setProgress(100);
-      setProgressLabel('Done!');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong while extracting pages. Please try again.';
       if (/encrypted|password/i.test(message)) {
@@ -310,7 +308,6 @@ export default function PdfExtractPagesClient() {
     setResultSize(0);
     setResultPageCount(0);
     setProgress(0);
-    setProgressLabel('');
     setError(null);
   }, []);
 
@@ -320,6 +317,7 @@ export default function PdfExtractPagesClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
+        {!pdfFile && (<>
         <ScrollFadeSection className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
             <div className="text-center max-w-3xl mx-auto">
@@ -372,6 +370,7 @@ export default function PdfExtractPagesClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL (the actual PDF Extract Pages UI)
@@ -391,7 +390,7 @@ export default function PdfExtractPagesClient() {
               </p>
             </div>
 
-            <div className="max-w-2xl mx-auto">
+            <div className={pdfFile && !resultBlobUrl ? 'max-w-5xl mx-auto' : 'max-w-2xl mx-auto'}>
               {!pdfFile ? (
                 /* ── UPLOAD AREA ── */
                 <div
@@ -442,137 +441,116 @@ export default function PdfExtractPagesClient() {
                     </div>
                   )}
                 </div>
+              ) : resultBlobUrl ? (
+                /* ── RESULT CARD (post-process — unchanged from prior audit) ── */
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <CardContent className="p-3 sm:p-5">
+                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <FileText className="h-5 w-5 sm:h-6 w-6" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-foreground">Your extracted PDF is ready!</div>
+                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                          {resultPageCount} page{resultPageCount === 1 ? '' : 's'} · {formatBytes(resultSize)}
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={handleDownload}
+                        className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        <Download className="h-4 w-4" /> Download
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleReset}
+                        className="rounded-full px-6 py-2.5 h-auto"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                      </Button>
+                      <a
+                        href="/"
+                        className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
+                      >
+                        Back to home
+                      </a>
+                    </div>
+                  </CardContent>
+                </Card>
               ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. PDF info card */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{pdfFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span>{formatBytes(pdfFile.size)}</span>
-                            <span className="text-border/60">·</span>
-                            <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
+                /* ── ilovepdf-style SPLIT-VIEW WORKSPACE (post-upload options) ── */
+                <PdfToolWorkspace
+                  title="Extract Pages"
+                  icon={<Scissors className="h-5 w-5" />}
+                  infoText="Enter the page numbers you want. The output is a single PDF with just those pages, in the order you typed."
+                  actionLabel={selectedCount > 0 ? `Extract ${selectedCount} page${selectedCount === 1 ? '' : 's'}` : 'Extract Pages'}
+                  onAction={handleExtract}
+                  isProcessing={isProcessing}
+                  progress={isProcessing ? progress : null}
+                  actionDisabled={!numPages || selectedCount === 0}
+                  actionHint={numPages ? `${numPages} page${numPages === 1 ? '' : 's'} in source · ${formatBytes(pdfFile.size)}` : 'Reading PDF…'}
+                  leftPane={
+                    <div className="flex-1 flex items-center justify-center">
+                      <PdfFileCard
+                        filename={pdfFile.name}
+                        fileSize={formatBytes(pdfFile.size)}
+                        pageCount={numPages ?? undefined}
+                        onRemove={handleReset}
+                        thumbnail={
+                          <div className="flex flex-col items-center justify-center gap-1.5 h-full">
+                            <FileText className="h-10 w-10 text-muted-foreground/40" />
+                            <span className="text-[10px] font-medium text-muted-foreground/70">PDF</span>
                           </div>
-                        </div>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Pick Another</span>
-                        </button>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Page range input + extract button */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <Label htmlFor="page-range" className="text-[10px] sm:text-xs font-semibold">
-                        Pages to extract (e.g. 1, 3, 5-7)
-                      </Label>
-                      <Input
-                        id="page-range"
-                        type="text"
-                        value={pageRange}
-                        onChange={(e) => onRangeChange(e.target.value)}
-                        placeholder={numPages ? `e.g. 1, 3, 5-${Math.min(7, numPages)}` : 'e.g. 1, 3, 5-7'}
-                        className="mt-1.5 text-sm h-10"
-                        autoComplete="off"
-                        spellCheck={false}
+                        }
+                        badge={
+                          numPages ? (
+                            <span className="inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                              {numPages}
+                            </span>
+                          ) : undefined
+                        }
                       />
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1.5 leading-relaxed">
-                        Use commas for single pages and dashes for ranges. Page numbers start at 1. Whitespace is ignored. Out-of-range pages are skipped.
-                        {pageRange.trim() && (
-                          <span className="ml-1 text-foreground font-semibold">
-                            ({selectedCount} page{selectedCount === 1 ? '' : 's'} will be in the new PDF)
-                          </span>
-                        )}
-                      </p>
-
-                      <div className="mt-4 flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center sm:justify-center">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={handleReset}
-                          className="rounded-full px-6 py-2.5 h-auto"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" /> Pick another PDF
-                        </Button>
-                        <Button
-                          type="button"
-                          onClick={handleExtract}
-                          disabled={isProcessing || !numPages || selectedCount === 0}
-                          className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
-                        >
-                          {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scissors className="h-4 w-4" />}
-                          {isProcessing ? 'Extracting...' : `Extract ${selectedCount} page${selectedCount === 1 ? '' : 's'}`}
-                        </Button>
+                    </div>
+                  }
+                  rightPane={
+                    <div className="space-y-3">
+                      <div>
+                        <Label htmlFor="page-range" className="text-[10px] font-semibold">
+                          Pages to extract
+                        </Label>
+                        <Input
+                          id="page-range"
+                          type="text"
+                          value={pageRange}
+                          onChange={(e) => onRangeChange(e.target.value)}
+                          placeholder={numPages ? `e.g. 1, 3, 5-${Math.min(7, numPages)}` : 'e.g. 1, 3, 5-7'}
+                          className="mt-1.5 text-sm h-10 tabular-nums"
+                          autoComplete="off"
+                          spellCheck={false}
+                        />
                       </div>
-
-                      {isProcessing && (
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
-                            <span>{progressLabel}</span>
-                            <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
-                          </div>
-                          <div className="h-2 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        Use commas for single pages and hyphens for ranges. Page numbers start at 1. Whitespace is ignored. Out-of-range pages are skipped.
+                      </p>
+                      {pageRange.trim() && (
+                        <div className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2">
+                          <div className="flex items-center gap-1.5">
+                            <FileDown className="h-3.5 w-3.5 text-primary" />
+                            <span className="text-xs font-semibold text-primary tabular-nums">
+                              {selectedCount} page{selectedCount === 1 ? '' : 's'} will be in the new PDF
+                            </span>
                           </div>
                         </div>
                       )}
-                      {error && (
-                        <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                          {error}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* 3. Result */}
-                  {resultBlobUrl && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your extracted PDF is ready!</div>
-                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                              {resultPageCount} page{resultPageCount === 1 ? '' : 's'} · {formatBytes(resultSize)}
-                            </div>
-                          </div>
-                          <Button
-                            type="button"
-                            onClick={handleDownload}
-                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
-                          >
-                            <Download className="h-4 w-4" /> Download
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={handleReset}
-                            className="rounded-full px-6 py-2.5 h-auto"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                          </Button>
-                          <a
-                            href="/"
-                            className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
-                          >
-                            Back to home
-                          </a>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                    </div>
+                  }
+                />
+              )}
+              {error && !resultBlobUrl && (
+                <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                  {error}
                 </div>
               )}
             </div>

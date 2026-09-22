@@ -6,7 +6,12 @@ import { Reorder } from 'framer-motion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import {
+  PdfToolWorkspace,
+  PdfFileCard,
+} from '@/components/shared/PdfToolWorkspace';
 import {
   FileText,
   Upload,
@@ -32,6 +37,7 @@ import {
   FileStack,
   GripVertical,
   UploadCloud,
+  ArrowDownAZ,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -153,6 +159,7 @@ export default function PdfMergerClient() {
       }
     }
     setItems((prev) => [...prev, ...newItems]);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }, []);
 
   // ─── File input + drag/drop + paste handlers ───
@@ -218,6 +225,11 @@ export default function PdfMergerClient() {
   // ─── Remove ───
   const removeItem = useCallback((id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
+  }, []);
+
+  // ─── Sort files A-Z by filename ───
+  const handleSortAZ = useCallback(() => {
+    setItems((prev) => [...prev].sort((a, b) => a.name.localeCompare(b.name)));
   }, []);
 
   // ─── Merge PDFs ───
@@ -325,6 +337,7 @@ export default function PdfMergerClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
+        {items.length === 0 && (<>
         <ScrollFadeSection className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
             <div className="text-center max-w-3xl mx-auto">
@@ -377,6 +390,7 @@ export default function PdfMergerClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
@@ -393,147 +407,174 @@ export default function PdfMergerClient() {
               </p>
             </div>
 
-            <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
-              {/* Upload area (always visible at top, so users can add more) */}
-              <div
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onClick={() => fileInputRef.current?.click()}
-                className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-6 sm:p-10 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60 bg-muted/20'}`}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    fileInputRef.current?.click();
-                  }
-                }}
-                aria-label="Upload PDFs: click, drag and drop, or paste from clipboard"
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  multiple
-                  onChange={handleFileInput}
-                  className="hidden"
-                />
-                <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                  {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <UploadCloud className="h-6 w-6" />}
-                </div>
-                <h3 className="text-base sm:text-lg font-bold text-foreground mb-1">
-                  {dragOver ? 'Drop PDF files here' : 'Drop PDF files here or click to browse'}
-                </h3>
-                <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto mb-4">
-                  Add two or more PDFs to combine. Reorder by dragging the handle. You can also paste from your clipboard.
-                </p>
-                <Button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    fileInputRef.current?.click();
+            <div className={items.length > 0 && !hasResult ? 'max-w-5xl mx-auto' : 'max-w-2xl mx-auto'}>
+              {/* Hidden file input — always mounted so the workspace's "+ add"
+                  floating button can trigger it even when the dropzone isn't shown. */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                multiple
+                onChange={handleFileInput}
+                className="hidden"
+              />
+
+              {items.length === 0 && !hasResult && (
+                /* ── UPLOAD AREA (pre-upload only — workspace handles "add more" post-upload) ── */
+                <div
+                  onDrop={handleDrop}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-6 sm:p-10 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60 bg-muted/20'}`}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
                   }}
-                  className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110"
+                  aria-label="Upload PDFs: click, drag and drop, or paste from clipboard"
                 >
-                  <Upload className="h-4 w-4" /> Select PDF files
-                </Button>
-              </div>
-
-              {error && (
-                <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                  {error}
+                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                    {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <UploadCloud className="h-6 w-6" />}
+                  </div>
+                  <h3 className="text-base sm:text-lg font-bold text-foreground mb-1">
+                    {dragOver ? 'Drop PDF files here' : 'Drop PDF files here or click to browse'}
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto mb-4">
+                    Add two or more PDFs to combine. Reorder by dragging the handle. You can also paste from your clipboard.
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110"
+                  >
+                    <Upload className="h-4 w-4" /> Select PDF files
+                  </Button>
                 </div>
               )}
 
-              {/* File list (reorderable via framer-motion Reorder) */}
-              {items.length > 0 && (
-                <Card className="border-border/40">
-                  <CardContent className="p-3 sm:p-5">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs sm:text-sm font-bold text-foreground">
-                        {items.length} file{items.length === 1 ? '' : 's'} · {totalPages} page{totalPages === 1 ? '' : 's'} · {formatBytes(totalSize)}
-                      </span>
-                      <button
-                        onClick={handleReset}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95"
-                        aria-label="Clear all files"
-                      >
-                        <X className="h-3.5 w-3.5" /> Clear All
-                      </button>
-                    </div>
-                    <Reorder.Group axis="y" values={items} onReorder={setItems} className="space-y-2">
-                      {items.map((item, idx) => (
-                        <Reorder.Item
-                          key={item.id}
-                          value={item}
-                          className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/40 cursor-grab active:cursor-grabbing"
+              {items.length > 0 && !hasResult && (
+                /* ── ilovepdf-style SPLIT-VIEW WORKSPACE (post-upload) ── */
+                <PdfToolWorkspace
+                  title="Merge PDF"
+                  icon={<Layers className="h-5 w-5" />}
+                  infoText="Drag the file cards to reorder them. They'll merge in left-to-right order."
+                  actionLabel={`Merge ${items.length} PDF${items.length === 1 ? '' : 's'}`}
+                  onAction={handleMerge}
+                  isProcessing={isProcessing}
+                  progress={isProcessing ? progress : null}
+                  actionDisabled={items.length < 2}
+                  actionHint={items.length < 2 ? 'Add at least one more PDF to enable merging.' : undefined}
+                  headerBadge={
+                    <Badge variant="secondary" className="rounded-full">
+                      {items.length} file{items.length === 1 ? '' : 's'}
+                    </Badge>
+                  }
+                  leftPane={
+                    <div className="flex-1 flex flex-col">
+                      {/* Header row */}
+                      <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
+                        <span className="text-xs sm:text-sm font-bold text-foreground">
+                          {items.length} file{items.length === 1 ? '' : 's'} · {totalPages} page{totalPages === 1 ? '' : 's'} · {formatBytes(totalSize)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleReset}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95"
+                          aria-label="Clear all files"
                         >
-                          <span className="inline-flex items-center justify-center text-muted-foreground/60 shrink-0" aria-hidden="true">
-                            <GripVertical className="h-4 w-4 sm:h-5 sm:w-5" />
-                          </span>
-                          <span className="text-[10px] sm:text-xs font-bold text-muted-foreground tabular-nums w-5 sm:w-6 text-center shrink-0">
-                            {idx + 1}
-                          </span>
-                          <div className="inline-flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                            <FileText className="h-4 w-4 sm:h-5 sm:w-5" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs sm:text-sm font-semibold text-foreground truncate">{item.name}</p>
-                            <p className="text-[10px] sm:text-[11px] text-muted-foreground tabular-nums">
-                              {item.pageCount !== null ? `${item.pageCount} page${item.pageCount === 1 ? '' : 's'}` : 'pages unread'} · {formatBytes(item.size)}
-                            </p>
-                          </div>
+                          <X className="h-3.5 w-3.5" /> Clear All
+                        </button>
+                      </div>
+
+                      {/* Horizontal scrollable row of file cards (drag to reorder) */}
+                      <div className="relative flex-1 min-h-0">
+                        <Reorder.Group
+                          axis="x"
+                          values={items}
+                          onReorder={setItems}
+                          className="flex gap-3 overflow-x-auto pb-2 items-stretch h-full"
+                          as="div"
+                        >
+                          {items.map((item, idx) => (
+                            <Reorder.Item
+                              key={item.id}
+                              value={item}
+                              as="div"
+                              className="shrink-0 cursor-grab active:cursor-grabbing"
+                              style={{ touchAction: 'none' }}
+                            >
+                              <PdfFileCard
+                                filename={item.name}
+                                fileSize={formatBytes(item.size)}
+                                pageCount={item.pageCount ?? undefined}
+                                onRemove={() => removeItem(item.id)}
+                                badge={
+                                  <span className="inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                                    {idx + 1}
+                                  </span>
+                                }
+                                thumbnail={
+                                  <div className="flex flex-col items-center justify-center gap-1.5 h-full">
+                                    <GripVertical className="h-4 w-4 text-muted-foreground/40" />
+                                    <FileText className="h-10 w-10 text-muted-foreground/30" />
+                                  </div>
+                                }
+                              />
+                            </Reorder.Item>
+                          ))}
+                        </Reorder.Group>
+
+                        {/* Floating circular action buttons on the right edge */}
+                        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex flex-col gap-2 z-10">
                           <button
-                            onClick={() => removeItem(item.id)}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-background border border-border text-foreground hover:bg-muted transition-colors active:scale-95 shrink-0"
-                            aria-label={`Remove ${item.name}`}
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="relative h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 flex items-center justify-center hover:brightness-110 transition-all active:scale-95"
+                            aria-label="Add more PDF files"
                           >
-                            <X className="h-3.5 w-3.5" />
+                            <Plus className="h-5 w-5" />
+                            <span className="absolute -top-1 -right-1 h-5 min-w-5 px-1 rounded-full bg-black text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                              {items.length}
+                            </span>
                           </button>
-                        </Reorder.Item>
-                      ))}
-                    </Reorder.Group>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Progress bar (while processing) */}
-              {isProcessing && (
-                <Card className="border-border/40">
-                  <CardContent className="p-3 sm:p-5">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                      <span className="text-xs sm:text-sm font-semibold text-foreground">Merging your PDFs…</span>
-                      <span className="ml-auto text-xs font-bold text-primary tabular-nums">{progress}%</span>
+                          <button
+                            type="button"
+                            onClick={handleSortAZ}
+                            className="h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-white dark:bg-slate-800 border border-border shadow-lg flex items-center justify-center hover:bg-muted/50 transition-all active:scale-95"
+                            aria-label="Sort files A-Z by name"
+                            title="Sort A-Z"
+                          >
+                            <ArrowDownAZ className="h-5 w-5 text-foreground" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="h-2 rounded-full bg-muted overflow-hidden">
-                      <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+                  }
+                  rightPane={
+                    <div className="space-y-3">
+                      <label className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2.5 cursor-pointer hover:bg-muted/50 transition-colors">
+                        <input
+                          type="checkbox"
+                          defaultChecked
+                          className="mt-0.5 h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
+                        />
+                        <span className="text-xs text-foreground leading-snug">
+                          Merge all files in the order shown
+                        </span>
+                      </label>
+                      <div className="text-[11px] text-muted-foreground leading-relaxed">
+                        Files will be combined left-to-right in the order above. Drag the cards to reorder them, or click the sort button to alphabetize.
+                      </div>
                     </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Merge + Add more buttons */}
-              {!hasResult && !isProcessing && items.length >= 1 && (
-                <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center sm:justify-center">
-                  <Button
-                    variant="outline"
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="rounded-full px-6 py-2.5 h-auto"
-                  >
-                    <Plus className="h-4 w-4" /> Add more PDF files
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={handleMerge}
-                    disabled={items.length < 2}
-                    className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
-                  >
-                    <Layers className="h-4 w-4" /> Merge {items.length} PDF{items.length === 1 ? '' : 's'}
-                  </Button>
-                </div>
+                  }
+                />
               )}
 
               {/* Result card */}
@@ -583,16 +624,10 @@ export default function PdfMergerClient() {
                 </Card>
               )}
 
-              {items.length === 1 && !hasResult && !isProcessing && (
-                <p className="text-[11px] sm:text-xs text-muted-foreground text-center">
-                  Add at least one more PDF to enable merging.{' '}
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    className="text-primary font-semibold hover:underline"
-                  >
-                    Add more files
-                  </button>
-                </p>
+              {error && (
+                <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                  {error}
+                </div>
               )}
             </div>
           </div>

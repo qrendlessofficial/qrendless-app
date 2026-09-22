@@ -6,8 +6,11 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  PdfToolWorkspace,
+  PdfFileCard,
+} from '@/components/shared/PdfToolWorkspace';
 import {
   FileText,
   UploadCloud,
@@ -28,7 +31,6 @@ import {
   Mail,
   HardDrive,
   Briefcase,
-  X,
   CheckCircle2,
   RotateCw,
   Minimize2,
@@ -132,6 +134,7 @@ export default function PdfCompressorClient() {
       compressedUrlRef.current = null;
     }
     setOriginalFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     setOriginalSize(file.size);
   }, []);
 
@@ -303,6 +306,7 @@ export default function PdfCompressorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
+        {!originalFile && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -342,208 +346,182 @@ export default function PdfCompressorClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
-            <div className="max-w-2xl mx-auto">
               {!originalFile ? (
-                /* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      fileInputRef.current?.click();
-                    }
-                  }}
-                  aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    onChange={handleFileInput}
-                    className="hidden"
-                  />
-                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                    {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-                  </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
-                  </h3>
-                  <Button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
+                <div className="max-w-2xl mx-auto">
+                  {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
                     }}
-                    className="rounded-full px-6 py-2.5 h-auto"
+                    aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
                   >
-                    <UploadCloud className="h-4 w-4" /> Select PDF file
-                  </Button>
-                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                    100% browser-based · No upload to server
-                  </p>
-                  {error && (
-                    <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
-                      {error}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      onChange={handleFileInput}
+                      className="hidden"
+                    />
+                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                      {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
                     </div>
-                  )}
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                      {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
+                    </h3>
+                    <Button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                      className="rounded-full px-6 py-2.5 h-auto"
+                    >
+                      <UploadCloud className="h-4 w-4" /> Select PDF file
+                    </Button>
+                    <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                      100% browser-based · No upload to server
+                    </p>
+                    {error && (
+                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                        {error}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-5">
-                  {/* 1. PDF info row with X remove */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
+              ) : hasResult ? (
+                /* ── RESULT CARD (preserved) ── */
+                <div className="max-w-2xl mx-auto">
+                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                    <CardContent className="p-3 sm:p-5 space-y-4">
+                      <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{originalFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span className="tabular-nums">{formatBytes(originalSize)}</span>
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Your compressed PDF is ready!</div>
+                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                            {formatBytes(originalSize)} → {formatBytes(compressedSize)} · saved {savedPercent}%
                           </div>
                         </div>
                         <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={handleReset}
-                          aria-label="Remove file"
-                          className="shrink-0 text-muted-foreground hover:text-foreground"
+                          onClick={handleDownload}
+                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
                         >
-                          <X className="h-5 w-5" />
+                          <Download className="h-4 w-4" /> Download
                         </Button>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                          <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
+                        </div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                          <div className="text-[10px] text-muted-foreground mb-0.5">Compressed</div>
+                          <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(compressedSize)}</div>
+                        </div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40">
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-300 mb-0.5">Saved</div>
+                          <div className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{savedPercent}%</div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                        <Button
+                          variant="outline"
+                          onClick={handleReset}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" /> Start over
+                        </Button>
+                        <a
+                          href="/"
+                          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                        >
+                          Back to home
+                        </a>
                       </div>
                     </CardContent>
                   </Card>
-
-                  {/* 2. Compression level selector */}
-                  {!hasResult && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
+                </div>
+              ) : (
+                /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
+                <div className="max-w-5xl mx-auto space-y-4">
+                  <PdfToolWorkspace
+                    title="Compress PDF"
+                    icon={<Minimize2 className="h-5 w-5" />}
+                    infoText="Pick a compression level. Recommended is balanced for most PDFs."
+                    leftPane={
+                      <div className="flex items-center justify-center h-full py-6">
+                        <PdfFileCard
+                          filename={originalFile.name}
+                          fileSize={formatBytes(originalSize)}
+                          onRemove={handleReset}
+                          thumbnail={
+                            <div className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                              <FileText className="h-6 w-6" />
+                            </div>
+                          }
+                        />
+                      </div>
+                    }
+                    rightPane={
+                      <div className="space-y-2.5">
                         <Label className="text-[10px] sm:text-xs font-semibold">Compression level</Label>
-                        <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                          {(Object.keys(LEVEL_META) as CompressionLevel[]).map((lv) => {
-                            const meta = LEVEL_META[lv];
-                            const Icon = lv === 'extreme' ? Gauge : lv === 'recommended' ? Sparkles : Shield;
-                            const active = level === lv;
-                            return (
-                              <button
-                                key={lv}
-                                type="button"
-                                onClick={() => setLevel(lv)}
-                                className={`text-left p-2.5 sm:p-3 rounded-lg border transition-all no-underline ${active ? 'ring-2 ring-primary border-primary' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
-                                aria-pressed={active}
-                              >
-                                <div className="flex items-center gap-1.5 mb-1">
-                                  <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                                  <span className={`text-xs sm:text-sm font-bold ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</span>
-                                  {active && <Check className="h-3.5 w-3.5 text-primary ml-auto" />}
-                                </div>
-                                <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-tight">{meta.desc}</p>
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <Alert className="mt-3 border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">
+                        {(Object.keys(LEVEL_META) as CompressionLevel[]).map((lv) => {
+                          const meta = LEVEL_META[lv];
+                          const Icon = lv === 'extreme' ? Gauge : lv === 'recommended' ? Sparkles : Shield;
+                          const active = level === lv;
+                          const subtitle =
+                            lv === 'extreme'
+                              ? 'Best for size, lower quality'
+                              : lv === 'recommended'
+                                ? 'Balanced'
+                                : 'Best quality, larger size';
+                          return (
+                            <button
+                              key={lv}
+                              type="button"
+                              onClick={() => setLevel(lv)}
+                              className={`w-full text-left p-3 rounded-lg border transition-all no-underline ${active ? 'ring-2 ring-primary border-primary bg-primary/5' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
+                              aria-pressed={active}
+                            >
+                              <div className="flex items-center gap-2 mb-1">
+                                <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
+                                <span className={`text-xs sm:text-sm font-bold ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</span>
+                                {active && <Check className="h-3.5 w-3.5 text-primary ml-auto" />}
+                              </div>
+                              <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-tight">{subtitle}</p>
+                            </button>
+                          );
+                        })}
+                        <Alert className="border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">
                           <AlertDescription className="text-[11px] sm:text-xs leading-relaxed">
                             {COMPRESSION_HINT}
                           </AlertDescription>
                         </Alert>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 3. Progress bar (while processing) */}
-                  {isProcessing && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                          <span className="text-xs sm:text-sm font-semibold text-foreground">Compressing your PDF…</span>
-                          <span className="ml-auto text-xs font-bold text-primary tabular-nums">{progress}%</span>
-                        </div>
-                        <Progress value={progress} />
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 4. Compress button */}
-                  {!hasResult && !isProcessing && (
-                    <Button
-                      onClick={handleCompress}
-                      disabled={isProcessing || !originalFile}
-                      className="rounded-full px-6 py-2.5 h-auto text-xs sm:text-sm font-bold w-full sm:w-auto"
-                    >
-                      <Zap className="h-4 w-4" /> Compress PDF
-                    </Button>
-                  )}
-
-                  {/* 5. Result card */}
-                  {hasResult && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5 space-y-4">
-                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your compressed PDF is ready!</div>
-                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                              {formatBytes(originalSize)} → {formatBytes(compressedSize)} · saved {savedPercent}%
-                            </div>
-                          </div>
-                          <Button
-                            onClick={handleDownload}
-                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
-                          >
-                            <Download className="h-4 w-4" /> Download
-                          </Button>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
-                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
-                          </div>
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Compressed</div>
-                            <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(compressedSize)}</div>
-                          </div>
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40">
-                            <div className="text-[10px] text-emerald-700 dark:text-emerald-300 mb-0.5">Saved</div>
-                            <div className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{savedPercent}%</div>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
-                          <Button
-                            variant="outline"
-                            onClick={handleReset}
-                            className="rounded-full px-5 py-2.5 h-auto"
-                          >
-                            <RotateCw className="h-3.5 w-3.5" /> Start over
-                          </Button>
-                          <a
-                            href="/"
-                            className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
-                          >
-                            Back to home
-                          </a>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
+                      </div>
+                    }
+                    actionLabel="Compress PDF"
+                    onAction={handleCompress}
+                    isProcessing={isProcessing}
+                    progress={isProcessing ? progress : null}
+                  />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
@@ -551,7 +529,6 @@ export default function PdfCompressorClient() {
                   )}
                 </div>
               )}
-            </div>
           </div>
         </section>
 

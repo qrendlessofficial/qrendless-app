@@ -3,10 +3,14 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import {
+  PdfToolWorkspace,
+  PdfFileCard,
+  PdfPillSelect,
+} from '@/components/shared/PdfToolWorkspace';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
 import { Slider } from '@/components/ui/slider';
 import {
   FileImage,
@@ -29,7 +33,6 @@ import {
   Boxes,
   RotateCw,
   FileText,
-  X,
   CheckCircle2,
 } from 'lucide-react';
 
@@ -138,6 +141,7 @@ export default function PdfToJpgClient() {
     setResultImages([]);
     setNumPages(null);
     setPdfFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
       const pdfjsLib = await import('pdfjs-dist');
       if (pdfjsLib.GlobalWorkerOptions) {
@@ -305,6 +309,7 @@ export default function PdfToJpgClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
+        {!pdfFile && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -344,13 +349,14 @@ export default function PdfToJpgClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL (ilovepdf-style: dropzone → file row → options → process → download)
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
-            <div className="max-w-2xl mx-auto">
+            <div className={pdfFile ? 'max-w-4xl mx-auto' : 'max-w-2xl mx-auto'}>
               {!pdfFile ? (
                 /* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */
                 <div
@@ -402,61 +408,48 @@ export default function PdfToJpgClient() {
                   )}
                 </div>
               ) : (
-                /* ── FULL TOOL UI ── */
+                /* ── FULL TOOL UI (split-view dashboard) ── */
                 <div className="space-y-4 sm:space-y-5">
-                  {/* 1. PDF info row with X remove */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{pdfFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span>{formatBytes(pdfFile.size)}</span>
-                            <span className="text-border/60">·</span>
-                            <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
+                  {/* 1. Split-view workspace: file card (left) + options + sticky action (right) */}
+                  <PdfToolWorkspace
+                    title="PDF to JPG"
+                    icon={<FileImage className="h-5 w-5" />}
+                    infoText={`Each PDF page becomes a ${format.toUpperCase()} image. Multiple pages download as a single ZIP file.`}
+                    leftPane={
+                      <PdfFileCard
+                        filename={pdfFile.name}
+                        fileSize={formatBytes(pdfFile.size)}
+                        pageCount={numPages ?? undefined}
+                        thumbnail={
+                          <div className="flex flex-col items-center gap-2 text-slate-400 dark:text-slate-500">
+                            <FileText className="h-12 w-12" />
+                            <span className="text-[10px] uppercase tracking-wider font-semibold">
+                              {format.toUpperCase()} · {scale}x
+                            </span>
+                          </div>
+                        }
+                        onRemove={handleReset}
+                      />
+                    }
+                    rightPane={
+                      <>
+                        <div>
+                          <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                            Output format
+                          </Label>
+                          <div className="mt-2">
+                            <PdfPillSelect
+                              value={format}
+                              onChange={(v: 'jpg' | 'png') => setFormat(v)}
+                              options={[
+                                { value: 'jpg', label: 'JPG', icon: <FileImage className="h-3 w-3" /> },
+                                { value: 'png', label: 'PNG', icon: <FileImage className="h-3 w-3" /> },
+                              ]}
+                            />
                           </div>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={handleReset}
-                          aria-label="Remove file"
-                          className="shrink-0 text-muted-foreground hover:text-foreground"
-                        >
-                          <X className="h-5 w-5" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Options panel: format + quality + scale + process button */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                        <div className="sm:col-span-1">
-                          <Label className="text-[10px] sm:text-xs font-semibold">Output format</Label>
-                          <div className="mt-1 flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setFormat('jpg')}
-                              className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${format === 'jpg' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                            >
-                              JPG
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setFormat('png')}
-                              className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${format === 'png' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                            >
-                              PNG
-                            </button>
-                          </div>
-                        </div>
-                        <div className="sm:col-span-1">
-                          <Label className="text-[10px] sm:text-xs font-semibold">
+                        <div>
+                          <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                             Quality {format === 'png' ? '(PNG only)' : `(${quality}%)`}
                           </Label>
                           <Slider
@@ -472,8 +465,8 @@ export default function PdfToJpgClient() {
                             <span>50%</span><span>100%</span>
                           </div>
                         </div>
-                        <div className="sm:col-span-1">
-                          <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1">
+                        <div>
+                          <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
                             <Eye className="h-3 w-3" /> Render scale {scale}x
                           </Label>
                           <Slider
@@ -488,35 +481,23 @@ export default function PdfToJpgClient() {
                             <span>1x</span><span>2x</span><span>3x</span>
                           </div>
                         </div>
-                      </div>
-                      <div className="mt-4">
-                        <Button
-                          onClick={handleConvert}
-                          disabled={isProcessing || !numPages}
-                          className="w-full sm:w-auto rounded-full px-6 py-2.5 h-auto text-xs sm:text-sm font-bold"
-                        >
-                          {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Images className="h-4 w-4" />}
-                          {isProcessing ? 'Converting...' : `Convert ${numPages ? `${numPages} Page${numPages === 1 ? '' : 's'}` : ''} to Images`}
-                        </Button>
-                      </div>
-                      {isProcessing && (
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
-                            <span>{progressLabel}</span>
-                            <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
-                          </div>
-                          <Progress value={progress} />
-                        </div>
-                      )}
-                      {error && (
-                        <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                          {error}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                      </>
+                    }
+                    actionLabel={`Convert to ${format.toUpperCase()}`}
+                    onAction={handleConvert}
+                    isProcessing={isProcessing}
+                    progress={isProcessing ? progress : null}
+                    actionDisabled={!numPages}
+                    actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                  />
 
-                  {/* 3. Success card: green Download + thumbnails + Start over + Back to home */}
+                  {error && (
+                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                      {error}
+                    </div>
+                  )}
+
+                  {/* 2. Success card: green Download + thumbnails + Start over + Back to home */}
                   {resultImages.length > 0 && (
                     <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
                       <CardContent className="p-3 sm:p-5 space-y-4">

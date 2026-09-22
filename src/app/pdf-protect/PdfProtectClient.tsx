@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { PdfToolWorkspace, PdfFileCard } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -129,6 +130,7 @@ export default function PdfProtectClient() {
       resultUrlRef.current = null;
     }
     setOriginalFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     setOriginalSize(file.size);
   }, []);
 
@@ -350,6 +352,7 @@ export default function PdfProtectClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO
             ═══════════════════════════════════════════════════════════════════ */}
+        {!originalFile && (<>
         <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -438,6 +441,7 @@ export default function PdfProtectClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
@@ -495,70 +499,110 @@ export default function PdfProtectClient() {
                     </div>
                   )}
                 </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. File info card */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-start gap-3 sm:gap-4">
-                        <div className="inline-flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs sm:text-sm font-bold text-foreground truncate">{originalFile.name}</p>
-                          <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 tabular-nums">{formatBytes(originalSize)}</p>
-                        </div>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
-                          aria-label="Remove PDF and pick another"
-                        >
-                          <X className="h-3.5 w-3.5" /> Remove
-                        </button>
+              ) : hasResult ? (
+                /* ── RESULT CARD ── (post-process success per ilovepdf spec) */
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <CardContent className="p-3 sm:p-5">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
+                        <Check className="h-4 w-4" />
                       </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Password fields */}
-                  {!hasResult && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5 space-y-3 sm:space-y-4">
-                        {/* ⚠ Honest limitation — upfront yellow warning per ilovepdf spec */}
-                        <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2.5">
-                          <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                          <div className="min-w-0">
-                            <p className="text-[11px] sm:text-xs font-bold text-amber-800 dark:text-amber-200">Honest limitation</p>
-                            <p className="text-[10px] sm:text-[11px] text-amber-800/90 dark:text-amber-200/80 leading-relaxed mt-0.5">
-                              <strong>pdf-lib cannot encrypt PDFs in the browser.</strong> The download will NOT be password-protected. The password fields and permission checkboxes below are accepted by the UI but pdf-lib 1.17.1 silently ignores them on save. For real encryption, use Adobe Acrobat, qpdf, or PDFtk on a desktop.
-                            </p>
-                          </div>
+                      <span className="text-xs sm:text-sm font-bold text-foreground">Done! Your PDF is re-saved.</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
+                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                        <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
+                        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
+                      </div>
+                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                        <div className="text-[10px] text-muted-foreground mb-0.5">Re-saved</div>
+                        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(resultSize)}</div>
+                      </div>
+                    </div>
+                    {notice && (
+                      <div className={`mb-3 flex items-start gap-2 rounded-lg border px-3 py-2 ${notice.startsWith('Note:') ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900' : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900'}`}>
+                        {notice.startsWith('Note:') ? <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" /> : <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />}
+                        <p className={`text-[10px] sm:text-[11px] leading-relaxed ${notice.startsWith('Note:') ? 'text-amber-800 dark:text-amber-200' : 'text-emerald-800 dark:text-emerald-200'}`}>{notice}</p>
+                      </div>
+                    )}
+                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                      <button
+                        onClick={handleDownload}
+                        className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
+                      >
+                        <Download className="h-4 w-4" /> Download Protected PDF
+                      </button>
+                      <button
+                        onClick={handleReset}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                      </button>
+                      <button
+                        onClick={handleBackHome}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <HomeIcon className="h-3.5 w-3.5" /> Back to home
+                      </button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                /* ── OPTIONS WORKSPACE ── (ilovepdf.com-style split-view) */
+                <PdfToolWorkspace
+                  title="Protect PDF"
+                  icon={<Lock className="h-5 w-5" />}
+                  infoText="Set a password and permissions. Read the honest limit note — pdf-lib cannot truly encrypt."
+                  leftPane={
+                    <div className="flex-1 flex items-center justify-center">
+                      <PdfFileCard
+                        filename={originalFile.name}
+                        fileSize={formatBytes(originalSize)}
+                        onRemove={handleReset}
+                      />
+                    </div>
+                  }
+                  rightPane={
+                    <>
+                      {/* ⚠ Honest limitation — upfront yellow warning */}
+                      <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2.5">
+                        <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200">Honest limitation</p>
+                          <p className="text-[11px] text-amber-800/90 dark:text-amber-200/80 leading-snug mt-0.5">
+                            <strong>pdf-lib cannot encrypt PDFs in the browser.</strong> The download will NOT be password-protected. For real encryption, use Adobe Acrobat or qpdf.
+                          </p>
                         </div>
+                      </div>
 
-                        <div>
-                          <Label htmlFor="pdf-protect-password" className="text-[10px] sm:text-xs font-semibold">Password</Label>
-                          <div className="relative mt-1.5">
-                            <Input
-                              id="pdf-protect-password"
-                              type={showPassword ? 'text' : 'password'}
-                              value={password}
-                              onChange={(e) => setPassword(e.target.value)}
-                              placeholder="Type a strong password"
-                              autoComplete="new-password"
-                              className="pr-10 text-xs sm:text-sm"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowPassword((v) => !v)}
-                              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                              aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            >
-                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                            </button>
-                          </div>
+                      {/* Password field with show/hide toggle */}
+                      <div>
+                        <Label htmlFor="pdf-protect-password" className="text-xs font-semibold">Password</Label>
+                        <div className="relative mt-1.5">
+                          <Input
+                            id="pdf-protect-password"
+                            type={showPassword ? 'text' : 'password'}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="Type a strong password"
+                            autoComplete="new-password"
+                            className="pr-10 text-sm h-10"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((v) => !v)}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          >
+                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
                         </div>
-                        <div>
-                          <Label htmlFor="pdf-protect-confirm" className="text-[10px] sm:text-xs font-semibold">Confirm password</Label>
+                      </div>
+
+                      {/* Confirm password field with show/hide toggle */}
+                      <div>
+                        <Label htmlFor="pdf-protect-confirm" className="text-xs font-semibold">Confirm password</Label>
+                        <div className="relative mt-1.5">
                           <Input
                             id="pdf-protect-confirm"
                             type={showPassword ? 'text' : 'password'}
@@ -566,126 +610,55 @@ export default function PdfProtectClient() {
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             placeholder="Type the same password again"
                             autoComplete="new-password"
-                            className="mt-1.5 text-xs sm:text-sm"
+                            className="pr-10 text-sm h-10"
                           />
-                        </div>
-
-                        {/* Permissions — cosmetic only (pdf-lib cannot enforce) */}
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Permissions <span className="text-muted-foreground font-normal">(cosmetic only — pdf-lib cannot enforce these)</span></Label>
-                          <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <label className="flex items-center gap-2 rounded-lg border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
-                              <Checkbox checked={allowPrinting} onCheckedChange={(v) => setAllowPrinting(v === true)} aria-label="Allow printing" />
-                              <span className="flex items-center gap-1 text-[11px] sm:text-xs font-medium text-foreground"><Printer className="h-3.5 w-3.5" /> Allow printing</span>
-                            </label>
-                            <label className="flex items-center gap-2 rounded-lg border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
-                              <Checkbox checked={allowCopying} onCheckedChange={(v) => setAllowCopying(v === true)} aria-label="Allow copying" />
-                              <span className="flex items-center gap-1 text-[11px] sm:text-xs font-medium text-foreground"><Copy className="h-3.5 w-3.5" /> Allow copying</span>
-                            </label>
-                            <label className="flex items-center gap-2 rounded-lg border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
-                              <Checkbox checked={allowEditing} onCheckedChange={(v) => setAllowEditing(v === true)} aria-label="Allow editing" />
-                              <span className="flex items-center gap-1 text-[11px] sm:text-xs font-medium text-foreground"><Pencil className="h-3.5 w-3.5" /> Allow editing</span>
-                            </label>
-                          </div>
-                          <p className="text-[10px] text-muted-foreground mt-1.5 leading-relaxed">
-                            These checkboxes mirror the ilovepdf.com UI. Because pdf-lib cannot encrypt in-browser, they are accepted by the form but have <strong>no effect</strong> on the output file.
-                          </p>
-                        </div>
-
-                        <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2">
-                          <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                          <p className="text-[10px] sm:text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">
-                            Keep your password safe. There is no way to recover a forgotten PDF password from a truly-encrypted file. Use a password manager.
-                          </p>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 3. Progress bar (while processing) */}
-                  {isProcessing && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                          <span className="text-xs sm:text-sm font-semibold text-foreground">Protecting your PDF…</span>
-                          <span className="ml-auto text-xs font-bold text-primary tabular-nums">{progress}%</span>
-                        </div>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className="h-full bg-primary transition-all"
-                            style={{ width: `${progress}%` }}
-                          />
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 4. Protect button */}
-                  {!hasResult && !isProcessing && (
-                    <button
-                      onClick={handleProtect}
-                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm w-full sm:w-auto"
-                    >
-                      <Lock className="h-4 w-4" /> Protect PDF
-                    </button>
-                  )}
-
-                  {/* 5. Result card — green success per ilovepdf spec */}
-                  {hasResult && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
-                            <Check className="h-4 w-4" />
-                          </div>
-                          <span className="text-xs sm:text-sm font-bold text-foreground">Done! Your PDF is re-saved.</span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
-                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
-                          </div>
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Re-saved</div>
-                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(resultSize)}</div>
-                          </div>
-                        </div>
-                        {notice && (
-                          <div className={`mb-3 flex items-start gap-2 rounded-lg border px-3 py-2 ${notice.startsWith('Note:') ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900' : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900'}`}>
-                            {notice.startsWith('Note:') ? <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" /> : <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />}
-                            <p className={`text-[10px] sm:text-[11px] leading-relaxed ${notice.startsWith('Note:') ? 'text-amber-800 dark:text-amber-200' : 'text-emerald-800 dark:text-emerald-200'}`}>{notice}</p>
-                          </div>
-                        )}
-                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                           <button
-                            onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
+                            type="button"
+                            onClick={() => setShowPassword((v) => !v)}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
                           >
-                            <Download className="h-4 w-4" /> Download Protected PDF
-                          </button>
-                          <button
-                            onClick={handleReset}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                          </button>
-                          <button
-                            onClick={handleBackHome}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <HomeIcon className="h-3.5 w-3.5" /> Back to home
+                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
                         </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                      </div>
 
-                  {error && !isProcessing && (
-                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                      {error}
-                    </div>
-                  )}
+                      {/* Permissions — cosmetic only (pdf-lib cannot enforce) */}
+                      <div>
+                        <Label className="text-xs font-semibold">Permissions <span className="text-muted-foreground font-normal">(cosmetic — pdf-lib cannot enforce)</span></Label>
+                        <div className="mt-2 grid grid-cols-1 gap-2">
+                          <label className="flex items-center gap-2 rounded-lg border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
+                            <Checkbox checked={allowPrinting} onCheckedChange={(v) => setAllowPrinting(v === true)} aria-label="Allow printing" />
+                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Printer className="h-3.5 w-3.5" /> Allow printing</span>
+                          </label>
+                          <label className="flex items-center gap-2 rounded-lg border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
+                            <Checkbox checked={allowCopying} onCheckedChange={(v) => setAllowCopying(v === true)} aria-label="Allow copying" />
+                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Copy className="h-3.5 w-3.5" /> Allow copying</span>
+                          </label>
+                          <label className="flex items-center gap-2 rounded-lg border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
+                            <Checkbox checked={allowEditing} onCheckedChange={(v) => setAllowEditing(v === true)} aria-label="Allow editing" />
+                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Pencil className="h-3.5 w-3.5" /> Allow editing</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Error display (when not processing) */}
+                      {error && !isProcessing && (
+                        <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                          {error}
+                        </div>
+                      )}
+                    </>
+                  }
+                  actionLabel="Protect PDF"
+                  onAction={handleProtect}
+                  isProcessing={isProcessing}
+                  progress={isProcessing ? progress : null}
+                />
+              )}
+              {error && !isProcessing && hasResult && (
+                <div className="mt-4 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                  {error}
                 </div>
               )}
             </div>
