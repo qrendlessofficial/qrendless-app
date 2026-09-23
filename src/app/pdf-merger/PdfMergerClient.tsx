@@ -6,7 +6,6 @@ import { Reorder } from 'framer-motion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   PdfToolWorkspace,
@@ -14,6 +13,7 @@ import {
   PdfOptionList,
   PdfOptionItem,
 } from '@/components/shared/PdfToolWorkspace';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   FileText,
   Upload,
@@ -334,7 +334,7 @@ export default function PdfMergerClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={items.length > 0 && !hasResult ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -461,22 +461,41 @@ export default function PdfMergerClient() {
               )}
 
               {items.length > 0 && !hasResult && (
-                /* ── ilovepdf-style SPLIT-VIEW WORKSPACE (post-upload) ── */
-                <PdfToolWorkspace
-                  title="Merge PDF"
-                  icon={<Layers className="h-5 w-5" />}
-                  infoText="Drag the file cards to reorder them. They'll merge in left-to-right order."
-                  actionLabel={`Merge ${items.length} PDF${items.length === 1 ? '' : 's'}`}
-                  onAction={handleMerge}
-                  isProcessing={isProcessing}
-                  progress={isProcessing ? progress : null}
-                  actionDisabled={items.length < 2}
-                  actionHint={items.length < 2 ? 'Add at least one more PDF to enable merging.' : undefined}
-                  headerBadge={
-                    <Badge variant="secondary" className="rounded-full">
-                      {items.length} file{items.length === 1 ? '' : 's'}
-                    </Badge>
-                  }
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  <PdfToolNavRail activeHref="/pdf-merger/" />
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                    <style>{`
+                      .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                      .compressor-workspace { overflow: hidden !important; }
+                      .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                      .compressor-workspace aside { overflow-y: auto !important; }
+                      html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                      .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                      .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                      .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                      .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    `}</style>
+                    <PdfToolWorkspace
+                      title="Merge PDF"
+                      icon={<Layers className="h-5 w-5" />}
+                      infoText="Drag the file cards to reorder them. They'll merge in left-to-right order."
+                      actionLabel={`Merge ${items.length} PDF${items.length === 1 ? '' : 's'}`}
+                      onAction={handleMerge}
+                      isProcessing={isProcessing}
+                      progress={isProcessing ? progress : null}
+                      actionDisabled={items.length < 2}
+                      actionHint={items.length < 2 ? 'Add at least one more PDF to enable merging.' : undefined}
+                      headerBadge={
+                        <button
+                          type="button"
+                          onClick={handleReset}
+                          className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                        >
+                          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                          Back
+                        </button>
+                      }
                   leftPane={
                     <div className="flex-1 flex flex-col">
                       {/* Header row */}
@@ -564,8 +583,10 @@ export default function PdfMergerClient() {
                       />
                     </PdfOptionList>
                   }
-                  onBack={handleReset}
-                />
+                      onBack={handleReset}
+                    />
+                  </div>
+                </div>
               )}
 
               {/* Result card */}

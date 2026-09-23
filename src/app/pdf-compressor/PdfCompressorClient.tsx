@@ -11,6 +11,7 @@ import {
   PdfToolWorkspace,
   PdfFileCard,
 } from '@/components/shared/PdfToolWorkspace';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   FileText,
   UploadCloud,
@@ -563,47 +564,8 @@ export default function PdfCompressorClient() {
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
-                  {/* LEFT NAV RAIL — ALL 22 PDF tools, compact icon+label style, narrow rail */}
-                  <nav className="w-16 sm:w-20 bg-indigo-950 dark:bg-indigo-950 flex flex-col items-center py-2 shrink-0 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-                    {[
-                      { href: '/pdf-compressor/', label: 'Compress', icon: Minimize2 },
-                      { href: '/pdf-merger/', label: 'Merger', icon: Combine },
-                      { href: '/pdf-splitter/', label: 'Splitter', icon: Scissors },
-                      { href: '/pdf-to-jpg/', label: 'PDF→JPG', icon: ImageIcon },
-                      { href: '/jpg-to-pdf/', label: 'JPG→PDF', icon: FileText },
-                      { href: '/pdf-rotator/', label: 'Rotate', icon: RotateCw },
-                      { href: '/pdf-to-html/', label: 'PDF→HTML', icon: Code2 },
-                      { href: '/html-to-pdf/', label: 'HTML→PDF', icon: Code2 },
-                      { href: '/pdf-crop/', label: 'Crop', icon: Crop },
-                      { href: '/pdf-page-remover/', label: 'Remove', icon: Trash2 },
-                      { href: '/pdf-page-reorder/', label: 'Reorder', icon: ArrowUpDown },
-                      { href: '/pdf-watermark/', label: 'Watermark', icon: Stamp },
-                      { href: '/pdf-page-numbers/', label: 'Numbers', icon: Hash },
-                      { href: '/pdf-protect/', label: 'Protect', icon: Lock },
-                      { href: '/pdf-unlock/', label: 'Unlock', icon: Unlock },
-                      { href: '/pdf-metadata/', label: 'Metadata', icon: Info },
-                      { href: '/pdf-organizer/', label: 'Organize', icon: Grid3x3 },
-                      { href: '/pdf-redact/', label: 'Redact', icon: EyeOff },
-                      { href: '/pdf-compare/', label: 'Compare', icon: GitCompare },
-                      { href: '/pdf-to-markdown/', label: 'Markdown', icon: FileText },
-                      { href: '/pdf-extract-pages/', label: 'Extract', icon: Scissors },
-                      { href: '/pdf-add-text/', label: 'Add Text', icon: Type },
-                    ].map((tool) => {
-                      const Icon = tool.icon;
-                      const isActive = tool.href === '/pdf-compressor/';
-                      return (
-                        <a
-                          key={tool.href}
-                          href={tool.href}
-                          className={`flex flex-col items-center gap-1 w-full py-2 px-1 border-l-2 transition-colors ${isActive ? 'bg-primary/30 border-primary text-white' : 'border-transparent text-white/60 hover:text-white hover:bg-white/10'}`}
-                          title={tool.label}
-                        >
-                          <Icon className="h-4 w-4" />
-                          <span className="text-[8px] sm:text-[9px] font-semibold text-center leading-tight">{tool.label}</span>
-                        </a>
-                      );
-                    })}
-                  </nav>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/pdf-compressor/" />
                   {/* WORKSPACE — existing split-view */}
                   <div className="flex-1 min-w-0 compressor-workspace">
                   {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}

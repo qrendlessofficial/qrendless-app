@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   PdfToolWorkspace,
   PdfFileCard,
@@ -36,6 +37,7 @@ import {
   Check,
   Type as TypeIcon,
   CheckCircle2,
+  ArrowLeft,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -417,7 +419,7 @@ export default function PdfToMarkdownClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -520,12 +522,38 @@ export default function PdfToMarkdownClient() {
                   )}
                 </div>
               ) : (
-                /* ── FULL TOOL UI (split-view dashboard) ── */
-                <div className="space-y-4 sm:space-y-5">
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/pdf-to-markdown/" />
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                    <style>{`
+                      .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                      .compressor-workspace { overflow: hidden !important; }
+                      .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                      .compressor-workspace aside { overflow-y: auto !important; }
+                      html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                      .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                      .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                      .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                      .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    `}</style>
+                    <div className="space-y-4 sm:space-y-5">
                   {/* 1. Split-view workspace: file card (left) + options + sticky action (right) */}
                   <PdfToolWorkspace
                     title="PDF to Markdown"
                     icon={<FileText className="h-5 w-5" />}
+                    headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
                     leftPane={
                       <div className="flex items-center justify-center h-full py-6">
                         <PdfFileCard
@@ -621,6 +649,8 @@ export default function PdfToMarkdownClient() {
                       </CardContent>
                     </Card>
                   )}
+                </div>
+                  </div>
                 </div>
               )}
             </div>

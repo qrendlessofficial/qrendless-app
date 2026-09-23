@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   EyeOff,
   Upload,
@@ -474,7 +475,7 @@ export default function PdfRedactClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO
             ═══════════════════════════════════════════════════════════════════ */}
@@ -573,7 +574,8 @@ export default function PdfRedactClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
+          <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10'}>
+            {!pdfFile && (
             <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Redaction Tool</div>
               <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
@@ -583,8 +585,9 @@ export default function PdfRedactClient() {
                 Drop your PDF, type a keyword, click Find &amp; Redact. 100% in your browser.
               </p>
             </div>
+            )}
 
-            <div className="max-w-3xl mx-auto">
+            <div className={pdfFile ? 'w-full' : 'max-w-3xl mx-auto'}>
               {!pdfFile ? (
                 /* ── UPLOAD AREA ── */
                 <div
@@ -672,11 +675,38 @@ export default function PdfRedactClient() {
                   </CardContent>
                 </Card>
               ) : (
-                /* ── OPTIONS WORKSPACE ── (ilovepdf.com-style split-view) */
-                <PdfToolWorkspace
-                  title="Redact PDF"
-                  icon={<EyeOff className="h-5 w-5" />}
-                  leftPane={
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/pdf-redact/" />
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                  {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
+                  <style>{`
+                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    .compressor-workspace { overflow: hidden !important; }
+                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside { overflow-y: auto !important; }
+                    html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                  `}</style>
+                  <PdfToolWorkspace
+                    title="Redact PDF"
+                    icon={<EyeOff className="h-5 w-5" />}
+                    headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    leftPane={
                     <div className="flex-1 flex flex-col gap-3">
                       <PdfFileCard
                         filename={pdfFile.name}
@@ -851,7 +881,9 @@ export default function PdfRedactClient() {
                   progress={isProcessing ? progress : null}
                   actionHint="Black boxes drawn over content — underlying text may still be selectable"
                   onBack={handleReset}
-                />
+                  />
+                  </div>
+                </div>
               )}
               {error && !isProcessing && resultBlobUrl && (
                 <div className="mt-4 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

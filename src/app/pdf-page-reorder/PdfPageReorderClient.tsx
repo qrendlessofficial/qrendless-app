@@ -10,6 +10,7 @@ import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   PdfToolWorkspace,
 } from '@/components/shared/PdfToolWorkspace';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   MoveVertical,
   Upload,
@@ -342,7 +343,7 @@ export default function PdfPageReorderClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -506,16 +507,40 @@ export default function PdfPageReorderClient() {
                   </CardContent>
                 </Card>
               ) : (
-                /* ── ilovepdf-style SPLIT-VIEW WORKSPACE (post-upload options) ── */
-                <PdfToolWorkspace
-                  title="Reorder Pages"
-                  icon={<MoveVertical className="h-5 w-5" />}
-                  actionLabel="Reorder Pages"
-                  onAction={handleReorder}
-                  isProcessing={isProcessing}
-                  progress={isProcessing ? progress : null}
-                  actionDisabled={!numPages || order.length === 0}
-                  actionHint={numPages ? `${order.length} of ${numPages} page${numPages === 1 ? '' : 's'} ready · ${formatBytes(pdfFile.size)} · Drag thumbnails to reorder.` : 'Reading PDF…'}
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  <PdfToolNavRail activeHref="/pdf-page-reorder/" />
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                    <style>{`
+                      .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                      .compressor-workspace { overflow: hidden !important; }
+                      .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                      .compressor-workspace aside { overflow-y: auto !important; }
+                      html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                      .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                      .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                      .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                      .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    `}</style>
+                    <PdfToolWorkspace
+                      title="Reorder Pages"
+                      icon={<MoveVertical className="h-5 w-5" />}
+                      actionLabel="Reorder Pages"
+                      onAction={handleReorder}
+                      isProcessing={isProcessing}
+                      progress={isProcessing ? progress : null}
+                      actionDisabled={!numPages || order.length === 0}
+                      actionHint={numPages ? `${order.length} of ${numPages} page${numPages === 1 ? '' : 's'} ready · ${formatBytes(pdfFile.size)} · Drag thumbnails to reorder.` : 'Reading PDF…'}
+                      headerBadge={
+                        <button
+                          type="button"
+                          onClick={handleReset}
+                          className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                        >
+                          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                          Back
+                        </button>
+                      }
                   leftPane={
                     <div className="flex-1 flex flex-col">
                       {/* Header row */}
@@ -621,6 +646,8 @@ export default function PdfPageReorderClient() {
                   }
                   onBack={handleReset}
                 />
+                  </div>
+                </div>
               )}
               {error && !resultBlobUrl && (
                 <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

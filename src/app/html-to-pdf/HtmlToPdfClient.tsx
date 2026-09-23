@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   PdfToolWorkspace,
   PdfOptionList,
@@ -40,6 +41,7 @@ import {
   Merge,
   Crop,
   CheckCircle2,
+  ArrowLeft,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -410,7 +412,8 @@ export default function HtmlToPdfClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={(htmlInput.trim() !== '' || urlInput.trim() !== '') ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+        {!(htmlInput.trim() !== '' || urlInput.trim() !== '') && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -453,17 +456,45 @@ export default function HtmlToPdfClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL (ilovepdf-style: input → options → process → download)
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
-            <div className="max-w-5xl mx-auto space-y-4 sm:space-y-5">
+          <div className={(htmlInput.trim() !== '' || urlInput.trim() !== '') ? 'px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
+            {/* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */}
+            <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                <PdfToolNavRail activeHref="/html-to-pdf/" />
+                {/* WORKSPACE — existing split-view */}
+                <div className="flex-1 min-w-0 compressor-workspace">
+                  <style>{`
+                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    .compressor-workspace { overflow: hidden !important; }
+                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside { overflow-y: auto !important; }
+                    html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                  `}</style>
+                  <div className="max-w-5xl mx-auto space-y-4 sm:space-y-5">
               {/* 1. Split-view workspace: live HTML preview (left) + input + options + sticky action (right) */}
               <PdfToolWorkspace
                 title="HTML to PDF"
                 icon={<FileText className="h-5 w-5" />}
+                headerBadge={
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                    Back
+                  </button>
+                }
                 leftPane={
                   <div className="flex flex-col h-full">
                     <div className="flex items-center justify-between mb-2">
@@ -654,10 +685,13 @@ export default function HtmlToPdfClient() {
                   </CardContent>
                 </Card>
               )}
-            </div>
+                  </div>
+                </div>
+              </div>
           </div>
         </section>
 
+        {!(htmlInput.trim() !== '' || urlInput.trim() !== '') && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -916,6 +950,7 @@ export default function HtmlToPdfClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

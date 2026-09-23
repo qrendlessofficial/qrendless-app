@@ -15,6 +15,7 @@ import {
   PdfModeTab,
   PdfPillSelect,
 } from '@/components/shared/PdfToolWorkspace';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   FileText,
   Upload,
@@ -502,7 +503,7 @@ export default function PdfSplitterClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -696,16 +697,40 @@ export default function PdfSplitterClient() {
                   </CardContent>
                 </Card>
               ) : (
-                /* ── ilovepdf-style SPLIT-VIEW WORKSPACE (post-upload options) ── */
-                <PdfToolWorkspace
-                  title="Split PDF"
-                  icon={<Scissors className="h-5 w-5" />}
-                  actionLabel="Split PDF"
-                  onAction={handleSplit}
-                  isProcessing={isProcessing}
-                  progress={isProcessing ? progress : null}
-                  actionDisabled={pageCount === 0}
-                  actionHint={pageCount > 0 ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Split outputs a ZIP of multiple PDFs.` : 'Reading PDF…'}
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  <PdfToolNavRail activeHref="/pdf-splitter/" />
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                    <style>{`
+                      .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                      .compressor-workspace { overflow: hidden !important; }
+                      .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                      .compressor-workspace aside { overflow-y: auto !important; }
+                      html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                      .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                      .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                      .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                      .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    `}</style>
+                    <PdfToolWorkspace
+                      title="Split PDF"
+                      icon={<Scissors className="h-5 w-5" />}
+                      actionLabel="Split PDF"
+                      onAction={handleSplit}
+                      isProcessing={isProcessing}
+                      progress={isProcessing ? progress : null}
+                      actionDisabled={pageCount === 0}
+                      actionHint={pageCount > 0 ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Split outputs a ZIP of multiple PDFs.` : 'Reading PDF…'}
+                      headerBadge={
+                        <button
+                          type="button"
+                          onClick={handleReset}
+                          className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                        >
+                          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                          Back
+                        </button>
+                      }
                   leftPane={
                     <div className="flex-1 flex flex-col gap-4">
                       {/* File card */}
@@ -877,6 +902,8 @@ export default function PdfSplitterClient() {
                   }
                   onBack={handleReset}
                 />
+                  </div>
+                </div>
               )}
 
               {error && !hasResult && (
