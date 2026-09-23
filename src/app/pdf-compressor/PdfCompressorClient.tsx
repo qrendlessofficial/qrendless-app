@@ -620,17 +620,13 @@ export default function PdfCompressorClient() {
                           </div>
                         ) : (
                           /* ── BULK: grid of equal cards — each card has its OWN canvas + per-card rotate ── */
-                          <div className="flex flex-col gap-3 min-h-0">
-                            {/* Badge */}
-                            <div className="inline-flex items-center gap-1.5 self-start rounded-none border border-white/30 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm shrink-0">
-                              {files.length} PDFs selected
-                            </div>
-                            {/* Grid of equal file cards — each with real PDF preview + per-card rotate. 8 cards = 2 rows (4+4) fits without scroll. */}
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pb-2">
+                          <div className="flex flex-col min-h-0">
+                            {/* Grid of equal file cards — badge removed, smaller box size */}
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                               {files.map((f, idx) => (
                                 <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
                                   {/* Thumbnail — real PDF page render for EVERY card */}
-                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1.5" style={{ aspectRatio: '4/5', overflow: 'hidden' }}>
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                     <canvas
                                       data-file-idx={idx}
                                       className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
@@ -669,7 +665,7 @@ export default function PdfCompressorClient() {
                                 onClick={() => fileInputRef.current?.click()}
                                 className="group/card relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
                               >
-                                <div className="relative flex items-center justify-center p-1.5" style={{ aspectRatio: '4/5', overflow: 'hidden' }}>
+                                <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                   <div className="flex flex-col items-center gap-1">
                                     <UploadCloud className="h-5 w-5" />
                                     <span className="text-[10px] font-semibold">Add more</span>
