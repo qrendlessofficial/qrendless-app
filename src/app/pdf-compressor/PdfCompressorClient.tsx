@@ -521,10 +521,12 @@ export default function PdfCompressorClient() {
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
                 <div className="max-w-7xl mx-auto compressor-workspace">
-                  {/* Scoped style: flat (no curve) + no scroll — sidebar title + action button restored (old type) */}
+                  {/* Scoped style: flat (no curve) + no scroll + hide the hidden divider line on the sticky action bar */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
                     .compressor-workspace { overflow: hidden !important; }
+                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    html, body { overflow: hidden !important; height: 100dvh !important; }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
                   <input
