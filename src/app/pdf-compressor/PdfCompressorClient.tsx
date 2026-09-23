@@ -563,31 +563,31 @@ export default function PdfCompressorClient() {
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
-                  {/* LEFT NAV — ALL 22 PDF tools listed for easy access. Scrollable, hidden scrollbar. */}
-                  <nav className="w-44 sm:w-48 bg-indigo-950 dark:bg-indigo-950 flex flex-col py-2 shrink-0 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+                  {/* LEFT NAV RAIL — ALL 22 PDF tools, compact icon+label style, narrow rail */}
+                  <nav className="w-16 sm:w-20 bg-indigo-950 dark:bg-indigo-950 flex flex-col items-center py-2 shrink-0 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
                     {[
-                      { href: '/pdf-compressor/', label: 'PDF Compressor', icon: Minimize2 },
-                      { href: '/pdf-merger/', label: 'PDF Merger', icon: Combine },
-                      { href: '/pdf-splitter/', label: 'PDF Splitter', icon: Scissors },
-                      { href: '/pdf-to-jpg/', label: 'PDF to JPG', icon: ImageIcon },
-                      { href: '/jpg-to-pdf/', label: 'JPG to PDF', icon: FileText },
-                      { href: '/pdf-rotator/', label: 'PDF Rotator', icon: RotateCw },
-                      { href: '/pdf-to-html/', label: 'PDF to HTML', icon: Code2 },
-                      { href: '/html-to-pdf/', label: 'HTML to PDF', icon: Code2 },
-                      { href: '/pdf-crop/', label: 'PDF Crop', icon: Crop },
-                      { href: '/pdf-page-remover/', label: 'PDF Page Remover', icon: Trash2 },
-                      { href: '/pdf-page-reorder/', label: 'PDF Page Reorder', icon: ArrowUpDown },
-                      { href: '/pdf-watermark/', label: 'PDF Watermark', icon: Stamp },
-                      { href: '/pdf-page-numbers/', label: 'PDF Page Numbers', icon: Hash },
-                      { href: '/pdf-protect/', label: 'PDF Protect', icon: Lock },
-                      { href: '/pdf-unlock/', label: 'PDF Unlock', icon: Unlock },
-                      { href: '/pdf-metadata/', label: 'PDF Metadata', icon: Info },
-                      { href: '/pdf-organizer/', label: 'PDF Organizer', icon: Grid3x3 },
-                      { href: '/pdf-redact/', label: 'PDF Redact', icon: EyeOff },
-                      { href: '/pdf-compare/', label: 'PDF Compare', icon: GitCompare },
-                      { href: '/pdf-to-markdown/', label: 'PDF to Markdown', icon: FileText },
-                      { href: '/pdf-extract-pages/', label: 'PDF Extract Pages', icon: Scissors },
-                      { href: '/pdf-add-text/', label: 'Add Text to PDF', icon: Type },
+                      { href: '/pdf-compressor/', label: 'Compress', icon: Minimize2 },
+                      { href: '/pdf-merger/', label: 'Merger', icon: Combine },
+                      { href: '/pdf-splitter/', label: 'Splitter', icon: Scissors },
+                      { href: '/pdf-to-jpg/', label: 'PDF→JPG', icon: ImageIcon },
+                      { href: '/jpg-to-pdf/', label: 'JPG→PDF', icon: FileText },
+                      { href: '/pdf-rotator/', label: 'Rotate', icon: RotateCw },
+                      { href: '/pdf-to-html/', label: 'PDF→HTML', icon: Code2 },
+                      { href: '/html-to-pdf/', label: 'HTML→PDF', icon: Code2 },
+                      { href: '/pdf-crop/', label: 'Crop', icon: Crop },
+                      { href: '/pdf-page-remover/', label: 'Remove', icon: Trash2 },
+                      { href: '/pdf-page-reorder/', label: 'Reorder', icon: ArrowUpDown },
+                      { href: '/pdf-watermark/', label: 'Watermark', icon: Stamp },
+                      { href: '/pdf-page-numbers/', label: 'Numbers', icon: Hash },
+                      { href: '/pdf-protect/', label: 'Protect', icon: Lock },
+                      { href: '/pdf-unlock/', label: 'Unlock', icon: Unlock },
+                      { href: '/pdf-metadata/', label: 'Metadata', icon: Info },
+                      { href: '/pdf-organizer/', label: 'Organize', icon: Grid3x3 },
+                      { href: '/pdf-redact/', label: 'Redact', icon: EyeOff },
+                      { href: '/pdf-compare/', label: 'Compare', icon: GitCompare },
+                      { href: '/pdf-to-markdown/', label: 'Markdown', icon: FileText },
+                      { href: '/pdf-extract-pages/', label: 'Extract', icon: Scissors },
+                      { href: '/pdf-add-text/', label: 'Add Text', icon: Type },
                     ].map((tool) => {
                       const Icon = tool.icon;
                       const isActive = tool.href === '/pdf-compressor/';
@@ -595,11 +595,11 @@ export default function PdfCompressorClient() {
                         <a
                           key={tool.href}
                           href={tool.href}
-                          className={`flex items-center gap-2 w-full px-3 py-1.5 text-xs font-medium border-l-2 transition-colors ${isActive ? 'bg-primary/30 border-primary text-white' : 'border-transparent text-white/60 hover:text-white hover:bg-white/10'}`}
+                          className={`flex flex-col items-center gap-1 w-full py-2 px-1 border-l-2 transition-colors ${isActive ? 'bg-primary/30 border-primary text-white' : 'border-transparent text-white/60 hover:text-white hover:bg-white/10'}`}
                           title={tool.label}
                         >
-                          <Icon className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">{tool.label}</span>
+                          <Icon className="h-4 w-4" />
+                          <span className="text-[8px] sm:text-[9px] font-semibold text-center leading-tight">{tool.label}</span>
                         </a>
                       );
                     })}
