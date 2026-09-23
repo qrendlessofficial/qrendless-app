@@ -35,6 +35,12 @@ import {
   RotateCw,
   Minimize2,
   ArrowLeft,
+  Folder,
+  User,
+  Type,
+  PenTool,
+  ArrowLeftRight,
+  Grid3x3,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -541,8 +547,50 @@ export default function PdfCompressorClient() {
                   </Card>
                 </div>
               ) : (
-                /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
-                <div className="max-w-7xl mx-auto compressor-workspace">
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — tool categories. Doesn't touch top header. */}
+                  <nav className="w-16 sm:w-20 bg-indigo-950 dark:bg-indigo-950 flex flex-col items-center py-3 shrink-0 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+                    <a href="/pdf-compressor/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white bg-primary/30 border-l-2 border-primary" title="Compress">
+                      <Minimize2 className="h-5 w-5" />
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-center">Compress</span>
+                    </a>
+                    <a href="/pdf-to-jpg/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Convert">
+                      <ArrowLeftRight className="h-5 w-5" />
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-center">Convert</span>
+                    </a>
+                    <a href="/pdf-organizer/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Organize">
+                      <Grid3x3 className="h-5 w-5" />
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-center">Organize</span>
+                    </a>
+                    <a href="/pdf-watermark/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Edit">
+                      <Type className="h-5 w-5" />
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-center">Edit</span>
+                    </a>
+                    <a href="/pdf-protect/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Sign">
+                      <PenTool className="h-5 w-5" />
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-center">Sign</span>
+                    </a>
+                    <a href="/pdf-compare/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="AI PDF">
+                      <Sparkles className="h-5 w-5" />
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-center">AI PDF</span>
+                    </a>
+                    <a href="/pdf-metadata/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="More">
+                      <Grid3x3 className="h-5 w-5" />
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-center">More</span>
+                    </a>
+                    <div className="w-8 h-px bg-white/20 my-2" />
+                    <a href="/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Documents">
+                      <Folder className="h-5 w-5" />
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-center">Docs</span>
+                    </a>
+                    <a href="/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Account">
+                      <User className="h-5 w-5" />
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-center">Account</span>
+                    </a>
+                  </nav>
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
                   {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
@@ -788,6 +836,7 @@ export default function PdfCompressorClient() {
                       {error}
                     </div>
                   )}
+                </div>
                 </div>
               )}
           </div>
