@@ -549,44 +549,35 @@ export default function PdfCompressorClient() {
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
-                  {/* LEFT NAV RAIL — tool categories. Doesn't touch top header. */}
+                  {/* LEFT NAV RAIL — only categories with actual PDF tools on the site */}
                   <nav className="w-16 sm:w-20 bg-indigo-950 dark:bg-indigo-950 flex flex-col items-center py-3 shrink-0 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-                    <a href="/pdf-compressor/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white bg-primary/30 border-l-2 border-primary" title="Compress">
+                    <a href="/pdf-compressor/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white bg-primary/30 border-l-2 border-primary" title="Compress PDF">
                       <Minimize2 className="h-5 w-5" />
                       <span className="text-[9px] sm:text-[10px] font-semibold text-center">Compress</span>
                     </a>
-                    <a href="/pdf-to-jpg/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Convert">
+                    <a href="/pdf-to-jpg/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Convert PDF">
                       <ArrowLeftRight className="h-5 w-5" />
                       <span className="text-[9px] sm:text-[10px] font-semibold text-center">Convert</span>
                     </a>
-                    <a href="/pdf-organizer/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Organize">
+                    <a href="/pdf-organizer/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Organize PDF">
                       <Grid3x3 className="h-5 w-5" />
                       <span className="text-[9px] sm:text-[10px] font-semibold text-center">Organize</span>
                     </a>
-                    <a href="/pdf-watermark/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Edit">
+                    <a href="/pdf-watermark/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Edit PDF">
                       <Type className="h-5 w-5" />
                       <span className="text-[9px] sm:text-[10px] font-semibold text-center">Edit</span>
                     </a>
-                    <a href="/pdf-protect/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Sign">
+                    <a href="/pdf-protect/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Sign / Protect PDF">
                       <PenTool className="h-5 w-5" />
                       <span className="text-[9px] sm:text-[10px] font-semibold text-center">Sign</span>
                     </a>
-                    <a href="/pdf-compare/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="AI PDF">
+                    <a href="/pdf-compare/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="AI PDF Tools">
                       <Sparkles className="h-5 w-5" />
                       <span className="text-[9px] sm:text-[10px] font-semibold text-center">AI PDF</span>
                     </a>
-                    <a href="/pdf-metadata/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="More">
+                    <a href="/pdf-metadata/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="More PDF Tools">
                       <Grid3x3 className="h-5 w-5" />
                       <span className="text-[9px] sm:text-[10px] font-semibold text-center">More</span>
-                    </a>
-                    <div className="w-8 h-px bg-white/20 my-2" />
-                    <a href="/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Documents">
-                      <Folder className="h-5 w-5" />
-                      <span className="text-[9px] sm:text-[10px] font-semibold text-center">Docs</span>
-                    </a>
-                    <a href="/" className="flex flex-col items-center gap-1 w-full py-2.5 px-1 text-white/60 hover:text-white hover:bg-white/10 border-l-2 border-transparent transition-colors" title="Account">
-                      <User className="h-5 w-5" />
-                      <span className="text-[9px] sm:text-[10px] font-semibold text-center">Account</span>
                     </a>
                   </nav>
                   {/* WORKSPACE — existing split-view */}
