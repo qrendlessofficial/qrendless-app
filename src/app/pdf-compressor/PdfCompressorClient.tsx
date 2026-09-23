@@ -657,15 +657,17 @@ export default function PdfCompressorClient() {
                                   </div>
                                 </div>
                               ))}
+                              {/* Add more card — box type (dashed placeholder inside the grid, previous style) */}
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="flex flex-col items-center justify-center gap-1 rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white"
+                                style={{ aspectRatio: '3/4' }}
+                              >
+                                <UploadCloud className="h-5 w-5" />
+                                <span className="text-[10px] font-semibold">Add more</span>
+                              </button>
                             </div>
-                            {/* Add more button — OUTSIDE the grid (so 8 cards = 2 rows that fit without scroll) */}
-                            <button
-                              type="button"
-                              onClick={() => fileInputRef.current?.click()}
-                              className="self-start inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm shrink-0"
-                            >
-                              <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
-                            </button>
                           </div>
                         )}
                       </div>
