@@ -107,6 +107,7 @@ export default function PdfCompressorClient() {
   const [files, setFiles] = useState<File[]>([]);
   const [level, setLevel] = useState<CompressionLevel>('recommended');
   const [quality, setQuality] = useState<number>(70); // 1-100 quality slider
+  const [mode, setMode] = useState<'preset' | 'manual'>('preset'); // preset = 3 levels, manual = slider
   const [compressedBytes, setCompressedBytes] = useState<Uint8Array | null>(null);
   const [compressedSize, setCompressedSize] = useState<number>(0);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -372,8 +373,10 @@ export default function PdfCompressorClient() {
     ? Math.max(0, Math.round((1 - compressedSize / originalSize) * 100))
     : 0;
 
-  // Real-time estimated output size based on quality slider (higher quality = less reduction)
-  const estimatedReduction = (100 - quality) * 0.7 / 100; // 0 to 0.7
+  // Real-time estimated output size — based on preset level OR manual quality slider
+  const presetReduction = level === 'extreme' ? 0.60 : level === 'recommended' ? 0.35 : 0.15;
+  const manualReduction = (100 - quality) * 0.7 / 100; // 0 to 0.7
+  const estimatedReduction = mode === 'manual' ? manualReduction : presetReduction;
   const estimatedOutput = originalSize > 0 ? Math.round(originalSize * (1 - estimatedReduction)) : 0;
   const estimatedPercent = originalSize > 0 ? Math.round(estimatedReduction * 100) : 0;
 
@@ -707,12 +710,12 @@ export default function PdfCompressorClient() {
                               : lv === 'recommended'
                                 ? 'Good quality, good compression'
                                 : 'High quality, less compression';
-                          const active = level === lv;
+                          const active = mode === 'preset' && level === lv;
                           return (
                             <button
                               key={lv}
                               type="button"
-                              onClick={() => setLevel(lv)}
+                              onClick={() => { setMode('preset'); setLevel(lv); }}
                               className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
@@ -720,7 +723,7 @@ export default function PdfCompressorClient() {
                                 <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label} compression</p>
                                 <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{subtitle}</p>
                               </div>
-                              {/* Indigo-only check circle (no green) */}
+                              {/* Indigo check circle */}
                               <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
                                 {active ? (
                                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
@@ -731,8 +734,25 @@ export default function PdfCompressorClient() {
                             </button>
                           );
                         })}
-                        {/* Quality slider — manual quality selection with real-time size estimate */}
-                        <div className="mt-4 pt-4 border-t border-border/40">
+                        {/* Manual quality option — 4th choice. Activates the slider. */}
+                        <button
+                          type="button"
+                          onClick={() => setMode('manual')}
+                          className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${mode === 'manual' ? 'bg-primary/5' : ''}`}
+                          aria-pressed={mode === 'manual'}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className={`text-sm font-bold uppercase tracking-wide ${mode === 'manual' ? 'text-primary' : 'text-foreground'}`}>Manual quality</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Set quality yourself with the slider</p>
+                          </div>
+                          <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${mode === 'manual' ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                            {mode === 'manual' ? (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                            ) : null}
+                          </div>
+                        </button>
+                        {/* Quality slider — ONLY active when Manual mode is selected. OFF (dimmed) when a preset is selected. */}
+                        <div className={`mt-4 pt-4 border-t border-border/40 transition-opacity ${mode === 'manual' ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}>
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold uppercase tracking-wide text-foreground">Quality</span>
                             <span className="text-xs font-bold text-primary">{quality}%</span>
@@ -743,8 +763,8 @@ export default function PdfCompressorClient() {
                             max={100}
                             value={quality}
                             onChange={(e) => setQuality(Number(e.target.value))}
-                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
-                            style={{ scrollbarWidth: 'none' }}
+                            disabled={mode !== 'manual'}
+                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary disabled:cursor-not-allowed"
                           />
                           {/* Real-time size estimate */}
                           {originalSize > 0 ? (
