@@ -534,7 +534,7 @@ export default function PdfCompressorClient() {
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
                 <div className="max-w-7xl mx-auto compressor-workspace">
-                  {/* Scoped style: flat (no curve) + ALL page scroll locked + left pane constrained so grid scrolls internally + hide divider line */}
+                  {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
                     .compressor-workspace { overflow: hidden !important; }
@@ -545,6 +545,9 @@ export default function PdfCompressorClient() {
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
                     .compressor-workspace > div > div:first-child,
                     .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    /* Hide the narrow scrollbar — full scroll feel (scroll works via mouse/touch, but no visible bar) */
+                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
                   <input
@@ -560,7 +563,7 @@ export default function PdfCompressorClient() {
                   <PdfToolWorkspace
                     title="Compress PDF"
                     icon={<Minimize2 className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {files.length === 1 ? (
@@ -617,11 +620,11 @@ export default function PdfCompressorClient() {
                               {files.length} PDFs selected
                             </div>
                             {/* Grid of equal file cards — each with real PDF preview + per-card rotate. Left pane scrolls fully (no narrow bar). */}
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 pb-4">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pb-2">
                               {files.map((f, idx) => (
                                 <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
                                   {/* Thumbnail — real PDF page render for EVERY card (data-file-idx for the useEffect) */}
-                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-2" style={{ aspectRatio: '3/4', minHeight: '120px', overflow: 'hidden' }}>
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1.5" style={{ aspectRatio: '3/4', overflow: 'hidden' }}>
                                     <canvas
                                       data-file-idx={idx}
                                       className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
@@ -648,24 +651,22 @@ export default function PdfCompressorClient() {
                                     </div>
                                   </div>
                                   {/* Filename footer */}
-                                  <div className="px-2 py-1.5">
+                                  <div className="px-2 py-1">
                                     <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={f.name}>{f.name}</p>
                                     <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(f.size)}</p>
                                   </div>
                                 </div>
                               ))}
-                              {/* Add more card (dashed placeholder) */}
-                              <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="flex flex-col items-center justify-center gap-1 rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white"
-                                style={{ aspectRatio: '3/4', minHeight: '120px' }}
-                                >
-                                  <UploadCloud className="h-5 w-5" />
-                                  <span className="text-[10px] font-semibold">Add more</span>
-                                </button>
-                              </div>
                             </div>
+                            {/* Add more button — OUTSIDE the grid (so 8 cards = 2 rows that fit without scroll) */}
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="self-start inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm shrink-0"
+                            >
+                              <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
+                            </button>
+                          </div>
                         )}
                       </div>
                     }
