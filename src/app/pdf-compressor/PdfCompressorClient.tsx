@@ -545,13 +545,9 @@ export default function PdfCompressorClient() {
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
                     .compressor-workspace > div > div:first-child,
                     .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
-                    /* COMPLETELY hide ALL scrollbars everywhere — full scroll feel (scroll works via mouse/touch, zero visible bar) */
-                    .compressor-workspace ::-webkit-scrollbar,
-                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
-                    .compressor-workspace *, .compressor-workspace { scrollbar-width: none !important; -ms-overflow-style: none !important; }
-                    /* Also hide scrollbars on the whole page when workspace is present */
-                    html::-webkit-scrollbar, body::-webkit-scrollbar, main::-webkit-scrollbar { display: none !important; width: 0 !important; }
-                    html, body, main { scrollbar-width: none !important; }
+                    /* Hide the narrow scrollbar — full scroll feel (scroll works via mouse/touch, but no visible bar) */
+                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
                   <input
@@ -623,12 +619,12 @@ export default function PdfCompressorClient() {
                             <div className="inline-flex items-center gap-1.5 self-start rounded-none border border-white/30 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm shrink-0">
                               {files.length} PDFs selected
                             </div>
-                            {/* Grid of equal file cards — reduced size so 8 PDFs fit without scroll. No visible scrollbar (hidden). */}
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pb-2" style={{ scrollbarWidth: 'none' }}>
+                            {/* Grid of equal file cards — each with real PDF preview + per-card rotate. 8 cards = 2 rows (4+4) fits without scroll. */}
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pb-2">
                               {files.map((f, idx) => (
-                                <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col" style={{ maxHeight: '180px' }}>
+                                <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
                                   {/* Thumbnail — real PDF page render for EVERY card */}
-                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ height: '120px', overflow: 'hidden' }}>
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1.5" style={{ aspectRatio: '3/4', overflow: 'hidden' }}>
                                     <canvas
                                       data-file-idx={idx}
                                       className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
