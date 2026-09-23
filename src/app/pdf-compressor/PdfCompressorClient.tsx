@@ -545,9 +545,15 @@ export default function PdfCompressorClient() {
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
                     .compressor-workspace > div > div:first-child,
                     .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
-                    /* Hide the narrow scrollbar — full scroll feel (scroll works via mouse/touch, but no visible bar) */
-                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
-                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    /* COMPLETELY hide ALL scrollbars — full page scroll feel (scroll works via mouse/touch, ZERO visible bar anywhere) */
+                    *::-webkit-scrollbar,
+                    html::-webkit-scrollbar,
+                    body::-webkit-scrollbar,
+                    main::-webkit-scrollbar,
+                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                    *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    /* Left pane uses full page scroll (whole area scrolls, no bar) */
+                    .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
                   <input
@@ -657,15 +663,22 @@ export default function PdfCompressorClient() {
                                   </div>
                                 </div>
                               ))}
-                              {/* Add more card — box type (dashed placeholder inside the grid, previous style) */}
+                              {/* Add more card — box type, SAME SIZE/structure as PDF cards (thumbnail area + footer) */}
                               <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
-                                className="flex flex-col items-center justify-center gap-1 rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white"
-                                style={{ aspectRatio: '3/4' }}
+                                className="group/card relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
                               >
-                                <UploadCloud className="h-5 w-5" />
-                                <span className="text-[10px] font-semibold">Add more</span>
+                                <div className="relative flex items-center justify-center p-1.5" style={{ aspectRatio: '3/4', overflow: 'hidden' }}>
+                                  <div className="flex flex-col items-center gap-1">
+                                    <UploadCloud className="h-5 w-5" />
+                                    <span className="text-[10px] font-semibold">Add more</span>
+                                  </div>
+                                </div>
+                                <div className="px-2 py-1">
+                                  <p className="text-[11px] font-medium text-transparent select-none">.</p>
+                                  <p className="text-[10px] text-transparent select-none">.</p>
+                                </div>
                               </button>
                             </div>
                           </div>
