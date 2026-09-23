@@ -499,6 +499,7 @@ export default function PdfExtractPagesClient() {
                     <PdfToolWorkspace
                       title="Extract Pages"
                       icon={<Scissors className="h-5 w-5" />}
+                      className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                       actionLabel={selectedCount > 0 ? `Extract ${selectedCount} page${selectedCount === 1 ? '' : 's'}` : 'Extract Pages'}
                       onAction={handleExtract}
                       isProcessing={isProcessing}
