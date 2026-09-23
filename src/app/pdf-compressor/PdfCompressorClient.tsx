@@ -175,7 +175,7 @@ export default function PdfCompressorClient() {
             const page = await doc.getPage(1);
             const ctx = canvas.getContext('2d');
             if (!ctx || cancelled) continue;
-            const targetWidth = 150;
+            const targetWidth = 120;
             const viewportBase = page.getViewport({ scale: 1 });
             const scale = targetWidth / viewportBase.width;
             const viewport = page.getViewport({ scale });
@@ -630,7 +630,7 @@ export default function PdfCompressorClient() {
                               {files.map((f, idx) => (
                                 <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
                                   {/* Thumbnail — real PDF page render for EVERY card */}
-                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1.5" style={{ aspectRatio: '3/4', overflow: 'hidden' }}>
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1.5" style={{ aspectRatio: '4/5', overflow: 'hidden' }}>
                                     <canvas
                                       data-file-idx={idx}
                                       className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
@@ -669,7 +669,7 @@ export default function PdfCompressorClient() {
                                 onClick={() => fileInputRef.current?.click()}
                                 className="group/card relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
                               >
-                                <div className="relative flex items-center justify-center p-1.5" style={{ aspectRatio: '3/4', overflow: 'hidden' }}>
+                                <div className="relative flex items-center justify-center p-1.5" style={{ aspectRatio: '4/5', overflow: 'hidden' }}>
                                   <div className="flex flex-col items-center gap-1">
                                     <UploadCloud className="h-5 w-5" />
                                     <span className="text-[10px] font-semibold">Add more</span>
