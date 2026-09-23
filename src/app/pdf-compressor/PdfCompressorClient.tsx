@@ -545,78 +545,113 @@ export default function PdfCompressorClient() {
                     icon={<Minimize2 className="h-5 w-5" />}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! rounded-none! border-0"
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
-                        {/* Top section: file card + rotate + bulk list (centered when short, scrolls when long) */}
-                        <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                          {/* File count badge (bulk) */}
-                          {files.length > 1 ? (
-                            <div className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                        {files.length === 1 ? (
+                          /* ── SINGLE FILE: 1 big preview card + rotate (centered) ── */
+                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
+                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
+                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                                <canvas
+                                  ref={previewCanvasRef}
+                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => removeFile(0)}
+                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                  aria-label={`Remove ${originalFile.name}`}
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                </button>
+                              </div>
+                              <div className="px-4 py-2.5 text-center">
+                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
+                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                  {formatBytes(originalSize)}
+                                  {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                              className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                              aria-label="Rotate preview"
+                            >
+                              <RotateCw className="h-3.5 w-3.5" /> Rotate
+                            </button>
+                          </div>
+                        ) : (
+                          /* ── BULK: grid of equal cards (ilovepdf-style 4-column grid) ── */
+                          <div className="flex-1 flex flex-col gap-3 min-h-0">
+                            {/* Badge */}
+                            <div className="inline-flex items-center gap-1.5 self-start rounded-none border border-white/30 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
                               {files.length} PDFs selected
                             </div>
-                          ) : null}
-                          {/* File card with REAL PDF page preview (first file) */}
-                          <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
-                            <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
-                              <canvas
-                                ref={previewCanvasRef}
-                                className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => removeFile(0)}
-                                className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
-                                aria-label={`Remove ${originalFile.name}`}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                              </button>
-                            </div>
-                            <div className="px-4 py-2.5 text-center">
-                              <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
-                              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                                {formatBytes(originalSize)}
-                                {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
-                              </p>
+                            {/* Grid of equal file cards (scrolls internally) */}
+                            <div className="flex-1 overflow-y-auto min-h-0">
+                              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                                {files.map((f, idx) => (
+                                  <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
+                                    {/* Thumbnail — stylized PDF page placeholder */}
+                                    <div className="relative aspect-[3/4] bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-2">
+                                      {idx === 0 && previewCanvasRef.current ? (
+                                        <canvas
+                                          ref={idx === 0 ? previewCanvasRef : undefined}
+                                          className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                          style={{ maxWidth: '100%', maxHeight: '100%' }}
+                                        />
+                                      ) : (
+                                        <div className="w-full h-full bg-white dark:bg-slate-700 rounded-sm border border-slate-200 dark:border-slate-600 p-1.5 flex flex-col gap-1">
+                                          <div className="h-1.5 w-1/2 bg-slate-300 dark:bg-slate-500 rounded" />
+                                          <div className="h-1 w-full bg-slate-200 dark:bg-slate-600 rounded mt-1" />
+                                          <div className="h-1 w-full bg-slate-200 dark:bg-slate-600 rounded" />
+                                          <div className="h-1 w-4/5 bg-slate-200 dark:bg-slate-600 rounded" />
+                                          <div className="h-1 w-full bg-slate-200 dark:bg-slate-600 rounded mt-1" />
+                                          <div className="h-1 w-3/4 bg-slate-200 dark:bg-slate-600 rounded" />
+                                        </div>
+                                      )}
+                                      {/* Hover controls: rotate + remove (top-right) */}
+                                      <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                        <button
+                                          type="button"
+                                          onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                          aria-label="Rotate"
+                                        >
+                                          <RotateCw className="h-3 w-3" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => removeFile(idx)}
+                                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-red-500"
+                                          aria-label={`Remove ${f.name}`}
+                                        >
+                                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                        </button>
+                                      </div>
+                                    </div>
+                                    {/* Filename footer */}
+                                    <div className="px-2 py-1.5">
+                                      <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={f.name}>{f.name}</p>
+                                      <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(f.size)}</p>
+                                    </div>
+                                  </div>
+                                ))}
+                                {/* Add more card (dashed placeholder) */}
+                                <button
+                                  type="button"
+                                  onClick={() => fileInputRef.current?.click()}
+                                  className="aspect-[3/4] flex flex-col items-center justify-center gap-1 rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white"
+                                >
+                                  <UploadCloud className="h-5 w-5" />
+                                  <span className="text-[10px] font-semibold">Add more</span>
+                                </button>
+                              </div>
                             </div>
                           </div>
-                          {/* Rotate button */}
-                          <button
-                            type="button"
-                            onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
-                            className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                            aria-label="Rotate preview"
-                          >
-                            <RotateCw className="h-3.5 w-3.5" /> Rotate
-                          </button>
-                          {/* Bulk file list (if more than 1 file) — each file separated distinctly */}
-                          {files.length > 1 ? (
-                            <div className="w-full max-w-[280px] max-h-[140px] overflow-y-auto flex flex-col gap-1.5">
-                              {files.slice(1).map((f, i) => (
-                                <div key={i} className="flex items-center gap-2 px-2.5 py-2 bg-white/10 border border-white/20 backdrop-blur-sm">
-                                  <FileText className="h-3.5 w-3.5 text-white/70 shrink-0" />
-                                  <span className="text-[11px] text-white/90 truncate flex-1 font-medium">{f.name}</span>
-                                  <span className="text-[10px] text-white/50 shrink-0">{formatBytes(f.size)}</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => removeFile(i + 1)}
-                                    className="text-white/40 hover:text-white shrink-0"
-                                    aria-label={`Remove ${f.name}`}
-                                  >
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          ) : null}
-                          {/* Add more PDFs button (bulk) */}
-                          <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                          >
-                            <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
-                          </button>
-                        </div>
+                        )}
                       </div>
                     }
                     rightPane={
