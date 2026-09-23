@@ -521,11 +521,12 @@ export default function PdfCompressorClient() {
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
                 <div className="max-w-7xl mx-auto compressor-workspace">
-                  {/* Scoped style: flat (no curve) + no scroll + hide the hidden divider line on the sticky action bar */}
+                  {/* Scoped style: flat (no curve) + page locked (no scroll) + left pane scrolls internally + hide divider line */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
                     .compressor-workspace { overflow: hidden !important; }
                     .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside { overflow-y: auto !important; }
                     html, body { overflow: hidden !important; height: 100dvh !important; }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
@@ -544,9 +545,9 @@ export default function PdfCompressorClient() {
                     icon={<Minimize2 className="h-5 w-5" />}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! rounded-none! border-0"
                     leftPane={
-                      <div className="flex flex-col h-full w-full">
-                        {/* Top section: file card + rotate + bulk list (centered) */}
-                        <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-0 overflow-hidden">
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
+                        {/* Top section: file card + rotate + bulk list (centered when short, scrolls when long) */}
+                        <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
                           {/* File count badge (bulk) */}
                           {files.length > 1 ? (
                             <div className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
