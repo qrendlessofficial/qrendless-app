@@ -521,13 +521,17 @@ export default function PdfCompressorClient() {
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
                 <div className="max-w-7xl mx-auto compressor-workspace">
-                  {/* Scoped style: flat (no curve) + ALL scroll locked (html+body+main+scroll-root) + only bulk list scrolls + hide divider line */}
+                  {/* Scoped style: flat (no curve) + ALL page scroll locked + left pane constrained so grid scrolls internally + hide divider line */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
                     .compressor-workspace { overflow: hidden !important; }
                     .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
                     .compressor-workspace aside { overflow-y: auto !important; }
                     html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    /* Constrain the grid + left pane to viewport height so the bulk grid scrolls internally instead of growing + breaking the layout */
+                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .compressor-workspace > div > div:first-child,
+                    .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
                   <input
@@ -589,16 +593,16 @@ export default function PdfCompressorClient() {
                             <div className="inline-flex items-center gap-1.5 self-start rounded-none border border-white/30 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
                               {files.length} PDFs selected
                             </div>
-                            {/* Grid of equal file cards (scrolls internally) */}
-                            <div className="flex-1 overflow-y-auto min-h-0">
+                            {/* Grid of equal file cards (scrolls internally — fixed height bounded to viewport) */}
+                            <div className="overflow-y-auto min-h-0" style={{ height: 'calc(100dvh - 57px - 70px)' }}>
                               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                                 {files.map((f, idx) => (
                                   <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
-                                    {/* Thumbnail — stylized PDF page placeholder */}
+                                    {/* Thumbnail — real PDF page render for first card, placeholder for others */}
                                     <div className="relative aspect-[3/4] bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-2">
-                                      {idx === 0 && previewCanvasRef.current ? (
+                                      {idx === 0 ? (
                                         <canvas
-                                          ref={idx === 0 ? previewCanvasRef : undefined}
+                                          ref={previewCanvasRef}
                                           className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
                                           style={{ maxWidth: '100%', maxHeight: '100%' }}
                                         />
