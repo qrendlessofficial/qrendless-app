@@ -511,7 +511,7 @@ export default function PdfCropClient() {
                       }}
                       className="rounded-full px-6 py-2.5 h-auto"
                     >
-                      <UploadCloud className="h-4 w-4" /> Select PDF file
+                      <UploadCloud className="h-4 w-4" /> Select PDF files
                     </Button>
                     <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
                       100% browser-based · No upload to server

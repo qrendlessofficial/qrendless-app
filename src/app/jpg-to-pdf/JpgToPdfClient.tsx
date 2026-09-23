@@ -419,7 +419,7 @@ export default function JpgToPdfClient() {
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onClick={() => fileInputRef.current?.click()}
-                className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-6 sm:p-10 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
+                className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
@@ -452,10 +452,10 @@ export default function JpgToPdfClient() {
                   }}
                   className="rounded-full px-6 py-2.5 h-auto"
                 >
-                  <UploadCloud className="h-4 w-4" /> Select JPG file
+                  <UploadCloud className="h-4 w-4" /> Select JPG files
                 </Button>
                 <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                  100% browser-based · No upload to server · JPG · PNG · WebP
+                  100% browser-based · No upload to server
                 </p>
               </div>
 

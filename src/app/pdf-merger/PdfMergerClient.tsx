@@ -6,7 +6,6 @@ import { Reorder } from 'framer-motion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   PdfToolWorkspace,
   PdfFileCard,
@@ -16,7 +15,6 @@ import {
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   FileText,
-  Upload,
   Download,
   Loader2,
   Zap,
@@ -339,7 +337,7 @@ export default function PdfMergerClient() {
             SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
         {items.length === 0 && (<>
-        <ScrollFadeSection className="bg-background">
+        <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
             <div className="text-center max-w-3xl mx-auto">
               <div className="flex justify-center mb-3 sm:mb-4">
@@ -366,7 +364,7 @@ export default function PdfMergerClient() {
               </div>
             </div>
           </div>
-        </ScrollFadeSection>
+        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
@@ -427,7 +425,7 @@ export default function PdfMergerClient() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-6 sm:p-10 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60 bg-muted/20'}`}
+                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -438,25 +436,25 @@ export default function PdfMergerClient() {
                   }}
                   aria-label="Upload PDFs: click, drag and drop, or paste from clipboard"
                 >
-                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                    {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <UploadCloud className="h-6 w-6" />}
+                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                    {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
                   </div>
-                  <h3 className="text-base sm:text-lg font-bold text-foreground mb-1">
-                    {dragOver ? 'Drop PDF files here' : 'Drop PDF files here or click to browse'}
+                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto mb-4">
-                    Add two or more PDFs to combine. Reorder by dragging the handle. You can also paste from your clipboard.
-                  </p>
                   <Button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       fileInputRef.current?.click();
                     }}
-                    className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110"
+                    className="rounded-full px-6 py-2.5 h-auto"
                   >
-                    <Upload className="h-4 w-4" /> Select PDF files
+                    <UploadCloud className="h-4 w-4" /> Select PDF files
                   </Button>
+                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                    100% browser-based · No upload to server
+                  </p>
                 </div>
               )}
 
