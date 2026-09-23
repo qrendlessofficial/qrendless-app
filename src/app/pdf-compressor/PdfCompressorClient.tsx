@@ -520,20 +520,27 @@ export default function PdfCompressorClient() {
                 </div>
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD (ilovepdf.com style) ── */
-                <div className="max-w-7xl mx-auto compressor-workspace flex flex-col" style={{ height: 'calc(100dvh - 57px)' }}>
-                  {/* Scoped style: flat (no curve) + hide sidebar title + hide sidebar action button (use bottom bar) + no scroll */}
+                <div className="max-w-7xl mx-auto compressor-workspace">
+                  {/* Scoped style: flat (no curve) + no scroll — sidebar title + action button restored (old type) */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
-                    .compressor-workspace aside h2 { display: none !important; }
-                    .compressor-workspace aside > div:last-child { display: none !important; }
-                    .compressor-workspace > div:first-of-type { flex: 1; min-height: 0; overflow: hidden; }
                     .compressor-workspace { overflow: hidden !important; }
                   `}</style>
-                  <div className="flex-1 min-h-0 overflow-hidden">
+                  {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    multiple
+                    onChange={handleFileInput}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                   <PdfToolWorkspace
                     title="Compress PDF"
                     icon={<Minimize2 className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! rounded-none! border-0 min-h-0! h-full!"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]! xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full">
                         {/* Top section: file card + rotate + bulk list (centered) */}
@@ -643,6 +650,15 @@ export default function PdfCompressorClient() {
                             </button>
                           );
                         })}
+                        {/* Back button at the bottom of the sidebar — styled like the Compress button (full-width) */}
+                        <button
+                          type="button"
+                          onClick={handleReset}
+                          className="mt-4 w-full inline-flex items-center justify-center gap-2 border border-primary bg-primary/5 px-6 py-2.5 text-sm font-bold text-primary hover:bg-primary/10 transition-colors"
+                        >
+                          <ArrowLeft className="h-4 w-4" />
+                          Back to upload
+                        </button>
                       </div>
                     }
                     actionLabel={files.length > 1 ? `Compress ${files.length} PDFs` : 'Compress PDF'}
@@ -650,36 +666,6 @@ export default function PdfCompressorClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                   />
-                  </div>
-                  {/* Bottom bar — same line: [Back to upload] left + [Compress PDFs] right */}
-                  <div className="shrink-0 flex items-center justify-between gap-3 border-t border-border/40 bg-background px-4 sm:px-6 py-3">
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="group inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
-                    >
-                      <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                      Back to upload
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCompress}
-                      disabled={isProcessing || files.length === 0}
-                      className="inline-flex items-center gap-2 bg-primary px-6 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors shadow-lg"
-                    >
-                      {isProcessing ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Processing…
-                        </>
-                      ) : (
-                        <>
-                          {files.length > 1 ? `Compress ${files.length} PDFs` : 'Compress PDF'}
-                          <ArrowRight className="h-4 w-4" />
-                        </>
-                      )}
-                    </button>
-                  </div>
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
