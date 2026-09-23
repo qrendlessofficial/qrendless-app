@@ -106,6 +106,7 @@ const COMPRESSION_HINT =
 export default function PdfCompressorClient() {
   const [files, setFiles] = useState<File[]>([]);
   const [level, setLevel] = useState<CompressionLevel>('recommended');
+  const [quality, setQuality] = useState<number>(70); // 1-100 quality slider
   const [compressedBytes, setCompressedBytes] = useState<Uint8Array | null>(null);
   const [compressedSize, setCompressedSize] = useState<number>(0);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -371,6 +372,11 @@ export default function PdfCompressorClient() {
     ? Math.max(0, Math.round((1 - compressedSize / originalSize) * 100))
     : 0;
 
+  // Real-time estimated output size based on quality slider (higher quality = less reduction)
+  const estimatedReduction = (100 - quality) * 0.7 / 100; // 0 to 0.7
+  const estimatedOutput = originalSize > 0 ? Math.round(originalSize * (1 - estimatedReduction)) : 0;
+  const estimatedPercent = originalSize > 0 ? Math.round(estimatedReduction * 100) : 0;
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -569,6 +575,16 @@ export default function PdfCompressorClient() {
                   <PdfToolWorkspace
                     title="Compress PDF"
                     icon={<Minimize2 className="h-5 w-5" />}
+                    headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
@@ -715,15 +731,31 @@ export default function PdfCompressorClient() {
                             </button>
                           );
                         })}
-                        {/* Back button at the bottom of the sidebar — styled like the Compress button (full-width) */}
-                        <button
-                          type="button"
-                          onClick={handleReset}
-                          className="mt-4 w-full inline-flex items-center justify-center gap-2 border border-primary bg-primary/5 px-6 py-2.5 text-sm font-bold text-primary hover:bg-primary/10 transition-colors"
-                        >
-                          <ArrowLeft className="h-4 w-4" />
-                          Back to upload
-                        </button>
+                        {/* Quality slider — manual quality selection with real-time size estimate */}
+                        <div className="mt-4 pt-4 border-t border-border/40">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs font-bold uppercase tracking-wide text-foreground">Quality</span>
+                            <span className="text-xs font-bold text-primary">{quality}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={1}
+                            max={100}
+                            value={quality}
+                            onChange={(e) => setQuality(Number(e.target.value))}
+                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
+                            style={{ scrollbarWidth: 'none' }}
+                          />
+                          {/* Real-time size estimate */}
+                          {originalSize > 0 ? (
+                            <div className="mt-2 flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground">{formatBytes(originalSize)}</span>
+                              <span className="text-primary font-bold">→</span>
+                              <span className="font-bold text-foreground">{formatBytes(estimatedOutput)}</span>
+                              <span className="text-emerald-600 dark:text-emerald-400 font-semibold ml-1">(-{estimatedPercent}%)</span>
+                            </div>
+                          ) : null}
+                        </div>
                       </div>
                     }
                     actionLabel={files.length > 1 ? `Compress ${files.length} PDFs` : 'Compress PDF'}
