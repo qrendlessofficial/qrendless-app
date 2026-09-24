@@ -198,7 +198,7 @@ export default function PdfCompressorClient() {
             const page = await doc.getPage(1);
             const ctx = canvas.getContext('2d');
             if (!ctx || cancelled) continue;
-            const targetWidth = 120;
+            const targetWidth = 150;
             const viewportBase = page.getViewport({ scale: 1 });
             const scale = targetWidth / viewportBase.width;
             const viewport = page.getViewport({ scale });
@@ -619,13 +619,13 @@ export default function PdfCompressorClient() {
                         {files.length === 1 ? (
                           /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
                           <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
+                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[220px] border border-indigo-100 dark:border-slate-700">
                               <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
                                 <canvas
                                   ref={previewCanvasRef}
                                   data-file-idx={0}
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '240px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
                                 />
                                 <button
                                   type="button"
@@ -670,7 +670,7 @@ export default function PdfCompressorClient() {
                               {files.map((f, idx) => (
                                 <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
                                   {/* Thumbnail — real PDF page render for EVERY card */}
-                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '3/4', overflow: 'hidden' }}>
                                     <canvas
                                       data-file-idx={idx}
                                       className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
@@ -709,7 +709,7 @@ export default function PdfCompressorClient() {
                                 onClick={() => fileInputRef.current?.click()}
                                 className="group/card relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
                               >
-                                <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '3/4', overflow: 'hidden' }}>
                                   <div className="flex flex-col items-center gap-1">
                                     <UploadCloud className="h-5 w-5" />
                                     <span className="text-[10px] font-semibold">Add more</span>
