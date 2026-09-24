@@ -1746,35 +1746,9 @@ export default function ImageResizerClient() {
                   </div>
                 )}
 
-              {/* Format + Quality + Download (scrollable, not sticky — more space) */}
+              {/* Format + Quality (scrollable with settings) */}
               <div className="space-y-2 pt-4 mt-2 border-t border-border/40">
-                {editMode === 'crop' ? (
-                  // Crop mode: Apply Crop primary + Cancel (back to resize)
-                  <>
-                    <button
-                      onClick={applyCrop}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
-                    >
-                      <Check className="h-4 w-4" /> Apply Crop
-                    </button>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={resetCrop}
-                        title="Reset crop to 80% centered"
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-semibold transition-colors active:scale-95"
-                      >
-                        <RefreshCw className="h-3.5 w-3.5" /> Reset
-                      </button>
-                      <button
-                        onClick={() => setEditMode('resize')}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold transition-colors active:scale-95 border border-border/40"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Cancel
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  // Resize + Adjust modes: Format + Quality + Download (no ZIP, no New — single image tool)
+                {editMode !== 'crop' && (
                   <>
                     {/* Format selector — clean labels, compact */}
                     <div>
@@ -1814,17 +1788,43 @@ export default function ImageResizerClient() {
                         className={qualityEnabled ? '' : 'opacity-40'}
                       />
                     </div>
-
-                    {/* Download button — single image (no ZIP, no New) */}
-                    <button
-                      onClick={handleDownload}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
-                    >
-                      <Download className="h-4 w-4" /> Download {FORMAT_LABELS[outputFormat]}
-                    </button>
                   </>
                 )}
               </div>
+              </div>
+
+              {/* Sticky bottom — download button only (always visible) */}
+              <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm">
+                {editMode === 'crop' ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      onClick={applyCrop}
+                      className="col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                    >
+                      <Check className="h-4 w-4" /> Apply
+                    </button>
+                    <button
+                      onClick={resetCrop}
+                      title="Reset crop to 80% centered"
+                      className="inline-flex items-center justify-center gap-1 px-2 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-semibold transition-colors active:scale-95"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" /> Reset
+                    </button>
+                    <button
+                      onClick={() => setEditMode('resize')}
+                      className="inline-flex items-center justify-center gap-1 px-2 py-2.5 rounded-xl bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold transition-colors active:scale-95 border border-border/40"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" /> Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={handleDownload}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                  >
+                    <Download className="h-4 w-4" /> Download {FORMAT_LABELS[outputFormat]}
+                  </button>
+                )}
               </div>
             </div>
           </section>
