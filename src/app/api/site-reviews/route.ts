@@ -1,3 +1,5 @@
+export const dynamic = 'force-static';
+
 /**
  * Site Review Banner API — TEMPORARY (5–10 day upgrade window)
  * ─────────────────────────────────────────────────────────────────────────────
