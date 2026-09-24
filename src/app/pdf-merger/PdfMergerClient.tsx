@@ -112,6 +112,45 @@ export default function PdfMergerClient() {
   const idCounterRef = useRef<number>(0);
   const mergedUrlRef = useRef<string | null>(null);
 
+  // ─── Render first page of EACH uploaded PDF to its canvas (real preview) ───
+  useEffect(() => {
+    let cancelled = false;
+    async function renderAllPreviews() {
+      if (items.length === 0) return;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        // @ts-expect-error – worker URL is fine at runtime
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        for (let i = 0; i < items.length; i += 1) {
+          if (cancelled) return;
+          const canvas = document.querySelector<HTMLCanvasElement>(`canvas[data-file-idx="${i}"]`);
+          if (!canvas) continue;
+          try {
+            const buf = await items[i].file.arrayBuffer();
+            const doc = await pdfjs.getDocument({ data: buf }).promise;
+            if (cancelled) return;
+            const page = await doc.getPage(1);
+            const ctx = canvas.getContext('2d');
+            if (!ctx || cancelled) continue;
+            const targetWidth = 120;
+            const viewportBase = page.getViewport({ scale: 1 });
+            const scale = targetWidth / viewportBase.width;
+            const viewport = page.getViewport({ scale });
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            canvas.style.maxWidth = '100%';
+            canvas.style.maxHeight = '100%';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+          } catch { /* skip files that fail */ }
+        }
+      } catch { /* pdfjs failed */ }
+    }
+    renderAllPreviews();
+    return () => { cancelled = true; };
+  }, [items]);
+
   // ─── Load files (single or batch) ───
   const addFiles = useCallback(async (fileList: FileList | File[]) => {
     const arr = Array.from(fileList).filter(
@@ -514,17 +553,30 @@ export default function PdfMergerClient() {
                               className="shrink-0 cursor-grab active:cursor-grabbing"
                               style={{ touchAction: 'none' }}
                             >
-                              <PdfFileCard
-                                filename={item.name}
-                                fileSize={formatBytes(item.size)}
-                                pageCount={item.pageCount ?? undefined}
-                                onRemove={() => removeItem(item.id)}
-                                badge={
-                                  <span className="inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                              <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col w-[120px]">
+                                <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                  <canvas
+                                    data-file-idx={idx}
+                                    className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                    style={{ maxWidth: '100%', maxHeight: '100%' }}
+                                  />
+                                  <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
                                     {idx + 1}
                                   </span>
-                                }
-                              />
+                                  <button
+                                    type="button"
+                                    onClick={() => removeItem(item.id)}
+                                    className="absolute top-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                    aria-label={`Remove ${item.name}`}
+                                  >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                  </button>
+                                </div>
+                                <div className="px-2 py-1">
+                                  <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={item.name}>{item.name}</p>
+                                  <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(item.size)}{item.pageCount ? ` · ${item.pageCount}p` : ''}</p>
+                                </div>
+                              </div>
                             </Reorder.Item>
                           ))}
                         </Reorder.Group>
