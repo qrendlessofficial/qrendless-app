@@ -162,7 +162,7 @@ export default function SiteReviewBanner() {
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-md rounded-xl bg-background border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-lg rounded-xl bg-background border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Top accent strip */}
         <div className="h-1 bg-gradient-to-r from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to" />
 
@@ -186,7 +186,7 @@ export default function SiteReviewBanner() {
               Thank you! 💜
             </h2>
             <p className="text-xs text-muted-foreground">
-              Your feedback helps us improve the site faster.
+              We got your message. We'll fix it soon.
             </p>
           </div>
         ) : (
@@ -200,14 +200,12 @@ export default function SiteReviewBanner() {
                 id="review-banner-title"
                 className="text-base sm:text-lg font-extrabold text-foreground mb-2 leading-tight"
               >
-                💜 Thank you for loving this site!
+                💜 Thanks for using this site!
               </h2>
               <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">
-                Our developer is continuously upgrading the live site for better
-                results and a smoother experience on every single tool. If you
-                face any issue — something not working, a feature missing, the
-                site being slow, or anything else — please tell us below so we
-                can fix it fast.
+                We are making every tool better right now. If something does not
+                work, is missing, feels slow, or has any other problem — tell
+                us below. We read every message and fix things fast.
               </p>
             </div>
 
@@ -215,9 +213,9 @@ export default function SiteReviewBanner() {
               <div>
                 <label
                   htmlFor="review-name"
-                  className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1"
+                  className="block text-xs font-medium text-foreground mb-1.5"
                 >
-                  Your name <span className="text-muted-foreground/60 normal-case font-normal">(optional)</span>
+                  Your name <span className="text-muted-foreground/70 font-normal">(you can leave this empty)</span>
                 </label>
                 <Input
                   id="review-name"
@@ -226,8 +224,8 @@ export default function SiteReviewBanner() {
                   onChange={(e) => setName(e.target.value)}
                   maxLength={100}
                   autoComplete="off"
-                  placeholder="Anonymous"
-                  className="h-9"
+                  placeholder="Type your name here, or stay anonymous"
+                  className="h-10 text-sm"
                   disabled={submitState === 'submitting'}
                 />
               </div>
@@ -235,25 +233,33 @@ export default function SiteReviewBanner() {
               <div>
                 <label
                   htmlFor="review-message"
-                  className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1"
+                  className="block text-xs font-medium text-foreground mb-1.5"
                 >
-                  What issue are you facing?
+                  What's the problem? <span className="text-red-500">*</span>
                 </label>
                 <Textarea
                   id="review-message"
                   value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  rows={4}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    // Auto-grow: expand height to fit content, capped at 320px
+                    const el = e.target;
+                    el.style.height = 'auto';
+                    el.style.height = `${Math.min(el.scrollHeight, 320)}px`;
+                  }}
+                  rows={6}
                   maxLength={5000}
                   required
-                  placeholder="e.g. The PDF compressor shows an error when I upload a 50MB file..."
-                  className="text-xs resize-none"
+                  placeholder={"Tell us what's wrong or what could be better.\n\nExamples you can write:\n• \"The PDF compressor shows an error on large files\"\n• \"The QR scanner can't read dark QR codes\"\n• \"The merger is slow when I add 10+ files\"\n• \"I wish there was a way to undo a step\""}
+                  className="text-sm resize-none leading-relaxed"
+                  style={{ minHeight: '140px' }}
                   disabled={submitState === 'submitting'}
                   autoFocus
                 />
-                <p className="mt-1 text-[10px] text-muted-foreground text-right tabular-nums">
-                  {message.length}/5000
-                </p>
+                <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
+                  <span>Min 10 characters · No login · No email</span>
+                  <span className="tabular-nums">{message.length}/5000</span>
+                </div>
               </div>
 
               {/* Honeypot — visually hidden but reachable to bots */}
@@ -304,7 +310,7 @@ export default function SiteReviewBanner() {
               </div>
 
               <p className="text-[10px] text-muted-foreground/70 text-center pt-1">
-                No login required · No email needed · 100% anonymous · Plain text only (code &amp; images auto-stripped)
+                Plain text only · Code &amp; images auto-stripped · 100% private
               </p>
             </div>
           </form>

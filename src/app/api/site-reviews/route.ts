@@ -3,6 +3,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * POST /api/site-reviews   — anonymous user submits a review/issue from the
  *                              popup banner on the homepage. No login required.
+ *                              All input is sanitized to plain text only.
  * GET  /api/site-reviews?admin=SECRET  — admin reads all collected reviews
  *                                          sorted newest-first.
  * PATCH /api/site-reviews?admin=SECRET — admin updates review status
