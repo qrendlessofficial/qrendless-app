@@ -540,7 +540,7 @@ export default function PdfMergerClient() {
                               className="shrink-0 cursor-grab active:cursor-grabbing"
                               style={{ touchAction: 'none' }}
                             >
-                              <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col w-[180px]">
+                              <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col w-[200px]">
                                 <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                   <canvas
                                     data-file-idx={idx}
@@ -582,7 +582,7 @@ export default function PdfMergerClient() {
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="group/card shrink-0 relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col w-[180px]"
+                          className="group/card shrink-0 relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col w-[200px]"
                         >
                           <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                             <div className="flex flex-col items-center gap-1">
