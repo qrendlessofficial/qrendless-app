@@ -25,7 +25,9 @@ import {
   MousePointerClick,
   FileDown,
   RotateCw,
+  RotateCcw,
   FlipHorizontal,
+  FlipVertical,
   Crop,
   Boxes,
   FileImage,
@@ -33,22 +35,27 @@ import {
   Eye,
   Camera,
   Smartphone,
+  FileArchive,
+  Lock,
 } from 'lucide-react';
+import { toast } from 'sonner';
+import { jsPDF } from 'jspdf';
+import JSZip from 'jszip';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
-  { icon: Layers, label: 'PNG + JPG + WebP', detail: 'Three output formats' },
+  { icon: Layers, label: 'PNG · JPG · WebP · PDF · BMP', detail: 'Five+ output formats' },
   { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
   { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Zap, label: 'Instant Resize', detail: 'Live preview, no waiting' },
 ];
 
 const FEATURE_CARDS = [
-  { icon: Zap, title: 'Instant Resize', desc: 'Drag the slider or type the new size. See the resized preview update instantly. No waiting, no page reload.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: Zap, title: 'Instant Resize', desc: 'Type exact pixels or drag the percentage slider. Live preview updates in real time. No waiting, no page reload.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your image never leaves your device. The HTML5 Canvas API does all the work inside your browser. No uploads. No tracking.', color: 'from-emerald-600 to-emerald-500' },
-  { icon: FileDown, title: 'Three Formats', desc: 'Download as PNG for sharp graphics, JPG for small photos, or WebP for the smallest modern files. Pick the best one.', color: 'from-amber-600 to-amber-500' },
+  { icon: FileDown, title: 'Five+ Formats', desc: 'Download as PNG, JPG, WebP, PDF, BMP, or keep the original format. One click or download all in a ZIP.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Resize images on the go.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -62,20 +69,23 @@ const USE_CASES = [
 ];
 
 const HOW_IT_WORKS = [
-  { icon: MousePointerClick, title: '1. Upload Your Image', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. JPG, PNG, WebP, and BMP all work.' },
-  { icon: Settings2, title: '2. Pick the New Size', desc: 'Type exact pixels for width and height, or drag the percentage slider from 10% to 200%. Tick "Maintain aspect ratio" to avoid stretching.' },
-  { icon: FileDown, title: '3. Download the Result', desc: 'Choose PNG, JPG, or WebP, then click Download. The resized file saves to your device instantly. No watermark, no waiting.' },
+  { icon: MousePointerClick, title: '1. Upload Your Image', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. JPG, PNG, WebP, GIF, and BMP all work.' },
+  { icon: Settings2, title: '2. Pick the New Size', desc: 'Type exact pixels for width and height, pick a preset, or drag the percentage slider. Tick "Maintain aspect ratio" to avoid stretching.' },
+  { icon: FileDown, title: '3. Download the Result', desc: 'Choose PNG, JPG, WebP, PDF, BMP, or keep the original format. Click Download — or grab all formats as a ZIP. No watermark, no waiting.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the image resizer free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Resize one image or a thousand — same free price forever.' },
-  { q: 'How does the image resizer work?', a: 'The tool loads your image into your browser using the HTML5 Canvas API. You set the new width or height (in pixels) or pick a percentage. The canvas redraws the image at the new size. You then download the resized file as PNG, JPG, or WebP. Nothing is sent to a server.' },
-  { q: 'Is my image uploaded to a server?', a: 'No. Your image never leaves your device. All resizing happens inside your browser using the Canvas API. There is no upload, no server, no copy of your photo saved anywhere. 100% private.' },
-  { q: 'What image formats can I resize?', a: 'You can upload JPG, PNG, WebP, GIF (first frame), and BMP files. You can download the resized image as PNG (best for graphics with transparency), JPG (smallest for photos), or WebP (modern, smallest file size).' },
+  { q: 'How does the image resizer work?', a: 'The tool loads your image into your browser using the HTML5 Canvas API. You set the new width or height (in pixels), pick a preset, or drag the percentage slider from 10% to 200%. The canvas redraws the image at the new size, applies any rotate or flip, then you download as PNG, JPG, WebP, PDF, BMP, or the original format. Nothing is sent to a server.' },
+  { q: 'Is my image uploaded to a server?', a: 'No. Your image never leaves your device. All resizing, rotation, flipping, and format conversion happen inside your browser using the Canvas API. There is no upload, no server, no copy of your photo saved anywhere. 100% private.' },
+  { q: 'What image formats can I resize and download?', a: 'You can upload JPG, PNG, WebP, GIF (first frame), and BMP files. You can download the resized image as PNG (lossless), JPG (smallest for photos), WebP (modern, smallest file size), PDF (single-page document with the image centered), BMP (uncompressed), or keep the original file format. You can also download all five formats bundled in a ZIP file.' },
   { q: 'Can I resize by exact pixels?', a: 'Yes. Type the exact width or height in pixels. Tick the "Maintain aspect ratio" box and the other dimension fills in automatically so your image is not stretched or squished.' },
   { q: 'Can I resize by percentage?', a: 'Yes. Drag the slider from 10% to 200%. At 50% the image is half the original size. At 200% it is doubled. The aspect ratio is always kept when you use the percentage slider.' },
-  { q: 'Will resizing reduce image quality?', a: 'Resizing down (smaller) keeps quality high. Resizing up (larger) can look softer because the tool adds new pixels. PNG keeps full quality. JPG and WebP let you pick a quality level to balance size and sharpness.' },
-  { q: 'Can I download the resized image?', a: 'Yes. Pick PNG, JPG, or WebP and click Download. The file saves to your device instantly. No watermark, no waiting, no email required.' },
+  { q: 'Can I rotate or flip the image while resizing?', a: 'Yes. Use the rotate controls to turn the image 90° left, 90° right, or 180°. Use the flip controls to mirror the image horizontally or vertically. All transforms are applied live in the preview and combined with your chosen resize.' },
+  { q: 'Are there preset sizes for social media?', a: 'Yes. Click any preset to instantly set the size: Instagram Post (1080×1080), Instagram Story (1080×1920), Facebook Post (1200×630), Facebook Cover (828×315), Twitter Post (1200×675), Twitter Header (1500×500), LinkedIn Post, LinkedIn Cover, Web Hero (1920×1080), Web Thumbnail (640×360), Email (600×400), or Avatar (400×400).' },
+  { q: 'Can I download all formats at once?', a: 'Yes. Click "Download All (ZIP)" and the tool generates PNG, JPG, WebP, PDF, and BMP versions of your resized image, bundles them into a single ZIP file, and saves it to your device in one click.' },
+  { q: 'Will resizing reduce image quality?', a: 'Resizing down (smaller) keeps quality high. Resizing up (larger) can look softer because the tool adds new pixels. PNG and BMP keep full quality. JPG and WebP let you pick a quality level to balance size and sharpness.' },
+  { q: 'Can I download the resized image?', a: 'Yes. Pick PNG, JPG, WebP, PDF, BMP, or Original and click Download. The file saves to your device instantly. No watermark, no waiting, no email required.' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -86,16 +96,84 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-const FORMAT_MIME: Record<'png' | 'jpg' | 'webp', string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  webp: 'image/webp',
+type OutputFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
+
+const FORMAT_LABELS: Record<OutputFormat, string> = {
+  png: 'PNG',
+  jpg: 'JPG',
+  webp: 'WebP',
+  pdf: 'PDF',
+  bmp: 'BMP',
+  original: 'Original',
 };
 
-const FORMAT_EXT: Record<'png' | 'jpg' | 'webp', string> = {
-  png: 'png',
-  jpg: 'jpg',
-  webp: 'webp',
+const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
+  png: 'Lossless',
+  jpg: 'Smallest',
+  webp: 'Modern',
+  pdf: 'Document',
+  bmp: 'Uncompressed',
+  original: 'Keep format',
+};
+
+const PRESET_SIZES: { name: string; w: number; h: number }[] = [
+  { name: 'Instagram Post', w: 1080, h: 1080 },
+  { name: 'Instagram Story', w: 1080, h: 1920 },
+  { name: 'Facebook Post', w: 1200, h: 630 },
+  { name: 'Facebook Cover', w: 828, h: 315 },
+  { name: 'Twitter Post', w: 1200, h: 675 },
+  { name: 'Twitter Header', w: 1500, h: 500 },
+  { name: 'LinkedIn Post', w: 1200, h: 627 },
+  { name: 'LinkedIn Cover', w: 1584, h: 396 },
+  { name: 'Web Hero', w: 1920, h: 1080 },
+  { name: 'Web Thumbnail', w: 640, h: 360 },
+  { name: 'Email', w: 600, h: 400 },
+  { name: 'Avatar', w: 400, h: 400 },
+];
+
+const QUALITY_FORMATS: OutputFormat[] = ['jpg', 'webp'];
+
+function mimeForFormat(format: OutputFormat, originalMime: string | null): string {
+  switch (format) {
+    case 'png': return 'image/png';
+    case 'jpg': return 'image/jpeg';
+    case 'webp': return 'image/webp';
+    case 'bmp': return 'image/bmp';
+    case 'pdf': return 'application/pdf';
+    case 'original': {
+      if (originalMime === 'image/jpeg') return 'image/jpeg';
+      if (originalMime === 'image/webp') return 'image/webp';
+      if (originalMime === 'image/bmp') return 'image/bmp';
+      if (originalMime === 'image/png') return 'image/png';
+      return 'image/png'; // GIF & unknown → fallback PNG
+    }
+  }
+}
+
+function extForFormat(format: OutputFormat, originalMime: string | null): string {
+  switch (format) {
+    case 'png': return 'png';
+    case 'jpg': return 'jpg';
+    case 'webp': return 'webp';
+    case 'bmp': return 'bmp';
+    case 'pdf': return 'pdf';
+    case 'original': {
+      if (originalMime === 'image/jpeg') return 'jpg';
+      if (originalMime === 'image/webp') return 'webp';
+      if (originalMime === 'image/bmp') return 'bmp';
+      if (originalMime === 'image/png') return 'png';
+      if (originalMime === 'image/gif') return 'png';
+      return 'png';
+    }
+  }
+}
+
+// Checkerboard background for transparency preview
+const CHECKERBOARD_STYLE: React.CSSProperties = {
+  backgroundImage:
+    'linear-gradient(45deg, rgba(0,0,0,0.06) 25%, transparent 25%), linear-gradient(-45deg, rgba(0,0,0,0.06) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(0,0,0,0.06) 75%), linear-gradient(-45deg, transparent 75%, rgba(0,0,0,0.06) 75%)',
+  backgroundSize: '16px 16px',
+  backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0',
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -106,6 +184,7 @@ export default function ImageResizerClient() {
   const [originalDims, setOriginalDims] = useState<{ width: number; height: number } | null>(null);
   const [originalSize, setOriginalSize] = useState<number>(0);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const originalMimeRef = useRef<string | null>(null);
   // resized state
   const [resizedUrl, setResizedUrl] = useState<string | null>(null);
   const [resizedDims, setResizedDims] = useState<{ width: number; height: number } | null>(null);
@@ -116,20 +195,59 @@ export default function ImageResizerClient() {
   const [targetHeight, setTargetHeight] = useState<number>(0);
   const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
   const [percentage, setPercentage] = useState<number>(100);
-  const [outputFormat, setOutputFormat] = useState<'png' | 'jpg' | 'webp'>('png');
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>('png');
   const [quality, setQuality] = useState<number>(90);
+  const [rotation, setRotation] = useState<number>(0); // 0, 90, 180, 270
+  const [flipH, setFlipH] = useState<boolean>(false);
+  const [flipV, setFlipV] = useState<boolean>(false);
   // UI state
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   // refs
   const fileInputRef = useRef<HTMLInputElement>(null);
   const originalUrlRef = useRef<string | null>(null);
-  const resizedUrlRef = useRef<string | null>(null);
 
-  // keep refs in sync with state for cleanup on unmount
+  // keep original URL ref in sync for cleanup on unmount
   useEffect(() => { originalUrlRef.current = originalUrl; }, [originalUrl]);
-  useEffect(() => { resizedUrlRef.current = resizedUrl; }, [resizedUrl]);
+
+  // ─── Core drawing routine: resize + rotate + flip on a fresh canvas ───
+  const drawToCanvas = useCallback((): HTMLCanvasElement | null => {
+    const img = imgRef.current;
+    if (!img || !originalDims) return null;
+    const w = Math.max(1, Math.min(10000, targetWidth || originalDims.width));
+    const h = Math.max(1, Math.min(10000, targetHeight || originalDims.height));
+    const swap = rotation === 90 || rotation === 270;
+    const canvasW = swap ? h : w;
+    const canvasH = swap ? w : h;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasW;
+    canvas.height = canvasH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    // JPG / BMP / PDF-preview needs solid bg (no transparency)
+    const needsBg = outputFormat === 'jpg' || outputFormat === 'bmp' ||
+      (outputFormat === 'original' &&
+        (originalMimeRef.current === 'image/jpeg' ||
+          originalMimeRef.current === 'image/bmp'));
+    if (needsBg) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvasW, canvasH);
+    }
+    // High-quality smoothing (best for downscaling)
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    // Apply transform: translate to canvas center, rotate, scale for flips
+    ctx.save();
+    ctx.translate(canvasW / 2, canvasH / 2);
+    ctx.rotate((rotation * Math.PI) / 180);
+    if (flipH) ctx.scale(-1, 1);
+    if (flipV) ctx.scale(1, -1);
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    return canvas;
+  }, [originalDims, targetWidth, targetHeight, rotation, flipH, flipV, outputFormat]);
 
   // ─── Load file: validate, create object URL, decode image dimensions ───
   const loadFile = useCallback((file: File) => {
@@ -139,18 +257,23 @@ export default function ImageResizerClient() {
     }
     setError(null);
     setIsProcessing(true);
-    // cleanup any previous object URLs
+    // cleanup any previous object URL
     if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(originalUrlRef.current);
-    }
-    if (resizedUrlRef.current && resizedUrlRef.current.startsWith('blob:')) {
-      URL.revokeObjectURL(resizedUrlRef.current);
     }
     setResizedUrl(null);
     setResizedDims(null);
     setResizedSize(0);
+    setRotation(0);
+    setFlipH(false);
+    setFlipV(false);
+    setOutputFormat('png');
+    setMode('pixels');
+    setMaintainAspect(true);
+    setPercentage(100);
     setOriginalFile(file);
     setOriginalSize(file.size);
+    originalMimeRef.current = file.type || null;
     const url = URL.createObjectURL(file);
     setOriginalUrl(url);
     originalUrlRef.current = url;
@@ -161,7 +284,6 @@ export default function ImageResizerClient() {
       setOriginalDims({ width: w, height: h });
       setTargetWidth(w);
       setTargetHeight(h);
-      setPercentage(100);
       imgRef.current = img;
       setIsProcessing(false);
     };
@@ -176,7 +298,6 @@ export default function ImageResizerClient() {
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) loadFile(file);
-    // reset so the same file can be picked again later
     e.target.value = '';
   }, [loadFile]);
 
@@ -244,37 +365,53 @@ export default function ImageResizerClient() {
     setTargetHeight(Math.max(1, Math.round((originalDims.height * clamped) / 100)));
   }, [originalDims]);
 
-  // ─── Live preview: redraw resized image on every settings change ───
-  // Note: the setTimeout callback (debounced 150ms) is the right place for
-  // setResizedUrl/setResizedDims/setResizedSize. They are batched together
-  // by React 18 — one render per settings change. The previous resized
-  // preview stays visible until the new one is ready (no spinner needed for
-  // ~150 ms of canvas work).
+  const applyPreset = useCallback((w: number, h: number) => {
+    setMode('pixels');
+    setTargetWidth(w);
+    setTargetHeight(h);
+    setPercentage(100);
+  }, []);
+
+  const handleRotateLeft = useCallback(() => {
+    setRotation((r) => (r - 90 + 360) % 360);
+  }, []);
+  const handleRotateRight = useCallback(() => {
+    setRotation((r) => (r + 90) % 360);
+  }, []);
+  const handleRotate180 = useCallback(() => {
+    setRotation((r) => (r + 180) % 360);
+  }, []);
+  const toggleFlipH = useCallback(() => setFlipH((v) => !v), []);
+  const toggleFlipV = useCallback(() => setFlipV((v) => !v), []);
+
+  // ─── Live preview: redraw resized+transformed image on every settings change ───
   useEffect(() => {
     if (!imgRef.current || !originalDims) return;
     const timer = setTimeout(() => {
-      const img = imgRef.current;
-      if (!img) return;
+      const canvas = drawToCanvas();
+      if (!canvas) return;
       const w = Math.max(1, Math.min(10000, targetWidth || originalDims.width));
       const h = Math.max(1, Math.min(10000, targetHeight || originalDims.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      // JPG doesn't support transparency — fill white background first
-      if (outputFormat === 'jpg') {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, w, h);
-      }
-      // High-quality smoothing (best for downscaling)
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, 0, 0, w, h);
       setResizedDims({ width: w, height: h });
-      // Live preview as data URL (data: URLs don't need revoking)
-      const mime = FORMAT_MIME[outputFormat];
-      const dataUrl = canvas.toDataURL(mime, outputFormat === 'png' ? undefined : quality / 100);
+      // Pick a preview MIME — always a visual one (PDF can't be previewed as image)
+      let previewMime: string;
+      if (outputFormat === 'pdf') {
+        previewMime = 'image/png';
+      } else {
+        previewMime = mimeForFormat(outputFormat, originalMimeRef.current);
+      }
+      const needsQuality = outputFormat === 'jpg' || outputFormat === 'webp' ||
+        (outputFormat === 'original' &&
+          (originalMimeRef.current === 'image/jpeg' ||
+            originalMimeRef.current === 'image/webp'));
+      const q = needsQuality ? quality / 100 : undefined;
+      let dataUrl: string;
+      try {
+        dataUrl = canvas.toDataURL(previewMime, q);
+      } catch {
+        // Some browsers don't support image/bmp toDataURL — fallback to PNG
+        dataUrl = canvas.toDataURL('image/png');
+      }
       setResizedUrl(dataUrl);
       // Rough size estimate from data URL length (base64 → bytes)
       const base64 = dataUrl.split(',')[1] || '';
@@ -282,47 +419,169 @@ export default function ImageResizerClient() {
       setResizedSize(bytes);
     }, 150);
     return () => clearTimeout(timer);
-  }, [originalDims, targetWidth, targetHeight, outputFormat, quality]);
+  }, [originalDims, targetWidth, targetHeight, outputFormat, quality, rotation, flipH, flipV, drawToCanvas]);
+
+  // ─── Helper: trigger browser download for a blob ───
+  const triggerDownload = useCallback((blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = url;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }, []);
+
+  // ─── Canvas → blob (Promise wrapper, with BMP fallback) ───
+  const canvasToBlob = useCallback((canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob> => {
+    return new Promise((resolve, reject) => {
+      try {
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('toBlob returned null'));
+        }, mime, quality);
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }, []);
 
   // ─── Download: render at full quality and trigger download ───
-  const handleDownload = useCallback(() => {
-    const img = imgRef.current;
-    if (!img || !originalDims) return;
+  const handleDownload = useCallback(async () => {
+    const canvas = drawToCanvas();
+    if (!canvas || !originalDims) return;
     const w = Math.max(1, Math.min(10000, targetWidth || originalDims.width));
     const h = Math.max(1, Math.min(10000, targetHeight || originalDims.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    if (outputFormat === 'jpg') {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, w, h);
-    }
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, 0, 0, w, h);
-    const mime = FORMAT_MIME[outputFormat];
-    canvas.toBlob((blob) => {
-      if (!blob) return;
+    const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
+    const ext = extForFormat(outputFormat, originalMimeRef.current);
+
+    try {
+      if (outputFormat === 'pdf') {
+        // Generate PDF using jsPDF — page sized to image dimensions
+        const dataMime = needsWhiteBackground(outputFormat, originalMimeRef.current) ? 'image/jpeg' : 'image/png';
+        const dataQuality = dataMime === 'image/jpeg' ? Math.min(1, Math.max(0.5, quality / 100)) : undefined;
+        let dataUrl: string;
+        try {
+          dataUrl = canvas.toDataURL(dataMime, dataQuality);
+        } catch {
+          dataUrl = canvas.toDataURL('image/png');
+        }
+        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({
+          orientation,
+          unit: 'px',
+          format: [w, h],
+          compress: true,
+        });
+        // addImage supports PNG and JPEG; pick the right format string
+        const pdfImgFormat = dataMime === 'image/jpeg' ? 'JPEG' : 'PNG';
+        pdf.addImage(dataUrl, pdfImgFormat, 0, 0, w, h, undefined, 'FAST');
+        const filename = `${baseName}-${w}x${h}.${ext}`;
+        pdf.save(filename);
+        toast.success(`Downloaded ${filename}`);
+        return;
+      }
+      // Image formats (png, jpg, webp, bmp, original)
+      const mime = mimeForFormat(outputFormat, originalMimeRef.current);
+      const needsQ = outputFormat === 'jpg' || outputFormat === 'webp' ||
+        (outputFormat === 'original' &&
+          (originalMimeRef.current === 'image/jpeg' ||
+            originalMimeRef.current === 'image/webp'));
+      const q = needsQ ? quality / 100 : undefined;
+      let blob: Blob;
+      try {
+        blob = await canvasToBlob(canvas, mime, q);
+      } catch {
+        // BMP fallback to PNG if browser doesn't support image/bmp toBlob
+        if (mime === 'image/bmp') {
+          toast.info('Your browser does not export BMP — saved as PNG instead.');
+          blob = await canvasToBlob(canvas, 'image/png');
+        } else {
+          throw new Error('Conversion failed');
+        }
+      }
+      const filename = `${baseName}-${w}x${h}.${ext}`;
+      triggerDownload(blob, filename);
       setResizedSize(blob.size);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
-      link.download = `${baseName}-${w}x${h}.${FORMAT_EXT[outputFormat]}`;
-      link.href = url;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, mime, outputFormat === 'png' ? undefined : quality / 100);
-  }, [originalDims, targetWidth, targetHeight, outputFormat, quality, originalFile]);
+      toast.success(`Downloaded ${filename}`);
+    } catch (err) {
+      console.error('Download failed', err);
+      toast.error('Download failed. Please try a different format.');
+    }
+  }, [drawToCanvas, originalDims, targetWidth, targetHeight, outputFormat, quality, originalFile, canvasToBlob, triggerDownload]);
+
+  // ─── Download All (ZIP): generate PNG, JPG, WebP, PDF, BMP and bundle ───
+  const handleDownloadAll = useCallback(async () => {
+    const canvas = drawToCanvas();
+    if (!canvas || !originalDims) return;
+    const w = Math.max(1, Math.min(10000, targetWidth || originalDims.width));
+    const h = Math.max(1, Math.min(10000, targetHeight || originalDims.height));
+    const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
+    const q = Math.min(1, Math.max(0.5, quality / 100));
+
+    setIsDownloading(true);
+    try {
+      const zip = new JSZip();
+      const folder = zip.folder('resized-images');
+      if (!folder) throw new Error('Could not create ZIP folder');
+
+      // 1. PNG
+      try {
+        const pngBlob = await canvasToBlob(canvas, 'image/png');
+        folder.file(`${baseName}-${w}x${h}.png`, pngBlob);
+      } catch (e) { console.warn('PNG export failed', e); }
+
+      // 2. JPG
+      try {
+        const jpgBlob = await canvasToBlob(canvas, 'image/jpeg', q);
+        folder.file(`${baseName}-${w}x${h}.jpg`, jpgBlob);
+      } catch (e) { console.warn('JPG export failed', e); }
+
+      // 3. WebP
+      try {
+        const webpBlob = await canvasToBlob(canvas, 'image/webp', q);
+        folder.file(`${baseName}-${w}x${h}.webp`, webpBlob);
+      } catch (e) { console.warn('WebP export failed', e); }
+
+      // 4. BMP
+      try {
+        const bmpBlob = await canvasToBlob(canvas, 'image/bmp');
+        folder.file(`${baseName}-${w}x${h}.bmp`, bmpBlob);
+      } catch (e) { console.warn('BMP export failed (browser may not support)', e); }
+
+      // 5. PDF
+      try {
+        const pdfDataUrl = canvas.toDataURL('image/jpeg', q);
+        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({
+          orientation,
+          unit: 'px',
+          format: [w, h],
+          compress: true,
+        });
+        pdf.addImage(pdfDataUrl, 'JPEG', 0, 0, w, h, undefined, 'FAST');
+        const pdfBlob = pdf.output('blob');
+        folder.file(`${baseName}-${w}x${h}.pdf`, pdfBlob);
+      } catch (e) { console.warn('PDF export failed', e); }
+
+      // Generate ZIP
+      const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+      const filename = `${baseName}-${w}x${h}-all-formats.zip`;
+      triggerDownload(zipBlob, filename);
+      toast.success(`Downloaded ${filename}`);
+    } catch (err) {
+      console.error('ZIP download failed', err);
+      toast.error('Could not generate ZIP. Please try downloading formats individually.');
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [drawToCanvas, originalDims, targetWidth, targetHeight, quality, originalFile, canvasToBlob, triggerDownload]);
 
   // ─── Reset: clear all state and pick another image ───
   const handleReset = useCallback(() => {
     if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(originalUrlRef.current);
-    }
-    if (resizedUrlRef.current && resizedUrlRef.current.startsWith('blob:')) {
-      URL.revokeObjectURL(resizedUrlRef.current);
     }
     setOriginalFile(null);
     setOriginalUrl(null);
@@ -332,28 +591,34 @@ export default function ImageResizerClient() {
     setResizedDims(null);
     setResizedSize(0);
     setError(null);
+    setRotation(0);
+    setFlipH(false);
+    setFlipV(false);
     imgRef.current = null;
     originalUrlRef.current = null;
-    resizedUrlRef.current = null;
+    originalMimeRef.current = null;
   }, []);
 
-  // Cleanup object URLs on unmount
+  // Cleanup object URL on unmount
   useEffect(() => {
     return () => {
       if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) {
         URL.revokeObjectURL(originalUrlRef.current);
       }
-      if (resizedUrlRef.current && resizedUrlRef.current.startsWith('blob:')) {
-        URL.revokeObjectURL(resizedUrlRef.current);
-      }
     };
   }, []);
 
+  // Derived: does current format use a quality slider?
+  const qualityEnabled = QUALITY_FORMATS.includes(outputFormat) ||
+    (outputFormat === 'original' &&
+      (originalMimeRef.current === 'image/jpeg' ||
+        originalMimeRef.current === 'image/webp'));
+
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={originalFile ? 'flex h-full flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (marketing landing)
+            SECTION 1: HERO (marketing landing — always visible)
             ═══════════════════════════════════════════════════════════════════ */}
         <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
@@ -362,7 +627,7 @@ export default function ImageResizerClient() {
               <div className="flex justify-center mb-2 sm:mb-3">
                 <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" /> PNG · JPG · WebP
+                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" /> PNG · JPG · WebP · PDF · BMP
                   </span>
                   <span className="w-px h-2.5 sm:h-3 bg-white/20" />
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
@@ -382,7 +647,7 @@ export default function ImageResizerClient() {
 
               {/* Subtitle */}
               <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                Resize any image by exact pixels or by percentage (10%–200%). Keep aspect ratio. Download as PNG, JPG, or WebP. 100% browser-based — your photos never leave your device.
+                Resize any image by exact pixels or by percentage (10%–200%). Keep aspect ratio. Rotate and flip. Download as PNG, JPG, WebP, PDF, BMP, or keep the original format — or grab all formats in a ZIP. 100% browser-based — your photos never leave your device.
               </p>
 
               {/* CTA buttons */}
@@ -405,7 +670,7 @@ export default function ImageResizerClient() {
               {/* Stats row */}
               <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">3</span>
+                  <span className="text-lg font-bold text-white tabular-nums">6+</span>
                   <span className="text-[10px] text-white/60">Output Formats</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
@@ -450,475 +715,606 @@ export default function ImageResizerClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 3: TOOL (the actual image resizer UI with Canvas API)
+            CONDITIONAL: upload + marketing  OR  split-view workspace
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Image Resizer Tool</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Resize Your Image Now
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Drop your image, pick a size, download. 100% in your browser.
-              </p>
-            </div>
-
-            <div className="max-w-5xl mx-auto">
-              {!originalFile ? (
-                /* ── UPLOAD AREA (drag-drop + click + paste) ── */
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      fileInputRef.current?.click();
-                    }
-                  }}
-                  aria-label="Upload image: click, drag and drop, or paste from clipboard"
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileInput}
-                    className="hidden"
-                  />
-                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
-                    {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
-                  </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
-                    {dragOver ? 'Drop your image here' : 'Click, drop, or paste an image'}
-                  </h3>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
-                    Supports JPG, PNG, WebP, GIF, and BMP. You can also paste a screenshot with Ctrl+V (Cmd+V on Mac). Your image never leaves your device.
+        {!originalFile ? (
+          <>
+            {/* SECTION 3A: UPLOAD DROPZONE */}
+            <section id="tool" className="bg-background scroll-mt-14">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
+                <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
+                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Image Resizer Tool</div>
+                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                    Resize Your Image Now
+                  </h2>
+                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                    Drop your image, pick a size, download. 100% in your browser.
                   </p>
-                  {error && (
-                    <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
-                      {error}
+                </div>
+
+                <div className="max-w-5xl mx-auto">
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    aria-label="Upload image: click, drag and drop, or paste from clipboard"
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileInput}
+                      className="hidden"
+                    />
+                    <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
+                      {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
                     </div>
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
+                      {dragOver ? 'Drop your image here' : 'Click, drop, or paste an image'}
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
+                      Supports JPG, PNG, WebP, GIF, and BMP. You can also paste a screenshot with Ctrl+V (Cmd+V on Mac). Your image never leaves your device.
+                    </p>
+                    {error && (
+                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                        {error}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 4: FEATURES */}
+            <section className="bg-background scroll-mt-14">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
+                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                    The Best Free Image Resizer
+                  </h2>
+                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                    Six+ output formats, exact pixels or percentage, live preview, rotate and flip, ZIP download. No signup, no watermark, no limits. 100% browser-based.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                  {FEATURE_CARDS.map((card) => {
+                    const Icon = card.icon;
+                    return (
+                      <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
+                        <CardContent className="p-3 sm:p-5">
+                          <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
+                            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                          </div>
+                          <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
+                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 5: HOW IT WORKS */}
+            <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
+                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                    Resize an Image in 3 Steps
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                  {HOW_IT_WORKS.map((step, i) => {
+                    const Icon = step.icon;
+                    return (
+                      <Card key={i} className="border-border/40">
+                        <CardContent className="p-4 sm:p-5">
+                          <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                          </div>
+                          <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
+                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 6: USE CASES */}
+            <section className="bg-background scroll-mt-14">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
+                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                    Resize Images for Every Job
+                  </h2>
+                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                    From web pages to email to social media — get the right size every time.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                  {USE_CASES.map((uc) => {
+                    const Icon = uc.icon;
+                    return (
+                      <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
+                        <CardContent className="p-4">
+                          <div className="flex items-start gap-3">
+                            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
+                              <Icon className="h-4 w-4 text-primary" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
+                              <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 6.5: RELATED IMAGE TOOLS */}
+            <section className="bg-muted/20 scroll-mt-14">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related Image Tools</div>
+                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                    More Free Image Tools
+                  </h2>
+                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                    All free, all browser-based. Pick the right tool for the job.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto">
+                  <a href="/image-cropper/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Crop className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Cropper</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Cut and trim photos</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-rotator/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <RotateCw className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Rotator</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Rotate 90°, 180°, 270°</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-flipper/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <FlipHorizontal className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Flipper</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Flip horizontal or vertical</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/bulk-image-resizer/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Boxes className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Bulk Image Resizer</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Resize many at once</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 7: FAQ */}
+            <section className="bg-background scroll-mt-14">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
+                <div className="max-w-3xl mx-auto">
+                  <div className="text-center mb-5 sm:mb-8">
+                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
+                    <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                      Common Questions
+                    </h2>
+                  </div>
+                  <div className="space-y-2">
+                    {FAQ_ITEMS.map((item, i) => (
+                      <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
+                        <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+                          <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                          <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
+                        </summary>
+                        <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                      </details>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 8: FINAL CTA */}
+            <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
+                <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">
+                  Ready to Resize Your Image?
+                </h2>
+                <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
+                  Free, no signup, no watermark. Resize by pixels or percentage, rotate, flip, and download as PNG, JPG, WebP, PDF, BMP, or the original format — or all formats as a ZIP. 100% browser-based.
+                </p>
+                <a
+                  href="#tool"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+                >
+                  <ImageIcon className="h-4 w-4" /> Start Now
+                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                </a>
+                <div className="mt-4 text-[10px] sm:text-[11px] text-white/50">
+                  More free image tools —{' '}
+                  <a href="/image-cropper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Cropper</a>{' · '}
+                  <a href="/image-rotator/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Rotator</a>{' · '}
+                  <a href="/image-flipper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Flipper</a>{' · '}
+                  <a href="/bulk-image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">Bulk Image Resizer</a>
+                </div>
+              </div>
+            </section>
+
+            <PremiumFooter />
+          </>
+        ) : (
+          /* ═══════════════════════════════════════════════════════════════════
+              SECTION 3B: SPLIT-VIEW WORKSPACE (after image is loaded)
+              Left pane (~60%) — full-screen preview on indigo gradient
+              Right pane (~40%) — settings sidebar on white bg
+              ═══════════════════════════════════════════════════════════════════ */
+          <section id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row bg-background">
+            {/* ── LEFT PANE: preview on gradient bg ── */}
+            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: '38vh' }}>
+              {/* Decorative blobs */}
+              <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
+              <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
+
+              {/* Preview area — flexes to fill */}
+              <div className="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-5 lg:p-7 relative z-10">
+                {resizedUrl ? (
+                  <div
+                    className="relative max-w-full max-h-full rounded-lg overflow-hidden shadow-2xl ring-1 ring-black/10"
+                    style={CHECKERBOARD_STYLE}
+                  >
+                    <img
+                      src={resizedUrl}
+                      alt="Resized image preview"
+                      className="block max-w-full max-h-[34vh] md:max-h-[72vh] object-contain"
+                    />
+                  </div>
+                ) : (
+                  <Loader2 className="h-8 w-8 animate-spin text-white/80" />
+                )}
+              </div>
+
+              {/* Info bar — original → resized → saved */}
+              <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
+                <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
+                  {originalDims && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
+                      <span className="opacity-70">Original:</span>
+                      <span className="font-bold tabular-nums">{originalDims.width}×{originalDims.height}</span>
+                      <span className="opacity-60">·</span>
+                      <span className="tabular-nums">{formatBytes(originalSize)}</span>
+                    </span>
+                  )}
+                  {resizedDims && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-white">
+                      <span className="opacity-80">Resized:</span>
+                      <span className="font-bold tabular-nums">{resizedDims.width}×{resizedDims.height}</span>
+                      <span className="opacity-60">·</span>
+                      <span className="tabular-nums">{formatBytes(resizedSize)}</span>
+                    </span>
+                  )}
+                  {originalSize > 0 && resizedSize > 0 && resizedSize < originalSize && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 px-2.5 py-1 text-emerald-50">
+                      <Zap className="h-3 w-3" />
+                      <span className="opacity-90">Saved:</span>
+                      <span className="font-bold tabular-nums">{Math.round((1 - resizedSize / originalSize) * 100)}%</span>
+                    </span>
                   )}
                 </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. Previews side-by-side (original | resized) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                    {/* ORIGINAL */}
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider">Original</span>
-                          {originalDims && (
-                            <span className="text-[10px] sm:text-xs text-muted-foreground tabular-nums">
-                              {originalDims.width} × {originalDims.height}
-                            </span>
-                          )}
-                        </div>
-                        <div className="aspect-square bg-muted/30 rounded-lg overflow-hidden flex items-center justify-center p-2">
-                          {originalUrl && (
-                            <img src={originalUrl} alt="Original image" className="max-w-full max-h-full object-contain" />
-                          )}
-                        </div>
-                        <div className="mt-2 flex items-center justify-between text-[10px] sm:text-xs">
-                          <span className="text-muted-foreground">File size</span>
-                          <span className="font-semibold text-foreground tabular-nums">{formatBytes(originalSize)}</span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                    {/* RESIZED */}
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                            {isProcessing && <Loader2 className="h-3 w-3 animate-spin" />} Resized
-                          </span>
-                          {resizedDims && (
-                            <span className="text-[10px] sm:text-xs text-muted-foreground tabular-nums">
-                              {resizedDims.width} × {resizedDims.height}
-                            </span>
-                          )}
-                        </div>
-                        <div className="aspect-square bg-muted/30 rounded-lg overflow-hidden flex items-center justify-center p-2">
-                          {resizedUrl ? (
-                            <img src={resizedUrl} alt="Resized image preview" className="max-w-full max-h-full object-contain" />
-                          ) : (
-                            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                          )}
-                        </div>
-                        <div className="mt-2 flex items-center justify-between text-[10px] sm:text-xs">
-                          <span className="text-muted-foreground">File size</span>
-                          <span className="font-semibold text-foreground tabular-nums">{formatBytes(resizedSize)}</span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
+              </div>
+            </div>
 
-                  {/* 2. Settings: mode toggle + size controls */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      {/* Mode toggle */}
-                      <div className="flex items-center gap-2 mb-4">
-                        <button
-                          type="button"
-                          onClick={() => setMode('pixels')}
-                          className={`flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all no-underline ${mode === 'pixels' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                        >
-                          By Pixels
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setMode('percentage')}
-                          className={`flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all no-underline ${mode === 'percentage' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                        >
-                          <Percent className="inline h-3.5 w-3.5 mr-1" /> By Percentage
-                        </button>
-                      </div>
-
-                      {mode === 'pixels' ? (
-                        <div className="space-y-3">
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <Label htmlFor="ir-width" className="text-[10px] sm:text-xs font-semibold">Width (px)</Label>
-                              <Input
-                                id="ir-width"
-                                type="number"
-                                min={1}
-                                max={10000}
-                                value={targetWidth}
-                                onChange={(e) => handleWidthChange(parseInt(e.target.value || '0', 10))}
-                                className="mt-1 text-sm h-10 tabular-nums"
-                              />
-                            </div>
-                            <div>
-                              <Label htmlFor="ir-height" className="text-[10px] sm:text-xs font-semibold">Height (px)</Label>
-                              <Input
-                                id="ir-height"
-                                type="number"
-                                min={1}
-                                max={10000}
-                                value={targetHeight}
-                                onChange={(e) => handleHeightChange(parseInt(e.target.value || '0', 10))}
-                                className="mt-1 text-sm h-10 tabular-nums"
-                              />
-                            </div>
-                          </div>
-                          <label className="flex items-center gap-2 cursor-pointer">
-                            <Checkbox checked={maintainAspect} onCheckedChange={(v) => setMaintainAspect(Boolean(v))} />
-                            <span className="text-xs sm:text-sm font-medium text-foreground">Maintain aspect ratio</span>
-                          </label>
-                          {originalDims && (
-                            <p className="text-[11px] text-muted-foreground">
-                              Original: <span className="font-semibold text-foreground tabular-nums">{originalDims.width} × {originalDims.height}</span> px.
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between">
-                            <Label htmlFor="ir-pct" className="text-[10px] sm:text-xs font-semibold">Scale percentage</Label>
-                            <span className="text-sm font-bold text-foreground tabular-nums">{percentage}%</span>
-                          </div>
-                          <Slider
-                            id="ir-pct"
-                            value={[percentage]}
-                            min={10}
-                            max={200}
-                            step={5}
-                            onValueChange={(v) => handlePercentageChange(v[0] ?? 100)}
-                            className="mt-2"
-                          />
-                          <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                            <span>10% (smaller)</span>
-                            <span>100% (original)</span>
-                            <span>200% (larger)</span>
-                          </div>
-                          {resizedDims && originalDims && (
-                            <p className="text-[11px] text-muted-foreground">
-                              New size: <span className="font-semibold text-foreground tabular-nums">{resizedDims.width} × {resizedDims.height}</span> px (from <span className="tabular-nums">{originalDims.width} × {originalDims.height}</span>).
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* 3. Output format + quality + download */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                        <div className="sm:col-span-1">
-                          <Label className="text-[10px] sm:text-xs font-semibold">Output format</Label>
-                          <select
-                            value={outputFormat}
-                            onChange={(e) => setOutputFormat(e.target.value as 'png' | 'jpg' | 'webp')}
-                            className="mt-1 w-full h-10 rounded-md border border-input bg-background text-sm px-2"
-                          >
-                            <option value="png">PNG (lossless)</option>
-                            <option value="jpg">JPG (smallest)</option>
-                            <option value="webp">WebP (modern)</option>
-                          </select>
-                        </div>
-                        <div className="sm:col-span-2">
-                          <Label className="text-[10px] sm:text-xs font-semibold">
-                            Quality {outputFormat === 'png' ? '(not used for PNG)' : `(${quality}%)`}
-                          </Label>
-                          <Slider
-                            value={[quality]}
-                            min={50}
-                            max={100}
-                            step={5}
-                            onValueChange={(v) => setQuality(v[0] ?? 90)}
-                            disabled={outputFormat === 'png'}
-                            className="mt-3"
-                          />
-                        </div>
-                      </div>
-                      <div className="mt-4 flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
-                        <button
-                          onClick={handleDownload}
-                          className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
-                        >
-                          <Download className="h-4 w-4" /> Download {outputFormat.toUpperCase()}
-                        </button>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" /> Pick Another Image
-                        </button>
-                      </div>
-                      {error && (
-                        <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                          {error}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+            {/* ── RIGHT PANE: settings sidebar on white bg ── */}
+            <div className="md:w-[40%] xl:w-[40%] md:min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
+              {/* Sticky header */}
+              <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
+                <div className="flex items-center gap-2 min-w-0">
+                  <ImageIcon className="h-4 w-4 text-primary shrink-0" />
+                  <span className="text-sm font-bold text-foreground truncate">Image Resizer</span>
                 </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 4: FEATURES
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                The Best Free Image Resizer
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Three output formats, exact pixels or percentage, live preview. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 5: HOW IT WORKS
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Resize an Image in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6: USE CASES
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Resize Images for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From web pages to email to social media — get the right size every time.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6.5: RELATED IMAGE TOOLS (internal links)
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related Image Tools</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                More Free Image Tools
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                All free, all browser-based. Pick the right tool for the job.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto">
-              <a href="/image-cropper/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Crop className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Cropper</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Cut and trim photos</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/image-rotator/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <RotateCw className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Rotator</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Rotate 90°, 180°, 270°</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/image-flipper/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <FlipHorizontal className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Flipper</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Flip horizontal or vertical</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/bulk-image-resizer/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Boxes className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">Bulk Image Resizer</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Resize many at once</p>
-                  </CardContent>
-                </Card>
-              </a>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7: FAQ
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                  Common Questions
-                </h2>
+                <button
+                  onClick={handleReset}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline"
+                  aria-label="Pick another image"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" /> Back
+                </button>
               </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
+
+              {/* Scrollable settings area */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
+                {/* ── Mode toggle ── */}
+                <div>
+                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Resize Mode</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setMode('pixels')}
+                      className={`px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${mode === 'pixels' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                    >
+                      By Pixels
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMode('percentage')}
+                      className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${mode === 'percentage' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                    >
+                      <Percent className="h-3.5 w-3.5" /> By Percentage
+                    </button>
+                  </div>
+                </div>
+
+                {/* ── Resize controls ── */}
+                {mode === 'pixels' ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label htmlFor="ir-width" className="text-[10px] font-semibold">Width (px)</Label>
+                        <Input
+                          id="ir-width"
+                          type="number"
+                          min={1}
+                          max={10000}
+                          value={targetWidth}
+                          onChange={(e) => handleWidthChange(parseInt(e.target.value || '0', 10))}
+                          className="mt-1 text-sm h-10 tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="ir-height" className="text-[10px] font-semibold">Height (px)</Label>
+                        <Input
+                          id="ir-height"
+                          type="number"
+                          min={1}
+                          max={10000}
+                          value={targetHeight}
+                          onChange={(e) => handleHeightChange(parseInt(e.target.value || '0', 10))}
+                          className="mt-1 text-sm h-10 tabular-nums"
+                        />
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <Checkbox checked={maintainAspect} onCheckedChange={(v) => setMaintainAspect(Boolean(v))} />
+                      <span className="text-xs sm:text-sm font-medium text-foreground inline-flex items-center gap-1.5">
+                        <Lock className="h-3 w-3 text-muted-foreground" /> Maintain aspect ratio
+                      </span>
+                    </label>
+                    {originalDims && (
+                      <p className="text-[11px] text-muted-foreground">
+                        Original: <span className="font-semibold text-foreground tabular-nums">{originalDims.width} × {originalDims.height}</span> px.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="ir-pct" className="text-[10px] font-semibold">Scale percentage</Label>
+                      <span className="text-sm font-bold text-foreground tabular-nums">{percentage}%</span>
+                    </div>
+                    <Slider
+                      id="ir-pct"
+                      value={[percentage]}
+                      min={10}
+                      max={200}
+                      step={5}
+                      onValueChange={(v) => handlePercentageChange(v[0] ?? 100)}
+                      className="mt-2"
+                    />
+                    <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                      <span>10% (smaller)</span>
+                      <span>100% (original)</span>
+                      <span>200% (larger)</span>
+                    </div>
+                    {resizedDims && originalDims && (
+                      <p className="text-[11px] text-muted-foreground">
+                        New size: <span className="font-semibold text-foreground tabular-nums">{resizedDims.width} × {resizedDims.height}</span> px (from <span className="tabular-nums">{originalDims.width} × {originalDims.height}</span>).
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* ── Preset sizes ── */}
+                <div>
+                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Preset Sizes</Label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {PRESET_SIZES.map((preset) => {
+                      const isActive = targetWidth === preset.w && targetHeight === preset.h && mode === 'pixels';
+                      return (
+                        <button
+                          key={preset.name}
+                          type="button"
+                          onClick={() => applyPreset(preset.w, preset.h)}
+                          title={`${preset.name} — ${preset.w}×${preset.h}`}
+                          className={`px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-semibold leading-tight transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                        >
+                          {preset.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* ── Output format ── */}
+                <div>
+                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</Label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(['png', 'jpg', 'webp', 'pdf', 'bmp', 'original'] as OutputFormat[]).map((fmt) => {
+                      const isActive = outputFormat === fmt;
+                      return (
+                        <button
+                          key={fmt}
+                          type="button"
+                          onClick={() => setOutputFormat(fmt)}
+                          className={`flex flex-col items-center justify-center gap-0.5 px-2 py-2 rounded-lg transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                          title={FORMAT_DESCRIPTIONS[fmt]}
+                        >
+                          <span className="text-[11px] font-bold">{FORMAT_LABELS[fmt]}</span>
+                          <span className={`text-[9px] leading-tight ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>{FORMAT_DESCRIPTIONS[fmt]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* ── Quality slider ── */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</Label>
+                    <span className={`text-xs font-bold tabular-nums ${qualityEnabled ? 'text-foreground' : 'text-muted-foreground/50'}`}>
+                      {quality}%
+                    </span>
+                  </div>
+                  <Slider
+                    value={[quality]}
+                    min={50}
+                    max={100}
+                    step={5}
+                    onValueChange={(v) => setQuality(v[0] ?? 90)}
+                    disabled={!qualityEnabled}
+                    className={qualityEnabled ? '' : 'opacity-40'}
+                  />
+                  <p className="mt-1.5 text-[10px] text-muted-foreground leading-tight">
+                    {qualityEnabled
+                      ? 'Lower = smaller file, lower quality. Higher = larger file, sharper.'
+                      : 'Quality slider is only used for JPG and WebP. PNG, BMP, PDF, and Original are lossless or fixed-quality.'}
+                  </p>
+                </div>
+
+                {/* ── Rotate ── */}
+                <div>
+                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Rotate</Label>
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleRotateLeft}
+                      className={`inline-flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg text-[10px] font-semibold transition-all no-underline ${rotation === 270 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                      title="Rotate 90° left (counterclockwise)"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      <span>90° Left</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRotateRight}
+                      className={`inline-flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg text-[10px] font-semibold transition-all no-underline ${rotation === 90 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                      title="Rotate 90° right (clockwise)"
+                    >
+                      <RotateCw className="h-4 w-4" />
+                      <span>90° Right</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRotate180}
+                      className={`inline-flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg text-[10px] font-semibold transition-all no-underline ${rotation === 180 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                      title="Rotate 180°"
+                    >
+                      <RotateCw className="h-4 w-4 scale-x-[-1]" />
+                      <span>180°</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* ── Flip ── */}
+                <div>
+                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Flip</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={toggleFlipH}
+                      className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all no-underline ${flipH ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                      title="Flip horizontal (mirror left-right)"
+                    >
+                      <FlipHorizontal className="h-4 w-4" /> Horizontal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={toggleFlipV}
+                      className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all no-underline ${flipV ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                      title="Flip vertical (mirror top-bottom)"
+                    >
+                      <FlipVertical className="h-4 w-4" /> Vertical
+                    </button>
+                  </div>
+                </div>
+
+                {/* Error display (if any) */}
+                {error && (
+                  <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                    {error}
+                  </div>
+                )}
+              </div>
+
+              {/* Sticky bottom — download buttons */}
+              <div className="shrink-0 border-t border-border/40 p-4 sm:p-5 bg-background/95 backdrop-blur-sm space-y-2">
+                <button
+                  onClick={handleDownload}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                >
+                  <Download className="h-4 w-4" /> Download {FORMAT_LABELS[outputFormat]}
+                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={handleDownloadAll}
+                    disabled={isDownloading}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-semibold transition-colors active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {isDownloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileArchive className="h-4 w-4" />}
+                    {isDownloading ? 'Zipping…' : 'ZIP All'}
+                  </button>
+                  <button
+                    onClick={handleReset}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold transition-colors active:scale-95 border border-border/40"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Pick Another
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 8: FINAL CTA
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">
-              Ready to Resize Your Image?
-            </h2>
-            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. Resize by pixels or percentage. Download PNG, JPG, or WebP. 100% browser-based.
-            </p>
-            <a
-              href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-            >
-              <ImageIcon className="h-4 w-4" /> Start Now
-              <ArrowRight className="h-3.5 w-3.5 ml-1" />
-            </a>
-            <div className="mt-4 text-[10px] sm:text-[11px] text-white/50">
-              More free image tools —{' '}
-              <a href="/image-cropper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Cropper</a>{' · '}
-              <a href="/image-rotator/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Rotator</a>{' · '}
-              <a href="/image-flipper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Flipper</a>{' · '}
-              <a href="/bulk-image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">Bulk Image Resizer</a>
-            </div>
-          </div>
-        </section>
-
-        <PremiumFooter />
+          </section>
+        )}
       </div>
     </ContentPageShell>
   );
+}
+
+// ─── Helper: should this format render with a solid white background? ───────
+function needsWhiteBackground(format: OutputFormat, originalMime: string | null): boolean {
+  if (format === 'jpg' || format === 'bmp') return true;
+  if (format === 'original') {
+    return originalMime === 'image/jpeg' || originalMime === 'image/bmp';
+  }
+  return false;
 }
