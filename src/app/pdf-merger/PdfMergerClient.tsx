@@ -533,6 +533,11 @@ export default function PdfMergerClient() {
                                 className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
                                 style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                               />
+                              {items[0].pageCount ? (
+                                <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                                  {items[0].pageCount}
+                                </span>
+                              ) : null}
                               <button
                                 type="button"
                                 onClick={() => removeItem(items[0].id)}

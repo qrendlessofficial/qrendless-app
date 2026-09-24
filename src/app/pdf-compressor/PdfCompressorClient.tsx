@@ -627,6 +627,11 @@ export default function PdfCompressorClient() {
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
                                   style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
                                 />
+                                {pageCount != null && pageCount > 0 ? (
+                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                                    {pageCount}
+                                  </span>
+                                ) : null}
                                 <button
                                   type="button"
                                   onClick={() => removeFile(0)}
@@ -665,7 +670,7 @@ export default function PdfCompressorClient() {
                         ) : (
                           /* ── BULK: grid of equal cards — each card has its OWN canvas + per-card rotate ── */
                           <div className="flex flex-col min-h-0">
-                            {/* Grid of equal file cards — badge removed, smaller box size */}
+                            {/* Grid of equal file cards — with number badge (matches splitter) */}
                             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                               {files.map((f, idx) => (
                                 <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
@@ -676,6 +681,10 @@ export default function PdfCompressorClient() {
                                       className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
                                       style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                     />
+                                    {/* Number badge (top-left) — same as splitter */}
+                                    <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                      {idx + 1}
+                                    </span>
                                     {/* Hover controls: per-card rotate + remove (top-right) */}
                                     <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
                                       <button
