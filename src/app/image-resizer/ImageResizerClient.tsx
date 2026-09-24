@@ -1244,7 +1244,7 @@ export default function ImageResizerClient() {
             </div>
 
             {/* ── RIGHT PANE: settings sidebar on white bg ── */}
-            <div className="md:w-[40%] xl:w-[40%] md:min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
+            <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
               {/* Sticky header — title + Back */}
               <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
                 <div className="flex items-center gap-2 min-w-0">
@@ -1748,7 +1748,7 @@ export default function ImageResizerClient() {
               </div>
 
               {/* Sticky bottom — context-aware (Apply Crop in crop mode, Download otherwise) */}
-              <div className="shrink-0 border-t border-border/40 p-4 sm:p-5 bg-background/95 backdrop-blur-sm space-y-2">
+              <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm space-y-2">
                 {editMode === 'crop' ? (
                   // Crop mode: Apply Crop primary + Cancel (back to resize)
                   <>
@@ -1777,10 +1777,9 @@ export default function ImageResizerClient() {
                 ) : (
                   // Resize + Adjust modes: Format + Quality + Download + ZIP All + New (task 24)
                   <>
-                    {/* Format selector — clean labels, no subtitles (task 24) */}
+                    {/* Format selector — clean labels, compact (task 24) */}
                     <div>
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Format</Label>
-                      <div className="grid grid-cols-3 gap-1.5">
+                      <div className="grid grid-cols-6 gap-1">
                         {(['png', 'jpg', 'webp', 'pdf', 'bmp', 'original'] as OutputFormat[]).map((fmt) => {
                           const isActive = outputFormat === fmt;
                           return (
@@ -1789,7 +1788,7 @@ export default function ImageResizerClient() {
                               type="button"
                               onClick={() => setOutputFormat(fmt)}
                               title={FORMAT_DESCRIPTIONS[fmt]}
-                              className={`px-2 py-2 rounded-lg text-[11px] font-bold transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                              className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                             >
                               {FORMAT_LABELS[fmt]}
                             </button>
@@ -1798,11 +1797,11 @@ export default function ImageResizerClient() {
                       </div>
                     </div>
 
-                    {/* Quality slider — always visible (task 24) */}
+                    {/* Quality slider — always visible, compact (task 24) */}
                     <div>
-                      <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center justify-between mb-1">
                         <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</Label>
-                        <span className={`text-xs font-bold tabular-nums ${qualityEnabled ? 'text-foreground' : 'text-muted-foreground/50'}`}>
+                        <span className={`text-[11px] font-bold tabular-nums ${qualityEnabled ? 'text-foreground' : 'text-muted-foreground/50'}`}>
                           {quality}%
                         </span>
                       </div>
@@ -1815,17 +1814,12 @@ export default function ImageResizerClient() {
                         disabled={!qualityEnabled}
                         className={qualityEnabled ? '' : 'opacity-40'}
                       />
-                      <p className="mt-1 text-[10px] text-muted-foreground leading-tight">
-                        {qualityEnabled
-                          ? 'Lower = smaller file, higher = sharper.'
-                          : 'Applies to JPG and WebP only.'}
-                      </p>
                     </div>
 
                     {/* Primary download + secondary actions */}
                     <button
                       onClick={handleDownload}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
                     >
                       <Download className="h-4 w-4" /> Download {FORMAT_LABELS[outputFormat]}
                     </button>
