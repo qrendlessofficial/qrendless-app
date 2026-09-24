@@ -41,6 +41,7 @@ import {
   HardDrive,
   GitBranch,
   Columns2,
+  RotateCw,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -200,6 +201,7 @@ export default function PdfSplitterClient() {
   const [originalFile, setOriginalFile] = useState<File | null>(null);
   const [originalSize, setOriginalSize] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number>(0);
+  const [rotations, setRotations] = useState<Record<number, number>>({});
   const [mode, setMode] = useState<SplitMode>('ranges');
   const [rangesInput, setRangesInput] = useState<string>('1-3, 5-7, 10');
   const [everyN, setEveryN] = useState<number>(5);
@@ -312,6 +314,41 @@ export default function PdfSplitterClient() {
       }
     };
   }, []);
+
+  // ─── Render first page of uploaded PDF to canvas (real preview) ───
+  useEffect(() => {
+    let cancelled = false;
+    async function renderPreview() {
+      if (!originalFile) return;
+      const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-file-idx="0"]');
+      if (!canvas) return;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        // @ts-expect-error – worker URL is fine at runtime
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const buf = await originalFile.arrayBuffer();
+        const doc = await pdfjs.getDocument({ data: buf }).promise;
+        if (cancelled) return;
+        setPageCount(doc.numPages);
+        const page = await doc.getPage(1);
+        const ctx = canvas.getContext('2d');
+        if (!ctx || cancelled) return;
+        const targetWidth = 120;
+        const viewportBase = page.getViewport({ scale: 1 });
+        const scale = targetWidth / viewportBase.width;
+        const viewport = page.getViewport({ scale });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.style.maxWidth = '100%';
+        canvas.style.maxHeight = '100%';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      } catch { /* skip */ }
+    }
+    renderPreview();
+    return () => { cancelled = true; };
+  }, [originalFile]);
 
   // ─── Computed splits preview (depends on mode, ranges, everyN, pageCount) ───
   // For 'size' mode we don't compute the actual splits here (expensive — we
@@ -564,18 +601,8 @@ export default function PdfSplitterClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Splitter Tool</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Split Your PDF Now
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Drop your PDF, pick a split mode, click Split. 100% in your browser.
-              </p>
-            </div>
-
-            <div className={originalFile && !hasResult ? 'max-w-5xl mx-auto' : 'max-w-2xl mx-auto'}>
+          <div className={originalFile && !hasResult ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
+            <div className={originalFile && !hasResult ? 'w-full' : 'max-w-2xl mx-auto'}>
               {!originalFile ? (
                 /* ── UPLOAD AREA ── */
                 <div
@@ -731,63 +758,63 @@ export default function PdfSplitterClient() {
                         </button>
                       }
                   leftPane={
-                    <div className="flex-1 flex flex-col gap-4">
-                      {/* File card */}
-                      <div className="flex justify-center">
-                        <PdfFileCard
-                          filename={originalFile.name}
-                          fileSize={formatBytes(originalSize)}
-                          pageCount={pageCount > 0 ? pageCount : undefined}
-                          onRemove={handleReset}
-                          badge={
-                            pageCount > 0 ? (
-                              <span className="inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
-                                {pageCount}
-                              </span>
-                            ) : undefined
-                          }
-                        />
-                      </div>
-
-                      {/* Range 1 dashed preview (ranges mode only — per ilovepdf screenshot) */}
-                      {mode === 'ranges' && previewSplits.length > 0 && (
-                        <div className="mx-auto max-w-[280px] w-full">
-                          <div className="rounded-lg border-2 border-dashed border-primary/50 bg-primary/5 p-3">
-                            <div className="flex items-center justify-between mb-1.5">
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary">
-                                <Columns2 className="h-3.5 w-3.5" /> Range 1
-                              </span>
-                              <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">
-                                {previewSplits[0]?.length ?? 0} page{(previewSplits[0]?.length ?? 0) === 1 ? '' : 's'}
-                              </span>
+                    <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                      <div className="flex flex-col min-h-0">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                          <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
+                            <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                              <canvas
+                                data-file-idx={0}
+                                className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                              />
+                              {pageCount > 0 ? (
+                                <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                  {pageCount}
+                                </span>
+                              ) : null}
+                              <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                <button
+                                  type="button"
+                                  onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                  aria-label="Rotate preview"
+                                >
+                                  <RotateCw className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleReset}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-red-500"
+                                  aria-label={`Remove ${originalFile.name}`}
+                                >
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                </button>
+                              </div>
                             </div>
-                            <p className="text-[11px] text-foreground font-mono tabular-nums break-words leading-snug">
-                              {previewSplits[0] && previewSplits[0].length > 0
-                                ? previewSplits[0].length === 1
-                                  ? `Page ${previewSplits[0][0] + 1}`
-                                  : `Pages ${previewSplits[0][0] + 1}–${previewSplits[0][previewSplits[0].length - 1] + 1}`
-                                : '—'}
-                            </p>
+                            <div className="px-2 py-1">
+                              <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
+                              <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(originalSize)}{pageCount > 0 ? ` · ${pageCount}p` : ''}</p>
+                            </div>
                           </div>
-                          {previewSplits.length > 1 && (
-                            <p className="mt-1.5 text-[10px] text-muted-foreground text-center leading-snug">
-                              + {previewSplits.length - 1} more range{previewSplits.length - 1 === 1 ? '' : 's'} · {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} total
-                            </p>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="group/card relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
+                          >
+                            <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                              <div className="flex flex-col items-center gap-1">
+                                <UploadCloud className="h-5 w-5" />
+                                <span className="text-[10px] font-semibold">Add more</span>
+                              </div>
+                            </div>
+                            <div className="px-2 py-1">
+                              <p className="text-[11px] font-medium text-transparent select-none">.</p>
+                              <p className="text-[10px] text-transparent select-none">.</p>
+                            </div>
+                          </button>
                         </div>
-                      )}
-
-                      {/* Live preview (non-ranges modes) */}
-                      {previewSplits.length > 0 && mode !== 'ranges' && (
-                        <div className="mx-auto max-w-[280px] w-full p-2.5 rounded-lg bg-muted/30 border border-border/40">
-                          <div className="text-[10px] font-semibold text-muted-foreground mb-1">
-                            Preview — {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} will be created:
-                          </div>
-                          <p className="text-[11px] text-foreground font-mono break-words tabular-nums leading-snug">
-                            {buildPreviewLabel(previewSplits)}
-                          </p>
-                        </div>
-                      )}
+                      </div>
                     </div>
                   }
                   rightPane={
