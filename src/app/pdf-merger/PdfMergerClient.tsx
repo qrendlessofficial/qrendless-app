@@ -385,7 +385,7 @@ export default function PdfMergerClient() {
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={items.length > 0 && !hasResult ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
-            <div className={items.length > 0 && !hasResult ? 'max-w-5xl mx-auto' : 'max-w-2xl mx-auto'}>
+            <div className={items.length > 0 && !hasResult ? 'w-full' : 'max-w-2xl mx-auto'}>
               {/* Hidden file input — always mounted so the workspace's "+ add"
                   floating button can trigger it even when the dropzone isn't shown. */}
               <input
