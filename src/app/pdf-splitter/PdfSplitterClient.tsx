@@ -926,7 +926,6 @@ export default function PdfSplitterClient() {
                       )}
                     </div>
                   }
-                  onBack={handleReset}
                 />
                   </div>
                 </div>
