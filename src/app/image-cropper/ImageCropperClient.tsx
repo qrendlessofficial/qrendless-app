@@ -6,27 +6,28 @@
  * 100% browser-based image cropper using the HTML5 Canvas API. No uploads, no
  * server processing, no signup. Supports rectangle + circle crop modes, aspect
  * ratio presets (1:1, 4:3, 3:2, 16:9, 9:16, 3:4, 2:3, Free), drag-drop / click
- * / paste upload, live preview, and PNG / JPG / WebP download with quality
- * control.
+ * / paste upload, 8 drag handles on the crop rectangle (4 corners + 4 edges,
+ * matching the image resizer's crop mode), live preview of the cropped result,
+ * and PNG / JPG / WebP download.
  *
  * Layout (mirrors ImageResizerClient — task 25):
  *   - No image → hero + stats + upload dropzone + 7 marketing sections + footer
  *   - Image loaded → split-view workspace:
- *       • LEFT (~60%) on indigo gradient: source image + crop overlay + info bar
+ *       • LEFT (~60%) on indigo gradient: source image + crop overlay (8 handles
+ *         + rule-of-thirds guides + dark mask) + info bar
  *       • RIGHT (~40%) on white bg: sticky header + file info badge + scrollable
- *         settings (crop shape / aspect ratio / X·Y·W·H / format / quality) +
+ *         settings (crop shape / aspect ratio / X·Y·W·H / live preview / format) +
  *         sticky download button at the bottom.
  *   - Marketing sections hidden when image loaded (zero-harm to landing SEO).
  */
 
-import { useState, useCallback, useRef, useEffect, type PointerEvent as ReactPointerEvent } from 'react';
+import { useState, useCallback, useRef, useEffect, type PointerEvent as ReactPointerEvent, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Slider } from '@/components/ui/slider';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   Download,
@@ -133,7 +134,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What output formats can I download?',
-    a: 'You can download the cropped image as PNG (lossless, supports transparency), JPG (small file, no transparency), or WebP (modern, small file, supports transparency). Pick the format that fits your project. Adjust the quality slider to balance file size and sharpness for JPG and WebP.',
+    a: 'You can download the cropped image as PNG (lossless, supports transparency), JPG (small file, no transparency), or WebP (modern, small file, supports transparency). Pick the format that fits your project.',
   },
   {
     q: 'Can I crop to a specific aspect ratio like 1:1 or 16:9?',
@@ -169,6 +170,15 @@ type CropShape = 'rect' | 'circle';
 type OutputFormat = 'png' | 'jpeg' | 'webp';
 interface CropFrac { x: number; y: number; w: number; h: number }
 interface Dims { w: number; h: number }
+// All pointer-drag modes for the crop overlay. 'draw' creates a new crop box
+// from scratch, 'move' shifts the existing box, and 'resize-*' drags one of the
+// 8 corner / edge handles (tl=top-left, tr=top-right, bl=bottom-left,
+// br=bottom-right, t=top edge, r=right edge, b=bottom edge, l=left edge).
+type DragMode =
+  | 'draw'
+  | 'move'
+  | 'resize-tl' | 'resize-tr' | 'resize-bl' | 'resize-br'
+  | 'resize-t' | 'resize-r' | 'resize-b' | 'resize-l';
 
 const FORMAT_LABEL: Record<OutputFormat, string> = {
   png: 'PNG',
@@ -182,7 +192,17 @@ const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
   webp: 'Modern, small, transparent',
 };
 
-const QUALITY_FORMATS: OutputFormat[] = ['jpeg', 'webp'];
+// Checkerboard background for the live preview so transparent corners (circle
+// crop + PNG/WebP) are visible against a checkered backdrop instead of the page
+// background. Inline style to keep it next to the preview JSX.
+const CHECKERBOARD_STYLE: CSSProperties = {
+  backgroundImage:
+    'linear-gradient(45deg, rgba(0,0,0,0.06) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.06) 75%), ' +
+    'linear-gradient(45deg, rgba(0,0,0,0.06) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.06) 75%)',
+  backgroundSize: '16px 16px',
+  backgroundPosition: '0 0, 8px 8px',
+  backgroundColor: '#ffffff',
+};
 
 // ─── Canvas crop helpers (run 100% in the browser) ───────────────────────────
 function cropRectangle(
@@ -303,6 +323,86 @@ function computeCropFrac(
   return { x: x1, y: y1, w: Math.max(0, w), h: Math.max(0, h) };
 }
 
+// ─── Apply a resize drag to an existing crop rectangle (fraction space) ───────
+// Mirrors ImageResizerClient's CropOverlay resize math, but in fraction space
+// (0..1). `handle` is one of 'tl' | 'tr' | 'bl' | 'br' | 't' | 'r' | 'b' | 'l'.
+// `start` is the crop rect at drag-start. `dx`/`dy` are the pointer delta since
+// drag-start (in fractions). `fracAspect` is the FRACTION-space aspect ratio
+// (= pixelAspect * imgH / imgW) to lock to, or null for free-form resize.
+// Corners drive both axes; edges drive one axis. When aspect-locked, the
+// perpendicular dimension is derived from the driven one and anchored at the
+// opposite edge (corners) or center (edges), then clamped to image bounds.
+function applyResize(
+  handle: string,
+  start: CropFrac,
+  dx: number,
+  dy: number,
+  fracAspect: number | null,
+): CropFrac {
+  const compassMap: Record<string, string> = {
+    tl: 'nw', tr: 'ne', bl: 'sw', br: 'se',
+    t: 'n', r: 'e', b: 's', l: 'w',
+  };
+  const compass = compassMap[handle] ?? 'se';
+  let x = start.x, y = start.y, w = start.w, h = start.h;
+  // Free-form resize per handle (fraction space)
+  if (compass.includes('w')) { w = start.w - dx; x = start.x + dx; }
+  if (compass.includes('e')) { w = start.w + dx; }
+  if (compass.includes('n')) { h = start.h - dy; y = start.y + dy; }
+  if (compass.includes('s')) { h = start.h + dy; }
+  // Aspect-ratio lock
+  if (fracAspect !== null && fracAspect > 0) {
+    const isHoriz = compass === 'e' || compass === 'w' ||
+      compass === 'ne' || compass === 'nw' || compass === 'se' || compass === 'sw';
+    const isVert = compass === 'n' || compass === 's' ||
+      compass === 'ne' || compass === 'nw' || compass === 'se' || compass === 'sw';
+    if (isHoriz && (!isVert || Math.abs(dx) >= Math.abs(dy))) {
+      // Width-driven
+      h = w / fracAspect;
+    } else {
+      // Height-driven
+      w = h * fracAspect;
+    }
+    // Re-anchor opposite edge / corner so the box keeps the right anchor point
+    if (compass === 'e' || compass === 'w') {
+      y = start.y + (start.h - h) / 2; // edge handle: keep perpendicular center
+    } else if (compass === 'n' || compass === 's') {
+      x = start.x + (start.w - w) / 2;
+    } else if (compass === 'nw') {
+      x = (start.x + start.w) - w; // anchor bottom-right
+      y = (start.y + start.h) - h;
+    } else if (compass === 'ne') {
+      y = (start.y + start.h) - h; // anchor bottom-left (x already = start.x)
+    } else if (compass === 'sw') {
+      x = (start.x + start.w) - w; // anchor top-right (y already = start.y)
+    }
+    // 'se' anchors top-left — x = start.x, y = start.y already
+  }
+  // Min size — keep the box big enough to grab again
+  const MIN = 0.01;
+  if (w < MIN) {
+    if (compass.includes('w')) x = (start.x + start.w) - MIN;
+    w = MIN;
+    if (fracAspect) h = w / fracAspect;
+  }
+  if (h < MIN) {
+    if (compass.includes('n')) y = (start.y + start.h) - MIN;
+    h = MIN;
+    if (fracAspect) w = h * fracAspect;
+  }
+  // Clamp to image bounds (0..1) and re-derive the locked dim if needed
+  if (x < 0) { w += x; x = 0; if (fracAspect) h = w / fracAspect; }
+  if (y < 0) { h += y; y = 0; if (fracAspect) w = h * fracAspect; }
+  if (x + w > 1) { w = 1 - x; if (fracAspect) h = w / fracAspect; }
+  if (y + h > 1) { h = 1 - y; if (fracAspect) w = h * fracAspect; }
+  // Final safety
+  w = Math.max(MIN, Math.min(1, w));
+  h = Math.max(MIN, Math.min(1, h));
+  x = Math.max(0, Math.min(1 - w, x));
+  y = Math.max(0, Math.min(1 - h, y));
+  return { x, y, w, h };
+}
+
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
@@ -333,12 +433,14 @@ export default function ImageCropperClient() {
   const [cropShape, setCropShape] = useState<CropShape>('rect');
   const [aspectKey, setAspectKey] = useState<AspectKey>('free');
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('png');
-  const [quality, setQuality] = useState<number>(90);
+  // Quality is intentionally hardcoded at 90% (the quality slider was removed
+  // per task 26 — JPG/WebP exports always use 90% quality, PNG is lossless).
+  const QUALITY = 90;
 
   // Crop selection (fractions of the displayed image, 0..1)
   const [cropFrac, setCropFrac] = useState<CropFrac | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const dragModeRef = useRef<'draw' | 'move' | null>(null);
+  const dragModeRef = useRef<DragMode | null>(null);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const dragStartCropRef = useRef<CropFrac | null>(null);
 
@@ -497,7 +599,8 @@ export default function ImageCropperClient() {
       if (!isDragging || !dragStartRef.current || !dragModeRef.current) return;
       const frac = pointerToFrac(e.clientX, e.clientY);
       if (!frac) return;
-      if (dragModeRef.current === 'draw') {
+      const mode = dragModeRef.current;
+      if (mode === 'draw') {
         const aspect = aspectFor(cropShape, aspectKey);
         setCropFrac(computeCropFrac(
           dragStartRef.current,
@@ -506,7 +609,7 @@ export default function ImageCropperClient() {
           imageDims?.w ?? 0,
           imageDims?.h ?? 0,
         ));
-      } else if (dragModeRef.current === 'move' && dragStartCropRef.current) {
+      } else if (mode === 'move' && dragStartCropRef.current) {
         const start = dragStartCropRef.current;
         const dx = frac.x - dragStartRef.current.x;
         const dy = frac.y - dragStartRef.current.y;
@@ -516,9 +619,44 @@ export default function ImageCropperClient() {
         newX = Math.max(0, Math.min(1 - start.w, newX));
         newY = Math.max(0, Math.min(1 - start.h, newY));
         setCropFrac({ ...start, x: newX, y: newY });
+      } else if (mode.startsWith('resize-') && dragStartCropRef.current) {
+        // Handle-based resize — applyResize handles aspect lock + clamp.
+        const handle = mode.slice('resize-'.length);
+        const aspect = aspectFor(cropShape, aspectKey);
+        const imgW = imageDims?.w ?? 0;
+        const imgH = imageDims?.h ?? 0;
+        const fracAspect = (aspect !== null && imgW > 0 && imgH > 0)
+          ? aspect * (imgH / imgW)
+          : null;
+        const dx = frac.x - dragStartRef.current.x;
+        const dy = frac.y - dragStartRef.current.y;
+        setCropFrac(applyResize(handle, dragStartCropRef.current, dx, dy, fracAspect));
       }
     },
     [isDragging, pointerToFrac, cropShape, aspectKey, imageDims],
+  );
+
+  // ── Start a resize drag from one of the 8 corner / edge handles ──
+  // Returns a pointerDown handler bound to a specific handle key (e.g. 'tl').
+  // Stops propagation so the underlying overlay's pointerDown (draw / move
+  // detection) does NOT also fire — only the resize mode is entered.
+  const handleResizeStart = useCallback(
+    (handle: string) => (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (!imageSrc || !cropFrac || !imageDims) return;
+      e.stopPropagation();
+      e.preventDefault();
+      setCropError(null);
+      const frac = pointerToFrac(e.clientX, e.clientY);
+      if (!frac) return;
+      dragModeRef.current = `resize-${handle}` as DragMode;
+      dragStartRef.current = frac;
+      dragStartCropRef.current = cropFrac;
+      setIsDragging(true);
+      // Capture the pointer on the handle so subsequent move/up events are
+      // dispatched to it (and bubble to the overlay's move/up handlers).
+      (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+    },
+    [imageSrc, cropFrac, imageDims, pointerToFrac],
   );
 
   const handlePointerUp = useCallback(
@@ -545,6 +683,8 @@ export default function ImageCropperClient() {
 
   // ── Live preview: render cropped result to data URL on every crop change ──
   // Computes croppedDataUrl + croppedDims + (via dataUrlBytes) the projected size.
+  // This data URL is shown in the right-pane live preview AND drives the
+  // download button — no separate Apply Crop step needed.
   useEffect(() => {
     const img = imgRef.current;
     if (!img || !imageDims || !cropFrac || cropFrac.w < 0.005 || cropFrac.h < 0.005) {
@@ -560,8 +700,8 @@ export default function ImageCropperClient() {
         const srcH = Math.round(cropFrac.h * imageDims.h);
         const dataUrl =
           cropShape === 'circle'
-            ? cropCircle(img, srcX, srcY, srcW, srcH, outputFormat, quality)
-            : cropRectangle(img, srcX, srcY, srcW, srcH, outputFormat, quality);
+            ? cropCircle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY)
+            : cropRectangle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY);
         setCroppedDataUrl(dataUrl);
         const outSide = cropShape === 'circle' ? Math.min(srcW, srcH) : null;
         setCroppedDims(outSide ? { w: outSide, h: outSide } : { w: srcW, h: srcH });
@@ -572,7 +712,7 @@ export default function ImageCropperClient() {
       }
     }, 150);
     return () => clearTimeout(timer);
-  }, [imageSrc, imageDims, cropFrac, cropShape, outputFormat, quality]);
+  }, [imageSrc, imageDims, cropFrac, cropShape, outputFormat]);
 
   // ── Download the cropped result (uses live-computed croppedDataUrl) ──
   const handleDownload = useCallback(() => {
@@ -620,7 +760,6 @@ export default function ImageCropperClient() {
     setCropShape('rect');
     setAspectKey('free');
     setOutputFormat('png');
-    setQuality(90);
     dragModeRef.current = null;
     dragStartRef.current = null;
     dragStartCropRef.current = null;
@@ -641,7 +780,6 @@ export default function ImageCropperClient() {
   const hasCrop = !!cropFrac && cropFrac.w > 0.005 && cropFrac.h > 0.005;
   const hasResult = !!croppedDataUrl;
   const croppedBytes = croppedDataUrl ? dataUrlBytes(croppedDataUrl) : 0;
-  const qualityEnabled = QUALITY_FORMATS.includes(outputFormat);
 
   // Crop box in pixel coords (for X/Y/W/H inputs)
   const cropXPx = cropFrac && imageDims ? Math.round(cropFrac.x * imageDims.w) : 0;
@@ -1101,6 +1239,38 @@ export default function ImageCropperClient() {
                             <div className="absolute top-1/3 left-0 right-0 h-px bg-white/40" />
                             <div className="absolute top-2/3 left-0 right-0 h-px bg-white/40" />
                           </div>
+
+                          {/* 8 drag handles (4 corners + 4 edges) — match the image
+                              resizer's crop mode. Each is a small white dot with a
+                              dark border + the right cursor for its position.
+                              pointer-events-auto overrides the parent's
+                              pointer-events-none so the handle can be grabbed;
+                              onPointerDown stops propagation so the overlay's
+                              draw/move detection does NOT also fire. */}
+                          {[
+                            { key: 'tl', cls: 'cursor-nwse-resize', l: '0%',   t: '0%'   },
+                            { key: 't',  cls: 'cursor-ns-resize',   l: '50%',  t: '0%'   },
+                            { key: 'tr', cls: 'cursor-nesw-resize', l: '100%', t: '0%'   },
+                            { key: 'r',  cls: 'cursor-ew-resize',   l: '100%', t: '50%'  },
+                            { key: 'br', cls: 'cursor-nwse-resize', l: '100%', t: '100%' },
+                            { key: 'b',  cls: 'cursor-ns-resize',   l: '50%',  t: '100%' },
+                            { key: 'bl', cls: 'cursor-nesw-resize', l: '0%',   t: '100%' },
+                            { key: 'l',  cls: 'cursor-ew-resize',   l: '0%',   t: '50%'  },
+                          ].map(({ key, cls, l, t }) => (
+                            <div
+                              key={key}
+                              onPointerDown={handleResizeStart(key)}
+                              className={`absolute h-4 w-4 rounded-full border-2 border-slate-700 bg-white shadow-md pointer-events-auto touch-none ${cls}`}
+                              style={{
+                                left: l,
+                                top: t,
+                                transform: 'translate(-50%, -50%)',
+                                zIndex: 20,
+                              }}
+                              role="button"
+                              aria-label={`Resize ${key} handle`}
+                            />
+                          ))}
                         </div>
                       )}
                       {/* Hint shown when no crop is drawn yet */}
@@ -1338,7 +1508,38 @@ export default function ImageCropperClient() {
                   </div>
                   {imageDims && (
                     <p className="mt-2 text-[11px] text-muted-foreground">
-                      Image size: <span className="font-semibold text-foreground tabular-nums">{imageDims.w} × {imageDims.h}</span> px. Drag on the preview to draw a crop box, click inside the box to move it, or type exact values here.
+                      Image size: <span className="font-semibold text-foreground tabular-nums">{imageDims.w} × {imageDims.h}</span> px. Drag on the preview to draw a crop box, drag the white handles to resize, click inside to move, or type exact values here.
+                    </p>
+                  )}
+                </div>
+
+                {/* ── Live preview of the cropped result (updates as you drag) ── */}
+                <div className="border-t border-border/40 pt-4">
+                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Live Preview</Label>
+                  {hasResult && croppedDataUrl ? (
+                    <div
+                      className="flex items-center justify-center rounded-lg border border-border/40 p-3"
+                      style={CHECKERBOARD_STYLE}
+                    >
+                      <img
+                        src={croppedDataUrl}
+                        alt="Cropped result preview"
+                        className="block w-auto h-auto shadow-md ring-1 ring-black/10"
+                        style={{ maxWidth: '200px', maxHeight: '180px' }}
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center rounded-lg border border-dashed border-border/40 bg-muted/20 p-6 text-[11px] text-muted-foreground">
+                      Draw a crop box on the image to see the result.
+                    </div>
+                  )}
+                  {hasResult && croppedDims && (
+                    <p className="mt-2 text-[11px] text-muted-foreground text-center">
+                      <span className="font-semibold text-foreground tabular-nums">{croppedDims.w}×{croppedDims.h}</span>
+                      <span className="mx-1">·</span>
+                      <span className="tabular-nums">{formatBytes(croppedBytes)}</span>
+                      <span className="mx-1">·</span>
+                      <span className="font-semibold">{FORMAT_LABEL[outputFormat]}</span>
                     </p>
                   )}
                 </div>
@@ -1364,31 +1565,9 @@ export default function ImageCropperClient() {
                   </div>
                 </div>
 
-                {/* ── Quality slider — always visible, compact, disabled for PNG ── */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</Label>
-                    <span className={`text-[11px] font-bold tabular-nums ${qualityEnabled ? 'text-foreground' : 'text-muted-foreground/50'}`}>
-                      {quality}%
-                    </span>
-                  </div>
-                  <Slider
-                    value={[quality]}
-                    min={50}
-                    max={100}
-                    step={5}
-                    onValueChange={(v) => setQuality(v[0] ?? 90)}
-                    disabled={!qualityEnabled}
-                    className={qualityEnabled ? '' : 'opacity-40'}
-                  />
-                  <p className="mt-1 text-[10px] text-muted-foreground leading-tight">
-                    Applies to JPG and WebP only. PNG is always lossless.
-                  </p>
-                </div>
-
                 {/* ── Hint about how to use ── */}
                 <div className="rounded-lg bg-muted/40 border border-border/40 px-3 py-2 text-[11px] text-muted-foreground leading-relaxed">
-                  Drag on the preview to draw a crop box. Click inside the box to move it. Use the X·Y·W·H inputs for precise control. For circle crops, use PNG or WebP to keep transparent corners — JPG fills them with white.
+                  Drag on the preview to draw a crop box. Drag the white handles to resize it, or click inside to move. Use the X·Y·W·H inputs for precise control. For circle crops, use PNG or WebP to keep transparent corners — JPG fills them with white.
                 </div>
 
                 {/* Error display */}
