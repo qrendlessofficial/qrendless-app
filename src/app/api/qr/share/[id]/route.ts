@@ -7,7 +7,7 @@ export const dynamicParams = false;
 // traffic for real IDs is served by the Cloudflare Pages Function at
 // functions/api/qr/share/[id].ts (with D1 access).
 export function generateStaticParams() {
-  return [{ params: { id: 'placeholder' } }];
+  return [{ id: 'placeholder' }];
 }
 
 
