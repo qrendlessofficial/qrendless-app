@@ -3,13 +3,15 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { PdfToolWorkspace, PdfFileCard } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import { Button } from '@/components/ui/button';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
-  FileText,
   Upload,
+  UploadCloud,
   Download,
   Loader2,
   Zap,
@@ -162,6 +164,7 @@ export default function PdfMetadataClient() {
     setReadOnly(null);
     setUpdatedOnce(false);
     setPdfFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
       const { PDFDocument } = await import('pdf-lib');
       setProgress(40);
@@ -362,74 +365,75 @@ export default function PdfMetadataClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+        {!pdfFile && (<>
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
               <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" /> 7 Editable Fields
+                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-border/40 bg-muted/50">
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
+                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-500" /> 7 Editable Fields
                   </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                  <span className="w-px h-2.5 sm:h-3 bg-border" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
                     <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
                   </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
+                  <span className="w-px h-2.5 sm:h-3 bg-border" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-600 font-semibold">
                     <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark
                   </span>
                 </div>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
                 Free PDF Metadata Editor
               </h1>
 
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
                 Edit the title, author, subject, keywords, creator, producer, and creation date of any PDF. See page count, file size, PDF version, and encrypted status. 100% browser-based — your PDF never leaves your device.
               </p>
 
               <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
                 <a
                   href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
                 >
                   <Pencil className="h-4 w-4" /> Edit Metadata Now
                   <ArrowRight className="h-3.5 w-3.5 ml-1" />
                 </a>
                 <a
                   href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-muted/50 border-2 border-border text-foreground hover:bg-muted text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
                 >
                   <Layers className="h-4 w-4" /> How It Works
                 </a>
               </div>
 
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+              <div className="hidden lg:grid mt-6 pt-4 border-t border-border/40 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">7</span>
-                  <span className="text-[10px] text-white/60">Editable Fields</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">7</span>
+                  <span className="text-[10px] text-muted-foreground/70">Editable Fields</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">100%</span>
+                  <span className="text-[10px] text-muted-foreground/70">Browser-Based</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">4</span>
-                  <span className="text-[10px] text-white/60">Read-Only Fields</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">4</span>
+                  <span className="text-[10px] text-muted-foreground/70">Read-Only Fields</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                  <span className="text-[10px] text-white/60">Cost Forever</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">$0</span>
+                  <span className="text-[10px] text-muted-foreground/70">Cost Forever</span>
                 </div>
               </div>
             </div>
           </div>
-        </ScrollFadeSection>
+        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
@@ -454,12 +458,14 @@ export default function PdfMetadataClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
+          <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10'}>
+            {!pdfFile && (
             <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Metadata Editor Tool</div>
               <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
@@ -469,8 +475,9 @@ export default function PdfMetadataClient() {
                 Upload, edit any metadata field, download. 100% in your browser.
               </p>
             </div>
+            )}
 
-            <div className="max-w-3xl mx-auto">
+            <div className={pdfFile ? 'w-full' : 'max-w-3xl mx-auto'}>
               {!pdfFile ? (
                 /* ── UPLOAD AREA ── */
                 <div
@@ -478,7 +485,7 @@ export default function PdfMetadataClient() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
+                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -496,14 +503,24 @@ export default function PdfMetadataClient() {
                     onChange={handleFileInput}
                     className="hidden"
                   />
-                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
-                    {isReading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
+                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                    {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
                   </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
-                    {dragOver ? 'Drop your PDF here' : 'Click, drop, or paste a PDF'}
+                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
-                    Supports any PDF file. You can also paste a copied PDF with Ctrl+V (Cmd+V on Mac). Your file never leaves your device.
+                  <Button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    className="rounded-full px-6 py-2.5 h-auto"
+                  >
+                    <UploadCloud className="h-4 w-4" /> Select PDF files
+                  </Button>
+                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                    100% browser-based · No upload to server
                   </p>
                   {error && (
                     <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
@@ -511,265 +528,254 @@ export default function PdfMetadataClient() {
                     </div>
                   )}
                 </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. PDF info card */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{pdfFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span>{formatBytes(pdfFile.size)}</span>
-                            <span className="text-border/60">·</span>
-                            <span>{isReading ? 'Reading...' : (readOnly ? `${readOnly.pageCount} page${readOnly.pageCount === 1 ? '' : 's'}` : '—')}</span>
-                            {readOnly && (
-                              <>
-                                <span className="text-border/60">·</span>
-                                <span>{readOnly.pdfVersion}</span>
-                              </>
-                            )}
-                            {readOnly?.isEncrypted && (
-                              <>
-                                <span className="text-border/60">·</span>
-                                <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold">
-                                  <Lock className="h-3 w-3" /> Encrypted
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Pick Another</span>
-                        </button>
+              ) : resultBlobUrl ? (
+                /* ── RESULT CARD ── (post-process success per ilovepdf spec) */
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <CardContent className="p-3 sm:p-5">
+                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <Check className="h-5 w-5 sm:h-6 sm:w-6" />
                       </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Editable metadata fields */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                        <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                          <Pencil className="h-3.5 w-3.5" /> Editable Metadata
-                        </span>
-                        <span className="text-[10px] sm:text-xs text-muted-foreground">
-                          Empty a field to clear it
-                        </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-foreground">Your updated PDF is ready</div>
+                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                          Metadata written · {formatBytes(resultSize)}
+                        </div>
                       </div>
-                      {isReading ? (
-                        <div className="flex items-center justify-center py-6 text-muted-foreground">
-                          <div className="flex items-center gap-2 text-xs">
-                            <Loader2 className="h-4 w-4 animate-spin" /> Reading metadata...
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="space-y-3 sm:space-y-4">
-                          <div>
-                            <Label htmlFor="m-title" className="text-[10px] sm:text-xs font-semibold">Title</Label>
-                            <Input
-                              id="m-title"
-                              type="text"
-                              value={meta.title}
-                              onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}
-                              placeholder="Document title"
-                              className="mt-1 text-sm h-10"
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="m-author" className="text-[10px] sm:text-xs font-semibold">Author</Label>
-                            <Input
-                              id="m-author"
-                              type="text"
-                              value={meta.author}
-                              onChange={(e) => setMeta((m) => ({ ...m, author: e.target.value }))}
-                              placeholder="Author name"
-                              className="mt-1 text-sm h-10"
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="m-subject" className="text-[10px] sm:text-xs font-semibold">Subject</Label>
-                            <Input
-                              id="m-subject"
-                              type="text"
-                              value={meta.subject}
-                              onChange={(e) => setMeta((m) => ({ ...m, subject: e.target.value }))}
-                              placeholder="Subject or short description"
-                              className="mt-1 text-sm h-10"
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="m-keywords" className="text-[10px] sm:text-xs font-semibold">Keywords (comma-separated)</Label>
-                            <Input
-                              id="m-keywords"
-                              type="text"
-                              value={meta.keywords}
-                              onChange={(e) => setMeta((m) => ({ ...m, keywords: e.target.value }))}
-                              placeholder="e.g. invoice, 2025, q1, finance"
-                              className="mt-1 text-sm h-10"
-                            />
-                            <p className="text-[10px] text-muted-foreground mt-1">Separate keywords with commas. Extra spaces are trimmed.</p>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                            <div>
-                              <Label htmlFor="m-creator" className="text-[10px] sm:text-xs font-semibold">Creator</Label>
-                              <Input
-                                id="m-creator"
-                                type="text"
-                                value={meta.creator}
-                                onChange={(e) => setMeta((m) => ({ ...m, creator: e.target.value }))}
-                                placeholder="Original app that made the PDF"
-                                className="mt-1 text-sm h-10"
-                              />
-                            </div>
-                            <div>
-                              <Label htmlFor="m-producer" className="text-[10px] sm:text-xs font-semibold">Producer</Label>
-                              <Input
-                                id="m-producer"
-                                type="text"
-                                value={meta.producer}
-                                onChange={(e) => setMeta((m) => ({ ...m, producer: e.target.value }))}
-                                placeholder="Library that wrote the PDF"
-                                className="mt-1 text-sm h-10"
-                              />
-                            </div>
-                          </div>
-                          <div>
-                            <Label htmlFor="m-creation" className="text-[10px] sm:text-xs font-semibold">Creation Date (local time)</Label>
-                            <Input
-                              id="m-creation"
-                              type="datetime-local"
-                              value={meta.creationDate}
-                              onChange={(e) => setMeta((m) => ({ ...m, creationDate: e.target.value }))}
-                              className="mt-1 text-sm h-10"
-                            />
-                            <p className="text-[10px] text-muted-foreground mt-1">Clear the field to remove the date from the PDF.</p>
-                          </div>
-
-                          <div className="mt-2 flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
-                            <button
-                              onClick={handleUpdate}
-                              disabled={isProcessing}
-                              className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
-                            >
-                              {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="h-4 w-4" />}
-                              {isProcessing ? 'Updating...' : 'Update Metadata'}
-                            </button>
-                            <button
-                              onClick={handleReset}
-                              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                            >
-                              <ArrowLeft className="h-3.5 w-3.5" /> Pick Another PDF
-                            </button>
-                          </div>
-
-                          {isProcessing && (
-                            <div className="mt-4">
-                              <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
-                                <span>Writing metadata...</span>
-                                <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
-                              </div>
-                              <div className="h-2 rounded-full bg-muted overflow-hidden">
-                                <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
-                              </div>
-                            </div>
-                          )}
-                          {error && (
-                            <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                              {error}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* 3. Read-only info */}
-                  {readOnly && (
-                    <Card className="border-border/40 bg-muted/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5 mb-3">
-                          <Info className="h-3.5 w-3.5" /> Read-Only Info (from PDF structure)
-                        </span>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-                          <div className="p-2 sm:p-3 rounded-lg bg-muted/40 border border-border/30">
-                            <div className="text-[10px] text-muted-foreground">Page Count</div>
-                            <div className="text-sm font-bold text-foreground mt-0.5">{readOnly.pageCount}</div>
-                          </div>
-                          <div className="p-2 sm:p-3 rounded-lg bg-muted/40 border border-border/30">
-                            <div className="text-[10px] text-muted-foreground">File Size</div>
-                            <div className="text-sm font-bold text-foreground mt-0.5">{formatBytes(readOnly.fileSize)}</div>
-                          </div>
-                          <div className="p-2 sm:p-3 rounded-lg bg-muted/40 border border-border/30">
-                            <div className="text-[10px] text-muted-foreground">PDF Version</div>
-                            <div className="text-sm font-bold text-foreground mt-0.5">{readOnly.pdfVersion}</div>
-                          </div>
-                          <div className="p-2 sm:p-3 rounded-lg bg-muted/40 border border-border/30">
-                            <div className="text-[10px] text-muted-foreground">Encrypted</div>
-                            <div className={`text-sm font-bold mt-0.5 ${readOnly.isEncrypted ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
-                              {readOnly.isEncrypted ? 'Yes' : 'No'}
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 4. Result */}
-                  {resultBlobUrl && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <Check className="h-5 w-5 sm:h-6 sm:w-6" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your updated PDF is ready</div>
-                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                              Metadata written · {formatBytes(resultSize)}
-                            </div>
-                          </div>
-                          <button
-                            onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
-                          >
-                            <Download className="h-4 w-4" /> Download PDF
-                          </button>
-                          <button
-                            onClick={handleReset}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                          </button>
-                          <button
-                            onClick={handleBackHome}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <HomeIcon className="h-3.5 w-3.5" /> Back to home
-                          </button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {updatedOnce && !resultBlobUrl && (
-                    <div className="text-center text-[11px] text-muted-foreground">
-                      Metadata updated. Click Download to save the new PDF.
+                      <button
+                        onClick={handleDownload}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
+                      >
+                        <Download className="h-4 w-4" /> Download PDF
+                      </button>
+                      <button
+                        onClick={handleReset}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                      </button>
+                      <button
+                        onClick={handleBackHome}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <HomeIcon className="h-3.5 w-3.5" /> Back to home
+                      </button>
                     </div>
-                  )}
+                  </CardContent>
+                </Card>
+              ) : (
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/pdf-metadata/" />
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                  {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
+                  <style>{`
+                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    .compressor-workspace { overflow: hidden !important; }
+                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside { overflow-y: auto !important; }
+                    html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                  `}</style>
+                  <PdfToolWorkspace
+                    title="Edit PDF Metadata"
+                    icon={<Pencil className="h-5 w-5" />}
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    leftPane={
+                    <div className="flex-1 flex flex-col items-center justify-center gap-3">
+                      <PdfFileCard
+                        filename={pdfFile.name}
+                        fileSize={formatBytes(pdfFile.size)}
+                        pageCount={readOnly?.pageCount}
+                        onRemove={handleReset}
+                        badge={
+                          readOnly?.isEncrypted ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold">
+                              <Lock className="h-3 w-3" /> Encrypted
+                            </span>
+                          ) : undefined
+                        }
+                      />
+                      {readOnly ? (
+                        <div className="w-full max-w-[280px] rounded-lg border border-border/40 bg-card p-3">
+                          <p className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5 mb-2">
+                            <Info className="h-3 w-3" /> Read-only info
+                          </p>
+                          <div className="grid grid-cols-2 gap-2 text-[10px]">
+                            <div>
+                              <div className="text-muted-foreground">Pages</div>
+                              <div className="font-bold text-foreground">{readOnly.pageCount}</div>
+                            </div>
+                            <div>
+                              <div className="text-muted-foreground">PDF version</div>
+                              <div className="font-bold text-foreground">{readOnly.pdfVersion}</div>
+                            </div>
+                            <div>
+                              <div className="text-muted-foreground">Encrypted</div>
+                              <div className={`font-bold ${readOnly.isEncrypted ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
+                                {readOnly.isEncrypted ? 'Yes' : 'No'}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-muted-foreground">Size</div>
+                              <div className="font-bold text-foreground">{formatBytes(readOnly.fileSize)}</div>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  }
+                  rightPane={
+                    isReading ? (
+                      <div className="flex items-center justify-center py-6 text-muted-foreground">
+                        <div className="flex items-center gap-2 text-xs">
+                          <Loader2 className="h-4 w-4 animate-spin" /> Reading metadata...
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Pencil className="h-3.5 w-3.5" /> Editable Metadata
+                          </span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-7 px-2.5 text-[11px] rounded-md"
+                            onClick={() => setMeta(EMPTY_META)}
+                          >
+                            Clear all
+                          </Button>
+                        </div>
+
+                        <div>
+                          <Label htmlFor="m-title" className="text-xs font-semibold">Title</Label>
+                          <Input
+                            id="m-title"
+                            type="text"
+                            value={meta.title}
+                            onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}
+                            placeholder="Document title"
+                            className="mt-1 text-sm h-10"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="m-author" className="text-xs font-semibold">Author</Label>
+                          <Input
+                            id="m-author"
+                            type="text"
+                            value={meta.author}
+                            onChange={(e) => setMeta((m) => ({ ...m, author: e.target.value }))}
+                            placeholder="Author name"
+                            className="mt-1 text-sm h-10"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="m-subject" className="text-xs font-semibold">Subject</Label>
+                          <Input
+                            id="m-subject"
+                            type="text"
+                            value={meta.subject}
+                            onChange={(e) => setMeta((m) => ({ ...m, subject: e.target.value }))}
+                            placeholder="Subject or short description"
+                            className="mt-1 text-sm h-10"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="m-keywords" className="text-xs font-semibold">Keywords (comma-separated)</Label>
+                          <Input
+                            id="m-keywords"
+                            type="text"
+                            value={meta.keywords}
+                            onChange={(e) => setMeta((m) => ({ ...m, keywords: e.target.value }))}
+                            placeholder="e.g. invoice, 2025, q1, finance"
+                            className="mt-1 text-sm h-10"
+                          />
+                          <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Separate keywords with commas. Extra spaces are trimmed.</p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <Label htmlFor="m-creator" className="text-xs font-semibold">Creator</Label>
+                            <Input
+                              id="m-creator"
+                              type="text"
+                              value={meta.creator}
+                              onChange={(e) => setMeta((m) => ({ ...m, creator: e.target.value }))}
+                              placeholder="Original app that made the PDF"
+                              className="mt-1 text-sm h-10"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="m-producer" className="text-xs font-semibold">Producer</Label>
+                            <Input
+                              id="m-producer"
+                              type="text"
+                              value={meta.producer}
+                              onChange={(e) => setMeta((m) => ({ ...m, producer: e.target.value }))}
+                              placeholder="Library that wrote the PDF"
+                              className="mt-1 text-sm h-10"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <Label htmlFor="m-creation" className="text-xs font-semibold">Creation Date (local time)</Label>
+                          <Input
+                            id="m-creation"
+                            type="datetime-local"
+                            value={meta.creationDate}
+                            onChange={(e) => setMeta((m) => ({ ...m, creationDate: e.target.value }))}
+                            className="mt-1 text-sm h-10"
+                          />
+                          <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Clear the field to remove the date from the PDF.</p>
+                        </div>
+
+                        {updatedOnce && (
+                          <div className="flex items-start gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 px-3 py-2">
+                            <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                            <p className="text-[11px] text-emerald-800 dark:text-emerald-200 leading-snug">
+                              Metadata saved. Click "Save Metadata" again to write further edits, or download above.
+                            </p>
+                          </div>
+                        )}
+
+                        {error && !isProcessing && (
+                          <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                            {error}
+                          </div>
+                        )}
+                      </>
+                    )
+                  }
+                  actionLabel="Save Metadata"
+                  onAction={handleUpdate}
+                  isProcessing={isProcessing}
+                  progress={isProcessing ? progress : null}
+                  onBack={handleReset}
+                  />
+                  </div>
                 </div>
               )}
             </div>
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1000,6 +1006,7 @@ export default function PdfMetadataClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

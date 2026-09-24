@@ -6,7 +6,15 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   FileText,
   UploadCloud,
@@ -21,17 +29,18 @@ import {
   MousePointerClick,
   Settings2,
   FileDown,
-  Check,
   Hash,
   AlignLeft,
   AlignCenter,
   AlignRight,
   Type,
+  Eye,
   Smartphone,
   Briefcase,
   X,
   CheckCircle2,
   RotateCw,
+  ArrowLeft,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -165,6 +174,7 @@ export default function PdfPageNumbersClient() {
       resultUrlRef.current = null;
     }
     setOriginalFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     setOriginalSize(file.size);
     // Read page count async (best-effort) so we can show it in the UI
     (async () => {
@@ -393,10 +403,11 @@ export default function PdfPageNumbersClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
+        {!originalFile && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -436,240 +447,185 @@ export default function PdfPageNumbersClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
-            <div className="max-w-2xl mx-auto">
               {!originalFile ? (
-                /* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      fileInputRef.current?.click();
-                    }
-                  }}
-                  aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    onChange={handleFileInput}
-                    className="hidden"
-                  />
-                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                    {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-                  </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
-                  </h3>
-                  <Button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
+                <div className="max-w-2xl mx-auto">
+                  {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
                     }}
-                    className="rounded-full px-6 py-2.5 h-auto"
+                    aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
                   >
-                    <UploadCloud className="h-4 w-4" /> Select PDF file
-                  </Button>
-                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                    100% browser-based · No upload to server
-                  </p>
-                  {error && (
-                    <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
-                      {error}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      onChange={handleFileInput}
+                      className="hidden"
+                    />
+                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                      {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
                     </div>
-                  )}
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                      {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
+                    </h3>
+                    <Button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                      className="rounded-full px-6 py-2.5 h-auto"
+                    >
+                      <UploadCloud className="h-4 w-4" /> Select PDF files
+                    </Button>
+                    <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                      100% browser-based · No upload to server
+                    </p>
+                    {error && (
+                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                        {error}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-5">
-                  {/* 1. PDF info row with X remove */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
+              ) : hasResult ? (
+                /* ── RESULT CARD (preserved) ── */
+                <div className="max-w-2xl mx-auto">
+                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                    <CardContent className="p-3 sm:p-5 space-y-4">
+                      <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{originalFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span className="tabular-nums">{formatBytes(originalSize)}</span>
-                            {pageCount > 0 ? <><span className="text-border/60">·</span><span>{pageCount} page{pageCount === 1 ? '' : 's'}</span></> : null}
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Your numbered PDF is ready!</div>
+                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                            {formatBytes(originalSize)} → {formatBytes(resultSize)}
                           </div>
                         </div>
                         <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={handleReset}
-                          aria-label="Remove file"
-                          className="shrink-0 text-muted-foreground hover:text-foreground"
+                          onClick={handleDownload}
+                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
                         >
-                          <X className="h-5 w-5" />
+                          <Download className="h-4 w-4" /> Download
                         </Button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                          <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
+                        </div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                          <div className="text-[10px] text-muted-foreground mb-0.5">With Numbers</div>
+                          <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(resultSize)}</div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                        <Button
+                          variant="outline"
+                          onClick={handleReset}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" /> Start over
+                        </Button>
+                        <a
+                          href="/"
+                          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                        >
+                          Back to home
+                        </a>
                       </div>
                     </CardContent>
                   </Card>
-
-                  {/* 2. Position selector */}
-                  {!hasResult && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
-                        <Label className="text-[10px] sm:text-xs font-semibold">Position</Label>
-                        <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-                          {positionList.map((p) => {
-                            const meta = POSITION_META[p];
-                            const Icon = meta.icon;
-                            const active = position === p;
-                            return (
-                              <button
-                                key={p}
-                                type="button"
-                                onClick={() => setPosition(p)}
-                                className={`text-left p-2.5 sm:p-3 rounded-lg border transition-all no-underline ${active ? 'border-primary bg-primary/5' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
-                                aria-pressed={active}
-                              >
-                                <div className="flex items-center gap-1.5 mb-1">
-                                  <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                                  <span className={`text-xs sm:text-sm font-bold ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</span>
-                                  {active && <Check className="h-3.5 w-3.5 text-primary ml-auto" />}
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 3. Format + size + font + margin + start page */}
-                  {!hasResult && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5 space-y-3 sm:space-y-4">
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Number format</Label>
-                          <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-                            {formatList.map((f) => {
-                              const meta = FORMAT_META[f];
-                              const active = format === f;
-                              return (
-                                <button
-                                  key={f}
-                                  type="button"
-                                  onClick={() => setFormat(f)}
-                                  className={`text-left p-2 sm:p-2.5 rounded-lg border transition-all no-underline ${active ? 'border-primary bg-primary/5' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
-                                  aria-pressed={active}
-                                >
-                                  <div className={`text-[11px] sm:text-xs font-bold tabular-nums ${active ? 'text-primary' : 'text-foreground'}`}>{meta.sample}</div>
-                                  <div className="text-[9px] sm:text-[10px] text-muted-foreground mt-0.5">{meta.label}</div>
-                                </button>
-                              );
-                            })}
+                </div>
+              ) : (
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/pdf-page-numbers/" />
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                  {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
+                  <style>{`
+                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    .compressor-workspace { overflow: hidden !important; }
+                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside { overflow-y: auto !important; }
+                    html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                  `}</style>
+                  <div className="max-w-5xl mx-auto space-y-4">
+                  <PdfToolWorkspace
+                    title="Add Page Numbers"
+                    icon={<Hash className="h-5 w-5" />}
+                    headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    leftPane={
+                      <div className="flex flex-col h-full">
+                        {/* Small file header row with X remove */}
+                        <div className="flex items-center gap-3 mb-3 pb-3 border-b border-border/40">
+                          <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                            <FileText className="h-4 w-4" />
                           </div>
-                        </div>
-
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Font</Label>
-                          <div className="mt-2 grid grid-cols-3 gap-2 sm:gap-3">
-                            {(Object.keys(FONT_META) as NumFont[]).map((f) => {
-                              const meta = FONT_META[f];
-                              const active = font === f;
-                              return (
-                                <button
-                                  key={f}
-                                  type="button"
-                                  onClick={() => setFont(f)}
-                                  className={`text-left p-2 sm:p-2.5 rounded-lg border transition-all no-underline ${active ? 'border-primary bg-primary/5' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
-                                  aria-pressed={active}
-                                >
-                                  <div className="flex items-center gap-1.5 mb-0.5">
-                                    <Type className={`h-3.5 w-3.5 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                                    <span className={`text-[11px] sm:text-xs font-bold ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</span>
-                                  </div>
-                                  <div className="text-[9px] sm:text-[10px] text-muted-foreground" style={{ fontFamily: meta.css }}>
-                                    Aa Bb 123
-                                  </div>
-                                </button>
-                              );
-                            })}
+                          <div className="flex-1 min-w-0">
+                            <div className="text-xs font-bold text-foreground truncate">{originalFile.name}</div>
+                            <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
+                              <span className="tabular-nums">{formatBytes(originalSize)}</span>
+                              {pageCount > 0 ? (
+                                <>
+                                  <span className="text-border/60">·</span>
+                                  <span>{pageCount} page{pageCount === 1 ? '' : 's'}</span>
+                                </>
+                              ) : null}
+                            </div>
                           </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={handleReset}
+                            aria-label="Remove file"
+                            className="shrink-0 h-8 w-8 text-muted-foreground hover:text-foreground"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
                         </div>
 
-                        <div>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <Label className="text-[10px] sm:text-xs font-semibold">Font size</Label>
-                            <span className="text-[10px] sm:text-xs font-bold text-primary tabular-nums">{fontSize} pt</span>
+                        {/* Live page-number preview */}
+                        <div className="flex flex-col items-center justify-center flex-1 py-4">
+                          <div className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                            <Eye className="h-3.5 w-3.5" /> Live Preview
                           </div>
-                          <input
-                            type="range"
-                            min={8}
-                            max={24}
-                            step={1}
-                            value={fontSize}
-                            onChange={(e) => setFontSize(parseInt(e.target.value, 10))}
-                            className="w-full accent-primary"
-                            aria-label="Font size in points"
-                          />
-                          <div className="flex justify-between mt-0.5 text-[9px] sm:text-[10px] text-muted-foreground/70 tabular-nums">
-                            <span>8</span><span>16</span><span>24</span>
-                          </div>
-                        </div>
-
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Margin from page edge</Label>
-                          <div className="mt-2 grid grid-cols-4 gap-2">
-                            {(Object.keys(MARGIN_PT) as NumMargin[]).map((m) => {
-                              const active = margin === m;
-                              return (
-                                <button
-                                  key={m}
-                                  type="button"
-                                  onClick={() => setMargin(m)}
-                                  className={`px-2 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all border capitalize no-underline ${active ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border-border/60'}`}
-                                  aria-pressed={active}
-                                >
-                                  {m}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <p className="mt-1 text-[10px] text-muted-foreground/80 leading-snug">
-                            Distance from page edge to the number text. None = flush to edge ({MARGIN_PT.none} pt). Large = {MARGIN_PT.large} pt from edge.
-                          </p>
-                        </div>
-
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Start page (skip cover or title)</Label>
-                          <input
-                            type="number"
-                            min={1}
-                            max={Math.max(1, pageCount)}
-                            value={startPage}
-                            onChange={(e) => setStartPage(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                            className="mt-1.5 w-full sm:w-32 px-3 py-2 rounded-lg border border-border/60 bg-background text-foreground text-xs sm:text-sm focus:outline-none focus:border-primary tabular-nums"
-                            aria-label="Start page"
-                          />
-                          <p className="mt-1 text-[10px] text-muted-foreground/80 leading-snug">
-                            Page 1 stays clean. Numbering starts on the page you pick. The first number shown is "1".
-                          </p>
-                        </div>
-
-                        {/* Live SVG preview — shows a sample page with the number at the chosen position */}
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Live preview</Label>
-                          <div className="mt-2 mx-auto max-w-[260px] aspect-[3/4] rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative">
+                          <div className="mx-auto max-w-[260px] w-full aspect-[3/4] rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative">
                             <svg viewBox="0 0 300 400" className="w-full h-full" aria-label="Page number live preview">
                               {/* Faint page background lines so the page looks like a real document */}
                               {Array.from({ length: 12 }).map((_, idx) => (
@@ -707,100 +663,135 @@ export default function PdfPageNumbersClient() {
                               </text>
                             </svg>
                           </div>
-                          <p className="mt-1 text-center text-[10px] text-muted-foreground/80 leading-snug">
+                          <p className="mt-2 text-center text-[10px] text-muted-foreground/80 leading-snug">
                             Shows where the number will appear on each page. Not an exact render of your PDF.
                           </p>
                         </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 4. Progress bar (while processing) */}
-                  {isProcessing && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                          <span className="text-xs sm:text-sm font-semibold text-foreground">Adding page numbers…</span>
-                          <span className="ml-auto text-xs font-bold text-primary tabular-nums">{progress}%</span>
+                      </div>
+                    }
+                    rightPane={
+                      <div className="space-y-4">
+                        {/* Position selector */}
+                        <div>
+                          <Label htmlFor="pn-position" className="text-[10px] sm:text-xs font-semibold">Position</Label>
+                          <Select value={position} onValueChange={(v) => setPosition(v as Position)}>
+                            <SelectTrigger id="pn-position" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
+                              <SelectValue placeholder="Pick a position" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {positionList.map((p) => (
+                                <SelectItem key={p} value={p}>{POSITION_META[p].label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
-                        <Progress value={progress} />
-                      </CardContent>
-                    </Card>
-                  )}
 
-                  {/* 5. Add numbers button */}
-                  {!hasResult && !isProcessing && (
-                    <Button
-                      onClick={handleAddNumbers}
-                      disabled={isProcessing || !originalFile}
-                      className="rounded-full px-6 py-2.5 h-auto text-xs sm:text-sm font-bold w-full sm:w-auto"
-                    >
-                      <Hash className="h-4 w-4" /> Add Page Numbers
-                    </Button>
-                  )}
+                        {/* Number format */}
+                        <div>
+                          <Label htmlFor="pn-format" className="text-[10px] sm:text-xs font-semibold">Number format</Label>
+                          <Select value={format} onValueChange={(v) => setFormat(v as NumFormat)}>
+                            <SelectTrigger id="pn-format" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
+                              <SelectValue placeholder="Pick a format" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {formatList.map((f) => (
+                                <SelectItem key={f} value={f}>{FORMAT_META[f].label} — {FORMAT_META[f].sample}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
 
-                  {/* 6. Result card */}
-                  {hasResult && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5 space-y-4">
-                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your numbered PDF is ready!</div>
-                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                              {formatBytes(originalSize)} → {formatBytes(resultSize)}
-                            </div>
-                          </div>
-                          <Button
-                            onClick={handleDownload}
-                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
-                          >
-                            <Download className="h-4 w-4" /> Download
-                          </Button>
+                        {/* Font */}
+                        <div>
+                          <Label htmlFor="pn-font" className="text-[10px] sm:text-xs font-semibold">Font</Label>
+                          <Select value={font} onValueChange={(v) => setFont(v as NumFont)}>
+                            <SelectTrigger id="pn-font" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
+                              <SelectValue placeholder="Pick a font" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {(Object.keys(FONT_META) as NumFont[]).map((f) => (
+                                <SelectItem key={f} value={f}>{FONT_META[f].label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
-                        <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
-                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
-                          </div>
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">With Numbers</div>
-                            <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(resultSize)}</div>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
-                          <Button
-                            variant="outline"
-                            onClick={handleReset}
-                            className="rounded-full px-5 py-2.5 h-auto"
-                          >
-                            <RotateCw className="h-3.5 w-3.5" /> Start over
-                          </Button>
-                          <a
-                            href="/"
-                            className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
-                          >
-                            Back to home
-                          </a>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
 
+                        {/* Font size */}
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <Label htmlFor="pn-size" className="text-[10px] sm:text-xs font-semibold">Font size</Label>
+                            <span className="text-[10px] sm:text-xs font-bold text-primary tabular-nums">{fontSize} pt</span>
+                          </div>
+                          <input
+                            id="pn-size"
+                            type="range"
+                            min={8}
+                            max={24}
+                            step={1}
+                            value={fontSize}
+                            onChange={(e) => setFontSize(parseInt(e.target.value, 10))}
+                            className="w-full accent-primary"
+                            aria-label="Font size in points"
+                          />
+                          <div className="flex justify-between mt-0.5 text-[9px] sm:text-[10px] text-muted-foreground/70 tabular-nums">
+                            <span>8</span><span>16</span><span>24</span>
+                          </div>
+                        </div>
+
+                        {/* Margin preset */}
+                        <div>
+                          <Label htmlFor="pn-margin" className="text-[10px] sm:text-xs font-semibold">Margin from page edge</Label>
+                          <Select value={margin} onValueChange={(v) => setMargin(v as NumMargin)}>
+                            <SelectTrigger id="pn-margin" className="w-full mt-1.5 h-9 text-xs sm:text-sm capitalize">
+                              <SelectValue placeholder="Pick a margin" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {(Object.keys(MARGIN_PT) as NumMargin[]).map((m) => (
+                                <SelectItem key={m} value={m} className="capitalize">{m} — {MARGIN_PT[m]} pt</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        {/* Start page */}
+                        <div>
+                          <Label htmlFor="pn-start" className="text-[10px] sm:text-xs font-semibold">Start at page (skip cover or title)</Label>
+                          <input
+                            id="pn-start"
+                            type="number"
+                            min={1}
+                            max={Math.max(1, pageCount)}
+                            value={startPage}
+                            onChange={(e) => setStartPage(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                            className="mt-1.5 w-full sm:w-32 px-3 py-2 rounded-lg border border-border/60 bg-background text-foreground text-xs sm:text-sm focus:outline-none focus:border-primary tabular-nums"
+                            aria-label="Start page"
+                          />
+                          <p className="mt-1 text-[10px] text-muted-foreground/80 leading-snug">
+                            Pages before this stay clean. The first number shown is "1".
+                          </p>
+                        </div>
+                      </div>
+                    }
+                    actionLabel="Add Page Numbers"
+                    onAction={handleAddNumbers}
+                    isProcessing={isProcessing}
+                    progress={isProcessing ? progress : null}
+                    actionHint="Page numbers are drawn on every page using the position, font, size, format, and margin you pick."
+                    onBack={handleReset}
+                  />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
                     </div>
                   )}
+                  </div>
+                  </div>
                 </div>
               )}
-            </div>
           </div>
         </section>
 
+        {!originalFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1032,6 +1023,7 @@ export default function PdfPageNumbersClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

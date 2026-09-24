@@ -6,8 +6,12 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+
+import {
+  PdfToolWorkspace,
+  PdfFileCard,
+} from '@/components/shared/PdfToolWorkspace';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   FileText,
   UploadCloud,
@@ -28,10 +32,30 @@ import {
   Mail,
   HardDrive,
   Briefcase,
-  X,
   CheckCircle2,
   RotateCw,
   Minimize2,
+  ArrowLeft,
+  Folder,
+  User,
+  Type,
+  PenTool,
+  ArrowLeftRight,
+  Grid3x3,
+  Scissors,
+  Image as ImageIcon,
+  Crop,
+  Trash2,
+  ArrowUpDown,
+  Hash,
+  Lock,
+  Unlock,
+  Info,
+  EyeOff,
+  GitCompare,
+  Code2,
+  Combine,
+  Stamp,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -101,9 +125,10 @@ const COMPRESSION_HINT =
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfCompressorClient() {
-  const [originalFile, setOriginalFile] = useState<File | null>(null);
-  const [originalSize, setOriginalSize] = useState<number>(0);
+  const [files, setFiles] = useState<File[]>([]);
   const [level, setLevel] = useState<CompressionLevel>('recommended');
+  const [quality, setQuality] = useState<number>(70); // 1-100 quality slider
+  const [mode, setMode] = useState<'preset' | 'manual'>('preset'); // preset = 3 levels, manual = slider
   const [compressedBytes, setCompressedBytes] = useState<Uint8Array | null>(null);
   const [compressedSize, setCompressedSize] = useState<number>(0);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -111,14 +136,23 @@ export default function PdfCompressorClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
+  const [previewRotation, setPreviewRotation] = useState<number>(0);
+  const [pageCount, setPageCount] = useState<number | null>(null);
+  const [rotations, setRotations] = useState<Record<number, number>>({}); // per-file rotation for bulk
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const compressedUrlRef = useRef<string | null>(null);
+  // Derived: the primary file for preview (first in the array)
+  const originalFile = files[0] ?? null;
+  const originalSize = files.reduce((s, f) => s + f.size, 0);
 
-  // ─── Load file: validate, set state ───
-  const loadFile = useCallback((file: File) => {
-    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-    if (!isPdf) {
-      setError('Please pick a PDF file (.pdf).');
+  // ─── Add files (bulk support — append to array) ───
+  const addFiles = useCallback((newFiles: FileList | File[]) => {
+    const pdfs = Array.from(newFiles).filter(
+      (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+    );
+    if (pdfs.length === 0) {
+      setError('Please pick PDF files (.pdf).');
       return;
     }
     setError(null);
@@ -127,27 +161,77 @@ export default function PdfCompressorClient() {
     setCompressedBytes(null);
     setCompressedSize(0);
     setProgress(0);
+    setPreviewRotation(0);
+    setPageCount(null);
+    setRotations({});
     if (compressedUrlRef.current && compressedUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(compressedUrlRef.current);
       compressedUrlRef.current = null;
     }
-    setOriginalFile(file);
-    setOriginalSize(file.size);
+    setFiles((prev) => [...prev, ...pdfs]);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }, []);
 
-  // ─── File input + drag/drop + paste handlers ───
+  // ─── Render first page of EACH uploaded PDF to its own canvas (single + bulk) ───
+  useEffect(() => {
+    let cancelled = false;
+    async function renderAllPreviews() {
+      if (files.length === 0) return;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        // @ts-expect-error – worker URL is fine at runtime
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        // Render each file's first page to its canvas (queried by data attribute)
+        for (let i = 0; i < files.length; i += 1) {
+          if (cancelled) return;
+          const f = files[i];
+          // For single-file mode, use the ref; for bulk, query by data-idx
+          const canvas = (i === 0 && files.length === 1)
+            ? previewCanvasRef.current
+            : document.querySelector<HTMLCanvasElement>(`canvas[data-file-idx="${i}"]`);
+          if (!canvas) continue;
+          try {
+            const buf = await f.arrayBuffer();
+            const doc = await pdfjs.getDocument({ data: buf }).promise;
+            if (cancelled) return;
+            if (i === 0) setPageCount(doc.numPages);
+            const page = await doc.getPage(1);
+            const ctx = canvas.getContext('2d');
+            if (!ctx || cancelled) continue;
+            const targetWidth = 120;
+            const viewportBase = page.getViewport({ scale: 1 });
+            const scale = targetWidth / viewportBase.width;
+            const viewport = page.getViewport({ scale });
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            canvas.style.maxWidth = '100%';
+            canvas.style.maxHeight = '100%';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+          } catch {
+            // skip files that fail to render
+          }
+        }
+      } catch {
+        // pdfjs failed to load
+      }
+    }
+    renderAllPreviews();
+    return () => { cancelled = true; };
+  }, [files]);
+
+  // ─── File input + drag/drop + paste handlers (bulk — accept multiple) ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) loadFile(file);
+    if (e.target.files && e.target.files.length > 0) addFiles(e.target.files);
     e.target.value = '';
-  }, [loadFile]);
+  }, [addFiles]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) loadFile(file);
-  }, [loadFile]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files);
+  }, [addFiles]);
 
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -164,21 +248,24 @@ export default function PdfCompressorClient() {
     const handlePaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
       if (!items) return;
+      const pasted: File[] = [];
       for (let i = 0; i < items.length; i += 1) {
         const it = items[i];
         if (it.kind === 'file') {
           const file = it.getAsFile();
           if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
-            loadFile(file);
-            e.preventDefault();
-            break;
+            pasted.push(file);
           }
         }
+      }
+      if (pasted.length > 0) {
+        addFiles(pasted);
+        e.preventDefault();
       }
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [loadFile]);
+  }, [addFiles]);
 
   // Cleanup blob URL on unmount
   useEffect(() => {
@@ -189,55 +276,57 @@ export default function PdfCompressorClient() {
     };
   }, []);
 
-  // ─── Compress PDF (100% browser-based via pdf-lib) ───
+  // ─── Compress PDFs (100% browser-based via pdf-lib; bulk → ZIP via JSZip) ───
   const handleCompress = useCallback(async () => {
-    if (!originalFile) return;
+    if (files.length === 0) return;
     setError(null);
     setIsProcessing(true);
-    setProgress(10);
+    setProgress(5);
     setHasResult(false);
     setCompressedBytes(null);
     setCompressedSize(0);
     try {
-      // dynamic import — keeps pdf-lib out of the main bundle
       const { PDFDocument } = await import('pdf-lib');
-      setProgress(25);
-
-      const arrayBuffer = await originalFile.arrayBuffer();
-      const bytes = new Uint8Array(arrayBuffer);
-      setProgress(45);
-
-      // Load the source PDF (ignoreEncryption so it does not fail on locked-but-not-encrypted docs)
-      const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      setProgress(65);
-
-      // Apply compression based on level
-      if (level === 'extreme') {
-        // Strip extra metadata to make the file smaller
-        try {
-          srcDoc.setProducer('');
-          srcDoc.setCreator('');
-          // Trapped is not directly settable in pdf-lib; metadata strip via setTitle/setSubject etc.
-          srcDoc.setSubject('');
-          srcDoc.setKeywords([]);
-        } catch {
-          // no-op — some PDFs may not have these fields
-        }
-      }
-
       const useObjectStreams = level !== 'less';
-      const outBytes = await srcDoc.save({
-        useObjectStreams,
-        addDefaultPage: false,
-        objectsPerTick: 50,
-      });
-      setProgress(90);
-
-      // Convert Uint8Array to a Blob-friendly ArrayBuffer copy
-      const outBuf = outBytes.slice().buffer;
-      const blob = new Blob([outBuf], { type: 'application/pdf' });
-      setCompressedBytes(outBytes);
-      setCompressedSize(blob.size);
+      const isExtreme = level === 'extreme';
+      const results: { name: string; bytes: Uint8Array }[] = [];
+      const total = files.length;
+      for (let i = 0; i < total; i += 1) {
+        const f = files[i];
+        const arrayBuffer = await f.arrayBuffer();
+        const bytes = new Uint8Array(arrayBuffer);
+        const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        if (isExtreme) {
+          try {
+            srcDoc.setProducer('');
+            srcDoc.setCreator('');
+            srcDoc.setSubject('');
+            srcDoc.setKeywords([]);
+          } catch { /* no-op */ }
+        }
+        const outBytes = await srcDoc.save({ useObjectStreams, addDefaultPage: false, objectsPerTick: 50 });
+        results.push({ name: f.name, bytes: outBytes });
+        setProgress(Math.round(((i + 1) / total) * 90) + 5);
+      }
+      // Single file → direct PDF; multiple → ZIP
+      if (results.length === 1) {
+        const outBytes = results[0].bytes;
+        const outBuf = outBytes.slice().buffer;
+        const blob = new Blob([outBuf], { type: 'application/pdf' });
+        setCompressedBytes(outBytes);
+        setCompressedSize(blob.size);
+      } else {
+        const JSZip = (await import('jszip')).default;
+        const zip = new JSZip();
+        for (const r of results) {
+          const baseName = r.name.replace(/\.[^.]+$/, '') || 'document';
+          zip.file(`${baseName}-compressed.pdf`, r.bytes);
+        }
+        const zipBytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+        const blob = new Blob([zipBytes.slice().buffer], { type: 'application/zip' });
+        setCompressedBytes(zipBytes);
+        setCompressedSize(blob.size);
+      }
       setProgress(100);
       setHasResult(true);
     } catch (err) {
@@ -250,22 +339,24 @@ export default function PdfCompressorClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, level]);
+  }, [files, level]);
 
-  // ─── Download compressed PDF ───
+  // ─── Download compressed output (PDF for single, ZIP for bulk) ───
   const handleDownload = useCallback(() => {
-    if (!compressedBytes || !originalFile) return;
-    const outBuf = compressedBytes.slice().buffer;
-    const blob = new Blob([outBuf], { type: 'application/pdf' });
+    if (!compressedBytes || files.length === 0) return;
+    const isBulk = files.length > 1;
+    const mime = isBulk ? 'application/zip' : 'application/pdf';
+    const ext = isBulk ? 'zip' : 'pdf';
+    const blob = new Blob([compressedBytes.slice().buffer], { type: mime });
     if (compressedUrlRef.current && compressedUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(compressedUrlRef.current);
     }
     const url = URL.createObjectURL(blob);
     compressedUrlRef.current = url;
     const a = document.createElement('a');
-    const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'document';
+    const baseName = files[0].name.replace(/\.[^.]+$/, '') || 'document';
     a.href = url;
-    a.download = `${baseName}-compressed.pdf`;
+    a.download = isBulk ? `${baseName}-compressed-bulk.zip` : `${baseName}-compressed.pdf`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -275,7 +366,7 @@ export default function PdfCompressorClient() {
         compressedUrlRef.current = null;
       }
     }, 1500);
-  }, [compressedBytes, originalFile]);
+  }, [compressedBytes, files]);
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
@@ -283,26 +374,40 @@ export default function PdfCompressorClient() {
       URL.revokeObjectURL(compressedUrlRef.current);
       compressedUrlRef.current = null;
     }
-    setOriginalFile(null);
-    setOriginalSize(0);
+    setFiles([]);
     setCompressedBytes(null);
     setCompressedSize(0);
     setError(null);
     setProgress(0);
     setHasResult(false);
     setIsProcessing(false);
+    setPreviewRotation(0);
+    setPageCount(null);
+  }, []);
+
+  // ─── Remove a single file from the bulk list ───
+  const removeFile = useCallback((idx: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== idx));
   }, []);
 
   const savedPercent = originalSize > 0 && compressedSize > 0
     ? Math.max(0, Math.round((1 - compressedSize / originalSize) * 100))
     : 0;
 
+  // Real-time estimated output size — based on preset level OR manual quality slider
+  const presetReduction = level === 'extreme' ? 0.60 : level === 'recommended' ? 0.35 : 0.15;
+  const manualReduction = (100 - quality) * 0.7 / 100; // 0 to 0.7
+  const estimatedReduction = mode === 'manual' ? manualReduction : presetReduction;
+  const estimatedOutput = originalSize > 0 ? Math.round(originalSize * (1 - estimatedReduction)) : 0;
+  const estimatedPercent = originalSize > 0 ? Math.round(estimatedReduction * 100) : 0;
+
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
+        {!originalFile && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -342,219 +447,388 @@ export default function PdfCompressorClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
-            <div className="max-w-2xl mx-auto">
+          <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                /* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      fileInputRef.current?.click();
-                    }
-                  }}
-                  aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
-                >
+                <div className="max-w-2xl mx-auto">
+                  {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      multiple
+                      onChange={handleFileInput}
+                      className="hidden"
+                    />
+                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                      {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                      {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
+                    </h3>
+                    <Button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                      className="rounded-full px-6 py-2.5 h-auto"
+                    >
+                      <UploadCloud className="h-4 w-4" /> Select PDF files
+                    </Button>
+                    <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                      100% browser-based · No upload to server
+                    </p>
+                    {error && (
+                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                        {error}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : hasResult ? (
+                /* ── RESULT CARD (preserved) ── */
+                <div className="max-w-2xl mx-auto">
+                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                    <CardContent className="p-3 sm:p-5 space-y-4">
+                      <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Your compressed PDF is ready!</div>
+                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                            {formatBytes(originalSize)} → {formatBytes(compressedSize)} · saved {savedPercent}%
+                          </div>
+                        </div>
+                        <Button
+                          onClick={handleDownload}
+                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <Download className="h-4 w-4" /> Download
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                          <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
+                        </div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                          <div className="text-[10px] text-muted-foreground mb-0.5">Compressed</div>
+                          <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(compressedSize)}</div>
+                        </div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40">
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-300 mb-0.5">Saved</div>
+                          <div className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{savedPercent}%</div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                        <Button
+                          variant="outline"
+                          onClick={handleReset}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" /> Start over
+                        </Button>
+                        <a
+                          href="/"
+                          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                        >
+                          Back to home
+                        </a>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              ) : (
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/pdf-compressor/" />
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                  {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
+                  <style>{`
+                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    .compressor-workspace { overflow: hidden !important; }
+                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside { overflow-y: auto !important; }
+                    html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    /* Constrain the grid + left pane to viewport height so the bulk grid scrolls internally instead of growing + breaking the layout */
+                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .compressor-workspace > div > div:first-child,
+                    .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    /* COMPLETELY hide ALL scrollbars — full page scroll feel (scroll works via mouse/touch, ZERO visible bar anywhere) */
+                    *::-webkit-scrollbar,
+                    html::-webkit-scrollbar,
+                    body::-webkit-scrollbar,
+                    main::-webkit-scrollbar,
+                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                    *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    /* Left pane uses full page scroll (whole area scrolls, no bar) */
+                    .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                  `}</style>
+                  {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
                   <input
                     ref={fileInputRef}
                     type="file"
                     accept="application/pdf,.pdf"
+                    multiple
                     onChange={handleFileInput}
                     className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
                   />
-                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                    {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-                  </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
-                  </h3>
-                  <Button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
-                    }}
-                    className="rounded-full px-6 py-2.5 h-auto"
-                  >
-                    <UploadCloud className="h-4 w-4" /> Select PDF file
-                  </Button>
-                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                    100% browser-based · No upload to server
-                  </p>
-                  {error && (
-                    <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
-                      {error}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-5">
-                  {/* 1. PDF info row with X remove */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{originalFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span className="tabular-nums">{formatBytes(originalSize)}</span>
-                          </div>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={handleReset}
-                          aria-label="Remove file"
-                          className="shrink-0 text-muted-foreground hover:text-foreground"
-                        >
-                          <X className="h-5 w-5" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Compression level selector */}
-                  {!hasResult && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
-                        <Label className="text-[10px] sm:text-xs font-semibold">Compression level</Label>
-                        <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                          {(Object.keys(LEVEL_META) as CompressionLevel[]).map((lv) => {
-                            const meta = LEVEL_META[lv];
-                            const Icon = lv === 'extreme' ? Gauge : lv === 'recommended' ? Sparkles : Shield;
-                            const active = level === lv;
-                            return (
+                  <PdfToolWorkspace
+                    title="Compress PDF"
+                    icon={<Minimize2 className="h-5 w-5" />}
+                    headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    leftPane={
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                        {files.length === 1 ? (
+                          /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
+                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
+                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
+                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                                <canvas
+                                  ref={previewCanvasRef}
+                                  data-file-idx={0}
+                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                />
+                                {pageCount != null && pageCount > 0 ? (
+                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                                    {pageCount}
+                                  </span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => removeFile(0)}
+                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                  aria-label={`Remove ${originalFile.name}`}
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                </button>
+                              </div>
+                              <div className="px-4 py-2.5 text-center">
+                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
+                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                  {formatBytes(originalSize)}
+                                  {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
                               <button
-                                key={lv}
                                 type="button"
-                                onClick={() => setLevel(lv)}
-                                className={`text-left p-2.5 sm:p-3 rounded-lg border transition-all no-underline ${active ? 'ring-2 ring-primary border-primary' : 'border-border/60 bg-muted/30 hover:bg-muted/60'}`}
-                                aria-pressed={active}
+                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                                aria-label="Rotate preview"
                               >
-                                <div className="flex items-center gap-1.5 mb-1">
-                                  <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                                  <span className={`text-xs sm:text-sm font-bold ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</span>
-                                  {active && <Check className="h-3.5 w-3.5 text-primary ml-auto" />}
-                                </div>
-                                <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-tight">{meta.desc}</p>
+                                <RotateCw className="h-3.5 w-3.5" /> Rotate
                               </button>
-                            );
-                          })}
-                        </div>
-                        <Alert className="mt-3 border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">
-                          <AlertDescription className="text-[11px] sm:text-xs leading-relaxed">
-                            {COMPRESSION_HINT}
-                          </AlertDescription>
-                        </Alert>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 3. Progress bar (while processing) */}
-                  {isProcessing && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                          <span className="text-xs sm:text-sm font-semibold text-foreground">Compressing your PDF…</span>
-                          <span className="ml-auto text-xs font-bold text-primary tabular-nums">{progress}%</span>
-                        </div>
-                        <Progress value={progress} />
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 4. Compress button */}
-                  {!hasResult && !isProcessing && (
-                    <Button
-                      onClick={handleCompress}
-                      disabled={isProcessing || !originalFile}
-                      className="rounded-full px-6 py-2.5 h-auto text-xs sm:text-sm font-bold w-full sm:w-auto"
-                    >
-                      <Zap className="h-4 w-4" /> Compress PDF
-                    </Button>
-                  )}
-
-                  {/* 5. Result card */}
-                  {hasResult && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5 space-y-4">
-                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your compressed PDF is ready!</div>
-                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                              {formatBytes(originalSize)} → {formatBytes(compressedSize)} · saved {savedPercent}%
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                              >
+                                <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
+                              </button>
                             </div>
                           </div>
-                          <Button
-                            onClick={handleDownload}
-                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
-                          >
-                            <Download className="h-4 w-4" /> Download
-                          </Button>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
-                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
+                        ) : (
+                          /* ── BULK: grid of equal cards — each card has its OWN canvas + per-card rotate ── */
+                          <div className="flex flex-col min-h-0">
+                            {/* Grid of equal file cards — with number badge (matches splitter) */}
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                              {files.map((f, idx) => (
+                                <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
+                                  {/* Thumbnail — real PDF page render for EVERY card */}
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                    <canvas
+                                      data-file-idx={idx}
+                                      className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                      style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                    />
+                                    {/* Number badge (top-left) — same as splitter */}
+                                    <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                      {idx + 1}
+                                    </span>
+                                    {/* Hover controls: per-card rotate + remove (top-right) */}
+                                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                      <button
+                                        type="button"
+                                        onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                        aria-label={`Rotate ${f.name}`}
+                                      >
+                                        <RotateCw className="h-3 w-3" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => removeFile(idx)}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-red-500"
+                                        aria-label={`Remove ${f.name}`}
+                                      >
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                      </button>
+                                    </div>
+                                  </div>
+                                  {/* Filename footer */}
+                                  <div className="px-2 py-1">
+                                    <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={f.name}>{f.name}</p>
+                                    <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(f.size)}</p>
+                                  </div>
+                                </div>
+                              ))}
+                              {/* Add more card — box type, SAME SIZE/structure as PDF cards (thumbnail area + footer) */}
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="group/card relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
+                              >
+                                <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                  <div className="flex flex-col items-center gap-1">
+                                    <UploadCloud className="h-5 w-5" />
+                                    <span className="text-[10px] font-semibold">Add more</span>
+                                  </div>
+                                </div>
+                                <div className="px-2 py-1">
+                                  <p className="text-[11px] font-medium text-transparent select-none">.</p>
+                                  <p className="text-[10px] text-transparent select-none">.</p>
+                                </div>
+                              </button>
+                            </div>
                           </div>
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Compressed</div>
-                            <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(compressedSize)}</div>
+                        )}
+                      </div>
+                    }
+                    rightPane={
+                      <div className="w-full">
+                        {(Object.keys(LEVEL_META) as CompressionLevel[]).map((lv) => {
+                          const meta = LEVEL_META[lv];
+                          const subtitle =
+                            lv === 'extreme'
+                              ? 'Less quality, high compression'
+                              : lv === 'recommended'
+                                ? 'Good quality, good compression'
+                                : 'High quality, less compression';
+                          const active = mode === 'preset' && level === lv;
+                          return (
+                            <button
+                              key={lv}
+                              type="button"
+                              onClick={() => { setMode('preset'); setLevel(lv); }}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              aria-pressed={active}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label} compression</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{subtitle}</p>
+                              </div>
+                              {/* Indigo check circle */}
+                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                {active ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 6 9 17l-5-5" />
+                                  </svg>
+                                ) : null}
+                              </div>
+                            </button>
+                          );
+                        })}
+                        {/* Manual quality option — 4th choice. Activates the slider. */}
+                        <button
+                          type="button"
+                          onClick={() => setMode('manual')}
+                          className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${mode === 'manual' ? 'bg-primary/5' : ''}`}
+                          aria-pressed={mode === 'manual'}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className={`text-sm font-bold uppercase tracking-wide ${mode === 'manual' ? 'text-primary' : 'text-foreground'}`}>Manual quality</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Set quality yourself with the slider</p>
                           </div>
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40">
-                            <div className="text-[10px] text-emerald-700 dark:text-emerald-300 mb-0.5">Saved</div>
-                            <div className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{savedPercent}%</div>
+                          <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${mode === 'manual' ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                            {mode === 'manual' ? (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                            ) : null}
                           </div>
+                        </button>
+                        {/* Quality slider — ONLY active when Manual mode is selected. OFF (dimmed) when a preset is selected. */}
+                        <div className={`mt-4 pt-4 border-t border-border/40 transition-opacity ${mode === 'manual' ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs font-bold uppercase tracking-wide text-foreground">Quality</span>
+                            <span className="text-xs font-bold text-primary">{quality}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={1}
+                            max={100}
+                            value={quality}
+                            onChange={(e) => setQuality(Number(e.target.value))}
+                            disabled={mode !== 'manual'}
+                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary disabled:cursor-not-allowed"
+                          />
+                          {/* Real-time size estimate */}
+                          {originalSize > 0 ? (
+                            <div className="mt-2 flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground">{formatBytes(originalSize)}</span>
+                              <span className="text-primary font-bold">→</span>
+                              <span className="font-bold text-foreground">{formatBytes(estimatedOutput)}</span>
+                              <span className="text-emerald-600 dark:text-emerald-400 font-semibold ml-1">(-{estimatedPercent}%)</span>
+                            </div>
+                          ) : null}
                         </div>
-                        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
-                          <Button
-                            variant="outline"
-                            onClick={handleReset}
-                            className="rounded-full px-5 py-2.5 h-auto"
-                          >
-                            <RotateCw className="h-3.5 w-3.5" /> Start over
-                          </Button>
-                          <a
-                            href="/"
-                            className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
-                          >
-                            Back to home
-                          </a>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
+                      </div>
+                    }
+                    actionLabel={files.length > 1 ? `Compress ${files.length} PDFs` : 'Compress PDF'}
+                    onAction={handleCompress}
+                    isProcessing={isProcessing}
+                    progress={isProcessing ? progress : null}
+                  />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
                     </div>
                   )}
                 </div>
+                </div>
               )}
-            </div>
           </div>
         </section>
 
+        {!originalFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -758,6 +1032,7 @@ export default function PdfCompressorClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

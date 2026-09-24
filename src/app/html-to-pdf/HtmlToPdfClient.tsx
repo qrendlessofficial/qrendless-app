@@ -3,15 +3,26 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
+import {
+  PdfToolWorkspace,
+  PdfOptionList,
+  PdfOptionItem,
+} from '@/components/shared/PdfToolWorkspace';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   FileText,
   Code2,
   Download,
-  Loader2,
   Settings2,
   Zap,
   Shield,
@@ -29,9 +40,8 @@ import {
   Minimize2,
   Merge,
   Crop,
-  Link as LinkIcon,
-  ClipboardPaste,
   CheckCircle2,
+  ArrowLeft,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -402,7 +412,8 @@ export default function HtmlToPdfClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={(htmlInput.trim() !== '' || urlInput.trim() !== '') ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+        {!(htmlInput.trim() !== '' || urlInput.trim() !== '') && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -445,161 +456,190 @@ export default function HtmlToPdfClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL (ilovepdf-style: input → options → process → download)
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
-            <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
-              {/* 1. Mode tabs + input (ilovepdf-style input card) */}
-              <Card className="border-border/40">
-                <CardContent className="p-3 sm:p-5">
-                  <div className="flex flex-col sm:flex-row gap-2 sm:gap-2 mb-3 sm:mb-4">
-                    <button
-                      type="button"
-                      onClick={() => setMode('paste')}
-                      className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all no-underline ${mode === 'paste' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                    >
-                      <ClipboardPaste className="h-3.5 w-3.5" /> Paste HTML
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMode('url')}
-                      className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all no-underline ${mode === 'url' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                    >
-                      <LinkIcon className="h-3.5 w-3.5" /> Enter URL
-                    </button>
-                  </div>
-
-                  {mode === 'paste' ? (
-                    <div>
-                      <Label className="text-[10px] sm:text-xs font-semibold">HTML code</Label>
-                      <textarea
-                        value={htmlInput}
-                        onChange={(e) => setHtmlInput(e.target.value)}
-                        placeholder={SAMPLE_HTML}
-                        spellCheck={false}
-                        rows={10}
-                        className="mt-1 w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-[11px] sm:text-xs font-mono leading-relaxed text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary resize-y min-h-[200px]"
-                        aria-label="Paste your HTML code here"
+          <div className={(htmlInput.trim() !== '' || urlInput.trim() !== '') ? 'px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
+            {/* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */}
+            <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                <PdfToolNavRail activeHref="/html-to-pdf/" />
+                {/* WORKSPACE — existing split-view */}
+                <div className="flex-1 min-w-0 compressor-workspace">
+                  <style>{`
+                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    .compressor-workspace { overflow: hidden !important; }
+                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside { overflow-y: auto !important; }
+                    html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                  `}</style>
+                  <div className="max-w-5xl mx-auto space-y-4 sm:space-y-5">
+              {/* 1. Split-view workspace: live HTML preview (left) + input + options + sticky action (right) */}
+              <PdfToolWorkspace
+                title="HTML to PDF"
+                icon={<FileText className="h-5 w-5" />}
+                className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                headerBadge={
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                    Back
+                  </button>
+                }
+                leftPane={
+                  <div className="flex flex-col h-full">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider">Live Preview</span>
+                      <span className="text-[10px] sm:text-[11px] text-muted-foreground">
+                        {mode === 'paste' ? 'From pasted HTML' : 'From URL'}
+                      </span>
+                    </div>
+                    {mode === 'paste' && htmlInput.trim() ? (
+                      <iframe
+                        title="HTML preview"
+                        srcDoc={htmlInput}
+                        sandbox=""
+                        className="flex-1 w-full rounded-lg border border-border/40 bg-white"
+                        style={{ minHeight: '320px' }}
                       />
-                      <div className="mt-1.5 flex items-center justify-between gap-2">
-                        <p className="text-[10px] sm:text-[11px] text-muted-foreground">
-                          100% browser-based · No upload to server
+                    ) : (
+                      <div className="flex-1 flex flex-col items-center justify-center text-center p-6 rounded-lg border-2 border-dashed border-border/40 bg-muted/30 min-h-[320px]">
+                        <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                          <Eye className="h-6 w-6" />
+                        </div>
+                        <p className="text-xs sm:text-sm font-semibold text-foreground mb-1">
+                          {mode === 'url' ? 'Preview shows after convert' : 'Live preview will appear here'}
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => setHtmlInput(SAMPLE_HTML)}
-                          className="shrink-0 text-[10px] sm:text-[11px] text-primary hover:text-primary/80 underline underline-offset-2"
-                        >
-                          Load sample
-                        </button>
+                        <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-xs">
+                          {mode === 'url'
+                            ? 'Enter a URL on the right, then click Convert to fetch and render the page.'
+                            : 'Paste your HTML code on the right to see a live preview here.'}
+                        </p>
                       </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <Label className="text-[10px] sm:text-xs font-semibold">Web page URL</Label>
-                      <input
-                        type="url"
-                        inputMode="url"
-                        value={urlInput}
-                        onChange={(e) => setUrlInput(e.target.value)}
-                        placeholder="https://example.com/article.html"
-                        spellCheck={false}
-                        className="mt-1 w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
-                        aria-label="Enter a web page URL to fetch and convert"
+                    )}
+                  </div>
+                }
+                rightPane={
+                  <div className="space-y-5">
+                    <PdfOptionList>
+                      <PdfOptionItem
+                        title="Paste HTML"
+                        subtitle="Type or paste your HTML code directly"
+                        selected={mode === 'paste'}
+                        onClick={() => setMode('paste')}
                       />
-                      <p className="mt-1.5 text-[10px] sm:text-[11px] text-muted-foreground">
-                        100% browser-based · No upload to server. Most sites block cross-origin (CORS) — if URL fails, copy the page source and paste it instead.
-                      </p>
-                    </div>
-                  )}
-                  {error && (
-                    <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                      {error}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* 2. Settings: page size + orientation + margin + process button */}
-              <Card className="border-border/40">
-                <CardContent className="p-3 sm:p-5">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                    <div className="sm:col-span-1">
-                      <Label className="text-[10px] sm:text-xs font-semibold">Page size</Label>
-                      <div className="mt-1 grid grid-cols-3 gap-2">
-                        {(['a4', 'letter', 'legal'] as const).map((s) => (
+                      <PdfOptionItem
+                        title="Enter URL"
+                        subtitle="Fetch a web page and render it to PDF"
+                        selected={mode === 'url'}
+                        onClick={() => setMode('url')}
+                      />
+                    </PdfOptionList>
+                    {mode === 'paste' ? (
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">HTML code</Label>
                           <button
-                            key={s}
                             type="button"
-                            onClick={() => setPageSize(s)}
-                            className={`px-2 py-2 rounded-lg text-[11px] sm:text-xs font-semibold uppercase transition-all no-underline ${pageSize === s ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                            onClick={() => setHtmlInput(SAMPLE_HTML)}
+                            className="shrink-0 text-[10px] sm:text-[11px] text-primary hover:text-primary/80 underline underline-offset-2"
                           >
-                            {s}
+                            Load sample
                           </button>
-                        ))}
+                        </div>
+                        <textarea
+                          value={htmlInput}
+                          onChange={(e) => setHtmlInput(e.target.value)}
+                          placeholder={SAMPLE_HTML}
+                          spellCheck={false}
+                          rows={8}
+                          className="mt-2 w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-[11px] sm:text-xs font-mono leading-relaxed text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary resize-y min-h-[160px]"
+                          aria-label="Paste your HTML code here"
+                        />
                       </div>
+                    ) : (
+                      <div>
+                        <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Web page URL</Label>
+                        <input
+                          type="url"
+                          inputMode="url"
+                          value={urlInput}
+                          onChange={(e) => setUrlInput(e.target.value)}
+                          placeholder="https://example.com/article.html"
+                          spellCheck={false}
+                          className="mt-2 w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+                          aria-label="Enter a web page URL to fetch and convert"
+                        />
+                        <p className="mt-1.5 text-[10px] text-muted-foreground">
+                          Most sites block cross-origin (CORS). If URL fails, copy the page source and paste it instead.
+                        </p>
+                      </div>
+                    )}
+                    <div>
+                      <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Page size</Label>
+                      <Select value={pageSize} onValueChange={(v) => setPageSize(v as PageSize)}>
+                        <SelectTrigger className="mt-2 w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="a4">A4</SelectItem>
+                          <SelectItem value="letter">Letter</SelectItem>
+                          <SelectItem value="legal">Legal</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
-                    <div className="sm:col-span-1">
-                      <Label className="text-[10px] sm:text-xs font-semibold">Orientation</Label>
-                      <div className="mt-1 grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setOrientation('portrait')}
-                          className={`px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${orientation === 'portrait' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                        >
-                          Portrait
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setOrientation('landscape')}
-                          className={`px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${orientation === 'landscape' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                        >
-                          Landscape
-                        </button>
-                      </div>
+                    <div>
+                      <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Orientation</Label>
+                      <Select value={orientation} onValueChange={(v) => setOrientation(v as Orientation)}>
+                        <SelectTrigger className="mt-2 w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="portrait">Portrait</SelectItem>
+                          <SelectItem value="landscape">Landscape</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
-                    <div className="sm:col-span-1">
-                      <Label className="text-[10px] sm:text-xs font-semibold">Margins</Label>
-                      <div className="mt-1 grid grid-cols-3 gap-2">
-                        {(['none', 'small', 'big'] as const).map((m) => (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() => setMarginPreset(m)}
-                            className={`px-2 py-2 rounded-lg text-[11px] sm:text-xs font-semibold capitalize transition-all no-underline ${marginPreset === m ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                          >
-                            {m}
-                          </button>
-                        ))}
-                      </div>
+                    <div>
+                      <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Margin</Label>
+                      <Select value={marginPreset} onValueChange={(v) => setMarginPreset(v as MarginPreset)}>
+                        <SelectTrigger className="mt-2 w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">None</SelectItem>
+                          <SelectItem value="small">Small</SelectItem>
+                          <SelectItem value="big">Big</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
-                  <div className="mt-4">
-                    <Button
-                      onClick={handleConvert}
-                      disabled={isProcessing}
-                      className="w-full sm:w-auto rounded-full px-6 py-2.5 h-auto text-xs sm:text-sm font-bold"
-                    >
-                      {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-                      {isProcessing ? 'Converting...' : 'Convert to PDF'}
-                    </Button>
-                  </div>
-                  {isProcessing && (
-                    <div className="mt-4">
-                      <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
-                        <span>{progressLabel}</span>
-                        <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
-                      </div>
-                      <Progress value={progress} />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                }
+                actionLabel="Convert to PDF"
+                onAction={handleConvert}
+                isProcessing={isProcessing}
+                progress={isProcessing ? progress : null}
+                actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                onBack={handleReset}
+              />
 
-              {/* 3. Success card with green Download + preview + Start over + Back to home */}
+              {error && (
+                <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                  {error}
+                </div>
+              )}
+
+              {/* 2. Success card with green Download + preview + Start over + Back to home */}
               {pdfBlobUrl && (
                 <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
                   <CardContent className="p-3 sm:p-5 space-y-4">
@@ -646,10 +686,13 @@ export default function HtmlToPdfClient() {
                   </CardContent>
                 </Card>
               )}
-            </div>
+                  </div>
+                </div>
+              </div>
           </div>
         </section>
 
+        {!(htmlInput.trim() !== '' || urlInput.trim() !== '') && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -908,6 +951,7 @@ export default function HtmlToPdfClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

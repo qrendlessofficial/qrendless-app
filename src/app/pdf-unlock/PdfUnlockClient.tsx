@@ -3,13 +3,16 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { PdfToolWorkspace, PdfFileCard } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import { Button } from '@/components/ui/button';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   FileText,
   Upload,
+  UploadCloud,
   Download,
   Loader2,
   Zap,
@@ -124,6 +127,7 @@ export default function PdfUnlockClient() {
       resultUrlRef.current = null;
     }
     setOriginalFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     setOriginalSize(file.size);
 
     // Probe whether the PDF is encrypted (so we can show the password field)
@@ -316,74 +320,75 @@ export default function PdfUnlockClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+        {!originalFile && (<>
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
               <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" /> Remove Owner Password
+                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-border/40 bg-muted/50">
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
+                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-500" /> Remove Owner Password
                   </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                  <span className="w-px h-2.5 sm:h-3 bg-border" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
                     <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
                   </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
+                  <span className="w-px h-2.5 sm:h-3 bg-border" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-600 font-semibold">
                     <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark
                   </span>
                 </div>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
                 Free PDF Unlock
               </h1>
 
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
                 Remove a password from a PDF in your browser. Clear print, copy, and edit blocks. Type the password once if needed. 100% browser-based — your PDF and password never leave your device.
               </p>
 
               <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
                 <a
                   href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
                 >
                   <Unlock className="h-4 w-4" /> Start Unlocking
                   <ArrowRight className="h-3.5 w-3.5 ml-1" />
                 </a>
                 <a
                   href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-muted/50 border-2 border-border text-foreground hover:bg-muted text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
                 >
                   <Layers className="h-4 w-4" /> How It Works
                 </a>
               </div>
 
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+              <div className="hidden lg:grid mt-6 pt-4 border-t border-border/40 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">1</span>
-                  <span className="text-[10px] text-white/60">Click</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">1</span>
+                  <span className="text-[10px] text-muted-foreground/70">Click</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">100%</span>
+                  <span className="text-[10px] text-muted-foreground/70">Browser-Based</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">0</span>
-                  <span className="text-[10px] text-white/60">Uploads</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">0</span>
+                  <span className="text-[10px] text-muted-foreground/70">Uploads</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                  <span className="text-[10px] text-white/60">Cost Forever</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">$0</span>
+                  <span className="text-[10px] text-muted-foreground/70">Cost Forever</span>
                 </div>
               </div>
             </div>
           </div>
-        </ScrollFadeSection>
+        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
@@ -408,12 +413,14 @@ export default function PdfUnlockClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
+          <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10'}>
+            {!originalFile && (
             <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Unlock Tool</div>
               <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
@@ -423,8 +430,9 @@ export default function PdfUnlockClient() {
                 Drop your PDF, type the password if asked, click Unlock PDF. 100% in your browser.
               </p>
             </div>
+            )}
 
-            <div className="max-w-3xl mx-auto">
+            <div className={originalFile ? 'w-full' : 'max-w-3xl mx-auto'}>
               {!originalFile ? (
                 /* ── UPLOAD AREA ── */
                 <div
@@ -432,7 +440,7 @@ export default function PdfUnlockClient() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
+                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -441,7 +449,7 @@ export default function PdfUnlockClient() {
                       fileInputRef.current?.click();
                     }
                   }}
-                  aria-label="Upload PDF: click, drag and drop, or paste from clipboard"
+                  aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
                 >
                   <input
                     ref={fileInputRef}
@@ -450,14 +458,24 @@ export default function PdfUnlockClient() {
                     onChange={handleFileInput}
                     className="hidden"
                   />
-                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
-                    {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
+                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                    {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
                   </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
-                    {dragOver ? 'Drop your PDF here' : 'Click, drop, or paste a PDF'}
+                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
-                    Supports any .pdf file. You can also paste with Ctrl+V (Cmd+V on Mac). Your PDF never leaves your device.
+                  <Button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    className="rounded-full px-6 py-2.5 h-auto"
+                  >
+                    <UploadCloud className="h-4 w-4" /> Select PDF files
+                  </Button>
+                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                    100% browser-based · No upload to server
                   </p>
                   {error && (
                     <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
@@ -465,56 +483,118 @@ export default function PdfUnlockClient() {
                     </div>
                   )}
                 </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. File info card */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-start gap-3 sm:gap-4">
-                        <div className="inline-flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs sm:text-sm font-bold text-foreground truncate">{originalFile.name}</p>
-                          <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 tabular-nums">
-                            {formatBytes(originalSize)} {needsPassword ? ' · encrypted' : ' · not encrypted'}
-                          </p>
-                        </div>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
-                          aria-label="Remove PDF and pick another"
-                        >
-                          <X className="h-3.5 w-3.5" /> Remove
-                        </button>
+              ) : hasResult ? (
+                /* ── RESULT CARD ── (post-process success per ilovepdf spec) */
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <CardContent className="p-3 sm:p-5">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
+                        <Check className="h-4 w-4" />
                       </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Honest limitation — upfront yellow warning per ilovepdf spec */}
-                  {!hasResult && (
-                    <Card className="border-amber-500/40 bg-amber-500/5">
-                      <CardContent className="p-3 sm:p-4">
-                        <div className="flex items-start gap-2.5">
-                          <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                          <div className="min-w-0">
-                            <p className="text-[11px] sm:text-xs font-bold text-amber-700 dark:text-amber-300">Honest limitation</p>
-                            <p className="text-[10px] sm:text-[11px] text-amber-700/90 dark:text-amber-300/80 leading-relaxed mt-0.5">
-                              This tool removes <strong>owner-password restrictions</strong> from PDFs that do not require a password to open. It <strong>cannot decrypt open-password PDFs</strong> — pdf-lib loads the file with <code>ignoreEncryption</code> and re-saves it without the /Encrypt dictionary, but if the original required a user password to open, the streams are still encrypted and the output may not open. For AES-256 user passwords, use Adobe Acrobat or qpdf on a desktop.
-                            </p>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 3. Password field (only if encrypted) */}
-                  {!hasResult && needsPassword && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5 space-y-3 sm:space-y-4">
+                      <span className="text-xs sm:text-sm font-bold text-foreground">Done! Your PDF is re-saved.</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
+                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                        <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
+                        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
+                      </div>
+                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                        <div className="text-[10px] text-muted-foreground mb-0.5">Unlocked</div>
+                        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(resultSize)}</div>
+                      </div>
+                    </div>
+                    {notice && (
+                      <div className="mb-3 flex items-start gap-2 rounded-lg border bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 px-3 py-2">
+                        <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                        <p className="text-[10px] sm:text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">{notice}</p>
+                      </div>
+                    )}
+                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                      <button
+                        onClick={handleDownload}
+                        className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
+                      >
+                        <Download className="h-4 w-4" /> Download Unlocked PDF
+                      </button>
+                      <button
+                        onClick={handleReset}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                      </button>
+                      <button
+                        onClick={handleBackHome}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <HomeIcon className="h-3.5 w-3.5" /> Back to home
+                      </button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/pdf-unlock/" />
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                  {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
+                  <style>{`
+                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    .compressor-workspace { overflow: hidden !important; }
+                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside { overflow-y: auto !important; }
+                    html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                  `}</style>
+                  <PdfToolWorkspace
+                    title="Unlock PDF"
+                    icon={<Unlock className="h-5 w-5" />}
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    leftPane={
+                    <div className="flex-1 flex flex-col items-center justify-center gap-3">
+                      <PdfFileCard
+                        filename={originalFile.name}
+                        fileSize={formatBytes(originalSize)}
+                        onRemove={handleReset}
+                        badge={
+                          needsPassword ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold">
+                              <Lock className="h-3 w-3" /> Encrypted
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold">
+                              <Check className="h-3 w-3" /> Not encrypted
+                            </span>
+                          )
+                        }
+                      />
+                      <p className="text-[11px] text-muted-foreground text-center max-w-[280px]">
+                        {needsPassword
+                          ? 'This PDF has an encryption flag. Type the password below if you know it.'
+                          : 'No encryption flag detected — the tool will re-save without it.'}
+                      </p>
+                    </div>
+                  }
+                  rightPane={
+                    <>
+                      {/* Password field — only when encrypted */}
+                      {needsPassword ? (
                         <div>
-                          <Label htmlFor="pdf-unlock-password" className="text-[10px] sm:text-xs font-semibold">Password (to open the file)</Label>
+                          <Label htmlFor="pdf-unlock-password" className="text-xs font-semibold">Password (to open the file)</Label>
                           <div className="relative mt-1.5">
                             <Input
                               id="pdf-unlock-password"
@@ -523,7 +603,7 @@ export default function PdfUnlockClient() {
                               onChange={(e) => setPassword(e.target.value)}
                               placeholder="Type the PDF password"
                               autoComplete="current-password"
-                              className="pr-10 text-xs sm:text-sm"
+                              className="pr-10 text-sm h-10"
                             />
                             <button
                               type="button"
@@ -534,121 +614,47 @@ export default function PdfUnlockClient() {
                               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                             </button>
                           </div>
-                        </div>
-                        <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2">
-                          <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                          <p className="text-[10px] sm:text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">
-                            Browser-based pdf-lib loads the PDF with <code>ignoreEncryption</code> — it does not need the password to read the structure. The password field above is accepted for UX parity with ilovepdf.com but pdf-lib does not actually use it to decrypt streams. For strong AES-256 user passwords, the file streams may still be encrypted — use Adobe Acrobat or qpdf.
+                          <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
+                            pdf-lib loads with <code>ignoreEncryption</code> — the password is accepted for UX parity with ilovepdf.com but not actually used to decrypt streams.
                           </p>
                         </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 4. Info note (when not encrypted) */}
-                  {!hasResult && !needsPassword && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
+                      ) : (
                         <div className="flex items-start gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 px-3 py-2">
                           <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                          <p className="text-[10px] sm:text-[11px] text-emerald-800 dark:text-emerald-200 leading-relaxed">
+                          <p className="text-[11px] text-emerald-800 dark:text-emerald-200 leading-snug">
                             This PDF is not encrypted. Click "Unlock PDF" to re-save it cleanly without any encryption flag.
                           </p>
                         </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                      )}
 
-                  {/* 5. Progress bar (while processing) */}
-                  {isProcessing && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                          <span className="text-xs sm:text-sm font-semibold text-foreground">Unlocking your PDF…</span>
-                          <span className="ml-auto text-xs font-bold text-primary tabular-nums">{progress}%</span>
+                      {/* Error display */}
+                      {error && !isProcessing && (
+                        <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                          {error}
                         </div>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className="h-full bg-primary transition-all"
-                            style={{ width: `${progress}%` }}
-                          />
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* 6. Unlock button */}
-                  {!hasResult && !isProcessing && (
-                    <button
-                      onClick={handleUnlock}
-                      className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm w-full sm:w-auto"
-                    >
-                      <Unlock className="h-4 w-4" /> Unlock PDF
-                    </button>
-                  )}
-
-                  {/* 7. Result card — green success per ilovepdf spec */}
-                  {hasResult && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
-                            <Check className="h-4 w-4" />
-                          </div>
-                          <span className="text-xs sm:text-sm font-bold text-foreground">Done! Your PDF is re-saved.</span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
-                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
-                          </div>
-                          <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                            <div className="text-[10px] text-muted-foreground mb-0.5">Unlocked</div>
-                            <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(resultSize)}</div>
-                          </div>
-                        </div>
-                        {notice && (
-                          <div className="mb-3 flex items-start gap-2 rounded-lg border bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 px-3 py-2">
-                            <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                            <p className="text-[10px] sm:text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">{notice}</p>
-                          </div>
-                        )}
-                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                          <button
-                            onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
-                          >
-                            <Download className="h-4 w-4" /> Download Unlocked PDF
-                          </button>
-                          <button
-                            onClick={handleReset}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                          </button>
-                          <button
-                            onClick={handleBackHome}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <HomeIcon className="h-3.5 w-3.5" /> Back to home
-                          </button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {error && !isProcessing && (
-                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                      {error}
-                    </div>
-                  )}
+                      )}
+                    </>
+                  }
+                  actionLabel="Unlock PDF"
+                  onAction={handleUnlock}
+                  isProcessing={isProcessing}
+                  progress={isProcessing ? progress : null}
+                  actionHint="Removes owner-password restrictions only — cannot decrypt open-password PDFs in-browser"
+                  onBack={handleReset}
+                  />
+                  </div>
+                </div>
+              )}
+              {error && !isProcessing && hasResult && (
+                <div className="mt-4 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                  {error}
                 </div>
               )}
             </div>
           </div>
         </section>
 
+        {!originalFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -880,6 +886,7 @@ export default function PdfUnlockClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

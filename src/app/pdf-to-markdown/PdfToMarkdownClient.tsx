@@ -3,10 +3,13 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
+import {
+  PdfToolWorkspace,
+  PdfFileCard,
+} from '@/components/shared/PdfToolWorkspace';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
 import {
   FileText,
   UploadCloud,
@@ -33,8 +36,8 @@ import {
   Copy,
   Check,
   Type as TypeIcon,
-  X,
   CheckCircle2,
+  ArrowLeft,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -251,6 +254,7 @@ export default function PdfToMarkdownClient() {
     setNumPages(null);
     setTotalChars(0);
     setPdfFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
       const pdfjsLib = await import('pdfjs-dist');
       if (pdfjsLib.GlobalWorkerOptions) {
@@ -415,10 +419,11 @@ export default function PdfToMarkdownClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
+        {!pdfFile && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -458,13 +463,14 @@ export default function PdfToMarkdownClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL (ilovepdf-style: dropzone → file row → options → process → download)
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
-            <div className="max-w-2xl mx-auto">
+            <div className={pdfFile ? 'max-w-4xl mx-auto' : 'max-w-2xl mx-auto'}>
               {!pdfFile ? (
                 /* ── UPLOAD DROPZONE (ilovepdf pattern) ── */
                 <div
@@ -504,7 +510,7 @@ export default function PdfToMarkdownClient() {
                     }}
                     className="rounded-full px-6 py-2.5 h-auto"
                   >
-                    <UploadCloud className="h-4 w-4" /> Select PDF file
+                    <UploadCloud className="h-4 w-4" /> Select PDF files
                   </Button>
                   <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
                     100% browser-based · No upload to server
@@ -516,71 +522,78 @@ export default function PdfToMarkdownClient() {
                   )}
                 </div>
               ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-5">
-                  {/* 1. PDF info row with X remove */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{pdfFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span>{formatBytes(pdfFile.size)}</span>
-                            <span className="text-border/60">·</span>
-                            <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
-                          </div>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={handleReset}
-                          aria-label="Remove file"
-                          className="shrink-0 text-muted-foreground hover:text-foreground"
-                        >
-                          <X className="h-5 w-5" />
-                        </Button>
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/pdf-to-markdown/" />
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                    <style>{`
+                      .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                      .compressor-workspace { overflow: hidden !important; }
+                      .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                      .compressor-workspace aside { overflow-y: auto !important; }
+                      html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                      .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                      .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                      .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                      .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    `}</style>
+                    <div className="space-y-4 sm:space-y-5">
+                  {/* 1. Split-view workspace: file card (left) + options + sticky action (right) */}
+                  <PdfToolWorkspace
+                    title="PDF to Markdown"
+                    icon={<FileText className="h-5 w-5" />}
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    leftPane={
+                      <div className="flex items-center justify-center h-full py-6">
+                        <PdfFileCard
+                          filename={pdfFile.name}
+                          fileSize={formatBytes(pdfFile.size)}
+                          pageCount={numPages ?? undefined}
+                          onRemove={handleReset}
+                        />
                       </div>
-                    </CardContent>
-                  </Card>
+                    }
+                    rightPane={
+                      <div className="space-y-3 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+                        <p className="font-semibold text-foreground">Output: one .md file</p>
+                        <p>
+                          Each PDF page becomes a section with a{' '}
+                          <code className="px-1 py-0.5 rounded bg-muted text-foreground text-[10px]">## Page N</code>{' '}
+                          header. Headings are detected from font sizes; bullet points are detected from bullet characters.
+                        </p>
+                        <p>
+                          Click <span className="font-semibold text-foreground">Convert to Markdown</span> below to extract the text layer of your PDF using pdf.js. Images are not extracted — only text.
+                        </p>
+                      </div>
+                    }
+                    actionLabel={`Convert to Markdown${numPages ? ` (${numPages} page${numPages === 1 ? '' : 's'})` : ''}`}
+                    onAction={handleConvert}
+                    isProcessing={isProcessing}
+                    progress={isProcessing ? progress : null}
+                    actionDisabled={!numPages}
+                    actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                    onBack={handleReset}
+                  />
 
-                  {/* 2. Convert action */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <Label className="text-[10px] sm:text-xs font-semibold">Step 1 — Extract text to Markdown</Label>
-                        <span className="text-[10px] sm:text-[11px] text-muted-foreground">Output: one .md file</span>
-                      </div>
-                      <div>
-                        <Button
-                          onClick={handleConvert}
-                          disabled={isProcessing || !numPages}
-                          className="w-full sm:w-auto rounded-full px-6 py-2.5 h-auto text-xs sm:text-sm font-bold"
-                        >
-                          {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-                          {isProcessing ? 'Converting...' : `Convert ${numPages ? `${numPages} Page${numPages === 1 ? '' : 's'}` : ''} to Markdown`}
-                        </Button>
-                      </div>
-                      {isProcessing && (
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
-                            <span>{progressLabel}</span>
-                            <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
-                          </div>
-                          <Progress value={progress} />
-                        </div>
-                      )}
-                      {error && (
-                        <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                          {error}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                  {error && (
+                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                      {error}
+                    </div>
+                  )}
 
-                  {/* 3. Success card with green Download + Copy + preview + Start over + Back to home */}
+                  {/* 2. Success card with green Download + Copy + preview + Start over + Back to home */}
                   {pagePreviews.length > 0 && (
                     <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
                       <CardContent className="p-3 sm:p-5 space-y-4">
@@ -638,11 +651,14 @@ export default function PdfToMarkdownClient() {
                     </Card>
                   )}
                 </div>
+                  </div>
+                </div>
               )}
             </div>
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -901,6 +917,7 @@ export default function PdfToMarkdownClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

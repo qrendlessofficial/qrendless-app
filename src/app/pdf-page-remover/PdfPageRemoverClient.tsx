@@ -5,10 +5,12 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import {
+  PdfToolWorkspace,
+} from '@/components/shared/PdfToolWorkspace';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   Trash2,
-  Upload,
   UploadCloud,
   Download,
   Loader2,
@@ -29,6 +31,7 @@ import {
   FileImage,
   Check,
   X,
+  RotateCcw,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -100,7 +103,6 @@ export default function PdfPageRemoverClient() {
   const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
-  const [progressLabel, setProgressLabel] = useState<string>('');
   const [resultBlobUrl, setResultBlobUrl] = useState<string | null>(null);
   const [resultSize, setResultSize] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
@@ -136,9 +138,9 @@ export default function PdfPageRemoverClient() {
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
-    setProgressLabel('');
     setRemoveSet(new Set());
     setPdfFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
       const pdfjsLib = await import('pdfjs-dist');
       if (pdfjsLib.GlobalWorkerOptions) {
@@ -268,17 +270,14 @@ export default function PdfPageRemoverClient() {
     setError(null);
     setIsProcessing(true);
     setProgress(0);
-    setProgressLabel('Loading PDF...');
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     setResultBlobUrl(null);
     setResultSize(0);
     try {
       const { PDFDocument } = await import('pdf-lib');
-      setProgressLabel('Reading file...');
       setProgress(20);
       const bytes = await pdfFile.arrayBuffer();
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      setProgressLabel('Removing pages...');
       setProgress(50);
       // pdf-lib removePage takes a 0-based index. Remove in descending order so indices stay valid.
       const indices = Array.from(removeSet).map((p) => p - 1).sort((a, b) => b - a);
@@ -287,7 +286,6 @@ export default function PdfPageRemoverClient() {
           pdfDoc.removePage(idx);
         }
       }
-      setProgressLabel('Saving new PDF...');
       setProgress(80);
       const outBytes = await pdfDoc.save();
       const blob = new Blob([outBytes], { type: 'application/pdf' });
@@ -296,7 +294,6 @@ export default function PdfPageRemoverClient() {
       resultBlobUrlRef.current = url;
       setResultSize(blob.size);
       setProgress(100);
-      setProgressLabel('Done!');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong while removing pages. Please try again.';
       if (/encrypted|password/i.test(message)) {
@@ -330,7 +327,6 @@ export default function PdfPageRemoverClient() {
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
-    setProgressLabel('');
     setError(null);
   }, []);
 
@@ -338,11 +334,12 @@ export default function PdfPageRemoverClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (clean white, ilovepdf-style)
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection className="bg-background">
+        {!pdfFile && (<>
+        <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
             <div className="text-center max-w-3xl mx-auto">
               <div className="flex justify-center mb-3 sm:mb-4">
@@ -369,7 +366,7 @@ export default function PdfPageRemoverClient() {
               </div>
             </div>
           </div>
-        </ScrollFadeSection>
+        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
@@ -394,6 +391,7 @@ export default function PdfPageRemoverClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
@@ -410,7 +408,7 @@ export default function PdfPageRemoverClient() {
               </p>
             </div>
 
-            <div className="max-w-2xl mx-auto">
+            <div className={pdfFile && !resultBlobUrl ? 'max-w-5xl mx-auto' : 'max-w-2xl mx-auto'}>
               {!pdfFile ? (
                 /* ── UPLOAD AREA ── */
                 <div
@@ -418,7 +416,7 @@ export default function PdfPageRemoverClient() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-6 sm:p-10 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/60 bg-muted/20'}`}
+                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -436,86 +434,121 @@ export default function PdfPageRemoverClient() {
                     onChange={handleFileInput}
                     className="hidden"
                   />
-                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                    {isReading ? <Loader2 className="h-6 w-6 animate-spin" /> : <UploadCloud className="h-6 w-6" />}
+                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                    {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
                   </div>
-                  <h3 className="text-base sm:text-lg font-bold text-foreground mb-1">
-                    {dragOver ? 'Drop PDF file here' : 'Drop PDF file here or click to browse'}
+                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto mb-4">
-                    Pick any .pdf file. You can also paste from your clipboard. Your file never leaves your device.
-                  </p>
                   <Button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       fileInputRef.current?.click();
                     }}
-                    className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110"
+                    className="rounded-full px-6 py-2.5 h-auto"
                   >
-                    <Upload className="h-4 w-4" /> Select PDF file
+                    <UploadCloud className="h-4 w-4" /> Select PDF files
                   </Button>
+                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                    100% browser-based · No upload to server
+                  </p>
                   {error && (
                     <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
                       {error}
                     </div>
                   )}
                 </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. PDF info card */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{pdfFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span>{formatBytes(pdfFile.size)}</span>
-                            <span className="text-border/60">·</span>
-                            <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
-                          </div>
-                        </div>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Pick Another</span>
-                        </button>
+              ) : resultBlobUrl ? (
+                /* ── RESULT CARD (post-process — unchanged from prior audit) ── */
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <CardContent className="p-3 sm:p-5">
+                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <FileText className="h-5 w-5 sm:h-6 w-6" />
                       </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Thumbnails — click to mark for removal */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-foreground">Your trimmed PDF is ready!</div>
+                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                          {removeSet.size} page{removeSet.size === 1 ? '' : 's'} removed · {remainingCount} page{remainingCount === 1 ? '' : 's'} left · {formatBytes(resultSize)}
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={handleDownload}
+                        className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        <Download className="h-4 w-4" /> Download
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleReset}
+                        className="rounded-full px-6 py-2.5 h-auto"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                      </Button>
+                      <a
+                        href="/"
+                        className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
+                      >
+                        Back to home
+                      </a>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  <PdfToolNavRail activeHref="/pdf-page-remover/" />
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                    <style>{`
+                      .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                      .compressor-workspace { overflow: hidden !important; }
+                      .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                      .compressor-workspace aside { overflow-y: auto !important; }
+                      html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                      .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                      .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                      .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                      .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    `}</style>
+                    <PdfToolWorkspace
+                      title="Delete Pages"
+                      icon={<Trash2 className="h-5 w-5" />}
+                      className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                      actionLabel={removeSet.size > 0 ? `Delete ${removeSet.size} page${removeSet.size === 1 ? '' : 's'}` : 'Delete Pages'}
+                      onAction={handleRemove}
+                      isProcessing={isProcessing}
+                      progress={isProcessing ? progress : null}
+                      actionDisabled={!numPages || removeSet.size === 0 || removeSet.size >= (numPages ?? 1)}
+                      actionHint={numPages ? `${numPages} page${numPages === 1 ? '' : 's'} in source · ${formatBytes(pdfFile.size)} · Result keeps ${remainingCount} page${remainingCount === 1 ? '' : 's'}.` : 'Reading PDF…'}
+                      headerBadge={
+                        <button
+                          type="button"
+                          onClick={handleReset}
+                          className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                        >
+                          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                          Back
+                        </button>
+                      }
+                  leftPane={
+                    <div className="flex-1 flex flex-col">
+                      {/* Header row */}
                       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                         <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
                           <Eye className="h-3.5 w-3.5" /> Click Pages to Remove
                         </span>
-                        <div className="flex items-center gap-2">
-                          {numPages && numPages > MAX_THUMBS && (
-                            <span className="text-[10px] sm:text-xs text-muted-foreground">
-                              Showing first {MAX_THUMBS} of {numPages}
-                            </span>
-                          )}
-                          {removeSet.size > 0 && (
-                            <button
-                              type="button"
-                              onClick={clearSelection}
-                              className="text-[10px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground"
-                            >
-                              Clear ({removeSet.size})
-                            </button>
-                          )}
-                        </div>
+                        {numPages && numPages > MAX_THUMBS && (
+                          <span className="text-[10px] sm:text-xs text-muted-foreground">
+                            Showing first {MAX_THUMBS} of {numPages}
+                          </span>
+                        )}
                       </div>
 
                       {thumbs.length === 0 ? (
-                        <div className="flex items-center justify-center py-6 text-muted-foreground">
+                        <div className="flex-1 flex items-center justify-center py-12 text-muted-foreground">
                           {isGeneratingThumbs ? (
                             <div className="flex items-center gap-2 text-xs">
                               <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
@@ -525,8 +558,8 @@ export default function PdfPageRemoverClient() {
                           )}
                         </div>
                       ) : (
-                        <>
-                          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 sm:gap-3">
+                        <div className="flex-1 overflow-y-auto pr-1 -mr-1">
+                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3">
                             {thumbs.map((t) => {
                               const selected = removeSet.has(t.pageNum);
                               return (
@@ -540,9 +573,20 @@ export default function PdfPageRemoverClient() {
                                 >
                                   <div className="relative aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
                                     <img src={t.url} alt={`Page ${t.pageNum}`} className="max-w-full max-h-full object-contain" />
-                                    <span className={`absolute top-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-white text-[10px] font-bold transition-all ${selected ? 'bg-destructive' : 'bg-black/40 opacity-0 group-hover:opacity-100'}`}>
-                                      {selected ? <X className="h-3 w-3" /> : <Check className="h-3 w-3" />}
+                                    {/* Page number badge (top-left) */}
+                                    <span className={`absolute top-1 left-1 inline-flex h-5 min-w-5 px-1 items-center justify-center rounded-full text-[10px] font-bold tabular-nums ${selected ? 'bg-destructive text-white' : 'bg-black/60 text-white'}`}>
+                                      {t.pageNum}
                                     </span>
+                                    {/* X / Undo button (top-right) */}
+                                    <span className={`absolute top-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-white text-[10px] font-bold transition-all ${selected ? 'bg-destructive' : 'bg-black/40 opacity-0 group-hover:opacity-100'}`}>
+                                      {selected ? <RotateCcw className="h-3 w-3" /> : <X className="h-3 w-3" />}
+                                    </span>
+                                    {/* Destructive overlay (when marked) */}
+                                    {selected && (
+                                      <div className="absolute inset-0 bg-destructive/20 flex items-center justify-center">
+                                        <span className="text-[9px] font-bold text-destructive bg-white/90 dark:bg-slate-900/90 px-1.5 py-0.5 rounded">REMOVED</span>
+                                      </div>
+                                    )}
                                   </div>
                                   <div className={`text-[10px] mt-1 font-semibold ${selected ? 'text-destructive line-through' : 'text-foreground'}`}>
                                     Page {t.pageNum}
@@ -552,127 +596,65 @@ export default function PdfPageRemoverClient() {
                             })}
                           </div>
 
-                          {/* Hint row */}
                           {numPages && numPages > MAX_THUMBS && (
                             <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-3 leading-relaxed">
                               You can only mark the first {MAX_THUMBS} pages from the thumbnails. To remove pages past page {MAX_THUMBS}, split the PDF first or use the PDF Splitter to pick the exact range.
                             </p>
                           )}
-
-                          {/* Selection summary */}
-                          <div className="mt-3 flex items-center justify-between flex-wrap gap-2 text-[11px] sm:text-xs">
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                              <span><span className="font-bold text-destructive">{removeSet.size}</span> page{removeSet.size === 1 ? '' : 's'} marked for removal</span>
-                            </div>
-                            {numPages !== null && (
-                              <span className="text-muted-foreground">
-                                Result: <span className="font-bold text-emerald-600 dark:text-emerald-400">{remainingCount}</span> page{remainingCount === 1 ? '' : 's'} ({formatBytes(pdfFile.size)})
-                              </span>
-                            )}
-                          </div>
-                        </>
+                        </div>
                       )}
-                    </CardContent>
-                  </Card>
+                    </div>
+                  }
+                  rightPane={
+                    <div className="space-y-4">
+                      {/* Summary — flat text line */}
+                      <div className="text-sm text-foreground">
+                        <span className="font-bold tabular-nums">{removeSet.size}</span>
+                        <span className="text-muted-foreground"> of </span>
+                        <span className="font-bold tabular-nums">{numPages ?? '—'}</span>
+                        <span className="text-muted-foreground"> page{(numPages ?? 0) === 1 ? '' : 's'} marked</span>
+                      </div>
 
-                  {/* 3. Action bar */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center sm:justify-center">
-                        {thumbs.length > 0 && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={selectAllVisible}
-                            className="rounded-full px-6 py-2.5 h-auto"
-                          >
-                            <Check className="h-3.5 w-3.5" /> Mark all visible
-                          </Button>
-                        )}
+                      {/* Quick actions — simple outline buttons */}
+                      <div className="flex flex-wrap gap-2">
                         <Button
                           type="button"
                           variant="outline"
-                          onClick={handleReset}
-                          className="rounded-full px-6 py-2.5 h-auto"
+                          size="sm"
+                          onClick={selectAllVisible}
+                          disabled={isProcessing || thumbs.length === 0}
+                          className="rounded-full h-8 text-[11px]"
                         >
-                          <ArrowLeft className="h-3.5 w-3.5" /> Pick another PDF
+                          <Check className="h-3.5 w-3.5" /> Mark all visible
                         </Button>
                         <Button
                           type="button"
-                          onClick={handleRemove}
-                          disabled={isProcessing || !numPages || removeSet.size === 0 || removeSet.size >= (numPages ?? 1)}
-                          className="rounded-full px-6 py-2.5 h-auto bg-primary text-primary-foreground hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
+                          variant="outline"
+                          size="sm"
+                          onClick={clearSelection}
+                          disabled={isProcessing || removeSet.size === 0}
+                          className="rounded-full h-8 text-[11px]"
                         >
-                          {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                          {isProcessing ? 'Removing...' : `Remove ${removeSet.size} page${removeSet.size === 1 ? '' : 's'}`}
+                          <X className="h-3.5 w-3.5" /> Clear ({removeSet.size})
                         </Button>
                       </div>
-
-                      {isProcessing && (
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
-                            <span>{progressLabel}</span>
-                            <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
-                          </div>
-                          <div className="h-2 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
-                          </div>
-                        </div>
-                      )}
-                      {error && (
-                        <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                          {error}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* 4. Result */}
-                  {resultBlobUrl && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your trimmed PDF is ready!</div>
-                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                              {removeSet.size} page{removeSet.size === 1 ? '' : 's'} removed · {remainingCount} page{remainingCount === 1 ? '' : 's'} left · {formatBytes(resultSize)}
-                            </div>
-                          </div>
-                          <Button
-                            type="button"
-                            onClick={handleDownload}
-                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
-                          >
-                            <Download className="h-4 w-4" /> Download
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={handleReset}
-                            className="rounded-full px-6 py-2.5 h-auto"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                          </Button>
-                          <a
-                            href="/"
-                            className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
-                          >
-                            Back to home
-                          </a>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                    </div>
+                  }
+                  onBack={handleReset}
+                />
+                  </div>
+                </div>
+              )}
+              {error && !resultBlobUrl && (
+                <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                  {error}
                 </div>
               )}
             </div>
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -903,6 +885,7 @@ export default function PdfPageRemoverClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

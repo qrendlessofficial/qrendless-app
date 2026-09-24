@@ -3,14 +3,24 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { PdfToolWorkspace, PdfFileCard, PdfAddButton } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   Type,
   Upload,
+  UploadCloud,
   Download,
   Loader2,
   Settings2,
@@ -37,6 +47,7 @@ import {
   Move,
   Palette,
   Sparkles,
+  X,
   Home as HomeIcon,
 } from 'lucide-react';
 
@@ -102,6 +113,7 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
 }
 
 type ApplyMode = 'specific' | 'all';
+type FontName = 'Helvetica' | 'Times' | 'Courier';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfAddTextClient() {
@@ -110,6 +122,7 @@ export default function PdfAddTextClient() {
   const [selectedPage, setSelectedPage] = useState<number>(1);
   const [applyMode, setApplyMode] = useState<ApplyMode>('specific');
   const [text, setText] = useState<string>('Hello PDF');
+  const [font, setFont] = useState<FontName>('Helvetica');
   const [fontSize, setFontSize] = useState<number>(24);
   const [color, setColor] = useState<string>('#FF0000');
   const [opacity, setOpacity] = useState<number>(100);
@@ -154,6 +167,7 @@ export default function PdfAddTextClient() {
     setProgressLabel('');
     setNumPages(null);
     setPdfFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     setSelectedPage(1);
     try {
       const { PDFDocument } = await import('pdf-lib');
@@ -228,6 +242,7 @@ export default function PdfAddTextClient() {
   }, []);
 
   const onTextChange = useCallback((v: string) => { setText(v); clearResult(); }, [clearResult]);
+  const onFontChange = useCallback((v: FontName) => { setFont(v); clearResult(); }, [clearResult]);
   const onFontSizeChange = useCallback((v: number) => { setFontSize(v); clearResult(); }, [clearResult]);
   const onColorChange = useCallback((v: string) => { setColor(v); clearResult(); }, [clearResult]);
   const onOpacityChange = useCallback((v: number) => { setOpacity(v); clearResult(); }, [clearResult]);
@@ -237,7 +252,21 @@ export default function PdfAddTextClient() {
   const onApplyModeChange = useCallback((v: ApplyMode) => { setApplyMode(v); clearResult(); }, [clearResult]);
   const onPageChange = useCallback((v: number) => { setSelectedPage(v); clearResult(); }, [clearResult]);
 
-  // ─── Render page preview using pdfjs-dist (only when in specific mode) ───
+  // Page navigator: Prev / Next
+  const onPrevPage = useCallback(() => {
+    setSelectedPage((p) => {
+      if (p > 1) { clearResult(); return p - 1; }
+      return p;
+    });
+  }, [clearResult]);
+  const onNextPage = useCallback(() => {
+    setSelectedPage((p) => {
+      if (numPages && p < numPages) { clearResult(); return p + 1; }
+      return p;
+    });
+  }, [clearResult, numPages]);
+
+  // ─── Render page preview using pdfjs-dist (always preview selectedPage) ───
   useEffect(() => {
     if (!pdfFile) return;
     let cancelled = false;
@@ -250,7 +279,7 @@ export default function PdfAddTextClient() {
         }
         const buf = await pdfFile.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true }).promise;
-        const pageToRender = applyMode === 'specific' ? selectedPage : 1;
+        const pageToRender = selectedPage;
         if (pageToRender < 1 || pageToRender > pdf.numPages) return;
         const page = await pdf.getPage(pageToRender);
         const vp1 = page.getViewport({ scale: 1 });
@@ -276,7 +305,7 @@ export default function PdfAddTextClient() {
       }
     })();
     return () => { cancelled = true; };
-  }, [pdfFile, selectedPage, applyMode]);
+  }, [pdfFile, selectedPage]);
 
   // ─── Click on preview to place text ───
   const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -316,7 +345,12 @@ export default function PdfAddTextClient() {
       setProgress(20);
       const bytes = await pdfFile.arrayBuffer();
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      const helv = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const fontObj =
+        font === 'Times'
+          ? await pdfDoc.embedFont(StandardFonts.TimesRoman)
+          : font === 'Courier'
+            ? await pdfDoc.embedFont(StandardFonts.Courier)
+            : await pdfDoc.embedFont(StandardFonts.Helvetica);
       setProgressLabel('Drawing text...');
       setProgress(50);
       const pages = pdfDoc.getPages();
@@ -337,7 +371,7 @@ export default function PdfAddTextClient() {
           x: posX,
           y: posY,
           size: fontSize,
-          font: helv,
+          font: fontObj,
           color: textColor,
           opacity: op,
           rotate: degrees(rotation),
@@ -366,7 +400,7 @@ export default function PdfAddTextClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, text, fontSize, color, opacity, rotation, posX, posY, applyMode, selectedPage]);
+  }, [pdfFile, numPages, text, font, fontSize, color, opacity, rotation, posX, posY, applyMode, selectedPage]);
 
   // ─── Download the new PDF ───
   const handleDownload = useCallback(() => {
@@ -386,6 +420,7 @@ export default function PdfAddTextClient() {
     setSelectedPage(1);
     setApplyMode('specific');
     setText('Hello PDF');
+    setFont('Helvetica');
     setFontSize(24);
     setColor('#FF0000');
     setOpacity(100);
@@ -406,74 +441,75 @@ export default function PdfAddTextClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+        {!pdfFile && (<>
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
               <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" /> Click to Place
+                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-border/40 bg-muted/50">
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
+                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-500" /> Click to Place
                   </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                  <span className="w-px h-2.5 sm:h-3 bg-border" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
                     <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
                   </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
+                  <span className="w-px h-2.5 sm:h-3 bg-border" />
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-600 font-semibold">
                     <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark
                   </span>
                 </div>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
                 Free Add Text to PDF
               </h1>
 
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
                 Add text on any page at any position. Pick font size, color, opacity, and rotation. Click on the preview to place it, or type exact X and Y. 100% browser-based — your PDF never leaves your device.
               </p>
 
               <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
                 <a
                   href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
                 >
                   <Type className="h-4 w-4" /> Add Text Now
                   <ArrowRight className="h-3.5 w-3.5 ml-1" />
                 </a>
                 <a
                   href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-muted/50 border-2 border-border text-foreground hover:bg-muted text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
                 >
                   <Layers className="h-4 w-4" /> How It Works
                 </a>
               </div>
 
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+              <div className="hidden lg:grid mt-6 pt-4 border-t border-border/40 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">8-72</span>
-                  <span className="text-[10px] text-white/60">Font Size (pt)</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">8-72</span>
+                  <span className="text-[10px] text-muted-foreground/70">Font Size (pt)</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">100%</span>
+                  <span className="text-[10px] text-muted-foreground/70">Browser-Based</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">Any</span>
-                  <span className="text-[10px] text-white/60">Page or All</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">Any</span>
+                  <span className="text-[10px] text-muted-foreground/70">Page or All</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                  <span className="text-[10px] text-white/60">Cost Forever</span>
+                  <span className="text-lg font-bold text-foreground tabular-nums">$0</span>
+                  <span className="text-[10px] text-muted-foreground/70">Cost Forever</span>
                 </div>
               </div>
             </div>
           </div>
-        </ScrollFadeSection>
+        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
@@ -498,12 +534,14 @@ export default function PdfAddTextClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL (the actual Add Text to PDF UI)
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
+          <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10'}>
+            {!pdfFile && (
             <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Add Text to PDF Tool</div>
               <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
@@ -516,8 +554,9 @@ export default function PdfAddTextClient() {
                 Note: The tool uses the standard Helvetica font. Position is measured in points from the bottom-left corner (1 point = 1/72 inch). For big centered stamps on every page, use the PDF Watermark tool.
               </p>
             </div>
+            )}
 
-            <div className="max-w-5xl mx-auto">
+            <div className={pdfFile ? 'w-full' : 'max-w-5xl mx-auto'}>
               {!pdfFile ? (
                 /* ── UPLOAD AREA ── */
                 <div
@@ -525,7 +564,7 @@ export default function PdfAddTextClient() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
+                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -543,14 +582,24 @@ export default function PdfAddTextClient() {
                     onChange={handleFileInput}
                     className="hidden"
                   />
-                  <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
-                    {isReading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
+                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                    {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
                   </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
-                    {dragOver ? 'Drop your PDF here' : 'Click, drop, or paste a PDF'}
+                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
-                    Supports any PDF. You can also paste a copied PDF with Ctrl+V (Cmd+V on Mac). Your file never leaves your device.
+                  <Button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    className="rounded-full px-6 py-2.5 h-auto"
+                  >
+                    <UploadCloud className="h-4 w-4" /> Select PDF files
+                  </Button>
+                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                    100% browser-based · No upload to server
                   </p>
                   {error && (
                     <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
@@ -558,274 +607,86 @@ export default function PdfAddTextClient() {
                     </div>
                   )}
                 </div>
+              ) : resultBlobUrl ? (
+                /* ── RESULT CARD ── (post-process success per ilovepdf spec) */
+                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <CardContent className="p-3 sm:p-5">
+                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-foreground">Your PDF with the added text is ready</div>
+                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                          {applyMode === 'all' ? `All ${numPages} page${numPages === 1 ? '' : 's'}` : `Page ${selectedPage}`} · {formatBytes(resultSize)}
+                        </div>
+                      </div>
+                      <button
+                        onClick={handleDownload}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
+                      >
+                        <Download className="h-4 w-4" /> Download PDF
+                      </button>
+                      <button
+                        onClick={handleReset}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                      </button>
+                      <button
+                        onClick={handleBackHome}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
+                      >
+                        <HomeIcon className="h-3.5 w-3.5" /> Back to home
+                      </button>
+                    </div>
+                  </CardContent>
+                </Card>
               ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-6">
-                  {/* 1. PDF info card */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{pdfFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span>{formatBytes(pdfFile.size)}</span>
-                            <span className="text-border/60">·</span>
-                            <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
-                          </div>
-                        </div>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 shrink-0"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Pick Another</span>
-                        </button>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Settings grid: text + sliders + page + position */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                        {/* Text */}
-                        <div className="sm:col-span-2">
-                          <Label htmlFor="text-input" className="text-[10px] sm:text-xs font-semibold">Text to add</Label>
-                          <Input
-                            id="text-input"
-                            type="text"
-                            value={text}
-                            onChange={(e) => onTextChange(e.target.value)}
-                            placeholder="Type the text to add..."
-                            className="mt-1.5 text-sm h-10"
-                            maxLength={200}
-                            autoComplete="off"
-                          />
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1">Up to 200 characters. Uses the standard Helvetica font.</p>
-                        </div>
-
-                        {/* Font size */}
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1">
-                            <Type className="h-3 w-3" /> Font size {fontSize}pt
-                          </Label>
-                          <Slider
-                            value={[fontSize]}
-                            min={8}
-                            max={72}
-                            step={1}
-                            onValueChange={(v) => onFontSizeChange(v[0] ?? 24)}
-                            className="mt-3"
-                          />
-                          <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
-                            <span>8pt</span><span>72pt</span>
-                          </div>
-                        </div>
-
-                        {/* Opacity */}
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1">
-                            <Eye className="h-3 w-3" /> Opacity {opacity}%
-                          </Label>
-                          <Slider
-                            value={[opacity]}
-                            min={0}
-                            max={100}
-                            step={5}
-                            onValueChange={(v) => onOpacityChange(v[0] ?? 100)}
-                            className="mt-3"
-                          />
-                          <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
-                            <span>0%</span><span>100%</span>
-                          </div>
-                        </div>
-
-                        {/* Rotation */}
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1">
-                            <RotateCw className="h-3 w-3" /> Rotation {rotation}°
-                          </Label>
-                          <Slider
-                            value={[rotation]}
-                            min={0}
-                            max={360}
-                            step={15}
-                            onValueChange={(v) => onRotationChange(v[0] ?? 0)}
-                            className="mt-3"
-                          />
-                          <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
-                            <span>0°</span><span>360°</span>
-                          </div>
-                        </div>
-
-                        {/* Color */}
-                        <div>
-                          <Label htmlFor="color-input" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1">
-                            <Palette className="h-3 w-3" /> Color {color.toUpperCase()}
-                          </Label>
-                          <div className="mt-1.5 flex items-center gap-2">
-                            <input
-                              id="color-input"
-                              type="color"
-                              value={color}
-                              onChange={(e) => onColorChange(e.target.value)}
-                              className="h-10 w-12 rounded-md border border-border/60 cursor-pointer bg-background p-0.5"
-                              aria-label="Pick text color"
-                            />
-                            <input
-                              type="text"
-                              value={color}
-                              onChange={(e) => onColorChange(e.target.value)}
-                              className="h-10 flex-1 px-2 rounded-md border border-border/60 bg-background text-xs font-mono text-foreground"
-                              maxLength={7}
-                              spellCheck={false}
-                              aria-label="Type hex color"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Apply to + Page selector */}
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Apply to</Label>
-                          <div className="mt-1.5 flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => onApplyModeChange('specific')}
-                              className={`flex-1 px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all no-underline ${applyMode === 'specific' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                            >
-                              Specific Page
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onApplyModeChange('all')}
-                              className={`flex-1 px-3 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all no-underline ${applyMode === 'all' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                            >
-                              All Pages
-                            </button>
-                          </div>
-                          {applyMode === 'specific' && numPages && (
-                            <div className="mt-3">
-                              <Label htmlFor="page-input" className="text-[10px] sm:text-xs font-semibold">Page number (1-{numPages})</Label>
-                              <Input
-                                id="page-input"
-                                type="number"
-                                min={1}
-                                max={numPages}
-                                value={selectedPage}
-                                onChange={(e) => {
-                                  const n = parseInt(e.target.value, 10);
-                                  if (!isNaN(n) && n >= 1 && n <= numPages) onPageChange(n);
-                                }}
-                                className="mt-1.5 text-sm h-10 w-24"
-                              />
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Position X / Y */}
-                        <div className="sm:col-span-2">
-                          <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1">
-                            <Move className="h-3 w-3" /> Position (X, Y in points from bottom-left)
-                          </Label>
-                          <div className="mt-1.5 flex items-center gap-2">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] font-mono text-muted-foreground">X</span>
-                              <Input
-                                type="number"
-                                min={0}
-                                max={Math.max(1, Math.round(pageVpRef.current.width))}
-                                value={posX}
-                                onChange={(e) => {
-                                  const n = parseInt(e.target.value, 10);
-                                  if (!isNaN(n) && n >= 0) onPosXChange(n);
-                                }}
-                                className="w-24 text-sm h-10"
-                                aria-label="X position in points"
-                              />
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] font-mono text-muted-foreground">Y</span>
-                              <Input
-                                type="number"
-                                min={0}
-                                max={Math.max(1, Math.round(pageVpRef.current.height))}
-                                value={posY}
-                                onChange={(e) => {
-                                  const n = parseInt(e.target.value, 10);
-                                  if (!isNaN(n) && n >= 0) onPosYChange(n);
-                                }}
-                                className="w-24 text-sm h-10"
-                                aria-label="Y position in points"
-                              />
-                            </div>
-                            <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed flex-1">
-                              Tip: Click on the preview below to place the text. 1 point = 1/72 inch.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Action buttons */}
-                      <div className="mt-4 flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
-                        <button
-                          onClick={handleAddText}
-                          disabled={isProcessing || !numPages || !text.trim()}
-                          className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
-                        >
-                          {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Type className="h-4 w-4" />}
-                          {isProcessing ? 'Adding...' : 'Add Text'}
-                        </button>
-                        <button
-                          onClick={handleReset}
-                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" /> Pick Another PDF
-                        </button>
-                      </div>
-
-                      {isProcessing && (
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
-                            <span>{progressLabel}</span>
-                            <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
-                          </div>
-                          <div className="h-2 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
-                          </div>
-                        </div>
-                      )}
-                      {error && (
-                        <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                          {error}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* 3. Live preview — click to place */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-                        <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
-                          <MousePointerClick className="h-3.5 w-3.5" />
-                          Live Preview — Click to Place the Text
-                        </Label>
-                        <span className="text-[10px] sm:text-[11px] text-muted-foreground">
-                          Page {applyMode === 'all' ? 1 : selectedPage} of {numPages ?? '?'} · {Math.round(pageVpRef.current.width)}×{Math.round(pageVpRef.current.height)} pt
-                        </span>
-                      </div>
-                      <div className="relative flex justify-center rounded-lg border border-border/40 bg-muted/20 p-3 sm:p-4">
-                        {/* Position marker overlay — small red dot showing current X/Y on the rendered page */}
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/pdf-add-text/" />
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                  {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
+                  <style>{`
+                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    .compressor-workspace { overflow: hidden !important; }
+                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside { overflow-y: auto !important; }
+                    html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                  `}</style>
+                  <PdfToolWorkspace
+                    title="Add Text to PDF"
+                    icon={<Type className="h-5 w-5" />}
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    leftPane={
+                    <div className="flex-1 flex flex-col gap-3">
+                      {/* Canvas + marker overlay */}
+                      <div className="relative flex justify-center rounded-lg border border-border/40 bg-muted/20 p-3 flex-1 flex items-center min-h-[280px]">
+                        {/* Position marker — 12px red dot + white ring */}
                         {(() => {
                           const vp = pageVpRef.current;
                           const scale = renderScaleRef.current || 1;
                           if (!vp || vp.width <= 0 || vp.height <= 0 || isRenderingPreview) return null;
-                          // Convert PDF coords (bottom-left origin) to screen coords (top-left) at our render scale.
-                          // We add p-3 (12px) padding offset on the wrapper, but the canvas itself starts at the centered position.
-                          const sx = (posX * scale);
-                          const sy = ((vp.height - posY) * scale);
+                          // Convert PDF coords (bottom-left origin) to screen coords (top-left) at render scale.
+                          const sx = posX * scale;
+                          const sy = (vp.height - posY) * scale;
                           return (
                             <div
                               aria-hidden
@@ -833,8 +694,8 @@ export default function PdfAddTextClient() {
                                 position: 'absolute',
                                 left: '50%',
                                 top: '50%',
-                                marginLeft: `${sx - ((vp.width * scale) / 2)}px`,
-                                marginTop: `${sy - ((vp.height * scale) / 2) - 12}px`,
+                                marginLeft: `${sx - (vp.width * scale) / 2}px`,
+                                marginTop: `${sy - (vp.height * scale) / 2 - 12}px`,
                                 transform: 'translate(-50%, -50%)',
                                 width: '12px',
                                 height: '12px',
@@ -856,59 +717,258 @@ export default function PdfAddTextClient() {
                             ref={canvasRef}
                             onClick={handleCanvasClick}
                             className="max-w-full h-auto rounded-md border border-border/40 shadow-sm cursor-crosshair"
-                            style={{ maxHeight: '520px', objectFit: 'contain' }}
+                            style={{ maxHeight: '460px', objectFit: 'contain' }}
                             aria-label="PDF page preview — click to place the text"
                           />
                         )}
                       </div>
-                      <p className="mt-2 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed text-center">
-                        The preview shows the page so you can click anywhere to set X and Y. The red dot is the current position. After you click "Add Text", pdf-lib writes your text at that position. (The text appears only in the final PDF — the preview does not update.)
-                      </p>
-                    </CardContent>
-                  </Card>
 
-                  {/* 4. Result */}
-                  {resultBlobUrl && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your PDF with the added text is ready</div>
-                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                              {applyMode === 'all' ? `All ${numPages} page${numPages === 1 ? '' : 's'}` : `Page ${selectedPage}`} · {formatBytes(resultSize)}
-                            </div>
-                          </div>
+                      {/* Page navigator */}
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-border/40 bg-card px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={onPrevPage}
+                          disabled={!numPages || selectedPage <= 1}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                          aria-label="Previous page"
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" /> Prev
+                        </button>
+                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                          Page {selectedPage} of {numPages ?? '?'} · {Math.round(pageVpRef.current.width)}×{Math.round(pageVpRef.current.height)} pt
+                        </span>
+                        <button
+                          type="button"
+                          onClick={onNextPage}
+                          disabled={!numPages || selectedPage >= (numPages ?? 1)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                          aria-label="Next page"
+                        >
+                          Next <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <p className="text-[11px] text-muted-foreground text-center leading-snug">
+                        Click on the page to place the text marker. 1 point = 1/72 inch.
+                      </p>
+                    </div>
+                  }
+                  rightPane={
+                    <>
+                      {/* Text box row 1 — single text box per session */}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary text-[10px] font-bold">1</span>
+                            Text box
+                          </span>
                           <button
-                            onClick={handleDownload}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
+                            type="button"
+                            onClick={() => onTextChange('')}
+                            className="shrink-0 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                            aria-label="Clear text"
                           >
-                            <Download className="h-4 w-4" /> Download PDF
-                          </button>
-                          <button
-                            onClick={handleReset}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                          </button>
-                          <button
-                            onClick={handleBackHome}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                          >
-                            <HomeIcon className="h-3.5 w-3.5" /> Back to home
+                            <X className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                        <div>
+                          <Label htmlFor="text-input" className="text-xs font-semibold">Text content</Label>
+                          <Input
+                            id="text-input"
+                            type="text"
+                            value={text}
+                            onChange={(e) => onTextChange(e.target.value)}
+                            placeholder="Type the text to add..."
+                            className="mt-1 text-sm h-10"
+                            maxLength={200}
+                            autoComplete="off"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs font-semibold">Font</Label>
+                          <Select value={font} onValueChange={(v) => onFontChange(v as FontName)}>
+                            <SelectTrigger className="w-full mt-1 h-9 text-xs">
+                              <SelectValue placeholder="Pick a font" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Helvetica">Helvetica (sans-serif)</SelectItem>
+                              <SelectItem value="Times">Times (serif)</SelectItem>
+                              <SelectItem value="Courier">Courier (monospace)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label className="text-xs font-semibold flex items-center justify-between">
+                            <span>Size</span>
+                            <span className="text-muted-foreground font-mono">{fontSize}pt</span>
+                          </Label>
+                          <Slider
+                            value={[fontSize]}
+                            min={8}
+                            max={48}
+                            step={1}
+                            onValueChange={(v) => onFontSizeChange(v[0] ?? 24)}
+                            className="mt-2"
+                          />
+                          <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
+                            <span>8pt</span><span>48pt</span>
+                          </div>
+                        </div>
+                        <div>
+                          <Label htmlFor="color-input" className="text-xs font-semibold flex items-center gap-1">
+                            <Palette className="h-3 w-3" /> Color <span className="text-muted-foreground font-mono">{color.toUpperCase()}</span>
+                          </Label>
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <input
+                              id="color-input"
+                              type="color"
+                              value={color}
+                              onChange={(e) => onColorChange(e.target.value)}
+                              className="h-9 w-12 rounded-md border border-border/60 cursor-pointer bg-background p-0.5"
+                              aria-label="Pick text color"
+                            />
+                            <input
+                              type="text"
+                              value={color}
+                              onChange={(e) => onColorChange(e.target.value)}
+                              className="h-9 flex-1 px-2 rounded-md border border-border/60 bg-background text-xs font-mono text-foreground"
+                              maxLength={7}
+                              spellCheck={false}
+                              aria-label="Type hex color"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Advanced options */}
+                      <details className="rounded-lg border border-border/40 p-3">
+                        <summary className="cursor-pointer text-xs font-semibold text-foreground select-none">Advanced options (opacity, rotation, page)</summary>
+                        <div className="mt-3 space-y-3">
+                          <div>
+                            <Label className="text-xs font-semibold">Apply to</Label>
+                            <div className="mt-1.5 flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => onApplyModeChange('specific')}
+                                className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${applyMode === 'specific' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                              >
+                                Specific page
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onApplyModeChange('all')}
+                                className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${applyMode === 'all' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                              >
+                                All pages
+                              </button>
+                            </div>
+                          </div>
+                          {applyMode === 'specific' && numPages && (
+                            <div>
+                              <Label htmlFor="page-input" className="text-xs font-semibold">Page number (1-{numPages})</Label>
+                              <Input
+                                id="page-input"
+                                type="number"
+                                min={1}
+                                max={numPages}
+                                value={selectedPage}
+                                onChange={(e) => {
+                                  const n = parseInt(e.target.value, 10);
+                                  if (!isNaN(n) && n >= 1 && n <= numPages) onPageChange(n);
+                                }}
+                                className="mt-1 text-sm h-9 w-28"
+                              />
+                            </div>
+                          )}
+                          <div>
+                            <Label className="text-xs font-semibold">Position (X, Y in points)</Label>
+                            <div className="mt-1.5 flex items-center gap-2">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[10px] font-mono text-muted-foreground">X</span>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={Math.max(1, Math.round(pageVpRef.current.width))}
+                                  value={posX}
+                                  onChange={(e) => {
+                                    const n = parseInt(e.target.value, 10);
+                                    if (!isNaN(n) && n >= 0) onPosXChange(n);
+                                  }}
+                                  className="w-20 text-sm h-9"
+                                  aria-label="X position in points"
+                                />
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[10px] font-mono text-muted-foreground">Y</span>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={Math.max(1, Math.round(pageVpRef.current.height))}
+                                  value={posY}
+                                  onChange={(e) => {
+                                    const n = parseInt(e.target.value, 10);
+                                    if (!isNaN(n) && n >= 0) onPosYChange(n);
+                                  }}
+                                  className="w-20 text-sm h-9"
+                                  aria-label="Y position in points"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                          <div>
+                            <Label className="text-xs font-semibold flex items-center justify-between">
+                              <span>Opacity</span>
+                              <span className="text-muted-foreground font-mono">{opacity}%</span>
+                            </Label>
+                            <Slider
+                              value={[opacity]}
+                              min={0}
+                              max={100}
+                              step={5}
+                              onValueChange={(v) => onOpacityChange(v[0] ?? 100)}
+                              className="mt-2"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs font-semibold flex items-center justify-between">
+                              <span>Rotation</span>
+                              <span className="text-muted-foreground font-mono">{rotation}°</span>
+                            </Label>
+                            <Slider
+                              value={[rotation]}
+                              min={0}
+                              max={360}
+                              step={15}
+                              onValueChange={(v) => onRotationChange(v[0] ?? 0)}
+                              className="mt-2"
+                            />
+                          </div>
+                        </div>
+                      </details>
+
+                      {/* Error */}
+                      {error && !isProcessing && (
+                        <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                          {error}
+                        </div>
+                      )}
+                    </>
+                  }
+                  actionLabel="Add Text to PDF"
+                  onAction={handleAddText}
+                  isProcessing={isProcessing}
+                  actionDisabled={!numPages || !text.trim()}
+                  progress={isProcessing ? progress : null}
+                  onBack={handleReset}
+                  />
+                  </div>
                 </div>
               )}
             </div>
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1176,6 +1236,7 @@ export default function PdfAddTextClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

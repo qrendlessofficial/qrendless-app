@@ -6,10 +6,14 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
+import {
+  PdfToolWorkspace,
+  PdfOptionList,
+  PdfOptionItem,
+} from '@/components/shared/PdfToolWorkspace';
+import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   RotateCw,
-  RotateCcw,
   UploadCloud,
   Download,
   Loader2,
@@ -29,6 +33,7 @@ import {
   FileImage,
   X,
   CheckCircle2,
+  ArrowLeft,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -176,6 +181,7 @@ export default function PdfRotatorClient() {
     setPageRotations({});
     srcBytesRef.current = null;
     setPdfFile(file);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
       const pdfjsLib = await import('pdfjs-dist');
       if (pdfjsLib.GlobalWorkerOptions) {
@@ -404,10 +410,11 @@ export default function PdfRotatorClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
+        {!pdfFile && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -447,6 +454,7 @@ export default function PdfRotatorClient() {
             </div>
           </div>
         </section>
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
@@ -455,247 +463,278 @@ export default function PdfRotatorClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
             <div className="max-w-5xl mx-auto">
               {!pdfFile ? (
-                /* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      fileInputRef.current?.click();
-                    }
-                  }}
-                  aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    onChange={handleFileInput}
-                    className="hidden"
-                  />
-                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                    {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-                  </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
-                  </h3>
-                  <Button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
+                <div className="max-w-2xl mx-auto">
+                  {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
                     }}
-                    className="rounded-full px-6 py-2.5 h-auto"
+                    aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
                   >
-                    <UploadCloud className="h-4 w-4" /> Select PDF file
-                  </Button>
-                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                    100% browser-based · No upload to server
-                  </p>
-                  {error && (
-                    <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      onChange={handleFileInput}
+                      className="hidden"
+                    />
+                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                      {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                      {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
+                    </h3>
+                    <Button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                      className="rounded-full px-6 py-2.5 h-auto"
+                    >
+                      <UploadCloud className="h-4 w-4" /> Select PDF files
+                    </Button>
+                    <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                      100% browser-based · No upload to server
+                    </p>
+                    {error && (
+                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                        {error}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : resultBlobUrl ? (
+                /* ── RESULT CARD (preserved) ── */
+                <div className="max-w-2xl mx-auto">
+                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                    <CardContent className="p-3 sm:p-5 space-y-4">
+                      <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Your rotated PDF is ready!</div>
+                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                            {rotatedCount} page{rotatedCount === 1 ? '' : 's'} rotated · {formatBytes(resultSize)}
+                          </div>
+                        </div>
+                        <Button
+                          onClick={handleDownload}
+                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <Download className="h-4 w-4" /> Download
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                        <Button
+                          variant="outline"
+                          onClick={handleReset}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" /> Start over
+                        </Button>
+                        <a
+                          href="/"
+                          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                        >
+                          Back to home
+                        </a>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              ) : (
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/pdf-rotator/" />
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                  {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
+                  <style>{`
+                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    .compressor-workspace { overflow: hidden !important; }
+                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside { overflow-y: auto !important; }
+                    html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
+                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                  `}</style>
+                  <div className="max-w-5xl mx-auto space-y-4">
+                  <PdfToolWorkspace
+                    title="Rotate PDF"
+                    icon={<RotateCw className="h-5 w-5" />}
+                    headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    leftPane={
+                      <div className="flex flex-col h-full">
+                        {/* Small file header row with X remove */}
+                        <div className="flex items-center gap-3 mb-3 pb-3 border-b border-border/40">
+                          <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                            <FileText className="h-4 w-4" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-xs font-bold text-foreground truncate">{pdfFile.name}</div>
+                            <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
+                              <span>{formatBytes(pdfFile.size)}</span>
+                              <span className="text-border/60">·</span>
+                              <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
+                              <span className="text-border/60">·</span>
+                              <span className="inline-flex items-center gap-1 font-semibold text-primary">
+                                <RotateCw className="h-3 w-3" /> {rotatedCount} rotated
+                              </span>
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={handleReset}
+                            aria-label="Remove file"
+                            className="shrink-0 h-8 w-8 text-muted-foreground hover:text-foreground"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+
+                        {/* Thumbnails grid */}
+                        <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
+                          <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Eye className="h-3.5 w-3.5" /> Page Thumbnails
+                          </span>
+                          {numPages && numPages > MAX_THUMBS && (
+                            <span className="text-[10px] sm:text-xs text-muted-foreground">
+                              Showing first {MAX_THUMBS} of {numPages} pages
+                            </span>
+                          )}
+                        </div>
+                        {thumbs.length === 0 ? (
+                          <div className="flex items-center justify-center py-6 text-muted-foreground">
+                            {isGeneratingThumbs ? (
+                              <div className="flex items-center gap-2 text-xs">
+                                <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
+                              </div>
+                            ) : (
+                              <span className="text-xs">No thumbnails.</span>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3">
+                            {thumbs.map((t) => {
+                              const applied = pageRotations[t.pageNum] || 0;
+                              return (
+                                <div key={t.pageNum} className="text-center">
+                                  <div
+                                    className={`relative aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border ${applied !== 0 ? 'border-primary/60 ring-1 ring-primary/20' : 'border-border/40'} flex items-center justify-center p-1`}
+                                  >
+                                    <img
+                                      src={t.url}
+                                      alt={`Page ${t.pageNum}`}
+                                      className="max-w-full max-h-full object-contain pointer-events-none"
+                                      draggable={false}
+                                      style={{ transform: `rotate(${applied}deg)` }}
+                                    />
+                                    {/* Top-right: per-page rotate button (RotateCw) */}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRotatePage(t.pageNum)}
+                                      className="absolute top-1 right-1 z-10 inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-primary/15 hover:text-primary text-foreground transition-colors active:scale-90 shadow-sm border border-border/40"
+                                      aria-label={`Rotate page ${t.pageNum} 90 degrees clockwise`}
+                                      title="Rotate 90° clockwise"
+                                    >
+                                      <RotateCw className="h-3.5 w-3.5" />
+                                    </button>
+                                    {/* Top-left: applied-rotation badge */}
+                                    {applied !== 0 && (
+                                      <span className="absolute top-1 left-1 z-10 inline-flex items-center gap-0.5 h-6 px-1.5 rounded-md bg-primary text-primary-foreground text-[9px] font-bold tabular-nums shadow-sm">
+                                        {applied}°
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] mt-1 font-semibold text-foreground">Page {t.pageNum}</div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    }
+                    rightPane={
+                      <div className="space-y-3">
+                        <div>
+                          <Label className="text-[10px] sm:text-xs font-semibold">Rotate all pages</Label>
+                          <PdfOptionList>
+                            <PdfOptionItem
+                              title="Rotate all 90°"
+                              subtitle="Clockwise quarter turn"
+                              selected={false}
+                              onClick={() => handleRotateAll(90)}
+                            />
+                            <PdfOptionItem
+                              title="Rotate all 180°"
+                              subtitle="Half-turn (upside down)"
+                              selected={false}
+                              onClick={() => handleRotateAll(180)}
+                            />
+                            <PdfOptionItem
+                              title="Rotate all 270°"
+                              subtitle="Counter-clockwise quarter turn"
+                              selected={false}
+                              onClick={() => handleRotateAll(270)}
+                            />
+                          </PdfOptionList>
+                        </div>
+
+                        {rotatedCount > 0 && (
+                          <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-[11px] sm:text-xs text-primary font-semibold flex items-center gap-1.5">
+                            <RotateCw className="h-3.5 w-3.5" /> {rotatedCount} page{rotatedCount === 1 ? '' : 's'} queued for rotation
+                          </div>
+                        )}
+                      </div>
+                    }
+                    actionLabel={`Rotate PDF${rotatedCount > 0 ? ` (${rotatedCount})` : ''}`}
+                    onAction={handleRotate}
+                    isProcessing={isProcessing}
+                    actionDisabled={!numPages || rotatedCount === 0}
+                    progress={isProcessing ? progress : null}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Use the buttons on the right to rotate every page, or click rotate on individual thumbnails on the left. Each click adds 90°.'}
+                    onBack={handleReset}
+                  />
+                  {error && !isProcessing && (
+                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
                     </div>
                   )}
-                </div>
-              ) : (
-                /* ── FULL TOOL UI ── */
-                <div className="space-y-4 sm:space-y-5">
-                  {/* 1. PDF info row with X remove */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground truncate">{pdfFile.name}</div>
-                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-                            <span>{formatBytes(pdfFile.size)}</span>
-                            <span className="text-border/60">·</span>
-                            <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
-                          </div>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={handleReset}
-                          aria-label="Remove file"
-                          className="shrink-0 text-muted-foreground hover:text-foreground"
-                        >
-                          <X className="h-5 w-5" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* 2. Thumbnails */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                        <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                          <Eye className="h-3.5 w-3.5" /> Page Thumbnails
-                        </span>
-                        {numPages && numPages > MAX_THUMBS && (
-                          <span className="text-[10px] sm:text-xs text-muted-foreground">
-                            Showing first {MAX_THUMBS} of {numPages} pages
-                          </span>
-                        )}
-                      </div>
-                      {thumbs.length === 0 ? (
-                        <div className="flex items-center justify-center py-6 text-muted-foreground">
-                          {isGeneratingThumbs ? (
-                            <div className="flex items-center gap-2 text-xs">
-                              <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
-                            </div>
-                          ) : (
-                            <span className="text-xs">No thumbnails.</span>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 sm:gap-3">
-                          {thumbs.map((t) => {
-                            const applied = pageRotations[t.pageNum] || 0;
-                            return (
-                              <div key={t.pageNum} className="text-center">
-                                <div className={`relative aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border ${applied !== 0 ? 'border-primary/60 ring-1 ring-primary/20' : 'border-border/40'} flex items-center justify-center p-1`}>
-                                  <img src={t.url} alt={`Page ${t.pageNum}`} className="max-w-full max-h-full object-contain pointer-events-none" draggable={false} />
-                                  {/* Top-right: per-page rotate button (RotateCw) */}
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRotatePage(t.pageNum)}
-                                    className="absolute top-1 right-1 z-10 inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-primary/15 hover:text-primary text-foreground transition-colors active:scale-90 shadow-sm border border-border/40"
-                                    aria-label={`Rotate page ${t.pageNum} 90 degrees clockwise`}
-                                    title="Rotate 90° clockwise"
-                                  >
-                                    <RotateCw className="h-3.5 w-3.5" />
-                                  </button>
-                                  {/* Top-left: applied-rotation badge */}
-                                  {applied !== 0 && (
-                                    <span className="absolute top-1 left-1 z-10 inline-flex items-center gap-0.5 h-6 px-1.5 rounded-md bg-primary text-primary-foreground text-[9px] font-bold tabular-nums shadow-sm">
-                                      {applied}°
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-[10px] mt-1 font-semibold text-foreground">Page {t.pageNum}</div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* 3. Rotation settings — global "Rotate all" + Apply */}
-                  <Card className="border-border/40">
-                    <CardContent className="p-3 sm:p-5">
-                      <Label className="text-[10px] sm:text-xs font-semibold">Rotate all pages</Label>
-                      <p className="text-[10px] text-muted-foreground mt-0.5 mb-2.5 leading-snug">
-                        Apply a rotation to every page at once. For per-page rotation, use the rotate button on each thumbnail above.
-                      </p>
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleRotateAll(90)}
-                          className="flex flex-col items-center gap-1 px-2 py-3 rounded-lg text-[11px] sm:text-xs font-semibold transition-all no-underline bg-muted/60 hover:bg-primary/15 hover:text-primary text-foreground"
-                        >
-                          <RotateCw className="h-5 w-5" /> All 90°
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRotateAll(180)}
-                          className="flex flex-col items-center gap-1 px-2 py-3 rounded-lg text-[11px] sm:text-xs font-semibold transition-all no-underline bg-muted/60 hover:bg-primary/15 hover:text-primary text-foreground"
-                        >
-                          <RotateCw className="h-5 w-5 opacity-50" /> All 180°
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRotateAll(270)}
-                          className="flex flex-col items-center gap-1 px-2 py-3 rounded-lg text-[11px] sm:text-xs font-semibold transition-all no-underline bg-muted/60 hover:bg-primary/15 hover:text-primary text-foreground"
-                        >
-                          <RotateCcw className="h-5 w-5" /> All 270°
-                        </button>
-                      </div>
-
-                      <div className="mt-4 flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-center">
-                        <Button
-                          onClick={handleRotate}
-                          disabled={isProcessing || !numPages || rotatedCount === 0}
-                          className="rounded-full px-6 py-2.5 h-auto text-xs sm:text-sm font-bold w-full sm:w-auto"
-                        >
-                          {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
-                          {isProcessing ? 'Rotating...' : `Rotate PDF (${rotatedCount} page${rotatedCount === 1 ? '' : 's'})`}
-                        </Button>
-                      </div>
-
-                      {isProcessing && (
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
-                            <span>{progressLabel}</span>
-                            <span className="tabular-nums font-semibold text-foreground">{progress}%</span>
-                          </div>
-                          <Progress value={progress} />
-                        </div>
-                      )}
-                      {error && (
-                        <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                          {error}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* 4. Result */}
-                  {resultBlobUrl && (
-                    <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                      <CardContent className="p-3 sm:p-5 space-y-4">
-                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                          <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-foreground">Your rotated PDF is ready!</div>
-                            <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                              {rotatedCount} page{rotatedCount === 1 ? '' : 's'} rotated · {formatBytes(resultSize)}
-                            </div>
-                          </div>
-                          <Button
-                            onClick={handleDownload}
-                            className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
-                          >
-                            <Download className="h-4 w-4" /> Download
-                          </Button>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
-                          <Button
-                            variant="outline"
-                            onClick={handleReset}
-                            className="rounded-full px-5 py-2.5 h-auto"
-                          >
-                            <RotateCw className="h-3.5 w-3.5" /> Start over
-                          </Button>
-                          <a
-                            href="/"
-                            className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
-                          >
-                            Back to home
-                          </a>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                  </div>
+                  </div>
                 </div>
               )}
             </div>
           </div>
         </section>
 
+        {!pdfFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -926,6 +965,7 @@ export default function PdfRotatorClient() {
         </section>
 
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );
