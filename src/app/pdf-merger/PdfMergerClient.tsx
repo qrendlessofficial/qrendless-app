@@ -523,64 +523,48 @@ export default function PdfMergerClient() {
                       }
                   leftPane={
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                      {/* Horizontal scrollable row of file cards (drag to reorder) */}
-                      <div className="relative flex-1 min-h-0">
-                        <Reorder.Group
-                          axis="x"
-                          values={items}
-                          onReorder={setItems}
-                          className="flex gap-3 overflow-x-auto pb-2 items-stretch h-full"
-                          as="div"
-                        >
+                      <div className="flex flex-col min-h-0">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                           {items.map((item, idx) => (
-                            <Reorder.Item
-                              key={item.id}
-                              value={item}
-                              as="div"
-                              className="shrink-0 cursor-grab active:cursor-grabbing"
-                              style={{ touchAction: 'none' }}
-                            >
-                              <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col w-[201px]">
-                                <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
-                                  <canvas
-                                    data-file-idx={idx}
-                                    className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                    style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
-                                  />
-                                  <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
-                                    {idx + 1}
-                                  </span>
-                                  <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
-                                    <button
-                                      type="button"
-                                      onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
-                                      className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
-                                      aria-label={`Rotate ${item.name}`}
-                                    >
-                                      <RotateCw className="h-3 w-3" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => removeItem(item.id)}
-                                      className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-red-500"
-                                      aria-label={`Remove ${item.name}`}
-                                    >
-                                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                                    </button>
-                                  </div>
-                                </div>
-                                <div className="px-2 py-1">
-                                  <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={item.name}>{item.name}</p>
-                                  <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(item.size)}{item.pageCount ? ` · ${item.pageCount}p` : ''}</p>
+                            <div key={item.id} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
+                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                <canvas
+                                  data-file-idx={idx}
+                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                  style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                />
+                                <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                  {idx + 1}
+                                </span>
+                                <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                  <button
+                                    type="button"
+                                    onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                    aria-label={`Rotate ${item.name}`}
+                                  >
+                                    <RotateCw className="h-3 w-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeItem(item.id)}
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-red-500"
+                                    aria-label={`Remove ${item.name}`}
+                                  >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                  </button>
                                 </div>
                               </div>
-                            </Reorder.Item>
+                              <div className="px-2 py-1">
+                                <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={item.name}>{item.name}</p>
+                                <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(item.size)}{item.pageCount ? ` · ${item.pageCount}p` : ''}</p>
+                              </div>
+                            </div>
                           ))}
-                          {/* Add more box — INSIDE the Reorder.Group. Same structure as compressor's bulk add-more box. */}
                           <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="group/card shrink-0 self-start relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col w-[201px]"
+                            className="group/card relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
                           >
                             <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                               <div className="flex flex-col items-center gap-1">
@@ -593,7 +577,7 @@ export default function PdfMergerClient() {
                               <p className="text-[10px] text-transparent select-none">.</p>
                             </div>
                           </button>
-                        </Reorder.Group>
+                        </div>
                       </div>
                     </div>
                   }
