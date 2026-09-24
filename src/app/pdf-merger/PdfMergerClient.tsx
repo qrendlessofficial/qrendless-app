@@ -578,15 +578,22 @@ export default function PdfMergerClient() {
                           ))}
                         </Reorder.Group>
 
-                        {/* Big box "Add more" card — same style as compressor's dashed box */}
+                        {/* Big box "Add more" card — SAME structure as compressor (thumbnail + footer) */}
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="shrink-0 flex flex-col items-center justify-center gap-1 rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white"
-                          style={{ width: '180px', aspectRatio: '1/1' }}
+                          className="group/card shrink-0 relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col w-[180px]"
                         >
-                          <UploadCloud className="h-6 w-6" />
-                          <span className="text-[10px] font-semibold">Add more</span>
+                          <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                            <div className="flex flex-col items-center gap-1">
+                              <UploadCloud className="h-5 w-5" />
+                              <span className="text-[10px] font-semibold">Add more</span>
+                            </div>
+                          </div>
+                          <div className="px-2 py-1">
+                            <p className="text-[11px] font-medium text-transparent select-none">.</p>
+                            <p className="text-[10px] text-transparent select-none">.</p>
+                          </div>
                         </button>
                       </div>
                     </div>
