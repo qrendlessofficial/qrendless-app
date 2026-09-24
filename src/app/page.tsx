@@ -12,6 +12,9 @@
 
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
+// TEMPORARY (5–10 day upgrade window) — anonymous user review banner.
+// Easy tear-down: delete this import + the `<SiteReviewBanner />` line below.
+import SiteReviewBanner from '@/components/shared/SiteReviewBanner';
 
 // ─── Homepage Metadata ──────────────────────────────────────────────────────────
 // The layout already defines base metadata; this overrides title/description
@@ -45,5 +48,11 @@ export const metadata: Metadata = {
 // ─── Page Component ──────────────────────────────────────────────────────────────
 
 export default function HomePage() {
-  return <AppPageShell />;
+  return (
+    <>
+      <AppPageShell />
+      {/* TEMPORARY (5–10 day upgrade window) — anonymous user review banner */}
+      <SiteReviewBanner />
+    </>
+  );
 }

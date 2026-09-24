@@ -29,6 +29,38 @@ model ContactSubmission {
   @@index([createdAt])
 }
 
+// ─── Site Review Banner (TEMPORARY — 5–10 day upgrade window) ──────────────
+// Stores user-submitted feedback/issues collected via the popup banner on the
+// homepage during the live-site upgrade period. COMPLETELY STANDALONE — no
+// relations to any other model. After the upgrade window, run a single
+// migration to drop this table and all collected feedback is gone.
+//
+// Tear-down (after 5–10 days):
+//   1. Flip `BANNER_ENABLED = false` in src/components/shared/SiteReviewBanner.tsx
+//   2. Delete the SiteReview model block below
+//   3. Run `bun run db:push` to drop the table
+//   4. Delete src/components/shared/SiteReviewBanner.tsx + src/app/api/site-reviews/
+//   5. Remove the `<SiteReviewBanner />` line from src/app/page.tsx
+//
+// Security notes:
+// - id is CUID (auto-generated, not predictable)
+// - No login required — name is user-typed (can be empty/anonymous)
+// - honeypot field catches bot submissions (filled = spam, silently rejected)
+// - createdAt enables admin triage (newest first) and easy cleanup
+// - status enables admin triage workflow (new → read → resolved)
+model SiteReview {
+  id        String   @id @default(cuid())
+  name      String   @default("") // User-typed name (optional, can be empty)
+  message   String   // The review text (min 10 chars, server-validated)
+  page      String   @default("") // Which page they were on (auto-captured)
+  status    String   @default("new") // new | read | resolved (admin triage)
+  honeypot  String?  // If filled, submission is silently rejected as spam
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status])
+}
+
 // ─── Customize QR Share-Design Links ────────────────────────────────────────
 // Stores the LZ-String-compressed design state when the resulting share URL
 // would exceed browser/server URL length limits (~8KB). The browser requests
