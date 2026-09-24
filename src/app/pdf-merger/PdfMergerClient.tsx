@@ -553,7 +553,7 @@ export default function PdfMergerClient() {
                               className="shrink-0 cursor-grab active:cursor-grabbing"
                               style={{ touchAction: 'none' }}
                             >
-                              <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col w-[120px]">
+                              <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col w-[180px]">
                                 <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                   <canvas
                                     data-file-idx={idx}
@@ -581,29 +581,16 @@ export default function PdfMergerClient() {
                           ))}
                         </Reorder.Group>
 
-                        {/* Floating circular action buttons on the right edge */}
-                        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex flex-col gap-2 z-10">
-                          <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="relative h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 flex items-center justify-center hover:brightness-110 transition-all active:scale-95"
-                            aria-label="Add more PDF files"
-                          >
-                            <Plus className="h-5 w-5" />
-                            <span className="absolute -top-1 -right-1 h-5 min-w-5 px-1 rounded-full bg-black text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-                              {items.length}
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleSortAZ}
-                            className="h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-white dark:bg-slate-800 border border-border shadow-lg flex items-center justify-center hover:bg-muted/50 transition-all active:scale-95"
-                            aria-label="Sort files A-Z by name"
-                            title="Sort A-Z"
-                          >
-                            <ArrowDownAZ className="h-5 w-5 text-foreground" />
-                          </button>
-                        </div>
+                        {/* Big box "Add more" card — same style as compressor's dashed box */}
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="shrink-0 flex flex-col items-center justify-center gap-1 rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white"
+                          style={{ width: '180px', aspectRatio: '1/1' }}
+                        >
+                          <UploadCloud className="h-6 w-6" />
+                          <span className="text-[10px] font-semibold">Add more</span>
+                        </button>
                       </div>
                     </div>
                   }
