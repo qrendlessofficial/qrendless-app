@@ -576,25 +576,25 @@ export default function PdfMergerClient() {
                               </div>
                             </Reorder.Item>
                           ))}
-                        </Reorder.Group>
-
-                        {/* Big box "Add more" card — SAME structure as compressor (thumbnail + footer) */}
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="group/card shrink-0 relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col w-[200px]"
-                        >
-                          <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
-                            <div className="flex flex-col items-center gap-1">
-                              <UploadCloud className="h-5 w-5" />
-                              <span className="text-[10px] font-semibold">Add more</span>
+                          {/* Add more box — INSIDE the Reorder.Group so it's part of the horizontal scroll. Same structure as compressor's card. */}
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="group/card shrink-0 self-start relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col w-[200px]"
+                            style={{ minHeight: '242px' }}
+                          >
+                            <div className="relative flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                              <div className="flex flex-col items-center gap-1">
+                                <UploadCloud className="h-5 w-5" />
+                                <span className="text-[10px] font-semibold">Add more</span>
+                              </div>
                             </div>
-                          </div>
-                          <div className="px-2 py-1">
-                            <p className="text-[11px] font-medium text-transparent select-none">.</p>
-                            <p className="text-[10px] text-transparent select-none">.</p>
-                          </div>
-                        </button>
+                            <div className="px-4 py-2.5 text-center">
+                              <p className="text-sm font-medium text-transparent select-none">.</p>
+                              <p className="text-[11px] text-transparent select-none mt-0.5">.</p>
+                            </div>
+                          </button>
+                        </Reorder.Group>
                       </div>
                     </div>
                   }
