@@ -27,8 +27,6 @@ import jsQR from 'jsqr';
 import { PhotonImage, SamplingFilter, resize } from '@cf-wasm/photon/edge-light';
 import { logger } from '@/lib/logger';
 
-export const runtime = 'edge';
-export const dynamic = 'force-dynamic';
 
 // Maximum base64 payload size: 10MB (after encoding overhead, this is ~7.5MB raw)
 const MAX_BASE64_SIZE = 10 * 1024 * 1024;
