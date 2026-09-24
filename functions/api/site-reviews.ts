@@ -26,7 +26,7 @@ interface Env {
 
 // Admin secret token. Set SITE_REVIEW_ADMIN_TOKEN env var in Cloudflare Pages.
 // Dev fallback lets you test locally without setup.
-const ADMIN_TOKEN_FALLBACK = 'c95271bcbbdaecc27616a94ada9a739261088853f5721d3db8868dc9c0a3239c'; // Generated 256-bit token — hardcoded for zero-setup deploy
+const ADMIN_TOKEN_FALLBACK = ''; // EMPTY — no hardcoded token. Admin MUST set SITE_REVIEW_ADMIN_TOKEN env var in Cloudflare Pages.
 
 // Rate limit: 3 submissions per IP per 10-minute window (in-memory).
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -176,6 +176,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const url = new URL(context.request.url);
   const token = url.searchParams.get('admin');
   const expectedToken = context.env.SITE_REVIEW_ADMIN_TOKEN || ADMIN_TOKEN_FALLBACK;
+  if (!expectedToken) {
+    return jsonResponse({ error: 'Admin token not configured. Set SITE_REVIEW_ADMIN_TOKEN env var in Cloudflare Pages dashboard → Settings → Environment variables.' }, 503);
+  }
   if (!token || token !== expectedToken) {
     return jsonResponse({ error: 'Unauthorized' }, 401);
   }
@@ -202,6 +205,9 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const url = new URL(context.request.url);
   const token = url.searchParams.get('admin');
   const expectedToken = context.env.SITE_REVIEW_ADMIN_TOKEN || ADMIN_TOKEN_FALLBACK;
+  if (!expectedToken) {
+    return jsonResponse({ error: 'Admin token not configured. Set SITE_REVIEW_ADMIN_TOKEN env var in Cloudflare Pages dashboard → Settings → Environment variables.' }, 503);
+  }
   if (!token || token !== expectedToken) {
     return jsonResponse({ error: 'Unauthorized' }, 401);
   }
