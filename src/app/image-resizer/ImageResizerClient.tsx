@@ -1745,10 +1745,9 @@ export default function ImageResizerClient() {
                     )}
                   </div>
                 )}
-              </div>
 
-              {/* Sticky bottom — context-aware (Apply Crop in crop mode, Download otherwise) */}
-              <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm space-y-2">
+              {/* Format + Quality + Download (scrollable, not sticky — more space) */}
+              <div className="space-y-2 pt-4 mt-2 border-t border-border/40">
                 {editMode === 'crop' ? (
                   // Crop mode: Apply Crop primary + Cancel (back to resize)
                   <>
@@ -1775,9 +1774,9 @@ export default function ImageResizerClient() {
                     </div>
                   </>
                 ) : (
-                  // Resize + Adjust modes: Format + Quality + Download + ZIP All + New (task 24)
+                  // Resize + Adjust modes: Format + Quality + Download (no ZIP, no New — single image tool)
                   <>
-                    {/* Format selector — clean labels, compact (task 24) */}
+                    {/* Format selector — clean labels, compact */}
                     <div>
                       <div className="grid grid-cols-6 gap-1">
                         {(['png', 'jpg', 'webp', 'pdf', 'bmp', 'original'] as OutputFormat[]).map((fmt) => {
@@ -1797,7 +1796,7 @@ export default function ImageResizerClient() {
                       </div>
                     </div>
 
-                    {/* Quality slider — always visible, compact (task 24) */}
+                    {/* Quality slider — always visible, compact */}
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</Label>
@@ -1816,31 +1815,16 @@ export default function ImageResizerClient() {
                       />
                     </div>
 
-                    {/* Primary download + secondary actions */}
+                    {/* Download button — single image (no ZIP, no New) */}
                     <button
                       onClick={handleDownload}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
                     >
                       <Download className="h-4 w-4" /> Download {FORMAT_LABELS[outputFormat]}
                     </button>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={handleDownloadAll}
-                        disabled={isDownloading}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-semibold transition-colors active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
-                      >
-                        {isDownloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileArchive className="h-4 w-4" />}
-                        {isDownloading ? 'Zipping…' : 'ZIP All'}
-                      </button>
-                      <button
-                        onClick={handleReset}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold transition-colors active:scale-95 border border-border/40"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" /> New
-                      </button>
-                    </div>
                   </>
                 )}
+              </div>
               </div>
             </div>
           </section>
