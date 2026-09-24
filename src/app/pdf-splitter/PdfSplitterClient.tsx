@@ -198,8 +198,9 @@ function buildPreviewLabel(arr: number[][]): string {
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfSplitterClient() {
-  const [originalFile, setOriginalFile] = useState<File | null>(null);
-  const [originalSize, setOriginalSize] = useState<number>(0);
+  const [files, setFiles] = useState<File[]>([]);
+  const originalFile = files[0] ?? null;
+  const originalSize = files.reduce((s, f) => s + f.size, 0);
   const [pageCount, setPageCount] = useState<number>(0);
   const [rotations, setRotations] = useState<Record<number, number>>({});
   const [mode, setMode] = useState<SplitMode>('ranges');
@@ -216,11 +217,11 @@ export default function PdfSplitterClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const zipUrlRef = useRef<string | null>(null);
 
-  // ─── Load file ───
-  const loadFile = useCallback(async (file: File) => {
-    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-    if (!isPdf) {
-      setError('Please pick a PDF file (.pdf).');
+  // ─── Add files (bulk) ───
+  const addFiles = useCallback(async (newFiles: FileList | File[]) => {
+    const pdfs = Array.from(newFiles).filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+    if (pdfs.length === 0) {
+      setError('Please pick PDF files (.pdf).');
       return;
     }
     setError(null);
@@ -229,20 +230,20 @@ export default function PdfSplitterClient() {
     setSplitResults([]);
     setZipBytes(null);
     setProgress(0);
+    setRotations({});
     if (zipUrlRef.current && zipUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(zipUrlRef.current);
       zipUrlRef.current = null;
     }
-    setOriginalFile(file);
+    setFiles(prev => [...prev, ...pdfs]);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-    setOriginalSize(file.size);
+    // Read page count from the first file
     try {
       const { PDFDocument } = await import('pdf-lib');
-      const arrayBuffer = await file.arrayBuffer();
+      const arrayBuffer = await pdfs[0].arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       setPageCount(doc.getPageCount());
-      // Default ranges — try a sensible preview
       if (doc.getPageCount() >= 10) {
         setRangesInput('1-3, 5-7, 10');
       } else if (doc.getPageCount() >= 3) {
@@ -263,17 +264,15 @@ export default function PdfSplitterClient() {
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) void loadFile(file);
+    if (e.target.files && e.target.files.length > 0) void addFiles(e.target.files);
     e.target.value = '';
-  }, [loadFile]);
+  }, [addFiles]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) void loadFile(file);
-  }, [loadFile]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) void addFiles(e.dataTransfer.files);
+  }, [addFiles]);
 
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -290,21 +289,24 @@ export default function PdfSplitterClient() {
     const handlePaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
       if (!items) return;
+      const pasted: File[] = [];
       for (let i = 0; i < items.length; i += 1) {
         const it = items[i];
         if (it.kind === 'file') {
           const file = it.getAsFile();
           if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
-            void loadFile(file);
-            e.preventDefault();
-            break;
+            pasted.push(file);
           }
         }
+      }
+      if (pasted.length > 0) {
+        void addFiles(pasted);
+        e.preventDefault();
       }
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [loadFile]);
+  }, [addFiles]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -315,40 +317,45 @@ export default function PdfSplitterClient() {
     };
   }, []);
 
-  // ─── Render first page of uploaded PDF to canvas (real preview) ───
+  // ─── Render first page of EACH uploaded PDF to canvas ───
   useEffect(() => {
     let cancelled = false;
-    async function renderPreview() {
-      if (!originalFile) return;
-      const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-file-idx="0"]');
-      if (!canvas) return;
+    async function renderAllPreviews() {
+      if (files.length === 0) return;
       try {
         const pdfjs = await import('pdfjs-dist');
         // @ts-expect-error – worker URL is fine at runtime
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        const buf = await originalFile.arrayBuffer();
-        const doc = await pdfjs.getDocument({ data: buf }).promise;
-        if (cancelled) return;
-        setPageCount(doc.numPages);
-        const page = await doc.getPage(1);
-        const ctx = canvas.getContext('2d');
-        if (!ctx || cancelled) return;
-        const targetWidth = 120;
-        const viewportBase = page.getViewport({ scale: 1 });
-        const scale = targetWidth / viewportBase.width;
-        const viewport = page.getViewport({ scale });
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        canvas.style.maxWidth = '100%';
-        canvas.style.maxHeight = '100%';
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport }).promise;
-      } catch { /* skip */ }
+        for (let i = 0; i < files.length; i += 1) {
+          if (cancelled) return;
+          const canvas = document.querySelector<HTMLCanvasElement>(`canvas[data-file-idx="${i}"]`);
+          if (!canvas) continue;
+          try {
+            const buf = await files[i].arrayBuffer();
+            const doc = await pdfjs.getDocument({ data: buf }).promise;
+            if (cancelled) return;
+            if (i === 0) setPageCount(doc.numPages);
+            const page = await doc.getPage(1);
+            const ctx = canvas.getContext('2d');
+            if (!ctx || cancelled) continue;
+            const targetWidth = 120;
+            const viewportBase = page.getViewport({ scale: 1 });
+            const scale = targetWidth / viewportBase.width;
+            const viewport = page.getViewport({ scale });
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            canvas.style.maxWidth = '100%';
+            canvas.style.maxHeight = '100%';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+          } catch { /* skip */ }
+        }
+      } catch { /* pdfjs failed */ }
     }
-    renderPreview();
+    renderAllPreviews();
     return () => { cancelled = true; };
-  }, [originalFile]);
+  }, [files]);
 
   // ─── Computed splits preview (depends on mode, ranges, everyN, pageCount) ───
   // For 'size' mode we don't compute the actual splits here (expensive — we
@@ -525,14 +532,14 @@ export default function PdfSplitterClient() {
       URL.revokeObjectURL(zipUrlRef.current);
       zipUrlRef.current = null;
     }
-    setOriginalFile(null);
-    setOriginalSize(0);
+    setFiles([]);
     setPageCount(0);
     setSplitResults([]);
     setZipBytes(null);
     setError(null);
     setProgress(0);
     setHasResult(false);
+    setRotations({});
     setIsProcessing(false);
   }, []);
 
@@ -625,6 +632,7 @@ export default function PdfSplitterClient() {
                     ref={fileInputRef}
                     type="file"
                     accept="application/pdf,.pdf"
+                    multiple
                     onChange={handleFileInput}
                     className="hidden"
                   />
@@ -761,42 +769,42 @@ export default function PdfSplitterClient() {
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       <div className="flex flex-col min-h-0">
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                          <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
-                            <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
-                              <canvas
-                                data-file-idx={0}
-                                className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
-                              />
-                              {pageCount > 0 ? (
+                          {files.map((f, idx) => (
+                            <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
+                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                <canvas
+                                  data-file-idx={idx}
+                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                  style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                />
                                 <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
-                                  {pageCount}
+                                  {idx + 1}
                                 </span>
-                              ) : null}
-                              <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
-                                <button
-                                  type="button"
-                                  onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
-                                  aria-label="Rotate preview"
-                                >
-                                  <RotateCw className="h-3 w-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleReset}
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-red-500"
-                                  aria-label={`Remove ${originalFile.name}`}
-                                >
-                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                                </button>
+                                <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                  <button
+                                    type="button"
+                                    onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                    aria-label={`Rotate ${f.name}`}
+                                  >
+                                    <RotateCw className="h-3 w-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setFiles(prev => prev.filter((_, i) => i !== idx))}
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-red-500"
+                                    aria-label={`Remove ${f.name}`}
+                                  >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="px-2 py-1">
+                                <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={f.name}>{f.name}</p>
+                                <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(f.size)}</p>
                               </div>
                             </div>
-                            <div className="px-2 py-1">
-                              <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
-                              <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(originalSize)}{pageCount > 0 ? ` · ${pageCount}p` : ''}</p>
-                            </div>
-                          </div>
+                          ))}
                           <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
