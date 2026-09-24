@@ -541,16 +541,16 @@ export default function PdfMergerClient() {
                               style={{ touchAction: 'none' }}
                             >
                               <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col w-[200px]">
-                                <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
                                   <canvas
                                     data-file-idx={idx}
                                     className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                    style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                    style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                   />
-                                  <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
                                     {idx + 1}
                                   </span>
-                                  <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                  <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
                                     <button
                                       type="button"
                                       onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
@@ -569,9 +569,9 @@ export default function PdfMergerClient() {
                                     </button>
                                   </div>
                                 </div>
-                                <div className="px-2 py-1">
-                                  <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={item.name}>{item.name}</p>
-                                  <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(item.size)}{item.pageCount ? ` · ${item.pageCount}p` : ''}</p>
+                                <div className="px-4 py-2.5 text-center">
+                                  <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={item.name}>{item.name}</p>
+                                  <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{formatBytes(item.size)}{item.pageCount ? ` · ${item.pageCount}p` : ''}</p>
                                 </div>
                               </div>
                             </Reorder.Item>
