@@ -603,7 +603,6 @@ export default function PdfMergerClient() {
                       />
                     </PdfOptionList>
                   }
-                      onBack={handleReset}
                     />
                   </div>
                 </div>
