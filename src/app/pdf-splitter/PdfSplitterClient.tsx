@@ -734,6 +734,17 @@ export default function PdfSplitterClient() {
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
                   <PdfToolNavRail activeHref="/pdf-splitter/" />
                   <div className="flex-1 min-w-0 compressor-workspace">
+                    {/* Persistent file input — always in DOM so "Add more" works post-upload */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      multiple
+                      onChange={handleFileInput}
+                      className="hidden"
+                      aria-hidden="true"
+                      tabIndex={-1}
+                    />
                     <style>{`
                       .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
                       .compressor-workspace { overflow: hidden !important; }
