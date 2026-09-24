@@ -1,4 +1,15 @@
 export const dynamic = 'force-static';
+export const dynamicParams = false;
+
+// Required for static export with output: 'export': dynamic routes must
+// declare generateStaticParams. Returns a single placeholder path so
+// Next.js can statically render one entry at build time. Production
+// traffic for real IDs is served by the Cloudflare Pages Function at
+// functions/api/qr/share/[id].ts (with D1 access).
+export function generateStaticParams() {
+  return [{ params: { id: 'placeholder' } }];
+}
+
 
 /**
 
