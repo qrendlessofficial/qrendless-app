@@ -338,11 +338,11 @@ export default function PdfMergerClient() {
             ═══════════════════════════════════════════════════════════════════ */}
         {items.length === 0 && (<>
         <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
               <div className="flex justify-center mb-3 sm:mb-4">
-                <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm shadow-primary/30">
-                  <Layers className="h-6 w-6 sm:h-7 sm:w-7" />
+                <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-3 sm:mb-4">
+                  <Layers className="h-7 w-7 sm:h-8 sm:w-8" />
                 </div>
               </div>
               <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
@@ -351,17 +351,6 @@ export default function PdfMergerClient() {
               <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
                 Combine PDFs in the order you want with just a few clicks. 100% browser-based — your files never leave your device.
               </p>
-              <div className="mt-3 sm:mt-4 flex flex-wrap justify-center gap-1.5 sm:gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
-                  <Shield className="h-3 w-3 text-primary" /> 100% Browser-Based
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
-                  <Star className="h-3 w-3 text-amber-500" /> No Signup
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
-                  <Zap className="h-3 w-3 text-primary" /> No Watermark
-                </span>
-              </div>
             </div>
           </div>
         </section>
@@ -395,17 +384,7 @@ export default function PdfMergerClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Merger Tool</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Merge Your PDFs Now
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Drop your PDFs, reorder, click Merge. 100% in your browser.
-              </p>
-            </div>
-
+          <div className={items.length > 0 && !hasResult ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
             <div className={items.length > 0 && !hasResult ? 'max-w-5xl mx-auto' : 'max-w-2xl mx-auto'}>
               {/* Hidden file input — always mounted so the workspace's "+ add"
                   floating button can trigger it even when the dropzone isn't shown. */}
@@ -470,9 +449,15 @@ export default function PdfMergerClient() {
                       .compressor-workspace aside { overflow-y: auto !important; }
                       html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
                       .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
-                      .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
-                      .compressor-workspace ::-webkit-scrollbar { display: none !important; }
-                      .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                      .compressor-workspace > div > div:first-child,
+                      .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                      *::-webkit-scrollbar,
+                      html::-webkit-scrollbar,
+                      body::-webkit-scrollbar,
+                      main::-webkit-scrollbar,
+                      .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                      *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                      .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
                     `}</style>
                     <PdfToolWorkspace
                       title="Merge PDF"
