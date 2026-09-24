@@ -11,17 +11,24 @@
  * Storage: standalone `SiteReview` table (no relations). After the upgrade
  * window, drop the table + delete this route — zero trace.
  *
- * Security:
- *  - Server-side validation (min 10 chars, max 5000)
- *  - Honeypot field silently rejects bot submissions
- *  - In-memory rate limit: 3 submissions per IP per 10 minutes
- *  - Admin GET/PATCH requires secret token (env var SITE_REVIEW_ADMIN_TOKEN)
+ * Security (defense in depth — 5 layers):
+ *  1. Plain-text sanitizer (src/lib/sanitize-plain-text.ts)
+ *     Strips HTML comments, <script>/<style>/<iframe>/<svg>/etc. blocks,
+ *     all HTML tags, HTML entities (decoded + re-stripped), markdown images
+ *     and links, data: URIs (base64), control chars + BOM + zero-width chars.
+ *     Result is guaranteed plain Unicode text — safe to store/render anywhere.
+ *  2. Server-side validation (min 10 chars, max 5000)
+ *  3. Honeypot field silently rejects bot submissions (returns 201 to fool bots)
+ *  4. In-memory rate limit: 3 submissions per IP per 10 minutes
+ *  5. Admin GET/PATCH requires secret token (env var SITE_REVIEW_ADMIN_TOKEN)
  *  - No CORS headers (same-origin only — Next.js default)
+ *  - Prisma parameterizes all SQL (no injection risk)
  *  - No personal data shared with third parties
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { sanitizePlainText } from '@/lib/sanitize-plain-text';
 
 // Admin secret token. Set SITE_REVIEW_ADMIN_TOKEN env var in production.
 // Dev fallback lets you test locally without setup.
@@ -46,7 +53,10 @@ function checkRate(ip: string): boolean {
 
 function getClientIp(req: NextRequest): string {
   const fwd = req.headers.get('x-forwarded-for');
-  if (fwd) return fwd.split(',')[0]!.trim();
+  if (fwd) {
+    const first = fwd.split(',')[0];
+    return first ? first.trim() : 'unknown';
+  }
   return 'unknown';
 }
 
@@ -58,22 +68,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
     }
 
-    // Coerce + bound all inputs defensively
-    const name =
-      typeof body.name === 'string' ? body.name.trim().slice(0, 100) : '';
-    const message =
-      typeof body.message === 'string' ? body.message.trim() : '';
-    const page =
-      typeof body.page === 'string' ? body.page.slice(0, 500) : '';
-    const honeypot =
-      typeof body.hp === 'string' ? body.hp : '';
+    // ─── Sanitize ALL user input to plain text only ────────────────────────
+    // Order matters: sanitize first, THEN validate length/content. This guarantees
+    // nothing executable or image-based ever reaches the database.
+    const rawName = typeof body.name === 'string' ? body.name : '';
+    const rawMessage = typeof body.message === 'string' ? body.message : '';
+    const rawPage = typeof body.page === 'string' ? body.page : '';
+    const honeypot = typeof body.hp === 'string' ? body.hp : '';
+
+    const name = sanitizePlainText(rawName, 100);
+    const message = sanitizePlainText(rawMessage, 5000);
+    const page = sanitizePlainText(rawPage, 500);
 
     // Honeypot: if filled, silently pretend success (don't tell the bot it failed)
     if (honeypot) {
       return NextResponse.json({ ok: true }, { status: 201 });
     }
 
-    // Validate message
+    // Validate sanitized message length
     if (message.length < 10) {
       return NextResponse.json(
         { error: 'Please write at least 10 characters so we can help.' },
@@ -96,7 +108,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Save to DB
+    // Save to DB — guaranteed plain text at this point
     const db = await getDb();
     await db.siteReview.create({
       data: { name, message, page },
@@ -161,13 +173,15 @@ export async function PATCH(req: NextRequest) {
     if (!body || typeof body.id !== 'string' || typeof body.status !== 'string') {
       return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
     }
+    // Sanitize the id field too (defensive — should be a CUID, but no harm)
+    const id = sanitizePlainText(body.id, 100);
     const validStatuses = ['new', 'read', 'resolved'];
     if (!validStatuses.includes(body.status)) {
       return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
     }
     const db = await getDb();
     const updated = await db.siteReview.update({
-      where: { id: body.id },
+      where: { id },
       data: { status: body.status },
       select: { id: true, status: true },
     });

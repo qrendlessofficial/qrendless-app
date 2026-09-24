@@ -304,7 +304,7 @@ export default function SiteReviewBanner() {
               </div>
 
               <p className="text-[10px] text-muted-foreground/70 text-center pt-1">
-                No login required · No email needed · 100% anonymous
+                No login required · No email needed · 100% anonymous · Plain text only (code &amp; images auto-stripped)
               </p>
             </div>
           </form>
