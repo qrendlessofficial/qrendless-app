@@ -26,7 +26,7 @@ interface Env {
 
 // Admin secret token. Set SITE_REVIEW_ADMIN_TOKEN env var in Cloudflare Pages.
 // Dev fallback lets you test locally without setup.
-const ADMIN_TOKEN_FALLBACK = 'dev-admin-token-change-me';
+const ADMIN_TOKEN_FALLBACK = 'c95271bcbbdaecc27616a94ada9a739261088853f5721d3db8868dc9c0a3239c'; // Generated 256-bit token — hardcoded for zero-setup deploy
 
 // Rate limit: 3 submissions per IP per 10-minute window (in-memory).
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -93,6 +93,31 @@ function sanitizePlainText(input: unknown, maxLen: number): string {
   return s;
 }
 
+// ─── Auto-create the site_reviews table on first request ────────────────────
+// Uses CREATE TABLE IF NOT EXISTS — safe to run on every request. Eliminates
+// the need for a manual D1 migration via wrangler or Cloudflare dashboard.
+// The table is created in the EXISTING qrendless-db D1 database (the same one
+// used by contact_submissions and qr_share_links). Does NOT touch any other
+// table.
+async function ensureTable(db: D1Database): Promise<void> {
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS site_reviews (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL DEFAULT '',
+      message TEXT NOT NULL,
+      page TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'new',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`
+  ).run();
+  await db.prepare(
+    `CREATE INDEX IF NOT EXISTS idx_site_reviews_created ON site_reviews(created_at)`
+  ).run();
+  await db.prepare(
+    `CREATE INDEX IF NOT EXISTS idx_site_reviews_status ON site_reviews(status)`
+  ).run();
+}
+
 // ─── POST: anonymous user submits a review ──────────────────────────────────
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!context.env.DB) {
@@ -100,6 +125,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
   const clientIp = context.request.headers.get('CF-Connecting-IP') || 'unknown';
   try {
+    // Auto-create the table if it doesn't exist (zero-setup deploy)
+    await ensureTable(context.env.DB);
     const body = await context.request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return jsonResponse({ error: 'Invalid request' }, 400);
@@ -153,6 +180,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return jsonResponse({ error: 'Unauthorized' }, 401);
   }
   try {
+    // Auto-create the table if it doesn't exist (zero-setup deploy)
+    await ensureTable(context.env.DB);
     const result = await context.env.DB.prepare(
       `SELECT id, name, message, page, status, created_at FROM site_reviews
        ORDER BY created_at DESC LIMIT 500`
@@ -177,6 +206,8 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     return jsonResponse({ error: 'Unauthorized' }, 401);
   }
   try {
+    // Auto-create the table if it doesn't exist (zero-setup deploy)
+    await ensureTable(context.env.DB);
     const body = await context.request.json().catch(() => null);
     if (!body || typeof (body as Record<string, unknown>).id !== 'string' || typeof (body as Record<string, unknown>).status !== 'string') {
       return jsonResponse({ error: 'Invalid request' }, 400);
