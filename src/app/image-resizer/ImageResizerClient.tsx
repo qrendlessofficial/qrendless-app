@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
@@ -31,7 +32,6 @@ import {
   Crop,
   Boxes,
   FileImage,
-  Percent,
   Eye,
   Camera,
   Smartphone,
@@ -40,9 +40,6 @@ import {
   Sun,
   Contrast,
   Droplets,
-  Maximize2,
-  ZoomIn,
-  ZoomOut,
   Check,
   SlidersHorizontal,
   RefreshCw,
@@ -227,7 +224,7 @@ export default function ImageResizerClient() {
   const [resizedDims, setResizedDims] = useState<{ width: number; height: number } | null>(null);
   const [resizedSize, setResizedSize] = useState<number>(0);
   // tool settings
-  const [mode, setMode] = useState<'pixels' | 'percentage'>('pixels');
+  const [selectedPreset, setSelectedPreset] = useState<string>('');
   const [targetWidth, setTargetWidth] = useState<number>(0);
   const [targetHeight, setTargetHeight] = useState<number>(0);
   const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
@@ -324,9 +321,9 @@ export default function ImageResizerClient() {
     setFlipH(false);
     setFlipV(false);
     setOutputFormat('png');
-    setMode('pixels');
     setMaintainAspect(true);
     setPercentage(100);
+    setSelectedPreset('');
     // Reset edit mode + adjust + crop state (NEW — task 23)
     setEditMode('resize');
     setBrightness(0);
@@ -410,6 +407,8 @@ export default function ImageResizerClient() {
     if (maintainAspect) {
       setTargetHeight(Math.max(1, Math.round((w * originalDims.height) / originalDims.width)));
     }
+    setPercentage(Math.max(10, Math.min(200, Math.round((w / originalDims.width) * 100))));
+    setSelectedPreset('');
   }, [originalDims, maintainAspect]);
 
   const handleHeightChange = useCallback((raw: number) => {
@@ -419,6 +418,8 @@ export default function ImageResizerClient() {
     if (maintainAspect) {
       setTargetWidth(Math.max(1, Math.round((h * originalDims.width) / originalDims.height)));
     }
+    setPercentage(Math.max(10, Math.min(200, Math.round((h / originalDims.height) * 100))));
+    setSelectedPreset('');
   }, [originalDims, maintainAspect]);
 
   const handlePercentageChange = useCallback((p: number) => {
@@ -427,14 +428,25 @@ export default function ImageResizerClient() {
     setPercentage(clamped);
     setTargetWidth(Math.max(1, Math.round((originalDims.width * clamped) / 100)));
     setTargetHeight(Math.max(1, Math.round((originalDims.height * clamped) / 100)));
+    setSelectedPreset('');
   }, [originalDims]);
 
   const applyPreset = useCallback((w: number, h: number) => {
-    setMode('pixels');
     setTargetWidth(w);
     setTargetHeight(h);
     setPercentage(100);
   }, []);
+
+  // Preset dropdown select (task 24 — replaces 12-button grid)
+  const handlePresetSelect = useCallback((name: string) => {
+    const preset = PRESET_SIZES.find((p) => p.name === name);
+    if (!preset) {
+      setSelectedPreset('');
+      return;
+    }
+    setSelectedPreset(name);
+    applyPreset(preset.w, preset.h);
+  }, [applyPreset]);
 
   const handleRotateLeft = useCallback(() => {
     setRotation((r) => (r - 90 + 360) % 360);
@@ -542,43 +554,6 @@ export default function ImageResizerClient() {
       loadFile(file);
     }, 'image/png');
   }, [imgRef, originalDims, crop, originalFile, loadFile]);
-
-  // Quick Actions: Fit to Width (cycles 1920 → 1280 → 800), Half, Double, Original
-  const handleFitToWidth = useCallback(() => {
-    if (!originalDims) return;
-    const widths = [1920, 1280, 800];
-    const currentIdx = widths.indexOf(targetWidth);
-    const nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % widths.length;
-    const newW = widths[nextIdx];
-    setMode('pixels');
-    setPercentage(100);
-    setTargetWidth(newW);
-    setTargetHeight(Math.max(1, Math.round((newW * originalDims.height) / originalDims.width)));
-  }, [originalDims, targetWidth]);
-
-  const handleHalfSize = useCallback(() => {
-    if (!originalDims) return;
-    setMode('percentage');
-    setPercentage(50);
-    setTargetWidth(Math.max(1, Math.round((originalDims.width * 50) / 100)));
-    setTargetHeight(Math.max(1, Math.round((originalDims.height * 50) / 100)));
-  }, [originalDims]);
-
-  const handleDoubleSize = useCallback(() => {
-    if (!originalDims) return;
-    setMode('percentage');
-    setPercentage(200);
-    setTargetWidth(Math.max(1, Math.round((originalDims.width * 200) / 100)));
-    setTargetHeight(Math.max(1, Math.round((originalDims.height * 200) / 100)));
-  }, [originalDims]);
-
-  const handleOriginalSize = useCallback(() => {
-    if (!originalDims) return;
-    setMode('pixels');
-    setPercentage(100);
-    setTargetWidth(originalDims.width);
-    setTargetHeight(originalDims.height);
-  }, [originalDims]);
 
   // ─── Live preview: redraw resized+transformed image on every settings change ───
   useEffect(() => {
@@ -798,6 +773,7 @@ export default function ImageResizerClient() {
     setCropAspect('free');
     setCrop({ x: 0, y: 0, width: 0, height: 0 });
     setCropImgLoaded(false);
+    setSelectedPreset('');
     imgRef.current = null;
     originalUrlRef.current = null;
     originalMimeRef.current = null;
@@ -1333,80 +1309,15 @@ export default function ImageResizerClient() {
                   </div>
                 </div>
 
-                {/* ── Quick actions row (NEW — task 23) — Fit to Width / Half / Double / Original ── */}
-                <div>
-                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Quick Actions</Label>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handleFitToWidth}
-                      title="Fit to web width — cycles 1920 → 1280 → 800 px"
-                      className="inline-flex flex-col items-center justify-center gap-0.5 px-1 py-2 rounded-lg text-[9px] sm:text-[10px] font-semibold leading-tight transition-all no-underline bg-muted/50 text-foreground hover:bg-muted border border-border/40"
-                    >
-                      <Maximize2 className="h-3.5 w-3.5" />
-                      <span>Fit Width</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleHalfSize}
-                      title="Scale to 50% (half size)"
-                      className="inline-flex flex-col items-center justify-center gap-0.5 px-1 py-2 rounded-lg text-[9px] sm:text-[10px] font-semibold leading-tight transition-all no-underline bg-muted/50 text-foreground hover:bg-muted border border-border/40"
-                    >
-                      <ZoomOut className="h-3.5 w-3.5" />
-                      <span>Half</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleDoubleSize}
-                      title="Scale to 200% (double size)"
-                      className="inline-flex flex-col items-center justify-center gap-0.5 px-1 py-2 rounded-lg text-[9px] sm:text-[10px] font-semibold leading-tight transition-all no-underline bg-muted/50 text-foreground hover:bg-muted border border-border/40"
-                    >
-                      <ZoomIn className="h-3.5 w-3.5" />
-                      <span>Double</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleOriginalSize}
-                      title="Reset to original dimensions"
-                      className="inline-flex flex-col items-center justify-center gap-0.5 px-1 py-2 rounded-lg text-[9px] sm:text-[10px] font-semibold leading-tight transition-all no-underline bg-muted/50 text-foreground hover:bg-muted border border-border/40"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      <span>Original</span>
-                    </button>
-                  </div>
-                </div>
-
                 {/* ═══════════════════════════════════════════════════════════════════
                     MODE-SPECIFIC CONTROLS (NEW — task 23)
                     ═══════════════════════════════════════════════════════════════════ */}
                 {editMode === 'resize' ? (
                   <>
-                    {/* ── Resize mode sub-toggle: Pixels | Percentage ── */}
-                    <div>
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Resize Mode</Label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setMode('pixels')}
-                          title="Resize by entering exact width and height in pixels"
-                          className={`px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${mode === 'pixels' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                        >
-                          By Pixels
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setMode('percentage')}
-                          title="Resize by dragging a percentage slider (10%–200%)"
-                          className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${mode === 'percentage' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                        >
-                          <Percent className="h-3.5 w-3.5" /> By Percentage
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* ── Resize controls ── */}
-                    {mode === 'pixels' ? (
-                      <div className="space-y-3">
+                    {/* ── PRIMARY: Dimensions (width + height + aspect lock) ─── task 24 ── */}
+                    <div className="space-y-3">
+                      <div>
+                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Dimensions</Label>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
                             <Label htmlFor="ir-width" className="text-[10px] font-semibold">Width (px)</Label>
@@ -1433,166 +1344,110 @@ export default function ImageResizerClient() {
                             />
                           </div>
                         </div>
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <Checkbox checked={maintainAspect} onCheckedChange={(v) => setMaintainAspect(Boolean(v))} />
-                          <span className="text-xs sm:text-sm font-medium text-foreground inline-flex items-center gap-1.5">
-                            <Lock className="h-3 w-3 text-muted-foreground" /> Maintain aspect ratio
-                          </span>
-                        </label>
-                        {originalDims && (
-                          <p className="text-[11px] text-muted-foreground">
-                            Original: <span className="font-semibold text-foreground tabular-nums">{originalDims.width} × {originalDims.height}</span> px.
-                          </p>
-                        )}
                       </div>
-                    ) : (
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <Label htmlFor="ir-pct" className="text-[10px] font-semibold">Scale percentage</Label>
-                          <span className="text-sm font-bold text-foreground tabular-nums">{percentage}%</span>
-                        </div>
-                        <Slider
-                          id="ir-pct"
-                          value={[percentage]}
-                          min={10}
-                          max={200}
-                          step={5}
-                          onValueChange={(v) => handlePercentageChange(v[0] ?? 100)}
-                          className="mt-2"
-                        />
-                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                          <span>10% (smaller)</span>
-                          <span>100% (original)</span>
-                          <span>200% (larger)</span>
-                        </div>
-                        {resizedDims && originalDims && (
-                          <p className="text-[11px] text-muted-foreground">
-                            New size: <span className="font-semibold text-foreground tabular-nums">{resizedDims.width} × {resizedDims.height}</span> px (from <span className="tabular-nums">{originalDims.width} × {originalDims.height}</span>).
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {/* ── Preset sizes ── */}
-                    <div>
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Preset Sizes</Label>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {PRESET_SIZES.map((preset) => {
-                          const isActive = targetWidth === preset.w && targetHeight === preset.h && mode === 'pixels';
-                          return (
-                            <button
-                              key={preset.name}
-                              type="button"
-                              onClick={() => applyPreset(preset.w, preset.h)}
-                              title={`${preset.name} — ${preset.w}×${preset.h}`}
-                              className={`px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-semibold leading-tight transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                            >
-                              {preset.name}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* ── Output format ── */}
-                    <div>
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</Label>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {(['png', 'jpg', 'webp', 'pdf', 'bmp', 'original'] as OutputFormat[]).map((fmt) => {
-                          const isActive = outputFormat === fmt;
-                          return (
-                            <button
-                              key={fmt}
-                              type="button"
-                              onClick={() => setOutputFormat(fmt)}
-                              className={`flex flex-col items-center justify-center gap-0.5 px-2 py-2 rounded-lg transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                              title={FORMAT_DESCRIPTIONS[fmt]}
-                            >
-                              <span className="text-[11px] font-bold">{FORMAT_LABELS[fmt]}</span>
-                              <span className={`text-[9px] leading-tight ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>{FORMAT_DESCRIPTIONS[fmt]}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* ── Quality slider ── */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</Label>
-                        <span className={`text-xs font-bold tabular-nums ${qualityEnabled ? 'text-foreground' : 'text-muted-foreground/50'}`}>
-                          {quality}%
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <Checkbox checked={maintainAspect} onCheckedChange={(v) => setMaintainAspect(Boolean(v))} />
+                        <span className="text-xs sm:text-sm font-medium text-foreground inline-flex items-center gap-1.5">
+                          <Lock className="h-3 w-3 text-muted-foreground" /> Maintain aspect ratio
                         </span>
+                      </label>
+                      {originalDims && (
+                        <p className="text-[11px] text-muted-foreground">
+                          Original: <span className="font-semibold text-foreground tabular-nums">{originalDims.width} × {originalDims.height}</span> px
+                        </p>
+                      )}
+                    </div>
+
+                    {/* ── Percentage slider (always visible — task 24) ── */}
+                    <div className="border-t border-border/40 pt-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="ir-pct" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Resize by percentage</Label>
+                        <span className="text-sm font-bold text-foreground tabular-nums">{percentage}%</span>
                       </div>
                       <Slider
-                        value={[quality]}
-                        min={50}
-                        max={100}
+                        id="ir-pct"
+                        value={[percentage]}
+                        min={10}
+                        max={200}
                         step={5}
-                        onValueChange={(v) => setQuality(v[0] ?? 90)}
-                        disabled={!qualityEnabled}
-                        className={qualityEnabled ? '' : 'opacity-40'}
+                        onValueChange={(v) => handlePercentageChange(v[0] ?? 100)}
                       />
-                      <p className="mt-1.5 text-[10px] text-muted-foreground leading-tight">
-                        {qualityEnabled
-                          ? 'Lower = smaller file, lower quality. Higher = larger file, sharper.'
-                          : 'Quality slider is only used for JPG and WebP. PNG, BMP, PDF, and Original are lossless or fixed-quality.'}
-                      </p>
+                      <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                        <span>10%</span>
+                        <span>100%</span>
+                        <span>200%</span>
+                      </div>
                     </div>
 
-                    {/* ── Rotate ── */}
-                    <div>
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Rotate</Label>
-                      <div className="grid grid-cols-3 gap-2">
+                    {/* ── Preset size dropdown (replaces 12-button grid — task 24) ── */}
+                    <div className="border-t border-border/40 pt-4">
+                      <Label htmlFor="ir-preset" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Preset size</Label>
+                      <Select value={selectedPreset} onValueChange={handlePresetSelect}>
+                        <SelectTrigger id="ir-preset" className="w-full h-10 text-sm">
+                          <SelectValue placeholder="Select a preset..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PRESET_SIZES.map((preset) => (
+                            <SelectItem key={preset.name} value={preset.name}>
+                              {preset.name} ({preset.w}×{preset.h})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* ── Transform: compact rotate + flip (icon-only — task 24) ── */}
+                    <div className="border-t border-border/40 pt-4 space-y-2.5">
+                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Transform</Label>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-medium text-muted-foreground w-10 shrink-0">Rotate</span>
                         <button
                           type="button"
                           onClick={handleRotateLeft}
-                          className={`inline-flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg text-[10px] font-semibold transition-all no-underline ${rotation === 270 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                           title="Rotate 90° left (counterclockwise)"
+                          aria-label="Rotate 90° left"
+                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${rotation === 270 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                         >
                           <RotateCcw className="h-4 w-4" />
-                          <span>90° Left</span>
                         </button>
                         <button
                           type="button"
                           onClick={handleRotateRight}
-                          className={`inline-flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg text-[10px] font-semibold transition-all no-underline ${rotation === 90 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                           title="Rotate 90° right (clockwise)"
+                          aria-label="Rotate 90° right"
+                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${rotation === 90 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                         >
                           <RotateCw className="h-4 w-4" />
-                          <span>90° Right</span>
                         </button>
                         <button
                           type="button"
                           onClick={handleRotate180}
-                          className={`inline-flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg text-[10px] font-semibold transition-all no-underline ${rotation === 180 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                           title="Rotate 180°"
+                          aria-label="Rotate 180°"
+                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${rotation === 180 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                         >
                           <RotateCw className="h-4 w-4 scale-x-[-1]" />
-                          <span>180°</span>
                         </button>
                       </div>
-                    </div>
-
-                    {/* ── Flip ── */}
-                    <div>
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Flip</Label>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-medium text-muted-foreground w-10 shrink-0">Flip</span>
                         <button
                           type="button"
                           onClick={toggleFlipH}
-                          className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all no-underline ${flipH ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                           title="Flip horizontal (mirror left-right)"
+                          aria-label="Flip horizontal"
+                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipH ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                         >
-                          <FlipHorizontal className="h-4 w-4" /> Horizontal
+                          <FlipHorizontal className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={toggleFlipV}
-                          className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all no-underline ${flipV ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                           title="Flip vertical (mirror top-bottom)"
+                          aria-label="Flip vertical"
+                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipV ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                         >
-                          <FlipVertical className="h-4 w-4" /> Vertical
+                          <FlipVertical className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
@@ -1920,8 +1775,54 @@ export default function ImageResizerClient() {
                     </div>
                   </>
                 ) : (
-                  // Resize + Adjust modes: Download + ZIP All + Pick Another
+                  // Resize + Adjust modes: Format + Quality + Download + ZIP All + New (task 24)
                   <>
+                    {/* Format selector — clean labels, no subtitles (task 24) */}
+                    <div>
+                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Format</Label>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(['png', 'jpg', 'webp', 'pdf', 'bmp', 'original'] as OutputFormat[]).map((fmt) => {
+                          const isActive = outputFormat === fmt;
+                          return (
+                            <button
+                              key={fmt}
+                              type="button"
+                              onClick={() => setOutputFormat(fmt)}
+                              title={FORMAT_DESCRIPTIONS[fmt]}
+                              className={`px-2 py-2 rounded-lg text-[11px] font-bold transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                            >
+                              {FORMAT_LABELS[fmt]}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Quality slider — always visible (task 24) */}
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</Label>
+                        <span className={`text-xs font-bold tabular-nums ${qualityEnabled ? 'text-foreground' : 'text-muted-foreground/50'}`}>
+                          {quality}%
+                        </span>
+                      </div>
+                      <Slider
+                        value={[quality]}
+                        min={50}
+                        max={100}
+                        step={5}
+                        onValueChange={(v) => setQuality(v[0] ?? 90)}
+                        disabled={!qualityEnabled}
+                        className={qualityEnabled ? '' : 'opacity-40'}
+                      />
+                      <p className="mt-1 text-[10px] text-muted-foreground leading-tight">
+                        {qualityEnabled
+                          ? 'Lower = smaller file, higher = sharper.'
+                          : 'Applies to JPG and WebP only.'}
+                      </p>
+                    </div>
+
+                    {/* Primary download + secondary actions */}
                     <button
                       onClick={handleDownload}
                       className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
@@ -1941,7 +1842,7 @@ export default function ImageResizerClient() {
                         onClick={handleReset}
                         className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold transition-colors active:scale-95 border border-border/40"
                       >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Pick Another
+                        <ArrowLeft className="h-3.5 w-3.5" /> New
                       </button>
                     </div>
                   </>
