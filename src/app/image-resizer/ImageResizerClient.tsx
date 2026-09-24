@@ -617,8 +617,10 @@ export default function ImageResizerClient() {
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex h-full flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
+        {!originalFile && (
+        <>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (marketing landing — always visible)
+            SECTION 1: HERO (marketing landing — only when no image loaded)
             ═══════════════════════════════════════════════════════════════════ */}
         <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
@@ -713,6 +715,8 @@ export default function ImageResizerClient() {
             </div>
           </div>
         </section>
+        </>
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             CONDITIONAL: upload + marketing  OR  split-view workspace
