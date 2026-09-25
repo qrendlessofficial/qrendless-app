@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { Reorder } from 'framer-motion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
+import PdfToolHero from '@/components/shared/PdfToolHero';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import {
   PdfToolWorkspace,
@@ -378,28 +379,20 @@ export default function JpgToPdfClient() {
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
+            SECTION 1: HERO (gold-standard small-size pattern from PDF Compressor)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!originalFile && (<>
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-3 sm:mb-4">
-                <FileText className="h-7 w-7 sm:h-8 sm:w-8" />
-              </div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
-                JPG to PDF Converter
-              </h1>
-              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
-                Combine JPG, PNG, and WebP images into one PDF. Reorder pages, pick page size, set margins. 100% browser-based — your photos never leave your device.
-              </p>
-            </div>
-          </div>
-        </section>
+        {!originalFile && (
+          <PdfToolHero
+            icon={<FileText className="h-5 w-5 sm:h-6 sm:w-6" />}
+            title="JPG to PDF Converter"
+            tagline="Combine JPG, PNG, and WebP images into one PDF. Reorder pages, pick page size, set margins. 100% browser-based — your photos never leave your device."
+          />
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
             ═══════════════════════════════════════════════════════════════════ */}
+        {!originalFile && (
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
@@ -420,7 +413,7 @@ export default function JpgToPdfClient() {
             </div>
           </div>
         </section>
-        </>)}
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL

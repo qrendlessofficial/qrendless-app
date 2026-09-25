@@ -7,12 +7,12 @@ import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
+import PdfToolHero from '@/components/shared/PdfToolHero';
+import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import {
   GitCompareArrows,
-  UploadCloud,
   Download,
-  Loader2,
   Zap,
   Shield,
   Star,
@@ -621,49 +621,19 @@ export default function PdfCompareClient() {
           {label}
         </div>
         {!file ? (
-          <div
+          <PdfUploadDropzone
+            fileInputRef={fileInputRef}
             onDrop={onDrop}
             onDragOver={(e) => handleDragOver(e, role)}
             onDragLeave={handleDragLeave}
-            onClick={() => fileInputRef.current?.click()}
-            className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${isActive ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                fileInputRef.current?.click();
-              }
-            }}
-            aria-label={`${label}: click, drag and drop, or paste a PDF`}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              onChange={onFileInput}
-              className="hidden"
-            />
-            <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-              {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-            </div>
-            <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-              {isActive ? 'Drop your PDF here' : 'Drop PDF files here'}
-            </h3>
-            <Button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                fileInputRef.current?.click();
-              }}
-              className="rounded-full px-6 py-2.5 h-auto"
-            >
-              <UploadCloud className="h-4 w-4" /> Select PDF files
-            </Button>
-            <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-              100% browser-based · No upload to server
-            </p>
-          </div>
+            onFileInput={onFileInput}
+            dragOver={isActive}
+            isProcessing={isReading}
+            ariaLabel={`${label}: click, drag and drop, or paste a PDF`}
+            accept="application/pdf,.pdf"
+            multiple={false}
+            buttonLabel="Select PDF files"
+          />
         ) : (
           <Card className="border-border/40">
             <CardContent className="p-3 sm:p-4">
@@ -697,28 +667,20 @@ export default function PdfCompareClient() {
     <ContentPageShell>
       <div className={hasBothFiles ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
+            SECTION 1: HERO (gold-standard small-size pattern from PDF Compressor)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!hasBothFiles && (<>
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-3 sm:mb-4">
-                <GitCompareArrows className="h-7 w-7 sm:h-8 sm:w-8" />
-              </div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
-                PDF Compare
-              </h1>
-              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
-                Upload two PDFs and see the text differences side by side. Green = added, red = removed, gray = unchanged. Download the report as HTML. 100% browser-based.
-              </p>
-            </div>
-          </div>
-        </section>
+        {!hasBothFiles && (
+          <PdfToolHero
+            icon={<GitCompareArrows className="h-5 w-5 sm:h-6 sm:w-6" />}
+            title="PDF Compare"
+            tagline="Upload two PDFs and see the text differences side by side. Green = added, red = removed, gray = unchanged. Download the report as HTML. 100% browser-based."
+          />
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
             ═══════════════════════════════════════════════════════════════════ */}
+        {!hasBothFiles && (
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
@@ -739,7 +701,7 @@ export default function PdfCompareClient() {
             </div>
           </div>
         </section>
-        </>)}
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL

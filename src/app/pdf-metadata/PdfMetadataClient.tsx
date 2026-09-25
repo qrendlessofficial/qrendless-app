@@ -7,6 +7,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
+import PdfToolHero from '@/components/shared/PdfToolHero';
+import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import {
   UploadCloud,
@@ -441,28 +443,20 @@ export default function PdfMetadataClient() {
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
+            SECTION 1: HERO (gold-standard small-size pattern from PDF Compressor)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!originalFile && (<>
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-3 sm:mb-4">
-                <Pencil className="h-7 w-7 sm:h-8 sm:w-8" />
-              </div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
-                Free PDF Metadata Editor
-              </h1>
-              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
-                Edit the title, author, subject, keywords, creator, producer, and creation date of any PDF. See page count, file size, PDF version, and encrypted status. 100% browser-based — your PDF never leaves your device.
-              </p>
-            </div>
-          </div>
-        </section>
+        {!originalFile && (
+          <PdfToolHero
+            icon={<Pencil className="h-5 w-5 sm:h-6 sm:w-6" />}
+            title="Free PDF Metadata Editor"
+            tagline="Edit the title, author, subject, keywords, creator, producer, and creation date of any PDF. See page count, file size, PDF version, and encrypted status. 100% browser-based — your PDF never leaves your device."
+          />
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
             ═══════════════════════════════════════════════════════════════════ */}
+        {!originalFile && (
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
@@ -483,7 +477,7 @@ export default function PdfMetadataClient() {
             </div>
           </div>
         </section>
-        </>)}
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
@@ -492,56 +486,21 @@ export default function PdfMetadataClient() {
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
                 <div className="max-w-2xl mx-auto">
-                  {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
-                  <div
+                  {/* ── UPLOAD DROPZONE (gold-standard shared component) ── */}
+                  <PdfUploadDropzone
+                    fileInputRef={fileInputRef}
                     onDrop={handleDrop}
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        fileInputRef.current?.click();
-                      }
-                    }}
-                    aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
-                  >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="application/pdf,.pdf"
-                      multiple
-                      onChange={handleFileInput}
-                      className="hidden"
-                    />
-                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                      {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-                    </div>
-                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                      {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
-                    </h3>
-                    <Button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        fileInputRef.current?.click();
-                      }}
-                      className="rounded-full px-6 py-2.5 h-auto"
-                    >
-                      <UploadCloud className="h-4 w-4" /> Select PDF files
-                    </Button>
-                    <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                      100% browser-based · No upload to server
-                    </p>
-                    {error && (
-                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
-                        {error}
-                      </div>
-                    )}
-                  </div>
+                    onFileInput={handleFileInput}
+                    dragOver={dragOver}
+                    isProcessing={isReading}
+                    error={error}
+                    ariaLabel="Upload a PDF: click, drag and drop, or paste from clipboard"
+                    accept="application/pdf,.pdf"
+                    multiple
+                    buttonLabel="Select PDF files"
+                  />
                 </div>
               ) : resultBlobUrl ? (
                 /* ── RESULT CARD ── (post-process success per ilovepdf spec) */

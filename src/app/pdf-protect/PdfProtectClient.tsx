@@ -10,16 +10,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import PdfToolHero from '@/components/shared/PdfToolHero';
+import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import {
   FileText,
-  UploadCloud,
   Download,
-  Loader2,
   Zap,
   Shield,
   Globe,
   Star,
-  Layers,
   ArrowRight,
   ArrowLeft,
   MousePointerClick,
@@ -383,77 +382,20 @@ export default function PdfProtectClient() {
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO
+            SECTION 1: HERO (gold-standard small-size pattern from PDF Compressor)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!originalFile && (<>
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-border/40 bg-muted/50">
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
-                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-500" /> User + Owner Password
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-border" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-border" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-600 font-semibold">
-                    <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark
-                  </span>
-                </div>
-              </div>
-
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
-                Free PDF Password Protect
-              </h1>
-
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                Add a password to any PDF in your browser. Set a user password to open the file or an owner password to lock changes. 100% browser-based — your PDF and password never leave your device.
-              </p>
-
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                <a
-                  href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-                >
-                  <Lock className="h-4 w-4" /> Start Protecting
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-muted/50 border-2 border-border text-foreground hover:bg-muted text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
-                >
-                  <Layers className="h-4 w-4" /> How It Works
-                </a>
-              </div>
-
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-border/40 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">2</span>
-                  <span className="text-[10px] text-muted-foreground/70">Passwords</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">100%</span>
-                  <span className="text-[10px] text-muted-foreground/70">Browser-Based</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">0</span>
-                  <span className="text-[10px] text-muted-foreground/70">Uploads</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">$0</span>
-                  <span className="text-[10px] text-muted-foreground/70">Cost Forever</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        {!originalFile && (
+          <PdfToolHero
+            icon={<Lock className="h-5 w-5 sm:h-6 sm:w-6" />}
+            title="Free PDF Password Protect"
+            tagline="Add a password to any PDF in your browser. Set a user password to open the file or an owner password to lock changes. 100% browser-based — your PDF and password never leave your device."
+          />
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
             ═══════════════════════════════════════════════════════════════════ */}
+        {!originalFile && (
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
@@ -474,7 +416,7 @@ export default function PdfProtectClient() {
             </div>
           </div>
         </section>
-        </>)}
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
@@ -484,54 +426,20 @@ export default function PdfProtectClient() {
               {!originalFile ? (
                 <div className="max-w-2xl mx-auto">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
-                  <div
+                  <PdfUploadDropzone
+                    fileInputRef={fileInputRef}
                     onDrop={handleDrop}
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        fileInputRef.current?.click();
-                      }
-                    }}
-                    aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
-                  >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
+                    onFileInput={handleFileInput}
+                    dragOver={dragOver}
+                    isProcessing={isProcessing}
+                    error={error}
+                    ariaLabel="Upload a PDF: click, drag and drop, or paste from clipboard"
                     accept="application/pdf,.pdf"
-                    onChange={handleFileInput}
-                    className="hidden"
+                    multiple={false}
+                    buttonLabel="Select PDF files"
                   />
-                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                    {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-                  </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
-                  </h3>
-                  <Button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
-                    }}
-                    className="rounded-full px-6 py-2.5 h-auto"
-                  >
-                    <UploadCloud className="h-4 w-4" /> Select PDF files
-                  </Button>
-                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                    100% browser-based · No upload to server
-                  </p>
-                  {error && (
-                    <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
-                      {error}
-                    </div>
-                  )}
-                  </div>
                 </div>
               ) : hasResult ? (
                 /* ── RESULT CARD (compressor pattern: icon+title+Download row, stats grid, footer) ── */

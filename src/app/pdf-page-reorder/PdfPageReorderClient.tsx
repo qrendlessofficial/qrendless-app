@@ -11,9 +11,10 @@ import {
 } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import PdfToolHero from '@/components/shared/PdfToolHero';
+import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import {
   MoveVertical,
-  UploadCloud,
   Download,
   Loader2,
   Settings2,
@@ -344,41 +345,20 @@ export default function PdfPageReorderClient() {
     <ContentPageShell>
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (clean white, ilovepdf-style)
+            SECTION 1: HERO (gold-standard small-size pattern from PDF Compressor)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!pdfFile && (<>
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-3 sm:mb-4">
-                <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm shadow-primary/30">
-                  <MoveVertical className="h-6 w-6 sm:h-7 sm:w-7" />
-                </div>
-              </div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
-                Reorder pages
-              </h1>
-              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
-                Rearrange PDF pages in your browser. Drag thumbnails into a new order, or use the up and down arrows. Download a new PDF. 100% browser-based.
-              </p>
-              <div className="mt-3 sm:mt-4 flex flex-wrap justify-center gap-1.5 sm:gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
-                  <Shield className="h-3 w-3 text-primary" /> 100% Browser-Based
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
-                  <Star className="h-3 w-3 text-amber-500" /> No Signup
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
-                  <Zap className="h-3 w-3 text-primary" /> No Watermark
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
+        {!pdfFile && (
+          <PdfToolHero
+            icon={<MoveVertical className="h-5 w-5 sm:h-6 sm:w-6" />}
+            title="Reorder pages"
+            tagline="Rearrange PDF pages in your browser. Drag thumbnails into a new order, or use the up and down arrows. Download a new PDF. 100% browser-based."
+          />
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2: STATS BAR
             ═══════════════════════════════════════════════════════════════════ */}
+        {!pdfFile && (
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
@@ -399,7 +379,7 @@ export default function PdfPageReorderClient() {
             </div>
           </div>
         </section>
-        </>)}
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
@@ -409,54 +389,20 @@ export default function PdfPageReorderClient() {
               {!pdfFile ? (
                 <div className="max-w-2xl mx-auto">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
-                  <div
+                  <PdfUploadDropzone
+                    fileInputRef={fileInputRef}
                     onDrop={handleDrop}
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        fileInputRef.current?.click();
-                      }
-                    }}
-                    aria-label="Upload PDF: click, drag and drop, or paste from clipboard"
-                  >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
+                    onFileInput={handleFileInput}
+                    dragOver={dragOver}
+                    isProcessing={isReading}
+                    error={error}
+                    ariaLabel="Upload PDF: click, drag and drop, or paste from clipboard"
                     accept="application/pdf,.pdf"
-                    onChange={handleFileInput}
-                    className="hidden"
+                    multiple={false}
+                    buttonLabel="Select PDF files"
                   />
-                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                    {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-                  </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
-                  </h3>
-                  <Button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
-                    }}
-                    className="rounded-full px-6 py-2.5 h-auto"
-                  >
-                    <UploadCloud className="h-4 w-4" /> Select PDF files
-                  </Button>
-                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                    100% browser-based · No upload to server
-                  </p>
-                  {error && (
-                    <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
-                      {error}
-                    </div>
-                  )}
-                  </div>
                 </div>
               ) : resultBlobUrl ? (
                 /* ── RESULT CARD ── */
