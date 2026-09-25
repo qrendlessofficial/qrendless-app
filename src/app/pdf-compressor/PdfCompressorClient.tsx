@@ -432,7 +432,7 @@ export default function PdfCompressorClient() {
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center relative overflow-hidden ${dragOver ? 'border-primary bg-primary/5 scale-[1.02]' : 'border-primary/30 hover:border-primary hover:bg-primary/5 bg-gradient-to-br from-card to-muted/20'}`}
+                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center relative overflow-hidden ${dragOver ? 'border-primary bg-primary/5 scale-[1.02]' : 'border-primary/30 hover:border-primary hover:bg-primary/5 bg-gradient-to-br from-card to-muted/20'}`}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -451,13 +451,13 @@ export default function PdfCompressorClient() {
                       onChange={handleFileInput}
                       className="hidden"
                     />
-                    <div className="inline-flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-primary/15 text-primary mb-4 shadow-lg shadow-primary/10 transition-transform hover:scale-110">
-                      {isProcessing ? <Loader2 className="h-8 w-8 animate-spin" /> : <FileText className="h-8 w-8 sm:h-10 sm:w-10" />}
+                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3 shadow-sm">
+                      {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <FileText className="h-7 w-7 sm:h-8 sm:w-8" />}
                     </div>
-                    <h3 className="text-base sm:text-lg font-extrabold text-foreground mb-1">
-                      {dragOver ? 'Drop your PDF here' : 'Upload PDF to Compress'}
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                      {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
                     </h3>
-                    <p className="text-xs sm:text-sm text-muted-foreground mb-4">
+                    <p className="text-xs sm:text-sm text-muted-foreground mb-3">
                       Drag & drop, click, or paste from clipboard
                     </p>
                     <Button
@@ -466,11 +466,11 @@ export default function PdfCompressorClient() {
                         e.stopPropagation();
                         fileInputRef.current?.click();
                       }}
-                      className="rounded-full px-8 py-3 h-auto text-sm font-bold shadow-md"
+                      className="rounded-full px-6 py-2.5 h-auto"
                     >
-                      <FileText className="h-4 w-4" /> Select PDF File
+                      <FileText className="h-4 w-4" /> Select PDF files
                     </Button>
-                    <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground/70">
+                    <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
                       🔒 100% browser-based · No upload to server · No signup
                     </p>
                     {error && (
