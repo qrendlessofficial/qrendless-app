@@ -451,9 +451,9 @@ export default function PdfCompressorClient() {
                       onChange={handleFileInput}
                       className="hidden"
                     />
-                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3 shadow-sm">
-                      {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : (
-                        <svg viewBox="0 0 512 512" className="h-8 w-8 sm:h-9 sm:w-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <div className="inline-flex items-center justify-center mb-3">
+                      {isProcessing ? <Loader2 className="h-8 w-8 animate-spin text-primary" /> : (
+                        <svg viewBox="0 0 512 512" className="h-12 w-12 sm:h-14 sm:w-14" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path fill="#C30B15" d="M511.344,274.266C511.77,268.231,512,262.143,512,256C512,114.615,397.385,0,256,0S0,114.615,0,256c0,117.769,79.53,216.949,187.809,246.801L511.344,274.266z"/>
                           <path fill="#85080E" d="M511.344,274.266L314.991,77.913L119.096,434.087l68.714,68.714C209.522,508.787,232.385,512,256,512C391.243,512,501.976,407.125,511.344,274.266z"/>
                           <polygon fill="#FFFFFF" points="278.328,333.913 255.711,77.913 119.096,77.913 119.096,311.652"/>
