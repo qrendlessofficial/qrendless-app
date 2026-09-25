@@ -5,7 +5,6 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
@@ -31,7 +30,6 @@ import {
   Minimize2,
   Merge,
   Code2,
-  X,
   CheckCircle2,
   ArrowLeft,
 } from 'lucide-react';
@@ -141,8 +139,7 @@ function clampNumber(v: number, min: number, max: number): number {
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfCropClient() {
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
-  const [numPages, setNumPages] = useState<number | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [unit, setUnit] = useState<Unit>('pt');
   const [margins, setMargins] = useState<Margins>({ top: 0, bottom: 0, left: 0, right: 0 });
   const [applyMode, setApplyMode] = useState<ApplyMode>('all');
@@ -156,8 +153,15 @@ export default function PdfCropClient() {
   const [pdfSize, setPdfSize] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
+  const [previewRotation, setPreviewRotation] = useState<number>(0);
+  const [pageCount, setPageCount] = useState<number | null>(null);
+  const [rotations, setRotations] = useState<Record<number, number>>({});
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfBlobUrlRef = useRef<string | null>(null);
+
+  const originalFile = files[0] ?? null;
+  const originalSize = files.reduce((s, f) => s + f.size, 0);
 
   useEffect(() => { pdfBlobUrlRef.current = pdfBlobUrl; }, [pdfBlobUrl]);
   useEffect(() => {
@@ -166,52 +170,118 @@ export default function PdfCropClient() {
     };
   }, []);
 
-  // ─── Load PDF: validate and read page count + dims ───
-  const loadPdf = useCallback(async (file: File) => {
-    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-    if (!isPdf) {
-      setError('Please pick a PDF file (.pdf).');
+  // ─── Add files (bulk support — append to array) ───
+  const addFiles = useCallback((newFiles: FileList | File[]) => {
+    const pdfs = Array.from(newFiles).filter(
+      (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+    );
+    if (pdfs.length === 0) {
+      setError('Please pick PDF files (.pdf).');
       return;
     }
     setError(null);
-    setIsReading(true);
-    if (pdfBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(pdfBlobUrlRef.current);
+    setIsProcessing(false);
     setPdfBlobUrl(null);
     setPdfSize(0);
+    setProgress(0);
+    setProgressLabel('');
+    setPreviewRotation(0);
+    setPageCount(null);
+    setRotations({});
     setPageDims([]);
-    setNumPages(null);
-    setPdfFile(file);
-    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-    try {
-      const { PDFDocument } = await import('pdf-lib');
-      const buf = await file.arrayBuffer();
-      const doc = await PDFDocument.load(new Uint8Array(buf), { ignoreEncryption: true });
-      const total = doc.getPageCount();
-      setNumPages(total);
-      // Read dims for up to 30 pages (enough to show the pattern).
-      const dims: PageDims[] = [];
-      const previewCount = Math.min(total, 30);
-      for (let i = 0; i < previewCount; i++) {
-        const page = doc.getPage(i);
-        const mb = page.getMediaBox();
-        dims.push({
-          pageNumber: i + 1,
-          width: mb.width,
-          height: mb.height,
-          willCrop: false,
-          newWidth: mb.width,
-          newHeight: mb.height,
-        });
-      }
-      setPageDims(dims);
-    } catch {
-      setError('Could not read that PDF. It may be damaged or password-protected.');
-      setPdfFile(null);
-      setNumPages(null);
-    } finally {
-      setIsReading(false);
+    setIsReading(false);
+    if (pdfBlobUrlRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(pdfBlobUrlRef.current);
+      pdfBlobUrlRef.current = null;
     }
+    setFiles((prev) => [...prev, ...pdfs]);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }, []);
+
+  // ─── Load the first PDF: read page count + dims (for crop preview) ───
+  useEffect(() => {
+    if (!originalFile) return;
+    let cancelled = false;
+    setIsReading(true);
+    (async () => {
+      try {
+        const { PDFDocument } = await import('pdf-lib');
+        const buf = await originalFile.arrayBuffer();
+        const doc = await PDFDocument.load(new Uint8Array(buf), { ignoreEncryption: true });
+        if (cancelled) return;
+        const total = doc.getPageCount();
+        setPageCount(total);
+        const dims: PageDims[] = [];
+        const previewCount = Math.min(total, 30);
+        for (let i = 0; i < previewCount; i++) {
+          const page = doc.getPage(i);
+          const mb = page.getMediaBox();
+          dims.push({
+            pageNumber: i + 1,
+            width: mb.width,
+            height: mb.height,
+            willCrop: false,
+            newWidth: mb.width,
+            newHeight: mb.height,
+          });
+        }
+        setPageDims(dims);
+      } catch {
+        if (!cancelled) {
+          setError('Could not read that PDF. It may be damaged or password-protected.');
+        }
+      } finally {
+        if (!cancelled) setIsReading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [originalFile]);
+
+  // ─── Render first page of EACH uploaded PDF to its own canvas ───
+  useEffect(() => {
+    let cancelled = false;
+    async function renderAllPreviews() {
+      if (files.length === 0) return;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        // @ts-expect-error – worker URL is fine at runtime
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        for (let i = 0; i < files.length; i += 1) {
+          if (cancelled) return;
+          const f = files[i];
+          const canvas = (i === 0 && files.length === 1)
+            ? previewCanvasRef.current
+            : document.querySelector<HTMLCanvasElement>(`canvas[data-file-idx="${i}"]`);
+          if (!canvas) continue;
+          try {
+            const buf = await f.arrayBuffer();
+            const doc = await pdfjs.getDocument({ data: buf }).promise;
+            if (cancelled) return;
+            const page = await doc.getPage(1);
+            const ctx = canvas.getContext('2d');
+            if (!ctx || cancelled) continue;
+            const targetWidth = 120;
+            const viewportBase = page.getViewport({ scale: 1 });
+            const scale = targetWidth / viewportBase.width;
+            const viewport = page.getViewport({ scale });
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            canvas.style.maxWidth = '100%';
+            canvas.style.maxHeight = '100%';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+          } catch {
+            // skip files that fail to render
+          }
+        }
+      } catch {
+        // pdfjs failed to load
+      }
+    }
+    renderAllPreviews();
+    return () => { cancelled = true; };
+  }, [files]);
 
   // ─── Compute new dimensions for preview ───
   const computeDims = useCallback(
@@ -223,7 +293,6 @@ export default function PdfCropClient() {
         ml = (ml / 100) * dim.width;
         mr = (mr / 100) * dim.width;
       }
-      // Clamp each margin to half the corresponding dimension to avoid negative size.
       mt = clampNumber(mt, 0, dim.height / 2);
       mb = clampNumber(mb, 0, dim.height / 2);
       ml = clampNumber(ml, 0, dim.width / 2);
@@ -238,12 +307,12 @@ export default function PdfCropClient() {
 
   // Update the willCrop / new dims preview whenever inputs change.
   useEffect(() => {
-    if (!pdfFile || !numPages || pageDims.length === 0) return;
+    if (!originalFile || !pageCount || pageDims.length === 0) return;
     const target = new Set<number>();
     if (applyMode === 'all') {
-      for (let i = 1; i <= numPages; i++) target.add(i);
+      for (let i = 1; i <= pageCount; i++) target.add(i);
     } else {
-      const parsed = parsePageRange(pageRange, numPages);
+      const parsed = parsePageRange(pageRange, pageCount);
       parsed.forEach((p) => target.add(p));
     }
     setPageDims((prev) =>
@@ -253,21 +322,19 @@ export default function PdfCropClient() {
         return { ...d, willCrop: isTarget && willCrop, newWidth: isTarget ? newWidth : d.width, newHeight: isTarget ? newHeight : d.height };
       })
     );
-  }, [margins, unit, applyMode, pageRange, pdfFile, numPages, pageDims.length, computeDims]);
+  }, [margins, unit, applyMode, pageRange, originalFile, pageCount, pageDims.length, computeDims]);
 
-  // ─── File input + drag/drop + paste handlers ───
+  // ─── File input + drag/drop + paste handlers (bulk — accept multiple) ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) loadPdf(file);
+    if (e.target.files && e.target.files.length > 0) addFiles(e.target.files);
     e.target.value = '';
-  }, [loadPdf]);
+  }, [addFiles]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) loadPdf(file);
-  }, [loadPdf]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files);
+  }, [addFiles]);
 
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -279,28 +346,33 @@ export default function PdfCropClient() {
     setDragOver(false);
   }, []);
 
+  // Paste from clipboard (window-level listener)
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
       if (!items) return;
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].type === 'application/pdf' || items[i].type.startsWith('application/pdf')) {
-          const file = items[i].getAsFile();
-          if (file) {
-            loadPdf(file);
-            e.preventDefault();
-            break;
+      const pasted: File[] = [];
+      for (let i = 0; i < items.length; i += 1) {
+        const it = items[i];
+        if (it.kind === 'file') {
+          const file = it.getAsFile();
+          if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
+            pasted.push(file);
           }
         }
+      }
+      if (pasted.length > 0) {
+        addFiles(pasted);
+        e.preventDefault();
       }
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [loadPdf]);
+  }, [addFiles]);
 
   // ─── Crop handler ───
   const handleCrop = useCallback(async () => {
-    if (!pdfFile || !numPages) return;
+    if (!originalFile || !pageCount) return;
     setError(null);
     setIsProcessing(true);
     setProgress(0);
@@ -310,7 +382,7 @@ export default function PdfCropClient() {
     setPdfSize(0);
     try {
       const { PDFDocument } = await import('pdf-lib');
-      const buf = await pdfFile.arrayBuffer();
+      const buf = await originalFile.arrayBuffer();
       const doc = await PDFDocument.load(new Uint8Array(buf), { ignoreEncryption: true });
       const total = doc.getPageCount();
       const target = applyMode === 'all'
@@ -343,7 +415,6 @@ export default function PdfCropClient() {
           const newY = mb.y + mbb;
           const newW = mb.width - ml - mr;
           const newH = mb.height - mt - mbb;
-          // pdf-lib setCropBox(x, y, width, height) — origin bottom-left.
           page.setCropBox(newX, newY, newW, newH);
         }
         done++;
@@ -363,32 +434,42 @@ export default function PdfCropClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, applyMode, pageRange, margins, unit]);
+  }, [originalFile, pageCount, applyMode, pageRange, margins, unit]);
 
   // ─── Download ───
   const handleDownload = useCallback(() => {
-    if (!pdfBlobUrl || !pdfFile) return;
+    if (!pdfBlobUrl || !originalFile) return;
     const link = document.createElement('a');
-    const baseName = pdfFile.name.replace(/\.[^.]+$/, '') || 'pdf';
+    const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'pdf';
     link.download = `${baseName}-cropped.pdf`;
     link.href = pdfBlobUrl;
     link.click();
-  }, [pdfBlobUrl, pdfFile]);
+  }, [pdfBlobUrl, originalFile]);
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
     if (pdfBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(pdfBlobUrlRef.current);
-    setPdfFile(null);
-    setNumPages(null);
-    setPageDims([]);
+    pdfBlobUrlRef.current = null;
+    setFiles([]);
     setPdfBlobUrl(null);
     setPdfSize(0);
+    setError(null);
     setProgress(0);
     setProgressLabel('');
     setMargins({ top: 0, bottom: 0, left: 0, right: 0 });
     setApplyMode('all');
     setPageRange('');
-    setError(null);
+    setPageDims([]);
+    setPageCount(null);
+    setIsProcessing(false);
+    setIsReading(false);
+    setPreviewRotation(0);
+    setRotations({});
+  }, []);
+
+  // ─── Remove a single file from the bulk list ───
+  const removeFile = useCallback((idx: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== idx));
   }, []);
 
   const marginFields: { key: keyof Margins; label: string; placeholder: string }[] = [
@@ -398,32 +479,13 @@ export default function PdfCropClient() {
     { key: 'left', label: 'Left', placeholder: '0' },
   ];
 
-  // Compute the visual crop overlay on the page preview (percent-based).
-  // Uses the first page's dimensions if available; otherwise defaults to
-  // US Letter portrait (612 x 792 pt).
-  const firstPageDims = pageDims[0];
-  const previewPageW = firstPageDims ? firstPageDims.width : 612;
-  const previewPageH = firstPageDims ? firstPageDims.height : 792;
-  const toPercent = (v: number, dim: number) => Math.max(0, Math.min(100, (v / dim) * 100));
-  const mtPct = unit === 'percent' ? margins.top : toPercent(margins.top, previewPageH);
-  const mbPct = unit === 'percent' ? margins.bottom : toPercent(margins.bottom, previewPageH);
-  const mlPct = unit === 'percent' ? margins.left : toPercent(margins.left, previewPageW);
-  const mrPct = unit === 'percent' ? margins.right : toPercent(margins.right, previewPageW);
-  const cropOverlayStyle: React.CSSProperties = {
-    position: 'absolute',
-    top: `${mtPct}%`,
-    left: `${mlPct}%`,
-    width: `${Math.max(0, 100 - mlPct - mrPct)}%`,
-    height: `${Math.max(0, 100 - mtPct - mbPct)}%`,
-  };
-
   return (
     <ContentPageShell>
-      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+      <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!pdfFile && (<>
+        {!originalFile && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -469,9 +531,8 @@ export default function PdfCropClient() {
             SECTION 3: TOOL (the actual PDF Crop UI)
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
-            <div className="max-w-5xl mx-auto">
-              {!pdfFile ? (
+          <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
+              {!originalFile ? (
                 <div className="max-w-2xl mx-auto">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
                   <div
@@ -494,6 +555,7 @@ export default function PdfCropClient() {
                       ref={fileInputRef}
                       type="file"
                       accept="application/pdf,.pdf"
+                      multiple
                       onChange={handleFileInput}
                       className="hidden"
                     />
@@ -535,7 +597,7 @@ export default function PdfCropClient() {
                         <div className="flex-1 min-w-0">
                           <div className="text-xs sm:text-sm font-bold text-foreground">Your cropped PDF is ready!</div>
                           <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                            {numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : ''} · {formatBytes(pdfSize)}
+                            {pageCount ? `${pageCount} page${pageCount === 1 ? '' : 's'}` : ''} · {formatBytes(pdfSize)}
                           </div>
                         </div>
                         <Button
@@ -578,11 +640,29 @@ export default function PdfCropClient() {
                     .compressor-workspace aside { overflow-y: auto !important; }
                     html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
-                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
-                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
-                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    .compressor-workspace > div > div:first-child,
+                    .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    /* COMPLETELY hide ALL scrollbars — full page scroll feel (scroll works via mouse/touch, ZERO visible bar anywhere) */
+                    *::-webkit-scrollbar,
+                    html::-webkit-scrollbar,
+                    body::-webkit-scrollbar,
+                    main::-webkit-scrollbar,
+                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                    *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    /* Left pane uses full page scroll (whole area scrolls, no bar) */
+                    .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
                   `}</style>
-                  <div className="max-w-5xl mx-auto space-y-4">
+                  {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    multiple
+                    onChange={handleFileInput}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                   <PdfToolWorkspace
                     title="Crop PDF"
                     icon={<Crop className="h-5 w-5" />}
@@ -598,107 +678,157 @@ export default function PdfCropClient() {
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
-                      <div className="flex flex-col h-full">
-                        {/* Small file header */}
-                        <div className="flex items-center gap-3 mb-3 pb-3 border-b border-border/40">
-                          <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                            <FileText className="h-4 w-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-foreground truncate">{pdfFile.name}</div>
-                            <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
-                              <span>{formatBytes(pdfFile.size)}</span>
-                              <span className="text-border/60">·</span>
-                              <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
-                            </div>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={handleReset}
-                            aria-label="Remove file"
-                            className="shrink-0 h-8 w-8 text-muted-foreground hover:text-foreground"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-
-                        {/* Visual page preview with crop-box overlay */}
-                        <div className="flex flex-col items-center justify-center flex-1 py-4">
-                          <div className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                            <Eye className="h-3.5 w-3.5" /> Crop Preview
-                          </div>
-                          <div
-                            className="relative bg-white shadow-md border border-border/60 overflow-hidden mx-auto"
-                            style={{
-                              aspectRatio: `${previewPageW} / ${previewPageH}`,
-                              width: 'min(100%, 220px)',
-                              maxWidth: '220px',
-                            }}
-                            aria-label="Crop preview — the dashed box shows the area that will be kept"
-                          >
-                            {/* Faint content lines */}
-                            <div className="absolute inset-0 p-3 space-y-1.5">
-                              {Array.from({ length: 14 }).map((_, idx) => (
-                                <div
-                                  key={idx}
-                                  className="h-1.5 rounded-sm bg-slate-200 dark:bg-slate-700/60"
-                                  style={{ width: `${70 - (idx % 3) * 8}%` }}
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                        {files.length === 1 ? (
+                          /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
+                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
+                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
+                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                                <canvas
+                                  ref={previewCanvasRef}
+                                  data-file-idx={0}
+                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
                                 />
-                              ))}
+                                {pageCount != null && pageCount > 0 ? (
+                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                                    {pageCount}
+                                  </span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => removeFile(0)}
+                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                  aria-label={`Remove ${originalFile.name}`}
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                </button>
+                              </div>
+                              <div className="px-4 py-2.5 text-center">
+                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
+                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                  {formatBytes(originalSize)}
+                                  {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+                                </p>
+                              </div>
                             </div>
-                            {/* Crop box overlay */}
-                            <div
-                              className="absolute border-2 border-dashed border-primary bg-primary/10 pointer-events-none"
-                              style={cropOverlayStyle}
-                            />
-                            {/* Dimension badges */}
-                            <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-background/80 backdrop-blur-sm text-[9px] text-muted-foreground tabular-nums">
-                              {previewPageW.toFixed(0)} × {previewPageH.toFixed(0)} pt
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                                aria-label="Rotate preview"
+                              >
+                                <RotateCw className="h-3.5 w-3.5" /> Rotate
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                              >
+                                <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
+                              </button>
                             </div>
                           </div>
-                          <p className="mt-2 text-center text-[10px] text-muted-foreground/80 leading-snug">
-                            Dashed box = area that will be kept. Outer box = full page.
-                          </p>
-                        </div>
+                        ) : (
+                          /* ── BULK: grid of equal cards — each card has its OWN canvas + per-card rotate ── */
+                          <div className="flex flex-col min-h-0">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                              {files.map((f, idx) => (
+                                <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                    <canvas
+                                      data-file-idx={idx}
+                                      className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                      style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                    />
+                                    <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                      {idx + 1}
+                                    </span>
+                                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                      <button
+                                        type="button"
+                                        onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                        aria-label={`Rotate ${f.name}`}
+                                      >
+                                        <RotateCw className="h-3 w-3" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => removeFile(idx)}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-red-500"
+                                        aria-label={`Remove ${f.name}`}
+                                      >
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                      </button>
+                                    </div>
+                                  </div>
+                                  <div className="px-2 py-1">
+                                    <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={f.name}>{f.name}</p>
+                                    <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(f.size)}</p>
+                                  </div>
+                                </div>
+                              ))}
+                              {/* Add more card — box type, SAME SIZE/structure as PDF cards (thumbnail area + footer) */}
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="group/card relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
+                              >
+                                <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                  <div className="flex flex-col items-center gap-1">
+                                    <UploadCloud className="h-5 w-5" />
+                                    <span className="text-[10px] font-semibold">Add more</span>
+                                  </div>
+                                </div>
+                                <div className="px-2 py-1">
+                                  <p className="text-[11px] font-medium text-transparent select-none">.</p>
+                                  <p className="text-[10px] text-transparent select-none">.</p>
+                                </div>
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     }
                     rightPane={
-                      <div className="space-y-4">
-                        {/* Unit toggle */}
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Unit</Label>
-                          <div className="mt-1.5 grid grid-cols-2 gap-2">
+                      <div className="w-full">
+                        {/* Unit button rows — bordered section (compressor pattern) */}
+                        {([
+                          { value: 'pt' as const, title: 'Points (pt)', subtitle: '1 point = 1/72 inch. Use for precise cuts.' },
+                          { value: 'percent' as const, title: 'Percent (%)', subtitle: 'Relative to each page size — same fraction on every page.' },
+                        ]).map((opt) => {
+                          const active = unit === opt.value;
+                          return (
                             <button
+                              key={opt.value}
                               type="button"
-                              onClick={() => setUnit('pt')}
-                              className={`px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${unit === 'pt' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                              onClick={() => setUnit(opt.value)}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              aria-pressed={active}
                             >
-                              Points (pt)
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.title}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
+                              </div>
+                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                {active ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                ) : null}
+                              </div>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setUnit('percent')}
-                              className={`px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${unit === 'percent' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                            >
-                              Percent (%)
-                            </button>
-                          </div>
-                          <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
-                            {unit === 'pt'
-                              ? '1 point = 1/72 inch. Use for precise cuts.'
-                              : 'Percent is relative to each page size.'}
-                          </p>
-                        </div>
+                          );
+                        })}
 
-                        {/* 4 margin inputs in 2x2 grid (Top / Right / Bottom / Left) */}
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Margins</Label>
-                          <div className="mt-1.5 grid grid-cols-2 gap-2.5">
+                        {/* 4 margin inputs in 2x2 grid (Top / Right / Bottom / Left) — bordered section */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Margins</span>
+                          <div className="grid grid-cols-2 gap-2.5">
                             {marginFields.map((f) => (
                               <div key={f.key}>
-                                <Label className="text-[10px] sm:text-xs font-semibold text-muted-foreground">{f.label}</Label>
-                                <div className="mt-1 relative">
+                                <span className="text-[10px] font-semibold text-muted-foreground block mb-1">{f.label}</span>
+                                <div className="relative">
                                   <input
                                     type="number"
                                     min={0}
@@ -723,128 +853,130 @@ export default function PdfCropClient() {
                           </div>
                         </div>
 
-                        {/* Page range */}
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold">Apply to</Label>
-                          <div className="mt-1.5 flex gap-2">
+                        {/* Apply to button rows — bordered section */}
+                        {([
+                          { value: 'all' as const, title: `All ${pageCount ?? ''} pages`, subtitle: 'Apply the crop to every page in the PDF.' },
+                          { value: 'specific' as const, title: 'Specific pages', subtitle: 'Type a list like "1, 3, 5-7". The rest keep their original size.' },
+                        ]).map((opt) => {
+                          const active = applyMode === opt.value;
+                          return (
                             <button
+                              key={opt.value}
                               type="button"
-                              onClick={() => setApplyMode('all')}
-                              className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${applyMode === 'all' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                              onClick={() => setApplyMode(opt.value)}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              aria-pressed={active}
                             >
-                              All {numPages ?? ''} pages
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.title}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
+                              </div>
+                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                {active ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                ) : null}
+                              </div>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setApplyMode('specific')}
-                              className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all no-underline ${applyMode === 'specific' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
-                            >
-                              Specific pages
-                            </button>
+                          );
+                        })}
+                        {applyMode === 'specific' && (
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <label htmlFor="crop-page-range" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Page range</label>
+                            <input
+                              id="crop-page-range"
+                              type="text"
+                              value={pageRange}
+                              onChange={(e) => setPageRange(e.target.value)}
+                              placeholder="e.g. 1, 3, 5-7"
+                              spellCheck={false}
+                              className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+                              aria-label="Page range to crop"
+                            />
+                            <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
+                              Page numbers start at 1. Commas list pages, dashes give a range.
+                            </p>
                           </div>
-                          {applyMode === 'specific' && (
-                            <div className="mt-2">
-                              <input
-                                type="text"
-                                value={pageRange}
-                                onChange={(e) => setPageRange(e.target.value)}
-                                placeholder="e.g. 1, 3, 5-7"
-                                spellCheck={false}
-                                className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
-                                aria-label="Page range to crop"
-                              />
-                              <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
-                                Page numbers start at 1. Commas list pages, dashes give a range.
-                              </p>
+                        )}
+
+                        {/* Page dimensions preview — bordered section (preserved) */}
+                        {pageDims.length > 0 && (
+                          <div className="py-4 px-3 -mx-1">
+                            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider">
+                                  Page Dimensions
+                                </span>
+                                <span className="text-[10px] sm:text-xs text-muted-foreground">
+                                  {pageDims.length < (pageCount ?? 0)
+                                    ? `Preview of first ${pageDims.length} page${pageDims.length === 1 ? '' : 's'} of ${pageCount}`
+                                    : `${pageDims.length} page${pageDims.length === 1 ? '' : 's'}`}
+                                </span>
+                              </div>
                             </div>
-                          )}
-                        </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+                              {pageDims.map((d) => {
+                                const cropped = d.willCrop;
+                                return (
+                                  <div
+                                    key={d.pageNumber}
+                                    className={`rounded-lg border p-3 text-[11px] sm:text-xs transition-colors ${cropped ? 'border-primary/50 bg-primary/5' : 'border-border/40 bg-muted/20'}`}
+                                  >
+                                    <div className="flex items-center justify-between mb-1.5">
+                                      <span className="font-semibold text-foreground">Page {d.pageNumber}</span>
+                                      {cropped ? (
+                                        <span className="inline-flex items-center gap-1 text-[10px] text-primary font-semibold">
+                                          <Crop className="h-3 w-3" /> Will crop
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/70 font-semibold">
+                                          Unchanged
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-1.5 text-[10px] sm:text-[11px]">
+                                      <div>
+                                        <div className="text-muted-foreground/70">Before</div>
+                                        <div className="tabular-nums text-foreground/80">{d.width.toFixed(0)} × {d.height.toFixed(0)} pt</div>
+                                      </div>
+                                      <div>
+                                        <div className="text-muted-foreground/70">After</div>
+                                        <div className={`tabular-nums ${cropped ? 'text-primary font-semibold' : 'text-foreground/80'}`}>
+                                          {d.newWidth.toFixed(0)} × {d.newHeight.toFixed(0)} pt
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            {pageDims.length < (pageCount ?? 0) && (
+                              <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground">
+                                Showing the first {pageDims.length} page{pageDims.length === 1 ? '' : 's'}. The crop will be applied to all matching pages when you click "Crop PDF".
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </div>
                     }
                     actionLabel="Crop PDF"
                     onAction={handleCrop}
                     isProcessing={isProcessing}
-                    actionDisabled={!numPages}
+                    actionDisabled={!pageCount}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Margins trim from each side. The dashed box on the left shows the kept area. Crop sets the PDF CropBox — some viewers may still show the original page area until the file is re-saved by another tool.'}
-                    onBack={handleReset}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Margins trim from each side. Crop sets the PDF CropBox — some viewers may still show the original page area until the file is re-saved by another tool.'}
                   />
-
-                  {/* Page dimensions preview (preserved) */}
-                  {pageDims.length > 0 && (
-                    <Card className="border-border/40">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider">
-                              Page Dimensions
-                            </span>
-                            <span className="text-[10px] sm:text-xs text-muted-foreground">
-                              {pageDims.length < (numPages ?? 0)
-                                ? `Preview of first ${pageDims.length} page${pageDims.length === 1 ? '' : 's'} of ${numPages}`
-                                : `${pageDims.length} page${pageDims.length === 1 ? '' : 's'}`}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
-                          {pageDims.map((d) => {
-                            const cropped = d.willCrop;
-                            return (
-                              <div
-                                key={d.pageNumber}
-                                className={`rounded-lg border p-3 text-[11px] sm:text-xs transition-colors ${cropped ? 'border-primary/50 bg-primary/5' : 'border-border/40 bg-muted/20'}`}
-                              >
-                                <div className="flex items-center justify-between mb-1.5">
-                                  <span className="font-semibold text-foreground">Page {d.pageNumber}</span>
-                                  {cropped ? (
-                                    <span className="inline-flex items-center gap-1 text-[10px] text-primary font-semibold">
-                                      <Crop className="h-3 w-3" /> Will crop
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/70 font-semibold">
-                                      Unchanged
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="grid grid-cols-2 gap-1.5 text-[10px] sm:text-[11px]">
-                                  <div>
-                                    <div className="text-muted-foreground/70">Before</div>
-                                    <div className="tabular-nums text-foreground/80">{d.width.toFixed(0)} × {d.height.toFixed(0)} pt</div>
-                                  </div>
-                                  <div>
-                                    <div className="text-muted-foreground/70">After</div>
-                                    <div className={`tabular-nums ${cropped ? 'text-primary font-semibold' : 'text-foreground/80'}`}>
-                                      {d.newWidth.toFixed(0)} × {d.newHeight.toFixed(0)} pt
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                        {pageDims.length < (numPages ?? 0) && (
-                          <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground">
-                            Showing the first {pageDims.length} page{pageDims.length === 1 ? '' : 's'}. The crop will be applied to all matching pages when you click "Crop PDF".
-                          </p>
-                        )}
-                      </CardContent>
-                    </Card>
-                  )}
-
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
                     </div>
                   )}
-                  </div>
-                  </div>
+                </div>
                 </div>
               )}
-            </div>
           </div>
         </section>
 
-        {!pdfFile && (<>
+        {!originalFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}

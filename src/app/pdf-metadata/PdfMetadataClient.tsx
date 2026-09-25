@@ -3,14 +3,11 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import { PdfToolWorkspace, PdfFileCard } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
-  Upload,
   UploadCloud,
   Download,
   Loader2,
@@ -36,8 +33,10 @@ import {
   Lock,
   Briefcase,
   ScrollText,
-  Home as HomeIcon,
+  CheckCircle2,
+  RotateCw,
 } from 'lucide-react';
+import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -126,7 +125,7 @@ const EMPTY_META: MetaState = {
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfMetadataClient() {
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [meta, setMeta] = useState<MetaState>(EMPTY_META);
   const [readOnly, setReadOnly] = useState<ReadOnlyInfo | null>(null);
   const [isReading, setIsReading] = useState<boolean>(false);
@@ -137,8 +136,15 @@ export default function PdfMetadataClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [updatedOnce, setUpdatedOnce] = useState<boolean>(false);
+  const [previewRotation, setPreviewRotation] = useState<number>(0);
+  const [pageCount, setPageCount] = useState<number | null>(null);
+  const [rotations, setRotations] = useState<Record<number, number>>({});
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
+
+  const originalFile = files[0] ?? null;
+  const originalSize = files.reduce((s, f) => s + f.size, 0);
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
   useEffect(() => {
@@ -147,100 +153,165 @@ export default function PdfMetadataClient() {
     };
   }, []);
 
-  // ─── Load PDF + read metadata (100% browser-based) ───
-  const loadPdf = useCallback(async (file: File) => {
-    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-    if (!isPdf) {
-      setError('Please pick a PDF file (.pdf).');
+  // ─── Add files (bulk support — append to array) ───
+  const addFiles = useCallback((newFiles: FileList | File[]) => {
+    const pdfs = Array.from(newFiles).filter(
+      (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+    );
+    if (pdfs.length === 0) {
+      setError('Please pick PDF files (.pdf).');
       return;
     }
     setError(null);
-    setIsReading(true);
+    setIsReading(false);
+    setIsProcessing(false);
     setProgress(0);
-    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     setResultBlobUrl(null);
     setResultSize(0);
     setMeta(EMPTY_META);
     setReadOnly(null);
     setUpdatedOnce(false);
-    setPdfFile(file);
-    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-    try {
-      const { PDFDocument } = await import('pdf-lib');
-      setProgress(40);
-      const arrayBuffer = await file.arrayBuffer();
-      const bytes = new Uint8Array(arrayBuffer);
-
-      // Read-only: PDF version (first bytes look like "%PDF-1.x")
-      let version = 'PDF 1.x';
-      const head = bytes.slice(0, 8);
-      const headStr = Array.from(head).map((b) => String.fromCharCode(b)).join('');
-      const vMatch = headStr.match(/^%PDF-(\d+\.\d+)/);
-      if (vMatch) version = `PDF ${vMatch[1]}`;
-
-      // Read-only: encrypted? scan the body for "/Encrypt" string
-      const bodyStr = Array.from(bytes.slice(0, Math.min(bytes.length, 1024 * 1024)))
-        .map((b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ' '))
-        .join('');
-      const isEncrypted = /\/Encrypt\s+\d+\s+\d+\s+R/.test(bodyStr);
-
-      // Load with pdf-lib (ignoreEncryption so we can still read metadata from locked-but-not-encrypted docs)
-      const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      setProgress(75);
-
-      const title = (await pdfDoc.getTitle()) ?? '';
-      const author = (await pdfDoc.getAuthor()) ?? '';
-      const subject = (await pdfDoc.getSubject()) ?? '';
-      const keywordsArr = (await pdfDoc.getKeywords());
-      const keywords = Array.isArray(keywordsArr)
-        ? keywordsArr.join(', ')
-        : ((keywordsArr as unknown as string) ?? '');
-      const creator = (await pdfDoc.getCreator()) ?? '';
-      const producer = (await pdfDoc.getProducer()) ?? '';
-      const creation = await pdfDoc.getCreationDate();
-
-      setMeta({
-        title,
-        author,
-        subject,
-        keywords,
-        creator,
-        producer,
-        creationDate: dateToInputValue(creation ?? null),
-      });
-      setReadOnly({
-        pageCount: pdfDoc.getPageCount(),
-        fileSize: file.size,
-        pdfVersion: version,
-        isEncrypted,
-      });
-      setProgress(100);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
-      } else {
-        setError(`Could not read that PDF: ${message}`);
-      }
-      setPdfFile(null);
-    } finally {
-      setIsReading(false);
+    setPreviewRotation(0);
+    setPageCount(null);
+    setRotations({});
+    if (resultBlobUrlRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(resultBlobUrlRef.current);
+      resultBlobUrlRef.current = null;
     }
+    setFiles((prev) => [...prev, ...pdfs]);
+    setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }, []);
+
+  // ─── Load the first PDF + read metadata (100% browser-based) ───
+  useEffect(() => {
+    if (!originalFile) return;
+    let cancelled = false;
+    setIsReading(true);
+    setProgress(0);
+    (async () => {
+      try {
+        const { PDFDocument } = await import('pdf-lib');
+        if (!cancelled) setProgress(40);
+        const arrayBuffer = await originalFile.arrayBuffer();
+        const bytes = new Uint8Array(arrayBuffer);
+
+        // Read-only: PDF version (first bytes look like "%PDF-1.x")
+        let version = 'PDF 1.x';
+        const head = bytes.slice(0, 8);
+        const headStr = Array.from(head).map((b) => String.fromCharCode(b)).join('');
+        const vMatch = headStr.match(/^%PDF-(\d+\.\d+)/);
+        if (vMatch) version = `PDF ${vMatch[1]}`;
+
+        // Read-only: encrypted? scan the body for "/Encrypt" string
+        const bodyStr = Array.from(bytes.slice(0, Math.min(bytes.length, 1024 * 1024)))
+          .map((b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ' '))
+          .join('');
+        const isEncrypted = /\/Encrypt\s+\d+\s+\d+\s+R/.test(bodyStr);
+
+        const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        if (!cancelled) setProgress(75);
+
+        const title = (await pdfDoc.getTitle()) ?? '';
+        const author = (await pdfDoc.getAuthor()) ?? '';
+        const subject = (await pdfDoc.getSubject()) ?? '';
+        const keywordsArr = (await pdfDoc.getKeywords());
+        const keywords = Array.isArray(keywordsArr)
+          ? keywordsArr.join(', ')
+          : ((keywordsArr as unknown as string) ?? '');
+        const creator = (await pdfDoc.getCreator()) ?? '';
+        const producer = (await pdfDoc.getProducer()) ?? '';
+        const creation = await pdfDoc.getCreationDate();
+
+        if (cancelled) return;
+        setMeta({
+          title,
+          author,
+          subject,
+          keywords,
+          creator,
+          producer,
+          creationDate: dateToInputValue(creation ?? null),
+        });
+        setReadOnly({
+          pageCount: pdfDoc.getPageCount(),
+          fileSize: originalFile.size,
+          pdfVersion: version,
+          isEncrypted,
+        });
+        setPageCount(pdfDoc.getPageCount());
+        setProgress(100);
+      } catch (err) {
+        if (cancelled) return;
+        const message = err instanceof Error ? err.message : String(err);
+        if (/encrypted|password/i.test(message)) {
+          setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        } else {
+          setError(`Could not read that PDF: ${message}`);
+        }
+      } finally {
+        if (!cancelled) setIsReading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [originalFile]);
+
+  // ─── Render first page of EACH uploaded PDF to its own canvas ───
+  useEffect(() => {
+    let cancelled = false;
+    async function renderAllPreviews() {
+      if (files.length === 0) return;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        // @ts-expect-error – worker URL is fine at runtime
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        for (let i = 0; i < files.length; i += 1) {
+          if (cancelled) return;
+          const f = files[i];
+          const canvas = (i === 0 && files.length === 1)
+            ? previewCanvasRef.current
+            : document.querySelector<HTMLCanvasElement>(`canvas[data-file-idx="${i}"]`);
+          if (!canvas) continue;
+          try {
+            const buf = await f.arrayBuffer();
+            const doc = await pdfjs.getDocument({ data: buf }).promise;
+            if (cancelled) return;
+            const page = await doc.getPage(1);
+            const ctx = canvas.getContext('2d');
+            if (!ctx || cancelled) continue;
+            const targetWidth = 120;
+            const viewportBase = page.getViewport({ scale: 1 });
+            const scale = targetWidth / viewportBase.width;
+            const viewport = page.getViewport({ scale });
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            canvas.style.maxWidth = '100%';
+            canvas.style.maxHeight = '100%';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+          } catch {
+            // skip files that fail to render
+          }
+        }
+      } catch {
+        // pdfjs failed to load
+      }
+    }
+    renderAllPreviews();
+    return () => { cancelled = true; };
+  }, [files]);
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) loadPdf(file);
+    if (e.target.files && e.target.files.length > 0) addFiles(e.target.files);
     e.target.value = '';
-  }, [loadPdf]);
+  }, [addFiles]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) loadPdf(file);
-  }, [loadPdf]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files);
+  }, [addFiles]);
 
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -252,28 +323,33 @@ export default function PdfMetadataClient() {
     setDragOver(false);
   }, []);
 
+  // Paste from clipboard (window-level listener)
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
       if (!items) return;
+      const pasted: File[] = [];
       for (let i = 0; i < items.length; i += 1) {
-        if (items[i].type === 'application/pdf') {
-          const file = items[i].getAsFile();
-          if (file) {
-            loadPdf(file);
-            e.preventDefault();
-            break;
+        const it = items[i];
+        if (it.kind === 'file') {
+          const file = it.getAsFile();
+          if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
+            pasted.push(file);
           }
         }
+      }
+      if (pasted.length > 0) {
+        addFiles(pasted);
+        e.preventDefault();
       }
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [loadPdf]);
+  }, [addFiles]);
 
   // ─── Update metadata (pdf-lib) ───
   const handleUpdate = useCallback(async () => {
-    if (!pdfFile) return;
+    if (!originalFile) return;
     setError(null);
     setIsProcessing(true);
     setProgress(10);
@@ -283,17 +359,15 @@ export default function PdfMetadataClient() {
     try {
       const { PDFDocument } = await import('pdf-lib');
       setProgress(25);
-      const arrayBuffer = await pdfFile.arrayBuffer();
+      const arrayBuffer = await originalFile.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       setProgress(55);
 
-      // Write metadata fields
       pdfDoc.setTitle(meta.title);
       pdfDoc.setAuthor(meta.author);
       pdfDoc.setSubject(meta.subject);
 
-      // Keywords: split on commas, trim, drop empty
       const kwList = meta.keywords
         .split(',')
         .map((s) => s.trim())
@@ -303,14 +377,12 @@ export default function PdfMetadataClient() {
       pdfDoc.setCreator(meta.creator);
       pdfDoc.setProducer(meta.producer);
 
-      // Creation date — parse the local datetime input
       if (meta.creationDate) {
         const d = new Date(meta.creationDate);
         if (!isNaN(d.getTime())) {
           pdfDoc.setCreationDate(d);
         }
       } else {
-        // Empty field → set epoch to clear (pdf-lib uses 0/undefined to mark no date)
         pdfDoc.setCreationDate(new Date(0));
       }
 
@@ -333,22 +405,23 @@ export default function PdfMetadataClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, meta]);
+  }, [originalFile, meta]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
-    if (!resultBlobUrl || !pdfFile) return;
+    if (!resultBlobUrl || !originalFile) return;
     const link = document.createElement('a');
-    const baseName = pdfFile.name.replace(/\.[^.]+$/, '') || 'pdf';
+    const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'pdf';
     link.download = `${baseName}-metadata.pdf`;
     link.href = resultBlobUrl;
     link.click();
-  }, [resultBlobUrl, pdfFile]);
+  }, [resultBlobUrl, originalFile]);
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-    setPdfFile(null);
+    resultBlobUrlRef.current = null;
+    setFiles([]);
     setMeta(EMPTY_META);
     setReadOnly(null);
     setResultBlobUrl(null);
@@ -356,81 +429,37 @@ export default function PdfMetadataClient() {
     setProgress(0);
     setError(null);
     setUpdatedOnce(false);
+    setIsProcessing(false);
+    setIsReading(false);
+    setPageCount(null);
+    setPreviewRotation(0);
+    setRotations({});
   }, []);
 
-  // ─── Back to home ───
-  const handleBackHome = useCallback(() => {
-    if (typeof window !== 'undefined') window.location.href = '/';
+  // ─── Remove a single file from the bulk list ───
+  const removeFile = useCallback((idx: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== idx));
   }, []);
 
   return (
     <ContentPageShell>
-      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+      <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO
+            SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!pdfFile && (<>
+        {!originalFile && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-border/40 bg-muted/50">
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
-                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-500" /> 7 Editable Fields
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-border" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-border" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-600 font-semibold">
-                    <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark
-                  </span>
-                </div>
+              <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-3 sm:mb-4">
+                <Pencil className="h-7 w-7 sm:h-8 sm:w-8" />
               </div>
-
               <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
                 Free PDF Metadata Editor
               </h1>
-
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
+              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
                 Edit the title, author, subject, keywords, creator, producer, and creation date of any PDF. See page count, file size, PDF version, and encrypted status. 100% browser-based — your PDF never leaves your device.
               </p>
-
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                <a
-                  href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-                >
-                  <Pencil className="h-4 w-4" /> Edit Metadata Now
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-muted/50 border-2 border-border text-foreground hover:bg-muted text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
-                >
-                  <Layers className="h-4 w-4" /> How It Works
-                </a>
-              </div>
-
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-border/40 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">7</span>
-                  <span className="text-[10px] text-muted-foreground/70">Editable Fields</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">100%</span>
-                  <span className="text-[10px] text-muted-foreground/70">Browser-Based</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">4</span>
-                  <span className="text-[10px] text-muted-foreground/70">Read-Only Fields</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">$0</span>
-                  <span className="text-[10px] text-muted-foreground/70">Cost Forever</span>
-                </div>
-              </div>
             </div>
           </div>
         </section>
@@ -464,105 +493,100 @@ export default function PdfMetadataClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10'}>
-            {!pdfFile && (
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Metadata Editor Tool</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Edit PDF Properties
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Upload, edit any metadata field, download. 100% in your browser.
-              </p>
-            </div>
-            )}
-
-            <div className={pdfFile ? 'w-full' : 'max-w-3xl mx-auto'}>
-              {!pdfFile ? (
-                /* ── UPLOAD AREA ── */
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      fileInputRef.current?.click();
-                    }
-                  }}
-                  aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    onChange={handleFileInput}
-                    className="hidden"
-                  />
-                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                    {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-                  </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
-                  </h3>
-                  <Button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
+          <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
+              {!originalFile ? (
+                <div className="max-w-2xl mx-auto">
+                  {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
                     }}
-                    className="rounded-full px-6 py-2.5 h-auto"
+                    aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
                   >
-                    <UploadCloud className="h-4 w-4" /> Select PDF files
-                  </Button>
-                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                    100% browser-based · No upload to server
-                  </p>
-                  {error && (
-                    <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
-                      {error}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      multiple
+                      onChange={handleFileInput}
+                      className="hidden"
+                    />
+                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                      {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
                     </div>
-                  )}
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                      {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
+                    </h3>
+                    <Button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                      className="rounded-full px-6 py-2.5 h-auto"
+                    >
+                      <UploadCloud className="h-4 w-4" /> Select PDF files
+                    </Button>
+                    <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                      100% browser-based · No upload to server
+                    </p>
+                    {error && (
+                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                        {error}
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : resultBlobUrl ? (
                 /* ── RESULT CARD ── (post-process success per ilovepdf spec) */
-                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                  <CardContent className="p-3 sm:p-5">
-                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                        <Check className="h-5 w-5 sm:h-6 sm:w-6" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs sm:text-sm font-bold text-foreground">Your updated PDF is ready</div>
-                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                          Metadata written · {formatBytes(resultSize)}
+                <div className="max-w-2xl mx-auto">
+                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                    <CardContent className="p-3 sm:p-5 space-y-4">
+                      <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Your updated PDF is ready</div>
+                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                            Metadata written · {formatBytes(resultSize)}
+                          </div>
+                        </div>
+                        <Button
+                          onClick={handleDownload}
+                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <Download className="h-4 w-4" /> Download
+                        </Button>
                       </div>
-                      <button
-                        onClick={handleDownload}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
-                      >
-                        <Download className="h-4 w-4" /> Download PDF
-                      </button>
-                      <button
-                        onClick={handleReset}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                      </button>
-                      <button
-                        onClick={handleBackHome}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                      >
-                        <HomeIcon className="h-3.5 w-3.5" /> Back to home
-                      </button>
-                    </div>
-                  </CardContent>
-                </Card>
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                        <Button
+                          variant="outline"
+                          onClick={handleReset}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" /> Start over
+                        </Button>
+                        <a
+                          href="/"
+                          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                        >
+                          Back to home
+                        </a>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
@@ -578,14 +602,32 @@ export default function PdfMetadataClient() {
                     .compressor-workspace aside { overflow-y: auto !important; }
                     html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
-                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
-                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
-                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    .compressor-workspace > div > div:first-child,
+                    .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    /* COMPLETELY hide ALL scrollbars — full page scroll feel (scroll works via mouse/touch, ZERO visible bar anywhere) */
+                    *::-webkit-scrollbar,
+                    html::-webkit-scrollbar,
+                    body::-webkit-scrollbar,
+                    main::-webkit-scrollbar,
+                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                    *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    /* Left pane uses full page scroll (whole area scrolls, no bar) */
+                    .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
                   `}</style>
+                  {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    multiple
+                    onChange={handleFileInput}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                   <PdfToolWorkspace
                     title="Edit PDF Metadata"
                     icon={<Pencil className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     headerBadge={
                       <button
                         type="button"
@@ -596,186 +638,341 @@ export default function PdfMetadataClient() {
                         Back
                       </button>
                     }
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
-                    <div className="flex-1 flex flex-col items-center justify-center gap-3">
-                      <PdfFileCard
-                        filename={pdfFile.name}
-                        fileSize={formatBytes(pdfFile.size)}
-                        pageCount={readOnly?.pageCount}
-                        onRemove={handleReset}
-                        badge={
-                          readOnly?.isEncrypted ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold">
-                              <Lock className="h-3 w-3" /> Encrypted
-                            </span>
-                          ) : undefined
-                        }
-                      />
-                      {readOnly ? (
-                        <div className="w-full max-w-[280px] rounded-lg border border-border/40 bg-card p-3">
-                          <p className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5 mb-2">
-                            <Info className="h-3 w-3" /> Read-only info
-                          </p>
-                          <div className="grid grid-cols-2 gap-2 text-[10px]">
-                            <div>
-                              <div className="text-muted-foreground">Pages</div>
-                              <div className="font-bold text-foreground">{readOnly.pageCount}</div>
-                            </div>
-                            <div>
-                              <div className="text-muted-foreground">PDF version</div>
-                              <div className="font-bold text-foreground">{readOnly.pdfVersion}</div>
-                            </div>
-                            <div>
-                              <div className="text-muted-foreground">Encrypted</div>
-                              <div className={`font-bold ${readOnly.isEncrypted ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
-                                {readOnly.isEncrypted ? 'Yes' : 'No'}
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                        {files.length === 1 ? (
+                          /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
+                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
+                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
+                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                                <canvas
+                                  ref={previewCanvasRef}
+                                  data-file-idx={0}
+                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                />
+                                {pageCount != null && pageCount > 0 ? (
+                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                                    {pageCount}
+                                  </span>
+                                ) : null}
+                                {readOnly?.isEncrypted ? (
+                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-bold">
+                                    <Lock className="h-3 w-3" />
+                                  </span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => removeFile(0)}
+                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                  aria-label={`Remove ${originalFile.name}`}
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                </button>
+                              </div>
+                              <div className="px-4 py-2.5 text-center">
+                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
+                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                  {formatBytes(originalSize)}
+                                  {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+                                </p>
                               </div>
                             </div>
-                            <div>
-                              <div className="text-muted-foreground">Size</div>
-                              <div className="font-bold text-foreground">{formatBytes(readOnly.fileSize)}</div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                                aria-label="Rotate preview"
+                              >
+                                <RotateCw className="h-3.5 w-3.5" /> Rotate
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                              >
+                                <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
+                              </button>
                             </div>
                           </div>
-                        </div>
-                      ) : null}
-                    </div>
-                  }
-                  rightPane={
-                    isReading ? (
-                      <div className="flex items-center justify-center py-6 text-muted-foreground">
-                        <div className="flex items-center gap-2 text-xs">
-                          <Loader2 className="h-4 w-4 animate-spin" /> Reading metadata...
-                        </div>
+                        ) : (
+                          /* ── BULK: grid of equal cards — each card has its OWN canvas + per-card rotate ── */
+                          <div className="flex flex-col min-h-0">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                              {files.map((f, idx) => (
+                                <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                    <canvas
+                                      data-file-idx={idx}
+                                      className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                      style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                    />
+                                    <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                      {idx + 1}
+                                    </span>
+                                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                      <button
+                                        type="button"
+                                        onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                        aria-label={`Rotate ${f.name}`}
+                                      >
+                                        <RotateCw className="h-3 w-3" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => removeFile(idx)}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-red-500"
+                                        aria-label={`Remove ${f.name}`}
+                                      >
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                      </button>
+                                    </div>
+                                  </div>
+                                  <div className="px-2 py-1">
+                                    <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={f.name}>{f.name}</p>
+                                    <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(f.size)}</p>
+                                  </div>
+                                </div>
+                              ))}
+                              {/* Add more card — box type, SAME SIZE/structure as PDF cards (thumbnail area + footer) */}
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="group/card relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
+                              >
+                                <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                  <div className="flex flex-col items-center gap-1">
+                                    <UploadCloud className="h-5 w-5" />
+                                    <span className="text-[10px] font-semibold">Add more</span>
+                                  </div>
+                                </div>
+                                <div className="px-2 py-1">
+                                  <p className="text-[11px] font-medium text-transparent select-none">.</p>
+                                  <p className="text-[10px] text-transparent select-none">.</p>
+                                </div>
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    ) : (
-                      <>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                            <Pencil className="h-3.5 w-3.5" /> Editable Metadata
-                          </span>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 px-2.5 text-[11px] rounded-md"
-                            onClick={() => setMeta(EMPTY_META)}
-                          >
-                            Clear all
-                          </Button>
+                    }
+                    rightPane={
+                      isReading ? (
+                        <div className="w-full flex items-center justify-center py-6 text-muted-foreground">
+                          <div className="flex items-center gap-2 text-xs">
+                            <Loader2 className="h-4 w-4 animate-spin" /> Reading metadata...
+                          </div>
                         </div>
+                      ) : (
+                        <div className="w-full">
+                          {/* Read-only info — 4 informational always-selected button rows (compressor visual pattern) */}
+                          {readOnly ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {}}
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                aria-pressed={true}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-bold uppercase tracking-wide text-primary">Pages</p>
+                                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Total page count in the source PDF</p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                  <span className="text-base font-extrabold text-foreground tabular-nums">{readOnly.pageCount}</span>
+                                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                  </div>
+                                </div>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {}}
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                aria-pressed={true}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-bold uppercase tracking-wide text-primary">PDF version</p>
+                                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Read from the file header</p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                  <span className="text-sm font-extrabold text-foreground tabular-nums">{readOnly.pdfVersion}</span>
+                                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                  </div>
+                                </div>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {}}
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                aria-pressed={true}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-bold uppercase tracking-wide text-primary">Encrypted</p>
+                                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Whether the PDF has a password</p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                  <span className={`text-sm font-extrabold tabular-nums ${readOnly.isEncrypted ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>{readOnly.isEncrypted ? 'Yes' : 'No'}</span>
+                                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                  </div>
+                                </div>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {}}
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                aria-pressed={true}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-bold uppercase tracking-wide text-primary">File size</p>
+                                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Bytes of the source PDF on disk</p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                  <span className="text-sm font-extrabold text-foreground tabular-nums">{formatBytes(readOnly.fileSize)}</span>
+                                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                  </div>
+                                </div>
+                              </button>
+                            </>
+                          ) : null}
 
-                        <div>
-                          <Label htmlFor="m-title" className="text-xs font-semibold">Title</Label>
-                          <Input
-                            id="m-title"
-                            type="text"
-                            value={meta.title}
-                            onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}
-                            placeholder="Document title"
-                            className="mt-1 text-sm h-10"
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="m-author" className="text-xs font-semibold">Author</Label>
-                          <Input
-                            id="m-author"
-                            type="text"
-                            value={meta.author}
-                            onChange={(e) => setMeta((m) => ({ ...m, author: e.target.value }))}
-                            placeholder="Author name"
-                            className="mt-1 text-sm h-10"
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="m-subject" className="text-xs font-semibold">Subject</Label>
-                          <Input
-                            id="m-subject"
-                            type="text"
-                            value={meta.subject}
-                            onChange={(e) => setMeta((m) => ({ ...m, subject: e.target.value }))}
-                            placeholder="Subject or short description"
-                            className="mt-1 text-sm h-10"
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="m-keywords" className="text-xs font-semibold">Keywords (comma-separated)</Label>
-                          <Input
-                            id="m-keywords"
-                            type="text"
-                            value={meta.keywords}
-                            onChange={(e) => setMeta((m) => ({ ...m, keywords: e.target.value }))}
-                            placeholder="e.g. invoice, 2025, q1, finance"
-                            className="mt-1 text-sm h-10"
-                          />
-                          <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Separate keywords with commas. Extra spaces are trimmed.</p>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <Label htmlFor="m-creator" className="text-xs font-semibold">Creator</Label>
+                          {/* Editable metadata fields — each in a bordered section (compressor pattern) */}
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <label htmlFor="m-title" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Title</label>
                             <Input
-                              id="m-creator"
+                              id="m-title"
                               type="text"
-                              value={meta.creator}
-                              onChange={(e) => setMeta((m) => ({ ...m, creator: e.target.value }))}
-                              placeholder="Original app that made the PDF"
-                              className="mt-1 text-sm h-10"
+                              value={meta.title}
+                              onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}
+                              placeholder="Document title"
+                              className="text-sm h-10"
                             />
                           </div>
-                          <div>
-                            <Label htmlFor="m-producer" className="text-xs font-semibold">Producer</Label>
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <label htmlFor="m-author" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Author</label>
                             <Input
-                              id="m-producer"
+                              id="m-author"
                               type="text"
-                              value={meta.producer}
-                              onChange={(e) => setMeta((m) => ({ ...m, producer: e.target.value }))}
-                              placeholder="Library that wrote the PDF"
-                              className="mt-1 text-sm h-10"
+                              value={meta.author}
+                              onChange={(e) => setMeta((m) => ({ ...m, author: e.target.value }))}
+                              placeholder="Author name"
+                              className="text-sm h-10"
                             />
                           </div>
-                        </div>
-                        <div>
-                          <Label htmlFor="m-creation" className="text-xs font-semibold">Creation Date (local time)</Label>
-                          <Input
-                            id="m-creation"
-                            type="datetime-local"
-                            value={meta.creationDate}
-                            onChange={(e) => setMeta((m) => ({ ...m, creationDate: e.target.value }))}
-                            className="mt-1 text-sm h-10"
-                          />
-                          <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Clear the field to remove the date from the PDF.</p>
-                        </div>
-
-                        {updatedOnce && (
-                          <div className="flex items-start gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 px-3 py-2">
-                            <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                            <p className="text-[11px] text-emerald-800 dark:text-emerald-200 leading-snug">
-                              Metadata saved. Click "Save Metadata" again to write further edits, or download above.
-                            </p>
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <label htmlFor="m-subject" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Subject</label>
+                            <Input
+                              id="m-subject"
+                              type="text"
+                              value={meta.subject}
+                              onChange={(e) => setMeta((m) => ({ ...m, subject: e.target.value }))}
+                              placeholder="Subject or short description"
+                              className="text-sm h-10"
+                            />
                           </div>
-                        )}
-
-                        {error && !isProcessing && (
-                          <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                            {error}
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <label htmlFor="m-keywords" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Keywords (comma-separated)</label>
+                            <Input
+                              id="m-keywords"
+                              type="text"
+                              value={meta.keywords}
+                              onChange={(e) => setMeta((m) => ({ ...m, keywords: e.target.value }))}
+                              placeholder="e.g. invoice, 2025, q1, finance"
+                              className="text-sm h-10"
+                            />
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Separate keywords with commas. Extra spaces are trimmed.</p>
                           </div>
-                        )}
-                      </>
-                    )
-                  }
-                  actionLabel="Save Metadata"
-                  onAction={handleUpdate}
-                  isProcessing={isProcessing}
-                  progress={isProcessing ? progress : null}
-                  onBack={handleReset}
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label htmlFor="m-creator" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Creator</label>
+                              <Input
+                                id="m-creator"
+                                type="text"
+                                value={meta.creator}
+                                onChange={(e) => setMeta((m) => ({ ...m, creator: e.target.value }))}
+                                placeholder="Original app that made the PDF"
+                                className="text-sm h-10"
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor="m-producer" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Producer</label>
+                              <Input
+                                id="m-producer"
+                                type="text"
+                                value={meta.producer}
+                                onChange={(e) => setMeta((m) => ({ ...m, producer: e.target.value }))}
+                                placeholder="Library that wrote the PDF"
+                                className="text-sm h-10"
+                              />
+                            </div>
+                          </div>
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <label htmlFor="m-creation" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Creation Date (local time)</label>
+                            <Input
+                              id="m-creation"
+                              type="datetime-local"
+                              value={meta.creationDate}
+                              onChange={(e) => setMeta((m) => ({ ...m, creationDate: e.target.value }))}
+                              className="text-sm h-10"
+                            />
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Clear the field to remove the date from the PDF.</p>
+                          </div>
+
+                          {/* Success message + Clear all — final section */}
+                          {updatedOnce && (
+                            <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                              <div className="flex items-start gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 px-3 py-2">
+                                <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                                <p className="text-[11px] text-emerald-800 dark:text-emerald-200 leading-snug">
+                                  Metadata saved. Click "Save Metadata" again to write further edits, or download above.
+                                </p>
+                              </div>
+                            </div>
+                          )}
+                          {error && !isProcessing && (
+                            <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                              <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                                {error}
+                              </div>
+                            </div>
+                          )}
+                          <div className="py-4 px-3 -mx-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="w-full rounded-full px-5 py-2.5 h-auto text-xs sm:text-sm font-bold"
+                              onClick={() => setMeta(EMPTY_META)}
+                            >
+                              <Pencil className="h-3.5 w-3.5" /> Clear all fields
+                            </Button>
+                          </div>
+                        </div>
+                      )
+                    }
+                    actionLabel="Save Metadata"
+                    onAction={handleUpdate}
+                    isProcessing={isProcessing}
+                    progress={isProcessing ? progress : null}
                   />
-                  </div>
+                  {error && !isProcessing && (
+                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                      {error}
+                    </div>
+                  )}
+                </div>
                 </div>
               )}
-            </div>
           </div>
         </section>
 
-        {!pdfFile && (<>
+        {!originalFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -826,7 +1023,7 @@ export default function PdfMetadataClient() {
                 return (
                   <Card key={i} className="border-border/40">
                     <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-11 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
                         <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                       </div>
                       <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>

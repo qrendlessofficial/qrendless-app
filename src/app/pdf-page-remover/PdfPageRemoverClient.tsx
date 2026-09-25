@@ -23,7 +23,6 @@ import {
   ArrowLeft,
   MousePointerClick,
   FileDown,
-  FileText,
   Eye,
   Smartphone,
   Boxes,
@@ -32,6 +31,8 @@ import {
   Check,
   X,
   RotateCcw,
+  RotateCw,
+  CheckCircle2,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -52,7 +53,7 @@ const FEATURE_CARDS = [
 ];
 
 const USE_CASES = [
-  { icon: FileText, name: 'Remove Blank Pages', desc: 'Some PDFs from scanners or printers have blank pages between sections. Delete the blanks so the file reads clean.' },
+  { icon: FileDown, name: 'Remove Blank Pages', desc: 'Some PDFs from scanners or printers have blank pages between sections. Delete the blanks so the file reads clean.' },
   { icon: Trash2, name: 'Drop the Cover Page', desc: 'A report has a heavy cover page you do not need. Remove just that page and keep the rest of the document.' },
   { icon: FileDown, name: 'Trim the Last Page', desc: 'The last page is a signature page or a thank-you note you do not need. Delete it in one click.' },
   { icon: Smartphone, name: 'Cut Mobile Uploads', desc: 'A PDF you got on your phone has extra pages of ads or notices. Remove those pages before you forward it.' },
@@ -95,7 +96,7 @@ const MAX_THUMBS = 30;
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfPageRemoverClient() {
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [numPages, setNumPages] = useState<number | null>(null);
   const [thumbs, setThumbs] = useState<Thumb[]>([]);
   const [removeSet, setRemoveSet] = useState<Set<number>>(new Set());
@@ -111,6 +112,9 @@ export default function PdfPageRemoverClient() {
   const resultBlobUrlRef = useRef<string | null>(null);
   const thumbUrlsRef = useRef<string[]>([]);
 
+  const originalFile = files[0] ?? null;
+  const originalSize = files.reduce((s, f) => s + f.size, 0);
+
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
   useEffect(() => { thumbUrlsRef.current = thumbs.map((t) => t.url); }, [thumbs]);
   useEffect(() => {
@@ -120,85 +124,89 @@ export default function PdfPageRemoverClient() {
     };
   }, []);
 
-  // ─── Load PDF + render thumbnails ───
-  const loadPdf = useCallback(async (file: File) => {
-    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-    if (!isPdf) {
-      setError('Please pick a PDF file (.pdf).');
+  // ─── Add files (bulk support — accept multiple, tool processes first PDF) ───
+  const addFiles = useCallback((newFiles: FileList | File[]) => {
+    const pdfs = Array.from(newFiles).filter(
+      (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+    );
+    if (pdfs.length === 0) {
+      setError('Please pick PDF files (.pdf).');
       return;
     }
+    const file = pdfs[0];
     setError(null);
     setIsReading(true);
     setIsGeneratingThumbs(false);
+    setIsProcessing(false);
     // clear previous
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    resultBlobUrlRef.current = null;
     setThumbs([]);
     setNumPages(null);
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
     setRemoveSet(new Set());
-    setPdfFile(file);
+    setFiles([file]);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-    try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
-      const buf = await file.arrayBuffer();
-      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
-      const pdf = await loadingTask.promise;
-      setNumPages(pdf.numPages);
-      setIsReading(false);
-      setIsGeneratingThumbs(true);
-      // Render thumbnails for first N pages
-      const total = Math.min(pdf.numPages, MAX_THUMBS);
-      const newThumbs: Thumb[] = [];
-      for (let i = 1; i <= total; i++) {
-        const page = await pdf.getPage(i);
-        const viewport = page.getViewport({ scale: 0.4 });
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Could not get canvas context.');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-        const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
-        if (blob) {
-          const url = URL.createObjectURL(blob);
-          newThumbs.push({ url, pageNum: i });
+    (async () => {
+      try {
+        const pdfjsLib = await import('pdfjs-dist');
+        if (pdfjsLib.GlobalWorkerOptions) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
         }
-        try { await page.cleanup(); } catch { /* ignore */ }
-        setThumbs([...newThumbs]);
+        const buf = await file.arrayBuffer();
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
+        const pdf = await loadingTask.promise;
+        setNumPages(pdf.numPages);
+        setIsReading(false);
+        setIsGeneratingThumbs(true);
+        const total = Math.min(pdf.numPages, MAX_THUMBS);
+        const newThumbs: Thumb[] = [];
+        for (let i = 1; i <= total; i++) {
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale: 0.4 });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.floor(viewport.width));
+          canvas.height = Math.max(1, Math.floor(viewport.height));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('Could not get canvas context.');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+          const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            newThumbs.push({ url, pageNum: i });
+          }
+          try { await page.cleanup(); } catch { /* ignore */ }
+          setThumbs([...newThumbs]);
+        }
+        try { await pdf.cleanup(); } catch { /* ignore */ }
+      } catch {
+        setError('Could not read that PDF. It may be damaged or password-protected.');
+        setFiles([]);
+        setNumPages(null);
+        setThumbs([]);
+      } finally {
+        setIsReading(false);
+        setIsGeneratingThumbs(false);
       }
-      try { await pdf.cleanup(); } catch { /* ignore */ }
-    } catch {
-      setError('Could not read that PDF. It may be damaged or password-protected.');
-      setPdfFile(null);
-      setNumPages(null);
-      setThumbs([]);
-    } finally {
-      setIsReading(false);
-      setIsGeneratingThumbs(false);
-    }
+    })();
   }, []);
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) loadPdf(file);
+    if (e.target.files && e.target.files.length > 0) addFiles(e.target.files);
     e.target.value = '';
-  }, [loadPdf]);
+  }, [addFiles]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) loadPdf(file);
-  }, [loadPdf]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files);
+  }, [addFiles]);
 
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -210,24 +218,29 @@ export default function PdfPageRemoverClient() {
     setDragOver(false);
   }, []);
 
+  // Paste from clipboard (window-level listener)
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
       if (!items) return;
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].type === 'application/pdf') {
-          const file = items[i].getAsFile();
-          if (file) {
-            loadPdf(file);
-            e.preventDefault();
-            break;
+      const pasted: File[] = [];
+      for (let i = 0; i < items.length; i += 1) {
+        const it = items[i];
+        if (it.kind === 'file') {
+          const file = it.getAsFile();
+          if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
+            pasted.push(file);
           }
         }
+      }
+      if (pasted.length > 0) {
+        addFiles(pasted);
+        e.preventDefault();
       }
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [loadPdf]);
+  }, [addFiles]);
 
   // ─── Toggle a page in the remove set ───
   const togglePage = useCallback((pageNum: number) => {
@@ -237,8 +250,8 @@ export default function PdfPageRemoverClient() {
       else next.add(pageNum);
       return next;
     });
-    // If user opens a new selection, clear any prior result/error
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    resultBlobUrlRef.current = null;
     setResultBlobUrl(null);
     setResultSize(0);
     setError(null);
@@ -258,7 +271,7 @@ export default function PdfPageRemoverClient() {
 
   // ─── Remove pages: use pdf-lib to drop selected indices ───
   const handleRemove = useCallback(async () => {
-    if (!pdfFile || !numPages) return;
+    if (!originalFile || !numPages) return;
     if (removeSet.size === 0) {
       setError('Click at least one page thumbnail to mark it for removal.');
       return;
@@ -276,10 +289,9 @@ export default function PdfPageRemoverClient() {
     try {
       const { PDFDocument } = await import('pdf-lib');
       setProgress(20);
-      const bytes = await pdfFile.arrayBuffer();
+      const bytes = await originalFile.arrayBuffer();
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       setProgress(50);
-      // pdf-lib removePage takes a 0-based index. Remove in descending order so indices stay valid.
       const indices = Array.from(removeSet).map((p) => p - 1).sort((a, b) => b - a);
       for (const idx of indices) {
         if (idx >= 0 && idx < pdfDoc.getPageCount()) {
@@ -304,23 +316,24 @@ export default function PdfPageRemoverClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, removeSet]);
+  }, [originalFile, numPages, removeSet]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
-    if (!resultBlobUrl || !pdfFile) return;
+    if (!resultBlobUrl || !originalFile) return;
     const link = document.createElement('a');
-    const baseName = pdfFile.name.replace(/\.[^.]+$/, '') || 'pdf';
+    const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'pdf';
     link.download = `${baseName}-pages-removed.pdf`;
     link.href = resultBlobUrl;
     link.click();
-  }, [resultBlobUrl, pdfFile]);
+  }, [resultBlobUrl, originalFile]);
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-    setPdfFile(null);
+    resultBlobUrlRef.current = null;
+    setFiles([]);
     setNumPages(null);
     setThumbs([]);
     setRemoveSet(new Set());
@@ -328,24 +341,24 @@ export default function PdfPageRemoverClient() {
     setResultSize(0);
     setProgress(0);
     setError(null);
+    setIsProcessing(false);
+    setIsReading(false);
   }, []);
 
   const remainingCount = (numPages ?? 0) - removeSet.size;
 
   return (
     <ContentPageShell>
-      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+      <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (clean white, ilovepdf-style)
+            SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!pdfFile && (<>
+        {!originalFile && (<>
         <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 lg:pt-16 pb-2 sm:pb-3">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-3 sm:mb-4">
-                <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm shadow-primary/30">
-                  <Trash2 className="h-6 w-6 sm:h-7 sm:w-7" />
-                </div>
+              <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-3 sm:mb-4">
+                <Trash2 className="h-7 w-7 sm:h-8 sm:w-8" />
               </div>
               <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
                 Delete pages
@@ -353,17 +366,6 @@ export default function PdfPageRemoverClient() {
               <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
                 Remove pages from a PDF in your browser. See every page as a thumbnail, click the ones you don't want, download the trimmed PDF. 100% browser-based.
               </p>
-              <div className="mt-3 sm:mt-4 flex flex-wrap justify-center gap-1.5 sm:gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
-                  <Shield className="h-3 w-3 text-primary" /> 100% Browser-Based
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
-                  <Star className="h-3 w-3 text-amber-500" /> No Signup
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/60 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-foreground/80">
-                  <Zap className="h-3 w-3 text-primary" /> No Watermark
-                </span>
-              </div>
             </div>
           </div>
         </section>
@@ -397,169 +399,166 @@ export default function PdfPageRemoverClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Page Remover Tool</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Delete Pages from Your PDF
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Drop your PDF, see every page, click the ones you want gone. 100% in your browser.
-              </p>
-            </div>
-
-            <div className={pdfFile && !resultBlobUrl ? 'max-w-5xl mx-auto' : 'max-w-2xl mx-auto'}>
-              {!pdfFile ? (
-                /* ── UPLOAD AREA ── */
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      fileInputRef.current?.click();
-                    }
-                  }}
-                  aria-label="Upload PDF: click, drag and drop, or paste from clipboard"
-                >
+          <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
+              {!originalFile ? (
+                <div className="max-w-2xl mx-auto">
+                  {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    aria-label="Upload a PDF: click, drag and drop, or paste from clipboard"
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      multiple
+                      onChange={handleFileInput}
+                      className="hidden"
+                    />
+                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                      {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                      {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
+                    </h3>
+                    <Button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                      className="rounded-full px-6 py-2.5 h-auto"
+                    >
+                      <UploadCloud className="h-4 w-4" /> Select PDF files
+                    </Button>
+                    <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                      100% browser-based · No upload to server
+                    </p>
+                    {error && (
+                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                        {error}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : resultBlobUrl ? (
+                /* ── RESULT CARD (post-process — unchanged from prior audit) ── */
+                <div className="max-w-2xl mx-auto">
+                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                    <CardContent className="p-3 sm:p-5 space-y-4">
+                      <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Your trimmed PDF is ready!</div>
+                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                            {removeSet.size} page{removeSet.size === 1 ? '' : 's'} removed · {remainingCount} page{remainingCount === 1 ? '' : 's'} left · {formatBytes(resultSize)}
+                          </div>
+                        </div>
+                        <Button
+                          onClick={handleDownload}
+                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <Download className="h-4 w-4" /> Download
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                        <Button
+                          variant="outline"
+                          onClick={handleReset}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" /> Start over
+                        </Button>
+                        <a
+                          href="/"
+                          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                        >
+                          Back to home
+                        </a>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              ) : (
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/pdf-page-remover/" />
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                  {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
+                  <style>{`
+                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    .compressor-workspace { overflow: hidden !important; }
+                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside { overflow-y: auto !important; }
+                    html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .compressor-workspace > div > div:first-child,
+                    .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    /* COMPLETELY hide ALL scrollbars — full page scroll feel (scroll works via mouse/touch, ZERO visible bar anywhere) */
+                    *::-webkit-scrollbar,
+                    html::-webkit-scrollbar,
+                    body::-webkit-scrollbar,
+                    main::-webkit-scrollbar,
+                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                    *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    /* Left pane uses full page scroll (whole area scrolls, no bar) */
+                    .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                  `}</style>
+                  {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
                   <input
                     ref={fileInputRef}
                     type="file"
                     accept="application/pdf,.pdf"
+                    multiple
                     onChange={handleFileInput}
                     className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
                   />
-                  <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                    {isReading ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-                  </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                    {dragOver ? 'Drop your PDF here' : 'Drop PDF files here'}
-                  </h3>
-                  <Button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
-                    }}
-                    className="rounded-full px-6 py-2.5 h-auto"
-                  >
-                    <UploadCloud className="h-4 w-4" /> Select PDF files
-                  </Button>
-                  <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                    100% browser-based · No upload to server
-                  </p>
-                  {error && (
-                    <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
-                      {error}
-                    </div>
-                  )}
-                </div>
-              ) : resultBlobUrl ? (
-                /* ── RESULT CARD (post-process — unchanged from prior audit) ── */
-                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                  <CardContent className="p-3 sm:p-5">
-                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                        <FileText className="h-5 w-5 sm:h-6 w-6" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs sm:text-sm font-bold text-foreground">Your trimmed PDF is ready!</div>
-                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                          {removeSet.size} page{removeSet.size === 1 ? '' : 's'} removed · {remainingCount} page{remainingCount === 1 ? '' : 's'} left · {formatBytes(resultSize)}
-                        </div>
-                      </div>
-                      <Button
+                  <PdfToolWorkspace
+                    title="Delete Pages"
+                    icon={<Trash2 className="h-5 w-5" />}
+                    headerBadge={
+                      <button
                         type="button"
-                        onClick={handleDownload}
-                        className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
-                      >
-                        <Download className="h-4 w-4" /> Download
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
                         onClick={handleReset}
-                        className="rounded-full px-6 py-2.5 h-auto"
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
                       >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                      </Button>
-                      <a
-                        href="/"
-                        className="text-[11px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground ml-0 sm:ml-auto"
-                      >
-                        Back to home
-                      </a>
-                    </div>
-                  </CardContent>
-                </Card>
-              ) : (
-                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
-                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
-                  <PdfToolNavRail activeHref="/pdf-page-remover/" />
-                  <div className="flex-1 min-w-0 compressor-workspace">
-                    <style>{`
-                      .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
-                      .compressor-workspace { overflow: hidden !important; }
-                      .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
-                      .compressor-workspace aside { overflow-y: auto !important; }
-                      html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
-                      .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
-                      .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
-                      .compressor-workspace ::-webkit-scrollbar { display: none !important; }
-                      .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
-                    `}</style>
-                    <PdfToolWorkspace
-                      title="Delete Pages"
-                      icon={<Trash2 className="h-5 w-5" />}
-                      className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
-                      actionLabel={removeSet.size > 0 ? `Delete ${removeSet.size} page${removeSet.size === 1 ? '' : 's'}` : 'Delete Pages'}
-                      onAction={handleRemove}
-                      isProcessing={isProcessing}
-                      progress={isProcessing ? progress : null}
-                      actionDisabled={!numPages || removeSet.size === 0 || removeSet.size >= (numPages ?? 1)}
-                      actionHint={numPages ? `${numPages} page${numPages === 1 ? '' : 's'} in source · ${formatBytes(pdfFile.size)} · Result keeps ${remainingCount} page${remainingCount === 1 ? '' : 's'}.` : 'Reading PDF…'}
-                      headerBadge={
-                        <button
-                          type="button"
-                          onClick={handleReset}
-                          className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
-                        >
-                          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                          Back
-                        </button>
-                      }
-                  leftPane={
-                    <div className="flex-1 flex flex-col">
-                      {/* Header row */}
-                      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                        <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                          <Eye className="h-3.5 w-3.5" /> Click Pages to Remove
-                        </span>
-                        {numPages && numPages > MAX_THUMBS && (
-                          <span className="text-[10px] sm:text-xs text-muted-foreground">
-                            Showing first {MAX_THUMBS} of {numPages}
-                          </span>
-                        )}
-                      </div>
-
-                      {thumbs.length === 0 ? (
-                        <div className="flex-1 flex items-center justify-center py-12 text-muted-foreground">
-                          {isGeneratingThumbs ? (
-                            <div className="flex items-center gap-2 text-xs">
-                              <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
-                            </div>
-                          ) : (
-                            <span className="text-xs">No thumbnails.</span>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="flex-1 overflow-y-auto pr-1 -mr-1">
-                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3">
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    leftPane={
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                        {thumbs.length === 0 ? (
+                          <div className="flex-1 flex items-center justify-center py-12 text-muted-foreground">
+                            {isGeneratingThumbs ? (
+                              <div className="flex items-center gap-2 text-xs">
+                                <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
+                              </div>
+                            ) : (
+                              <span className="text-xs">No thumbnails.</span>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex-1 grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3 content-start">
                             {thumbs.map((t) => {
                               const selected = removeSet.has(t.pageNum);
                               return (
@@ -595,66 +594,97 @@ export default function PdfPageRemoverClient() {
                               );
                             })}
                           </div>
-
-                          {numPages && numPages > MAX_THUMBS && (
-                            <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-3 leading-relaxed">
-                              You can only mark the first {MAX_THUMBS} pages from the thumbnails. To remove pages past page {MAX_THUMBS}, split the PDF first or use the PDF Splitter to pick the exact range.
+                        )}
+                        {numPages && numPages > MAX_THUMBS && (
+                          <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed text-center">
+                            Showing first {MAX_THUMBS} of {numPages} pages. To remove pages past page {MAX_THUMBS}, split the PDF first or use the PDF Splitter to pick the exact range.
+                          </p>
+                        )}
+                      </div>
+                    }
+                    rightPane={
+                      <div className="w-full">
+                        {/* Informational always-selected button row: live summary (compressor visual pattern) */}
+                        <button
+                          type="button"
+                          onClick={() => {}}
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          aria-pressed={true}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Marked for removal</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">
+                              <span className="tabular-nums font-bold text-foreground">{removeSet.size}</span>
+                              <span className="text-muted-foreground"> of </span>
+                              <span className="tabular-nums font-bold text-foreground">{numPages ?? '—'}</span>
+                              <span className="text-muted-foreground"> page{(numPages ?? 0) === 1 ? '' : 's'} marked</span>
                             </p>
-                          )}
+                          </div>
+                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                          </div>
+                        </button>
+                        {/* Informational always-selected button row: how to use */}
+                        <button
+                          type="button"
+                          onClick={() => {}}
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          aria-pressed={true}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Click to mark</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Tap a thumbnail to mark it for removal. Tap again to undo. The result keeps the unmarked pages in order.</p>
+                          </div>
+                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                          </div>
+                        </button>
+                        {/* Quick actions — outline buttons */}
+                        <div className="py-4 px-3 -mx-1">
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={selectAllVisible}
+                              disabled={isProcessing || thumbs.length === 0}
+                              className="rounded-full h-8 text-[11px]"
+                            >
+                              <Check className="h-3.5 w-3.5" /> Mark all visible
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={clearSelection}
+                              disabled={isProcessing || removeSet.size === 0}
+                              className="rounded-full h-8 text-[11px]"
+                            >
+                              <X className="h-3.5 w-3.5" /> Clear ({removeSet.size})
+                            </Button>
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  }
-                  rightPane={
-                    <div className="space-y-4">
-                      {/* Summary — flat text line */}
-                      <div className="text-sm text-foreground">
-                        <span className="font-bold tabular-nums">{removeSet.size}</span>
-                        <span className="text-muted-foreground"> of </span>
-                        <span className="font-bold tabular-nums">{numPages ?? '—'}</span>
-                        <span className="text-muted-foreground"> page{(numPages ?? 0) === 1 ? '' : 's'} marked</span>
                       </div>
-
-                      {/* Quick actions — simple outline buttons */}
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={selectAllVisible}
-                          disabled={isProcessing || thumbs.length === 0}
-                          className="rounded-full h-8 text-[11px]"
-                        >
-                          <Check className="h-3.5 w-3.5" /> Mark all visible
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={clearSelection}
-                          disabled={isProcessing || removeSet.size === 0}
-                          className="rounded-full h-8 text-[11px]"
-                        >
-                          <X className="h-3.5 w-3.5" /> Clear ({removeSet.size})
-                        </Button>
-                      </div>
+                    }
+                    actionLabel={removeSet.size > 0 ? `Delete ${removeSet.size} page${removeSet.size === 1 ? '' : 's'}` : 'Delete Pages'}
+                    onAction={handleRemove}
+                    isProcessing={isProcessing}
+                    progress={isProcessing ? progress : null}
+                    actionDisabled={!numPages || removeSet.size === 0 || removeSet.size >= (numPages ?? 1)}
+                    actionHint={numPages ? `${originalFile.name} · ${numPages} page${numPages === 1 ? '' : 's'} in source · ${formatBytes(originalSize)} · Result keeps ${remainingCount} page${remainingCount === 1 ? '' : 's'}.` : 'Reading PDF…'}
+                  />
+                  {error && !isProcessing && (
+                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                      {error}
                     </div>
-                  }
-                  onBack={handleReset}
-                />
-                  </div>
+                  )}
+                </div>
                 </div>
               )}
-              {error && !resultBlobUrl && (
-                <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                  {error}
-                </div>
-              )}
-            </div>
           </div>
         </section>
 
-        {!pdfFile && (<>
+        {!originalFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -782,7 +812,7 @@ export default function PdfPageRemoverClient() {
               <a href="/pdf-rotator/" className="group no-underline">
                 <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
                   <CardContent className="p-4 text-center">
-                    <FileText className="h-6 w-6 mx-auto text-primary mb-2" />
+                    <RotateCw className="h-6 w-6 mx-auto text-primary mb-2" />
                     <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Rotator</h3>
                     <p className="text-[10px] text-muted-foreground mt-1">Rotate pages</p>
                   </CardContent>

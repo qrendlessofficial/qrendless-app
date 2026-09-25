@@ -6,12 +6,11 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { PdfToolWorkspace, PdfFileCard, PdfAddButton } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   EyeOff,
-  Upload,
   UploadCloud,
   Download,
   Loader2,
@@ -25,7 +24,6 @@ import {
   MousePointerClick,
   FileDown,
   Search,
-  Check,
   Smartphone,
   Briefcase,
   Lock,
@@ -33,7 +31,8 @@ import {
   Mail,
   X,
   Type,
-  Home as HomeIcon,
+  CheckCircle2,
+  RotateCw,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -469,11 +468,6 @@ export default function PdfRedactClient() {
     setIsReading(false);
   }, []);
 
-  // ─── Back to home ───
-  const handleBackHome = useCallback(() => {
-    if (typeof window !== 'undefined') window.location.href = '/';
-  }, []);
-
   return (
     <ContentPageShell>
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -575,24 +569,12 @@ export default function PdfRedactClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10'}>
-            {!pdfFile && (
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Redaction Tool</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Black Out Text in Your PDF
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Drop your PDF, type a keyword, click Find &amp; Redact. 100% in your browser.
-              </p>
-            </div>
-            )}
-
-            <div className={pdfFile ? 'w-full' : 'max-w-3xl mx-auto'}>
+          <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!pdfFile ? (
-                /* ── UPLOAD AREA ── */
-                <div
-                  onDrop={handleDrop}
+                <div className="max-w-2xl mx-auto">
+                  {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
+                  <div
+                    onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
@@ -638,53 +620,62 @@ export default function PdfRedactClient() {
                       {error}
                     </div>
                   )}
+                  </div>
                 </div>
               ) : resultBlobUrl ? (
-                /* ── RESULT CARD ── (post-process success per ilovepdf spec) */
-                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                  <CardContent className="p-3 sm:p-5">
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
-                        <Check className="h-4 w-4" />
+                /* ── RESULT CARD (compressor pattern: icon+title+Download row, stats grid, footer) ── */
+                <div className="max-w-2xl mx-auto">
+                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                    <CardContent className="p-3 sm:p-5 space-y-4">
+                      <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Your redacted PDF is ready!</div>
+                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                            {redactionCount} redaction{redactionCount === 1 ? '' : 's'} across {pagesWithMatches} page{pagesWithMatches === 1 ? '' : 's'} · {formatBytes(resultSize)}
+                          </div>
+                        </div>
+                        <Button
+                          onClick={handleDownload}
+                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <Download className="h-4 w-4" /> Download
+                        </Button>
                       </div>
-                      <span className="text-xs sm:text-sm font-bold text-foreground">Done! Your PDF is redacted.</span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
-                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                        <div className="text-[10px] text-muted-foreground mb-0.5">Matches</div>
-                        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{redactionCount}</div>
+                      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                          <div className="text-[10px] text-muted-foreground mb-0.5">Matches</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{redactionCount}</div>
+                        </div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                          <div className="text-[10px] text-muted-foreground mb-0.5">Pages</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{pagesWithMatches}</div>
+                        </div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40">
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-300 mb-0.5">New Size</div>
+                          <div className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{formatBytes(resultSize)}</div>
+                        </div>
                       </div>
-                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                        <div className="text-[10px] text-muted-foreground mb-0.5">Pages</div>
-                        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{pagesWithMatches}</div>
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                        <Button
+                          variant="outline"
+                          onClick={handleReset}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" /> Start over
+                        </Button>
+                        <a
+                          href="/"
+                          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                        >
+                          Back to home
+                        </a>
                       </div>
-                      <div className="text-center p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40">
-                        <div className="text-[10px] text-emerald-700 dark:text-emerald-300 mb-0.5">New Size</div>
-                        <div className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{formatBytes(resultSize)}</div>
-                      </div>
-                    </div>
-                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                      <button
-                        onClick={handleDownload}
-                        className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full active:scale-95 transition-transform shadow-sm"
-                      >
-                        <Download className="h-4 w-4" /> Download Redacted PDF
-                      </button>
-                      <button
-                        onClick={handleReset}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Start over
-                      </button>
-                      <button
-                        onClick={handleBackHome}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-muted/60 hover:bg-muted border border-border text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-95"
-                      >
-                        <HomeIcon className="h-3.5 w-3.5" /> Back to home
-                      </button>
-                    </div>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+                </div>
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
@@ -700,10 +691,28 @@ export default function PdfRedactClient() {
                     .compressor-workspace aside { overflow-y: auto !important; }
                     html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
-                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
-                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
-                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    .compressor-workspace > div > div:first-child,
+                    .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    /* COMPLETELY hide ALL scrollbars — full page scroll feel (scroll works via mouse/touch, ZERO visible bar anywhere) */
+                    *::-webkit-scrollbar,
+                    html::-webkit-scrollbar,
+                    body::-webkit-scrollbar,
+                    main::-webkit-scrollbar,
+                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                    *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    /* Left pane uses full page scroll (whole area scrolls, no bar) */
+                    .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
                   `}</style>
+                  {/* Persistent file input — always in DOM so post-upload "Add more" works without a separate dropzone ref */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={handleFileInput}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                   <PdfToolWorkspace
                     title="Redact PDF"
                     icon={<EyeOff className="h-5 w-5" />}
@@ -759,54 +768,47 @@ export default function PdfRedactClient() {
                     </div>
                   }
                   rightPane={
-                    <>
-                      {/* Keyword search */}
-                      <div>
-                        <Label htmlFor="redact-keyword" className="text-xs font-semibold">Word or phrase to redact (optional)</Label>
+                    <div className="w-full">
+                      {/* Keyword search — bordered section */}
+                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <label htmlFor="redact-keyword" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Word or phrase to redact (optional)</label>
                         <Input
                           id="redact-keyword"
                           type="text"
                           value={keyword}
                           onChange={(e) => setKeyword(e.target.value)}
                           placeholder="e.g. John Smith, CONFIDENTIAL, 555-1234"
-                          className="mt-1.5 text-sm h-10"
+                          className="text-sm h-10"
                           autoComplete="off"
                           autoCorrect="off"
                           spellCheck={false}
                         />
-                        <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
+                        <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
                           Leave empty to use only manual boxes below. Matching is case-insensitive by default.
                         </p>
                       </div>
 
-                      {/* Match options */}
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setCaseSensitive((v) => !v)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${caseSensitive ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60'}`}
-                          aria-pressed={caseSensitive}
-                        >
-                          <Check className={`h-3.5 w-3.5 ${caseSensitive ? 'text-primary' : 'text-muted-foreground/40'}`} />
-                          Case-sensitive
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setWholeWord((v) => !v)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${wholeWord ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/60'}`}
-                          aria-pressed={wholeWord}
-                        >
-                          <Check className={`h-3.5 w-3.5 ${wholeWord ? 'text-primary' : 'text-muted-foreground/40'}`} />
-                          Whole word only
-                        </button>
+                      {/* Match options — bordered section (checkboxes for independent toggles) */}
+                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Match options</span>
+                        <div className="grid grid-cols-1 gap-2">
+                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
+                            <Checkbox checked={caseSensitive} onCheckedChange={(v) => setCaseSensitive(v === true)} aria-label="Case-sensitive matching" />
+                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Type className="h-3.5 w-3.5" /> Case-sensitive (match exact capital letters)</span>
+                          </label>
+                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
+                            <Checkbox checked={wholeWord} onCheckedChange={(v) => setWholeWord(v === true)} aria-label="Whole word only" />
+                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Search className="h-3.5 w-3.5" /> Whole word only (skip partial matches)</span>
+                          </label>
+                        </div>
                       </div>
 
-                      {/* Manual add box */}
-                      <div className="rounded-lg border border-border/40 p-3 space-y-2">
-                        <p className="text-[10px] font-bold text-foreground uppercase tracking-wider">Add redaction box</p>
+                      {/* Add redaction box — bordered section */}
+                      <div className="py-4 px-3 -mx-1">
+                        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Add redaction box</span>
                         <div className="grid grid-cols-5 gap-1.5">
                           <div>
-                            <Label htmlFor="new-rect-page" className="text-[10px] text-muted-foreground">Page</Label>
+                            <label htmlFor="new-rect-page" className="text-[10px] text-muted-foreground block mb-0.5">Page</label>
                             <Input
                               id="new-rect-page"
                               type="number"
@@ -814,64 +816,64 @@ export default function PdfRedactClient() {
                               max={numPages ?? undefined}
                               value={newRect.page}
                               onChange={(e) => setNewRect((r) => ({ ...r, page: e.target.value }))}
-                              className="mt-0.5 h-9 text-xs"
+                              className="h-9 text-xs"
                             />
                           </div>
                           <div>
-                            <Label htmlFor="new-rect-x" className="text-[10px] text-muted-foreground">X</Label>
+                            <label htmlFor="new-rect-x" className="text-[10px] text-muted-foreground block mb-0.5">X</label>
                             <Input
                               id="new-rect-x"
                               type="number"
                               min={0}
                               value={newRect.x}
                               onChange={(e) => setNewRect((r) => ({ ...r, x: e.target.value }))}
-                              className="mt-0.5 h-9 text-xs"
+                              className="h-9 text-xs"
                             />
                           </div>
                           <div>
-                            <Label htmlFor="new-rect-y" className="text-[10px] text-muted-foreground">Y</Label>
+                            <label htmlFor="new-rect-y" className="text-[10px] text-muted-foreground block mb-0.5">Y</label>
                             <Input
                               id="new-rect-y"
                               type="number"
                               min={0}
                               value={newRect.y}
                               onChange={(e) => setNewRect((r) => ({ ...r, y: e.target.value }))}
-                              className="mt-0.5 h-9 text-xs"
+                              className="h-9 text-xs"
                             />
                           </div>
                           <div>
-                            <Label htmlFor="new-rect-w" className="text-[10px] text-muted-foreground">W</Label>
+                            <label htmlFor="new-rect-w" className="text-[10px] text-muted-foreground block mb-0.5">W</label>
                             <Input
                               id="new-rect-w"
                               type="number"
                               min={1}
                               value={newRect.w}
                               onChange={(e) => setNewRect((r) => ({ ...r, w: e.target.value }))}
-                              className="mt-0.5 h-9 text-xs"
+                              className="h-9 text-xs"
                             />
                           </div>
                           <div>
-                            <Label htmlFor="new-rect-h" className="text-[10px] text-muted-foreground">H</Label>
+                            <label htmlFor="new-rect-h" className="text-[10px] text-muted-foreground block mb-0.5">H</label>
                             <Input
                               id="new-rect-h"
                               type="number"
                               min={1}
                               value={newRect.h}
                               onChange={(e) => setNewRect((r) => ({ ...r, h: e.target.value }))}
-                              className="mt-0.5 h-9 text-xs"
+                              className="h-9 text-xs"
                             />
                           </div>
                         </div>
-                        <p className="text-[10px] text-muted-foreground leading-snug">
+                        <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
                           All values in points (1 pt = 1/72 inch). X/Y from bottom-left.
                         </p>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
                           <PdfAddButton label="Add redaction box" onClick={handleAddManualRect} />
                           <button
                             type="button"
                             onClick={handleClearAllManual}
                             disabled={manualRects.length === 0}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 disabled:pointer-events-none transition-colors"
+                            className="inline-flex items-center justify-center gap-1.5 border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 disabled:pointer-events-none transition-colors"
                           >
                             <Eraser className="h-3.5 w-3.5" /> Clear all
                           </button>
@@ -884,25 +886,23 @@ export default function PdfRedactClient() {
                           {error}
                         </div>
                       )}
-                    </>
+                    </div>
                   }
                   actionLabel="Apply Redaction"
                   onAction={handleRedact}
                   isProcessing={isProcessing}
                   actionDisabled={!pdfFile || (!keyword.trim() && manualRects.length === 0)}
                   progress={isProcessing ? progress : null}
-                  actionHint="Black boxes drawn over content — underlying text may still be selectable"
-                  onBack={handleReset}
+                  actionHint={isProcessing && progressLabel ? progressLabel : 'Black boxes drawn over content — underlying text may still be selectable'}
                   />
+                  {error && !isProcessing && (
+                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                      {error}
+                    </div>
+                  )}
                   </div>
                 </div>
               )}
-              {error && !isProcessing && resultBlobUrl && (
-                <div className="mt-4 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                  {error}
-                </div>
-              )}
-            </div>
           </div>
         </section>
 

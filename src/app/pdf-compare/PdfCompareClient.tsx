@@ -3,25 +3,23 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import { PdfToolWorkspace, PdfFileCard, PdfAddButton } from '@/components/shared/PdfToolWorkspace';
+import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
   GitCompareArrows,
-  Upload,
   UploadCloud,
+  Download,
   Loader2,
   Zap,
   Shield,
   Star,
-  Layers,
   ArrowRight,
   ArrowLeft,
   MousePointerClick,
   FileDown,
   FileText,
-  Check,
   Smartphone,
   Briefcase,
   Search,
@@ -32,6 +30,8 @@ import {
   X,
   Scale,
   FileDiff,
+  CheckCircle2,
+  RotateCw,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -93,13 +93,10 @@ interface TextItemLike {
   hasEOL?: boolean;
 }
 
-// ─── Build readable text lines from a page's text items ───
-// Groups items on the same Y baseline into lines, sorts left-to-right, joins with spaces.
 function buildLinesFromItems(items: TextItemLike[]): string[] {
   const filtered = items.filter((it) => it.str && it.str.length > 0);
   if (filtered.length === 0) return [];
 
-  // Group by baseline Y (within ~2pt of each other = same line)
   type Line = { y: number; parts: TextItemLike[] };
   const lines: Line[] = [];
   for (const it of filtered) {
@@ -112,7 +109,6 @@ function buildLinesFromItems(items: TextItemLike[]): string[] {
     }
   }
 
-  // Sort parts of each line by X (ascending), then join with spaces
   const result: string[] = [];
   for (const line of lines) {
     const sorted = [...line.parts].sort((a, b) => a.transform[4] - b.transform[4]);
@@ -128,12 +124,9 @@ interface DiffLine {
   text: string;
 }
 
-// ─── Simple line-level LCS diff ───
-// Returns a flat list of diff lines in reading order.
 function diffLines(a: string[], b: string[]): DiffLine[] {
   const m = a.length;
   const n = b.length;
-  // dp[i][j] = LCS length of a[i..] and b[j..]
   const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
   for (let i = m - 1; i >= 0; i--) {
     for (let j = n - 1; j >= 0; j--) {
@@ -161,7 +154,6 @@ function diffLines(a: string[], b: string[]): DiffLine[] {
   return out;
 }
 
-// ─── Build an HTML report from the diff ───
 function buildDiffHtml(
   fileNameA: string,
   fileNameB: string,
@@ -241,11 +233,14 @@ export default function PdfCompareClient() {
   const [totalLinesB, setTotalLinesB] = useState<number>(0);
   const [reportBlobUrl, setReportBlobUrl] = useState<string | null>(null);
   const [reportSize, setReportSize] = useState<number>(0);
+  const [hasResult, setHasResult] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOverTarget, setDragOverTarget] = useState<'a' | 'b' | null>(null);
   const fileInputRefA = useRef<HTMLInputElement>(null);
   const fileInputRefB = useRef<HTMLInputElement>(null);
   const reportBlobUrlRef = useRef<string | null>(null);
+
+  const hasBothFiles = !!(fileA && fileB);
 
   useEffect(() => { reportBlobUrlRef.current = reportBlobUrl; }, [reportBlobUrl]);
   useEffect(() => {
@@ -254,7 +249,7 @@ export default function PdfCompareClient() {
     };
   }, []);
 
-  // ─── Load PDF (read page count + text content) ───
+  // ─── Load PDF (read page count) ───
   const loadPdfA = useCallback(async (file: File) => {
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdf) {
@@ -266,11 +261,11 @@ export default function PdfCompareClient() {
     setNumPagesA(null);
     setFileA(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-    // Clear any prior result
     if (reportBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(reportBlobUrlRef.current);
     reportBlobUrlRef.current = null;
     setReportBlobUrl(null);
     setReportSize(0);
+    setHasResult(false);
     setDiff(null);
     setCounts({ added: 0, removed: 0, unchanged: 0 });
     setTotalLinesA(0);
@@ -309,6 +304,7 @@ export default function PdfCompareClient() {
     reportBlobUrlRef.current = null;
     setReportBlobUrl(null);
     setReportSize(0);
+    setHasResult(false);
     setDiff(null);
     setCounts({ added: 0, removed: 0, unchanged: 0 });
     setTotalLinesA(0);
@@ -332,7 +328,6 @@ export default function PdfCompareClient() {
     }
   }, []);
 
-  // ─── File input + drag/drop + paste handlers ───
   const handleFileInputA = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) loadPdfA(file);
@@ -369,7 +364,6 @@ export default function PdfCompareClient() {
     setDragOverTarget(null);
   }, []);
 
-  // Paste from clipboard (window-level listener)
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
@@ -378,7 +372,6 @@ export default function PdfCompareClient() {
         if (items[i].type === 'application/pdf' || items[i].type.startsWith('application/pdf')) {
           const file = items[i].getAsFile();
           if (file) {
-            // If A is missing, paste goes to A; else to B
             if (!fileA) loadPdfA(file);
             else if (!fileB) loadPdfB(file);
             e.preventDefault();
@@ -391,7 +384,7 @@ export default function PdfCompareClient() {
     return () => window.removeEventListener('paste', handlePaste);
   }, [fileA, fileB, loadPdfA, loadPdfB]);
 
-  // ─── Compare (100% browser-based: pdf.js text extraction + LCS line diff) ───
+  // ─── Compare (pdf.js text extraction + LCS line diff) ───
   const handleCompare = useCallback(async () => {
     if (!fileA || !fileB) {
       setError('Please upload both the original and the modified PDF.');
@@ -405,6 +398,7 @@ export default function PdfCompareClient() {
     reportBlobUrlRef.current = null;
     setReportBlobUrl(null);
     setReportSize(0);
+    setHasResult(false);
     setDiff(null);
     setCounts({ added: 0, removed: 0, unchanged: 0 });
     setTotalLinesA(0);
@@ -417,7 +411,6 @@ export default function PdfCompareClient() {
       }
       setProgress(10);
 
-      // Read original PDF text
       setProgressLabel('Reading original PDF...');
       const bufA = await fileA.arrayBuffer();
       const loadingTaskA = pdfjsLib.getDocument({ data: new Uint8Array(bufA), disableRange: true, disableStream: true });
@@ -436,7 +429,6 @@ export default function PdfCompareClient() {
       try { await pdfA.cleanup(); } catch { /* ignore */ }
       setTotalLinesA(allLinesA.length);
 
-      // Read modified PDF text
       setProgressLabel('Reading modified PDF...');
       const bufB = await fileB.arrayBuffer();
       const loadingTaskB = pdfjsLib.getDocument({ data: new Uint8Array(bufB), disableRange: true, disableStream: true });
@@ -455,7 +447,6 @@ export default function PdfCompareClient() {
       try { await pdfB.cleanup(); } catch { /* ignore */ }
       setTotalLinesB(allLinesB.length);
 
-      // Run LCS diff
       setProgressLabel('Diffing lines...');
       setProgress(85);
       const diffResult = diffLines(allLinesA, allLinesB);
@@ -466,7 +457,6 @@ export default function PdfCompareClient() {
       setDiff(diffResult);
       setCounts(c);
 
-      // Build HTML report
       setProgressLabel('Building HTML report...');
       setProgress(95);
       const html = buildDiffHtml(fileA.name, fileB.name, allLinesA, allLinesB, diffResult, c);
@@ -477,6 +467,7 @@ export default function PdfCompareClient() {
       setReportSize(blob.size);
       setProgress(100);
       setProgressLabel(`Done. ${c.added + c.removed} change${c.added + c.removed === 1 ? '' : 's'} found.`);
+      setHasResult(true);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
@@ -489,7 +480,6 @@ export default function PdfCompareClient() {
     }
   }, [fileA, fileB]);
 
-  // ─── Download comparison report ───
   const handleDownload = useCallback(() => {
     if (!reportBlobUrl || !fileA || !fileB) return;
     const a = document.createElement('a');
@@ -502,7 +492,6 @@ export default function PdfCompareClient() {
     document.body.removeChild(a);
   }, [reportBlobUrl, fileA, fileB]);
 
-  // ─── Reset ───
   const handleReset = useCallback(() => {
     if (reportBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(reportBlobUrlRef.current);
     reportBlobUrlRef.current = null;
@@ -519,14 +508,25 @@ export default function PdfCompareClient() {
     setError(null);
     setProgress(0);
     setProgressLabel('');
+    setHasResult(false);
     setIsProcessing(false);
     setIsReadingA(false);
     setIsReadingB(false);
   }, []);
 
-  // ─── Back to home ───
-  const handleBackHome = useCallback(() => {
-    if (typeof window !== 'undefined') window.location.href = '/';
+  const handleResetResult = useCallback(() => {
+    if (reportBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(reportBlobUrlRef.current);
+    reportBlobUrlRef.current = null;
+    setReportBlobUrl(null);
+    setReportSize(0);
+    setHasResult(false);
+    setDiff(null);
+    setCounts({ added: 0, removed: 0, unchanged: 0 });
+    setTotalLinesA(0);
+    setTotalLinesB(0);
+    setProgress(0);
+    setProgressLabel('');
+    setError(null);
   }, []);
 
   // ─── Swap original and modified files ───
@@ -539,11 +539,11 @@ export default function PdfCompareClient() {
       setNumPagesB(n);
       return numPagesB;
     });
-    // Clear any prior diff so the user re-runs compare after swapping.
     if (reportBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(reportBlobUrlRef.current);
     reportBlobUrlRef.current = null;
     setReportBlobUrl(null);
     setReportSize(0);
+    setHasResult(false);
     setDiff(null);
     setCounts({ added: 0, removed: 0, unchanged: 0 });
     setTotalLinesA(0);
@@ -652,72 +652,23 @@ export default function PdfCompareClient() {
 
   return (
     <ContentPageShell>
-      <div className={fileA && fileB ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+      <div className={hasBothFiles ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO
+            SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!fileA && !fileB && (<>
+        {!hasBothFiles && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-border/40 bg-muted/50">
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
-                    <GitCompareArrows className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-500" /> Side by Side
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-border" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-border" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-600 font-semibold">
-                    <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> LCS Diff
-                  </span>
-                </div>
+              <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-3 sm:mb-4">
+                <GitCompareArrows className="h-7 w-7 sm:h-8 sm:w-8" />
               </div>
-
               <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-2 sm:mb-3">
-                Free PDF Compare
+                PDF Compare
               </h1>
-
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
+              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-snug">
                 Upload two PDFs and see the text differences side by side. Green = added, red = removed, gray = unchanged. Download the report as HTML. 100% browser-based.
               </p>
-
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                <a
-                  href="#tool"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-                >
-                  <GitCompareArrows className="h-4 w-4" /> Start Comparing
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-muted/50 border-2 border-border text-foreground hover:bg-muted text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all no-underline"
-                >
-                  <Layers className="h-4 w-4" /> How It Works
-                </a>
-              </div>
-
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-border/40 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">2</span>
-                  <span className="text-[10px] text-muted-foreground/70">PDFs</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">100%</span>
-                  <span className="text-[10px] text-muted-foreground/70">Browser-Based</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">0</span>
-                  <span className="text-[10px] text-muted-foreground/70">Uploads</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-foreground tabular-nums">$0</span>
-                  <span className="text-[10px] text-muted-foreground/70">Cost Forever</span>
-                </div>
-              </div>
             </div>
           </div>
         </section>
@@ -751,29 +702,128 @@ export default function PdfCompareClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className={fileA && fileB ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10'}>
-            {(!fileA || !fileB) && (
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">PDF Compare Tool</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Compare Two PDFs Now
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Drop the original on the left, the modified on the right. Click Compare. 100% in your browser.
-              </p>
-            </div>
-            )}
-
-            <div className={fileA && fileB ? 'w-full' : 'max-w-5xl mx-auto'}>
-              {!fileA || !fileB ? (
-                /* ── PRE-UPLOAD: two upload boxes ── */
-                <>
-                  {/* Two upload areas */}
+          <div className={hasBothFiles ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
+              {!hasBothFiles ? (
+                <div className="max-w-2xl mx-auto">
+                  {/* ── PRE-UPLOAD: two upload boxes ── */}
                   <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                     {renderUploadBox('a', 'Original', fileA, numPagesA, isReadingA, handleFileInputA, handleDropA, fileInputRefA, () => { setFileA(null); setNumPagesA(null); })}
                     {renderUploadBox('b', 'Modified', fileB, numPagesB, isReadingB, handleFileInputB, handleDropB, fileInputRefB, () => { setFileB(null); setNumPagesB(null); })}
                   </div>
-                </>
+                  {error && (
+                    <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                      {error}
+                    </div>
+                  )}
+                </div>
+              ) : hasResult ? (
+                /* ── RESULT CARD (green emerald success card with diff view) ── */
+                <div className="max-w-3xl mx-auto">
+                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                    <CardContent className="p-3 sm:p-5 space-y-4">
+                      <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Diff ready!</div>
+                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                            +{counts.added} added · -{counts.removed} removed · ={counts.unchanged} unchanged · {changePct}% changed
+                          </div>
+                        </div>
+                        <Button
+                          onClick={handleDownload}
+                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <Download className="h-4 w-4" /> Download report
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40">
+                          <div className="flex items-center justify-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-300 mb-0.5">
+                            <Plus className="h-3 w-3" /> Added
+                          </div>
+                          <div className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{counts.added}</div>
+                        </div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-red-500/10 border border-red-500/40">
+                          <div className="flex items-center justify-center gap-1 text-[10px] text-red-700 dark:text-red-300 mb-0.5">
+                            <Minus className="h-3 w-3" /> Removed
+                          </div>
+                          <div className="text-xs sm:text-sm font-bold text-red-700 dark:text-red-300 tabular-nums">{counts.removed}</div>
+                        </div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                          <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground mb-0.5">
+                            <Equal className="h-3 w-3" /> Unchanged
+                          </div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{counts.unchanged}</div>
+                        </div>
+                      </div>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground tabular-nums text-center">
+                        Orig: {totalLinesA} line{totalLinesA === 1 ? '' : 's'} · Mod: {totalLinesB} line{totalLinesB === 1 ? '' : 's'} · Report: {formatBytes(reportSize)}
+                      </p>
+                      {/* Diff view (compact, scrollable) */}
+                      <div className="rounded-lg border border-border/40 bg-card overflow-hidden">
+                        <div className="px-3 py-2 border-b border-border/40 flex items-center gap-3 flex-wrap">
+                          <div className="flex items-center gap-1.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            <Plus className="h-3 w-3" /> Added ({counts.added})
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[10px] font-semibold text-red-700 dark:text-red-300">
+                            <Minus className="h-3 w-3" /> Removed ({counts.removed})
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground">
+                            <Equal className="h-3 w-3" /> Unchanged ({counts.unchanged})
+                          </div>
+                        </div>
+                        <div className="overflow-y-auto text-[11px] font-mono max-h-[300px]">
+                          {diff && diff.length === 0 && (
+                            <div className="p-4 text-center text-muted-foreground">No text was found in either PDF.</div>
+                          )}
+                          {diff && diff.slice(0, 800).map((line, i) => {
+                            const sign = line.type === 'added' ? '+' : line.type === 'removed' ? '-' : '=';
+                            const bg = line.type === 'added'
+                              ? 'bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
+                              : line.type === 'removed'
+                                ? 'bg-red-500/10 text-red-900 dark:text-red-200'
+                                : 'text-muted-foreground';
+                            return (
+                              <div key={i} className={`flex items-start gap-2 px-3 py-0.5 border-b border-border/20 ${bg}`}>
+                                <span className="font-bold w-3 shrink-0 select-none">{sign}</span>
+                                <span className="flex-1 whitespace-pre-wrap break-words leading-relaxed">{line.text}</span>
+                              </div>
+                            );
+                          })}
+                          {diff && diff.length > 800 && (
+                            <div className="p-3 text-center text-[10px] text-muted-foreground">
+                              Showing first 800 lines. Download the report to see all {diff.length} lines.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                        <Button
+                          variant="outline"
+                          onClick={handleResetResult}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" /> Compare again
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={handleReset}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" /> Start over
+                        </Button>
+                        <a
+                          href="/"
+                          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                        >
+                          Back to home
+                        </a>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
@@ -788,15 +838,42 @@ export default function PdfCompareClient() {
                     .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
                     .compressor-workspace aside { overflow-y: auto !important; }
                     html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    /* Constrain the grid + left pane to viewport height so the bulk grid scrolls internally instead of growing + breaking the layout */
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
-                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
-                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
-                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    .compressor-workspace > div > div:first-child,
+                    .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    /* COMPLETELY hide ALL scrollbars — full page scroll feel (scroll works via mouse/touch, ZERO visible bar anywhere) */
+                    *::-webkit-scrollbar,
+                    html::-webkit-scrollbar,
+                    body::-webkit-scrollbar,
+                    main::-webkit-scrollbar,
+                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                    *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    /* Left pane uses full page scroll (whole area scrolls, no bar) */
+                    .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
                   `}</style>
+                  {/* Persistent file inputs — always in DOM so "Replace" works post-upload */}
+                  <input
+                    ref={fileInputRefA}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={handleFileInputA}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
+                  <input
+                    ref={fileInputRefB}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={handleFileInputB}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                   <PdfToolWorkspace
                     title="Compare PDFs"
                     icon={<GitCompareArrows className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     headerBadge={
                       <button
                         type="button"
@@ -807,185 +884,129 @@ export default function PdfCompareClient() {
                         Back
                       </button>
                     }
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
-                    <div className="flex-1 flex flex-col gap-3">
-                      {/* Two file cards side by side */}
-                      <div className="grid grid-cols-2 gap-3">
-                        <PdfFileCard
-                          filename={fileA.name}
-                          fileSize={formatBytes(fileA.size)}
-                          pageCount={numPagesA ?? undefined}
-                          onRemove={() => { setFileA(null); setNumPagesA(null); }}
-                          badge={
-                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30 px-2 py-0.5 text-[10px] font-bold">
-                              Original
-                            </span>
-                          }
-                        />
-                        <PdfFileCard
-                          filename={fileB.name}
-                          fileSize={formatBytes(fileB.size)}
-                          pageCount={numPagesB ?? undefined}
-                          onRemove={() => { setFileB(null); setNumPagesB(null); }}
-                          badge={
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold">
-                              Modified
-                            </span>
-                          }
-                        />
-                      </div>
-
-                      {/* Diff view (when available) */}
-                      {diff && !isProcessing ? (
-                        <div className="rounded-lg border border-border/40 bg-card overflow-hidden flex-1 flex flex-col min-h-[280px]">
-                          <div className="px-3 py-2 border-b border-border/40 flex items-center gap-3 flex-wrap">
-                            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                              <Plus className="h-3 w-3" /> Added ({counts.added})
-                            </div>
-                            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-red-700 dark:text-red-300">
-                              <Minus className="h-3 w-3" /> Removed ({counts.removed})
-                            </div>
-                            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground">
-                              <Equal className="h-3 w-3" /> Unchanged ({counts.unchanged})
-                            </div>
-                          </div>
-                          <div className="flex-1 overflow-y-auto text-[11px] font-mono max-h-[460px]">
-                            {diff.length === 0 && (
-                              <div className="p-4 text-center text-muted-foreground">No text was found in either PDF.</div>
-                            )}
-                            {diff.slice(0, 800).map((line, i) => {
-                              const sign = line.type === 'added' ? '+' : line.type === 'removed' ? '-' : '=';
-                              const bg = line.type === 'added'
-                                ? 'bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
-                                : line.type === 'removed'
-                                  ? 'bg-red-500/10 text-red-900 dark:text-red-200'
-                                  : 'text-muted-foreground';
-                              return (
-                                <div key={i} className={`flex items-start gap-2 px-3 py-0.5 border-b border-border/20 ${bg}`}>
-                                  <span className="font-bold w-3 shrink-0 select-none">{sign}</span>
-                                  <span className="flex-1 whitespace-pre-wrap break-words leading-relaxed">{line.text}</span>
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-3">
+                        {/* Two file cards side by side */}
+                        <div className="grid grid-cols-2 gap-3">
+                          <Card className="border-border/40">
+                            <CardContent className="p-3 sm:p-4">
+                              <div className="flex items-start gap-2.5">
+                                <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                                  <FileText className="h-4 w-4 sm:h-5 sm:w-5" />
                                 </div>
-                              );
-                            })}
-                            {diff.length > 800 && (
-                              <div className="p-3 text-center text-[10px] text-muted-foreground">
-                                Showing first 800 lines. Download the report to see all {diff.length} lines.
+                                <div className="flex-1 min-w-0">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30 px-2 py-0.5 text-[10px] font-bold mb-1">
+                                    Original
+                                  </span>
+                                  <p className="text-[11px] sm:text-xs font-bold text-foreground truncate">{fileA?.name}</p>
+                                  <p className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
+                                    {fileA ? formatBytes(fileA.size) : ''}
+                                    {numPagesA ? ` · ${numPagesA} page${numPagesA === 1 ? '' : 's'}` : ''}
+                                  </p>
+                                </div>
                               </div>
-                            )}
-                          </div>
+                            </CardContent>
+                          </Card>
+                          <Card className="border-border/40">
+                            <CardContent className="p-3 sm:p-4">
+                              <div className="flex items-start gap-2.5">
+                                <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                                  <FileText className="h-4 w-4 sm:h-5 sm:w-5" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold mb-1">
+                                    Modified
+                                  </span>
+                                  <p className="text-[11px] sm:text-xs font-bold text-foreground truncate">{fileB?.name}</p>
+                                  <p className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
+                                    {fileB ? formatBytes(fileB.size) : ''}
+                                    {numPagesB ? ` · ${numPagesB} page${numPagesB === 1 ? '' : 's'}` : ''}
+                                  </p>
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
                         </div>
-                      ) : (
-                        <div className="flex-1 flex items-center justify-center rounded-lg border border-dashed border-border/40 bg-muted/20 p-6 min-h-[180px]">
+                        {/* Placeholder hint */}
+                        <div className="flex-1 flex items-center justify-center border-2 border-dashed border-border/40 bg-muted/20 p-6 min-h-[180px]">
                           <p className="text-center text-[11px] text-muted-foreground leading-snug max-w-[280px]">
                             {isProcessing
-                              ? 'Comparing PDFs…'
-                              : 'Both files loaded. Click "Compare PDFs" to compute the diff.'}
+                              ? (progressLabel || 'Comparing PDFs…')
+                              : 'Both files loaded. Click "Compare PDFs" below to compute the diff.'}
                           </p>
                         </div>
-                      )}
-                    </div>
-                  }
-                  rightPane={
-                    <>
-                      {/* Summary (when diff is ready) */}
-                      {diff && !isProcessing ? (
-                        <div className="rounded-lg border border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10 p-3 space-y-2">
-                          <div className="flex items-center gap-2">
-                            <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white">
-                              <Check className="h-3.5 w-3.5" />
-                            </div>
-                            <span className="text-xs font-bold text-foreground">Diff ready</span>
-                          </div>
-                          <div className="grid grid-cols-3 gap-1.5 text-center">
-                            <div className="rounded-md bg-emerald-500/10 border border-emerald-500/30 py-1.5">
-                              <div className="text-[9px] text-emerald-700 dark:text-emerald-300">Added</div>
-                              <div className="text-xs font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{counts.added}</div>
-                            </div>
-                            <div className="rounded-md bg-red-500/10 border border-red-500/30 py-1.5">
-                              <div className="text-[9px] text-red-700 dark:text-red-300">Removed</div>
-                              <div className="text-xs font-bold text-red-700 dark:text-red-300 tabular-nums">{counts.removed}</div>
-                            </div>
-                            <div className="rounded-md bg-muted/30 border border-border/40 py-1.5">
-                              <div className="text-[9px] text-muted-foreground">Unchanged</div>
-                              <div className="text-xs font-bold text-foreground tabular-nums">{counts.unchanged}</div>
-                            </div>
-                          </div>
-                          <p className="text-[10px] text-muted-foreground leading-snug tabular-nums">
-                            Orig: {totalLinesA} line{totalLinesA === 1 ? '' : 's'} · Mod: {totalLinesB} line{totalLinesB === 1 ? '' : 's'} · {changePct}% changed
-                          </p>
-                          {reportSize > 0 && (
-                            <p className="text-[10px] text-muted-foreground tabular-nums">Report: {formatBytes(reportSize)}</p>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="rounded-lg border border-border/40 bg-muted/20 p-3">
-                          <p className="text-[11px] text-muted-foreground leading-snug text-center">
-                            Click "Compare PDFs" to see the diff summary.
+                      </div>
+                    }
+                    rightPane={
+                      <div className="w-full">
+                        {/* Summary placeholder */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <p className="text-sm font-bold uppercase tracking-wide text-foreground mb-1.5">Diff summary</p>
+                          <p className="text-xs text-muted-foreground leading-snug">
+                            Click "Compare PDFs" below to extract text from both PDFs and run the LCS line diff. The summary (added, removed, unchanged counts) will appear here.
                           </p>
                         </div>
-                      )}
-
-                      {/* Download report button */}
-                      <PdfAddButton
-                        label="Download diff report"
-                        onClick={handleDownload}
-                        disabled={!diff}
-                      />
-
-                      {/* Swap files button (outline) */}
-                      <button
-                        type="button"
-                        onClick={handleSwap}
-                        disabled={isProcessing}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 disabled:pointer-events-none transition-colors w-full"
-                      >
-                        <GitCompareArrows className="h-3.5 w-3.5" /> Swap files
-                      </button>
-
-                      {/* Reset + Back to home (small text links) */}
-                      {diff && (
-                        <div className="flex items-center justify-center gap-3 text-[10px]">
+                        {/* Swap files button */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <button
                             type="button"
-                            onClick={handleReset}
-                            className="text-muted-foreground hover:text-foreground underline underline-offset-2"
+                            onClick={handleSwap}
+                            disabled={isProcessing}
+                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-foreground bg-background border border-border hover:bg-muted disabled:opacity-50 disabled:pointer-events-none transition-colors"
                           >
-                            Start over
-                          </button>
-                          <span className="text-border">·</span>
-                          <button
-                            type="button"
-                            onClick={handleBackHome}
-                            className="text-muted-foreground hover:text-foreground underline underline-offset-2"
-                          >
-                            Back to home
+                            <GitCompareArrows className="h-3.5 w-3.5" /> Swap original ↔ modified
                           </button>
                         </div>
-                      )}
-
-                      {/* Error display */}
-                      {error && !isProcessing && (
-                        <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                          {error}
-                        </div>
-                      )}
-                    </>
-                  }
-                  actionLabel={diff ? 'Re-run Compare' : 'Compare PDFs'}
-                  onAction={handleCompare}
-                  isProcessing={isProcessing}
-                  progress={isProcessing ? progress : null}
-                  actionHint="Compares text content only — visual layout and images are not diffed"
-                  onBack={handleReset}
+                        {/* Informational always-selected button rows */}
+                        <button
+                          type="button"
+                          onClick={() => {}}
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          aria-pressed={true}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold uppercase tracking-wide text-primary">LCS line diff</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Longest common subsequence finds added, removed, unchanged lines</p>
+                          </div>
+                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {}}
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          aria-pressed={true}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Text content only</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Compares text layer — not visual layout or images</p>
+                          </div>
+                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                          </div>
+                        </button>
+                      </div>
+                    }
+                    actionLabel={diff ? 'Re-run Compare' : 'Compare PDFs'}
+                    onAction={handleCompare}
+                    isProcessing={isProcessing}
+                    progress={isProcessing ? progress : null}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Compares text content only — visual layout and images are not diffed'}
                   />
-                  </div>
+                  {error && !isProcessing && (
+                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                      {error}
+                    </div>
+                  )}
+                </div>
                 </div>
               )}
-            </div>
           </div>
         </section>
 
-        {!fileA && !fileB && (<>
+        {!hasBothFiles && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1113,7 +1134,7 @@ export default function PdfCompareClient() {
               <a href="/pdf-merger/" className="group no-underline">
                 <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
                   <CardContent className="p-4 text-center">
-                    <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
+                    <FileDown className="h-6 w-6 mx-auto text-primary mb-2" />
                     <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Merger</h3>
                     <p className="text-[10px] text-muted-foreground mt-1">Combine PDFs into one</p>
                   </CardContent>

@@ -6,14 +6,6 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
@@ -34,12 +26,7 @@ import {
   Boxes,
   FileType,
   FileImage,
-  Droplet,
-  Move,
   RotateCw,
-  Type,
-  Eye,
-  X,
   CheckCircle2,
   ArrowLeft,
 } from 'lucide-react';
@@ -536,7 +523,7 @@ export default function PdfWatermarkClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
+          <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!pdfFile ? (
                 <div className="max-w-2xl mx-auto">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
@@ -644,11 +631,28 @@ export default function PdfWatermarkClient() {
                     .compressor-workspace aside { overflow-y: auto !important; }
                     html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
-                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
-                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
-                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    .compressor-workspace > div > div:first-child,
+                    .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    /* COMPLETELY hide ALL scrollbars — full page scroll feel (scroll works via mouse/touch, ZERO visible bar anywhere) */
+                    *::-webkit-scrollbar,
+                    html::-webkit-scrollbar,
+                    body::-webkit-scrollbar,
+                    main::-webkit-scrollbar,
+                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                    *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    /* Left pane uses full page scroll (whole area scrolls, no bar) */
+                    .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
                   `}</style>
-                  <div className="max-w-5xl mx-auto space-y-4">
+                  {/* Persistent file input — always in DOM so post-upload “Add more” works without a separate dropzone ref */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={handleFileInput}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                   <PdfToolWorkspace
                     title="Add Watermark"
                     icon={<Stamp className="h-5 w-5" />}
@@ -664,36 +668,9 @@ export default function PdfWatermarkClient() {
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
-                      <div className="flex flex-col h-full">
-                        {/* Small file header row with X remove */}
-                        <div className="flex items-center gap-3 mb-3 pb-3 border-b border-border/40">
-                          <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                            <FileText className="h-4 w-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-foreground truncate">{pdfFile.name}</div>
-                            <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
-                              <span>{formatBytes(pdfFile.size)}</span>
-                              <span className="text-border/60">·</span>
-                              <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
-                            </div>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={handleReset}
-                            aria-label="Remove file"
-                            className="shrink-0 h-8 w-8 text-muted-foreground hover:text-foreground"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {/* Live watermark preview */}
                         <div className="flex flex-col items-center justify-center flex-1 py-4">
-                          <div className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                            <Eye className="h-3.5 w-3.5" /> Live Preview
-                          </div>
                           <div className="mx-auto max-w-[260px] w-full aspect-[3/4] rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative">
                             <svg viewBox="0 0 300 400" className="w-full h-full" aria-label="Watermark live preview">
                               {/* Faint page background lines so the page looks like a real document */}
@@ -739,12 +716,10 @@ export default function PdfWatermarkClient() {
                       </div>
                     }
                     rightPane={
-                      <div className="space-y-4">
-                        {/* Text */}
-                        <div>
-                          <Label htmlFor="wm-text" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
-                            <Type className="h-3.5 w-3.5" /> Watermark Text
-                          </Label>
+                      <div className="w-full">
+                        {/* Text — bordered section */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <label htmlFor="wm-text" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Watermark text</label>
                           <Input
                             id="wm-text"
                             type="text"
@@ -752,35 +727,40 @@ export default function PdfWatermarkClient() {
                             onChange={(e) => onTextChange(e.target.value)}
                             placeholder="DRAFT, CONFIDENTIAL, your name, © 2024 ..."
                             maxLength={200}
-                            className="mt-1.5 text-sm h-10"
+                            className="text-sm h-10"
                           />
-                          <p className="text-[10px] text-muted-foreground mt-1">Up to 200 characters. Common stamps: DRAFT, CONFIDENTIAL, SAMPLE, DO NOT COPY.</p>
+                          <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">Up to 200 characters. Common stamps: DRAFT, CONFIDENTIAL, SAMPLE, DO NOT COPY.</p>
                         </div>
 
-                        {/* Font */}
-                        <div>
-                          <Label htmlFor="wm-font" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
-                            <Type className="h-3.5 w-3.5" /> Font
-                          </Label>
-                          <Select value={font} onValueChange={(v) => onFontChange(v as WmFont)}>
-                            <SelectTrigger id="wm-font" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
-                              <SelectValue placeholder="Pick a font" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {FONT_OPTIONS.map((f) => (
-                                <SelectItem key={f.key} value={f.key}>{f.label}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
+                        {/* Font — button rows */}
+                        {FONT_OPTIONS.map((f) => {
+                          const active = font === f.key;
+                          return (
+                            <button
+                              key={f.key}
+                              type="button"
+                              onClick={() => onFontChange(f.key)}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              aria-pressed={active}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`} style={{ fontFamily: f.css }}>{f.label}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug" style={{ fontFamily: f.css }}>The quick brown fox</p>
+                              </div>
+                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                {active ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                ) : null}
+                              </div>
+                            </button>
+                          );
+                        })}
 
-                        {/* Font size */}
-                        <div>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <Label htmlFor="wm-size" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
-                              <Settings2 className="h-3.5 w-3.5" /> Font Size
-                            </Label>
-                            <span className="text-[10px] sm:text-xs font-bold text-foreground tabular-nums">{fontSize} pt</span>
+                        {/* Font size — raw slider bordered section */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font size</span>
+                            <span className="text-xs font-bold text-primary tabular-nums">{fontSize} pt</span>
                           </div>
                           <input
                             id="wm-size"
@@ -790,7 +770,7 @@ export default function PdfWatermarkClient() {
                             step={1}
                             value={fontSize}
                             onChange={(e) => onFontSizeChange(parseInt(e.target.value, 10))}
-                            className="w-full h-2 rounded-full bg-muted accent-primary"
+                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
                             aria-label="Font size"
                           />
                           <div className="flex justify-between text-[9px] text-muted-foreground mt-1 tabular-nums">
@@ -800,12 +780,10 @@ export default function PdfWatermarkClient() {
                           </div>
                         </div>
 
-                        {/* Color */}
-                        <div>
-                          <Label className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
-                            <Droplet className="h-3.5 w-3.5" /> Color
-                          </Label>
-                          <div className="mt-1.5 grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+                        {/* Color — bordered section */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Color</span>
+                          <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
                             {PRESET_COLORS.map((c) => {
                               const active = color.toUpperCase() === c.hex.toUpperCase();
                               return (
@@ -815,9 +793,9 @@ export default function PdfWatermarkClient() {
                                   onClick={() => onColorChange(c.hex)}
                                   aria-label={`${c.name} color`}
                                   aria-pressed={active}
-                                  className={`flex flex-col items-center gap-1 p-1.5 rounded-lg border-2 transition-all ${active ? 'border-primary bg-primary/5' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
+                                  className={`flex flex-col items-center gap-1 p-1.5 border-2 transition-all ${active ? 'border-primary bg-primary/5' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
                                 >
-                                  <span className="inline-block h-6 w-6 rounded-md border border-border/40" style={{ backgroundColor: c.hex }} />
+                                  <span className="inline-block h-6 w-6 border border-border/40" style={{ backgroundColor: c.hex }} />
                                   <span className="text-[9px] text-muted-foreground leading-tight">{c.name}</span>
                                 </button>
                               );
@@ -829,27 +807,25 @@ export default function PdfWatermarkClient() {
                               type="color"
                               value={color}
                               onChange={(e) => onColorChange(e.target.value)}
-                              className="h-8 w-12 rounded-md border border-border/40 cursor-pointer p-0 bg-transparent"
+                              className="h-8 w-12 border border-border/40 cursor-pointer p-0 bg-transparent"
                               aria-label="Custom color"
                             />
                             <input
                               type="text"
                               value={color}
                               onChange={(e) => onColorChange(e.target.value)}
-                              className="text-[11px] font-mono h-8 w-24 px-2 rounded-md border border-border/40 bg-background text-foreground"
+                              className="text-[11px] font-mono h-8 w-24 px-2 border border-border/40 bg-background text-foreground"
                               aria-label="Hex color"
                             />
                             <span className="text-[10px] text-muted-foreground">Custom hex</span>
                           </div>
                         </div>
 
-                        {/* Opacity */}
-                        <div>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <Label htmlFor="wm-opacity" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
-                              <Droplet className="h-3.5 w-3.5" /> Opacity
-                            </Label>
-                            <span className="text-[10px] sm:text-xs font-bold text-foreground tabular-nums">{opacity}%</span>
+                        {/* Opacity — raw slider bordered section */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Opacity</span>
+                            <span className="text-xs font-bold text-primary tabular-nums">{opacity}%</span>
                           </div>
                           <input
                             id="wm-opacity"
@@ -859,7 +835,7 @@ export default function PdfWatermarkClient() {
                             step={5}
                             value={opacity}
                             onChange={(e) => onOpacityChange(parseInt(e.target.value, 10))}
-                            className="w-full h-2 rounded-full bg-muted accent-primary"
+                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
                             aria-label="Opacity"
                           />
                           <div className="flex justify-between text-[9px] text-muted-foreground mt-1 tabular-nums">
@@ -869,55 +845,84 @@ export default function PdfWatermarkClient() {
                           </div>
                         </div>
 
-                        {/* Position */}
-                        <div>
-                          <Label htmlFor="wm-position" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
-                            <Move className="h-3.5 w-3.5" /> Position
-                          </Label>
-                          <Select value={position} onValueChange={(v) => onPositionChange(v as WmPosition)}>
-                            <SelectTrigger id="wm-position" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
-                              <SelectValue placeholder="Pick a position" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {POSITION_OPTIONS.map((pos) => (
-                                <SelectItem key={pos} value={pos}>{POSITION_LABELS[pos]}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
+                        {/* Position — button rows */}
+                        {POSITION_OPTIONS.map((pos) => {
+                          const active = position === pos;
+                          const label = POSITION_LABELS[pos];
+                          const subtitle = pos === 'center' ? 'Dead center of the page' : pos.includes('top') ? 'Top of the page' : pos.includes('bottom') ? 'Bottom of the page' : pos.includes('left') ? 'Left edge of the page' : 'Right edge of the page';
+                          return (
+                            <button
+                              key={pos}
+                              type="button"
+                              onClick={() => onPositionChange(pos)}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              aria-pressed={active}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{label}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{subtitle}</p>
+                              </div>
+                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                {active ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                ) : null}
+                              </div>
+                            </button>
+                          );
+                        })}
 
-                        {/* Rotation */}
-                        <div>
-                          <Label htmlFor="wm-rotation" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
-                            <RotateCw className="h-3.5 w-3.5" /> Rotation
-                          </Label>
-                          <Select value={String(rotation)} onValueChange={(v) => onRotationChange(parseInt(v, 10))}>
-                            <SelectTrigger id="wm-rotation" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
-                              <SelectValue placeholder="Pick a rotation" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {[0, 45, 90, 180, -45, -90, -180].map((r) => (
-                                <SelectItem key={r} value={String(r)}>{r}°</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
+                        {/* Rotation — button rows */}
+                        {[0, 45, 90, 180, -45, -90, -180].map((r) => {
+                          const active = rotation === r;
+                          const subtitle = r === 0 ? 'Straight text, no rotation' : r === 45 || r === -45 ? 'Diagonal — classic draft stamp' : r === 90 || r === -90 ? 'Quarter turn sideways' : 'Half turn, upside down';
+                          return (
+                            <button
+                              key={r}
+                              type="button"
+                              onClick={() => onRotationChange(r)}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              aria-pressed={active}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-sm font-bold uppercase tracking-wide tabular-nums ${active ? 'text-primary' : 'text-foreground'}`}>{r}°</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{subtitle}</p>
+                              </div>
+                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                {active ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                ) : null}
+                              </div>
+                            </button>
+                          );
+                        })}
 
-                        {/* Layer (over / under) */}
-                        <div>
-                          <Label htmlFor="wm-layer" className="text-[10px] sm:text-xs font-semibold flex items-center gap-1.5">
-                            <Layers className="h-3.5 w-3.5" /> Layer
-                          </Label>
-                          <Select value={layer} onValueChange={(v) => onLayerChange(v as WmLayer)}>
-                            <SelectTrigger id="wm-layer" className="w-full mt-1.5 h-9 text-xs sm:text-sm">
-                              <SelectValue placeholder="Pick a layer" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="over">Over — on top of page content</SelectItem>
-                              <SelectItem value="under">Under — behind page content</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
+                        {/* Layer — button rows (last without border-b) */}
+                        {([
+                          { key: 'over' as const, label: 'Over', subtitle: 'On top of page content — visible above text and images' },
+                          { key: 'under' as const, label: 'Under', subtitle: 'Behind page content — text and images appear above the watermark' },
+                        ]).map((opt, i, arr) => {
+                          const active = layer === opt.key;
+                          const isLast = i === arr.length - 1;
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={() => onLayerChange(opt.key)}
+                              className={`group flex w-full items-center justify-between gap-3 ${isLast ? '' : 'border-b'} border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              aria-pressed={active}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.label}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
+                              </div>
+                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                {active ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                ) : null}
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
                     }
                     actionLabel="Add Watermark"
@@ -926,14 +931,12 @@ export default function PdfWatermarkClient() {
                     actionDisabled={!numPages || !wmText.trim()}
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview on the left reflects your text, color, opacity, position, and rotation. Opacity is approximate — most modern viewers honor it, but a few older viewers may render at full color.'}
-                    onBack={handleReset}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
                     </div>
                   )}
-                  </div>
                   </div>
                 </div>
               )}

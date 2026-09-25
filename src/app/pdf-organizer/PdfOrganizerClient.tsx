@@ -8,7 +8,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import {
-  FileText,
   UploadCloud,
   Download,
   Loader2,
@@ -18,6 +17,7 @@ import {
   Star,
   Layers,
   ArrowRight,
+  ArrowLeft,
   MousePointerClick,
   Settings2,
   FileDown,
@@ -31,10 +31,8 @@ import {
   Eye,
   Wand2,
   ScrollText,
-  X,
   CheckCircle2,
   LayoutGrid,
-  ArrowLeft,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -58,8 +56,8 @@ const USE_CASES = [
   { icon: Layers, name: 'Fix Page Order', desc: 'Some pages landed in the wrong spot — a cover page came last, a summary is in the middle. Drag to reorder in seconds.' },
   { icon: RotateCw, name: 'Fix Sideways Pages', desc: 'A scanned page came out sideways. Click rotate on just that page. No need to rotate the whole document.' },
   { icon: Trash2, name: 'Remove Blank Pages', desc: 'Scanners often add blank back-sides. Click X on each blank page to drop it from the final PDF. Smaller, cleaner file.' },
-  { icon: FileText, name: 'Drop Cover and Back', desc: 'Send only the content pages. Drop the cover, the table of contents, or the appendix. Keep the parts that matter to your reader.' },
   { icon: Boxes, name: 'Build a Chapter', desc: 'Pick the pages you want for a quick chapter PDF. Delete the rest. Reorder what stays. Save the result as one new PDF.' },
+  { icon: FileDown, name: 'Drop Cover and Back', desc: 'Send only the content pages. Drop the cover, the table of contents, or the appendix. Keep the parts that matter to your reader.' },
   { icon: Globe, name: 'Mobile Cleanup', desc: 'Got a PDF on your phone with extra pages? Open this tool in the browser, trim the file, save the smaller PDF. No app install.' },
 ];
 
@@ -101,7 +99,7 @@ const MAX_THUMBS = 50;
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfOrganizerClient() {
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [numPages, setNumPages] = useState<number | null>(null);
   const [pages, setPages] = useState<PageEntry[]>([]);
   const [isReading, setIsReading] = useState<boolean>(false);
@@ -119,6 +117,9 @@ export default function PdfOrganizerClient() {
   const thumbUrlsRef = useRef<string[]>([]);
   const srcBytesRef = useRef<Uint8Array | null>(null);
   const dragIdRef = useRef<string | null>(null);
+
+  const originalFile = files[0] ?? null;
+  const originalSize = files.reduce((s, f) => s + f.size, 0);
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
   useEffect(() => { thumbUrlsRef.current = pages.map((p) => p.thumbUrl).filter((u): u is string => !!u && u.startsWith('blob:')); }, [pages]);
@@ -156,81 +157,86 @@ export default function PdfOrganizerClient() {
     return URL.createObjectURL(blob);
   }, []);
 
-  // ─── Load PDF + render thumbnails ───
-  const loadPdf = useCallback(async (file: File) => {
-    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-    if (!isPdf) {
-      setError('Please pick a PDF file (.pdf).');
+  // ─── Add files (bulk support — accept multiple, but tool processes first PDF) ───
+  const addFiles = useCallback((newFiles: FileList | File[]) => {
+    const pdfs = Array.from(newFiles).filter(
+      (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+    );
+    if (pdfs.length === 0) {
+      setError('Please pick PDF files (.pdf).');
       return;
     }
+    const file = pdfs[0];
     setError(null);
     setIsReading(true);
     setIsRenderingThumbs(false);
-    // clear previous
-    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
-    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    setIsProcessing(false);
+    setProgress(0);
+    setProgressLabel('');
     setPages([]);
     setNumPages(null);
     setResultBlobUrl(null);
     setResultSize(0);
-    setProgress(0);
-    setProgressLabel('');
-    setPdfFile(file);
+    // clear previous
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    resultBlobUrlRef.current = null;
+    setFiles([file]);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-    try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
-      const buf = await file.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      srcBytesRef.current = bytes;
-      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
-      const pdf = await loadingTask.promise;
-      setNumPages(pdf.numPages);
-      setIsReading(false);
-      setIsRenderingThumbs(true);
-      // Render thumbnails for first N pages
-      const total = Math.min(pdf.numPages, MAX_THUMBS);
-      const newPages: PageEntry[] = [];
-      for (let i = 0; i < total; i += 1) {
-        const id = `p-${i}-${Date.now()}`;
-        newPages.push({ id, srcIndex: i, addedRotation: 0, thumbUrl: null, deleted: false });
-        setPages([...newPages]);
-        try {
-          const url = await renderThumb(bytes, i, 0, pdfjsLib, pdf);
-          newPages[i] = { ...newPages[i], thumbUrl: url };
-          setPages([...newPages]);
-        } catch {
-          // skip this thumbnail but keep the page entry
+    (async () => {
+      try {
+        const pdfjsLib = await import('pdfjs-dist');
+        if (pdfjsLib.GlobalWorkerOptions) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
         }
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        srcBytesRef.current = bytes;
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
+        const pdf = await loadingTask.promise;
+        setNumPages(pdf.numPages);
+        setIsReading(false);
+        setIsRenderingThumbs(true);
+        // Render thumbnails for first N pages
+        const total = Math.min(pdf.numPages, MAX_THUMBS);
+        const newPages: PageEntry[] = [];
+        for (let i = 0; i < total; i += 1) {
+          const id = `p-${i}-${Date.now()}`;
+          newPages.push({ id, srcIndex: i, addedRotation: 0, thumbUrl: null, deleted: false });
+          setPages([...newPages]);
+          try {
+            const url = await renderThumb(bytes, i, 0, pdfjsLib, pdf);
+            newPages[i] = { ...newPages[i], thumbUrl: url };
+            setPages([...newPages]);
+          } catch {
+            // skip this thumbnail but keep the page entry
+          }
+        }
+        try { await pdf.cleanup(); } catch { /* ignore */ }
+      } catch {
+        setError('Could not read that PDF. It may be damaged or password-protected.');
+        setFiles([]);
+        setNumPages(null);
+        setPages([]);
+        srcBytesRef.current = null;
+      } finally {
+        setIsReading(false);
+        setIsRenderingThumbs(false);
       }
-      try { await pdf.cleanup(); } catch { /* ignore */ }
-    } catch {
-      setError('Could not read that PDF. It may be damaged or password-protected.');
-      setPdfFile(null);
-      setNumPages(null);
-      setPages([]);
-      srcBytesRef.current = null;
-    } finally {
-      setIsReading(false);
-      setIsRenderingThumbs(false);
-    }
+    })();
   }, [renderThumb]);
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) loadPdf(file);
+    if (e.target.files && e.target.files.length > 0) addFiles(e.target.files);
     e.target.value = '';
-  }, [loadPdf]);
+  }, [addFiles]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) loadPdf(file);
-  }, [loadPdf]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files);
+  }, [addFiles]);
 
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -242,24 +248,29 @@ export default function PdfOrganizerClient() {
     setDragOver(false);
   }, []);
 
+  // Paste from clipboard (window-level listener)
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
       if (!items) return;
+      const pasted: File[] = [];
       for (let i = 0; i < items.length; i += 1) {
-        if (items[i].type === 'application/pdf') {
-          const file = items[i].getAsFile();
-          if (file) {
-            loadPdf(file);
-            e.preventDefault();
-            break;
+        const it = items[i];
+        if (it.kind === 'file') {
+          const file = it.getAsFile();
+          if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
+            pasted.push(file);
           }
         }
+      }
+      if (pasted.length > 0) {
+        addFiles(pasted);
+        e.preventDefault();
       }
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [loadPdf]);
+  }, [addFiles]);
 
   // ─── Page-level drag and drop reorder ───
   const onCardDragStart = useCallback((e: React.DragEvent<HTMLDivElement>, id: string) => {
@@ -301,7 +312,6 @@ export default function PdfOrganizerClient() {
     const target = pages.find((p) => p.id === id);
     if (!target || !srcBytesRef.current) return;
     const newRot = ((target.addedRotation + 90) % 360) as 0 | 90 | 180 | 270;
-    // Optimistic rotation state so the UI updates immediately
     setPages((prev) => prev.map((p) => (p.id === id ? { ...p, addedRotation: newRot } : p)));
     try {
       const pdfjsLib = await import('pdfjs-dist');
@@ -334,7 +344,8 @@ export default function PdfOrganizerClient() {
   const handleReset = useCallback(() => {
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-    setPdfFile(null);
+    resultBlobUrlRef.current = null;
+    setFiles([]);
     setNumPages(null);
     setPages([]);
     setResultBlobUrl(null);
@@ -342,21 +353,19 @@ export default function PdfOrganizerClient() {
     setProgress(0);
     setProgressLabel('');
     setError(null);
+    setIsProcessing(false);
+    setIsReading(false);
     srcBytesRef.current = null;
   }, []);
 
   // ─── Reset just the page-level changes (keep the file loaded) ───
-  // Undoes all soft-deletes, restores original rotations to 0, and restores
-  // the original page order (sorted by srcIndex).
   const handleResetPages = useCallback(async () => {
     if (!srcBytesRef.current) return;
-    // Reset state optimistically
     setPages((prev) =>
       [...prev]
         .sort((a, b) => a.srcIndex - b.srcIndex)
         .map((p) => ({ ...p, deleted: false, addedRotation: 0 as 0 | 90 | 180 | 270 }))
     );
-    // Re-render thumbnails at rotation 0 for any page that was rotated
     try {
       const pdfjsLib = await import('pdfjs-dist');
       if (pdfjsLib.GlobalWorkerOptions) {
@@ -371,7 +380,6 @@ export default function PdfOrganizerClient() {
         const next = sorted.map((p, i) => ({ ...p, deleted: false as const, addedRotation: 0 as 0 | 90 | 180 | 270, thumbUrl: i < total ? p.thumbUrl : p.thumbUrl }));
         return next;
       });
-      // Re-render thumbnails in the background
       for (let i = 0; i < total; i += 1) {
         try {
           const url = await renderThumb(buf, i, 0, pdfjsLib, pdf);
@@ -388,7 +396,6 @@ export default function PdfOrganizerClient() {
 
   // ─── Organize and download (rebuild PDF with pdf-lib) ───
   const handleOrganize = useCallback(async () => {
-    // Filter out soft-deleted pages — they should not appear in the output PDF.
     const keptPages = pages.filter((p) => !p.deleted);
     if (!srcBytesRef.current || keptPages.length === 0) {
       setError('No pages to keep. Undo a delete or pick another PDF.');
@@ -444,21 +451,21 @@ export default function PdfOrganizerClient() {
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
-    if (!resultBlobUrl || !pdfFile) return;
+    if (!resultBlobUrl || !originalFile) return;
     const link = document.createElement('a');
-    const baseName = pdfFile.name.replace(/\.[^.]+$/, '') || 'pdf';
+    const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'pdf';
     link.download = `${baseName}-organized.pdf`;
     link.href = resultBlobUrl;
     link.click();
-  }, [resultBlobUrl, pdfFile]);
+  }, [resultBlobUrl, originalFile]);
 
   return (
     <ContentPageShell>
-      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+      <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!pdfFile && (<>
+        {!originalFile && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -504,8 +511,8 @@ export default function PdfOrganizerClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
-              {!pdfFile ? (
+          <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
+              {!originalFile ? (
                 <div className="max-w-2xl mx-auto">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
                   <div
@@ -528,6 +535,7 @@ export default function PdfOrganizerClient() {
                       ref={fileInputRef}
                       type="file"
                       accept="application/pdf,.pdf"
+                      multiple
                       onChange={handleFileInput}
                       className="hidden"
                     />
@@ -612,11 +620,29 @@ export default function PdfOrganizerClient() {
                     .compressor-workspace aside { overflow-y: auto !important; }
                     html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
-                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
-                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
-                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    .compressor-workspace > div > div:first-child,
+                    .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    /* COMPLETELY hide ALL scrollbars — full page scroll feel (scroll works via mouse/touch, ZERO visible bar anywhere) */
+                    *::-webkit-scrollbar,
+                    html::-webkit-scrollbar,
+                    body::-webkit-scrollbar,
+                    main::-webkit-scrollbar,
+                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                    *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    /* Left pane uses full page scroll (whole area scrolls, no bar) */
+                    .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
                   `}</style>
-                  <div className="max-w-5xl mx-auto space-y-4">
+                  {/* Persistent file input — always in DOM so "Add more PDFs" works post-upload */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    multiple
+                    onChange={handleFileInput}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                   <PdfToolWorkspace
                     title="Organize PDF"
                     icon={<LayoutGrid className="h-5 w-5" />}
@@ -632,56 +658,19 @@ export default function PdfOrganizerClient() {
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
-                      <div className="flex flex-col h-full">
-                        {/* Small file header row with X remove */}
-                        <div className="flex items-center gap-3 mb-3 pb-3 border-b border-border/40">
-                          <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                            <FileText className="h-4 w-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-foreground truncate">{pdfFile.name}</div>
-                            <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
-                              <span>{formatBytes(pdfFile.size)}</span>
-                              <span className="text-border/60">·</span>
-                              <span>{isReading ? 'Reading...' : (numPages ? `${numPages} page${numPages === 1 ? '' : 's'}` : '—')}</span>
-                              <span className="text-border/60">·</span>
-                              <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                                <Layers className="h-3 w-3" /> {pages.filter((p) => !p.deleted).length} kept
-                              </span>
-                            </div>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={handleReset}
-                            aria-label="Remove file"
-                            className="shrink-0 h-8 w-8 text-muted-foreground hover:text-foreground"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-
-                        {/* Thumbnails grid (native HTML5 drag/drop) */}
-                        <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
-                          <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                            <Eye className="h-3.5 w-3.5" /> Page Thumbnails
-                          </span>
-                          <span className="text-[10px] sm:text-xs text-muted-foreground">
-                            Drag to reorder · Rotate · Delete · Undo
-                          </span>
-                        </div>
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {pages.length === 0 && isReading ? (
-                          <div className="flex items-center justify-center py-6 text-muted-foreground">
+                          <div className="flex-1 flex items-center justify-center py-6 text-muted-foreground">
                             <div className="flex items-center gap-2 text-xs">
                               <Loader2 className="h-4 w-4 animate-spin" /> Reading PDF...
                             </div>
                           </div>
                         ) : pages.length === 0 ? (
-                          <div className="flex items-center justify-center py-6 text-muted-foreground">
+                          <div className="flex-1 flex items-center justify-center py-6 text-muted-foreground">
                             <span className="text-xs">No pages.</span>
                           </div>
                         ) : (
-                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+                          <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 content-start">
                             {pages.map((entry, i) => {
                               const isDragOver = dragOverId === entry.id;
                               return (
@@ -719,10 +708,15 @@ export default function PdfOrganizerClient() {
                                       </button>
                                     )}
                                   </div>
-                                  {/* Top-left: drag handle */}
+                                  {/* Top-left: drag handle + page number badge */}
                                   {!entry.deleted && (
-                                    <div className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm border border-border/40 text-muted-foreground/80 cursor-grab active:cursor-grabbing">
-                                      <GripVertical className="h-3 w-3" />
+                                    <div className="absolute top-1 left-1 z-10 flex items-center gap-1">
+                                      <div className="inline-flex items-center justify-center h-6 min-w-6 px-1 rounded-md bg-background/80 backdrop-blur-sm border border-border/40 text-foreground/80 cursor-grab active:cursor-grabbing">
+                                        <GripVertical className="h-3 w-3" />
+                                      </div>
+                                      <span className="inline-flex items-center justify-center h-6 min-w-6 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                        {i + 1}
+                                      </span>
                                     </div>
                                   )}
                                   {/* Thumbnail */}
@@ -776,37 +770,87 @@ export default function PdfOrganizerClient() {
                       </div>
                     }
                     rightPane={
-                      <div className="space-y-4">
-                        {/* Summary */}
-                        <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-1.5">
-                          <div className="text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Summary</div>
-                          <div className="flex items-center justify-between text-xs sm:text-sm">
-                            <span className="text-muted-foreground">Pages</span>
-                            <span className="font-bold text-foreground tabular-nums">{pages.length}</span>
-                          </div>
-                          <div className="flex items-center justify-between text-xs sm:text-sm">
-                            <span className="text-muted-foreground">Deleted</span>
-                            <span className="font-bold text-foreground tabular-nums">{pages.filter((p) => p.deleted).length}</span>
-                          </div>
-                          <div className="flex items-center justify-between text-xs sm:text-sm">
-                            <span className="text-muted-foreground">Rotated</span>
-                            <span className="font-bold text-foreground tabular-nums">{pages.filter((p) => p.addedRotation !== 0).length}</span>
-                          </div>
-                          <div className="flex items-center justify-between pt-1.5 mt-1.5 border-t border-border/40 text-xs sm:text-sm">
-                            <span className="text-muted-foreground">Kept</span>
-                            <span className="font-bold text-primary tabular-nums">{pages.filter((p) => !p.deleted).length}</span>
-                          </div>
-                        </div>
-
-                        {/* Reset all */}
-                        <Button
-                          variant="outline"
-                          onClick={handleResetPages}
-                          disabled={isProcessing || (pages.every((p) => !p.deleted && p.addedRotation === 0) && pages.every((p, i) => p.srcIndex === i))}
-                          className="w-full rounded-full px-5 py-2.5 h-auto text-xs sm:text-sm font-bold"
+                      <div className="w-full">
+                        {/* Informational always-selected button rows: live summary stats (compressor visual pattern) */}
+                        <button
+                          type="button"
+                          onClick={() => {}}
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          aria-pressed={true}
                         >
-                          <RotateCcw className="h-3.5 w-3.5" /> Reset all changes
-                        </Button>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Total pages</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">All pages in the source PDF (drag to reorder)</p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="text-base font-extrabold text-foreground tabular-nums">{pages.length}</span>
+                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                            </div>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {}}
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          aria-pressed={true}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Deleted</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Pages marked for removal (Undo available)</p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="text-base font-extrabold text-foreground tabular-nums">{pages.filter((p) => p.deleted).length}</span>
+                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                            </div>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {}}
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          aria-pressed={true}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Rotated</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Pages with a 90° / 180° / 270° turn applied</p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="text-base font-extrabold text-foreground tabular-nums">{pages.filter((p) => p.addedRotation !== 0).length}</span>
+                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                            </div>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {}}
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          aria-pressed={true}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Kept</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Pages that will appear in the downloaded PDF</p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="text-base font-extrabold text-primary tabular-nums">{pages.filter((p) => !p.deleted).length}</span>
+                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                            </div>
+                          </div>
+                        </button>
+                        {/* Reset all changes — outline action */}
+                        <div className="py-4 px-3 -mx-1">
+                          <Button
+                            variant="outline"
+                            onClick={handleResetPages}
+                            disabled={isProcessing || (pages.every((p) => !p.deleted && p.addedRotation === 0) && pages.every((p, i) => p.srcIndex === i))}
+                            className="w-full rounded-full px-5 py-2.5 h-auto text-xs sm:text-sm font-bold"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" /> Reset all changes
+                          </Button>
+                        </div>
                       </div>
                     }
                     actionLabel="Organize PDF"
@@ -814,22 +858,20 @@ export default function PdfOrganizerClient() {
                     isProcessing={isProcessing}
                     actionDisabled={pages.filter((p) => !p.deleted).length === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Drag thumbnails to reorder. Click X to delete. Click rotate to turn a page 90°.'}
-                    onBack={handleReset}
+                    actionHint={isProcessing && progressLabel ? progressLabel : `${originalFile.name} · ${formatBytes(originalSize)} · ${pages.filter((p) => !p.deleted).length} page${pages.filter((p) => !p.deleted).length === 1 ? '' : 's'} kept · Drag thumbnails to reorder. Click X to delete. Click rotate to turn a page 90°.`}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
                     </div>
                   )}
-                  </div>
-                  </div>
+                </div>
                 </div>
               )}
           </div>
         </section>
 
-        {!pdfFile && (<>
+        {!originalFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -880,7 +922,7 @@ export default function PdfOrganizerClient() {
                 return (
                   <Card key={i} className="border-border/40">
                     <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-11 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
                         <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                       </div>
                       <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>

@@ -10,18 +10,11 @@ import {
 } from '@/components/shared/PdfToolWorkspace';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   FileImage,
   UploadCloud,
   Download,
+  Loader2,
   Settings2,
   Zap,
   Shield,
@@ -38,9 +31,6 @@ import {
   Boxes,
   RotateCw,
   FileText,
-  X,
-  GripVertical,
-  Plus,
   CheckCircle2,
   ArrowLeft,
 } from 'lucide-react';
@@ -129,9 +119,16 @@ export default function JpgToPdfClient() {
   const [pdfSize, setPdfSize] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
+  const [hasResult, setHasResult] = useState<boolean>(false);
+  const [previewRotation, setPreviewRotation] = useState<number>(0);
+  const [rotations, setRotations] = useState<Record<string, number>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfBlobUrlRef = useRef<string | null>(null);
   const itemUrlsRef = useRef<string[]>([]);
+
+  // Derived: the primary file for preview (first in the array)
+  const originalFile = imageItems[0]?.file ?? null;
+  const originalSize = imageItems.reduce((s, it) => s + it.file.size, 0);
 
   // track URLs for cleanup
   useEffect(() => { pdfBlobUrlRef.current = pdfBlobUrl; }, [pdfBlobUrl]);
@@ -143,11 +140,23 @@ export default function JpgToPdfClient() {
     };
   }, []);
 
-  // ─── Add files: validate, decode dims, append to list ───
+  // ─── Add files: validate, decode dims, append to list (bulk support) ───
   const addFiles = useCallback(async (files: FileList | File[]) => {
     const list = Array.from(files);
     if (list.length === 0) return;
     setError(null);
+    setIsProcessing(false);
+    setHasResult(false);
+    setProgress(0);
+    setProgressLabel('');
+    setPreviewRotation(0);
+    setRotations({});
+    if (pdfBlobUrlRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(pdfBlobUrlRef.current);
+      pdfBlobUrlRef.current = null;
+    }
+    setPdfBlobUrl(null);
+    setPdfSize(0);
     const accepted: ImageItem[] = [];
     for (const file of list) {
       const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name);
@@ -227,11 +236,16 @@ export default function JpgToPdfClient() {
   }, [addFiles]);
 
   // ─── Remove one image ───
-  const handleRemove = useCallback((id: string) => {
+  const removeItem = useCallback((id: string) => {
     setImageItems((prev) => {
       const target = prev.find((it) => it.id === id);
       if (target) URL.revokeObjectURL(target.url);
       return prev.filter((it) => it.id !== id);
+    });
+    setRotations((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
     });
   }, []);
 
@@ -245,6 +259,7 @@ export default function JpgToPdfClient() {
     if (pdfBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(pdfBlobUrlRef.current);
     setPdfBlobUrl(null);
     setPdfSize(0);
+    setHasResult(false);
     try {
       const { PDFDocument } = await import('pdf-lib');
       const pdfDoc = await PDFDocument.create();
@@ -288,30 +303,25 @@ export default function JpgToPdfClient() {
           pageH = img.height + marginPt * 2;
         } else {
           const base = PAGE_SIZES[pageSize];
-          // orientation logic
           let usePortrait: boolean;
           if (orientation === 'portrait') {
             usePortrait = true;
           } else if (orientation === 'landscape') {
             usePortrait = false;
           } else {
-            // auto: match the image aspect (wider image → landscape page)
             usePortrait = img.width <= img.height;
           }
           pageW = usePortrait ? base.w : base.h;
           pageH = usePortrait ? base.h : base.w;
         }
-        // scale image to fit within (pageW - margin*2, pageH - margin*2) keeping aspect
         const availW = Math.max(1, pageW - marginPt * 2);
         const availH = Math.max(1, pageH - marginPt * 2);
-        const scale = Math.min(availW / img.width, availH / img.height, 1); // never upscale past native
-        // For fit mode we DO want to use native size; cap at 1 anyway (no upscale).
+        const scale = Math.min(availW / img.width, availH / img.height, 1);
         const drawW = img.width * scale;
         const drawH = img.height * scale;
         const x = (pageW - drawW) / 2;
         const y = (pageH - drawH) / 2;
         const page = pdfDoc.addPage([pageW, pageH]);
-        // pdf-lib y origin is bottom-left; drawImage uses bottom-left by default
         page.drawImage(img as unknown as Parameters<typeof page.drawImage>[0], {
           x,
           y,
@@ -329,6 +339,7 @@ export default function JpgToPdfClient() {
       setPdfSize(blob.size);
       setProgress(100);
       setProgressLabel('Done!');
+      setHasResult(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong while creating the PDF. Please try again.');
     } finally {
@@ -356,15 +367,19 @@ export default function JpgToPdfClient() {
     setProgress(0);
     setProgressLabel('');
     setError(null);
+    setHasResult(false);
+    setIsProcessing(false);
+    setPreviewRotation(0);
+    setRotations({});
   }, []);
 
   return (
     <ContentPageShell>
-      <div className={imageItems.length > 0 ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+      <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (ilovepdf-style: white bg, icon + title + tagline)
             ═══════════════════════════════════════════════════════════════════ */}
-        {imageItems.length === 0 && (<>
+        {!originalFile && (<>
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-14">
             <div className="text-center max-w-3xl mx-auto">
@@ -407,258 +422,403 @@ export default function JpgToPdfClient() {
         </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 3: TOOL (ilovepdf-style: dropzone → file row → options → process → download)
+            SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
-            {imageItems.length === 0 ? (
-              <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
-                {/* ── UPLOAD AREA (pre-upload dropzone) ── */}
-              <div
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onClick={() => fileInputRef.current?.click()}
-                className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    fileInputRef.current?.click();
-                  }
-                }}
-                aria-label="Upload images: click, drag and drop, or paste from clipboard"
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                  multiple
-                  onChange={handleFileInput}
-                  className="hidden"
-                />
-                <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                  <UploadCloud className="h-7 w-7" />
+          <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
+              {!originalFile ? (
+                <div className="max-w-2xl mx-auto">
+                  {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    aria-label="Upload images: click, drag and drop, or paste from clipboard"
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                      multiple
+                      onChange={handleFileInput}
+                      className="hidden"
+                    />
+                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                      {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
+                      {dragOver ? 'Drop your images here' : 'Drop JPG files here'}
+                    </h3>
+                    <Button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                      className="rounded-full px-6 py-2.5 h-auto"
+                    >
+                      <UploadCloud className="h-4 w-4" /> Select JPG files
+                    </Button>
+                    <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
+                      100% browser-based · No upload to server
+                    </p>
+                    {error && (
+                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                        {error}
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                  {dragOver ? 'Drop your images here' : 'Drop JPG files here'}
-                </h3>
-                <Button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    fileInputRef.current?.click();
-                  }}
-                  className="rounded-full px-6 py-2.5 h-auto"
-                >
-                  <UploadCloud className="h-4 w-4" /> Select JPG files
-                </Button>
-                <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                  100% browser-based · No upload to server
-                </p>
-              </div>
-
-              {error && (
-                <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                  {error}
+              ) : hasResult ? (
+                /* ── RESULT CARD (green emerald success card) ── */
+                <div className="max-w-2xl mx-auto">
+                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                    <CardContent className="p-3 sm:p-5 space-y-4">
+                      <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Your PDF is ready!</div>
+                          <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+                            {imageItems.length} page{imageItems.length === 1 ? '' : 's'} · {formatBytes(pdfSize)}
+                          </div>
+                        </div>
+                        <Button
+                          onClick={handleDownload}
+                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <Download className="h-4 w-4" /> Download PDF
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                          <div className="text-[10px] text-muted-foreground mb-0.5">Images</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{imageItems.length}</div>
+                        </div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+                          <div className="text-[10px] text-muted-foreground mb-0.5">Input size</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
+                        </div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40">
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-300 mb-0.5">PDF size</div>
+                          <div className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{formatBytes(pdfSize)}</div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                        <Button
+                          variant="outline"
+                          onClick={handleReset}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" /> Start over
+                        </Button>
+                        <a
+                          href="/"
+                          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+                        >
+                          Back to home
+                        </a>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
-              )}
-              </div>
-            ) : (
-              /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
-              <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
-                {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
-                <PdfToolNavRail activeHref="/jpg-to-pdf/" />
-                {/* WORKSPACE — existing split-view */}
-                <div className="flex-1 min-w-0 compressor-workspace">
+              ) : (
+                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
+                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  <PdfToolNavRail activeHref="/jpg-to-pdf/" />
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="flex-1 min-w-0 compressor-workspace">
+                  {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
                     .compressor-workspace { overflow: hidden !important; }
                     .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
                     .compressor-workspace aside { overflow-y: auto !important; }
                     html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
+                    /* Constrain the grid + left pane to viewport height so the bulk grid scrolls internally instead of growing + breaking the layout */
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
-                    .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
-                    .compressor-workspace ::-webkit-scrollbar { display: none !important; }
-                    .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    .compressor-workspace > div > div:first-child,
+                    .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    /* COMPLETELY hide ALL scrollbars — full page scroll feel (scroll works via mouse/touch, ZERO visible bar anywhere) */
+                    *::-webkit-scrollbar,
+                    html::-webkit-scrollbar,
+                    body::-webkit-scrollbar,
+                    main::-webkit-scrollbar,
+                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                    *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    /* Left pane uses full page scroll (whole area scrolls, no bar) */
+                    .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
                   `}</style>
-                  <div className="space-y-4 sm:space-y-5">
-                <PdfToolWorkspace
-                  title="JPG to PDF"
-                  icon={<FileImage className="h-5 w-5" />}
-                  className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
-                  headerBadge={
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
-                    >
-                      <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                      Back
-                    </button>
-                  }
-                  leftPane={
-                    <div className="flex flex-col h-full">
-                      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                        <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider">
-                          Drag to Reorder
-                        </span>
-                        <span className="text-[10px] sm:text-xs text-muted-foreground">
-                          Total: {formatBytes(imageItems.reduce((s, it) => s + it.file.size, 0))}
-                        </span>
-                      </div>
-                      <Reorder.Group
-                        axis="y"
-                        values={imageItems}
-                        onReorder={setImageItems}
-                        className="flex flex-col gap-2 flex-1 overflow-y-auto pr-1 -mr-1"
+                  {/* Persistent file input — always in DOM so "Add more" works post-upload */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                    multiple
+                    onChange={handleFileInput}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
+                  <PdfToolWorkspace
+                    title="JPG to PDF"
+                    icon={<FileImage className="h-5 w-5" />}
+                    headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
                       >
-                        {imageItems.map((item, i) => (
-                          <Reorder.Item
-                            key={item.id}
-                            value={item}
-                            className="group flex items-center gap-2 sm:gap-3 p-2 rounded-lg border border-border/40 bg-white dark:bg-slate-900 shadow-sm hover:shadow-md transition-shadow cursor-grab active:cursor-grabbing"
-                          >
-                            <div className="inline-flex flex-col items-center gap-0.5 text-muted-foreground shrink-0">
-                              <GripVertical className="h-4 w-4 cursor-grab" />
-                              <span className="text-[10px] font-bold text-foreground tabular-nums">{i + 1}</span>
-                            </div>
-                            <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-md overflow-hidden bg-muted/40 border border-border/40 shrink-0 flex items-center justify-center">
-                              <img src={item.url} alt={item.file.name} className="max-w-full max-h-full object-contain" draggable={false} />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="text-xs sm:text-sm font-semibold text-foreground truncate">{item.file.name}</div>
-                              <div className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
-                                {formatBytes(item.file.size)} · {item.width} × {item.height}px
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    leftPane={
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                        {imageItems.length === 1 ? (
+                          /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
+                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
+                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
+                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                                <img
+                                  src={imageItems[0].url}
+                                  alt={imageItems[0].file.name}
+                                  className="bg-white shadow-sm border border-slate-200 dark:border-slate-600 object-contain"
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  draggable={false}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => removeItem(imageItems[0].id)}
+                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                  aria-label={`Remove ${imageItems[0].file.name}`}
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                </button>
+                              </div>
+                              <div className="px-4 py-2.5 text-center">
+                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={imageItems[0].file.name}>{imageItems[0].file.name}</p>
+                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                  {formatBytes(imageItems[0].file.size)} · {imageItems[0].width} × {imageItems[0].height}px
+                                </p>
                               </div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemove(item.id)}
-                              aria-label="Remove image"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-red-50 dark:hover:bg-red-950/30 text-red-600 dark:text-red-400 transition-colors shrink-0"
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                                aria-label="Rotate preview"
+                              >
+                                <RotateCw className="h-3.5 w-3.5" /> Rotate
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                              >
+                                <UploadCloud className="h-3.5 w-3.5" /> Add more images
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          /* ── BULK: grid of equal cards — each card has its OWN image + per-card rotate ── */
+                          <div className="flex flex-col min-h-0">
+                            {/* Grid of equal image cards — with number badge (matches compressor) */}
+                            <Reorder.Group
+                              axis="y"
+                              values={imageItems}
+                              onReorder={setImageItems}
+                              as="div"
+                              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2"
                             >
-                              <X className="h-4 w-4" />
+                              {imageItems.map((item, idx) => (
+                                <Reorder.Item
+                                  key={item.id}
+                                  value={item}
+                                  as="div"
+                                  className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col cursor-grab active:cursor-grabbing"
+                                >
+                                  {/* Thumbnail — real image render for EVERY card */}
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                    <img
+                                      src={item.url}
+                                      alt={item.file.name}
+                                      className="bg-white shadow-sm border border-slate-200 dark:border-slate-600 object-contain"
+                                      style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[item.id] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                      draggable={false}
+                                    />
+                                    {/* Number badge (top-left) — same as compressor */}
+                                    <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                      {idx + 1}
+                                    </span>
+                                    {/* Hover controls: per-card rotate + remove (top-right) */}
+                                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); setRotations((prev) => ({ ...prev, [item.id]: ((prev[item.id] ?? 0) + 90) % 360 })); }}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                        aria-label={`Rotate ${item.file.name}`}
+                                      >
+                                        <RotateCw className="h-3 w-3" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); removeItem(item.id); }}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-red-500"
+                                        aria-label={`Remove ${item.file.name}`}
+                                      >
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                      </button>
+                                    </div>
+                                  </div>
+                                  {/* Filename footer */}
+                                  <div className="px-2 py-1">
+                                    <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={item.file.name}>{item.file.name}</p>
+                                    <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(item.file.size)}</p>
+                                  </div>
+                                </Reorder.Item>
+                              ))}
+                              {/* Add more card — box type, SAME SIZE/structure as image cards (thumbnail area + footer) */}
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="group/card relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
+                              >
+                                <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                  <div className="flex flex-col items-center gap-1">
+                                    <UploadCloud className="h-5 w-5" />
+                                    <span className="text-[10px] font-semibold">Add more</span>
+                                  </div>
+                                </div>
+                                <div className="px-2 py-1">
+                                  <p className="text-[11px] font-medium text-transparent select-none">.</p>
+                                  <p className="text-[10px] text-transparent select-none">.</p>
+                                </div>
+                              </button>
+                            </Reorder.Group>
+                          </div>
+                        )}
+                      </div>
+                    }
+                    rightPane={
+                      <div className="w-full">
+                        {/* Page size — button-row pattern (matches compressor) */}
+                        {([
+                          { value: 'a4' as const, title: 'A4', subtitle: '210 × 297 mm · standard worldwide' },
+                          { value: 'letter' as const, title: 'Letter', subtitle: '8.5 × 11 in · standard in US/Canada' },
+                          { value: 'fit' as const, title: 'Fit to image', subtitle: 'Each page = image size + margin' },
+                        ]).map((opt) => {
+                          const active = pageSize === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setPageSize(opt.value)}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              aria-pressed={active}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.title}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
+                              </div>
+                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                {active ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                ) : null}
+                              </div>
                             </button>
-                          </Reorder.Item>
-                        ))}
-                      </Reorder.Group>
-                      <div className="mt-3 flex items-center justify-center">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="rounded-full px-5 py-2.5 h-auto"
-                        >
-                          <Plus className="h-3.5 w-3.5" /> Add another image
-                        </Button>
+                          );
+                        })}
+                        {/* Orientation — button-row pattern */}
+                        <div className="pt-2" />
+                        {([
+                          { value: 'auto' as const, title: 'Auto', subtitle: 'Match the image aspect ratio' },
+                          { value: 'portrait' as const, title: 'Portrait', subtitle: 'Tall page · width < height' },
+                          { value: 'landscape' as const, title: 'Landscape', subtitle: 'Wide page · width > height' },
+                        ]).map((opt) => {
+                          const active = orientation === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setOrientation(opt.value)}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              aria-pressed={active}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.title}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
+                              </div>
+                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                {active ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                ) : null}
+                              </div>
+                            </button>
+                          );
+                        })}
+                        {/* Margin — button-row pattern */}
+                        <div className="pt-2" />
+                        {([
+                          { value: 'none' as const, title: 'None', subtitle: 'Image fills the whole page' },
+                          { value: 'small' as const, title: 'Small', subtitle: '0.25 inch (18 pt) border' },
+                          { value: 'big' as const, title: 'Big', subtitle: '0.5 inch (36 pt) border' },
+                        ]).map((opt) => {
+                          const active = margin === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setMargin(opt.value)}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              aria-pressed={active}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.title}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
+                              </div>
+                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                {active ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                ) : null}
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
+                    }
+                    actionLabel={`Create PDF${imageItems.length > 0 ? ` (${imageItems.length} page${imageItems.length === 1 ? '' : 's'})` : ''}`}
+                    onAction={handleCreatePdf}
+                    isProcessing={isProcessing}
+                    progress={isProcessing ? progress : null}
+                    actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                  />
+                  {error && !isProcessing && (
+                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                      {error}
                     </div>
-                  }
-                  rightPane={
-                    <div className="space-y-5">
-                      <div>
-                        <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Page size</Label>
-                        <Select value={pageSize} onValueChange={(v) => setPageSize(v as 'a4' | 'letter' | 'fit')}>
-                          <SelectTrigger className="mt-2 w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="a4">A4</SelectItem>
-                            <SelectItem value="letter">Letter</SelectItem>
-                            <SelectItem value="fit">Fit to image</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div>
-                        <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Orientation</Label>
-                        <Select
-                          value={orientation}
-                          onValueChange={(v) => setOrientation(v as 'auto' | 'portrait' | 'landscape')}
-                          disabled={pageSize === 'fit'}
-                        >
-                          <SelectTrigger className="mt-2 w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="auto">Auto (match image)</SelectItem>
-                            <SelectItem value="portrait">Portrait</SelectItem>
-                            <SelectItem value="landscape">Landscape</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div>
-                        <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Margin</Label>
-                        <Select value={margin} onValueChange={(v) => setMargin(v as 'none' | 'small' | 'big')}>
-                          <SelectTrigger className="mt-2 w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="none">None</SelectItem>
-                            <SelectItem value="small">Small</SelectItem>
-                            <SelectItem value="big">Big</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  }
-                  actionLabel={`Convert to PDF${imageItems.length > 0 ? ` (${imageItems.length} page${imageItems.length === 1 ? '' : 's'})` : ''}`}
-                  onAction={handleCreatePdf}
-                  isProcessing={isProcessing}
-                  progress={isProcessing ? progress : null}
-                  actionDisabled={imageItems.length === 0}
-                  actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
-                  onBack={handleReset}
-                />
-
-                    {/* ── RESULT: success card with green Download + Start over + Back to home ── */}
-              {pdfBlobUrl && (
-                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
-                  <CardContent className="p-3 sm:p-5 space-y-3">
-                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                        <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs sm:text-sm font-bold text-foreground">Your PDF is ready!</div>
-                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                          {imageItems.length} page{imageItems.length === 1 ? '' : 's'} · {formatBytes(pdfSize)}
-                        </div>
-                      </div>
-                      <Button
-                        onClick={handleDownload}
-                        className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
-                      >
-                        <Download className="h-4 w-4" /> Download PDF
-                      </Button>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
-                      <Button
-                        variant="outline"
-                        onClick={handleReset}
-                        className="rounded-full px-5 py-2.5 h-auto"
-                      >
-                        <RotateCw className="h-3.5 w-3.5" /> Start over
-                      </Button>
-                      <a
-                        href="/"
-                        className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
-                      >
-                        Back to home
-                      </a>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-                  </div>
+                  )}
                 </div>
-              </div>
-            )}
+                </div>
+              )}
           </div>
         </section>
 
-        {imageItems.length === 0 && (<>
+        {!originalFile && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
