@@ -116,6 +116,36 @@ async function ensureTable(db: D1Database): Promise<void> {
   await db.prepare(
     `CREATE INDEX IF NOT EXISTS idx_site_reviews_status ON site_reviews(status)`
   ).run();
+  // Rate limit table (D1-based — works across all Worker instances, unlike in-memory)
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS rate_limit (
+      ip TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`
+  ).run();
+  await db.prepare(
+    `CREATE INDEX IF NOT EXISTS idx_rate_limit_ip ON rate_limit(ip, created_at)`
+  ).run();
+}
+
+// ─── D1-based rate limit (replaces unreliable in-memory Map) ────────────────
+// Checks the rate_limit table in D1 for recent submissions from this IP.
+// Works across ALL Cloudflare Worker instances (unlike in-memory Map which
+// is per-instance and unreliable on the edge).
+async function checkRateD1(db: D1Database, ip: string): Promise<boolean> {
+  const result = await db.prepare(
+    `SELECT COUNT(*) as count FROM rate_limit WHERE ip = ? AND created_at > datetime('now', '-10 minutes')`
+  ).bind(ip).first();
+  if (result && (result.count as number) >= 3) return false;
+  // Record this request
+  await db.prepare(
+    `INSERT INTO rate_limit (ip, created_at) VALUES (?, datetime('now'))`
+  ).bind(ip).run();
+  // Lazy cleanup of old entries (keeps the table small)
+  await db.prepare(
+    `DELETE FROM rate_limit WHERE created_at < datetime('now', '-10 minutes')`
+  ).run();
+  return true;
 }
 
 // ─── POST: anonymous user submits a review ──────────────────────────────────
@@ -124,6 +154,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return jsonResponse({ error: 'Service temporarily unavailable.' }, 503);
   }
   const clientIp = context.request.headers.get('CF-Connecting-IP') || 'unknown';
+
+  // ─── CSRF protection: reject cross-origin requests ─────────────────────
+  // Browsers always send the Origin header for cross-origin fetch() calls.
+  // If Origin is present and doesn't match qrendless.pro → reject (403).
+  // Same-origin requests (from the site itself) have Origin = https://qrendless.pro.
+  // curl/API tools without Origin header are allowed (no CSRF risk from curl).
+  const origin = context.request.headers.get('Origin');
+  if (origin && origin !== 'https://qrendless.pro' && origin !== 'https://www.qrendless.pro') {
+    return jsonResponse({ error: 'Cross-origin requests not allowed.' }, 403);
+  }
+
   try {
     // Auto-create the table if it doesn't exist (zero-setup deploy)
     await ensureTable(context.env.DB);
@@ -153,7 +194,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return jsonResponse({ error: 'Message too long (max 5000 chars).' }, 400);
     }
 
-    if (!checkRate(clientIp)) {
+    // D1-based rate limit (works across all Worker instances)
+    if (!(await checkRateD1(context.env.DB, clientIp))) {
       return jsonResponse({ error: 'Too many submissions. Please wait 10 minutes and try again.' }, 429);
     }
 

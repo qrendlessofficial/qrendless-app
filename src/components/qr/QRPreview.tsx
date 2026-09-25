@@ -420,7 +420,14 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
         const newMmRounded = Math.round(newMm);
 
         if (readoutRef.current) {
-          readoutRef.current.innerHTML = `<span class="text-[11px] font-bold text-white tabular-nums">${newPx}px</span><span class="text-[9px] text-white/60 tabular-nums ml-1.5">${newMmRounded}mm</span>`;
+          // XSS-safe: use DOM API instead of innerHTML (values are numeric but defense-in-depth)
+          const pxSpan = document.createElement('span');
+          pxSpan.className = 'text-[11px] font-bold text-white tabular-nums';
+          pxSpan.textContent = `${newPx}px`;
+          const mmSpan = document.createElement('span');
+          mmSpan.className = 'text-[9px] text-white/60 tabular-nums ml-1.5';
+          mmSpan.textContent = `${newMmRounded}mm`;
+          readoutRef.current.replaceChildren(pxSpan, mmSpan);
         }
         if (labelTopRef.current) {
           labelTopRef.current.textContent = `${newMmRounded}mm`;
