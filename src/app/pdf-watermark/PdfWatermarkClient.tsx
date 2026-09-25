@@ -174,6 +174,7 @@ export default function PdfWatermarkClient() {
   const [dragOver, setDragOver] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
   useEffect(() => {
@@ -181,6 +182,42 @@ export default function PdfWatermarkClient() {
       if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     };
   }, []);
+
+  // ─── Render first page of uploaded PDF to canvas (real preview, under watermark overlay) ───
+  useEffect(() => {
+    let cancelled = false;
+    async function renderPreview() {
+      if (!pdfFile) return;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        // @ts-expect-error – worker URL is fine at runtime
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const canvas = previewCanvasRef.current;
+        if (!canvas) return;
+        const buf = await pdfFile.arrayBuffer();
+        const doc = await pdfjs.getDocument({ data: buf }).promise;
+        if (cancelled) return;
+        const page = await doc.getPage(1);
+        const ctx = canvas.getContext('2d');
+        if (!ctx || cancelled) return;
+        const targetWidth = 260;
+        const viewportBase = page.getViewport({ scale: 1 });
+        const scale = targetWidth / viewportBase.width;
+        const viewport = page.getViewport({ scale });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.style.maxWidth = '100%';
+        canvas.style.maxHeight = '100%';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      } catch {
+        // pdfjs failed to load or render — watermark overlay still shows on blank page
+      }
+    }
+    renderPreview();
+    return () => { cancelled = true; };
+  }, [pdfFile]);
 
   // ─── Load PDF to read page count ───
   const loadPdf = useCallback(async (file: File) => {
@@ -669,23 +706,18 @@ export default function PdfWatermarkClient() {
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        {/* Live watermark preview */}
+                        {/* Live watermark preview — real PDF first page + watermark overlay */}
                         <div className="flex flex-col items-center justify-center flex-1 py-4">
                           <div className="mx-auto max-w-[260px] w-full aspect-[3/4] rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative">
-                            <svg viewBox="0 0 300 400" className="w-full h-full" aria-label="Watermark live preview">
-                              {/* Faint page background lines so the page looks like a real document */}
-                              {Array.from({ length: 12 }).map((_, idx) => (
-                                <line
-                                  key={idx}
-                                  x1={32}
-                                  x2={268}
-                                  y1={40 + idx * 26}
-                                  y2={40 + idx * 26}
-                                  stroke="#e5e7eb"
-                                  strokeWidth={2}
-                                />
-                              ))}
-                              {/* Watermark text at chosen position + rotation + opacity */}
+                            {/* Real PDF first page rendered to canvas (background) */}
+                            <canvas
+                              ref={previewCanvasRef}
+                              data-file-idx={0}
+                              className="absolute inset-0 m-auto bg-white"
+                              style={{ maxWidth: '100%', maxHeight: '100%' }}
+                            />
+                            {/* Watermark text overlay at chosen position + rotation + opacity */}
+                            <svg viewBox="0 0 300 400" className="absolute inset-0 w-full h-full pointer-events-none" aria-label="Watermark live preview">
                               <text
                                 x={
                                   position === 'top-left' || position === 'left-center' || position === 'bottom-left' ? 30 :
@@ -710,7 +742,7 @@ export default function PdfWatermarkClient() {
                             </svg>
                           </div>
                           <p className="mt-2 text-center text-[10px] text-muted-foreground/80 leading-snug">
-                            Shows the watermark on a sample page. Actual PDF render may differ slightly.
+                            Shows the watermark on the first page of your PDF. Final placement may differ slightly.
                           </p>
                         </div>
                       </div>

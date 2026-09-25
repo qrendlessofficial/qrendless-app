@@ -239,6 +239,8 @@ export default function PdfCompareClient() {
   const fileInputRefA = useRef<HTMLInputElement>(null);
   const fileInputRefB = useRef<HTMLInputElement>(null);
   const reportBlobUrlRef = useRef<string | null>(null);
+  const previewCanvasARef = useRef<HTMLCanvasElement | null>(null);
+  const previewCanvasBRef = useRef<HTMLCanvasElement | null>(null);
 
   const hasBothFiles = !!(fileA && fileB);
 
@@ -248,6 +250,46 @@ export default function PdfCompareClient() {
       if (reportBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(reportBlobUrlRef.current);
     };
   }, []);
+
+  // ─── Render first page of each uploaded PDF to its canvas (real preview) ───
+  useEffect(() => {
+    let cancelled = false;
+    async function renderOne(file: File, canvas: HTMLCanvasElement | null) {
+      if (!canvas) return;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        // @ts-expect-error – worker URL is fine at runtime
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const buf = await file.arrayBuffer();
+        const doc = await pdfjs.getDocument({ data: buf }).promise;
+        if (cancelled) return;
+        const page = await doc.getPage(1);
+        const ctx = canvas.getContext('2d');
+        if (!ctx || cancelled) return;
+        const targetWidth = 200;
+        const viewportBase = page.getViewport({ scale: 1 });
+        const scale = targetWidth / viewportBase.width;
+        const viewport = page.getViewport({ scale });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.style.maxWidth = '100%';
+        canvas.style.maxHeight = '100%';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      } catch {
+        // skip files that fail to render
+      }
+    }
+    async function renderBoth() {
+      await Promise.all([
+        fileA ? renderOne(fileA, previewCanvasARef.current) : Promise.resolve(),
+        fileB ? renderOne(fileB, previewCanvasBRef.current) : Promise.resolve(),
+      ]);
+    }
+    renderBoth();
+    return () => { cancelled = true; };
+  }, [fileA, fileB]);
 
   // ─── Load PDF (read page count) ───
   const loadPdfA = useCallback(async (file: File) => {
@@ -928,14 +970,36 @@ export default function PdfCompareClient() {
                             </CardContent>
                           </Card>
                         </div>
-                        {/* Placeholder hint */}
-                        <div className="flex-1 flex items-center justify-center border-2 border-dashed border-border/40 bg-muted/20 p-6 min-h-[180px]">
-                          <p className="text-center text-[11px] text-muted-foreground leading-snug max-w-[280px]">
-                            {isProcessing
-                              ? (progressLabel || 'Comparing PDFs…')
-                              : 'Both files loaded. Click "Compare PDFs" below to compute the diff.'}
-                          </p>
+                        {/* Real PDF first-page previews — side by side */}
+                        <div className="flex-1 grid grid-cols-2 gap-3 min-h-[180px]">
+                          <div className="relative bg-slate-50 dark:bg-slate-800 border border-border/40 flex items-center justify-center p-2 overflow-hidden" style={{ aspectRatio: '1/1.414' }}>
+                            <canvas
+                              ref={previewCanvasARef}
+                              data-file-idx={0}
+                              className="bg-white shadow-sm border border-slate-200 dark:border-slate-600"
+                              style={{ maxWidth: '100%', maxHeight: '100%' }}
+                            />
+                            {!fileA && (
+                              <span className="absolute inset-0 flex items-center justify-center text-[10px] text-muted-foreground text-center px-3">Load the original PDF to preview its first page</span>
+                            )}
+                          </div>
+                          <div className="relative bg-slate-50 dark:bg-slate-800 border border-border/40 flex items-center justify-center p-2 overflow-hidden" style={{ aspectRatio: '1/1.414' }}>
+                            <canvas
+                              ref={previewCanvasBRef}
+                              data-file-idx={1}
+                              className="bg-white shadow-sm border border-slate-200 dark:border-slate-600"
+                              style={{ maxWidth: '100%', maxHeight: '100%' }}
+                            />
+                            {!fileB && (
+                              <span className="absolute inset-0 flex items-center justify-center text-[10px] text-muted-foreground text-center px-3">Load the modified PDF to preview its first page</span>
+                            )}
+                          </div>
                         </div>
+                        {isProcessing && (
+                          <p className="text-center text-[11px] text-muted-foreground leading-snug">
+                            {progressLabel || 'Comparing PDFs…'}
+                          </p>
+                        )}
                       </div>
                     }
                     rightPane={

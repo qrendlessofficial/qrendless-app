@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import { PdfToolWorkspace, PdfFileCard } from '@/components/shared/PdfToolWorkspace';
+import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -111,6 +111,7 @@ export default function PdfProtectClient() {
   const [hasResult, setHasResult] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultUrlRef = useRef<string | null>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // ─── Load file: validate, set state ───
   const loadFile = useCallback((file: File) => {
@@ -188,6 +189,42 @@ export default function PdfProtectClient() {
       }
     };
   }, []);
+
+  // ─── Render first page of uploaded PDF to canvas (real preview) ───
+  useEffect(() => {
+    let cancelled = false;
+    async function renderPreview() {
+      if (!originalFile) return;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        // @ts-expect-error – worker URL is fine at runtime
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const canvas = previewCanvasRef.current;
+        if (!canvas) return;
+        const buf = await originalFile.arrayBuffer();
+        const doc = await pdfjs.getDocument({ data: buf }).promise;
+        if (cancelled) return;
+        const page = await doc.getPage(1);
+        const ctx = canvas.getContext('2d');
+        if (!ctx || cancelled) return;
+        const targetWidth = 220;
+        const viewportBase = page.getViewport({ scale: 1 });
+        const scale = targetWidth / viewportBase.width;
+        const viewport = page.getViewport({ scale });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.style.maxWidth = '100%';
+        canvas.style.maxHeight = '100%';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      } catch {
+        // pdfjs failed to load or render — blank preview
+      }
+    }
+    renderPreview();
+    return () => { cancelled = true; };
+  }, [originalFile]);
 
   // ─── Protect PDF (100% browser-based via pdf-lib) ───
   const handleProtect = useCallback(async () => {
@@ -605,11 +642,28 @@ export default function PdfProtectClient() {
                     }
                     leftPane={
                     <div className="flex-1 flex items-center justify-center">
-                      <PdfFileCard
-                        filename={originalFile.name}
-                        fileSize={formatBytes(originalSize)}
-                        onRemove={handleReset}
-                      />
+                      <div className="group/card relative rounded-2xl bg-white dark:bg-slate-900 shadow-[0_10px_40px_rgba(0,0,0,0.10)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[300px]">
+                        <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-4" style={{ aspectRatio: '1/1.414', overflow: 'hidden' }}>
+                          <canvas
+                            ref={previewCanvasRef}
+                            data-file-idx={0}
+                            className="bg-white shadow-sm border border-slate-200 dark:border-slate-600"
+                            style={{ maxWidth: '100%', maxHeight: '100%' }}
+                          />
+                          <button
+                            type="button"
+                            onClick={handleReset}
+                            className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                            aria-label={`Remove ${originalFile.name}`}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                          </button>
+                        </div>
+                        <div className="px-4 py-3 text-center">
+                          <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
+                          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{formatBytes(originalSize)}</p>
+                        </div>
+                      </div>
                     </div>
                   }
                   rightPane={
