@@ -21,6 +21,15 @@ const MAX_STATE_BYTES = 256 * 1024; // 256KB
 const SHARE_EXPIRY_DAYS = 30;
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // ─── CSRF protection: reject cross-origin requests ─────────────────────
+  const origin = context.request.headers.get('Origin');
+  if (origin && origin !== 'https://qrendless.pro' && origin !== 'https://www.qrendless.pro') {
+    return new Response(JSON.stringify({ error: 'Cross-origin requests not allowed.' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   // ─── Check D1 binding ────────────────────────────────────────────────────
   if (!context.env.DB) {
     return new Response(JSON.stringify({ error: 'Service temporarily unavailable.' }), {

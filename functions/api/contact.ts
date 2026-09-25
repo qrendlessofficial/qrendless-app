@@ -78,6 +78,12 @@ async function verifyTurnstile(token: string, secret: string, ip: string): Promi
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // ─── CSRF protection: reject cross-origin requests (defense-in-depth alongside Turnstile) ──
+  const origin = context.request.headers.get('Origin');
+  if (origin && origin !== 'https://qrendless.pro' && origin !== 'https://www.qrendless.pro') {
+    return jsonResponse({ error: 'Cross-origin requests not allowed.' }, 403);
+  }
+
   // ─── Check D1 binding ────────────────────────────────────────────────────
   if (!context.env.DB) {
     return jsonResponse({

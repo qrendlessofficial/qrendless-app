@@ -38,6 +38,15 @@ function isRateLimited(ip: string): boolean {
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // ─── CSRF protection: reject cross-origin requests ─────────────────────
+  const origin = context.request.headers.get('Origin');
+  if (origin && origin !== 'https://qrendless.pro' && origin !== 'https://www.qrendless.pro') {
+    return new Response(JSON.stringify({ error: 'Cross-origin requests not allowed.' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   // ─── Rate limiting ────────────────────────────────────────────────────────
   const ip = context.request.headers.get('CF-Connecting-IP') || 'unknown';
   if (isRateLimited(ip)) {
