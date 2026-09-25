@@ -17,7 +17,6 @@ import {
   Settings2,
   Zap,
   Shield,
-  Star,
   ArrowRight,
   MousePointerClick,
   FileDown,
@@ -35,8 +34,6 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: Stamp, label: 'Text Watermark', detail: 'DRAFT · CONFIDENTIAL · BRAND' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark from us' },
   { icon: Zap, label: 'Customize Everything', detail: 'Size, color, opacity, angle' },
 ];
 

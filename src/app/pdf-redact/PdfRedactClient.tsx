@@ -18,7 +18,6 @@ import {
   Settings2,
   Zap,
   Shield,
-  Star,
   ArrowRight,
   ArrowLeft,
   MousePointerClick,
@@ -40,8 +39,6 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: Search, label: 'Find Any Word', detail: 'Search the whole PDF' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Zap, label: 'Black Out Fast', detail: 'pdf.js + pdf-lib powered' },
 ];
 

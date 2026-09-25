@@ -14,10 +14,8 @@ import {
   UploadCloud,
   Download,
   Loader2,
-  Zap,
   Shield,
   Globe,
-  Star,
   ArrowRight,
   ArrowLeft,
   MousePointerClick,
@@ -39,12 +37,10 @@ import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
-const MARKETING_STATS = [
-  { icon: Pencil, label: '7 Editable Fields', detail: 'Title, author, subject, keywords, dates' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
-  { icon: Zap, label: 'See PDF Info', detail: 'Pages, size, version, encrypted' },
-];
+// MARKETING_STATS removed per user request (all 4 stat entries:
+// "7 Editable Fields", "100% Browser-Based", "No Sign-up Needed", "See PDF Info"
+// were listed for removal). The STATS BAR section that rendered them was also
+// removed below to avoid an empty bar.
 
 const FEATURE_CARDS = [
   { icon: Pencil, title: 'Edit 7 Fields', desc: 'Change title, author, subject, keywords, creator, producer, and creation date. All fields editable. Empty a field to clear it from the PDF.', color: 'from-primary-gradient-from to-primary-gradient-to' },
@@ -453,31 +449,10 @@ export default function PdfMetadataClient() {
           />
         )}
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 2: STATS BAR
-            ═══════════════════════════════════════════════════════════════════ */}
-        {!originalFile && (
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
-              {MARKETING_STATS.map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div key={stat.label} className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/20">
-                    <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
-                      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{stat.label}</span>
-                      <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{stat.detail}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-        )}
+        {/* SECTION 2: STATS BAR removed — all 4 stat entries (7 Editable Fields,
+            100% Browser-Based, No Sign-up Needed, See PDF Info) were removed per
+            user request, leaving an empty MARKETING_STATS array. Removing the
+            whole block to avoid an empty stats bar. */}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL

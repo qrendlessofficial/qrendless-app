@@ -17,7 +17,6 @@ import {
   Settings2,
   Zap,
   Shield,
-  Star,
   ArrowRight,
   MousePointerClick,
   FileDown,
@@ -34,8 +33,6 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: RotateCw, label: '90° · 180° · 270°', detail: 'Three rotation angles' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Zap, label: 'Pick Pages', detail: 'All or specific pages' },
 ];
 

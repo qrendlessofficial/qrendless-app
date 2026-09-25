@@ -15,7 +15,6 @@ import {
   Download,
   Zap,
   Shield,
-  Star,
   ArrowRight,
   ArrowLeft,
   MousePointerClick,
@@ -40,8 +39,6 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: GitCompareArrows, label: 'Side by Side', detail: 'Original vs modified' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Zap, label: 'LCS Diff', detail: 'Clean line-level diff' },
 ];
 

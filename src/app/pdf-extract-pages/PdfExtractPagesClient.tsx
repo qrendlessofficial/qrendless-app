@@ -21,7 +21,6 @@ import {
   Zap,
   Shield,
   Globe,
-  Star,
   ArrowRight,
   ArrowLeft,
   MousePointerClick,
@@ -39,8 +38,6 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: Scissors, label: 'Pick Pages', detail: 'Single pages or ranges' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Zap, label: 'One New PDF', detail: 'Only the pages you pick' },
 ];
 

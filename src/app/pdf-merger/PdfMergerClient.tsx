@@ -21,7 +21,6 @@ import {
   Zap,
   Shield,
   Globe,
-  Star,
   Layers,
   ArrowRight,
   ArrowLeft,
@@ -45,8 +44,6 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: Layers, label: 'Unlimited Merge', detail: 'As many PDFs as you want' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Zap, label: 'Instant Merge', detail: 'pdf-lib powered' },
 ];
 

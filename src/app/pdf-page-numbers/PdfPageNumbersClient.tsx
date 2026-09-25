@@ -16,7 +16,6 @@ import {
   Zap,
   Shield,
   Globe,
-  Star,
   Layers,
   ArrowRight,
   ArrowLeft,
@@ -39,8 +38,6 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: Hash, label: '6 Positions', detail: 'Top/bottom · left/center/right' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Zap, label: '4 Formats', detail: '1 · Page 1 · 1 of N · 1/N' },
 ];
 

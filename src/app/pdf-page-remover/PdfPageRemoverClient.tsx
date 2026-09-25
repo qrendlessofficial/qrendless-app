@@ -19,7 +19,6 @@ import {
   Settings2,
   Zap,
   Shield,
-  Star,
   ArrowRight,
   ArrowLeft,
   MousePointerClick,
@@ -40,8 +39,6 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: Trash2, label: 'Click to Remove', detail: 'Tap pages to delete' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server uploads' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Zap, label: 'Page Thumbnails', detail: 'See every page first' },
 ];
 
