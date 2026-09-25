@@ -1,0 +1,124 @@
+'use client';
+
+/**
+ * RelatedPdfTools — shared A-Z grid of ALL 22 PDF tools.
+ *
+ * Renders the canonical "Related PDF Tools" section that appears at the bottom
+ * of every PDF tool page. Each tool is shown as a Card with icon + title +
+ * one-line subtitle, exactly matching the gold-standard layout first
+ * established by the PDF Compressor.
+ *
+ * Usage:
+ *   <RelatedPdfTools currentHref="/pdf-compressor/" />
+ *
+ * The current page is excluded so the grid never links back to itself.
+ * The list is alphabetised by tool label for a stable, predictable order.
+ */
+
+import {
+  Minimize2,
+  Merge,
+  Scissors,
+  FileImage,
+  FileText,
+  RotateCw,
+  Code2,
+  FileCode,
+  Crop,
+  Trash2,
+  ArrowUpDown,
+  Droplets,
+  Hash,
+  Lock,
+  Unlock,
+  Info,
+  LayoutGrid,
+  EyeOff,
+  GitCompareArrows,
+  Braces,
+  FileInput,
+  Type,
+} from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import type { LucideIcon } from 'lucide-react';
+
+export type PdfTool = {
+  href: string;
+  /** Short label shown on the card title (e.g. "PDF Compressor"). */
+  label: string;
+  /** Lucide icon component. */
+  icon: LucideIcon;
+  /** One-line subtitle shown under the title (e.g. "Shrink PDF file size"). */
+  subtitle: string;
+};
+
+/**
+ * Canonical, alphabetised list of ALL 22 PDF tools.
+ * Source of truth: matches ContentPageShell ALL_TOOLS_NAV PDF entries.
+ * Order: alphabetised by `label` (Add Text to PDF first, Unlock last).
+ */
+export const ALL_PDF_TOOLS: PdfTool[] = [
+  { href: '/pdf-add-text/',        label: 'Add Text to PDF',   icon: Type,             subtitle: 'Add text to PDF' },
+  { href: '/html-to-pdf/',         label: 'HTML to PDF',       icon: FileCode,         subtitle: 'Convert HTML to PDF' },
+  { href: '/jpg-to-pdf/',          label: 'JPG to PDF',        icon: FileText,         subtitle: 'Convert JPG to PDF' },
+  { href: '/pdf-compare/',         label: 'PDF Compare',       icon: GitCompareArrows, subtitle: 'Compare two PDFs' },
+  { href: '/pdf-compressor/',      label: 'PDF Compressor',    icon: Minimize2,        subtitle: 'Shrink PDF file size' },
+  { href: '/pdf-crop/',            label: 'PDF Crop',          icon: Crop,             subtitle: 'Crop PDF pages' },
+  { href: '/pdf-extract-pages/',   label: 'PDF Extract Pages',  icon: FileInput,        subtitle: 'Extract pages from PDF' },
+  { href: '/pdf-metadata/',        label: 'PDF Metadata',      icon: Info,             subtitle: 'Edit PDF metadata' },
+  { href: '/pdf-merger/',          label: 'PDF Merger',        icon: Merge,            subtitle: 'Combine PDFs into one' },
+  { href: '/pdf-organizer/',       label: 'PDF Organizer',     icon: LayoutGrid,       subtitle: 'Organize PDF pages' },
+  { href: '/pdf-page-numbers/',    label: 'PDF Page Numbers',  icon: Hash,             subtitle: 'Add page numbers to PDF' },
+  { href: '/pdf-page-remover/',    label: 'PDF Page Remover',  icon: Trash2,           subtitle: 'Delete pages from PDF' },
+  { href: '/pdf-page-reorder/',    label: 'PDF Page Reorder',  icon: ArrowUpDown,      subtitle: 'Reorder pages in PDF' },
+  { href: '/pdf-protect/',         label: 'PDF Protect',       icon: Lock,             subtitle: 'Add password to PDF' },
+  { href: '/pdf-redact/',          label: 'PDF Redact',       icon: EyeOff,           subtitle: 'Black out text in PDF' },
+  { href: '/pdf-rotator/',         label: 'PDF Rotator',      icon: RotateCw,         subtitle: 'Rotate pages in PDF' },
+  { href: '/pdf-splitter/',        label: 'PDF Splitter',     icon: Scissors,         subtitle: 'Split PDF into pieces' },
+  { href: '/pdf-to-html/',         label: 'PDF to HTML',      icon: Code2,            subtitle: 'Convert PDF to HTML' },
+  { href: '/pdf-to-jpg/',          label: 'PDF to JPG',       icon: FileImage,        subtitle: 'Convert PDF pages to images' },
+  { href: '/pdf-to-markdown/',     label: 'PDF to Markdown',  icon: Braces,           subtitle: 'Convert PDF to Markdown' },
+  { href: '/pdf-unlock/',          label: 'PDF Unlock',       icon: Unlock,           subtitle: 'Remove password from PDF' },
+  { href: '/pdf-watermark/',       label: 'PDF Watermark',   icon: Droplets,         subtitle: 'Add watermark to PDF' },
+];
+
+type RelatedPdfToolsProps = {
+  /** The href of the current PDF tool page (excluded from the grid). */
+  currentHref: string;
+};
+
+export default function RelatedPdfTools({ currentHref }: RelatedPdfToolsProps) {
+  const others = ALL_PDF_TOOLS.filter((t) => t.href !== currentHref);
+
+  return (
+    <section className="bg-muted/20 scroll-mt-14">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related PDF Tools</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+            More Free PDF Tools
+          </h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+            All free, all browser-based. Pick the right tool for the job.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 max-w-5xl mx-auto">
+          {others.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <a key={tool.href} href={tool.href} className="group no-underline">
+                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                  <CardContent className="p-4 text-center">
+                    <Icon className="h-6 w-6 mx-auto text-primary mb-2" />
+                    <h3 className="text-xs sm:text-sm font-bold text-foreground">{tool.label}</h3>
+                    <p className="text-[10px] text-muted-foreground mt-1">{tool.subtitle}</p>
+                  </CardContent>
+                </Card>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}

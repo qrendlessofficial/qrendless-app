@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
+import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import {
   FileText,
   UploadCloud,
@@ -31,7 +32,6 @@ import {
   AlertTriangle,
   Briefcase,
   Smartphone,
-  X,
   Printer,
   Copy,
   Pencil,
@@ -856,78 +856,10 @@ export default function PdfProtectClient() {
           </div>
         </section>
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6.5: RELATED PDF TOOLS (internal links)
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related PDF Tools</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                More Free PDF Tools
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                All free, all browser-based. Pick the right tool for the job.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 max-w-4xl mx-auto">
-              <a href="/pdf-unlock/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <FileDown className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Unlock</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Remove PDF password</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-page-numbers/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Page Numbers</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Add numbers to PDF pages</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-watermark/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <FileText className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Watermark</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Stamp text on PDF pages</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-page-remover/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <X className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Page Remover</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Delete pages from PDF</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-page-reorder/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Page Reorder</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Reorder PDF pages</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-compressor/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Compressor</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Shrink PDF file size</p>
-                  </CardContent>
-                </Card>
-              </a>
-            </div>
-          </div>
-        </section>
+        {/* ════════════════════════════════════════════════════════════════════════
+            SECTION 6.5: RELATED PDF TOOLS (A-Z of all other PDF tools)
+            ════════════════════════════════════════════════════════════════════════ */}
+        <RelatedPdfTools currentHref="/pdf-protect/" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ

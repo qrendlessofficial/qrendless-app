@@ -10,6 +10,7 @@ import {
   PdfToolWorkspace,
 } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
+import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import {
   Scissors,
   UploadCloud,
@@ -20,7 +21,6 @@ import {
   Shield,
   Globe,
   Star,
-  Layers,
   ArrowRight,
   ArrowLeft,
   MousePointerClick,
@@ -30,12 +30,6 @@ import {
   Smartphone,
   Boxes,
   RotateCw,
-  FileImage,
-  Minimize2,
-  Merge,
-  Crop,
-  Code2,
-  Type as TypeIcon,
   CheckCircle2,
 } from 'lucide-react';
 
@@ -873,122 +867,9 @@ export default function PdfExtractPagesClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6.5: RELATED PDF TOOLS (internal links)
+            SECTION 6.5: RELATED PDF TOOLS (A-Z of all other PDF tools)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related PDF Tools</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                More Free PDF Tools
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                All free, all browser-based. Pick the right tool for the job.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 max-w-4xl mx-auto">
-              <a href="/pdf-splitter/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Scissors className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Splitter</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">One PDF into many</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-to-markdown/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <FileText className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF to Markdown</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">PDF text to .md file</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-add-text/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <TypeIcon className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">Add Text to PDF</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Write text on PDF</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-page-remover/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Page Remover</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Delete pages from PDF</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-page-reorder/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Page Reorder</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Drag and drop to reorder</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-crop/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Crop className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Crop</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Trim PDF margins</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-merger/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Merge className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Merger</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Join many PDFs into one</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-to-jpg/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <FileImage className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF to JPG</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">PDF pages as images</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-compressor/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Minimize2 className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Compressor</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Shrink PDF file size</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-rotator/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <RotateCw className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF Rotator</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">Rotate PDF pages</p>
-                  </CardContent>
-                </Card>
-              </a>
-              <a href="/pdf-to-html/" className="group no-underline">
-                <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                  <CardContent className="p-4 text-center">
-                    <Code2 className="h-6 w-6 mx-auto text-primary mb-2" />
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground">PDF to HTML</h3>
-                    <p className="text-[10px] text-muted-foreground mt-1">PDF text to web page</p>
-                  </CardContent>
-                </Card>
-              </a>
-            </div>
-          </div>
-        </section>
+        <RelatedPdfTools currentHref="/pdf-extract-pages/" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
