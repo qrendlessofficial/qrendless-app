@@ -953,7 +953,7 @@ export default function BarcodeGeneratorClient({
             {/* 3-part layout: preview (1st) → data+settings (2nd) → barcode list (3rd) */}
             <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
               {/* ── Part 1: Preview — primary gradient (bottom mobile / right desktop) — order-3 md:order-3 ── */}
-              <div className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to shrink-0 h-[30vh] sm:h-[36vh] md:h-auto md:w-[42%] xl:w-[40%] md:flex md:flex-col order-3 md:order-3">
+              <div className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to shrink-0 h-[30vh] sm:h-[36vh] md:h-auto md:w-[42%] xl:w-[40%] md:flex md:flex-col order-1 md:order-3">
                 <div className="h-full md:flex-1 flex flex-col items-center justify-center p-3 sm:p-4 md:p-5">
                   {/* preview canvas (always mounted so canvasRef stays valid across error→success) */}
                   <div className="relative flex flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
@@ -997,7 +997,7 @@ export default function BarcodeGeneratorClient({
               </div>
 
               {/* ── Part 2: Data input + Settings (second on mobile, center desktop) — order-2 ── */}
-              <div className="order-2 md:flex-1 md:min-h-0 md:overflow-y-auto md:border-r md:border-border/40 bg-background md:bg-gradient-to-bl md:from-slate-50 md:via-white md:to-primary-gradient-to/30 dark:md:from-slate-950 dark:md:via-background dark:md:to-primary-gradient-to/10 md:rounded-none relative z-10 md:shadow-none">
+              <div className="order-3 md:flex-1 md:min-h-0 md:overflow-y-auto md:border-r md:border-border/40 bg-background md:bg-gradient-to-bl md:from-slate-50 md:via-white md:to-primary-gradient-to/30 dark:md:from-slate-950 dark:md:via-background dark:md:to-primary-gradient-to/10 md:rounded-none relative z-10 md:shadow-none">
                   <div className="px-3 sm:px-5 md:px-5 xl:px-6 pt-4 sm:pt-5 md:pt-6 pb-4 sm:pb-8">
                     {/* heading — compact on mobile, prominent on desktop */}
                     <div className="mb-3 sm:mb-5">
@@ -1143,7 +1143,7 @@ export default function BarcodeGeneratorClient({
                 </div>
 
                 {/* ── Part 3: Barcode type list (left desktop / bottom mobile) — order-3 md:order-1 ── */}
-                <div className="order-1 md:order-1 md:w-[280px] xl:w-[300px] md:shrink-0 md:min-h-0 md:overflow-y-auto max-h-[30vh] md:max-h-none overflow-y-auto">
+                <div className="order-2 md:order-1 md:w-[280px] xl:w-[300px] md:shrink-0 md:min-h-0 md:overflow-y-auto max-h-[30vh] md:max-h-none overflow-y-auto">
                   <div className="px-3 sm:px-4 md:px-4 pt-4 sm:pt-4 md:pt-6 pb-3 sm:pb-4">
                     <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
                       <Barcode className="h-4 w-4" /> Barcode Types
