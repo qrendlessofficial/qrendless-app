@@ -334,7 +334,7 @@ export default function PdfHomePageClient() {
                   <div className="relative w-full h-full rounded-3xl overflow-hidden shadow-2xl ring-1 ring-border/40 bg-card">
                     <Image
                       src="/images/pdf-home/hero-illustration.png"
-                      alt="Illustration of a PDF document surrounded by floating PDF tool icons — compressor, merger, splitter, converter, editor, protector"
+                      alt="Flat vector illustration showing the PDF tools workflow: upload your file on the left, the red PDF icon processes it in the center, download the result on the right. Clean, browser-based, no upload to server."
                       fill
                       sizes="(max-width: 1024px) 100vw, 50vw"
                       className="object-cover"
