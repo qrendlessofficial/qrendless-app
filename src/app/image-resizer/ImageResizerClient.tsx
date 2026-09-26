@@ -1167,7 +1167,7 @@ export default function ImageResizerClient() {
               ═══════════════════════════════════════════════════════════════════ */
           <section id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row bg-background">
             {/* ── LEFT PANE: preview on gradient bg ── */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: '38vh' }}>
+            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: '45vh' }}>
               {/* Decorative blobs */}
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
@@ -1181,7 +1181,7 @@ export default function ImageResizerClient() {
                       ref={cropImgRef}
                       src={originalUrl}
                       alt="Image to crop — drag handles to select crop area"
-                      className="block max-w-full max-h-[34vh] md:max-h-[72vh] w-auto h-auto object-contain shadow-2xl ring-1 ring-black/10"
+                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] w-auto h-auto object-contain shadow-2xl ring-1 ring-black/10"
                       onLoad={() => setCropImgLoaded(true)}
                     />
                     {/* Crop overlay — 4 dimmed divs around crop rect + crop rect border + 8 handles */}
@@ -1205,7 +1205,7 @@ export default function ImageResizerClient() {
                     <img
                       src={resizedUrl}
                       alt="Resized image preview"
-                      className="block max-w-full max-h-[34vh] md:max-h-[72vh] object-contain"
+                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain"
                     />
                   </div>
                 ) : (
@@ -1884,22 +1884,27 @@ function CropOverlay({
     height: crop.height / scaleY,
   };
 
-  const handleStart = (handle: CropHandle) => (e: React.MouseEvent) => {
+  const handleStart = (handle: CropHandle) => (e: React.MouseEvent | React.TouchEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
     setDrag({
       handle,
-      startClientX: e.clientX,
-      startClientY: e.clientY,
+      startClientX: clientX,
+      startClientY: clientY,
       startCrop: { ...crop },
     });
   };
 
   useEffect(() => {
     if (!drag) return;
-    const onMove = (e: MouseEvent) => {
-      const dx = (e.clientX - drag.startClientX) * scaleX;
-      const dy = (e.clientY - drag.startClientY) * scaleY;
+    const onMove = (e: MouseEvent | TouchEvent) => {
+      e.preventDefault();
+      const clientX = 'touches' in e ? e.touches[0].clientX : (e as MouseEvent).clientX;
+      const clientY = 'touches' in e ? e.touches[0].clientY : (e as MouseEvent).clientY;
+      const dx = (clientX - drag.startClientX) * scaleX;
+      const dy = (clientY - drag.startClientY) * scaleY;
       const aspectRatio = aspectRatioFor(aspectKey);
       const start = drag.startCrop;
       const { x, y, width, height } = start;
@@ -2002,22 +2007,28 @@ function CropOverlay({
     const onUp = () => setDrag(null);
     document.addEventListener('mousemove', onMove);
     document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onUp);
+    document.addEventListener('touchcancel', onUp);
     return () => {
       document.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('touchmove', onMove);
+      document.removeEventListener('touchend', onUp);
+      document.removeEventListener('touchcancel', onUp);
     };
   }, [drag, scaleX, scaleY, naturalW, naturalH, aspectKey, onCropChange]);
 
-  // 8 handles + their position styles
+  // 8 handles + their position styles (larger offset on mobile for touch targets)
   const handles: { key: CropHandle; style: React.CSSProperties }[] = [
-    { key: 'nw', style: { left: -6, top: -6, cursor: 'nwse-resize' } },
-    { key: 'n',  style: { left: '50%', top: -6, transform: 'translateX(-50%)', cursor: 'ns-resize' } },
-    { key: 'ne', style: { right: -6, top: -6, cursor: 'nesw-resize' } },
-    { key: 'e',  style: { right: -6, top: '50%', transform: 'translateY(-50%)', cursor: 'ew-resize' } },
-    { key: 'se', style: { right: -6, bottom: -6, cursor: 'nwse-resize' } },
-    { key: 's',  style: { left: '50%', bottom: -6, transform: 'translateX(-50%)', cursor: 'ns-resize' } },
-    { key: 'sw', style: { left: -6, bottom: -6, cursor: 'nesw-resize' } },
-    { key: 'w',  style: { left: -6, top: '50%', transform: 'translateY(-50%)', cursor: 'ew-resize' } },
+    { key: 'nw', style: { left: -10, top: -10, cursor: 'nwse-resize' } },
+    { key: 'n',  style: { left: '50%', top: -10, transform: 'translateX(-50%)', cursor: 'ns-resize' } },
+    { key: 'ne', style: { right: -10, top: -10, cursor: 'nesw-resize' } },
+    { key: 'e',  style: { right: -10, top: '50%', transform: 'translateY(-50%)', cursor: 'ew-resize' } },
+    { key: 'se', style: { right: -10, bottom: -10, cursor: 'nwse-resize' } },
+    { key: 's',  style: { left: '50%', bottom: -10, transform: 'translateX(-50%)', cursor: 'ns-resize' } },
+    { key: 'sw', style: { left: -10, bottom: -10, cursor: 'nesw-resize' } },
+    { key: 'w',  style: { left: -10, top: '50%', transform: 'translateY(-50%)', cursor: 'ew-resize' } },
   ];
 
   return (
@@ -2039,8 +2050,10 @@ function CropOverlay({
           border: '2px dashed #ffffff',
           boxShadow: '0 0 0 1px rgba(0,0,0,0.4), 0 0 0 100vmax rgba(0,0,0,0)',
           cursor: 'move',
+          touchAction: 'none',
         }}
         onMouseDown={handleStart('move')}
+        onTouchStart={handleStart('move')}
       >
         {/* Rule-of-thirds guides */}
         <div className="absolute pointer-events-none" style={{ left: '33.33%', top: 0, bottom: 0, width: 1, background: 'rgba(255,255,255,0.35)' }} />
@@ -2048,13 +2061,14 @@ function CropOverlay({
         <div className="absolute pointer-events-none" style={{ top: '33.33%', left: 0, right: 0, height: 1, background: 'rgba(255,255,255,0.35)' }} />
         <div className="absolute pointer-events-none" style={{ top: '66.66%', left: 0, right: 0, height: 1, background: 'rgba(255,255,255,0.35)' }} />
 
-        {/* 8 drag handles */}
+        {/* 8 drag handles — larger on mobile for touch (w-5 h-5 = 20px), smaller on desktop (sm:w-3 sm:h-3 = 12px) */}
         {handles.map(({ key, style }) => (
           <div
             key={key}
             onMouseDown={handleStart(key)}
-            className="absolute w-3 h-3 bg-white border border-black/40 rounded-sm hover:scale-125 transition-transform"
-            style={{ ...style, zIndex: 10 }}
+            onTouchStart={handleStart(key)}
+            className="absolute w-5 h-5 sm:w-3 sm:h-3 bg-white border border-black/40 rounded-sm hover:scale-125 transition-transform"
+            style={{ ...style, zIndex: 10, touchAction: 'none' }}
           />
         ))}
       </div>
