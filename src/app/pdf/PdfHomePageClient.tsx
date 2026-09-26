@@ -331,13 +331,13 @@ export default function PdfHomePageClient() {
                   <div className="absolute inset-0 bg-gradient-to-br from-primary-gradient-from/30 to-primary-gradient-to/30 rounded-3xl blur-2xl scale-110 opacity-70" aria-hidden="true" />
 
                   {/* The illustration */}
-                  <div className="relative w-full h-full rounded-3xl overflow-hidden shadow-2xl ring-1 ring-border/40 bg-card">
+                  <div className="relative w-full h-full rounded-3xl overflow-hidden shadow-2xl ring-1 ring-border/40 bg-gradient-to-br from-primary-gradient-from/5 to-primary-gradient-to/10">
                     <Image
                       src="/images/pdf-home/hero-illustration.png"
-                      alt="Flat vector illustration showing the PDF tools workflow: upload your file on the left, the red PDF icon processes it in the center, download the result on the right. Clean, browser-based, no upload to server."
+                      alt="Animated illustration of a PDF document with motion lines and floating tool icons — compression, merge, split, convert, edit, protect. Clean, browser-based, no upload to server."
                       fill
                       sizes="(max-width: 1024px) 100vw, 50vw"
-                      className="object-cover"
+                      className="object-contain p-3 sm:p-4"
                       priority
                     />
                   </div>
