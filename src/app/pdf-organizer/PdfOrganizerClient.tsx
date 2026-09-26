@@ -13,7 +13,6 @@ import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import {
   Download,
   Loader2,
-  Zap,
   Shield,
   Globe,
   Layers,
@@ -36,10 +35,10 @@ import {
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
-const MARKETING_STATS = [
-  { icon: Layers, label: 'Reorder + Rotate + Delete', detail: 'All in one tool' },
-  { icon: Zap, label: 'Visual Thumbnails', detail: 'See every page' },
-];
+// MARKETING_STATS removed per user request — all 4 stat entries
+// ("Reorder + Rotate + Delete", "100% Browser-Based", "No Sign-up Needed",
+// "Visual Thumbnails") were removed across Tasks 31 + 32. The STATS BAR
+// section that rendered them was also removed below to avoid an empty bar.
 
 const FEATURE_CARDS = [
   { icon: Wand2, title: 'All-in-One Organizer', desc: 'Reorder pages, rotate individual pages 90°, and delete pages you do not need. One simple visual grid. One click to download the new PDF.', color: 'from-primary-gradient-from to-primary-gradient-to' },
@@ -469,31 +468,9 @@ export default function PdfOrganizerClient() {
           />
         )}
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 2: STATS BAR
-            ═══════════════════════════════════════════════════════════════════ */}
-        {!originalFile && (
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
-              {MARKETING_STATS.map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div key={stat.label} className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/20">
-                    <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
-                      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{stat.label}</span>
-                      <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{stat.detail}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-        )}
+        {/* SECTION 2: STATS BAR removed per user request — all 4 stat entries
+            were removed across Tasks 31 + 32, leaving an empty MARKETING_STATS
+            array. Removing the whole block to avoid an empty stats bar. */}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
