@@ -37,7 +37,7 @@ import {
   Hash, Lock, Unlock, Info, LayoutGrid, EyeOff,
   GitCompareArrows, Braces, FileInput, Type,
   Shield, Zap, Globe, Star, ArrowRight, Sparkles,
-  MousePointerClick, Search,
+  Layers, MousePointerClick, Search,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -58,6 +58,52 @@ const POPULAR_TOOLS = [
   { href: '/pdf-merger/', label: 'Merge PDF', desc: 'Combine many into one', icon: Merge, accent: 'from-violet-500 to-purple-500' },
   { href: '/pdf-splitter/', label: 'Split PDF', desc: 'Break into many files', icon: Scissors, accent: 'from-amber-500 to-orange-500' },
   { href: '/pdf-to-jpg/', label: 'PDF to JPG', desc: 'Pages to images', icon: FileImage, accent: 'from-emerald-500 to-teal-500' },
+  { href: '/pdf-rotator/', label: 'Rotate PDF', desc: 'Fix sideways pages', icon: RotateCw, accent: 'from-sky-500 to-blue-500' },
+  { href: '/pdf-watermark/', label: 'Watermark', desc: 'Stamp DRAFT or CONFIDENTIAL', icon: Stamp, accent: 'from-pink-500 to-rose-500' },
+  { href: '/pdf-protect/', label: 'Protect PDF', desc: 'Add a password', icon: Lock, accent: 'from-indigo-500 to-violet-500' },
+  { href: '/pdf-organizer/', label: 'Organize', desc: 'Drag, rotate, delete pages', icon: LayoutGrid, accent: 'from-teal-500 to-cyan-500' },
+];
+
+// "What You Can Do" — 4 visual feature cards explaining use cases (smallpdf "Keep Your Simple Tasks Simple" pattern)
+const USE_CASE_FEATURES = [
+  {
+    icon: Type,
+    title: 'Edit & Annotate',
+    desc: 'Add text, watermarks, page numbers, or redact sensitive content. Stamp DRAFT or CONFIDENTIAL on every page. Black out text you do not want anyone to read.',
+    accent: 'from-amber-500 to-orange-500',
+    tools: ['Add Text', 'Watermark', 'Page Numbers', 'Redact'],
+  },
+  {
+    icon: FileCode,
+    title: 'Convert & Export',
+    desc: 'Switch between PDF and any format — JPG, PNG, HTML, Markdown. Convert pages to images for sharing. Turn HTML into a clean PDF. Extract text into Markdown.',
+    accent: 'from-emerald-500 to-teal-500',
+    tools: ['PDF to JPG', 'JPG to PDF', 'PDF to HTML', 'HTML to PDF', 'PDF to Markdown'],
+  },
+  {
+    icon: LayoutGrid,
+    title: 'Organize & Manage',
+    desc: 'Combine many PDFs into one. Split a big PDF into pieces. Reorder pages by drag and drop. Delete the pages you do not need. Crop margins to clean up the layout.',
+    accent: 'from-violet-500 to-purple-500',
+    tools: ['Merger', 'Splitter', 'Organizer', 'Reorder', 'Remover', 'Crop'],
+  },
+  {
+    icon: Lock,
+    title: 'Secure & Protect',
+    desc: 'Add a password to lock your PDF. Remove passwords and restrictions. Black out sensitive text permanently. Compare two PDFs side by side to see what changed.',
+    accent: 'from-blue-500 to-indigo-500',
+    tools: ['Protect', 'Unlock', 'Redact', 'Compare'],
+  },
+];
+
+// "Why Choose Us" — 6 trust signals (smallpdf "Why Choose Smallpdf?" pattern)
+const TRUST_SIGNALS = [
+  { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. No uploads, no tracking, no server-side copy. Everything runs in your browser.' },
+  { icon: Zap, title: 'Real-time Speed', desc: 'No upload step, no queue, no progress bar. Click a button — the result is ready in seconds. pdf-lib + pdf.js do all the work locally.' },
+  { icon: Globe, title: 'Works Anywhere', desc: 'Mac, Windows, Linux, ChromeOS, iOS, Android. Any modern browser. No install, no plugin, no extension needed.' },
+  { icon: Star, title: 'Free Forever', desc: 'No sign-up. No watermark. No daily quota. No file size limits. Use every tool as much as you want, for personal or commercial work.' },
+  { icon: EyeOff, title: 'No Watermark', desc: 'We never watermark your output. The PDF you download is clean and ready to use — the only watermark is one you explicitly add.' },
+  { icon: Layers, title: 'Open Source Powered', desc: 'Built on trusted, audited open-source libraries: pdf-lib, pdf.js, and JSZip. No proprietary black box. Transparent and verifiable.' },
 ];
 
 const STATS = [
@@ -298,8 +344,7 @@ export default function PdfHomePageClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 2: POPULAR TOOLS STRIP (4 shortcuts — most-used first)
-            Pattern: smallpdf "Most Popular PDF Tools" section
+            SECTION 2: POPULAR TOOLS STRIP (8 most-used tools — smallpdf pattern)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
@@ -307,7 +352,7 @@ export default function PdfHomePageClient() {
               <div className="text-center mb-4 sm:mb-6">
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Most Popular</div>
                 <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                  Start with the 4 most-used tools
+                  Start with the 8 most-used tools
                 </h2>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
@@ -487,6 +532,54 @@ export default function PdfHomePageClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 5.5: WHAT YOU CAN DO — 4 visual feature cards (smallpdf "Keep Your Simple Tasks Simple" pattern)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14">
+            <div className="max-w-6xl mx-auto">
+              <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">What You Can Do</div>
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-foreground mb-2 sm:mb-3">
+                  Keep your simple tasks simple
+                </h2>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  Four big things you can do with our 22 tools. Pick a category — every tool inside runs in your browser, free, with no sign-up.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                {USE_CASE_FEATURES.map((feature) => {
+                  const Icon = feature.icon;
+                  return (
+                    <Card key={feature.title} className="border-border/40 hover:border-primary/60 hover:shadow-lg transition-all h-full overflow-hidden">
+                      <CardContent className="p-5 sm:p-6">
+                        <div className="flex items-start gap-4 mb-3 sm:mb-4">
+                          <div className={`inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-gradient-to-br ${feature.accent} text-white shrink-0 shadow-md`}>
+                            <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-base sm:text-lg font-bold text-foreground leading-tight">{feature.title}</h3>
+                          </div>
+                        </div>
+                        <p className="text-[12px] sm:text-sm text-muted-foreground leading-relaxed mb-4">
+                          {feature.desc}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {feature.tools.map((tool) => (
+                            <span key={tool} className="inline-flex items-center px-2.5 py-1 rounded-full bg-muted/60 text-[10px] sm:text-[11px] font-semibold text-foreground/80 border border-border/40">
+                              {tool}
+                            </span>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: SEO CONTENT — Why browser-based PDF tools
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14">
@@ -514,6 +607,39 @@ export default function PdfHomePageClient() {
                 <p>
                   The <strong className="text-foreground">free-forever benefit</strong> is the fourth reason. None of these tools require a sign-up. None of them watermark your output. None of them limit you to 2 files per day or 5 MB per upload. You can use them as many times as you want, on as many files as you want, for personal or commercial work, forever. No subscription, no credit card, no email required.
                 </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: WHY CHOOSE US — 6 trust signals (smallpdf "Why Choose Smallpdf?" pattern)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14">
+            <div className="max-w-6xl mx-auto">
+              <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-foreground mb-2 sm:mb-3">
+                  Trusted by people who hate slow PDF tools
+                </h2>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  Six reasons over a million people pick browser-based PDF tools over slow, sign-up-walled, watermark-heavy online services.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                {TRUST_SIGNALS.map((signal) => {
+                  const Icon = signal.icon;
+                  return (
+                    <div key={signal.title} className="group relative p-5 sm:p-6 rounded-2xl bg-card border border-border/40 hover:border-primary/40 hover:shadow-md transition-all">
+                      <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3 sm:mb-4 group-hover:bg-primary/15 transition-colors">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">{signal.title}</h3>
+                      <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{signal.desc}</p>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
