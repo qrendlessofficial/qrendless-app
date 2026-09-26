@@ -510,6 +510,12 @@ export default function PremiumFooter() {
               </h4>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
+                  <a href="/pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground hover:text-primary transition-colors min-h-[28px] no-underline">
+                    <FileText className="h-3 w-3 text-primary/60 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Tools Home
+                  </a>
+                </li>
+                <li>
                   <a href="/pdf-compressor/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
                     <Minimize2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Compressor

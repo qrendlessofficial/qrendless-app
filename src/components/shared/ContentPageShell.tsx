@@ -175,6 +175,7 @@ const QUICK_TOOLS_NAV: ToolItem[] = [
   { href: '/qr-generator/', label: 'QR Generator', icon: QrCode, title: 'Free QR Code Generator — 1,421+ Types' },
   { href: '/qr-customize/', label: 'Customize', icon: Palette, title: 'Free QR Code Customizer — Logo, Colors, Frames' },
   { href: '/bulk-qr/', label: 'Bulk QR', icon: Layers, title: 'Free Bulk QR Code Generator — Print-Ready Grids' },
+  { href: '/pdf/', label: 'PDF Tools', icon: FileText, title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools' },
 ];
 
 const ALL_TOOLS_NAV: ToolItem[] = [
