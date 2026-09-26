@@ -5,16 +5,9 @@
  * Lists all 22 PDF tools for easy 1-click access.
  * The active tool (current page) is highlighted.
  *
- * Uses Next.js <Link> for proper client-side routing — ensures smooth,
- * instant navigation between PDF tools WITHOUT a full page reload. This
- * properly tears down the old tool's React tree (including any scoped
- * workspace CSS) before mounting the new tool, avoiding lingering styles
- * that could break the new tool's layout.
- *
  * Usage: <PdfToolNavRail activeHref="/pdf-compressor/" />
  */
 
-import Link from 'next/link';
 import {
   Minimize2, Combine, Scissors, Image as ImageIcon, FileText, RotateCw,
   Code2, Crop, Trash2, ArrowUpDown, Stamp, Hash, Lock, Unlock, Info,
@@ -56,24 +49,21 @@ export default function PdfToolNavRail({ activeHref }: { activeHref: string }) {
         const Icon = tool.icon;
         const isActive = tool.href === activeHref;
         return (
-          <Link
+          <a
             key={tool.href}
             href={tool.href}
-            // prefetch = true (default) — Next.js prefetches the tool page on hover/focus for instant navigation
-            // replace = false (default) — keep the back button working
-            className={`flex flex-col items-center gap-1 w-full py-2 px-1 border-l-2 transition-colors no-underline ${
+            className={`flex flex-col items-center gap-1 w-full py-2 px-1 border-l-2 transition-colors ${
               isActive
                 ? 'bg-primary/30 border-primary text-white'
                 : 'border-transparent text-white/60 hover:text-white hover:bg-white/10'
             }`}
             title={tool.label}
-            aria-current={isActive ? 'page' : undefined}
           >
             <Icon className="h-4 w-4" />
             <span className="text-[8px] sm:text-[9px] font-semibold text-center leading-tight">
               {tool.label}
             </span>
-          </Link>
+          </a>
         );
       })}
     </nav>
