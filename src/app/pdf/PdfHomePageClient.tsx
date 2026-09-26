@@ -13,21 +13,27 @@
  *    Speak to user pain points (slow online tools, sign-up walls, watermarks, uploads).
  *  - VISUAL DEPTH: gradient backgrounds, soft shadows, floating elements, layered cards.
  *  - CLEAN EXPLANATION: visual storytelling with illustrations, not just bullet lists.
+ *  - 3-VIEW-MODE CATEGORIES GRID: user can switch between "By Category" (grouped),
+ *    "A-Z List" (flat alphabetical), and "Compact" (icon-led dense grid) — lets
+ *    users pick the view that fits their workflow (browsing vs searching vs scanning).
  *
  * Layout:
  *  1. HERO (split: text-left + illustration-right) — emotional hook + 2 CTAs + trust badges
- *  2. POPULAR TOOLS strip (4 shortcuts — most-used tools first, like smallpdf)
+ *  2. POPULAR TOOLS strip (8 shortcuts — most-used tools first, like smallpdf)
  *  3. STATS BAR (4 marketing stats with icons)
- *  4. CATEGORIES GRID (6 categories × ~3-4 tools = 22 tools)
+ *  4. CATEGORIES GRID with 3-view-mode switcher (6 categories × ~3-4 tools = 22 tools)
  *  5. HOW IT WORKS (with workflow illustration)
- *  6. WHY BROWSER-BASED (SEO long-form content)
- *  7. FAQ (8 questions)
+ *  5.5. WHAT YOU CAN DO (4 visual feature cards — smallpdf "Keep Your Simple Tasks Simple")
+ *  6. SEO CONTENT (long-form, ~500 words with bold keyword highlights)
+ *  6.5. WHY CHOOSE US (6 trust signals — smallpdf "Why Choose Smallpdf?")
+ *  7. FAQ (8 questions matching JSON-LD FAQPage schema)
  *  8. FINAL CTA (gradient)
  *  9. PremiumFooter (sticky)
  *
  * Uses ContentPageShell for nav consistency with the rest of the site.
  */
 
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -37,7 +43,7 @@ import {
   Hash, Lock, Unlock, Info, LayoutGrid, EyeOff,
   GitCompareArrows, Braces, FileInput, Type,
   Shield, Zap, Globe, Star, ArrowRight, Sparkles,
-  Layers, MousePointerClick, Search,
+  Layers, MousePointerClick, Search, Grid3x3,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -221,7 +227,22 @@ const FAQ_ITEMS = [
 
 // ─── Page Component ──────────────────────────────────────────────────────────
 
+// Flat alphabetised list of all 22 tools (for the A-Z view mode)
+const ALL_TOOLS_FLAT = CATEGORIES.flatMap((cat) => cat.tools).sort((a, b) =>
+  a.label.localeCompare(b.label)
+);
+
+// View-mode tabs for the categories grid (3-view-mode switcher)
+type ViewMode = 'category' | 'az' | 'compact';
+const VIEW_TABS: { id: ViewMode; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'category', label: 'By Category', icon: LayoutGrid },
+  { id: 'az', label: 'A-Z List', icon: Layers },
+  { id: 'compact', label: 'Compact', icon: Grid3x3 },
+];
+
 export default function PdfHomePageClient() {
+  const [viewMode, setViewMode] = useState<ViewMode>('category');
+
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
@@ -400,71 +421,164 @@ export default function PdfHomePageClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 4: CATEGORIES GRID — the main tool index (22 tools)
+            SECTION 4: CATEGORIES GRID — main tool index (22 tools) with 3-view-mode switcher
+            Modes: "By Category" (grouped) | "A-Z List" (flat alphabetical) | "Compact" (dense icon grid)
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="categories" className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14">
-            <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
+            <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">All 22 Tools</div>
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-foreground mb-2 sm:mb-3">
                 Pick the right tool for the job
               </h2>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Every tool is free, browser-based, and works on any device. Pick a category to jump straight to the tool you need.
+                Every tool is free, browser-based, and works on any device. Switch views to browse by category, scan an alphabetical list, or use the compact icon grid.
               </p>
             </div>
 
-            <div className="space-y-10 sm:space-y-14 max-w-6xl mx-auto">
-              {CATEGORIES.map((cat) => {
-                const CatIcon = cat.icon;
-                return (
-                  <div key={cat.id} id={cat.id} className="scroll-mt-14">
-                    {/* Category header */}
-                    <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
-                      <div className={`inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-gradient-to-br ${cat.accent} text-white shrink-0 shadow-md`}>
-                        <CatIcon className="h-5 w-5 sm:h-6 sm:w-6" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground leading-tight">{cat.name}</h3>
-                        <p className="text-[11px] sm:text-xs text-muted-foreground leading-tight">{cat.blurb}</p>
-                      </div>
-                      <div className="ml-auto text-[10px] sm:text-xs text-muted-foreground/60 shrink-0 font-semibold uppercase tracking-wider">
-                        {cat.tools.length} tool{cat.tools.length === 1 ? '' : 's'}
-                      </div>
-                    </div>
-
-                    {/* Tool cards grid */}
-                    <div className={`grid gap-3 sm:gap-4 ${cat.tools.length === 1 ? 'grid-cols-1 max-w-md' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
-                      {cat.tools.map((tool) => {
-                        const ToolIcon = tool.icon;
-                        return (
-                          <Link key={tool.href} href={tool.href} className="group no-underline">
-                            <Card className="border-border/40 hover:border-primary/60 hover:shadow-lg hover:-translate-y-0.5 transition-all h-full">
-                              <CardContent className="p-4 sm:p-5">
-                                <div className="flex items-start gap-3">
-                                  <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0 group-hover:bg-primary/15 transition-colors">
-                                    <ToolIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-1.5">
-                                      <h4 className="text-sm sm:text-base font-bold text-foreground group-hover:text-primary transition-colors">
-                                        {tool.label}
-                                      </h4>
-                                      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
-                                    </div>
-                                    <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed mt-1">{tool.desc}</p>
-                                  </div>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
+            {/* 3-view-mode switcher (sticky-ish pill bar) */}
+            <div className="flex justify-center mb-8 sm:mb-10">
+              <div className="inline-flex items-center gap-0.5 p-1 rounded-full bg-muted/60 border border-border/40">
+                {VIEW_TABS.map((tab) => {
+                  const TabIcon = tab.icon;
+                  const isActive = viewMode === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setViewMode(tab.id)}
+                      aria-pressed={isActive}
+                      className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-all ${
+                        isActive
+                          ? 'bg-background text-foreground shadow-sm border border-border/60'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <TabIcon className="h-3.5 w-3.5" />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            {/* ─── VIEW MODE 1: BY CATEGORY (grouped — default) ─── */}
+            {viewMode === 'category' && (
+              <div className="space-y-10 sm:space-y-14 max-w-6xl mx-auto">
+                {CATEGORIES.map((cat) => {
+                  const CatIcon = cat.icon;
+                  return (
+                    <div key={cat.id} id={cat.id} className="scroll-mt-14">
+                      {/* Category header */}
+                      <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
+                        <div className={`inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-gradient-to-br ${cat.accent} text-white shrink-0 shadow-md`}>
+                          <CatIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground leading-tight">{cat.name}</h3>
+                          <p className="text-[11px] sm:text-xs text-muted-foreground leading-tight">{cat.blurb}</p>
+                        </div>
+                        <div className="ml-auto text-[10px] sm:text-xs text-muted-foreground/60 shrink-0 font-semibold uppercase tracking-wider">
+                          {cat.tools.length} tool{cat.tools.length === 1 ? '' : 's'}
+                        </div>
+                      </div>
+
+                      {/* Tool cards grid */}
+                      <div className={`grid gap-3 sm:gap-4 ${cat.tools.length === 1 ? 'grid-cols-1 max-w-md' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
+                        {cat.tools.map((tool) => {
+                          const ToolIcon = tool.icon;
+                          return (
+                            <Link key={tool.href} href={tool.href} className="group no-underline">
+                              <Card className="border-border/40 hover:border-primary/60 hover:shadow-lg hover:-translate-y-0.5 transition-all h-full">
+                                <CardContent className="p-4 sm:p-5">
+                                  <div className="flex items-start gap-3">
+                                    <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0 group-hover:bg-primary/15 transition-colors">
+                                      <ToolIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex items-center gap-1.5">
+                                        <h4 className="text-sm sm:text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                                          {tool.label}
+                                        </h4>
+                                        <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+                                      </div>
+                                      <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed mt-1">{tool.desc}</p>
+                                    </div>
+                                  </div>
+                                </CardContent>
+                              </Card>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* ─── VIEW MODE 2: A-Z LIST (flat alphabetical — uniform card grid) ─── */}
+            {viewMode === 'az' && (
+              <div className="max-w-6xl mx-auto">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                  {ALL_TOOLS_FLAT.map((tool) => {
+                    const ToolIcon = tool.icon;
+                    return (
+                      <Link key={tool.href} href={tool.href} className="group no-underline">
+                        <Card className="border-border/40 hover:border-primary/60 hover:shadow-lg hover:-translate-y-0.5 transition-all h-full">
+                          <CardContent className="p-4 sm:p-5">
+                            <div className="flex items-start gap-3">
+                              <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0 group-hover:bg-primary/15 transition-colors">
+                                <ToolIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                  <h4 className="text-sm sm:text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                                    {tool.label}
+                                  </h4>
+                                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+                                </div>
+                                <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed mt-1">{tool.desc}</p>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ─── VIEW MODE 3: COMPACT (icon-led dense grid — for scanners) ─── */}
+            {viewMode === 'compact' && (
+              <div className="max-w-6xl mx-auto">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3">
+                  {ALL_TOOLS_FLAT.map((tool) => {
+                    const ToolIcon = tool.icon;
+                    return (
+                      <Link
+                        key={tool.href}
+                        href={tool.href}
+                        title={tool.desc}
+                        className="group no-underline"
+                      >
+                        <Card className="border-border/40 hover:border-primary/60 hover:shadow-md hover:-translate-y-0.5 transition-all h-full">
+                          <CardContent className="p-3 sm:p-4 text-center">
+                            <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-primary/10 text-primary mb-2 group-hover:bg-primary/15 transition-colors">
+                              <ToolIcon className="h-4 w-4 sm:h-5 w-5" />
+                            </div>
+                            <h4 className="text-[10px] sm:text-xs font-bold text-foreground group-hover:text-primary transition-colors leading-tight">
+                              {tool.label}
+                            </h4>
+                          </CardContent>
+                        </Card>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
