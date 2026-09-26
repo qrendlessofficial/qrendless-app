@@ -1205,7 +1205,7 @@ export default function ImageCropperClient() {
                       src={imageSrc}
                       alt={imageName || 'Source image to crop — drag to draw crop box'}
                       onLoad={handleImgLoad}
-                      className="block max-w-full max-h-[34vh] md:max-h-[72vh] w-auto h-auto shadow-2xl ring-1 ring-black/10"
+                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] w-auto h-auto shadow-2xl ring-1 ring-black/10"
                       draggable={false}
                     />
                     {/* Pointer overlay — sits on top of the image and captures drags. */}
@@ -1260,7 +1260,7 @@ export default function ImageCropperClient() {
                             <div
                               key={key}
                               onPointerDown={handleResizeStart(key)}
-                              className={`absolute h-4 w-4 rounded-full border-2 border-slate-700 bg-white shadow-md pointer-events-auto touch-none ${cls}`}
+                              className={`absolute h-5 w-5 sm:h-4 sm:w-4 rounded-full border-2 border-slate-700 bg-white shadow-md pointer-events-auto touch-none ${cls}`}
                               style={{
                                 left: l,
                                 top: t,

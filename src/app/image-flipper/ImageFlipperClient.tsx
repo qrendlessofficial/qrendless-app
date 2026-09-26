@@ -639,7 +639,7 @@ export default function ImageFlipperClient() {
                             <img
                               src={imageState.dataUrl}
                               alt="Uploaded original"
-                              className="max-h-32 sm:max-h-40 max-w-full object-contain rounded-md border border-border/30"
+                              className="max-h-48 sm:max-h-40 max-w-full object-contain rounded-md border border-border/30"
                             />
                             <div className="text-[10px] sm:text-xs text-muted-foreground leading-tight">
                               <span className="font-semibold text-foreground">{imageState.baseName}</span>
@@ -794,7 +794,7 @@ export default function ImageFlipperClient() {
                           <img
                             src={previewUrl}
                             alt="Flipped preview"
-                            className="max-h-72 sm:max-h-80 max-w-full object-contain"
+                            className="max-h-[50vh] sm:max-h-80 max-w-full object-contain"
                           />
                         ) : (
                           <div className="flex flex-col items-center gap-2 text-muted-foreground/60 py-10">
