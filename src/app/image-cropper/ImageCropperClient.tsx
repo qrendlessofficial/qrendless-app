@@ -552,6 +552,24 @@ export default function ImageCropperClient() {
     setImageDims({ w: img.naturalWidth, h: img.naturalHeight });
   }, []);
 
+  // ── Initialize / re-initialize a default crop box (80% centered, respects aspect) ──
+  // Same pattern as the Image Resizer's computeDefaultCrop — shows the crop overlay
+  // immediately when the image loads so users can drag handles without drawing first.
+  useEffect(() => {
+    if (!imageDims) return;
+    const ar = aspectFor(cropShape, aspectKey);
+    if (ar !== null) {
+      // Aspect-locked: compute the largest centered box at 80% that respects the aspect ratio
+      const imgAr = imageDims.w / imageDims.h;
+      const fw = Math.min(0.85, 0.85 * ar / imgAr);
+      const fh = fw * imgAr / ar;
+      setCropFrac({ x: (1 - fw) / 2, y: (1 - fh) / 2, w: fw, h: fh });
+    } else {
+      // Free: 85% centered
+      setCropFrac({ x: 0.075, y: 0.075, w: 0.85, h: 0.85 });
+    }
+  }, [imageDims, aspectKey, cropShape]);
+
   // ── Pointer → fraction (0..1) of the displayed image ──
   const pointerToFrac = useCallback((clientX: number, clientY: number): { x: number; y: number } | null => {
     const el = containerRef.current;
