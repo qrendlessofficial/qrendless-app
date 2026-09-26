@@ -370,7 +370,11 @@ export default function PdfMergerClient() {
 
   return (
     <ContentPageShell>
-      <div className={items.length > 0 && !hasResult ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+      <div className="flex w-full min-h-dvh">
+        {/* LEFT NAV RAIL — always visible (both pre-upload + workspace) so users can switch tools instantly without page reload */}
+        <PdfToolNavRail activeHref="/pdf-merger/" />
+        {/* MAIN CONTENT — hero + dropzone + marketing (pre-upload) OR workspace (post-upload) */}
+        <div className={items.length > 0 && !hasResult ? 'flex-1 min-w-0 flex flex-col h-full min-h-0' : 'flex-1 min-w-0 flex flex-col min-h-dvh'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (gold-standard small-size pattern from PDF Compressor)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -421,10 +425,10 @@ export default function PdfMergerClient() {
               )}
 
               {items.length > 0 && !hasResult && (
-                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
-                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
-                  <PdfToolNavRail activeHref="/pdf-merger/" />
-                  <div className="flex-1 min-w-0 compressor-workspace">
+                /* ── SPLIT-VIEW DASHBOARD (sidebar is now in the outer wrapper, always visible) ── */
+                <div className="w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="w-full h-full min-w-0 compressor-workspace">
                     <style>{`
                       .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
                       .compressor-workspace { overflow: hidden !important; }
@@ -811,6 +815,7 @@ export default function PdfMergerClient() {
 
         <PremiumFooter />
         </>)}
+        </div>
       </div>
     </ContentPageShell>
   );

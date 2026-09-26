@@ -661,7 +661,11 @@ export default function PdfCompareClient() {
 
   return (
     <ContentPageShell>
-      <div className={hasBothFiles ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+      <div className="flex w-full min-h-dvh">
+        {/* LEFT NAV RAIL — always visible (both pre-upload + workspace) so users can switch tools instantly without page reload */}
+        <PdfToolNavRail activeHref="/pdf-compare/" />
+        {/* MAIN CONTENT — hero + dropzones + marketing (pre-upload) OR workspace (post-upload) */}
+        <div className={hasBothFiles ? 'flex-1 min-w-0 flex flex-col h-full min-h-0' : 'flex-1 min-w-0 flex flex-col min-h-dvh'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (gold-standard small-size pattern from PDF Compressor)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -804,12 +808,10 @@ export default function PdfCompareClient() {
                   </Card>
                 </div>
               ) : (
-                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
-                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
-                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
-                  <PdfToolNavRail activeHref="/pdf-compare/" />
+                /* ── SPLIT-VIEW DASHBOARD (sidebar is now in the outer wrapper, always visible) ── */
+                <div className="w-full" style={{ height: 'calc(100dvh - 57px)' }}>
                   {/* WORKSPACE — existing split-view */}
-                  <div className="flex-1 min-w-0 compressor-workspace">
+                  <div className="w-full h-full min-w-0 compressor-workspace">
                   {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
@@ -1171,6 +1173,7 @@ export default function PdfCompareClient() {
 
         <PremiumFooter />
         </>)}
+        </div>
       </div>
     </ContentPageShell>
   );

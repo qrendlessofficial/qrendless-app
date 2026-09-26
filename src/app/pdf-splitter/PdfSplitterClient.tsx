@@ -544,7 +544,11 @@ export default function PdfSplitterClient() {
 
   return (
     <ContentPageShell>
-      <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+      <div className="flex w-full min-h-dvh">
+        {/* LEFT NAV RAIL — always visible (both pre-upload + workspace) so users can switch tools instantly without page reload */}
+        <PdfToolNavRail activeHref="/pdf-splitter/" />
+        {/* MAIN CONTENT — hero + dropzone + marketing (pre-upload) OR workspace (post-upload) */}
+        <div className={originalFile ? 'flex-1 min-w-0 flex flex-col h-full min-h-0' : 'flex-1 min-w-0 flex flex-col min-h-dvh'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (gold-standard small-size pattern from PDF Compressor)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -651,10 +655,10 @@ export default function PdfSplitterClient() {
                   </CardContent>
                 </Card>
               ) : (
-                /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
-                <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
-                  <PdfToolNavRail activeHref="/pdf-splitter/" />
-                  <div className="flex-1 min-w-0 compressor-workspace">
+                /* ── SPLIT-VIEW DASHBOARD (sidebar is now in the outer wrapper, always visible) ── */
+                <div className="w-full" style={{ height: 'calc(100dvh - 57px)' }}>
+                  {/* WORKSPACE — existing split-view */}
+                  <div className="w-full h-full min-w-0 compressor-workspace">
                     {/* Persistent file input — always in DOM so "Add more" works post-upload */}
                     <input
                       ref={fileInputRef}
@@ -1095,6 +1099,7 @@ export default function PdfSplitterClient() {
 
         <PremiumFooter />
         </>)}
+        </div>
       </div>
     </ContentPageShell>
   );
