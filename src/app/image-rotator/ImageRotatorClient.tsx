@@ -1248,6 +1248,18 @@ export default function ImageRotatorClient() {
                 <a href="/image-flipper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Flipper</a>
                 <span aria-hidden="true">·</span>
                 <a href="/bulk-image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">Bulk Image Resizer</a>
+                <span aria-hidden="true">·</span>
+                <a href="/image-to-pixel/" className="text-white/80 underline underline-offset-2 hover:text-white">Pixel Art</a>
+                <span aria-hidden="true">·</span>
+                <a href="/image-to-bw/" className="text-white/80 underline underline-offset-2 hover:text-white">B&amp;W Converter</a>
+                <span aria-hidden="true">·</span>
+                <a href="/image-to-blur/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Blur</a>
+                <span aria-hidden="true">·</span>
+                <a href="/image-upscaler/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Upscaler</a>
+                <span aria-hidden="true">·</span>
+                <a href="/image-to-oil-painting/" className="text-white/80 underline underline-offset-2 hover:text-white">Oil Painting</a>
+                <span aria-hidden="true">·</span>
+                <a href="/image-to-pdf/" className="text-white/80 underline underline-offset-2 hover:text-white">Image to PDF</a>
               </div>
             </div>
           </div>

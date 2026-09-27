@@ -38,6 +38,13 @@ import {
   Crop,
   RotateCw,
   FlipHorizontal,
+  // ── Icons for the 6 new sibling image tools ──
+  Grid3x3,
+  Contrast,
+  Aperture,
+  ZoomIn,
+  Brush,
+  FileText,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -162,6 +169,12 @@ const RELATED_TOOLS = [
   { href: '/image-cropper/', label: 'Image Cropper', icon: Crop, desc: 'Crop and frame a single image to any aspect ratio.' },
   { href: '/image-rotator/', label: 'Image Rotator', icon: RotateCw, desc: 'Rotate a photo 90°, 180°, or 270°, left or right.' },
   { href: '/image-flipper/', label: 'Image Flipper', icon: FlipHorizontal, desc: 'Flip an image horizontally or vertically in one click.' },
+  { href: '/image-to-pixel/', label: 'Pixel Art Converter', icon: Grid3x3, desc: 'Turn any photo into retro pixel art with adjustable block size.' },
+  { href: '/image-to-bw/', label: 'B&W Converter', icon: Contrast, desc: 'Convert images to black and white — grayscale or threshold.' },
+  { href: '/image-to-blur/', label: 'Image Blur', icon: Aperture, desc: 'Apply a soft or heavy blur to images for privacy or focus.' },
+  { href: '/image-upscaler/', label: 'Image Upscaler', icon: ZoomIn, desc: 'Enlarge images 2x, 3x, or 4x with smooth interpolation.' },
+  { href: '/image-to-oil-painting/', label: 'Oil Painting', icon: Brush, desc: 'Transform photos into artistic oil-painting-style images.' },
+  { href: '/image-to-pdf/', label: 'Image to PDF', icon: FileText, desc: 'Combine multiple images into a single downloadable PDF file.' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

@@ -57,6 +57,7 @@ import {
   Contrast,
   Aperture,
   Brush,
+  Grid3x3,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {

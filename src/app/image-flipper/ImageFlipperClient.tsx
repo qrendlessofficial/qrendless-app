@@ -1278,6 +1278,42 @@ export default function ImageFlipperClient() {
                 >
                   <Layers className="h-3 w-3" /> Bulk Image Resizer
                 </a>
+                <a
+                  href="/image-to-pixel/"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
+                >
+                  <Layers className="h-3 w-3" /> Pixel Art
+                </a>
+                <a
+                  href="/image-to-bw/"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
+                >
+                  <Palette className="h-3 w-3" /> B&amp;W Converter
+                </a>
+                <a
+                  href="/image-to-blur/"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
+                >
+                  <Layers className="h-3 w-3" /> Image Blur
+                </a>
+                <a
+                  href="/image-upscaler/"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
+                >
+                  <Layers className="h-3 w-3" /> Image Upscaler
+                </a>
+                <a
+                  href="/image-to-oil-painting/"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
+                >
+                  <Palette className="h-3 w-3" /> Oil Painting
+                </a>
+                <a
+                  href="/image-to-pdf/"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
+                >
+                  <Layers className="h-3 w-3" /> Image to PDF
+                </a>
               </div>
             </div>
           </div>

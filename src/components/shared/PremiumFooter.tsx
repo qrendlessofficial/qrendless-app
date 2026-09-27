@@ -72,6 +72,12 @@ import {
   FileImage,
   Info,
   LayoutGrid,
+  // ── Icons for the 6 new image tools (Pixel/BW/Blur/Upscaler/Oil/Image-to-PDF) ──
+  Grid3x3,
+  Contrast,
+  Aperture,
+  ZoomIn,
+  Brush,
   // ── Icons for the 3 new batch-7 PDF tools (pdf-to-markdown, pdf-extract-pages, pdf-add-text) ──
   Type,
   FileInput,
@@ -498,6 +504,60 @@ export default function PremiumFooter() {
                   >
                     <Images className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Bulk Image Resizer
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-pixel/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Grid3x3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Pixel Art Converter
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-bw/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Contrast className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    B&amp;W Converter
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-blur/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Aperture className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Blur
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-upscaler/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ZoomIn className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Upscaler
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-oil-painting/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Brush className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Oil Painting
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-pdf/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image to PDF
                   </a>
                 </li>
               </ul>

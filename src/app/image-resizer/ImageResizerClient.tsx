@@ -43,6 +43,12 @@ import {
   Check,
   SlidersHorizontal,
   RefreshCw,
+  // ── Icons for the 6 new sibling image tools ──
+  Grid3x3,
+  Aperture,
+  ZoomIn,
+  Brush,
+  FileText,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
@@ -1124,6 +1130,60 @@ export default function ImageResizerClient() {
                       </CardContent>
                     </Card>
                   </a>
+                  <a href="/image-to-pixel/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Grid3x3 className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Pixel Art</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Retro pixelate effect</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-to-bw/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Contrast className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">B&amp;W Converter</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Grayscale or threshold</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-to-blur/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Aperture className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Blur</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Soft or heavy blur</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-upscaler/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <ZoomIn className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Upscaler</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Enlarge 2x / 3x / 4x</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-to-oil-painting/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Brush className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Oil Painting</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Artistic paint effect</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-to-pdf/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <FileText className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image to PDF</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Combine images into PDF</p>
+                      </CardContent>
+                    </Card>
+                  </a>
                 </div>
               </div>
             </section>
@@ -1174,7 +1234,13 @@ export default function ImageResizerClient() {
                   <a href="/image-cropper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Cropper</a>{' · '}
                   <a href="/image-rotator/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Rotator</a>{' · '}
                   <a href="/image-flipper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Flipper</a>{' · '}
-                  <a href="/bulk-image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">Bulk Image Resizer</a>
+                  <a href="/bulk-image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">Bulk Image Resizer</a>{' · '}
+                  <a href="/image-to-pixel/" className="text-white/80 underline underline-offset-2 hover:text-white">Pixel Art</a>{' · '}
+                  <a href="/image-to-bw/" className="text-white/80 underline underline-offset-2 hover:text-white">B&amp;W Converter</a>{' · '}
+                  <a href="/image-to-blur/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Blur</a>{' · '}
+                  <a href="/image-upscaler/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Upscaler</a>{' · '}
+                  <a href="/image-to-oil-painting/" className="text-white/80 underline underline-offset-2 hover:text-white">Oil Painting</a>{' · '}
+                  <a href="/image-to-pdf/" className="text-white/80 underline underline-offset-2 hover:text-white">Image to PDF</a>
                 </div>
               </div>
             </section>

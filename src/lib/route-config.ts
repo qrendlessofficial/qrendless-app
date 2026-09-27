@@ -64,6 +64,12 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'image-rotator', path: '/image-rotator/', priority: 0.8 },
   { mode: 'image-flipper', path: '/image-flipper/', priority: 0.8 },
   { mode: 'bulk-image-resizer', path: '/bulk-image-resizer/', priority: 0.8 },
+  { mode: 'image-to-pixel', path: '/image-to-pixel/', priority: 0.8 },
+  { mode: 'image-to-bw', path: '/image-to-bw/', priority: 0.8 },
+  { mode: 'image-to-blur', path: '/image-to-blur/', priority: 0.8 },
+  { mode: 'image-upscaler', path: '/image-upscaler/', priority: 0.8 },
+  { mode: 'image-to-oil-painting', path: '/image-to-oil-painting/', priority: 0.7 },
+  { mode: 'image-to-pdf', path: '/image-to-pdf/', priority: 0.8 },
   // ── PDF Tools (100% browser-based, pdf-lib + pdfjs-dist) ──
   { mode: 'pdf-compressor', path: '/pdf-compressor/', priority: 0.9 },
   { mode: 'pdf-merger', path: '/pdf-merger/', priority: 0.9 },
