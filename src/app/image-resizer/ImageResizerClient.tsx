@@ -165,8 +165,6 @@ const PRESET_SIZES: { name: string; w: number; h: number }[] = [
   { name: 'Avatar', w: 400, h: 400 },
 ];
 
-const QUALITY_FORMATS: OutputFormat[] = ['jpg', 'webp'];
-
 function mimeForFormat(format: OutputFormat, originalMime: string | null): string {
   switch (format) {
     case 'png': return 'image/png';
@@ -229,8 +227,9 @@ export default function ImageResizerClient() {
   const [targetHeight, setTargetHeight] = useState<number>(0);
   const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
   const [percentage, setPercentage] = useState<number>(100);
-  const [outputFormat, setOutputFormat] = useState<OutputFormat>('png');
-  const [quality, setQuality] = useState<number>(90);
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>('original');
+  // Quality is fixed at 92% — good default for JPG/WebP. Slider removed since this is a resizer, not a compressor.
+  const quality = 92;
   const [rotation, setRotation] = useState<number>(0); // 0, 90, 180, 270
   const [flipH, setFlipH] = useState<boolean>(false);
   const [flipV, setFlipV] = useState<boolean>(false);
@@ -328,7 +327,7 @@ export default function ImageResizerClient() {
     setRotation(0);
     setFlipH(false);
     setFlipV(false);
-    setOutputFormat('png');
+    setOutputFormat('original');
     setMaintainAspect(true);
     setPercentage(100);
     setSelectedPreset('');
@@ -802,12 +801,6 @@ export default function ImageResizerClient() {
       }
     };
   }, []);
-
-  // Derived: does current format use a quality slider?
-  const qualityEnabled = QUALITY_FORMATS.includes(outputFormat) ||
-    (outputFormat === 'original' &&
-      (originalMimeRef.current === 'image/jpeg' ||
-        originalMimeRef.current === 'image/webp'));
 
   return (
     <ContentPageShell>
@@ -1765,10 +1758,10 @@ export default function ImageResizerClient() {
               <div className="space-y-2 pt-4 mt-2 border-t border-border/40">
                 {editMode !== 'crop' && (
                   <>
-                    {/* Format selector — clean labels, compact */}
+                    {/* Format selector — Original first, then PNG, JPG, WebP, PDF, BMP (no quality slider — this is a resizer, not a compressor) */}
                     <div>
                       <div className="grid grid-cols-6 gap-1">
-                        {(['png', 'jpg', 'webp', 'pdf', 'bmp', 'original'] as OutputFormat[]).map((fmt) => {
+                        {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => {
                           const isActive = outputFormat === fmt;
                           return (
                             <button
@@ -1783,25 +1776,6 @@ export default function ImageResizerClient() {
                           );
                         })}
                       </div>
-                    </div>
-
-                    {/* Quality slider — always visible, compact */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</Label>
-                        <span className={`text-[11px] font-bold tabular-nums ${qualityEnabled ? 'text-foreground' : 'text-muted-foreground/50'}`}>
-                          {quality}%
-                        </span>
-                      </div>
-                      <Slider
-                        value={[quality]}
-                        min={50}
-                        max={100}
-                        step={5}
-                        onValueChange={(v) => setQuality(v[0] ?? 90)}
-                        disabled={!qualityEnabled}
-                        className={qualityEnabled ? '' : 'opacity-40'}
-                      />
                     </div>
                   </>
                 )}
