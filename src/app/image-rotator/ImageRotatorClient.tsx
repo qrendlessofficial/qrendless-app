@@ -6,7 +6,6 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
@@ -16,16 +15,11 @@ import {
   RotateCw as Rotate180,
   Download,
   Loader2,
-  Check,
   AlertTriangle,
-  Image as ImageIcon,
   Shield,
   Zap,
   Star,
   Crop,
-  MousePointerClick,
-  Settings2,
-  FileDown,
   ArrowRight,
   Smartphone,
   Camera,
@@ -38,9 +32,20 @@ import {
   Sparkles,
   Scissors,
   RefreshCw,
+  ArrowLeft,
+  FileImage,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+
+// ─── Helpers ──────────────────────────────────────────────────────────────
+/** Format a byte count into a human-readable string (B / KB / MB). */
+function formatBytes(bytes: number): string {
+  if (bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
@@ -75,27 +80,7 @@ const FEATURE_CARDS = [
     desc: 'When you rotate by an odd angle (like 45°), the canvas grows to fit the rotated image, leaving transparent corners. Auto-trim crops them away for a clean, content-fitted result.',
     color: 'from-teal-600 to-teal-500',
   },
-];
-
-const HOW_IT_WORKS = [
-  {
-    icon: MousePointerClick,
-    title: '1. Upload Your Image',
-    desc: 'Drag-drop a file onto the upload zone, click to browse, or paste a screenshot directly from your clipboard (Ctrl/Cmd+V). PNG, JPG, WebP, GIF, and BMP all work.',
-  },
-  {
-    icon: Settings2,
-    title: '2. Rotate to Any Angle',
-    desc: 'Click 90° Left, 90° Right, or 180° for quick turns. For finer control, drag the Custom Angle slider anywhere from 0 to 360 degrees. Toggle Auto-Trim to crop transparent edges.',
-  },
-  {
-    icon: FileDown,
-    title: '3. Pick Format & Download',
-    desc: 'Choose PNG (lossless + transparency), JPG (smaller, opaque), or WebP (modern, smallest). Adjust the quality slider for JPG/WebP. Click Download — your file is saved instantly.',
-  },
-];
-
-const USE_CASES = [
+];const USE_CASES = [
   { icon: Camera, name: 'Photographers', desc: 'Fix landscape photos that loaded sideways, rotate portrait shots to landscape, or batch-correct photos from a camera that stored EXIF orientation wrong.' },
   { icon: Briefcase, name: 'E-commerce Listings', desc: 'Rotate product photos so they face the right way in your Shopify, WooCommerce, or Amazon listing. A correctly-oriented photo converts better.' },
   { icon: Smartphone, name: 'Social Media Posts', desc: 'Quickly rotate a photo for Instagram, Facebook, X (Twitter), or TikTok before posting. No need to open a heavy desktop editor.' },
@@ -248,6 +233,8 @@ export default function ImageRotatorClient() {
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [resultDimensions, setResultDimensions] = useState<ImageDimensions | null>(null);
+  const [originalDimensions, setOriginalDimensions] = useState<ImageDimensions | null>(null);
+  const [originalFileSize, setOriginalFileSize] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
   // ── Refs ──
@@ -280,6 +267,8 @@ export default function ImageRotatorClient() {
         setAngle(0);
         setAutoTrim(false);
         setFileName((file.name || 'image').replace(/\.[^.]+$/, '') || 'image');
+        setOriginalDimensions({ w: img.naturalWidth || img.width, h: img.naturalHeight || img.height });
+        setOriginalFileSize(file.size);
       };
       img.onerror = () => {
         setError('Failed to decode the image. The file may be corrupted or in an unsupported format.');
@@ -460,6 +449,8 @@ export default function ImageRotatorClient() {
     setOutputFormat('image/png');
     setError(null);
     setResultDimensions(null);
+    setOriginalDimensions(null);
+    setOriginalFileSize(0);
     imgRef.current = null;
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
@@ -597,319 +588,329 @@ export default function ImageRotatorClient() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                {/* ── LEFT: Upload + Controls ── */}
-                <div className="space-y-4">
-                  {/* Upload zone */}
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
-                      <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
-                        <Upload className="h-4 w-4" aria-hidden="true" /> 1. Upload Image
-                      </h3>
-                      <div
-                        ref={dropZoneRef}
-                        onDragOver={handleDragOver}
-                        onDragLeave={handleDragLeave}
-                        onDrop={handleDrop}
-                        onClick={triggerFilePicker}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            triggerFilePicker();
-                          }
-                        }}
-                        className={`relative flex flex-col items-center justify-center min-h-[160px] rounded-lg border-2 border-dashed cursor-pointer transition-colors p-4 text-center ${
-                          isDragging
-                            ? 'border-primary bg-primary/5'
-                            : 'border-border/60 hover:border-primary/60 hover:bg-accent/30'
-                        }`}
-                        aria-label="Upload image — drag-drop, click, or paste"
-                      >
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleFileChange}
-                          className="sr-only"
-                          aria-hidden="true"
-                        />
-                        <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-muted/60 mb-2">
-                          <Upload className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              {!hasImage ? (
+                /* ═══════════════════════════════════════════════════════════════════
+                    PRE-UPLOAD: Upload dropzone
+                    ═══════════════════════════════════════════════════════════════════ */
+                <Card className="border-border/40 shadow-sm max-w-3xl mx-auto">
+                  <CardContent className="p-4 sm:p-6">
+                    <div
+                      ref={dropZoneRef}
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                      onClick={triggerFilePicker}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          triggerFilePicker();
+                        }
+                      }}
+                      className={`relative flex flex-col items-center justify-center min-h-[200px] sm:min-h-[260px] rounded-lg border-2 border-dashed cursor-pointer transition-colors p-6 text-center ${
+                        isDragging
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border/60 hover:border-primary/60 hover:bg-accent/30'
+                      }`}
+                      aria-label="Upload image — drag-drop, click, or paste"
+                    >
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        className="sr-only"
+                        aria-hidden="true"
+                      />
+                      <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
+                        <Upload className="h-6 w-6" aria-hidden="true" />
+                      </div>
+                      <p className="text-sm font-bold text-foreground">
+                        {isDragging ? 'Drop your image here' : 'Click, drop, or paste an image'}
+                      </p>
+                      <p className="mt-1.5 text-[11px] text-muted-foreground/70 leading-snug max-w-md">
+                        PNG · JPG · WebP · GIF · BMP · up to 50 MB. You can also paste a screenshot with Ctrl+V (Cmd+V on Mac). Your image never leaves your device.
+                      </p>
+                      {error && (
+                        <div
+                          className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5"
+                          role="alert"
+                        >
+                          <AlertTriangle className="inline h-3 w-3 mr-1 align-text-bottom" aria-hidden="true" />
+                          {error}
                         </div>
-                        <p className="text-xs font-semibold text-foreground">
-                          {hasImage ? 'Replace image' : 'Drop image here, click to browse, or paste (Ctrl/Cmd+V)'}
-                        </p>
-                        <p className="mt-1 text-[10px] text-muted-foreground/70 leading-snug">
-                          PNG · JPG · WebP · GIF · BMP · up to ~20 MB
-                        </p>
-                        {hasImage && (
-                          <p className="mt-2 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-                            <Check className="h-3 w-3" aria-hidden="true" /> {fileName || 'image'} loaded
-                          </p>
+                      )}
+                    </div>
+                    <p className="mt-3 text-[10px] text-muted-foreground flex items-center justify-center gap-1 leading-snug text-center">
+                      <ClipboardPaste className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>Tip: press Ctrl/Cmd+V to paste from clipboard.</span>
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                /* ═══════════════════════════════════════════════════════════════════
+                    POST-UPLOAD: SPLIT-VIEW WORKSPACE
+                    Left pane (~60%) — preview on indigo gradient
+                    Right pane (~40%) — settings sidebar on white bg
+                    ═══════════════════════════════════════════════════════════════════ */
+                <div className="flex-1 min-h-0 flex flex-col md:flex-row bg-background rounded-2xl border border-border/40 overflow-hidden shadow-sm">
+                  {/* ── LEFT PANE: preview on gradient bg ── */}
+                  <div
+                    className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
+                    style={{ minHeight: '45vh' }}
+                  >
+                    {/* Decorative blobs */}
+                    <div
+                      className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl"
+                      aria-hidden="true"
+                    />
+                    <div
+                      className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl"
+                      aria-hidden="true"
+                    />
+
+                    {/* Preview area */}
+                    <div className="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-5 lg:p-7 relative z-10">
+                      {isProcessing && (
+                        <div className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-[10px] text-white/85">
+                          <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" /> Rotating…
+                        </div>
+                      )}
+                      {error ? (
+                        <div className="text-center p-3" role="alert">
+                          <AlertTriangle className="h-6 w-6 text-amber-300 mx-auto mb-1" aria-hidden="true" />
+                          <p className="text-[11px] text-amber-100 leading-relaxed">{error}</p>
+                        </div>
+                      ) : (
+                        <canvas
+                          ref={previewCanvasRef}
+                          className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain"
+                          style={{ imageRendering: 'auto' }}
+                          aria-label={`Preview of ${fileName || 'image'} rotated by ${angle} degrees`}
+                          role="img"
+                        />
+                      )}
+                    </div>
+
+                    {/* Info bar — original → rotated → angle */}
+                    <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
+                      <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
+                        {originalDimensions && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
+                            <span className="opacity-70">Original:</span>
+                            <span className="font-bold tabular-nums">
+                              {originalDimensions.w}×{originalDimensions.h}
+                            </span>
+                            <span className="opacity-60">·</span>
+                            <span className="tabular-nums">{formatBytes(originalFileSize)}</span>
+                          </span>
+                        )}
+                        {resultDimensions && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-white">
+                            <span className="opacity-80">Rotated:</span>
+                            <span className="font-bold tabular-nums">
+                              {resultDimensions.w}×{resultDimensions.h}
+                            </span>
+                            <span className="opacity-60">·</span>
+                            <span className="tabular-nums">{angleLabel}</span>
+                          </span>
                         )}
                       </div>
+                    </div>
+                  </div>
 
-                      {/* Paste hint + clear button */}
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <p className="text-[10px] text-muted-foreground flex items-center gap-1 leading-snug flex-1 min-w-0">
-                          <ClipboardPaste className="h-3 w-3 shrink-0" aria-hidden="true" />
-                          <span className="truncate">Tip: press Ctrl/Cmd+V to paste from clipboard.</span>
-                        </p>
-                        {hasImage && (
+                  {/* ── RIGHT PANE: settings sidebar on white bg ── */}
+                  <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
+                    {/* Sticky header — title + Back */}
+                    <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Rotate3d className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                        <span className="text-sm font-bold text-foreground truncate">Image Rotator</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline"
+                        aria-label="Clear image and pick another"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back
+                      </button>
+                    </div>
+
+                    {/* File info badge — filename + original dims + size */}
+                    <div className="shrink-0 px-4 sm:px-5 py-2 border-b border-border/40 bg-muted/30">
+                      <div className="flex items-center gap-2 text-[10px] sm:text-xs text-muted-foreground min-w-0">
+                        <FileImage className="h-3.5 w-3.5 shrink-0 text-primary/80" aria-hidden="true" />
+                        <span className="font-semibold text-foreground truncate" title={fileName || 'image'}>
+                          {fileName || 'image'}
+                        </span>
+                        <span className="opacity-60 shrink-0">·</span>
+                        {originalDimensions && (
+                          <span className="tabular-nums shrink-0">
+                            {originalDimensions.w}×{originalDimensions.h}
+                          </span>
+                        )}
+                        <span className="opacity-60 shrink-0">·</span>
+                        <span className="tabular-nums shrink-0">{formatBytes(originalFileSize)}</span>
+                      </div>
+                    </div>
+
+                    {/* Scrollable settings area */}
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
+                      {/* ── Quick rotate buttons ── */}
+                      <div>
+                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+                          Quick rotate
+                        </Label>
+                        <div className="grid grid-cols-3 gap-2">
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
-                            onClick={handleReset}
-                            className="text-[10px] h-7 px-2 shrink-0"
-                            aria-label="Clear image and start over"
+                            onClick={rotate90Left}
+                            className="gap-1.5 h-9"
+                            aria-label="Rotate 90 degrees left (counter-clockwise)"
                           >
-                            <RefreshCw className="h-3 w-3 mr-1" aria-hidden="true" /> Clear
+                            <RotateCcw className="h-4 w-4" aria-hidden="true" /> 90° Left
                           </Button>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Rotation controls */}
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
-                      <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
-                        <Rotate3d className="h-4 w-4" aria-hidden="true" /> 2. Rotate
-                      </h3>
-
-                      {/* Quick rotate buttons */}
-                      <div className="text-[10px] font-semibold text-muted-foreground mb-1.5">Quick rotate</div>
-                      <div className="grid grid-cols-3 gap-2 mb-4">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={rotate90Left}
-                          disabled={!hasImage}
-                          className="gap-1.5 h-9"
-                          aria-label="Rotate 90 degrees left (counter-clockwise)"
-                        >
-                          <RotateCcw className="h-4 w-4" /> 90° Left
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={rotate180}
-                          disabled={!hasImage}
-                          className="gap-1.5 h-9"
-                          aria-label="Rotate 180 degrees"
-                        >
-                          <Rotate180 className="h-4 w-4" /> 180°
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={rotate90Right}
-                          disabled={!hasImage}
-                          className="gap-1.5 h-9"
-                          aria-label="Rotate 90 degrees right (clockwise)"
-                        >
-                          <RotateCw className="h-4 w-4" /> 90° Right
-                        </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={rotate180}
+                            className="gap-1.5 h-9"
+                            aria-label="Rotate 180 degrees"
+                          >
+                            <Rotate180 className="h-4 w-4" aria-hidden="true" /> 180°
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={rotate90Right}
+                            className="gap-1.5 h-9"
+                            aria-label="Rotate 90 degrees right (clockwise)"
+                          >
+                            <RotateCw className="h-4 w-4" aria-hidden="true" /> 90° Right
+                          </Button>
+                        </div>
                       </div>
 
-                      {/* Custom angle slider */}
-                      <div className="mb-1.5 flex items-center justify-between">
-                        <Label htmlFor="rot-angle" className="text-[10px] font-semibold">
-                          Custom angle
-                        </Label>
-                        <span className="text-xs font-mono font-bold text-primary tabular-nums">{angleLabel}</span>
-                      </div>
-                      <Slider
-                        id="rot-angle"
-                        min={0}
-                        max={360}
-                        step={1}
-                        value={[angle]}
-                        onValueChange={handleAngleSlider}
-                        disabled={!hasImage}
-                        aria-label="Custom rotation angle (0 to 360 degrees)"
-                      />
-                      <div className="mt-1 flex justify-between text-[9px] text-muted-foreground/60 tabular-nums">
-                        <span>0°</span>
-                        <span>90°</span>
-                        <span>180°</span>
-                        <span>270°</span>
-                        <span>360°</span>
-                      </div>
-
-                      {/* Auto-trim toggle */}
-                      <label
-                        htmlFor="rot-trim"
-                        className={`mt-4 flex items-start gap-2 p-2 rounded-md border border-border/40 cursor-pointer transition-colors ${
-                          !hasImage ? 'opacity-50 pointer-events-none' : 'hover:bg-accent/40'
-                        }`}
-                      >
-                        <input
-                          id="rot-trim"
-                          type="checkbox"
-                          checked={autoTrim}
-                          onChange={(e) => setAutoTrim(e.target.checked)}
-                          disabled={!hasImage}
-                          className="h-4 w-4 mt-0.5 shrink-0"
+                      {/* ── Custom angle slider ── */}
+                      <div className="border-t border-border/40 pt-4 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label
+                            htmlFor="rot-angle"
+                            className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider"
+                          >
+                            Custom angle
+                          </Label>
+                          <span className="text-sm font-bold text-primary tabular-nums">{angleLabel}</span>
+                        </div>
+                        <Slider
+                          id="rot-angle"
+                          min={0}
+                          max={360}
+                          step={1}
+                          value={[angle]}
+                          onValueChange={handleAngleSlider}
+                          aria-label="Custom rotation angle (0 to 360 degrees)"
                         />
-                        <span>
-                          <span className="text-[11px] font-semibold text-foreground flex items-center gap-1">
-                            <Scissors className="h-3 w-3" aria-hidden="true" /> Auto-trim transparent edges
-                          </span>
-                          <span className="text-[10px] text-muted-foreground block leading-snug mt-0.5">
-                            After a non-90° rotation (like 45°), the canvas has transparent corners. This crops them away so the output matches the visible content.
-                          </span>
-                        </span>
-                      </label>
+                        <div className="flex justify-between text-[9px] text-muted-foreground/60 tabular-nums">
+                          <span>0°</span>
+                          <span>90°</span>
+                          <span>180°</span>
+                          <span>270°</span>
+                          <span>360°</span>
+                        </div>
+                      </div>
 
-                      {/* Reset rotation */}
-                      <div className="pt-3 mt-3 border-t border-border/30">
+                      {/* ── Auto-trim toggle ── */}
+                      <div className="border-t border-border/40 pt-4">
+                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+                          Trim
+                        </Label>
+                        <label
+                          htmlFor="rot-trim"
+                          className="flex items-start gap-2 p-2 rounded-md border border-border/40 cursor-pointer hover:bg-accent/40 transition-colors"
+                        >
+                          <input
+                            id="rot-trim"
+                            type="checkbox"
+                            checked={autoTrim}
+                            onChange={(e) => setAutoTrim(e.target.checked)}
+                            className="h-4 w-4 mt-0.5 shrink-0"
+                          />
+                          <span>
+                            <span className="text-[11px] font-semibold text-foreground flex items-center gap-1">
+                              <Scissors className="h-3 w-3" aria-hidden="true" /> Auto-trim transparent edges
+                            </span>
+                            <span className="text-[10px] text-muted-foreground block leading-snug mt-0.5">
+                              After a non-90° rotation (like 45°), the canvas has transparent corners. This crops them away so the output matches the visible content.
+                            </span>
+                          </span>
+                        </label>
+                      </div>
+
+                      {/* ── Format selector ── */}
+                      <div className="border-t border-border/40 pt-4 space-y-2">
+                        <Label
+                          htmlFor="rot-format"
+                          className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block"
+                        >
+                          Output format
+                        </Label>
+                        <select
+                          id="rot-format"
+                          value={outputFormat}
+                          onChange={(e) => setOutputFormat(e.target.value as OutputFormat)}
+                          className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm"
+                        >
+                          <option value="image/png">PNG — lossless, supports transparency</option>
+                          <option value="image/jpeg">JPG — smaller, opaque (white bg)</option>
+                          <option value="image/webp">WebP — modern, smallest file size</option>
+                        </select>
+                      </div>
+
+                      {/* ── Reset rotation ── */}
+                      <div className="border-t border-border/40 pt-4">
                         <Button
+                          type="button"
                           variant="ghost"
                           size="sm"
                           onClick={resetAngle}
-                          disabled={!hasImage || (angle === 0 && !autoTrim)}
+                          disabled={angle === 0 && !autoTrim}
                           className="text-[10px] h-7 px-2"
+                          aria-label="Reset rotation to 0 degrees and clear auto-trim"
                         >
                           <RefreshCw className="h-3 w-3 mr-1.5" aria-hidden="true" /> Reset rotation
                         </Button>
                       </div>
-                    </CardContent>
-                  </Card>
+                    </div>
 
-                  {/* Output format + download */}
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
-                      <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
-                        <FileDown className="h-4 w-4" aria-hidden="true" /> 3. Download
-                      </h3>
-
-                      {/* Format selector */}
-                      <Label htmlFor="rot-format" className="text-[10px] font-semibold">
-                        Output format
-                      </Label>
-                      <select
-                        id="rot-format"
-                        value={outputFormat}
-                        onChange={(e) => setOutputFormat(e.target.value as OutputFormat)}
-                        disabled={!hasImage}
-                        className="mt-1 w-full h-9 rounded-md border border-input bg-background px-2 text-xs sm:text-sm"
-                      >
-                        <option value="image/png">PNG — lossless, supports transparency</option>
-                        <option value="image/jpeg">JPG — smaller, opaque (white bg)</option>
-                        <option value="image/webp">WebP — modern, smallest file size</option>
-                      </select>
-
-                      {/* Download button */}
+                    {/* Sticky bottom — download button */}
+                    <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm">
                       <Button
                         type="button"
                         size="lg"
                         onClick={handleDownload}
-                        disabled={!hasImage}
-                        className="mt-4 w-full gap-1.5 h-10"
+                        className="w-full gap-1.5 h-10"
                         aria-label="Download the rotated image"
                       >
                         <Download className="h-4 w-4" aria-hidden="true" /> Download Rotated Image
                       </Button>
                       <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed text-center">
-                        File name: <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">{fileName || 'image'}-rotated-{angle}deg.{outputFormat === 'image/png' ? 'png' : outputFormat === 'image/jpeg' ? 'jpg' : 'webp'}</code>
+                        File:{' '}
+                        <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">
+                          {fileName || 'image'}-rotated-{angle}deg.
+                          {outputFormat === 'image/png' ? 'png' : outputFormat === 'image/jpeg' ? 'jpg' : 'webp'}
+                        </code>
                       </p>
-                    </CardContent>
-                  </Card>
-                </div>
-
-                {/* ── RIGHT: Live Preview ── */}
-                <div className="space-y-4">
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
-                      <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
-                        <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                          <ImageIcon className="h-4 w-4" aria-hidden="true" /> Live Preview
-                        </h3>
-                        <div className="flex items-center gap-1.5">
-                          {isProcessing && (
-                            <Badge variant="outline" className="text-[10px] gap-1">
-                              <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" /> Rotating…
-                            </Badge>
-                          )}
-                          {hasImage && !isProcessing && resultDimensions && (
-                            <Badge variant="outline" className="text-[10px] gap-1 text-emerald-600 dark:text-emerald-400">
-                              <Check className="h-2.5 w-2.5" aria-hidden="true" /> {resultDimensions.w}×{resultDimensions.h}px · {angleLabel}
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-
-                      <div
-                        className="flex flex-col items-center justify-center min-h-[300px] sm:min-h-[400px] bg-white rounded-lg border border-border/40 p-4 relative overflow-hidden"
-                        style={{
-                          backgroundImage:
-                            'linear-gradient(45deg, #f3f4f6 25%, transparent 25%), linear-gradient(-45deg, #f3f4f6 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f3f4f6 75%), linear-gradient(-45deg, transparent 75%, #f3f4f6 75%)',
-                          backgroundSize: '16px 16px',
-                          backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0px',
-                        }}
-                      >
-                        {/* Empty state */}
-                        {!hasImage && !error && (
-                          <div className="text-center p-3" role="status">
-                            <ImageIcon className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" aria-hidden="true" />
-                            <p className="text-[11px] text-muted-foreground/70 leading-relaxed">
-                              Upload an image to see the rotated preview here.
-                              <br />
-                              Drag-drop, click the upload zone, or paste from clipboard.
-                            </p>
-                          </div>
-                        )}
-
-                        {/* Error state */}
-                        {error && (
-                          <div className="text-center p-3" role="alert">
-                            <AlertTriangle className="h-6 w-6 text-amber-500 mx-auto mb-1" aria-hidden="true" />
-                            <p className="text-[11px] text-amber-700 dark:text-amber-300 leading-relaxed">{error}</p>
-                          </div>
-                        )}
-
-                        {/* Canvas (always in DOM when image is loaded, scaled by CSS) */}
-                        <canvas
-                          ref={previewCanvasRef}
-                          className={`max-w-full max-h-[400px] object-contain ${hasImage ? '' : 'hidden'}`}
-                          style={{ imageRendering: 'auto' }}
-                          aria-label={`Preview of ${fileName || 'image'} rotated by ${angle} degrees`}
-                          role="img"
-                        />
-                      </div>
-
-                      <p className="mt-2 text-[10px] text-muted-foreground text-center leading-relaxed">
-                        Rendered in your browser via the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API" target="_blank" rel="noopener noreferrer" className="text-primary/80 hover:text-primary underline underline-offset-2">HTML5 Canvas API</a>. Your image never leaves your device.
-                      </p>
-                    </CardContent>
-                  </Card>
-
-                  {/* How it works (compact, in-tool) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {HOW_IT_WORKS.map((step, i) => {
-                      const Icon = step.icon;
-                      return (
-                        <Card key={i} className="border-border/40">
-                          <CardContent className="p-4 text-center">
-                            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2">
-                              <Icon className="h-4 w-4" />
-                            </div>
-                            <h4 className="text-xs font-bold text-foreground">{step.title}</h4>
-                            <p className="text-[10px] text-muted-foreground mt-1 leading-relaxed">{step.desc}</p>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </section>

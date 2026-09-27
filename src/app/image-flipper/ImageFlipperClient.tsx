@@ -32,12 +32,10 @@ import {
   Zap,
   Globe,
   Layers,
-  Image as ImageIcon,
   Upload,
   Trash2,
-  Settings2,
-  MousePointerClick,
-  FileDown,
+  ArrowLeft,
+  FileImage,
   Check,
   AlertCircle,
   AlertTriangle,
@@ -98,24 +96,6 @@ const USE_CASES = [
   { icon: BookOpen, name: 'School & Research', desc: 'Flip a diagram for a left-to-right reading order, mirror a microscope image to compare two halves, or reverse a scan for analysis.' },
   { icon: Sparkles, name: 'Meme & Sticker Making', desc: 'Flip a meme template so the characters face each other. Mirror a sticker for a WhatsApp or Telegram pack. Fast and free.' },
   { icon: Globe, name: 'Print & Document Prep', desc: 'Flip an image for iron-on transfers, fabric prints, or back-side printing where the final output must read in reverse.' },
-];
-
-const HOW_IT_WORKS = [
-  {
-    icon: MousePointerClick,
-    title: '1. Upload Your Image',
-    desc: 'Drag and drop an image onto the upload zone, click to pick a file, or paste (Ctrl/Cmd+V) a screenshot or copied image. PNG, JPG, WebP, GIF, and BMP are all supported.',
-  },
-  {
-    icon: Settings2,
-    title: '2. Pick a Flip Direction',
-    desc: 'Toggle Flip Horizontal, Flip Vertical, or both. The live preview updates instantly as you toggle. Try every combination until the image looks the way you want.',
-  },
-  {
-    icon: FileDown,
-    title: '3. Download the Result',
-    desc: 'Choose PNG, JPG, or WebP and click Download. The flipped image saves to your device immediately. No watermark, no signup, no upload. Free forever.',
-  },
 ];
 
 const FAQ_ITEMS = [
@@ -492,14 +472,6 @@ export default function ImageFlipperClient() {
 
   // ── Derived state for rendering ──
   const hasImage = !!imageState;
-  const flipStatusBadge = useMemo(() => {
-    if (!hasImage) return 'No image loaded';
-    if (!flipH && !flipV) return 'Original (no flip)';
-    const parts: string[] = [];
-    if (flipH) parts.push('Horizontal');
-    if (flipV) parts.push('Vertical');
-    return `Flipped: ${parts.join(' + ')}`;
-  }, [hasImage, flipH, flipV]);
 
   const downloadExtLabel = (fmt: DownloadFormat) =>
     fmt === 'image/png' ? 'PNG' : fmt === 'image/jpeg' ? 'JPG' : 'WebP';
@@ -622,248 +594,232 @@ export default function ImageFlipperClient() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                {/* ── LEFT: Upload + Flip Buttons ── */}
-                <div className="space-y-4">
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
-                      <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
-                        <Upload className="h-4 w-4" aria-hidden="true" /> Upload Image
-                      </h3>
-
-                      {/* Drop zone / preview thumbnail */}
-                      <div
-                        onDragOver={handleDragOver}
-                        onDragLeave={handleDragLeave}
-                        onDrop={handleDrop}
-                        onClick={hasImage ? undefined : handleUploadClick}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (!hasImage && (e.key === 'Enter' || e.key === ' ')) {
-                            e.preventDefault();
-                            handleUploadClick();
-                          }
-                        }}
-                        aria-label={hasImage ? 'Image loaded' : 'Click or drag an image to upload'}
-                        className={`relative w-full rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${
-                          isDragging
-                            ? 'border-primary bg-primary/10'
-                            : 'border-border/60 hover:border-primary/60 hover:bg-muted/30'
-                        } ${hasImage ? 'p-3' : 'p-6 sm:p-10'}`}
-                        style={{ minHeight: hasImage ? 'auto' : '180px' }}
-                      >
-                        {hasImage && imageState ? (
-                          <div className="flex flex-col items-center gap-2 w-full">
-                            <img
-                              src={imageState.dataUrl}
-                              alt="Uploaded original"
-                              className="max-h-48 sm:max-h-40 max-w-full object-contain rounded-md border border-border/30"
-                            />
-                            <div className="text-[10px] sm:text-xs text-muted-foreground leading-tight">
-                              <span className="font-semibold text-foreground">{imageState.baseName}</span>
-                              {' · '}
-                              {imageState.naturalWidth}×{imageState.naturalHeight}px
-                              {' · '}
-                              {imageState.sizeLabel}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleUploadClick();
-                              }}
-                              className="text-[10px] sm:text-xs font-semibold text-primary hover:underline"
-                            >
-                              Replace image
-                            </button>
-                          </div>
-                        ) : (
-                          <>
-                            <ImageIcon className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground/60 mb-2" />
-                            <p className="text-xs sm:text-sm font-semibold text-foreground">
-                              Drop an image here, click to upload, or paste
-                            </p>
-                            <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground/70">
-                              PNG · JPG · WebP · GIF · BMP — up to your browser limit
-                            </p>
-                            <div className="mt-3 inline-flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground">
-                              <ClipboardPaste className="h-3 w-3" /> Press Ctrl / Cmd + V to paste
-                            </div>
-                          </>
-                        )}
+              {!hasImage ? (
+                /* ═══════════════════════════════════════════════════════════════════
+                    PRE-UPLOAD: Upload dropzone
+                    ═══════════════════════════════════════════════════════════════════ */
+                <Card className="border-border/40 shadow-sm max-w-3xl mx-auto">
+                  <CardContent className="p-4 sm:p-6">
+                    <div
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                      onClick={handleUploadClick}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleUploadClick();
+                        }
+                      }}
+                      className={`relative flex flex-col items-center justify-center min-h-[200px] sm:min-h-[260px] rounded-lg border-2 border-dashed cursor-pointer transition-colors p-6 text-center ${
+                        isDragging
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border/60 hover:border-primary/60 hover:bg-accent/30'
+                      }`}
+                      aria-label="Upload image — drag-drop, click, or paste"
+                    >
+                      <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
+                        <Upload className="h-6 w-6" aria-hidden="true" />
                       </div>
-
-                      {/* Hidden file input */}
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFileInputChange}
-                        className="sr-only"
-                        aria-hidden="true"
-                        tabIndex={-1}
-                      />
-
-                      {/* Error message */}
+                      <p className="text-sm font-bold text-foreground">
+                        {isDragging ? 'Drop your image here' : 'Click, drop, or paste an image'}
+                      </p>
+                      <p className="mt-1.5 text-[11px] text-muted-foreground/70 leading-snug max-w-md">
+                        PNG · JPG · WebP · GIF · BMP · up to 50 MB. You can also paste a screenshot with Ctrl+V (Cmd+V on
+                        Mac). Your image never leaves your device.
+                      </p>
                       {status === 'error' && errorMessage && (
-                        <div className="mt-3 flex items-start gap-2 p-2 sm:p-3 rounded-md bg-destructive/10 border border-destructive/30 text-[11px] sm:text-xs text-destructive">
-                          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                          <span className="leading-relaxed">{errorMessage}</span>
+                        <div
+                          className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5"
+                          role="alert"
+                        >
+                          <AlertCircle className="inline h-3 w-3 mr-1 align-text-bottom" aria-hidden="true" />
+                          {errorMessage}
                         </div>
                       )}
-                    </CardContent>
-                  </Card>
+                    </div>
+                    {/* Hidden file input */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileInputChange}
+                      className="sr-only"
+                      aria-hidden="true"
+                      tabIndex={-1}
+                    />
+                    <p className="mt-3 text-[10px] text-muted-foreground flex items-center justify-center gap-1 leading-snug text-center">
+                      <ClipboardPaste className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>Tip: press Ctrl/Cmd+V to paste from clipboard.</span>
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                /* ═══════════════════════════════════════════════════════════════════
+                    POST-UPLOAD: SPLIT-VIEW WORKSPACE
+                    Left pane (~60%) — preview on indigo gradient
+                    Right pane (~40%) — settings sidebar on white bg
+                    ═══════════════════════════════════════════════════════════════════ */
+                <div className="flex-1 min-h-0 flex flex-col md:flex-row bg-background rounded-2xl border border-border/40 overflow-hidden shadow-sm">
+                  {/* ── LEFT PANE: preview on gradient bg ── */}
+                  <div
+                    className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
+                    style={{ minHeight: '45vh' }}
+                  >
+                    {/* Decorative blobs */}
+                    <div
+                      className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl"
+                      aria-hidden="true"
+                    />
+                    <div
+                      className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl"
+                      aria-hidden="true"
+                    />
 
-                  {/* Flip buttons */}
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
-                      <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
-                        <Settings2 className="h-4 w-4" aria-hidden="true" /> Flip Direction
-                      </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={handleToggleFlipH}
-                          disabled={!hasImage}
-                          aria-pressed={flipH}
-                          className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                            flipH
-                              ? 'bg-primary text-primary-foreground shadow-sm'
-                              : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
-                          }`}
-                        >
-                          <FlipHorizontal className="h-4 w-4" />
-                          {flipH ? 'Horizontal ✓' : 'Horizontal'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleToggleFlipV}
-                          disabled={!hasImage}
-                          aria-pressed={flipV}
-                          className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                            flipV
-                              ? 'bg-primary text-primary-foreground shadow-sm'
-                              : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
-                          }`}
-                        >
-                          <FlipVertical className="h-4 w-4" />
-                          {flipV ? 'Vertical ✓' : 'Vertical'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleFlipBoth}
-                          disabled={!hasImage}
-                          aria-pressed={flipH && flipV}
-                          className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                            flipH && flipV
-                              ? 'bg-primary text-primary-foreground shadow-sm'
-                              : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
-                          }`}
-                        >
-                          <RotateCw className="h-4 w-4" />
-                          {flipH && flipV ? 'Both ✓' : 'Both (180°)'}
-                        </button>
-                      </div>
-
-                      {/* Status badge */}
-                      <div className="mt-3 flex items-center gap-2 text-[10px] sm:text-xs">
-                        <span className="text-muted-foreground/80">Status:</span>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold ${
-                            !hasImage
-                              ? 'bg-muted text-muted-foreground'
-                              : (!flipH && !flipV)
-                                ? 'bg-muted text-muted-foreground'
-                                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                          }`}
-                        >
-                          {hasImage && (flipH || flipV) && <Check className="h-3 w-3" />}
-                          {flipStatusBadge}
-                        </span>
-                      </div>
-
-                      {/* Reset button */}
-                      {hasImage && (
-                        <button
-                          type="button"
-                          onClick={handleReset}
-                          className="mt-3 inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-muted-foreground hover:text-foreground hover:underline"
-                        >
-                          <Trash2 className="h-3 w-3" /> Clear image
-                        </button>
+                    {/* Preview area */}
+                    <div className="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-5 lg:p-7 relative z-10">
+                      {previewUrl ? (
+                        <img
+                          src={previewUrl}
+                          alt="Flipped preview"
+                          className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain"
+                          role="img"
+                        />
+                      ) : (
+                        <div className="text-center p-3" role="alert">
+                          <AlertTriangle className="h-6 w-6 text-amber-300 mx-auto mb-1" aria-hidden="true" />
+                          <p className="text-[11px] text-amber-100 leading-relaxed">
+                            Could not render the preview. Try a different image or format.
+                          </p>
+                        </div>
                       )}
-                    </CardContent>
-                  </Card>
-                </div>
+                    </div>
 
-                {/* ── RIGHT: Live Preview + Download ── */}
-                <div className="space-y-4">
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
-                      <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
-                        <ImageIcon className="h-4 w-4" aria-hidden="true" /> Live Preview
-                      </h3>
-                      <div
-                        className="relative w-full rounded-lg border border-border/40 bg-muted/20 flex items-center justify-center overflow-hidden"
-                        style={{ minHeight: '260px' }}
-                        aria-label={hasImage ? 'Flipped image preview' : 'No image loaded yet'}
-                      >
-                        {previewUrl ? (
-                          <img
-                            src={previewUrl}
-                            alt="Flipped preview"
-                            className="max-h-[50vh] sm:max-h-80 max-w-full object-contain"
-                          />
-                        ) : (
-                          <div className="flex flex-col items-center gap-2 text-muted-foreground/60 py-10">
-                            <ImageIcon className="h-10 w-10" />
-                            <p className="text-xs sm:text-sm font-medium">Your preview appears here</p>
-                            <p className="text-[10px] sm:text-xs">Upload an image to get started</p>
-                          </div>
+                    {/* Info bar — original → flipped status */}
+                    <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
+                      <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
+                        {imageState && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
+                            <span className="opacity-70">Original:</span>
+                            <span className="font-bold tabular-nums">
+                              {imageState.naturalWidth}×{imageState.naturalHeight}
+                            </span>
+                            <span className="opacity-60">·</span>
+                            <span className="tabular-nums">{imageState.sizeLabel}</span>
+                          </span>
+                        )}
+                        {(flipH || flipV) && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-white">
+                            <span className="opacity-80">Flipped:</span>
+                            <span className="font-bold">
+                              {[flipH ? 'Horizontal' : '', flipV ? 'Vertical' : ''].filter(Boolean).join(' + ')}
+                            </span>
+                          </span>
                         )}
                       </div>
+                    </div>
+                  </div>
 
-                      {/* Dimension + flip badge under preview */}
-                      {hasImage && imageState && (
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] sm:text-xs">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
-                            <ImageIcon className="h-3 w-3" /> {imageState.naturalWidth}×{imageState.naturalHeight}
+                  {/* ── RIGHT PANE: settings sidebar on white bg ── */}
+                  <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
+                    {/* Sticky header — title + Back */}
+                    <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <FlipHorizontal className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                        <span className="text-sm font-bold text-foreground truncate">Image Flipper</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline"
+                        aria-label="Clear image and pick another"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back
+                      </button>
+                    </div>
+
+                    {/* File info badge — filename + original dims + size */}
+                    <div className="shrink-0 px-4 sm:px-5 py-2 border-b border-border/40 bg-muted/30">
+                      <div className="flex items-center gap-2 text-[10px] sm:text-xs text-muted-foreground min-w-0">
+                        <FileImage className="h-3.5 w-3.5 shrink-0 text-primary/80" aria-hidden="true" />
+                        <span className="font-semibold text-foreground truncate" title={imageState?.baseName || 'image'}>
+                          {imageState?.baseName || 'image'}
+                        </span>
+                        <span className="opacity-60 shrink-0">·</span>
+                        {imageState && (
+                          <span className="tabular-nums shrink-0">
+                            {imageState.naturalWidth}×{imageState.naturalHeight}
                           </span>
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold ${
-                              flipH || flipV
-                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                : 'bg-muted text-muted-foreground'
+                        )}
+                        <span className="opacity-60 shrink-0">·</span>
+                        <span className="tabular-nums shrink-0">{imageState?.sizeLabel || ''}</span>
+                      </div>
+                    </div>
+
+                    {/* Scrollable settings area */}
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
+                      {/* ── Flip direction ── */}
+                      <div>
+                        <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+                          Flip direction
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          <button
+                            type="button"
+                            onClick={handleToggleFlipH}
+                            aria-pressed={flipH}
+                            className={`flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-md text-[10px] sm:text-xs font-semibold transition-colors ${
+                              flipH
+                                ? 'bg-primary text-primary-foreground shadow-sm'
+                                : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
                             }`}
                           >
-                            {flipStatusBadge}
-                          </span>
+                            <FlipHorizontal className="h-4 w-4" aria-hidden="true" />
+                            {flipH ? 'Horiz. ✓' : 'Horiz.'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleToggleFlipV}
+                            aria-pressed={flipV}
+                            className={`flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-md text-[10px] sm:text-xs font-semibold transition-colors ${
+                              flipV
+                                ? 'bg-primary text-primary-foreground shadow-sm'
+                                : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
+                            }`}
+                          >
+                            <FlipVertical className="h-4 w-4" aria-hidden="true" />
+                            {flipV ? 'Vert. ✓' : 'Vert.'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleFlipBoth}
+                            aria-pressed={flipH && flipV}
+                            className={`flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-md text-[10px] sm:text-xs font-semibold transition-colors ${
+                              flipH && flipV
+                                ? 'bg-primary text-primary-foreground shadow-sm'
+                                : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
+                            }`}
+                          >
+                            <RotateCw className="h-4 w-4" aria-hidden="true" />
+                            {flipH && flipV ? 'Both ✓' : 'Both'}
+                          </button>
                         </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                      </div>
 
-                  {/* Download buttons */}
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
-                      <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
-                        <FileDown className="h-4 w-4" aria-hidden="true" /> Download Flipped Image
-                      </h3>
-
-                      {/* Format selector */}
-                      <div className="mb-3">
-                        <label className="text-[10px] sm:text-xs font-semibold text-muted-foreground block mb-1.5">
-                          Format
-                        </label>
+                      {/* ── Output format ── */}
+                      <div className="border-t border-border/40 pt-4 space-y-2">
+                        <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+                          Output format
+                        </div>
                         <div className="flex flex-wrap gap-1.5">
                           {(['image/png', 'image/jpeg', 'image/webp'] as DownloadFormat[]).map((fmt) => (
                             <button
                               key={fmt}
                               type="button"
                               onClick={() => setDownloadFormat(fmt)}
-                              disabled={!hasImage}
-                              className={`px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                              className={`px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-semibold transition-colors ${
                                 downloadFormat === fmt
                                   ? 'bg-primary text-primary-foreground'
                                   : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
@@ -880,59 +836,55 @@ export default function ImageFlipperClient() {
                         </p>
                       </div>
 
-                      {/* How it works (compact, in-tool) */}
-                      <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        {HOW_IT_WORKS.map((step, i) => {
-                          const Icon = step.icon;
-                          return (
-                            <div
-                              key={i}
-                              className="rounded-lg border border-border/30 bg-muted/20 p-2.5 sm:p-3 text-center"
-                            >
-                              <div className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm mb-1.5">
-                                <Icon className="h-4 w-4" />
-                              </div>
-                              <h4 className="text-[10px] sm:text-xs font-bold text-foreground">{step.title}</h4>
-                              <p className="text-[9px] sm:text-[10px] text-muted-foreground mt-1 leading-relaxed">
-                                {step.desc}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        <Button
+                      {/* ── Reset flip (keep image) ── */}
+                      <div className="border-t border-border/40 pt-4">
+                        <button
                           type="button"
-                          onClick={() => handleDownload(downloadFormat)}
-                          disabled={!hasImage}
-                          className="flex-1 h-10 text-xs sm:text-sm font-semibold"
+                          onClick={() => {
+                            setFlipH(false);
+                            setFlipV(false);
+                          }}
+                          disabled={!flipH && !flipV}
+                          className="inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-[10px] font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                          aria-label="Reset flip direction to original (keep image)"
                         >
-                          <Download className="h-4 w-4" />
-                          Download {downloadExtLabel(downloadFormat)}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={handleCopyToClipboard}
-                          disabled={!hasImage}
-                          className="flex-1 h-10 text-xs sm:text-sm font-semibold"
-                        >
-                          {copiedHint ? <Check className="h-4 w-4 text-emerald-600" /> : <Share2 className="h-4 w-4" />}
-                          {copiedHint ? 'Copied!' : 'Copy to Clipboard'}
-                        </Button>
+                          <Trash2 className="h-3 w-3" aria-hidden="true" /> Reset flip
+                        </button>
                       </div>
+                    </div>
 
-                      {!hasImage && (
-                        <div className="mt-2 flex items-start gap-1.5 p-2 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200/50 dark:border-amber-800/40 text-[10px] sm:text-xs text-amber-700 dark:text-amber-300">
-                          <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
-                          <span>Upload an image first to enable downloads.</span>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                    {/* Sticky bottom — download + copy */}
+                    <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm">
+                      <Button
+                        type="button"
+                        onClick={() => handleDownload(downloadFormat)}
+                        className="w-full gap-1.5 h-10"
+                        aria-label="Download the flipped image"
+                      >
+                        <Download className="h-4 w-4" aria-hidden="true" /> Download {downloadExtLabel(downloadFormat)}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleCopyToClipboard}
+                        className="mt-2 w-full gap-1.5 h-9"
+                        aria-label="Copy flipped image to clipboard"
+                      >
+                        {copiedHint ? <Check className="h-4 w-4 text-emerald-600" /> : <Share2 className="h-4 w-4" />}
+                        {copiedHint ? 'Copied!' : 'Copy to Clipboard'}
+                      </Button>
+                      <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed text-center">
+                        File:{' '}
+                        <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">
+                          {(imageState?.baseName || 'image')}-flipped-
+                          {[flipH ? 'h' : '', flipV ? 'v' : ''].filter(Boolean).join('') || 'orig'}.
+                          {downloadExtLabel(downloadFormat).toLowerCase()}
+                        </code>
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </section>
