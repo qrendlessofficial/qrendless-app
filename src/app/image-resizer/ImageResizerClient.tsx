@@ -142,12 +142,12 @@ const FORMAT_LABELS: Record<OutputFormat, string> = {
 };
 
 const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
-  png: 'Lossless',
-  jpg: 'Smallest',
-  webp: 'Modern',
+  png: 'Lossless + transparency',
+  jpg: 'Best for photos · smallest size',
+  webp: 'Modern · smallest file',
   pdf: 'Document',
   bmp: 'Uncompressed',
-  original: 'Keep format',
+  original: 'Keep original format',
 };
 
 const PRESET_SIZES: { name: string; w: number; h: number }[] = [
@@ -589,7 +589,7 @@ export default function ImageResizerClient() {
         (outputFormat === 'original' &&
           (originalMimeRef.current === 'image/jpeg' ||
             originalMimeRef.current === 'image/webp'));
-      const q = needsQuality ? quality / 100 : undefined;
+      const q = needsQuality ? (outputFormat === 'original' ? 1.0 : quality / 100) : undefined;
       let dataUrl: string;
       try {
         dataUrl = canvas.toDataURL(previewMime, q);
@@ -642,6 +642,18 @@ export default function ImageResizerClient() {
     const ext = extForFormat(outputFormat, originalMimeRef.current);
 
     try {
+      // ── Original format + no transformation: download actual original file bytes (no re-encoding) ──
+      // This preserves EXIF, original quality, and file size — no canvas compression.
+      const isUntransformed = w === originalDims.width && h === originalDims.height &&
+        rotation === 0 && !flipH && !flipV &&
+        brightness === 0 && contrast === 0 && saturation === 0;
+      if (outputFormat === 'original' && isUntransformed && originalFile) {
+        const filename = originalFile.name;
+        triggerDownload(originalFile, filename);
+        toast.success(`Downloaded ${filename} (original — no re-encoding)`);
+        return;
+      }
+
       if (outputFormat === 'pdf') {
         // Generate PDF using jsPDF — page sized to image dimensions
         const dataMime = needsWhiteBackground(outputFormat, originalMimeRef.current) ? 'image/jpeg' : 'image/png';
@@ -668,12 +680,14 @@ export default function ImageResizerClient() {
         return;
       }
       // Image formats (png, jpg, webp, bmp, original)
+      // When 'original' format is selected with transformation, use 100% quality (not 92%) to minimize quality loss
       const mime = mimeForFormat(outputFormat, originalMimeRef.current);
       const needsQ = outputFormat === 'jpg' || outputFormat === 'webp' ||
         (outputFormat === 'original' &&
           (originalMimeRef.current === 'image/jpeg' ||
             originalMimeRef.current === 'image/webp'));
-      const q = needsQ ? quality / 100 : undefined;
+      // Original format uses 100% quality (no compression) when transformed; other formats use 92%
+      const q = needsQ ? (outputFormat === 'original' ? 1.0 : quality / 100) : undefined;
       let blob: Blob;
       try {
         blob = await canvasToBlob(canvas, mime, q);
