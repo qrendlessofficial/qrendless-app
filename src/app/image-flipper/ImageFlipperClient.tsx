@@ -306,6 +306,7 @@ export default function ImageFlipperClient() {
   const [copiedHint, setCopiedHint] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const originalFileRef = useRef<File | null>(null);
 
   // ── Apply a flip toggle and clear the matching flip if both are off ──
   const handleToggleFlipH = useCallback(() => {
@@ -327,6 +328,7 @@ export default function ImageFlipperClient() {
   const setImageFromFile = useCallback(async (file: File) => {
     setStatus('loading');
     setErrorMessage(null);
+    originalFileRef.current = file;
     try {
       const state = await readImageFile(file);
       setImageState(state);
@@ -419,6 +421,19 @@ export default function ImageFlipperClient() {
   const handleDownload = useCallback(
     (format: DownloadFormat) => {
       if (!imageState) return;
+      // ── Download actual original file when no flip (no re-encoding) ──
+      if (!flipH && !flipV && originalFileRef.current) {
+        const file = originalFileRef.current;
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
       const url = flipAndExport(imageState.img, flipH, flipV, format);
       if (!url) {
         setErrorMessage('Your browser could not export the image. Try a different format.');

@@ -255,6 +255,7 @@ export default function ImageRotatorClient() {
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const dropZoneRef = useRef<HTMLDivElement | null>(null);
+  const originalFileRef = useRef<File | null>(null);
   const rafRef = useRef<number | null>(null);
 
   // ── Load a file into the in-browser Image element ──
@@ -268,6 +269,7 @@ export default function ImageRotatorClient() {
       return;
     }
     setError(null);
+    originalFileRef.current = file;
     const reader = new FileReader();
     reader.onload = () => {
       const src = reader.result as string;
@@ -413,6 +415,19 @@ export default function ImageRotatorClient() {
 
   // ── Download the rotated image ──
   const handleDownload = useCallback(() => {
+    // ── Download actual original file when no transformation (no re-encoding) ──
+    if (angle === 0 && !autoTrim && originalFileRef.current) {
+      const file = originalFileRef.current;
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
     if (!imgRef.current) return;
     const canvas = buildResultCanvas(
       imgRef.current,
