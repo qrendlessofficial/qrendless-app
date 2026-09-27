@@ -82,6 +82,17 @@ import {
   Type,
   FileInput,
   Braces,
+  // ── Icons for the 15 new generator tools ──
+  KeyRound,
+  Fingerprint,
+  AlignLeft,
+  Blend,
+  Square,
+  Binary,
+  Database,
+  Bot,
+  Tag,
+  Link,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
@@ -558,6 +569,105 @@ export default function PremiumFooter() {
                   >
                     <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image to PDF
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* ── Column 5c: Generators ── */}
+            <div>
+              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+                Generators
+              </h4>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <a href="/password-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <KeyRound className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Password Generator
+                  </a>
+                </li>
+                <li>
+                  <a href="/passphrase-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Passphrase Generator
+                  </a>
+                </li>
+                <li>
+                  <a href="/uuid-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Fingerprint className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    UUID Generator
+                  </a>
+                </li>
+                <li>
+                  <a href="/lorem-ipsum-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <AlignLeft className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Lorem Ipsum
+                  </a>
+                </li>
+                <li>
+                  <a href="/color-palette-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Palette className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Color Palette
+                  </a>
+                </li>
+                <li>
+                  <a href="/css-gradient-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Blend className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    CSS Gradient
+                  </a>
+                </li>
+                <li>
+                  <a href="/box-shadow-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Box Shadow
+                  </a>
+                </li>
+                <li>
+                  <a href="/hash-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Hash Generator
+                  </a>
+                </li>
+                <li>
+                  <a href="/base64-encoder-decoder/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Binary className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Base64 Encode/Decode
+                  </a>
+                </li>
+                <li>
+                  <a href="/url-encoder-decoder/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Link className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    URL Encoder
+                  </a>
+                </li>
+                <li>
+                  <a href="/slug-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Link2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Slug Generator
+                  </a>
+                </li>
+                <li>
+                  <a href="/text-case-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Text Case Converter
+                  </a>
+                </li>
+                <li>
+                  <a href="/dummy-data-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Database className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Dummy Data
+                  </a>
+                </li>
+                <li>
+                  <a href="/robots-txt-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Bot className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Robots.txt
+                  </a>
+                </li>
+                <li>
+                  <a href="/meta-tag-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Tag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Meta Tags
                   </a>
                 </li>
               </ul>

@@ -1,0 +1,510 @@
+'use client';
+
+import { useState, useCallback, useEffect, useRef } from 'react';
+import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Copy, Check, Link, Shield, Star, Slash, Type,
+} from 'lucide-react';
+
+/**
+ * Slug Generator — turn any title, heading or product name into a clean,
+ * URL-friendly slug. 100% browser-based: the input text never leaves the
+ * device. Output is generated live (200ms debounce) and can be copied with
+ * a single click.
+ *
+ * Algorithm (in order):
+ *   0. (optional) transliterate non-Latin scripts (Cyrillic, Greek, etc.)
+ *   1. (optional) NFKD-normalize + strip combining diacritic marks
+ *   2. (optional) remove common English stop words
+ *   3. (optional) strip emojis (Extended_Pictographic) + symbols (\p{S})
+ *   4. replace any non-alphanumeric run with the separator
+ *   5. collapse consecutive separators
+ *   6. trim leading/trailing separators
+ *   7. (optional) lowercase
+ *   8. (optional) truncate to max length on a word boundary
+ */
+
+/* ------------------------------------------------------------------ */
+/* Constants                                                          */
+/* ------------------------------------------------------------------ */
+
+/** ~30 common English stop words (case-insensitive). */
+const STOP_WORDS = new Set<string>([
+  'a', 'an', 'the', 'of', 'in', 'on', 'to', 'for', 'and', 'or', 'but',
+  'with', 'from', 'as', 'at', 'by', 'is', 'it', 'this', 'that', 'these',
+  'those', 'be', 'are', 'was', 'were', 'your', 'my', 'our', 'their',
+]);
+
+/** Emojis, pictographs and related symbols (modern unicode property). */
+const EMOJI_REGEX = /\p{Extended_Pictographic}/gu;
+
+/**
+ * Best-effort transliteration map for non-Latin scripts and common
+ * Latin-1 supplement symbols. Anything not in this map falls back to NFKD
+ * decomposition; if that still yields non-ASCII, the char is stripped.
+ */
+const TRANSLIT_MAP: Record<string, string> = {
+  // Latin-1 supplement symbols / fractions
+  '©': 'c', '®': 'r', '™': 'tm', '€': 'eur', '£': 'gbp', '¥': 'yen',
+  '¢': 'c', '§': 'sec', '°': 'deg', '±': 'plusminus', '×': 'x', '÷': 'div',
+  'µ': 'u', '¬': 'not', '¦': '|', '¡': 'i', '¿': 'c', '¶': 'p',
+  '¼': '14', '½': '12', '¾': '34', '²': '2', '³': '3', '¹': '1',
+  '–': '-', '—': '-', '…': '...', '•': 'b', '»': '>>', '«': '<<',
+  // German / Nordic / special Latin letters
+  'ß': 'ss', 'æ': 'ae', 'ø': 'o', 'å': 'a',
+  'Æ': 'AE', 'Ø': 'O', 'Å': 'A',
+  'þ': 'th', 'ð': 'd', 'Þ': 'TH', 'Ð': 'D',
+  // Greek (lowercase)
+  'α': 'a', 'β': 'b', 'γ': 'g', 'δ': 'd', 'ε': 'e', 'ζ': 'z', 'η': 'i',
+  'θ': 'th', 'ι': 'i', 'κ': 'k', 'λ': 'l', 'μ': 'm', 'ν': 'n', 'ξ': 'x',
+  'ο': 'o', 'π': 'p', 'ρ': 'r', 'σ': 's', 'ς': 's', 'τ': 't', 'υ': 'y',
+  'φ': 'f', 'χ': 'ch', 'ψ': 'ps', 'ω': 'o',
+  // Greek (uppercase)
+  'Α': 'A', 'Β': 'B', 'Γ': 'G', 'Δ': 'D', 'Ε': 'E', 'Ζ': 'Z', 'Η': 'I',
+  'Θ': 'TH', 'Ι': 'I', 'Κ': 'K', 'Λ': 'L', 'Μ': 'M', 'Ν': 'N', 'Ξ': 'X',
+  'Ο': 'O', 'Π': 'P', 'Ρ': 'R', 'Σ': 'S', 'Τ': 'T', 'Υ': 'Y', 'Φ': 'F',
+  'Χ': 'CH', 'Ψ': 'PS', 'Ω': 'O',
+  // Cyrillic (lowercase)
+  'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo',
+  'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm',
+  'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u',
+  'ф': 'f', 'х': 'h', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'sch',
+  'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya',
+  // Cyrillic (uppercase)
+  'А': 'A', 'Б': 'B', 'В': 'V', 'Г': 'G', 'Д': 'D', 'Е': 'E', 'Ё': 'Yo',
+  'Ж': 'Zh', 'З': 'Z', 'И': 'I', 'Й': 'Y', 'К': 'K', 'Л': 'L', 'М': 'M',
+  'Н': 'N', 'О': 'O', 'П': 'P', 'Р': 'R', 'С': 'S', 'Т': 'T', 'У': 'U',
+  'Ф': 'F', 'Х': 'H', 'Ц': 'Ts', 'Ч': 'Ch', 'Ш': 'Sh', 'Щ': 'Sch',
+  'Ъ': '', 'Ы': 'Y', 'Ь': '', 'Э': 'E', 'Ю': 'Yu', 'Я': 'Ya',
+};
+
+/** Transliterate a single character to ASCII (best-effort; '' if impossible). */
+function transliterateChar(ch: string): string {
+  if (ch.charCodeAt(0) < 128) return ch;
+  if (TRANSLIT_MAP[ch] !== undefined) return TRANSLIT_MAP[ch];
+  // NFKD decomposition handles most Latin-1 supplement accented letters
+  // (é→e, ñ→n, etc.) by splitting them into base char + combining mark.
+  const norm = ch.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  if (norm && [...norm].every((c) => c.charCodeAt(0) < 128)) return norm;
+  // Cannot transliterate — strip
+  return '';
+}
+
+/* ------------------------------------------------------------------ */
+/* Slug generator                                                     */
+/* ------------------------------------------------------------------ */
+
+type SlugOptions = {
+  separator: string; // '-' | '_' | '.'
+  lowercase: boolean;
+  stripDiacritics: boolean;
+  stripStopWords: boolean;
+  stripEmojisSymbols: boolean;
+  transliterate: boolean;
+  maxLength: number; // 0 = no limit
+};
+
+function generateSlug(input: string, opts: SlugOptions): string {
+  let s = input;
+
+  // 0. Transliterate non-Latin scripts
+  if (opts.transliterate) {
+    s = Array.from(s).map(transliterateChar).join('');
+  }
+
+  // 1. NFKD normalize + strip combining diacritic marks
+  if (opts.stripDiacritics) {
+    s = s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  // 2. Remove stop words (split on any non letter/digit run)
+  if (opts.stripStopWords) {
+    s = s
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w.length > 0 && !STOP_WORDS.has(w.toLowerCase()))
+      .join(' ');
+  }
+
+  // 3. Strip emojis (Extended_Pictographic) + Unicode symbols (\p{S})
+  if (opts.stripEmojisSymbols) {
+    s = s.replace(EMOJI_REGEX, '').replace(/\p{S}/gu, '');
+  }
+
+  // 4. Replace any run of non-alphanumeric chars with the separator
+  s = s.replace(/[^\p{L}\p{N}]+/gu, opts.separator);
+
+  // 5. Collapse consecutive separators
+  const esc = opts.separator === '.' ? '\\.' : opts.separator;
+  s = s.replace(new RegExp(`${esc}{2,}`, 'g'), opts.separator);
+
+  // 6. Trim leading / trailing separators
+  s = s.replace(new RegExp(`^${esc}+|${esc}+$`, 'g'), '');
+
+  // 7. Lowercase
+  if (opts.lowercase) s = s.toLowerCase();
+
+  // 8. Truncate on a word boundary (don't cut a word in half)
+  if (opts.maxLength > 0 && s.length > opts.maxLength) {
+    const sub = s.slice(0, opts.maxLength);
+    const lastSep = sub.lastIndexOf(opts.separator);
+    s = lastSep > 0 ? sub.slice(0, lastSep) : sub;
+  }
+
+  return s;
+}
+
+/* ------------------------------------------------------------------ */
+/* UI                                                                 */
+/* ------------------------------------------------------------------ */
+
+type SeparatorKey = '-' | '_' | '.';
+
+const EXAMPLES = [
+  '10 Ways to Use QR for Business!',
+  'Café & Restaurant Menu — Best Picks',
+  'Cómo crear códigos QR 🚀',
+  'Привет, мир!',
+  'The Ultimate Guide to PDF Tools (2024)',
+];
+
+export default function SlugGeneratorClient() {
+  const [input, setInput] = useState('10 Ways to Use QR for Business!');
+  const [separator, setSeparator] = useState<SeparatorKey>('-');
+  const [lowercase, setLowercase] = useState(true);
+  const [stripDiacritics, setStripDiacritics] = useState(true);
+  const [stripStopWords, setStripStopWords] = useState(false);
+  const [stripEmojisSymbols, setStripEmojisSymbols] = useState(true);
+  const [transliterate, setTransliterate] = useState(true);
+  const [maxLength, setMaxLength] = useState(0); // 0 = no limit
+
+  const [slug, setSlug] = useState('');
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Debounced (200ms) regeneration whenever any input or option changes
+  useEffect(() => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    debounceTimer.current = setTimeout(() => {
+      setSlug(
+        generateSlug(input, {
+          separator,
+          lowercase,
+          stripDiacritics,
+          stripStopWords,
+          stripEmojisSymbols,
+          transliterate,
+          maxLength,
+        }),
+      );
+      setCopied(false);
+    }, 200);
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    };
+  }, [
+    input,
+    separator,
+    lowercase,
+    stripDiacritics,
+    stripStopWords,
+    stripEmojisSymbols,
+    transliterate,
+    maxLength,
+  ]);
+
+  const handleCopy = useCallback(async () => {
+    if (!slug) return;
+    try {
+      await navigator.clipboard.writeText(slug);
+      setCopied(true);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Fallback for non-secure contexts (HTTP, old browsers)
+      const ta = document.createElement('textarea');
+      ta.value = slug;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        setCopied(true);
+        if (copyTimer.current) clearTimeout(copyTimer.current);
+        copyTimer.current = setTimeout(() => setCopied(false), 1800);
+      } catch {
+        /* ignore */
+      }
+      document.body.removeChild(ta);
+    }
+  }, [slug]);
+
+  const separatorOptions: { key: SeparatorKey; label: string; display: string }[] = [
+    { key: '-', label: 'Hyphen', display: 'a-b' },
+    { key: '_', label: 'Underscore', display: 'a_b' },
+    { key: '.', label: 'Dot', display: 'a.b' },
+  ];
+
+  const optionToggles: {
+    key: string;
+    label: string;
+    val: boolean;
+    set: (v: boolean) => void;
+  }[] = [
+    { key: 'lower', label: 'Lowercase', val: lowercase, set: setLowercase },
+    { key: 'diacritics', label: 'Strip diacritics / accents (é → e, ñ → n)', val: stripDiacritics, set: setStripDiacritics },
+    { key: 'stopwords', label: 'Strip stop words (a, the, of, in, ...)', val: stripStopWords, set: setStripStopWords },
+    { key: 'emojis', label: 'Strip emojis & symbols (★, ©, →, ...)', val: stripEmojisSymbols, set: setStripEmojisSymbols },
+    { key: 'translit', label: 'Transliterate non-Latin scripts (Cyrillic, Greek)', val: transliterate, set: setTransliterate },
+  ];
+
+  return (
+    <GeneratorToolShell
+      title="Slug Generator"
+      seoTitle="Free Slug Generator Online — URL Slugs from Text | QREndlessPro"
+      seoDescription="Turn any title, heading or product name into a clean, URL-friendly slug. Pick hyphen, underscore or dot separators; lowercase; strip diacritics, stop words, emojis and symbols; set a max length. 100% browser-based, free, no signup."
+      features={[
+        {
+          icon: Type,
+          title: 'Text → Clean Slug',
+          desc: 'Paste any title, heading or product name and get a URL-safe slug instantly. Spaces become separators, punctuation is removed, and everything is collapsed into one tidy string.',
+        },
+        {
+          icon: Slash,
+          title: 'Three Separators',
+          desc: 'Switch between hyphen (-), underscore (_) or dot (.) with a single click. Perfect for blog URLs (hyphen), file names (underscore) or extension-style slugs (dot).',
+        },
+        {
+          icon: Shield,
+          title: '100% Private',
+          desc: 'All processing happens in your browser. Your text is never uploaded to a server, logged, or sent anywhere. No signup, no tracking, no rate limits.',
+        },
+        {
+          icon: Star,
+          title: 'Smart Options',
+          desc: 'Strip diacritics, stop words, emojis and symbols. Transliterate Cyrillic and Greek. Set a max length and truncate on a word boundary (no half-words).',
+        },
+      ]}
+      faqs={[
+        {
+          q: 'What is a URL slug?',
+          a: 'A slug is the human-readable, URL-safe part of a web address that identifies a specific page. For example, in https://example.com/blog/10-ways-to-use-qr, the slug is "10-ways-to-use-qr". Slugs should be lowercase, contain only letters, digits and separators (usually hyphens), and have no spaces or special characters.',
+        },
+        {
+          q: 'Which separator should I use?',
+          a: 'For SEO-friendly blog and article URLs, hyphens (-) are the standard — Google treats hyphens as word separators. Underscores (_) are better for file names and database keys, while dots (.) are sometimes used for extension-style slugs or to mimic file extensions. Most websites should stick with hyphens.',
+        },
+        {
+          q: 'What does "strip diacritics" do?',
+          a: 'It removes accent marks from characters: é → e, ñ → n, ü → u, ç → c. This is done via Unicode NFKD normalization followed by removing combining diacritical marks (\u0300-\u036f). The result is an ASCII-clean slug that works in any browser or server.',
+        },
+        {
+          q: 'How does "strip stop words" help?',
+          a: 'Stop words like "a", "the", "of", "in", "to" add length to a slug without adding meaning. Removing them gives shorter, more focused slugs: "the ultimate guide to pdf tools" → "ultimate-guide-pdf-tools". This is optional — many sites keep stop words for readability.',
+        },
+        {
+          q: 'How does the max length truncation work?',
+          a: 'When you set a max length (e.g., 60 chars), the slug is cut at that limit but on a separator boundary — so it never splits a word in half. For example, truncating "ultimate-guide-pdf-tools" at 18 chars yields "ultimate-guide-pdf", not "ultimate-guide-pdf-t".',
+        },
+      ]}
+      toolArea={
+        <div className="space-y-5">
+          {/* INPUT */}
+          <div>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+              Input Text
+            </label>
+            <Textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Type or paste a title, heading or product name..."
+              className="min-h-24 resize-y font-medium"
+              aria-label="Input text to slugify"
+            />
+            {/* Example chips */}
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {EXAMPLES.map((ex) => (
+                <button
+                  key={ex}
+                  type="button"
+                  onClick={() => setInput(ex)}
+                  className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-1 text-[10px] font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                >
+                  {ex}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* SEPARATOR */}
+          <div>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+              Separator
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {separatorOptions.map((opt) => {
+                const active = separator === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setSeparator(opt.key)}
+                    aria-pressed={active}
+                    className={[
+                      'flex flex-col items-center gap-0.5 rounded-md border px-2 py-2 transition-colors',
+                      active
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border/40 hover:bg-muted/40 text-foreground',
+                    ].join(' ')}
+                  >
+                    <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">
+                      {opt.label}
+                    </span>
+                    <span className="font-mono text-sm font-bold">{opt.display}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* OUTPUT */}
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                Generated Slug
+              </label>
+              <span className="ml-auto text-[10px] text-muted-foreground/60 font-medium">
+                {slug.length} chars
+              </span>
+            </div>
+            <div className="flex items-stretch gap-2">
+              <Input
+                value={slug}
+                readOnly
+                placeholder="your-slug-here"
+                className="flex-1 font-mono text-sm sm:text-base font-semibold"
+                aria-label="Generated slug (read-only)"
+              />
+              <Button
+                onClick={handleCopy}
+                variant="default"
+                className="shrink-0 h-auto px-4 font-semibold"
+                aria-label="Copy slug to clipboard"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-4 w-4 mr-1.5 text-emerald-400" /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4 mr-1.5" /> Copy Slug
+                  </>
+                )}
+              </Button>
+            </div>
+            {copied && (
+              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                <Check className="h-3 w-3" /> Copied to clipboard
+              </p>
+            )}
+          </div>
+
+          {/* URL PREVIEW */}
+          <div className="rounded-md border border-border/40 bg-muted/30 p-3">
+            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <Link className="h-3 w-3" /> URL Preview
+            </div>
+            <div className="font-mono text-xs sm:text-sm break-all leading-relaxed">
+              <span className="text-muted-foreground">https://example.com/blog/</span>
+              <span className="bg-primary/15 text-primary rounded px-1 py-0.5 font-bold">
+                {slug || 'your-slug-here'}
+              </span>
+            </div>
+          </div>
+
+          {/* OPTIONS */}
+          <div>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+              Options
+            </label>
+            <div className="space-y-2">
+              {optionToggles.map((opt) => (
+                <label
+                  key={opt.key}
+                  className="flex items-start gap-2.5 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors"
+                >
+                  <Checkbox
+                    checked={opt.val}
+                    onCheckedChange={(v) => opt.set(v === true)}
+                    className="mt-0.5"
+                  />
+                  <span className="text-[11px] font-medium text-foreground leading-snug">
+                    {opt.label}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* MAX LENGTH */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                Max Length
+              </label>
+              <span className="text-xs font-bold text-foreground">
+                {maxLength === 0 ? 'No limit' : `${maxLength} chars`}
+              </span>
+            </div>
+            <Slider
+              value={[maxLength]}
+              min={0}
+              max={100}
+              step={1}
+              onValueChange={(v) => setMaxLength(v[0] ?? 0)}
+            />
+            <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1">
+              <span>0 (no limit)</span>
+              <span>100 (max)</span>
+            </div>
+          </div>
+
+          {/* ACTION ROW */}
+          <div className="border-t border-border/40 pt-4 flex flex-wrap gap-2">
+            <Button
+              onClick={handleCopy}
+              className="flex-1 h-11 font-semibold"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-4 w-4 mr-2 text-emerald-400" /> Copied!
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4 mr-2" /> Copy Slug
+                </>
+              )}
+            </Button>
+            <Button
+              variant="secondary"
+              className="flex-1 h-11 font-semibold"
+              onClick={() => {
+                setInput('');
+                setSlug('');
+                setCopied(false);
+              }}
+            >
+              <Slash className="h-4 w-4 mr-2" /> Clear
+            </Button>
+          </div>
+        </div>
+      }
+    />
+  );
+}

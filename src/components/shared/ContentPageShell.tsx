@@ -58,6 +58,17 @@ import {
   Aperture,
   Brush,
   Grid3x3,
+  // ── Icons for the 15 new generator tools ──
+  KeyRound,
+  Fingerprint,
+  AlignLeft,
+  Blend,
+  Square,
+  Binary,
+  Database,
+  Bot,
+  Tag,
+  Link,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -216,6 +227,22 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/image-upscaler/', label: 'Image Upscaler', icon: Maximize, title: 'Free Image Upscaler Online — 2x 3x 4x' },
   { href: '/image-to-oil-painting/', label: 'Oil Painting', icon: Brush, title: 'Free Image to Oil Painting Converter Online' },
   { href: '/image-to-pdf/', label: 'Image to PDF', icon: FileText, title: 'Free Image to PDF Converter Online' },
+  // ── Generators (100% browser-based, Web Crypto API + pure JS) ──
+  { href: '/password-generator/', label: 'Password Generator', icon: KeyRound, title: 'Free Password Generator Online — Strong Secure Passwords' },
+  { href: '/passphrase-generator/', label: 'Passphrase Generator', icon: ShieldCheck, title: 'Free Passphrase Generator Online — Diceware Word Passphrases' },
+  { href: '/uuid-generator/', label: 'UUID Generator', icon: Fingerprint, title: 'Free UUID Generator Online — UUID v4 v1 v7' },
+  { href: '/lorem-ipsum-generator/', label: 'Lorem Ipsum', icon: AlignLeft, title: 'Free Lorem Ipsum Generator Online — Placeholder Text' },
+  { href: '/color-palette-generator/', label: 'Color Palette', icon: Palette, title: 'Free Color Palette Generator Online — Hex RGB HSL' },
+  { href: '/css-gradient-generator/', label: 'CSS Gradient', icon: Blend, title: 'Free CSS Gradient Generator Online — Linear Radial Conic' },
+  { href: '/box-shadow-generator/', label: 'Box Shadow', icon: Square, title: 'Free CSS Box Shadow Generator Online' },
+  { href: '/hash-generator/', label: 'Hash Generator', icon: Hash, title: 'Free Hash Generator Online — MD5 SHA-1 SHA-256 SHA-512' },
+  { href: '/base64-encoder-decoder/', label: 'Base64', icon: Binary, title: 'Free Base64 Encoder Decoder Online — UTF-8 Safe' },
+  { href: '/url-encoder-decoder/', label: 'URL Encoder', icon: Link, title: 'Free URL Encoder Decoder Online — Percent Encoding' },
+  { href: '/slug-generator/', label: 'Slug Generator', icon: Link2, title: 'Free Slug Generator Online — URL Slugs from Text' },
+  { href: '/text-case-converter/', label: 'Text Case', icon: Type, title: 'Free Text Case Converter Online — UPPER lower Title camelCase' },
+  { href: '/dummy-data-generator/', label: 'Dummy Data', icon: Database, title: 'Free Dummy Data Generator Online — Fake Test Data' },
+  { href: '/robots-txt-generator/', label: 'Robots.txt', icon: Bot, title: 'Free Robots.txt Generator Online — SEO Crawler Rules' },
+  { href: '/meta-tag-generator/', label: 'Meta Tags', icon: Tag, title: 'Free Meta Tag Generator Online — SEO Open Graph Twitter' },
   // ── PDF Tools (100% browser-based) ──
   { href: '/pdf-compressor/', label: 'PDF Compressor', icon: Minimize2, title: 'Free PDF Compressor Online' },
   { href: '/pdf-merger/', label: 'PDF Merger', icon: Merge, title: 'Free PDF Merger Online' },
