@@ -581,10 +581,10 @@ export default function ImageFlipperClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: FLIP TOOL
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className={`scroll-mt-14 ${hasImage ? 'flex-1 min-h-0 flex flex-col bg-background' : 'bg-muted/20'}`} id="flip-tool">
-          <div className={hasImage ? 'flex-1 min-h-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12'}>
-            <div className={hasImage ? 'h-full' : 'max-w-6xl mx-auto'}>
-              {!hasImage && (
+        {!hasImage && (
+        <section className="bg-muted/20 scroll-mt-14" id="flip-tool">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-6xl mx-auto">
               <div className="text-center mb-5 sm:mb-8">
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Flip Tool
@@ -597,12 +597,10 @@ export default function ImageFlipperClient() {
                   Download as PNG, JPG, or WebP. Nothing leaves your device.
                 </p>
               </div>
-              )}
 
-              {!hasImage ? (
-                /* ═══════════════════════════════════════════════════════════════════
+                {/* ═══════════════════════════════════════════════════════════════════
                     PRE-UPLOAD: Upload dropzone
-                    ═══════════════════════════════════════════════════════════════════ */
+                    ═══════════════════════════════════════════════════════════════════ */}
                 <Card className="border-border/40 shadow-sm max-w-3xl mx-auto">
                   <CardContent className="p-4 sm:p-6">
                     <div
@@ -661,14 +659,13 @@ export default function ImageFlipperClient() {
                     </p>
                   </CardContent>
                 </Card>
-              ) : (
-                /* ═══════════════════════════════════════════════════════════════════
-                    POST-UPLOAD: SPLIT-VIEW WORKSPACE
-                    Left pane (~60%) — preview on indigo gradient
-                    Right pane (~40%) — settings sidebar on white bg
-                    ═══════════════════════════════════════════════════════════════════ */
-                <div className="flex-1 min-h-0 flex flex-col md:flex-row bg-background overflow-hidden">
-                  {/* ── LEFT PANE: preview on gradient bg ── */}
+            </div>
+          </div>
+        </section>
+        )}
+        {hasImage && (
+        <section className="flex-1 min-h-0 flex flex-col md:flex-row bg-background" id="flip-tool">
+                {/* ── LEFT PANE: preview on gradient bg ── */}
                   <div
                     className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
                     style={{ minHeight: '45vh' }}
@@ -888,11 +885,8 @@ export default function ImageFlipperClient() {
                       </p>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-          </div>
         </section>
+        )}
 
         {!hasImage && (<>
         {/* ═══════════════════════════════════════════════════════════════════

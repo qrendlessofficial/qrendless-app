@@ -663,10 +663,10 @@ export default function BulkImageResizerClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: BULK TOOL
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className={`scroll-mt-14 ${hasImages ? 'flex-1 min-h-0 flex flex-col bg-background' : 'bg-muted/20'}`} id="bulk-tool">
-          <div className={hasImages ? 'flex-1 min-h-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12'}>
-            <div className={hasImages ? 'h-full' : 'max-w-5xl mx-auto'}>
-              {!hasImages && (
+        {!hasImages && (
+        <section className="bg-muted/20 scroll-mt-14" id="bulk-tool">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-5xl mx-auto">
               <div className="text-center mb-5 sm:mb-8">
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Bulk Resizer
@@ -678,12 +678,10 @@ export default function BulkImageResizerClient() {
                   Drag-and-drop, click, or paste images. Set the resize options. Process &amp; download a single ZIP.
                 </p>
               </div>
-              )}
 
-              {!hasImages ? (
-                /* ═══════════════════════════════════════════════════════════════════
+                {/* ═══════════════════════════════════════════════════════════════════
                     PRE-UPLOAD: Dropzone card (drag-drop, click, paste)
-                    ═══════════════════════════════════════════════════════════════════ */
+                    ═══════════════════════════════════════════════════════════════════ */}
                 <Card className="border-border/40 shadow-sm max-w-5xl mx-auto">
                   <CardContent className="p-4 sm:p-6">
                     {error && (
@@ -742,13 +740,12 @@ export default function BulkImageResizerClient() {
                     </p>
                   </CardContent>
                 </Card>
-              ) : (
-                /* ═══════════════════════════════════════════════════════════════════
-                    POST-UPLOAD: SPLIT-VIEW WORKSPACE
-                    Left pane — thumbnail grid on gradient bg (scrollable)
-                    Right pane — bulk settings on white bg (sticky header + scrollable + sticky process)
-                    ═══════════════════════════════════════════════════════════════════ */
-                <div className="flex-1 min-h-0 flex flex-col md:flex-row bg-background overflow-hidden">
+            </div>
+          </div>
+        </section>
+        )}
+        {hasImages && (
+        <section className="flex-1 min-h-0 flex flex-col md:flex-row bg-background" id="bulk-tool">
                   {/* ── LEFT PANE: thumbnail grid on gradient bg ── */}
                   <div
                     className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
@@ -1133,11 +1130,8 @@ export default function BulkImageResizerClient() {
                       </p>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-          </div>
         </section>
+        )}
 
         {!hasImages && (<>
         {/* ═══════════════════════════════════════════════════════════════════
