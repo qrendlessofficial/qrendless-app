@@ -1668,8 +1668,8 @@ export default function BulkImageResizerClient() {
           </div>
         </section>
 
-        </>)}
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

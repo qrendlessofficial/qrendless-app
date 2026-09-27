@@ -1253,8 +1253,8 @@ export default function ImageRotatorClient() {
           </div>
         </section>
 
-        </>)}
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );

@@ -1283,8 +1283,8 @@ export default function ImageFlipperClient() {
           </div>
         </section>
 
-        </>)}
         <PremiumFooter />
+        </>)}
       </div>
     </ContentPageShell>
   );
