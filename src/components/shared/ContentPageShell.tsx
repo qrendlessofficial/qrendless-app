@@ -54,6 +54,9 @@ import {
   Type,
   FileInput,
   Braces,
+  Contrast,
+  Aperture,
+  Brush,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -206,6 +209,12 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/image-rotator/', label: 'Image Rotator', icon: RotateCw, title: 'Free Image Rotator Online — Rotate 90 180 270 Degrees' },
   { href: '/image-flipper/', label: 'Image Flipper', icon: FlipHorizontal, title: 'Free Image Flipper Online — Flip Horizontally or Vertically' },
   { href: '/bulk-image-resizer/', label: 'Bulk Image Resizer', icon: Images, title: 'Free Bulk Image Resizer — Resize Multiple Images at Once' },
+  { href: '/image-to-pixel/', label: 'Pixel Art', icon: Grid3x3, title: 'Free Image to Pixel Art Converter Online' },
+  { href: '/image-to-bw/', label: 'B&W Converter', icon: Contrast, title: 'Free Image to Black and White Converter Online' },
+  { href: '/image-to-blur/', label: 'Image Blur', icon: Aperture, title: 'Free Image to Blur Converter Online' },
+  { href: '/image-upscaler/', label: 'Image Upscaler', icon: Maximize, title: 'Free Image Upscaler Online — 2x 3x 4x' },
+  { href: '/image-to-oil-painting/', label: 'Oil Painting', icon: Brush, title: 'Free Image to Oil Painting Converter Online' },
+  { href: '/image-to-pdf/', label: 'Image to PDF', icon: FileText, title: 'Free Image to PDF Converter Online' },
   // ── PDF Tools (100% browser-based) ──
   { href: '/pdf-compressor/', label: 'PDF Compressor', icon: Minimize2, title: 'Free PDF Compressor Online' },
   { href: '/pdf-merger/', label: 'PDF Merger', icon: Merge, title: 'Free PDF Merger Online' },
