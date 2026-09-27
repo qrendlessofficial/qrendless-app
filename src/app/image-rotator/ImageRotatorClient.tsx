@@ -576,9 +576,10 @@ export default function ImageRotatorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: ROTATOR TOOL
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="rotator-tool">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-6xl mx-auto">
+        <section className={`scroll-mt-14 ${hasImage ? 'flex-1 min-h-0 flex flex-col bg-background' : 'bg-muted/20'}`} id="rotator-tool">
+          <div className={hasImage ? 'flex-1 min-h-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12'}>
+            <div className={hasImage ? 'h-full' : 'max-w-6xl mx-auto'}>
+              {!hasImage && (
               <div className="text-center mb-5 sm:mb-8">
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Image Rotator Tool
@@ -590,6 +591,7 @@ export default function ImageRotatorClient() {
                   Upload a PNG, JPG, WebP, GIF, or BMP. Use the quick buttons or the slider. Download the rotated image in any format. All processing happens in your browser.
                 </p>
               </div>
+              )}
 
               {!hasImage ? (
                 /* ═══════════════════════════════════════════════════════════════════
