@@ -175,9 +175,25 @@
     input[type="tel"],
     input[type="number"],
     input[type="search"],
+    input[type="password"],
     textarea,
     select {
       font-size: 16px !important;
+    }
+
+    /* iOS HIG: 44pt minimum touch targets for interactive elements in the
+       main content (sections + #tool). Excludes <header>/<footer>/<nav> —
+       those stay compact (footer links, header icons). Covers format-button
+       grids, type-selector pills, checkboxes, and icon buttons. */
+    #tool button,
+    section button,
+    #tool [role="button"],
+    section [role="button"],
+    [role="checkbox"],
+    [role="switch"],
+    #tool label,
+    section label {
+      min-height: 44px;
     }
 
     /* Enable touch scroll delegation to nested overflow-y-auto containers.
@@ -698,7 +714,9 @@ body:has([data-scroll-root]) {
   scroll-behavior: auto !important;
 }
 
-/* Prevent overscroll bounce on iOS (causes scroll lag) */
+/* Prevent overscroll bounce on iOS (causes scroll lag) + stop text auto-inflation */
 html {
   overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }

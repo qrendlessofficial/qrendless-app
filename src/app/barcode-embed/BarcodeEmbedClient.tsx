@@ -470,7 +470,7 @@ ${imgTag}
     // Open a blank tab, then write a minimal HTML doc containing the barcode image.
     const w = window.open('', '_blank');
     if (!w) return;
-    w.document.write(`<!DOCTYPE html><html><head><title>Barcode Preview — ${currentType?.name || selectedType}</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff;font-family:system-ui,sans-serif}img{max-width:100%;height:auto}</style></head><body><img src="${renderResult.dataUrl}" alt="${(altText || `${currentType?.name || selectedType} barcode: ${data}`).replace(/"/g, '&quot;')}" /></body></html>`);
+    w.document.write(`<!DOCTYPE html><html><head><title>Barcode Preview — ${currentType?.name || selectedType}</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100dvh;background:#fff;font-family:system-ui,sans-serif}img{max-width:100%;height:auto}</style></head><body><img src="${renderResult.dataUrl}" alt="${(altText || `${currentType?.name || selectedType} barcode: ${data}`).replace(/"/g, '&quot;')}" /></body></html>`);
     w.document.close();
   }, [renderResult, currentType, selectedType, altText, data]);
 

@@ -83,7 +83,7 @@ export default function SitemapPage() {
     1; // Sitemap page itself
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-dvh flex flex-col bg-background">
       {/* ── Header with Back Button ── */}
       <header className="shrink-0 border-b border-border/40 bg-background/95 backdrop-blur-md">
         <div className="mx-auto max-w-4xl flex items-center gap-3 px-4 sm:px-6 h-14 sm:h-16">

@@ -101,7 +101,7 @@ ${n} QR codes are static, meaning the encoded data is fixed at generation time a
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(fjl) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(hjl) }} />
       <AppPageShell initialMode="single" initialCategory={td.categoryId} initialType={td.typeId} />
-      <div id="tool-seo-content" className="min-h-screen bg-background">
+      <div id="tool-seo-content" className="min-h-dvh bg-background">
         {/* Breadcrumb back to category */}
         <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-20 pb-4">
           <nav className="flex items-center gap-2 text-sm text-muted-foreground">

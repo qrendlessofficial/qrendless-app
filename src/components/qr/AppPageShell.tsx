@@ -551,7 +551,7 @@ function AppHeader() {
 
   return (
     <Fragment>
-    <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50" style={{ contain: 'style paint' }}>
+    <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50 pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
       <div className="flex h-14 sm:h-14 w-full items-center px-2 sm:px-4 lg:px-6 xl:px-8 gap-1 sm:gap-3">
         {/* Brand / Home link — v16: instant nav (setMode + router.push) instead of
             full-page reload. Same pattern as tool clicks: sync state first for

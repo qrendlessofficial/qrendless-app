@@ -31,7 +31,7 @@ export default function GlobalError({
     error.message.includes('Unexpected token');
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="min-h-dvh flex items-center justify-center bg-background p-4">
       <div className="max-w-md w-full space-y-4 text-center">
         <div className="h-14 w-14 rounded-2xl bg-amber-100 dark:bg-amber-950/30 flex items-center justify-center mx-auto">
           <AlertTriangle className="h-7 w-7 text-amber-600 dark:text-amber-400" />

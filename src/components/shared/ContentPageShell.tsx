@@ -296,7 +296,7 @@ function ContentPageHeaderImpl() {
 
   return (
     <Fragment>
-    <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50" style={{ contain: 'style paint' }}>
+    <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50 pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
       <div className="flex h-14 sm:h-14 w-full items-center px-2 sm:px-4 lg:px-6 xl:px-8 gap-1 sm:gap-3">
         {/* Brand / Home link */}
         <a
@@ -441,7 +441,7 @@ function ContentPageHeaderImpl() {
       <div className="fixed inset-0 z-50 lg:hidden" onClick={() => setMobileMenuOpen(false)}>
         <div className="absolute inset-0 bg-black/50" />
         <div
-          className="absolute right-0 top-0 h-full w-64 bg-background border-l border-border/40 p-4 overflow-y-auto"
+          className="fixed inset-y-0 right-0 h-full w-64 max-h-dvh bg-background border-l border-border/40 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="space-y-1">

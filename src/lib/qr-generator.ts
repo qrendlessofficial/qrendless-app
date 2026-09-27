@@ -1239,7 +1239,7 @@ export function printQR(dataUrl: string, svgString?: string, sizeMM?: number): v
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
+      min-height: 100dvh;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     img, svg {
