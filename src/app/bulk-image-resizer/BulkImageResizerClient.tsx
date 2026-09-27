@@ -8,7 +8,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   Layers,
@@ -25,6 +24,7 @@ import {
   Users,
   Boxes,
   ArrowRight,
+  ArrowLeft,
   Archive,
   Image as ImageIcon,
   AlertCircle,
@@ -564,9 +564,13 @@ export default function BulkImageResizerClient() {
 
 
 
+  // ── Whether images have been uploaded — drives the split-view workspace layout ──
+  const hasImages = images.length > 0;
+
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={hasImages ? 'flex h-full flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
+        {!hasImages && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO
             ═══════════════════════════════════════════════════════════════════ */}
@@ -654,12 +658,15 @@ export default function BulkImageResizerClient() {
           </div>
         </section>
 
+        </>)}
+
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: BULK TOOL
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="bulk-tool">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-5xl mx-auto">
+        <section className={`scroll-mt-14 ${hasImages ? 'flex-1 min-h-0 flex flex-col bg-background' : 'bg-muted/20'}`} id="bulk-tool">
+          <div className={hasImages ? 'flex-1 min-h-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12'}>
+            <div className={hasImages ? 'h-full' : 'max-w-5xl mx-auto'}>
+              {!hasImages && (
               <div className="text-center mb-5 sm:mb-8">
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Bulk Resizer
@@ -671,147 +678,247 @@ export default function BulkImageResizerClient() {
                   Drag-and-drop, click, or paste images. Set the resize options. Process &amp; download a single ZIP.
                 </p>
               </div>
+              )}
 
-              <Card className="border-border/40 shadow-sm">
-                <CardContent className="p-4 sm:p-6">
-                  {error && (
-                    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-950/30 p-3">
-                      <div className="flex items-start gap-2">
-                        <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-                        <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed">{error}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
-                    {/* ── Left: upload zone + image list ── */}
-                    <div className="lg:col-span-2 space-y-4">
-                      {/* Drop zone */}
-                      <div
-                        onDragOver={handleDragOver}
-                        onDragLeave={handleDragLeave}
-                        onDrop={handleDrop}
-                        onClick={() => fileInputRef.current?.click()}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            fileInputRef.current?.click();
-                          }
-                        }}
-                        role="button"
-                        tabIndex={0}
-                        aria-label="Upload images — click, drag and drop, or paste from clipboard"
-                        className={`relative cursor-pointer rounded-xl border-2 border-dashed transition-colors p-5 sm:p-8 text-center ${
-                          dragOver
-                            ? 'border-primary bg-primary/5'
-                            : 'border-border/60 hover:border-primary/60 hover:bg-muted/30'
-                        }`}
-                      >
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,.png,.jpg,.jpeg,.webp,.gif,.bmp"
-                          multiple
-                          onChange={handleFileChange}
-                          className="hidden"
-                          id="bulk-image-upload"
-                        />
-                        <div className="flex flex-col items-center gap-2">
-                          <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                            <Upload className="h-5 w-5" />
-                          </div>
-                          <p className="text-xs sm:text-sm font-bold text-foreground">
-                            Click, drag-and-drop, or paste images here
-                          </p>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed max-w-md">
-                            Select multiple JPG, PNG, WebP, GIF, or BMP files.
-                            To paste a screenshot, press <kbd className="px-1 py-0.5 rounded border border-border bg-muted text-[10px] font-mono">Ctrl/Cmd + V</kbd>.
-                          </p>
+              {!hasImages ? (
+                /* ═══════════════════════════════════════════════════════════════════
+                    PRE-UPLOAD: Dropzone card (drag-drop, click, paste)
+                    ═══════════════════════════════════════════════════════════════════ */
+                <Card className="border-border/40 shadow-sm max-w-5xl mx-auto">
+                  <CardContent className="p-4 sm:p-6">
+                    {error && (
+                      <div className="mb-4 rounded-lg border border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-950/30 p-3">
+                        <div className="flex items-start gap-2">
+                          <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                          <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed">{error}</p>
                         </div>
                       </div>
+                    )}
 
-                      {/* Image list */}
-                      {images.length > 0 ? (
-                        <div>
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                              <ImageIcon className="h-3.5 w-3.5" /> Uploaded
-                              <Badge variant="secondary" className="ml-1 text-[10px] font-mono">
-                                {images.length} image{images.length === 1 ? '' : 's'}
-                              </Badge>
+                    <div
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                      onClick={() => fileInputRef.current?.click()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          fileInputRef.current?.click();
+                        }
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label="Upload images — click, drag and drop, or paste from clipboard"
+                      className={`relative cursor-pointer rounded-xl border-2 border-dashed transition-colors p-5 sm:p-8 text-center flex flex-col items-center gap-2 min-h-[200px] justify-center ${
+                        dragOver
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border/60 hover:border-primary/60 hover:bg-muted/30'
+                      }`}
+                    >
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,.png,.jpg,.jpeg,.webp,.gif,.bmp"
+                        multiple
+                        onChange={handleFileChange}
+                        className="hidden"
+                        id="bulk-image-upload"
+                      />
+                      <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <Upload className="h-5 w-5" />
+                      </div>
+                      <p className="text-xs sm:text-sm font-bold text-foreground">
+                        Click, drag-and-drop, or paste images here
+                      </p>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed max-w-md">
+                        Select multiple JPG, PNG, WebP, GIF, or BMP files.
+                        To paste a screenshot, press <kbd className="px-1 py-0.5 rounded border border-border bg-muted text-[10px] font-mono">Ctrl/Cmd + V</kbd>.
+                      </p>
+                    </div>
+
+                    <p className="mt-3 text-[10px] text-muted-foreground flex items-center justify-center gap-1 leading-snug text-center">
+                      <ClipboardPaste className="h-3 w-3 shrink-0" />
+                      <span>Tip: press Ctrl/Cmd+V to paste from clipboard.</span>
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                /* ═══════════════════════════════════════════════════════════════════
+                    POST-UPLOAD: SPLIT-VIEW WORKSPACE
+                    Left pane — thumbnail grid on gradient bg (scrollable)
+                    Right pane — bulk settings on white bg (sticky header + scrollable + sticky process)
+                    ═══════════════════════════════════════════════════════════════════ */
+                <div className="flex-1 min-h-0 flex flex-col md:flex-row bg-background overflow-hidden">
+                  {/* ── LEFT PANE: thumbnail grid on gradient bg ── */}
+                  <div
+                    className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
+                    style={{ minHeight: '45vh' }}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                  >
+                    {/* Decorative blobs */}
+                    <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
+                    <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
+
+                    {/* Header — count + add more + clear all + hidden file input */}
+                    <div className="shrink-0 relative z-10 px-3 sm:px-5 pt-3 pb-2 flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/85">
+                        <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Uploaded
+                        <span className="inline-flex items-center justify-center rounded-full bg-white/15 border border-white/20 px-2 py-0.5 text-[10px] text-white font-mono ml-1">
+                          {images.length}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold text-white/90 bg-white/10 border border-white/20 hover:bg-white/20 transition-colors no-underline"
+                          aria-label="Add more images"
+                        >
+                          <Upload className="h-3 w-3" aria-hidden="true" /> Add more
+                        </button>
+                        <button
+                          type="button"
+                          onClick={clearAll}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold text-white/80 hover:text-white hover:bg-white/10 transition-colors no-underline"
+                          aria-label="Clear all images"
+                        >
+                          <Trash2 className="h-3 w-3" aria-hidden="true" /> Clear
+                        </button>
+                      </div>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,.png,.jpg,.jpeg,.webp,.gif,.bmp"
+                        multiple
+                        onChange={handleFileChange}
+                        className="hidden"
+                        id="bulk-image-upload"
+                      />
+                    </div>
+
+                    {/* Thumbnail grid (scrollable inside the pane) */}
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 pt-0 relative z-10">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+                        {images.map((img) => (
+                          <div
+                            key={img.id}
+                            className="group relative rounded-lg border border-white/15 bg-white/5 overflow-hidden"
+                          >
+                            <div className="aspect-square bg-white/5 flex items-center justify-center overflow-hidden">
+                              <img
+                                src={img.url}
+                                alt={img.file.name}
+                                className="max-w-full max-h-full object-contain"
+                              />
                             </div>
-                            <Button
+                            <div className="p-1.5 sm:p-2">
+                              <p className="text-[10px] font-medium text-white/90 truncate" title={img.file.name}>
+                                {img.file.name}
+                              </p>
+                              <p className="text-[9px] text-white/60 font-mono leading-tight">
+                                {img.origWidth}×{img.origHeight}
+                              </p>
+                              <p className="text-[9px] text-white/60 font-mono leading-tight">
+                                {formatBytes(img.origSize)}
+                              </p>
+                            </div>
+                            <button
                               type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={clearAll}
-                              className="h-8 text-xs text-muted-foreground hover:text-red-600 dark:hover:text-red-400"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeImage(img.id);
+                              }}
+                              aria-label={`Remove ${img.file.name}`}
+                              className="absolute top-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 border border-border/60 text-muted-foreground hover:text-red-600 hover:border-red-400 transition-colors"
                             >
-                              <Trash2 className="h-3.5 w-3.5 mr-1.5" /> Clear all
-                            </Button>
+                              <X className="h-3.5 w-3.5" />
+                            </button>
                           </div>
-
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 max-h-80 overflow-y-auto pr-1">
-                            {images.map((img) => (
-                              <div
-                                key={img.id}
-                                className="group relative rounded-lg border border-border/40 bg-card overflow-hidden"
-                              >
-                                <div className="aspect-square bg-muted/40 flex items-center justify-center overflow-hidden">
-                                  <img
-                                    src={img.url}
-                                    alt={img.file.name}
-                                    className="max-w-full max-h-full object-contain"
-                                  />
-                                </div>
-                                <div className="p-1.5 sm:p-2">
-                                  <p className="text-[10px] font-medium text-foreground truncate" title={img.file.name}>
-                                    {img.file.name}
-                                  </p>
-                                  <p className="text-[9px] text-muted-foreground font-mono leading-tight">
-                                    {img.origWidth}×{img.origHeight}
-                                  </p>
-                                  <p className="text-[9px] text-muted-foreground font-mono leading-tight">
-                                    {formatBytes(img.origSize)}
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeImage(img.id);
-                                  }}
-                                  aria-label={`Remove ${img.file.name}`}
-                                  className="absolute top-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 border border-border/60 text-muted-foreground hover:text-red-600 hover:border-red-400 transition-colors"
-                                >
-                                  <X className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-
-                          <div className="mt-2 text-[10px] text-muted-foreground/70 flex flex-wrap gap-x-3 gap-y-1">
-                            <span>Total: <span className="font-mono font-semibold text-foreground">{formatBytes(totals.bytes)}</span></span>
-                            {images.length > 1 && (
-                              <>
-                                <span>Width: <span className="font-mono font-semibold text-foreground">{totals.minW}–{totals.maxW}px</span></span>
-                                <span>Height: <span className="font-mono font-semibold text-foreground">{totals.minH}–{totals.maxH}px</span></span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="text-[10px] text-muted-foreground/70 text-center">
-                          No images yet — add some to start resizing.
-                        </p>
-                      )}
+                        ))}
+                      </div>
                     </div>
 
-                    {/* ── Right: settings + actions ── */}
-                    <div className="space-y-4">
-                      {/* Resize mode toggle */}
+                    {/* Info bar — count + total + dim range */}
+                    <div className="shrink-0 relative z-10 px-3 sm:px-5 pb-3">
+                      <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
+                          {images.length} image{images.length === 1 ? '' : 's'} · {formatBytes(totals.bytes)}
+                        </span>
+                        {images.length > 1 && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
+                            {totals.minW}–{totals.maxW} × {totals.minH}–{totals.maxH}px
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Processing overlay (replaces info bar while processing) */}
+                    {processing && (
+                      <div className="shrink-0 relative z-10 px-3 sm:px-5 pb-3">
+                        <div className="rounded-full bg-white/15 border border-white/20 px-3 py-1.5 text-[10px] text-white flex items-center gap-2">
+                          <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                          <span>Processing {progress.current} of {progress.total}…</span>
+                          <span className="ml-auto font-mono">{progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0}%</span>
+                        </div>
+                        <div className="mt-1.5 h-1.5 rounded-full bg-white/15 overflow-hidden">
+                          <div
+                            className="h-full bg-white/80 transition-all duration-150"
+                            style={{ width: `${progress.total > 0 ? (progress.current / progress.total) * 100 : 0}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Error display (in gradient pane) */}
+                    {error && (
+                      <div className="shrink-0 relative z-10 px-3 sm:px-5 pb-3">
+                        <div className="rounded-lg border border-amber-300/30 bg-amber-500/10 px-3 py-2 text-[10px] text-amber-100 flex items-start gap-2">
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span className="leading-relaxed">{error}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* ── RIGHT PANE: settings on white bg ── */}
+                  <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
+                    {/* Sticky header — title + Back */}
+                    <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Layers className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                        <span className="text-sm font-bold text-foreground truncate">Bulk Image Resizer</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearAll}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline"
+                        aria-label="Clear all images and pick another"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back
+                      </button>
+                    </div>
+
+                    {/* File info badge — count + total bytes */}
+                    <div className="shrink-0 px-4 sm:px-5 py-2 border-b border-border/40 bg-muted/30">
+                      <div className="flex items-center gap-2 text-[10px] sm:text-xs text-muted-foreground min-w-0">
+                        <ImageIcon className="h-3.5 w-3.5 shrink-0 text-primary/80" aria-hidden="true" />
+                        <span className="font-semibold text-foreground truncate">
+                          {images.length} image{images.length === 1 ? '' : 's'}
+                        </span>
+                        <span className="opacity-60 shrink-0">·</span>
+                        <span className="tabular-nums shrink-0">{formatBytes(totals.bytes)} total</span>
+                      </div>
+                    </div>
+
+                    {/* Scrollable settings area */}
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
+                      {/* ── Resize Mode toggle ── */}
                       <div>
-                        <Label className="text-xs font-bold text-foreground mb-2 block">Resize Mode</Label>
+                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+                          Resize Mode
+                        </Label>
                         <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted/60">
                           <button
                             type="button"
@@ -838,11 +945,11 @@ export default function BulkImageResizerClient() {
                         </div>
                       </div>
 
-                      {/* Pixels mode: width / height inputs */}
+                      {/* ── Pixels mode: width / height inputs ── */}
                       {resizeMode === 'pixels' && (
-                        <>
+                        <div className="border-t border-border/40 pt-4 space-y-3">
                           <div>
-                            <Label htmlFor="ir-width" className="text-xs font-bold text-foreground mb-2 block">
+                            <Label htmlFor="ir-width" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
                               Target Width (px)
                             </Label>
                             <Input
@@ -858,7 +965,7 @@ export default function BulkImageResizerClient() {
                             />
                           </div>
                           <div>
-                            <Label htmlFor="ir-height" className="text-xs font-bold text-foreground mb-2 block">
+                            <Label htmlFor="ir-height" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
                               Target Height (px)
                             </Label>
                             <Input
@@ -873,8 +980,6 @@ export default function BulkImageResizerClient() {
                               placeholder="600"
                             />
                           </div>
-
-                          {/* Maintain aspect ratio toggle */}
                           <label className="flex items-center gap-2 cursor-pointer select-none">
                             <input
                               type="checkbox"
@@ -890,13 +995,13 @@ export default function BulkImageResizerClient() {
                               Each image is scaled by its own aspect ratio.
                             </p>
                           )}
-                        </>
+                        </div>
                       )}
 
-                      {/* Percent mode: slider */}
+                      {/* ── Percent mode: slider ── */}
                       {resizeMode === 'percent' && (
-                        <div>
-                          <Label htmlFor="ir-percent" className="text-xs font-bold text-foreground mb-2 block">
+                        <div className="border-t border-border/40 pt-4 space-y-2">
+                          <Label htmlFor="ir-percent" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                             Scale: <span className="font-mono text-primary">{percent}%</span>
                           </Label>
                           <input
@@ -922,9 +1027,9 @@ export default function BulkImageResizerClient() {
                         </div>
                       )}
 
-                      {/* Output format */}
-                      <div>
-                        <Label htmlFor="ir-format" className="text-xs font-bold text-foreground mb-2 block">
+                      {/* ── Output format ── */}
+                      <div className="border-t border-border/40 pt-4 space-y-2">
+                        <Label htmlFor="ir-format" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Output Format
                         </Label>
                         <select
@@ -937,50 +1042,14 @@ export default function BulkImageResizerClient() {
                           <option value="png">PNG — lossless, keeps transparency</option>
                           <option value="webp">WebP — modern, smallest at high quality</option>
                         </select>
+                        <p className="text-[10px] text-muted-foreground/70 leading-tight">
+                          Quality fixed at 85% (resizer, not compressor).
+                        </p>
                       </div>
 
-                      {/* Quality is fixed at 85% — slider removed (this is a resizer, not a compressor) */}
-
-                      {/* Process button */}
-                      <Button
-                        onClick={handleProcessAndZip}
-                        disabled={processing || images.length === 0}
-                        className="w-full h-11 font-semibold"
-                      >
-                        {processing ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin mr-2" /> Processing…
-                          </>
-                        ) : (
-                          <>
-                            <Zap className="h-4 w-4 mr-2" /> Process {images.length > 0 ? images.length : ''} Image{images.length === 1 ? '' : 's'} &amp; ZIP
-                          </>
-                        )}
-                      </Button>
-
-                      {/* Progress */}
-                      {processing && (
-                        <div className="rounded-lg border border-border/40 bg-card p-3">
-                          <div className="flex items-center justify-between text-[10px] font-mono text-foreground mb-1.5">
-                            <span>
-                              Processing {progress.current} of {progress.total}…
-                            </span>
-                            <span>{progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0}%</span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                            <div
-                              className="h-full bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to transition-all duration-150"
-                              style={{
-                                width: `${progress.total > 0 ? (progress.current / progress.total) * 100 : 0}%`,
-                              }}
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Results + ZIP download */}
+                      {/* ── Results table (before/after) ── */}
                       {results.length > 0 && !processing && (
-                        <div className="rounded-lg border border-border/40 bg-card p-3 space-y-2.5">
+                        <div className="border-t border-border/40 pt-4 space-y-2.5">
                           <div className="flex items-center justify-between text-xs">
                             <span className="text-muted-foreground">Resized</span>
                             <span className="font-mono font-bold text-foreground">{results.length} file{results.length === 1 ? '' : 's'}</span>
@@ -995,63 +1064,82 @@ export default function BulkImageResizerClient() {
                               Output is <span className="font-mono font-bold">{formatBytes(-totalSaved)}</span> larger (PNG or larger size requested).
                             </p>
                           )}
-                          <Button
-                            onClick={handleDownloadZip}
-                            disabled={!zipUrl}
-                            size="sm"
-                            className="w-full h-9"
-                          >
-                            <Archive className="h-4 w-4 mr-2" /> Download ZIP ({results.length} file{results.length === 1 ? '' : 's'})
-                          </Button>
+                          <div className="overflow-y-auto max-h-60 -mx-1 px-1">
+                            <div className="grid grid-cols-1 gap-2 min-w-0">
+                              {results.map((r) => (
+                                <div
+                                  key={r.id}
+                                  className="flex items-center gap-2 p-2 rounded-lg border border-border/40 bg-card"
+                                >
+                                  <img
+                                    src={r.url}
+                                    alt={r.name}
+                                    className="h-12 w-12 rounded object-cover shrink-0 border border-border/40"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-[10px] font-medium text-foreground truncate" title={r.name}>
+                                      {r.name}
+                                    </p>
+                                    <p className="text-[9px] text-muted-foreground font-mono leading-tight">
+                                      {r.origWidth}×{r.origHeight} → <span className="text-foreground font-semibold">{r.width}×{r.height}</span>
+                                    </p>
+                                    <p className="text-[9px] font-mono leading-tight">
+                                      <span className="text-muted-foreground">{formatBytes(r.origSize)}</span> →{' '}
+                                      <span className={`font-semibold ${r.size <= r.origSize ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                                        {formatBytes(r.size)}
+                                      </span>
+                                    </p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
                         </div>
                       )}
                     </div>
-                  </div>
 
-                  {/* Results table — before / after dimensions + file sizes */}
-                  {results.length > 0 && !processing && (
-                    <div className="mt-5">
-                      <div className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <FileImage className="h-3.5 w-3.5" /> Before / After
-                      </div>
-                      <div className="overflow-x-auto -mx-1 px-1">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 min-w-max sm:min-w-0">
-                          {results.map((r) => (
-                            <div
-                              key={r.id}
-                              className="flex items-center gap-2 p-2 rounded-lg border border-border/40 bg-card"
-                            >
-                              <img
-                                src={r.url}
-                                alt={r.name}
-                                className="h-12 w-12 rounded object-cover shrink-0 border border-border/40"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <p className="text-[10px] font-medium text-foreground truncate" title={r.name}>
-                                  {r.name}
-                                </p>
-                                <p className="text-[9px] text-muted-foreground font-mono leading-tight">
-                                  {r.origWidth}×{r.origHeight} → <span className="text-foreground font-semibold">{r.width}×{r.height}</span>
-                                </p>
-                                <p className="text-[9px] font-mono leading-tight">
-                                  <span className="text-muted-foreground">{formatBytes(r.origSize)}</span> →{' '}
-                                  <span className={`font-semibold ${r.size <= r.origSize ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                                    {formatBytes(r.size)}
-                                  </span>
-                                </p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                    {/* Sticky bottom — Process & ZIP button */}
+                    <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm space-y-2">
+                      {results.length > 0 && !processing && zipUrl && (
+                        <Button
+                          type="button"
+                          onClick={handleDownloadZip}
+                          className="w-full h-10 gap-1.5"
+                          aria-label="Download the ZIP archive of resized images"
+                        >
+                          <Archive className="h-4 w-4" aria-hidden="true" /> Download ZIP ({results.length} file{results.length === 1 ? '' : 's'})
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        onClick={handleProcessAndZip}
+                        disabled={processing || images.length === 0}
+                        className="w-full h-11 font-semibold gap-1.5"
+                        aria-label="Process images and bundle them into a ZIP"
+                      >
+                        {processing ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Processing…
+                          </>
+                        ) : (
+                          <>
+                            <Zap className="h-4 w-4" aria-hidden="true" /> Process {images.length} Image{images.length === 1 ? '' : 's'} &amp; ZIP
+                          </>
+                        )}
+                      </Button>
+                      <p className="text-[10px] text-muted-foreground leading-relaxed text-center">
+                        Output: <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">{outputFormat.toUpperCase()}</code>
+                        {resizeMode === 'percent' ? ` · ${percent}% scale` : ` · ${targetWidth}×${targetHeight}px target`}
+                      </p>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </section>
 
+        {!hasImages && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3.5: HERO IMAGE (Google Discover friendly)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1586,6 +1674,7 @@ export default function BulkImageResizerClient() {
           </div>
         </section>
 
+        </>)}
         <PremiumFooter />
       </div>
     </ContentPageShell>
