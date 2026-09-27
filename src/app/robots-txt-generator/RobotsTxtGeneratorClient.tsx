@@ -59,7 +59,7 @@ interface SitemapUrl {
   url: string;
 }
 
-const nextId = () => `id-${Math.random().toString(36).slice(2, 10)}`;
+const nextId = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 
 function generateRobotsTxt(
   allowAllDefault: boolean,
