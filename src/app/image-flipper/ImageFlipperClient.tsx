@@ -478,7 +478,8 @@ export default function ImageFlipperClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={hasImage ? 'flex h-full flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
+        {!hasImage && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (primary gradient)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -574,6 +575,8 @@ export default function ImageFlipperClient() {
             </div>
           </div>
         </section>
+
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: FLIP TOOL
@@ -889,6 +892,7 @@ export default function ImageFlipperClient() {
           </div>
         </section>
 
+        {!hasImage && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1283,6 +1287,7 @@ export default function ImageFlipperClient() {
           </div>
         </section>
 
+        </>)}
         <PremiumFooter />
       </div>
     </ContentPageShell>

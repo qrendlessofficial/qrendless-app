@@ -461,7 +461,8 @@ export default function ImageRotatorClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col">
+      <div className={hasImage ? 'flex h-full flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
+        {!hasImage && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (primary gradient)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -569,6 +570,8 @@ export default function ImageRotatorClient() {
             </div>
           </div>
         </section>
+
+        </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: ROTATOR TOOL
@@ -915,6 +918,7 @@ export default function ImageRotatorClient() {
           </div>
         </section>
 
+        {!hasImage && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1243,6 +1247,7 @@ export default function ImageRotatorClient() {
           </div>
         </section>
 
+        </>)}
         <PremiumFooter />
       </div>
     </ContentPageShell>
