@@ -241,7 +241,8 @@ export default function ImageRotatorClient() {
   const [angle, setAngle] = useState<number>(0);
   const [autoTrim, setAutoTrim] = useState<boolean>(false);
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('image/png');
-  const [quality, setQuality] = useState<number>(92); // 50-100, used for JPG/WebP
+  // Quality is fixed at 92% — good default for JPG/WebP. Slider removed (this is a rotator, not a compressor).
+  const quality = 92;
 
   // ── UI state ──
   const [error, setError] = useState<string | null>(null);
@@ -367,9 +368,7 @@ export default function ImageRotatorClient() {
   const handleAngleSlider = useCallback((values: number[]) => {
     if (values.length > 0) setAngle(values[0]);
   }, []);
-  const handleQualitySlider = useCallback((values: number[]) => {
-    if (values.length > 0) setQuality(values[0]);
-  }, []);
+  // handleQualitySlider removed — quality is now a fixed 92% constant (no slider)
 
   // ── Re-render preview whenever inputs change ──
   useEffect(() => {
@@ -444,7 +443,6 @@ export default function ImageRotatorClient() {
     setAngle(0);
     setAutoTrim(false);
     setOutputFormat('image/png');
-    setQuality(92);
     setError(null);
     setResultDimensions(null);
     imgRef.current = null;
@@ -453,7 +451,6 @@ export default function ImageRotatorClient() {
 
   // ── Derived display state ──
   const hasImage = !!imageSrc && !!imgRef.current;
-  const qualityLabel = `${quality}%`;
   const angleLabel = `${angle}°`;
 
   return (
@@ -793,33 +790,6 @@ export default function ImageRotatorClient() {
                         <option value="image/jpeg">JPG — smaller, opaque (white bg)</option>
                         <option value="image/webp">WebP — modern, smallest file size</option>
                       </select>
-
-                      {/* Quality slider (only for JPG/WebP) */}
-                      {outputFormat !== 'image/png' && (
-                        <div className="mt-3">
-                          <div className="mb-1.5 flex items-center justify-between">
-                            <Label htmlFor="rot-quality" className="text-[10px] font-semibold">
-                              Quality
-                            </Label>
-                            <span className="text-xs font-mono font-bold text-primary tabular-nums">{qualityLabel}</span>
-                          </div>
-                          <Slider
-                            id="rot-quality"
-                            min={50}
-                            max={100}
-                            step={1}
-                            value={[quality]}
-                            onValueChange={handleQualitySlider}
-                            disabled={!hasImage}
-                            aria-label="Output quality (50 to 100 percent)"
-                          />
-                          <div className="mt-1 flex justify-between text-[9px] text-muted-foreground/60 tabular-nums">
-                            <span>50%</span>
-                            <span>75%</span>
-                            <span>100%</span>
-                          </div>
-                        </div>
-                      )}
 
                       {/* Download button */}
                       <Button

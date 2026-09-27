@@ -218,7 +218,8 @@ export default function BulkImageResizerClient() {
   const [lockDimension, setLockDimension] = useState<'width' | 'height'>('width');
   const [percent, setPercent] = useState<number>(50);
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('jpeg');
-  const [quality, setQuality] = useState<number>(80);
+  // Quality is fixed at 85% — good default for JPG/WebP. Slider removed (this is a bulk resizer, not a compressor).
+  const quality = 85;
 
   // ── Processing state ──
   const [processing, setProcessing] = useState(false);
@@ -561,7 +562,7 @@ export default function BulkImageResizerClient() {
     return computeDims(images[0]);
   }, [images, computeDims]);
 
-  const qualityDisabled = outputFormat === 'png';
+
 
   return (
     <ContentPageShell>
@@ -938,30 +939,7 @@ export default function BulkImageResizerClient() {
                         </select>
                       </div>
 
-                      {/* Quality slider (JPG / WebP only) */}
-                      <div>
-                        <Label htmlFor="ir-quality" className="text-xs font-bold text-foreground mb-2 block">
-                          Quality: <span className="font-mono text-primary">{quality}%</span>
-                          {qualityDisabled && (
-                            <span className="ml-1 text-[10px] text-muted-foreground/60 font-normal">(not used for PNG)</span>
-                          )}
-                        </Label>
-                        <input
-                          id="ir-quality"
-                          type="range"
-                          min={50}
-                          max={100}
-                          step={1}
-                          value={quality}
-                          disabled={qualityDisabled}
-                          onChange={(e) => setQuality(parseInt(e.target.value, 10))}
-                          className={`w-full h-2 accent-primary ${qualityDisabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
-                        />
-                        <div className="flex justify-between text-[10px] text-muted-foreground/70 mt-1">
-                          <span>50% (smaller)</span>
-                          <span>100% (sharpest)</span>
-                        </div>
-                      </div>
+                      {/* Quality is fixed at 85% — slider removed (this is a resizer, not a compressor) */}
 
                       {/* Process button */}
                       <Button
