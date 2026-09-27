@@ -667,7 +667,7 @@ export default function ImageFlipperClient() {
                     Left pane (~60%) — preview on indigo gradient
                     Right pane (~40%) — settings sidebar on white bg
                     ═══════════════════════════════════════════════════════════════════ */
-                <div className="flex-1 min-h-0 flex flex-col md:flex-row bg-background rounded-2xl border border-border/40 overflow-hidden shadow-sm">
+                <div className="flex-1 min-h-0 flex flex-col md:flex-row bg-background overflow-hidden">
                   {/* ── LEFT PANE: preview on gradient bg ── */}
                   <div
                     className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
