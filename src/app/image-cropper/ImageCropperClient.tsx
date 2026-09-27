@@ -466,6 +466,10 @@ export default function ImageCropperClient() {
       setUploadError('Please pick an image file (PNG, JPG, WebP, GIF, or BMP).');
       return;
     }
+    if (file.size > 50 * 1024 * 1024) {
+      setUploadError(`File is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum is 50 MB.`);
+      return;
+    }
     // cleanup any previous object URL
     if (imageUrlRef.current && imageUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(imageUrlRef.current);

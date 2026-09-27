@@ -262,6 +262,10 @@ export default function ImageRotatorClient() {
       setError('That file is not an image. Please pick a PNG, JPG, WebP, GIF, or BMP file.');
       return;
     }
+    if (file.size > 50 * 1024 * 1024) {
+      setError(`File is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum is 50 MB.`);
+      return;
+    }
     setError(null);
     const reader = new FileReader();
     reader.onload = () => {

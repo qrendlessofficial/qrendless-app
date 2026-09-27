@@ -303,9 +303,17 @@ export default function ImageResizerClient() {
   }, [originalDims, targetWidth, targetHeight, rotation, flipH, flipV, outputFormat, brightness, contrast, saturation]);
 
   // ─── Load file: validate, create object URL, decode image dimensions ───
+  // Security: MIME type validation + file size limit (50MB DoS protection) +
+  // dimension limit (prevent browser crash from extremely large images)
+  const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB — reasonable for any image
+  const MAX_DIMENSION = 50000; // 50,000px — browsers cap at ~32k-65k anyway
   const loadFile = useCallback((file: File) => {
     if (!file.type.startsWith('image/')) {
       setError('Please pick an image file (JPG, PNG, WebP, GIF, or BMP).');
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      setError(`File is too large (${formatBytes(file.size)}). Maximum is 50 MB. Try a smaller image.`);
       return;
     }
     setError(null);
@@ -342,6 +350,13 @@ export default function ImageResizerClient() {
     img.onload = () => {
       const w = img.naturalWidth;
       const h = img.naturalHeight;
+      // Security: reject extremely large images (DoS protection — prevents browser crash)
+      if (w > MAX_DIMENSION || h > MAX_DIMENSION) {
+        setError(`Image dimensions too large (${w}×${h}). Maximum is ${MAX_DIMENSION}px per side.`);
+        setIsProcessing(false);
+        URL.revokeObjectURL(url);
+        return;
+      }
       setOriginalDims({ width: w, height: h });
       setTargetWidth(w);
       setTargetHeight(h);

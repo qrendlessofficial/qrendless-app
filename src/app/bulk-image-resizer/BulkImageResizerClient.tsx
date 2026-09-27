@@ -233,7 +233,9 @@ export default function BulkImageResizerClient() {
   // ── Add files (shared by click + drag + paste) ──
   const addFiles = useCallback((fileList: FileList | File[] | null) => {
     if (!fileList) return;
-    const incoming = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+    const incoming = Array.from(fileList).filter(
+      (f) => f.type.startsWith('image/') && f.size <= 50 * 1024 * 1024
+    );
     if (incoming.length === 0) return;
     setError(null);
 

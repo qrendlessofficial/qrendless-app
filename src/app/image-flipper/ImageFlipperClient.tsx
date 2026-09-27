@@ -240,6 +240,10 @@ function readImageFile(file: File): Promise<ImageState> {
       reject(new Error('Please pick an image file (PNG, JPG, WebP, GIF, or BMP).'));
       return;
     }
+    if (file.size > 50 * 1024 * 1024) {
+      reject(new Error(`File is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum is 50 MB.`));
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = String(reader.result || '');
