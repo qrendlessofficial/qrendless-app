@@ -574,29 +574,29 @@ export default function ImageRotatorClient() {
         </>)}
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 3: ROTATOR TOOL
+            SECTION 3: ROTATOR TOOL (PRE-UPLOAD) — header + dropzone
+            Matches Image Resizer layout: the section is rendered conditionally
+            (no extra wrapper divs outside it). When an image is loaded, the
+            split-view section below renders instead. The two padding wrappers
+            (px-4 py-8 / max-w-6xl mx-auto) live INSIDE this pre-upload section.
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className={`scroll-mt-14 ${hasImage ? 'flex-1 min-h-0 flex flex-col bg-background' : 'bg-muted/20'}`} id="rotator-tool">
-          <div className={hasImage ? 'flex-1 min-h-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12'}>
-            <div className={hasImage ? 'h-full' : 'max-w-6xl mx-auto'}>
-              {!hasImage && (
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Image Rotator Tool
+        {!hasImage && (
+          <section className="bg-muted/20 scroll-mt-14" id="rotator-tool">
+            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+              <div className="max-w-6xl mx-auto">
+                {/* header */}
+                <div className="text-center mb-5 sm:mb-8">
+                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                    Image Rotator Tool
+                  </div>
+                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                    Rotate Any Image to Any Angle
+                  </h2>
+                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                    Upload a PNG, JPG, WebP, GIF, or BMP. Use the quick buttons or the slider. Download the rotated image in any format. All processing happens in your browser.
+                  </p>
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                  Rotate Any Image to Any Angle
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Upload a PNG, JPG, WebP, GIF, or BMP. Use the quick buttons or the slider. Download the rotated image in any format. All processing happens in your browser.
-                </p>
-              </div>
-              )}
-
-              {!hasImage ? (
-                /* ═══════════════════════════════════════════════════════════════════
-                    PRE-UPLOAD: Upload dropzone
-                    ═══════════════════════════════════════════════════════════════════ */
+                {/* PRE-UPLOAD: Upload dropzone */}
                 <Card className="border-border/40 shadow-sm max-w-3xl mx-auto">
                   <CardContent className="p-4 sm:p-6">
                     <div
@@ -653,13 +653,20 @@ export default function ImageRotatorClient() {
                     </p>
                   </CardContent>
                 </Card>
-              ) : (
-                /* ═══════════════════════════════════════════════════════════════════
-                    POST-UPLOAD: SPLIT-VIEW WORKSPACE
-                    Left pane (~60%) — preview on indigo gradient
-                    Right pane (~40%) — settings sidebar on white bg
-                    ═══════════════════════════════════════════════════════════════════ */
-                <div className="flex-1 min-h-0 flex flex-col md:flex-row bg-background overflow-hidden">
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3B: SPLIT-VIEW WORKSPACE (after image is loaded)
+            Matches Image Resizer: the section IS the split-view container
+            DIRECTLY (NO extra wrapper divs between section and the left/right
+            panes). Left pane (~60%) — preview on indigo gradient.
+            Right pane (~40%) — settings sidebar on white bg.
+            ═══════════════════════════════════════════════════════════════════ */}
+        {hasImage && (
+          <section className="flex-1 min-h-0 flex flex-col md:flex-row bg-background" id="rotator-tool">
                   {/* ── LEFT PANE: preview on gradient bg ── */}
                   <div
                     className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
@@ -914,11 +921,8 @@ export default function ImageRotatorClient() {
                       </p>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
+                </section>
+        )}
 
         {!hasImage && (<>
         {/* ═══════════════════════════════════════════════════════════════════
