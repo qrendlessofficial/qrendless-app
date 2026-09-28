@@ -71,6 +71,20 @@ import {
   Link,
   Pipette,
   Camera,
+  // ── Icons for the 15 new calculator tools ──
+  Percent,
+  FunctionSquare,
+  Scale,
+  DollarSign,
+  Landmark,
+  TrendingUp,
+  Receipt,
+  BadgePercent,
+  Divide,
+  GraduationCap,
+  CalendarDays,
+  Ruler,
+  BarChart3,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -254,6 +268,22 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/dummy-data-generator/', label: 'Dummy Data', icon: Database, title: 'Free Dummy Data Generator Online — Fake Test Data' },
   { href: '/robots-txt-generator/', label: 'Robots.txt', icon: Bot, title: 'Free Robots.txt Generator Online — SEO Crawler Rules' },
   { href: '/meta-tag-generator/', label: 'Meta Tags', icon: Tag, title: 'Free Meta Tag Generator Online — SEO Open Graph Twitter' },
+  // ── Calculators (100% browser-based, pure JS math) ──
+  { href: '/basic-calculator/', label: 'Basic Calculator', icon: Calculator, title: 'Free Basic Calculator Online — Simple Math Calculator' },
+  { href: '/percentage-calculator/', label: 'Percentage Calculator', icon: Percent, title: 'Free Percentage Calculator Online — % of Number, % Change' },
+  { href: '/scientific-calculator/', label: 'Scientific Calculator', icon: FunctionSquare, title: 'Free Scientific Calculator Online — Trig, Log, Powers' },
+  { href: '/bmi-calculator/', label: 'BMI Calculator', icon: Scale, title: 'Free BMI Calculator Online — Body Mass Index, Healthy Weight' },
+  { href: '/age-calculator/', label: 'Age Calculator', icon: CalendarDays, title: 'Free Age Calculator Online — Calculate Age from Birthdate' },
+  { href: '/loan-calculator/', label: 'Loan Calculator', icon: DollarSign, title: 'Free Loan Calculator Online — Monthly Payment, Interest' },
+  { href: '/mortgage-calculator/', label: 'Mortgage Calculator', icon: Landmark, title: 'Free Mortgage Calculator Online — Home Loan Payment, PITI' },
+  { href: '/compound-interest-calculator/', label: 'Compound Interest', icon: TrendingUp, title: 'Free Compound Interest Calculator Online — Investment Growth' },
+  { href: '/tip-calculator/', label: 'Tip Calculator', icon: Receipt, title: 'Free Tip Calculator Online — Split Bill, Calculate Gratuity' },
+  { href: '/discount-calculator/', label: 'Discount Calculator', icon: BadgePercent, title: 'Free Discount Calculator Online — Sale Price, Markdown, Savings' },
+  { href: '/fraction-calculator/', label: 'Fraction Calculator', icon: Divide, title: 'Free Fraction Calculator Online — Add, Subtract, Multiply, Divide' },
+  { href: '/gpa-calculator/', label: 'GPA Calculator', icon: GraduationCap, title: 'Free GPA Calculator Online — College Grade Point Average' },
+  { href: '/date-calculator/', label: 'Date Calculator', icon: CalendarDays, title: 'Free Date Calculator Online — Date Difference, Add/Subtract Days' },
+  { href: '/unit-converter/', label: 'Unit Converter', icon: Ruler, title: 'Free Unit Converter Online — Length, Weight, Temperature, Volume' },
+  { href: '/statistics-calculator/', label: 'Statistics Calculator', icon: BarChart3, title: 'Free Statistics Calculator Online — Mean, Median, Mode, Std Dev' },
   // ── PDF Tools (100% browser-based) ──
   { href: '/pdf-compressor/', label: 'PDF Compressor', icon: Minimize2, title: 'Free PDF Compressor Online' },
   { href: '/pdf-merger/', label: 'PDF Merger', icon: Merge, title: 'Free PDF Merger Online' },
