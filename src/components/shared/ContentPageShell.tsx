@@ -85,6 +85,14 @@ import {
   CalendarDays,
   Ruler,
   BarChart3,
+  // ── Icons for the 12 more calculator tools ──
+  PiggyBank,
+  Car,
+  Wallet,
+  Hammer,
+  Clock,
+  Fuel,
+  Sigma,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -284,6 +292,19 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/date-calculator/', label: 'Date Calculator', icon: CalendarDays, title: 'Free Date Calculator Online — Date Difference, Add/Subtract Days' },
   { href: '/unit-converter/', label: 'Unit Converter', icon: Ruler, title: 'Free Unit Converter Online — Length, Weight, Temperature, Volume' },
   { href: '/statistics-calculator/', label: 'Statistics Calculator', icon: BarChart3, title: 'Free Statistics Calculator Online — Mean, Median, Mode, Std Dev' },
+  // ── More high-demand calculators (finance/business/construction/math/utility) ──
+  { href: '/retirement-calculator/', label: 'Retirement Calculator', icon: PiggyBank, title: 'Free Retirement Calculator Online — Plan Your Retirement Savings' },
+  { href: '/auto-loan-calculator/', label: 'Auto Loan Calculator', icon: Car, title: 'Free Auto Loan Calculator Online — Car Loan Payment, Interest' },
+  { href: '/salary-calculator/', label: 'Salary Calculator', icon: Wallet, title: 'Free Salary Calculator Online — Hourly to Annual, Annual to Hourly' },
+  { href: '/roi-calculator/', label: 'ROI Calculator', icon: TrendingUp, title: 'Free ROI Calculator Online — Return on Investment, Annualized ROI' },
+  { href: '/income-calculator/', label: 'Income Tax Calculator', icon: Receipt, title: 'Free Income Tax Calculator Online — Federal Tax, Take-Home Pay' },
+  { href: '/sales-tax-calculator/', label: 'Sales Tax Calculator', icon: BadgePercent, title: 'Free Sales Tax Calculator Online — Add Tax, Reverse Tax' },
+  { href: '/markup-calculator/', label: 'Markup Calculator', icon: Tag, title: 'Free Markup Calculator Online — Profit Margin, Selling Price' },
+  { href: '/square-footage-calculator/', label: 'Square Footage', icon: Ruler, title: 'Free Square Footage Calculator Online — Area in Sq Ft, Sq M' },
+  { href: '/concrete-calculator/', label: 'Concrete Calculator', icon: Hammer, title: 'Free Concrete Calculator Online — Yards, Bags, Cubic Meters for Slab' },
+  { href: '/quadratic-equation-calculator/', label: 'Quadratic Equation', icon: FunctionSquare, title: 'Free Quadratic Equation Calculator Online — Solve ax² + bx + c = 0' },
+  { href: '/time-card-calculator/', label: 'Time Card Calculator', icon: Clock, title: 'Free Time Card Calculator Online — Work Hours, Pay, Timesheet' },
+  { href: '/fuel-cost-calculator/', label: 'Fuel Cost Calculator', icon: Fuel, title: 'Free Fuel Cost Calculator Online — Trip Fuel, MPG, Liters, Price' },
   // ── PDF Tools (100% browser-based) ──
   { href: '/pdf-compressor/', label: 'PDF Compressor', icon: Minimize2, title: 'Free PDF Compressor Online' },
   { href: '/pdf-merger/', label: 'PDF Merger', icon: Merge, title: 'Free PDF Merger Online' },

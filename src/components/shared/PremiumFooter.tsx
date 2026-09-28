@@ -108,6 +108,14 @@ import {
   CalendarDays,
   Ruler,
   BarChart3,
+  // ── Icons for the 12 more calculator tools ──
+  PiggyBank,
+  Car,
+  Wallet,
+  Hammer,
+  Clock,
+  Fuel,
+  Sigma,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
@@ -781,6 +789,18 @@ export default function PremiumFooter() {
                 <li><a href="/date-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Date Calculator</a></li>
                 <li><a href="/unit-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Unit Converter</a></li>
                 <li><a href="/statistics-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BarChart3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Statistics Calculator</a></li>
+                <li><a href="/retirement-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><PiggyBank className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Retirement Calculator</a></li>
+                <li><a href="/auto-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Car className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Auto Loan Calculator</a></li>
+                <li><a href="/salary-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Wallet className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Salary Calculator</a></li>
+                <li><a href="/roi-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />ROI Calculator</a></li>
+                <li><a href="/income-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Income Tax Calculator</a></li>
+                <li><a href="/sales-tax-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Sales Tax Calculator</a></li>
+                <li><a href="/markup-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Tag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Markup Calculator</a></li>
+                <li><a href="/square-footage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Square Footage</a></li>
+                <li><a href="/concrete-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Hammer className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Concrete Calculator</a></li>
+                <li><a href="/quadratic-equation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Quadratic Equation</a></li>
+                <li><a href="/time-card-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Clock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Card Calculator</a></li>
+                <li><a href="/fuel-cost-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Fuel className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Fuel Cost Calculator</a></li>
               </ul>
             </div>
 
