@@ -230,7 +230,7 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/image-to-oil-painting/', label: 'Oil Painting', icon: Brush, title: 'Free Image to Oil Painting Converter Online' },
   { href: '/image-to-pdf/', label: 'Image to PDF', icon: FileText, title: 'Free Image to PDF Converter Online' },
   // ── New high-demand image editor/maker/utility tools ──
-  { href: '/text-on-image/', label: 'Text on Image', icon: Type, title: 'Free Text on Image Online — Add Captions & Watermarks' },
+  { href: '/image-watermark/', label: 'Watermark', icon: Type, title: 'Free Image Watermark Online — Add Text Watermark to Photos' },
   { href: '/image-border/', label: 'Image Border', icon: Square, title: 'Free Image Border Adder Online — Add Frame to Photo' },
   { href: '/image-color-picker/', label: 'Color Picker', icon: Pipette, title: 'Free Image Color Picker Online — Eyedropper From Image' },
   { href: '/image-combiner/', label: 'Image Combiner', icon: Layers, title: 'Free Image Combiner Online — Stitch Images Side by Side' },

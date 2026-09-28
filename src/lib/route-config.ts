@@ -71,7 +71,7 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'image-to-oil-painting', path: '/image-to-oil-painting/', priority: 0.7 },
   { mode: 'image-to-pdf', path: '/image-to-pdf/', priority: 0.8 },
   // ── New high-demand image editor/maker/utility tools (browser-based Canvas API) ──
-  { mode: 'text-on-image', path: '/text-on-image/', priority: 0.8 },
+  { mode: 'image-watermark', path: '/image-watermark/', priority: 0.8 },
   { mode: 'image-border', path: '/image-border/', priority: 0.7 },
   { mode: 'image-color-picker', path: '/image-color-picker/', priority: 0.7 },
   { mode: 'image-combiner', path: '/image-combiner/', priority: 0.7 },

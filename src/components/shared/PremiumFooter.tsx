@@ -575,11 +575,11 @@ export default function PremiumFooter() {
                 </li>
                 <li>
                   <a
-                    href="/text-on-image/"
+                    href="/image-watermark/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >
                     <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Text on Image
+                    Watermark
                   </a>
                 </li>
                 <li>

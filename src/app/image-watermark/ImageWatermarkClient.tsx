@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 /**
- * Text on Image — add text / captions / watermarks to an image, 100% browser-based.
+ * Image Watermark — add a text watermark to an image to an image, 100% browser-based.
  *
  * Drawing pipeline:
  *  - Draw the source image to an offscreen canvas (capped at 4096px max side).
@@ -60,7 +60,7 @@ const POSITIONS: { key: Position; icon: LucideIcon; label: string; row: number; 
   { key: 'bottom-right', icon: ArrowDownRight, label: 'Bottom Right', row: 2, col: 2 },
 ];
 
-export default function TextOnImageClient() {
+export default function ImageWatermarkClient() {
   // Upload state
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [originalFile, setOriginalFile] = useState<File | null>(null);
@@ -260,7 +260,7 @@ export default function TextOnImageClient() {
 
   return (
     <ImageToolShell
-      title="Text on Image"
+      title="Image Watermark"
       hasImage={hasImage}
       onReset={handleReset}
       fileInputRef={fileInputRef}
@@ -272,7 +272,7 @@ export default function TextOnImageClient() {
       originalDims={originalDims}
       originalSize={originalFile?.size}
       fileName={originalFile?.name}
-      seoTitle="Text on Image"
+      seoTitle="Image Watermark"
       seoDescription="Add text, captions, and watermarks to any image. Choose font, size, color, position, opacity. Tile/repeat watermark mode. 100% browser-based, free, no signup."
       leftPane={
         resultUrl ? (
