@@ -70,6 +70,15 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'image-upscaler', path: '/image-upscaler/', priority: 0.8 },
   { mode: 'image-to-oil-painting', path: '/image-to-oil-painting/', priority: 0.7 },
   { mode: 'image-to-pdf', path: '/image-to-pdf/', priority: 0.8 },
+  // ── New high-demand image editor/maker/utility tools (browser-based Canvas API) ──
+  { mode: 'text-on-image', path: '/text-on-image/', priority: 0.8 },
+  { mode: 'image-border', path: '/image-border/', priority: 0.7 },
+  { mode: 'image-color-picker', path: '/image-color-picker/', priority: 0.7 },
+  { mode: 'image-combiner', path: '/image-combiner/', priority: 0.7 },
+  { mode: 'image-collage', path: '/image-collage/', priority: 0.8 },
+  { mode: 'image-splitter', path: '/image-splitter/', priority: 0.7 },
+  { mode: 'image-exif-remover', path: '/image-exif-remover/', priority: 0.8 },
+  { mode: 'image-exif-viewer', path: '/image-exif-viewer/', priority: 0.7 },
   // ── Generators (100% browser-based, Web Crypto API + pure JS) ──
   { mode: 'password-generator', path: '/password-generator/', priority: 0.9 },
   { mode: 'passphrase-generator', path: '/passphrase-generator/', priority: 0.8 },

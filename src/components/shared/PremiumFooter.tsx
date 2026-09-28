@@ -93,6 +93,8 @@ import {
   Bot,
   Tag,
   Link,
+  Pipette,
+  Camera,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
@@ -569,6 +571,78 @@ export default function PremiumFooter() {
                   >
                     <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image to PDF
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/text-on-image/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Text on Image
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-border/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Border
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-color-picker/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Pipette className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Color Picker
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-combiner/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Combiner
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-collage/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Collage
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-splitter/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Grid3x3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Splitter
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-exif-remover/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    EXIF Remover
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-exif-viewer/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Camera className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    EXIF Viewer
                   </a>
                 </li>
               </ul>

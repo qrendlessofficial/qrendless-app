@@ -69,6 +69,8 @@ import {
   Bot,
   Tag,
   Link,
+  Pipette,
+  Camera,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -227,6 +229,15 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/image-upscaler/', label: 'Image Upscaler', icon: Maximize, title: 'Free Image Upscaler Online — 2x 3x 4x' },
   { href: '/image-to-oil-painting/', label: 'Oil Painting', icon: Brush, title: 'Free Image to Oil Painting Converter Online' },
   { href: '/image-to-pdf/', label: 'Image to PDF', icon: FileText, title: 'Free Image to PDF Converter Online' },
+  // ── New high-demand image editor/maker/utility tools ──
+  { href: '/text-on-image/', label: 'Text on Image', icon: Type, title: 'Free Text on Image Online — Add Captions & Watermarks' },
+  { href: '/image-border/', label: 'Image Border', icon: Square, title: 'Free Image Border Adder Online — Add Frame to Photo' },
+  { href: '/image-color-picker/', label: 'Color Picker', icon: Pipette, title: 'Free Image Color Picker Online — Eyedropper From Image' },
+  { href: '/image-combiner/', label: 'Image Combiner', icon: Layers, title: 'Free Image Combiner Online — Stitch Images Side by Side' },
+  { href: '/image-collage/', label: 'Image Collage', icon: LayoutGrid, title: 'Free Image Collage Maker Online — Combine Photos into Grid' },
+  { href: '/image-splitter/', label: 'Image Splitter', icon: Grid3x3, title: 'Free Image Splitter Online — Cut Image into Grid Pieces' },
+  { href: '/image-exif-remover/', label: 'EXIF Remover', icon: ShieldCheck, title: 'Free Image EXIF Remover Online — Strip Metadata for Privacy' },
+  { href: '/image-exif-viewer/', label: 'EXIF Viewer', icon: Camera, title: 'Free Image EXIF Viewer Online — View Photo Metadata & Camera Settings' },
   // ── Generators (100% browser-based, Web Crypto API + pure JS) ──
   { href: '/password-generator/', label: 'Password Generator', icon: KeyRound, title: 'Free Password Generator Online — Strong Secure Passwords' },
   { href: '/passphrase-generator/', label: 'Passphrase Generator', icon: ShieldCheck, title: 'Free Passphrase Generator Online — Diceware Word Passphrases' },
