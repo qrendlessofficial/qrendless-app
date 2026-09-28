@@ -130,7 +130,7 @@ export default function ImageToBwClient() {
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}
       seoTitle="Image to Black & White"
-      seoDescription="Convert any image to black and white with 4 B&W modes: grayscale, threshold, high-contrast, sepia. Adjust intensity & contrast, live preview, download PNG/JPG/WebP."
+      seoDescription="Convert any image to black and white. 4 B&W modes: grayscale, threshold (1-bit), high-contrast, sepia. Adjustable intensity and contrast. Download PNG/JPG/WebP. 100% browser-based, free."
       leftPane={resultUrl ? <img src={resultUrl} alt="B&W preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
       rightPane={<>
         <div>

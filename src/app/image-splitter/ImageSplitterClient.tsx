@@ -198,7 +198,7 @@ export default function ImageSplitterClient() {
       originalSize={originalFile?.size}
       fileName={originalFile?.name}
       seoTitle="Image Splitter"
-      seoDescription="Split any image into a grid of pieces (2×2, 3×3, 4×4, 5×5). Perfect for Instagram 9-grid posts. Download all pieces as a ZIP. 100% browser-based."
+      seoDescription="Split an image into grid pieces (2×2 to 5×5). Download all pieces as a ZIP for Instagram 9-grid posts. Live preview with grid lines. 100% browser-based, free."
       leftPane={
         originalUrl ? (
           <div className="relative inline-block max-w-full max-h-[45vh] md:max-h-[72vh]">

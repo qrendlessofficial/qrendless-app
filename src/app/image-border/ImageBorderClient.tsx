@@ -215,7 +215,7 @@ export default function ImageBorderClient() {
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}
       seoTitle="Image Border"
-      seoDescription="Add a colored border or frame to any image. Solid, Double, or Rounded styles. Adjust width, color, inner padding. 100% browser-based, no signup, no watermark."
+      seoDescription="Add a colored border or frame to any image. Solid, double, or rounded styles. Custom width, color, inner padding, background. Download PNG/JPG/WebP. 100% browser-based, free."
       leftPane={resultUrl ? <img src={resultUrl} alt="Image with border preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
       rightPane={<>
         <div>

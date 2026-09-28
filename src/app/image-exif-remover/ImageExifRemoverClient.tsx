@@ -354,7 +354,7 @@ export default function ImageExifRemoverClient() {
       originalSize={originalFile?.size}
       fileName={originalFile?.name}
       seoTitle="Image EXIF Remover"
-      seoDescription="Strip all EXIF metadata, GPS location, and camera info from your photos. Free, browser-based, no upload. Protect your privacy online."
+      seoDescription="Strip all EXIF metadata from your photos for privacy. Removes GPS location, camera make/model, timestamps, and settings. Shows size reduction. Download clean JPG/PNG/WebP. 100% browser-based, free."
       leftPane={
         resultUrl ? (
           <div className="flex flex-col items-center gap-3 w-full">

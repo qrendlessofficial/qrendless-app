@@ -677,8 +677,8 @@ export default function ExifViewerClient() {
       originalDims={originalDims}
       originalSize={originalFile?.size}
       fileName={originalFile?.name}
-      seoTitle="Free Image EXIF Viewer Online — View Photo Metadata & Camera Settings | QREndlessPro"
-      seoDescription="View all EXIF metadata embedded in a photo — camera, lens, focal length, aperture, shutter speed, ISO, flash, orientation, date taken, and GPS. 100% browser-based, no upload, no signup."
+      seoTitle="Image EXIF Viewer"
+      seoDescription="View all EXIF metadata from a photo. Camera make/model, lens, focal length, aperture, shutter speed, ISO, flash, orientation, date taken, GPS location. Copy as JSON. 100% browser-based, free."
       leftPane={
         originalUrl ? (
           <img

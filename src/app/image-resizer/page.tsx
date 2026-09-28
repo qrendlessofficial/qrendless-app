@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import ImageResizerClient from './ImageResizerClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Resizer Online — Resize Images by Pixels or Percentage | QREndlessPro',
+  title: 'Free Image Resizer Online — Resize Photo by Pixels or % | QREndlessPro',
   description:
-    'Free online image resizer. Resize images by pixels or percentage. Maintain aspect ratio. Download as PNG, JPG, or WebP. No signup, no watermark. 100% browser-based — your photos never leave your device.',
+    'Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.',
   keywords: [
     'image resizer',
     'resize image online',
@@ -48,9 +48,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Resizer Online — Resize Images by Pixels or Percentage | QREndlessPro',
+    title: 'Free Image Resizer Online — Resize Photos by Pixels or Percentage',
     description:
-      'Free online image resizer. Resize by pixels or percentage, keep aspect ratio, download PNG, JPG, or WebP. 100% browser-based, no signup, no watermark.',
+      'Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-resizer/',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -66,9 +66,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Resizer Online — Resize Images by Pixels or Percentage | QREndlessPro',
+    title: 'Free Image Resizer Online — Resize Photo by Pixels or % | QREndlessPro',
     description:
-      'Free online image resizer. Resize by pixels or percentage. PNG, JPG, WebP download. 100% browser-based.',
+      'Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.',
     images: ['/og-image.png'],
   },
 };

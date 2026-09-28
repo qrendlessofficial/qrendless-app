@@ -266,7 +266,7 @@ export default function ImageToPdfClient() {
       originalSize={images.length === 0 ? undefined : totalSize}
       fileName={fileName}
       seoTitle="Image to PDF"
-      seoDescription="Free online Image to PDF converter. Create a multi-image PDF with one page per image. Choose page size (Fit / A4 / Letter), orientation, margins, and JPEG quality. 100% browser-based — no upload."
+      seoDescription="Convert any image to PDF. Multi-image (each image = one page), A4/Letter/Fit page size, margins, JPEG quality. 100% browser-based, free, no signup."
       leftPane={
         hasImage ? (
           <div className="relative">

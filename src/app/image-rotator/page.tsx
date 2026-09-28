@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import ImageRotatorClient from './ImageRotatorClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Rotator Online — Rotate Images 90 180 270 Degrees | QREndlessPro',
+  title: 'Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndlessPro',
   description:
-    'Free online image rotator. Rotate images by 90°, 180°, 270° or any custom angle (0-360°). Drag-drop, click, or paste. Download as PNG, JPG, or WebP. 100% browser-based, no signup, no watermark.',
+    'Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
   keywords: [
     'image rotator',
     'free image rotator',
@@ -37,9 +37,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Rotator Online — Rotate Images 90 180 270 Degrees | QREndlessPro',
+    title: 'Free Image Rotator Online — Rotate Photos 90, 180, 270 Degrees',
     description:
-      'Free online image rotator. Rotate images by 90°, 180°, 270° or any custom angle (0-360°). Drag-drop, click, or paste. Download as PNG, JPG, or WebP. 100% browser-based, no signup.',
+      'Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-rotator/',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -55,9 +55,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Rotator Online — Rotate Images 90 180 270 Degrees | QREndlessPro',
+    title: 'Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndlessPro',
     description:
-      'Free online image rotator. Rotate images by 90°, 180°, 270° or any custom angle. PNG, JPG, WebP export. No signup, 100% browser-based.',
+      'Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
     images: ['/og-image.png'],
   },
   robots: {

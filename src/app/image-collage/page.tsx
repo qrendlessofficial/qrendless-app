@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import ImageCollageClient from './ImageCollageClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Collage Maker Online — Combine Photos into Grid | QREndlessPro',
+  title: 'Free Photo Collage Maker — Combine Photos into Grid Online | QREndlessPro',
   description:
-    'Combine multiple photos into a grid collage online. Choose 2×2, 3×3, 2×3 or 3×2 layout, gap, background color, Contain or Cover fit, and Square / Portrait / Landscape canvas. 100% browser-based, no signup, no watermark.',
+    'Make photo collage online free. 2×2, 3×3, 2×3, 3×2 grids, Instagram sizes (1080×1080), contain/cover fit. No upload, 100% browser-based.',
   alternates: { canonical: 'https://qrendless.pro/image-collage/' },
   openGraph: {
-    title: 'Free Image Collage Maker Online — Combine Photos into Grid | QREndlessPro',
+    title: 'Free Photo Collage Maker — Combine Photos into Grid Online | QREndlessPro',
     description:
-      'Combine multiple photos into a grid collage. 2×2 / 3×3 / 2×3 / 3×2 layouts, gap, background color, Contain or Cover fit, Square / Portrait / Landscape. 100% browser-based.',
+      'Make photo collage online free. 2×2, 3×3, 2×3, 3×2 grids, Instagram sizes (1080×1080), contain/cover fit. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-collage/',
   },
   robots: { index: true, follow: true },

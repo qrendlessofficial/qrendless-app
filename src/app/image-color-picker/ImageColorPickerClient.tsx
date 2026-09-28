@@ -343,8 +343,8 @@ export default function ImageColorPickerClient() {
       originalDims={originalDims}
       originalSize={originalFile?.size}
       fileName={originalFile?.name}
-      seoTitle="Free Image Color Picker Online — Eyedropper From Image | QREndlessPro"
-      seoDescription="Pick any color from an image with this free online eyedropper. Click any pixel to get HEX, RGB and HSL. Copy colors, keep a history of up to 12 picks. 100% browser-based."
+      seoTitle="Image Color Picker"
+      seoDescription="Pick colors from any image with the eyedropper. Get HEX, RGB, HSL codes. 12-color history with copy buttons. 100% browser-based, free, no signup."
       leftPane={leftPane}
       rightPane={rightPane}
       features={[

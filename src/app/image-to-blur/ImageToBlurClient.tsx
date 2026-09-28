@@ -238,7 +238,7 @@ export default function ImageToBlurClient() {
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}
       seoTitle="Image to Blur"
-      seoDescription="Blur any image with 4 blur types: gaussian, box, motion, radial. Adjust blur radius, live preview, download PNG/JPG/WebP."
+      seoDescription="Blur any image with 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. Download PNG/JPG/WebP. 100% browser-based, free, no signup."
       leftPane={resultUrl ? <img src={resultUrl} alt="Blurred preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
       rightPane={<>
         <div>

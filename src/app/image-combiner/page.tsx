@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import ImageCombinerClient from './ImageCombinerClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Combiner Online — Stitch Images Side by Side | QREndlessPro',
+  title: 'Free Image Combiner — Stitch Photos Side by Side Online | QREndlessPro',
   description:
-    'Combine multiple images into one. Stitch images side by side (horizontal) or stacked (vertical). Adjust gap, background color, alignment, normalize heights/widths. 100% browser-based — no upload, no signup, no watermark.',
+    'Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.',
   alternates: { canonical: 'https://qrendless.pro/image-combiner/' },
   openGraph: {
-    title: 'Free Image Combiner Online — Stitch Images Side by Side | QREndlessPro',
+    title: 'Free Image Combiner — Stitch Photos Side by Side Online | QREndlessPro',
     description:
-      'Combine multiple images into one. Stitch horizontally or vertically. Gap, background color, alignment, normalize heights/widths. 100% browser-based.',
+      'Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-combiner/',
   },
   robots: { index: true, follow: true },

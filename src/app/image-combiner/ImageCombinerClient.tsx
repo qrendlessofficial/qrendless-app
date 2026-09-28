@@ -349,7 +349,7 @@ export default function ImageCombinerClient() {
       originalSize={images.length === 0 ? undefined : totalSize}
       fileName={fileName}
       seoTitle="Image Combiner"
-      seoDescription="Combine multiple images into one. Stitch side by side or stacked vertically. Gap, background color, alignment, normalize heights/widths. 100% browser-based — no upload."
+      seoDescription="Combine multiple images into one. Horizontal (side by side) or vertical (stacked). Gap, alignment, normalize heights/widths. Download PNG/JPG/WebP. 100% browser-based, free."
       leftPane={
         resultUrl ? (
           <img

@@ -283,7 +283,7 @@ export default function ImageToPixelClient() {
     <ImageToolShell title="Image to Pixel Art" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}
-      seoTitle="Image to Pixel Art" seoDescription="Convert any image to pixel art. 8 pixel styles: Classic, Game Boy, NES, 1-bit, Floyd-Steinberg dither, Bayer dither, CGA, and palette quantize. Live preview, download PNG/JPG/WebP."
+      seoTitle="Image to Pixel Art" seoDescription="Convert any image to pixel art. 8 pixel styles: Classic, Game Boy DMG, NES, 1-bit threshold, Floyd-Steinberg dither, Bayer ordered dither, CGA 4-color, palette quantize. Live preview, download PNG/JPG/WebP. 100% browser-based, no signup."
       leftPane={resultUrl ? <img src={resultUrl} alt="Pixel art preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
       rightPane={<>
         <div>

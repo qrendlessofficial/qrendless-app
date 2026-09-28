@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import ImageCropperClient from './ImageCropperClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Cropper Online — Crop Images to Any Size | QREndlessPro',
+  title: 'Free Image Cropper Online — Crop Photo to Any Size | QREndlessPro',
   description:
-    'Free online image cropper. Crop images to any size, aspect ratio (1:1, 4:3, 16:9, 9:16, 3:4, 2:3), or circle shape. 100% browser-based with HTML5 Canvas — no upload, no signup. Download as PNG, JPG, WebP.',
+    'Crop images online free. Rectangle or circle crop, aspect ratio presets (1:1, 16:9, 4:3), 8 drag handles, live preview. No upload, 100% browser-based.',
   keywords: [
     'image cropper',
     'online image cropper',
@@ -51,9 +51,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Cropper Online — Crop Images to Any Size | QREndlessPro',
+    title: 'Free Image Cropper Online — Crop Photos to Any Size',
     description:
-      'Crop images to any size, aspect ratio (1:1, 16:9, 9:16), or circle. 100% browser-based — no upload, no signup. Download as PNG, JPG, WebP.',
+      'Crop images online free. Rectangle or circle crop, aspect ratio presets (1:1, 16:9, 4:3), 8 drag handles, live preview. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-cropper/',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -64,8 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Cropper Online — Crop Images to Any Size | QREndlessPro',
-    description: 'Crop images to any size, aspect ratio, or circle. 100% browser-based. Download PNG, JPG, WebP.',
+    title: 'Free Image Cropper Online — Crop Photo to Any Size | QREndlessPro',
+    description: 'Crop any image to any size or aspect ratio. Rectangle or circle crop, 8 drag handles, live preview. Download PNG, JPG, WebP. 100% browser-based, free.',
     images: ['/og-image.png'],
   },
 };

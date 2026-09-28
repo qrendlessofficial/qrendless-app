@@ -330,7 +330,7 @@ export default function ImageCollageClient() {
       originalSize={images.length === 0 ? undefined : totalSize}
       fileName={fileName}
       seoTitle="Image Collage"
-      seoDescription="Combine multiple photos into a grid collage. Choose 2×2, 3×3, 2×3 or 3×2 layout, gap, background color, Contain or Cover fit, and Square / Portrait / Landscape canvas. 100% browser-based, no signup, no watermark."
+      seoDescription="Combine multiple photos into a grid collage. 2×2, 3×3, 2×3, 3×2 layouts. Instagram Square/Portrait/Landscape sizes. Contain or cover fit. Download PNG/JPG/WebP. 100% browser-based, free."
       leftPane={
         hasImage ? (
           <canvas

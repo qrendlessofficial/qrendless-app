@@ -261,7 +261,7 @@ export default function ImageToOilPaintingClient() {
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}
       seoTitle="Image to Oil Painting"
-      seoDescription="Convert any image to a painting with 3 painting styles: oil, watercolor, impasto. Adjustable brush size, live preview, download PNG/JPG/WebP. 100% browser-based, no signup."
+      seoDescription="Convert any image to an oil painting. 3 painting styles: Oil (Kuwahara), Watercolor (soft + desaturated), Impasto (heavy texture + canvas grain). Adjustable brush size. Download PNG/JPG/WebP. 100% browser-based, free."
       leftPane={resultUrl ? <img src={resultUrl} alt={`${activeStyle.label} painting preview`} className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
       rightPane={<>
         <div>

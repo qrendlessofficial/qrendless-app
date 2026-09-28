@@ -20,9 +20,9 @@ import type { Metadata } from 'next';
 import ImageFlipperClient from './ImageFlipperClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Flipper Online — Flip Images Horizontally or Vertically | QREndlessPro',
+  title: 'Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndlessPro',
   description:
-    'Free online image flipper. Flip images horizontally, vertically, or both. Mirror photos, PNGs, JPGs, and WebPs in your browser. 100% browser-based — no uploads, no signup, no watermark. Download as PNG, JPG, or WebP.',
+    'Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
   keywords: [
     'image flipper',
     'flip image online',
@@ -69,9 +69,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Flipper Online — Flip Images Horizontally or Vertically | QREndlessPro',
+    title: 'Free Image Flipper Online — Mirror Photos Horizontally or Vertically',
     description:
-      'Free online image flipper. Mirror images left-right, top-bottom, or both. 100% browser-based — no uploads, no signup, no watermark. Download PNG, JPG, or WebP.',
+      'Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-flipper/',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -87,9 +87,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Flipper Online — Flip Images Horizontally or Vertically | QREndlessPro',
+    title: 'Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndlessPro',
     description:
-      'Free online image flipper. Mirror images left-right, top-bottom, or both. 100% browser-based. No uploads, no signup, no watermark.',
+      'Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
     images: ['/og-image.png'],
   },
 };

@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import BulkImageResizerClient from './BulkImageResizerClient';
 
 export const metadata: Metadata = {
-  title: 'Free Bulk Image Resizer Online — Resize Multiple Images at Once | QREndlessPro',
+  title: 'Free Bulk Image Resizer — Resize Multiple Photos at Once | QREndlessPro',
   description:
-    'Free bulk image resizer. Resize multiple images at once to a fixed width, height, or percentage. Batch resize JPG, PNG, and WebP — download all as a ZIP. 100% browser-based, no upload, no signup.',
+    'Resize multiple images at once. Batch resize photos by pixels or percentage, download all as ZIP. No upload, 100% browser-based, no signup, unlimited.',
   keywords: [
     'bulk image resizer',
     'batch resize images',
@@ -43,9 +43,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Bulk Image Resizer Online — Resize Multiple Images at Once | QREndlessPro',
+    title: 'Free Bulk Image Resizer — Resize Multiple Images at Once',
     description:
-      'Resize many images at once to a fixed width, height, or percentage. Batch resize JPG, PNG, WebP — download all as a ZIP. 100% browser-based, free, no signup.',
+      'Resize multiple images at once. Batch resize photos by pixels or percentage, download all as ZIP. No upload, 100% browser-based, no signup, unlimited.',
     url: 'https://qrendless.pro/bulk-image-resizer/',
     siteName: 'QREndlessPro',
     type: 'website',
@@ -54,8 +54,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Bulk Image Resizer Online — Resize Multiple Images at Once | QREndlessPro',
-    description: 'Resize many images at once. Batch resize JPG, PNG, WebP — download as ZIP. Free, browser-based.',
+    title: 'Free Bulk Image Resizer — Resize Multiple Photos at Once | QREndlessPro',
+    description: 'Resize many images at once by pixels or percentage. Download all as a ZIP. 100% browser-based, free, no signup, unlimited.',
     images: ['/images/barcode-tools/bulk-image-resizer.png'],
   },
 };

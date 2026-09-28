@@ -283,7 +283,7 @@ export default function ImageUpscalerClient() {
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}
       seoTitle="Image Upscaler"
-      seoDescription="Upscale any image 2x, 3x, or 4x with 3 upscale methods: smooth bicubic, sharp nearest-neighbor, or Lanczos 3-lobe resampling, plus an optional edge-enhance unsharp mask. 100% browser-based, download PNG/JPG/WebP."
+      seoDescription="Upscale any image 2x, 3x, or 4x. 3 methods: smooth (bicubic), sharp (nearest), Lanczos (3-lobe high quality). Edge-enhance toggle. Download PNG/JPG/WebP. 100% browser-based, free."
       leftPane={resultUrl ? <img src={resultUrl} alt="Upscaled preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className={`h-8 w-8 text-white/80 ${processing ? 'animate-spin' : ''}`} />}
       rightPane={<>
         <div>

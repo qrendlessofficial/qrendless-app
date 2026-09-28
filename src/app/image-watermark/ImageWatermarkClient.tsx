@@ -273,7 +273,7 @@ export default function ImageWatermarkClient() {
       originalSize={originalFile?.size}
       fileName={originalFile?.name}
       seoTitle="Image Watermark"
-      seoDescription="Add text, captions, and watermarks to any image. Choose font, size, color, position, opacity. Tile/repeat watermark mode. 100% browser-based, free, no signup."
+      seoDescription="Add a text watermark to any image. Font family, size, color, 9-point position grid, opacity, tile/repeat mode with angle for full-image protection. Download PNG/JPG/WebP. 100% browser-based, free."
       leftPane={
         resultUrl ? (
           <img
