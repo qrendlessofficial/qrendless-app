@@ -80,10 +80,10 @@ export default function GeneratorToolShell({
         {/* HERO — compact (tool-first) or full gradient (default) */}
         {toolFirst ? (
           <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-            <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-6 sm:pt-8 pb-4 sm:pb-5">
+            <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-3 sm:pt-4 pb-2 sm:pb-3">
               <div className="text-center max-w-3xl mx-auto">
-                <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-[1.15]">{title}</h1>
-                <p className="text-[11px] sm:text-xs text-white/70 max-w-xl mx-auto leading-snug mt-1.5">{_seoDesc}</p>
+                <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight text-white leading-[1.15]">{title}</h1>
+                <p className="text-[10px] sm:text-[11px] text-white/65 max-w-xl mx-auto leading-snug mt-1">{_seoDesc}</p>
               </div>
             </div>
           </ScrollFadeSection>
@@ -115,10 +115,10 @@ export default function GeneratorToolShell({
         {/* TOOL-FIRST: tool immediately (above the fold), then stats below */}
         {toolFirst && (
           <section className="bg-muted/20 scroll-mt-14" id="tool">
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
+            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-3">
               <div className="max-w-4xl mx-auto">
                 <Card className="border-border/40 shadow-sm">
-                  <CardContent className="p-4 sm:p-6">
+                  <CardContent className="p-3 sm:p-5">
                     {toolArea}
                   </CardContent>
                 </Card>
