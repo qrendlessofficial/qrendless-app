@@ -118,7 +118,7 @@ export default function GeneratorToolShell({
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-4">
               <div className="max-w-4xl mx-auto">
                 <Card className="border border-border/60 rounded-2xl shadow-lg shadow-black/5 ring-1 ring-black/[0.03] overflow-hidden">
-                  <CardContent className="p-4 sm:p-6 max-h-[calc(100dvh-16rem)] overflow-y-auto overscroll-contain">
+                  <CardContent className="p-4 sm:p-6">
                     {toolArea}
                   </CardContent>
                 </Card>
