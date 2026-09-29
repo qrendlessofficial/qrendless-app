@@ -196,16 +196,6 @@
       min-height: 44px;
     }
 
-    /* Compact calculator spacing on mobile — tighter gaps between input
-       groups so multi-input calculators (Loan, Mortgage, Time Card) show
-       more content above the fold without scrolling. */
-    #tool .space-y-5 > * + * { margin-top: 0.75rem; }
-    #tool .space-y-4 > * + * { margin-top: 0.625rem; }
-    #tool .space-y-6 > * + * { margin-top: 0.875rem; }
-    #tool .gap-4 { gap: 0.625rem; }
-    #tool .mb-4 { margin-bottom: 0.625rem; }
-    #tool .mb-3 { margin-bottom: 0.5rem; }
-
     /* Enable touch scroll delegation to nested overflow-y-auto containers.
        NOTE: -webkit-overflow-scrolling: touch is REMOVED — modern iOS 13+ uses
        momentum scroll by default, and this property causes scroll nesting conflicts
