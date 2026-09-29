@@ -70,7 +70,7 @@ export default function LoanCalculatorClient() {
   };
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Loan Calculator"
       seoTitle="Loan Calculator"
       seoDescription="Free loan calculator. Enter loan amount, annual interest rate, and term in years or months. See monthly payment, total paid, total interest, and a 3-month amortization sample. 100% browser-based, no signup."

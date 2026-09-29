@@ -62,7 +62,7 @@ export default function DiscountCalculatorClient() {
   const quickPcts = [10, 20, 25, 30, 50, 70];
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Discount Calculator"
       seoTitle="Discount Calculator"
       seoDescription="Free discount calculator with two modes: (1) original price + discount % to find final sale price and savings; (2) final sale price + discount % to find the original price (reverse). Quick buttons 10/20/25/30/50/70%. 100% browser-based."

@@ -213,7 +213,7 @@ export default function UnitConverterClient() {
   const toLabel = cat.units.find((u) => u.id === toId)?.label ?? toId;
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Unit Converter"
       seoTitle="Unit Converter"
       seoDescription="Convert units across 7 categories — length, weight, temperature, volume, area, speed, and digital storage. Live conversion using base-unit math, with special formulas for temperature. 100% browser-based, no signup."

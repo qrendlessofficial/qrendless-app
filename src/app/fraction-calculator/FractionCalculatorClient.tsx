@@ -120,7 +120,7 @@ export default function FractionCalculatorClient() {
   }, [result, decimal]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Fraction Calculator"
       seoTitle="Fraction Calculator"
       seoDescription="Add, subtract, multiply, and divide fractions online. Get a simplified fraction result plus the decimal value, with the step-by-step working shown. Handles division by zero. 100% browser-based, no signup."

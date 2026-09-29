@@ -69,7 +69,7 @@ export default function MortgageCalculatorClient() {
   }, [homePrice, dpMode, dpValue, loanTerm, interestRate, propertyTax, homeInsurance, hoa]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Mortgage Calculator"
       seoTitle="Mortgage Calculator"
       seoDescription="Free mortgage calculator with PITI. Enter home price, down payment, loan term, interest rate, property tax, insurance, and HOA. See monthly P&I, tax, insurance, HOA, total monthly payment, and total interest. 100% browser-based."

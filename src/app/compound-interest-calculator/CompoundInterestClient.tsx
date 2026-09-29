@@ -85,7 +85,7 @@ export default function CompoundInterestClient() {
   }, [principal, annualRate, freq, years, monthlyContribution]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Compound Interest Calculator"
       seoTitle="Compound Interest Calculator"
       seoDescription="Free compound interest calculator. Enter principal, annual rate, compounding frequency (daily/weekly/monthly/quarterly/annually), years, and optional monthly contributions. See final amount, total interest, total contributions, and year-by-year growth. 100% browser-based."

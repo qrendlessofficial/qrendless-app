@@ -116,7 +116,7 @@ export default function FuelCostCalculatorClient() {
   }, [result, system, distanceVal, distUnit, effLabel, volUnit, usMpg, metricL100, usPrice, metricPrice, fuelNeeded, totalCost, costPerDist]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Fuel Cost Calculator"
       seoTitle="Fuel Cost Calculator"
       seoDescription="Calculate trip fuel cost online free. Enter distance, fuel efficiency (MPG or L/100km), and fuel price to get fuel needed (gallons or liters), total cost, and cost per mile or km. Toggle between US (MPG) and metric (L/100km) systems. 100% browser-based, no signup."

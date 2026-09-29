@@ -115,7 +115,7 @@ export default function StatisticsCalculatorClient() {
   }, [stats]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Statistics Calculator"
       seoTitle="Statistics Calculator"
       seoDescription="Calculate descriptive statistics online: count, sum, mean, median, mode, min, max, range, variance, standard deviation (population + sample), and sum of squares. Multi-modal aware. 100% browser-based, no signup."

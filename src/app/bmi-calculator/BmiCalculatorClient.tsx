@@ -99,7 +99,7 @@ export default function BmiCalculatorClient() {
   const inputCls = 'h-11 text-sm';
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="BMI Calculator"
       seoTitle="BMI Calculator"
       seoDescription="Free online BMI calculator. Metric or imperial. Enter height and weight to get your Body Mass Index, category (underweight/normal/overweight/obese), and healthy weight range. 100% browser-based, no signup."

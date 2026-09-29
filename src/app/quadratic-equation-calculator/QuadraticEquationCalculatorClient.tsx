@@ -161,7 +161,7 @@ export default function QuadraticEquationCalculatorClient() {
   }, [result]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Quadratic Equation Calculator"
       seoTitle="Quadratic Equation Calculator"
       seoDescription="Solve ax² + bx + c = 0 online free. Enter coefficients a, b, c. Get the discriminant (b²−4ac), both roots (real or complex), and a full step-by-step quadratic-formula breakdown. 100% browser-based, no signup."

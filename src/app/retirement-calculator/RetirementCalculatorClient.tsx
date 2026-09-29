@@ -119,7 +119,7 @@ export default function RetirementCalculatorClient() {
     : 1;
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Retirement Calculator"
       seoTitle="Retirement Calculator"
       seoDescription="Plan your retirement savings. Enter current age, retirement age, current savings, annual contribution, expected return, and years in retirement. See total at retirement, monthly withdrawal, inflation-adjusted income, and year-by-year growth chart. 100% browser-based, no signup."

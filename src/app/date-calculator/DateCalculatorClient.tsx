@@ -134,7 +134,7 @@ export default function DateCalculatorClient() {
   }, [mode, diff, resultDate, resultDateLong]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Date Calculator"
       seoTitle="Date Calculator"
       seoDescription="Calculate the difference between two dates in days, weeks, months, and years — or add/subtract days to a date. Handles month and year boundaries correctly. 100% browser-based, no signup."

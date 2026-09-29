@@ -124,7 +124,7 @@ export default function TimeCardCalculatorClient() {
   }, [dayResults, totalHours, regularHours, overtimeHours, hourlyRate, otMult, applyOt, pay]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Time Card Calculator"
       seoTitle="Time Card Calculator"
       seoDescription="Calculate weekly work hours and pay from a 7-day timesheet. Enter start/end times and break minutes per day. Get daily hours, weekly total, regular + overtime (over 40h), and gross pay. Handles overnight shifts. Copy timesheet to clipboard. 100% browser-based, no signup."

@@ -64,7 +64,7 @@ export default function PercentageCalculatorClient() {
   const inputCls = 'h-11 text-sm';
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Percentage Calculator"
       seoTitle="Percentage Calculator"
       seoDescription="Free online percentage calculator. Three modes: what is X% of Y, X is what % of Y, and % change from X to Y. Live calculation, 100% browser-based, no signup."

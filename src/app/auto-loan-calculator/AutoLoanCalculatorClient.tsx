@@ -110,7 +110,7 @@ export default function AutoLoanCalculatorClient() {
   }, [vehiclePrice, downPayment, tradeIn, loanTerm, annualRate, salesTaxRate]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Auto Loan Calculator"
       seoTitle="Auto Loan Calculator"
       seoDescription="Calculate your car loan payment. Enter vehicle price, down payment, trade-in value, loan term (24-84 months), interest rate, and sales tax. See loan amount, monthly payment, total interest, and total cost. 100% browser-based, no signup."

@@ -43,6 +43,11 @@ type GeneratorToolShellProps = {
   badges?: { label: string; icon?: ComponentType<{ className?: string }> }[];
   /** Stats bar items (default: 4 standard items) */
   stats?: { icon: ComponentType<{ className?: string }>; label: string; detail: string }[];
+  /** Tool-first layout: compact title + tool immediately visible (above the fold).
+   *  Stats/features/FAQ move below the tool. Used by calculators so users see the
+   *  calculator instantly without scrolling. Default false (generators use the
+   *  big hero + stats-above-tool layout). */
+  toolFirst?: boolean;
 };
 
 export default function GeneratorToolShell({
@@ -55,6 +60,7 @@ export default function GeneratorToolShell({
   relatedTools,
   badges,
   stats,
+  toolFirst = false,
 }: GeneratorToolShellProps) {
   const heroBadges = badges ?? [
     { label: 'Free · No Signup' },
@@ -71,31 +77,57 @@ export default function GeneratorToolShell({
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
-        {/* HERO */}
-        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  {heroBadges.map((b, i) => (
-                    <span key={i} className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                      {b.icon ? <b.icon className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> : null}
-                      {b.label}
-                      {i < heroBadges.length - 1 && <span className="w-px h-2.5 sm:h-3 bg-white/20 ml-1.5 sm:ml-2" />}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">{title}</h1>
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">{_seoDesc}</p>
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                <a href="#tool" className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">Try Now <ArrowRight className="h-4 w-4" /></a>
+        {/* HERO — compact (tool-first) or full gradient (default) */}
+        {toolFirst ? (
+          <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+            <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-6 sm:pt-8 pb-4 sm:pb-5">
+              <div className="text-center max-w-3xl mx-auto">
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-[1.15]">{title}</h1>
+                <p className="text-[11px] sm:text-xs text-white/70 max-w-xl mx-auto leading-snug mt-1.5">{_seoDesc}</p>
               </div>
             </div>
-          </div>
-        </ScrollFadeSection>
+          </ScrollFadeSection>
+        ) : (
+          <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+            <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+              <div className="text-center max-w-3xl mx-auto">
+                <div className="flex justify-center mb-2 sm:mb-3">
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+                    {heroBadges.map((b, i) => (
+                      <span key={i} className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
+                        {b.icon ? <b.icon className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> : null}
+                        {b.label}
+                        {i < heroBadges.length - 1 && <span className="w-px h-2.5 sm:h-3 bg-white/20 ml-1.5 sm:ml-2" />}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">{title}</h1>
+                <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">{_seoDesc}</p>
+                <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
+                  <a href="#tool" className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">Try Now <ArrowRight className="h-4 w-4" /></a>
+                </div>
+              </div>
+            </div>
+          </ScrollFadeSection>
+        )}
 
-        {/* STATS BAR */}
+        {/* TOOL-FIRST: tool immediately (above the fold), then stats below */}
+        {toolFirst && (
+          <section className="bg-muted/20 scroll-mt-14" id="tool">
+            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
+              <div className="max-w-4xl mx-auto">
+                <Card className="border-border/40 shadow-sm">
+                  <CardContent className="p-4 sm:p-6">
+                    {toolArea}
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* STATS BAR (below tool when toolFirst, above tool when default) */}
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
@@ -112,18 +144,20 @@ export default function GeneratorToolShell({
           </div>
         </section>
 
-        {/* TOOL SECTION */}
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <Card className="border-border/40 shadow-sm">
-                <CardContent className="p-4 sm:p-6">
-                  {toolArea}
-                </CardContent>
-              </Card>
+        {/* TOOL SECTION (default mode — skipped in toolFirst since rendered above) */}
+        {!toolFirst && (
+          <section className="bg-muted/20 scroll-mt-14" id="tool">
+            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+              <div className="max-w-4xl mx-auto">
+                <Card className="border-border/40 shadow-sm">
+                  <CardContent className="p-4 sm:p-6">
+                    {toolArea}
+                  </CardContent>
+                </Card>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* FEATURES */}
         <section className="bg-background scroll-mt-14">

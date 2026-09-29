@@ -107,7 +107,7 @@ export default function SalaryCalculatorClient() {
   ];
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Salary Calculator"
       seoTitle="Salary Calculator"
       seoDescription="Convert any pay rate to all 6 frequencies: hourly, daily, weekly, bi-weekly, monthly, and annual. Enter hourly wage or annual salary, set hours per week and tax rate, and see take-home pay. 100% browser-based, no signup."

@@ -187,7 +187,7 @@ export default function BasicCalculatorClient() {
   const displayExpr = expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/(?<!\d)-/g, '−');
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Basic Calculator"
       seoTitle="Basic Calculator"
       seoDescription="Free online basic calculator with a keypad UI. Add, subtract, multiply, divide, percent, negate. Keyboard support, live results. 100% browser-based, no signup, unlimited."

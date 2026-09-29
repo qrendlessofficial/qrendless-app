@@ -134,7 +134,7 @@ export default function IncomeCalculatorClient() {
   }, [grossIncome, status, deductionMode, customDeduction]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Income Tax Calculator"
       seoTitle="Income Tax Calculator"
       seoDescription="Free 2024 US federal income tax calculator. Enter gross annual income, filing status (single, married jointly, married separately, head of household), and standard or custom deductions. See taxable income, federal tax, effective rate, marginal rate, and take-home pay. 100% browser-based, no signup."

@@ -51,7 +51,7 @@ export default function TipCalculatorClient() {
   const quickPcts = [10, 15, 18, 20, 25];
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Tip Calculator"
       seoTitle="Tip Calculator"
       seoDescription="Free tip calculator. Enter bill amount, choose tip percentage (slider 0-30% with quick buttons 10/15/18/20/25%), and split by number of people. See tip amount, total bill, and per-person share. 100% browser-based."

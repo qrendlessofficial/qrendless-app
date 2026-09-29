@@ -93,7 +93,7 @@ export default function AgeCalculatorClient() {
   const inputCls = 'h-11 text-sm';
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Age Calculator"
       seoTitle="Age Calculator"
       seoDescription="Free online age calculator. Enter your birthdate to get exact age in years, months, days, plus total days, weeks, hours, day of week born, and days until your next birthday. 100% browser-based, no signup."

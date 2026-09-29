@@ -117,7 +117,7 @@ export default function SquareFootageCalculatorClient() {
   const clearRooms = () => setRooms([]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Square Footage Calculator"
       seoTitle="Square Footage Calculator"
       seoDescription="Free square footage calculator. Enter length × width in feet or meters to get area in square feet and square meters. Multi-room mode adds rooms together for total floor area. Optional cost estimator multiplies area by price per sq ft. 100% browser-based, no signup."

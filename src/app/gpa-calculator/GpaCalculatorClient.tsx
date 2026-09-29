@@ -125,7 +125,7 @@ export default function GpaCalculatorClient() {
   }, [displayGpa, scale, result]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="GPA Calculator"
       seoTitle="GPA Calculator"
       seoDescription="Calculate your college GPA online. Add courses with letter grades (A+ through F) and credit hours. Optional weighted GPA on a 4.0 or 5.0 scale for AP/IB honors courses. 100% browser-based, no signup."

@@ -72,7 +72,7 @@ export default function MarkupCalculatorClient() {
   const quickMarkups = [25, 50, 75, 100, 150, 200];
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="Markup Calculator"
       seoTitle="Markup Calculator"
       seoDescription="Free markup calculator with two modes. Enter cost + markup % to find selling price, profit, and profit margin %. Or enter cost + selling price to recover the markup % and margin %. Live calculation as you type. 100% browser-based, no signup."

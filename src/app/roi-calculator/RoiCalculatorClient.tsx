@@ -74,7 +74,7 @@ export default function RoiCalculatorClient() {
   }, [initial, finalValue, years]);
 
   return (
-    <GeneratorToolShell
+    <GeneratorToolShell toolFirst={true}
       title="ROI Calculator"
       seoTitle="ROI Calculator"
       seoDescription="Calculate return on investment (ROI), net profit, and annualized ROI (CAGR). Enter initial investment, final value, and investment duration in years. See if your investment gained or lost value. 100% browser-based, no signup."
