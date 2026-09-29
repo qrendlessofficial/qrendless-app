@@ -127,15 +127,15 @@ export default function GeneratorToolShell({
           </section>
         )}
 
-        {/* STATS BAR (below tool when toolFirst, above tool when default) — matches QR tools theme */}
+        {/* STATS BAR (below tool when toolFirst, above tool when default) */}
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
               {statsBar.map((s) => {
                 const Icon = s.icon;
                 return (
-                  <div key={s.label} className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-card border border-border/40 shadow-sm">
-                    <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0"><Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" /></div>
+                  <div key={s.label} className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/20">
+                    <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0"><Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" /></div>
                     <div className="min-w-0"><span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{s.label}</span><span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{s.detail}</span></div>
                   </div>
                 );
@@ -159,16 +159,16 @@ export default function GeneratorToolShell({
           </section>
         )}
 
-        {/* FEATURES — bg-muted/30 (alternating with stats bg-background, matches QR tools theme) */}
-        <section className="bg-muted/30 scroll-mt-14">
+        {/* FEATURES */}
+        <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
               {features.map((f) => {
                 const Icon = f.icon;
                 return (
-                  <Card key={f.title} className="border-border/40 hover:border-border/80 shadow-sm hover:shadow-md transition-all h-full">
+                  <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all h-full">
                     <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 text-primary mb-3"><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></div>
+                      <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3"><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></div>
                       <h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">{f.title}</h3>
                       <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
                     </CardContent>
@@ -179,8 +179,8 @@ export default function GeneratorToolShell({
           </div>
         </section>
 
-        {/* FAQ — bg-background (alternating with features bg-muted/30, matches QR tools theme) */}
-        <section className="bg-background scroll-mt-14">
+        {/* FAQ */}
+        <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-3xl mx-auto">
               <div className="space-y-2">
