@@ -77,16 +77,16 @@ export default function GeneratorToolShell({
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
-        {/* HERO — compact (tool-first) or full gradient (default) */}
+        {/* HERO — clean title (tool-first, matches PDF tools style) or full gradient (default) */}
         {toolFirst ? (
-          <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-            <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-3 sm:pt-4 pb-2 sm:pb-3">
-              <div className="text-center max-w-3xl mx-auto">
-                <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight text-white leading-[1.15]">{title}</h1>
-                <p className="text-[10px] sm:text-[11px] text-white/65 max-w-xl mx-auto leading-snug mt-1">{_seoDesc}</p>
+          <section className="bg-background border-b border-border/30">
+            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-3 sm:pt-4 pb-2 sm:pb-3">
+              <div className="max-w-4xl mx-auto">
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground leading-[1.15]">{title}</h1>
+                <p className="text-[11px] sm:text-xs text-muted-foreground max-w-2xl leading-snug mt-1">{_seoDesc}</p>
               </div>
             </div>
-          </ScrollFadeSection>
+          </section>
         ) : (
           <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
             <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
@@ -118,7 +118,7 @@ export default function GeneratorToolShell({
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-4">
               <div className="max-w-4xl mx-auto">
                 <Card className="border border-border/60 rounded-2xl shadow-lg shadow-black/5 ring-1 ring-black/[0.03] overflow-hidden">
-                  <CardContent className="p-4 sm:p-6">
+                  <CardContent className="p-4 sm:p-6 max-h-[calc(100dvh-16rem)] overflow-y-auto overscroll-contain">
                     {toolArea}
                   </CardContent>
                 </Card>
