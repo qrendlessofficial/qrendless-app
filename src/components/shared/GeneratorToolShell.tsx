@@ -114,11 +114,11 @@ export default function GeneratorToolShell({
 
         {/* TOOL-FIRST: tool immediately (above the fold), then stats below */}
         {toolFirst && (
-          <section className="bg-muted/20 scroll-mt-14" id="tool">
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-3">
+          <section className="bg-gradient-to-b from-primary/8 via-muted/40 to-background scroll-mt-14" id="tool">
+            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-4">
               <div className="max-w-4xl mx-auto">
-                <Card className="border-border/40 shadow-sm">
-                  <CardContent className="p-3 sm:p-5">
+                <Card className="border border-border/60 rounded-2xl shadow-lg shadow-black/5 ring-1 ring-black/[0.03] overflow-hidden">
+                  <CardContent className="p-4 sm:p-6">
                     {toolArea}
                   </CardContent>
                 </Card>
