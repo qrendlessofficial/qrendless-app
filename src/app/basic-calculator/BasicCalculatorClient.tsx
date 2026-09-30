@@ -18,7 +18,9 @@ function tryEvaluate(expr: string): string {
   if (!expr) return '';
   if (!ALLOWED_CHARS.test(expr)) return '';
   try {
-    const fn = new Function('"use strict"; return (' + expr + ')');
+    // Strip leading zeros from numbers (007→7, 00→0) to avoid strict-mode octal errors
+    const safe = expr.replace(/(?<![\d.])0+(\d)/g, '$1');
+    const fn = new Function('"use strict"; return (' + safe + ')');
     const result = fn();
     if (typeof result !== 'number' || !Number.isFinite(result)) return '';
     return String(Number(result.toFixed(10)));
