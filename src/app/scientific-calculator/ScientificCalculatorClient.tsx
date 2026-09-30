@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { motion } from 'framer-motion';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { Button } from '@/components/ui/button';
 import { FunctionSquare, Shield, Keyboard, MemoryStick } from 'lucide-react';
@@ -344,6 +345,14 @@ export default function ScientificCalculatorClient() {
     .replace(/\//g, '÷')
     .replace(/(?<!\d|\)|\^)-/g, '−');
 
+  // Auto-shrink the result font for long values (premium UX).
+  const resultText = error ? 'Error' : (displayed || '');
+  const resultLen = resultText.replace(/[^0-9.]/g, '').length;
+  const resultSize =
+    resultLen > 12 ? 'text-sm sm:text-base'
+      : resultLen > 8 ? 'text-base sm:text-lg'
+        : 'text-xl sm:text-2xl';
+
   const keyLabel = (k: KeyDef): string => {
     if (k.dynamic && k.onClick === 'toggle-angle') return angleMode.toUpperCase();
     return k.label;
@@ -375,11 +384,16 @@ export default function ScientificCalculatorClient() {
               <span className={`px-1.5 py-0.5 rounded ${angleMode === 'deg' ? 'bg-primary/15 text-primary' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'}`}>{angleMode.toUpperCase()}</span>
               {memory !== 0 && <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">M = {Number(memory.toFixed(6))}</span>}
             </div>
-            <div className="text-[10px] sm:text-xs text-foreground/70 font-mono tabular-nums break-all h-[16px] leading-tight truncate">
+            <motion.div
+              key={displayExpr}
+              initial={{ opacity: 0.4 }}
+              animate={{ opacity: 1 }}
+              className="text-[10px] sm:text-xs text-foreground/70 font-mono tabular-nums break-all h-[16px] leading-tight truncate"
+            >
               {displayExpr || '\u00A0'}
-            </div>
-            <div className={`font-mono tabular-nums break-all leading-tight text-xl sm:text-2xl font-bold ${error ? 'text-red-500' : 'text-foreground'}`}>
-              {error ? 'Error' : (displayed || '\u00A0')}
+            </motion.div>
+            <div className={`font-mono tabular-nums break-all leading-tight ${resultSize} font-bold ${error ? 'text-red-500' : 'text-foreground'}`}>
+              {resultText || '\u00A0'}
             </div>
           </div>
 
