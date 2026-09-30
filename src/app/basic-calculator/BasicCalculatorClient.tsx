@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import dynamic from 'next/dynamic';
-import { Calculator, Shield, Star, Keyboard, Delete, Moon, Sun, History } from 'lucide-react';
+import { Calculator, Delete, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -157,7 +157,7 @@ export default function BasicCalculatorClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col bg-zinc-950 dark:bg-zinc-950">
+      <div className="flex min-h-dvh flex-col bg-background">
         {/* Standalone calculator — fills the viewport */}
         <div className="flex-1 flex items-center justify-center px-4 py-4">
           <div className="w-full max-w-[400px]">
@@ -233,66 +233,13 @@ export default function BasicCalculatorClient() {
 
             {/* Credit footer */}
             <div className="flex items-center justify-between mt-3 px-1">
-              <p className="text-[11px] text-zinc-600">
+              <p className="text-[11px] text-muted-foreground">
                 Crafted with <span className="text-orange-500">care</span>
               </p>
-              <p className="text-[11px] text-zinc-700 font-mono">v1.0</p>
+              <p className="text-[11px] text-muted-foreground/60 font-mono">v1.0</p>
             </div>
           </div>
         </div>
-
-        {/* SEO content below the fold — features + FAQ */}
-        <section className="bg-zinc-950 border-t border-zinc-900 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
-              {[
-                { icon: Calculator, title: 'Full Keypad', desc: 'Standard 4×5 calculator layout: digits 0-9, +, −, ×, ÷, %, ±, decimal, clear, equals. Live result preview as you type.' },
-                { icon: Keyboard, title: 'Keyboard Support', desc: 'Type numbers and operators directly. Enter = equals, Esc = clear, Backspace deletes the last char. Works on any keyboard, any device.' },
-                { icon: Shield, title: '100% Private', desc: 'Every calculation runs entirely in your browser. No network request, no signup, no server. Your math never leaves your device.' },
-                { icon: Star, title: 'Strict & Safe', desc: 'The expression is sanitized to digits and operators only — no template literals, no property access. Chained calculations continue from the previous result.' },
-              ].map((f) => {
-                const Icon = f.icon;
-                return (
-                  <div key={f.title} className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 sm:p-5">
-                    <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-orange-500/10 text-orange-500 mb-3"><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></div>
-                    <h3 className="text-sm sm:text-base font-bold text-white mb-1.5">{f.title}</h3>
-                    <p className="text-[11px] sm:text-xs text-zinc-400 leading-relaxed">{f.desc}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-zinc-900/50 border-t border-zinc-900 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-3xl mx-auto">
-              <div className="space-y-2">
-                {[
-                  { q: 'Is this basic calculator free?', a: 'Yes, completely free with no signup, no daily limit, and no ads inside the tool. Use it as often as you need, on any device.' },
-                  { q: 'Can I use my keyboard?', a: 'Yes. Type digits and +, -, *, / directly. Press Enter (or =) for equals, Esc for clear, Backspace to delete the last character.' },
-                  { q: 'How does the % button work?', a: 'The percent button converts the trailing number to its percentage value (divides by 100). So pressing 5 then % turns it into 0.05.' },
-                  { q: 'What does ± do?', a: 'It negates the trailing number by wrapping it as (-N). So an entry like 5 becomes (-5).' },
-                  { q: 'What happens after I press =?', a: 'The result becomes the new expression. If you press a digit, the calculator starts fresh; if you press an operator, it chains from the result.' },
-                ].map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 sm:p-4 hover:border-zinc-700 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3"><span className="text-xs sm:text-sm font-semibold text-white flex-1">{item.q}</span></summary>
-                    <p className="mt-2 text-[11px] sm:text-xs text-zinc-400 leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* CTA */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-orange-600 via-orange-500 to-amber-500">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to calculate?</h2>
-            <p className="text-xs sm:text-sm text-white/80 mb-4 max-w-lg mx-auto">Free, no signup, no watermark. 100% browser-based. Your math never leaves your device.</p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-orange-600 hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">Open calculator</a>
-          </div>
-        </section>
 
         <div className="mt-auto">
           <PremiumFooter />
