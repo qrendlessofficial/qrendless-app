@@ -720,3 +720,19 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CALCULATOR-ONLY HIDDEN SCROLLBAR
+   Hides the scrollbar on the calculator card's internal scroll area so it
+   looks clean (no visible scrollbar) while still allowing touch/wheel scroll.
+   Targets ONLY .calc-hidden-scroll — a class used exclusively on the
+   calculator toolFirst CardContent in GeneratorToolShell. NO other tools
+   (generators, image, QR, PDF) use this class → zero impact on them.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.calc-hidden-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.calc-hidden-scroll::-webkit-scrollbar {
+  display: none;
+}
