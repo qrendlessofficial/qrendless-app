@@ -88,15 +88,15 @@ function formatDisplay(value: string): string {
 function keyClass(variant: KeyDef['variant']): string {
   switch (variant) {
     case 'clear':
-      return 'bg-muted/40 hover:bg-rose-500/15 text-rose-500 font-semibold';
+      return 'bg-muted/40 text-rose-500 font-semibold';
     case 'func':
-      return 'bg-muted/40 hover:bg-muted/70 text-muted-foreground';
+      return 'bg-muted/40 text-muted-foreground';
     case 'op':
-      return 'bg-primary/10 hover:bg-primary/20 text-primary dark:text-primary font-semibold';
+      return 'bg-muted/40 text-primary dark:text-primary font-semibold';
     case 'equals':
-      return 'bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95 font-bold';
+      return 'bg-primary text-primary-foreground active:scale-95 font-bold';
     default:
-      return 'bg-muted/60 hover:bg-muted text-foreground active:bg-muted/80';
+      return 'bg-muted/60 text-foreground active:bg-muted/80';
   }
 }
 
@@ -210,9 +210,9 @@ export default function BasicCalculatorClient() {
                   </button>
                 </div>
 
-                {/* Bottom motion glow — premium flash animation on button click */}
+                {/* Bottom motion glow — neutral, no colour popup */}
                 <div
-                  className={`pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full blur-xl transition-all duration-300 ease-out ${flash ? 'bg-primary/40 h-10 w-4/5 scale-110' : 'bg-primary/10 h-6 w-3/4 scale-100'}`}
+                  className={`pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full blur-xl transition-all duration-300 ease-out ${flash ? 'bg-foreground/15 h-10 w-4/5 scale-110' : 'bg-foreground/5 h-6 w-3/4 scale-100'}`}
                   aria-hidden="true"
                 />
               </div>
