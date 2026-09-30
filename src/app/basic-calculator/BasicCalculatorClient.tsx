@@ -2,14 +2,12 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import { Button } from '@/components/ui/button';
-import { Calculator, Shield, Star, Keyboard } from 'lucide-react';
+import { Calculator, Shield, Star, Keyboard, Delete } from 'lucide-react';
 
 /**
- * Basic Calculator — standard arithmetic keypad with live results.
- * Strict sanitization: only digits, +, -, *, /, ., (, ) and whitespace are
- * passed to the JS evaluator (no `%` ever reaches eval — the % button divides
- * the trailing number by 100 inline). 100% browser-based.
+ * Basic Calculator — premium amber-accent design per PRD spec.
+ * Math logic is unchanged (safe expression evaluator). Only the UI
+ * is upgraded: glassmorphic display, premium keypad, ambient glow.
  */
 
 const ALLOWED_CHARS = /^[\d+\-*/.() ]*$/;
@@ -18,29 +16,24 @@ function tryEvaluate(expr: string): string {
   if (!expr) return '';
   if (!ALLOWED_CHARS.test(expr)) return '';
   try {
-    // Expression is sanitized to only digits, math operators, parens, dot.
     const fn = new Function('"use strict"; return (' + expr + ')');
     const result = fn();
     if (typeof result !== 'number' || !Number.isFinite(result)) return '';
-    // Round to 10 sig decimals to dodge float noise, then strip trailing zeros.
     return String(Number(result.toFixed(10)));
   } catch {
     return '';
   }
 }
 
-/** Negate the trailing number in the expression by wrapping it like `(-3)`. */
 function negateTrailing(expr: string): string {
   const m = expr.match(/(\d*\.?\d+)$/);
   if (!m) return expr;
   const idx = m.index ?? 0;
-  // Avoid double-negating an already-wrapped (-N) → just unwrap.
   const before = expr.slice(0, idx);
   if (before.endsWith('(-') && expr.endsWith(')')) return expr;
   return before + `(-${m[1]})`;
 }
 
-/** Convert trailing number to its percentage (divide by 100). */
 function percentTrailing(expr: string): string {
   const m = expr.match(/(\d*\.?\d+)$/);
   if (!m) return expr;
@@ -58,7 +51,7 @@ type KeyDef = {
 };
 
 const KEYS: KeyDef[] = [
-  { label: 'C', onClick: 'C', variant: 'clear' },
+  { label: 'AC', onClick: 'C', variant: 'clear' },
   { label: '±', onClick: '±', variant: 'op' },
   { label: '%', onClick: '%', variant: 'op' },
   { label: '÷', onClick: '÷', variant: 'op' },
@@ -85,80 +78,70 @@ const OP_INTERNAL: Record<string, string> = {
   '−': '-',
 };
 
+/** PRD §7.5 — auto-shrinking font for long numbers */
+function displayFontSize(value: string): string {
+  const len = value.replace(/[-.]/g, '').length;
+  if (len <= 8) return 'text-4xl sm:text-5xl';
+  if (len <= 11) return 'text-3xl sm:text-4xl';
+  return 'text-2xl sm:text-3xl';
+}
+
+/** PRD §7.5 — thousand separators */
+function formatDisplay(value: string): string {
+  if (!value || value === 'Error' || value === '0') return value;
+  const num = parseFloat(value);
+  if (!Number.isFinite(num)) return value;
+  // Keep scientific notation for very large/small
+  if (Math.abs(num) >= 1e15 || (Math.abs(num) > 0 && Math.abs(num) < 1e-9)) {
+    return num.toExponential(6);
+  }
+  return num.toLocaleString('en-US', { maximumFractionDigits: 10 });
+}
+
+/** PRD §8.1 — amber accent, no indigo/blue */
 function keyClass(variant: KeyDef['variant']): string {
   switch (variant) {
     case 'clear':
-      return 'bg-red-500/10 text-red-500 hover:bg-red-500/20 border border-red-500/20';
+      return 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 active:bg-rose-500/25 border border-rose-500/15';
     case 'op':
-      return 'bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20';
+      return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 active:bg-amber-500/25 border border-amber-500/15';
     case 'equals':
-      return 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 border border-primary';
+      return 'bg-amber-500 text-white shadow-lg shadow-amber-500/30 hover:bg-amber-600 active:bg-amber-700 border border-amber-500';
     default:
-      return 'bg-muted/50 text-foreground hover:bg-muted border border-border/40';
+      return 'bg-muted/60 text-foreground hover:bg-muted active:bg-muted/80 border border-border/30';
   }
 }
 
 export default function BasicCalculatorClient() {
   const [expr, setExpr] = useState('');
-  const [committed, setCommitted] = useState(''); // result set only on `=`
+  const [committed, setCommitted] = useState('');
   const [justEvaluated, setJustEvaluated] = useState(false);
   const [error, setError] = useState(false);
 
-  // Live preview is derived — no setState in effect.
   const livePreview = useMemo(() => tryEvaluate(expr), [expr]);
   const displayed = justEvaluated ? committed : (livePreview || (expr ? '' : '0'));
+  const formattedDisplay = error ? 'Error' : (displayed ? formatDisplay(displayed) : '\u00A0');
 
   const press = useCallback((key: string) => {
     setError(false);
-
-    if (key === 'C') {
-      setExpr('');
-      setCommitted('');
-      setJustEvaluated(false);
-      return;
-    }
-
+    if (key === 'C') { setExpr(''); setCommitted(''); setJustEvaluated(false); return; }
     if (key === '=') {
       const r = tryEvaluate(expr);
-      if (r === '') {
-        setError(true);
-      } else {
-        setExpr(r);
-        setCommitted(r);
-        setJustEvaluated(true);
-      }
+      if (r === '') { setError(true); } else { setExpr(r); setCommitted(r); setJustEvaluated(true); }
       return;
     }
-
-    if (key === '±') {
-      setExpr(prev => negateTrailing(prev));
-      setJustEvaluated(false);
-      return;
-    }
-
-    if (key === '%') {
-      setExpr(prev => percentTrailing(prev));
-      setJustEvaluated(false);
-      return;
-    }
-
-    // Digits, operators, decimal, parens.
+    if (key === '±') { setExpr(prev => negateTrailing(prev)); setJustEvaluated(false); return; }
+    if (key === '%') { setExpr(prev => percentTrailing(prev)); setJustEvaluated(false); return; }
     const internal = OP_INTERNAL[key] ?? key;
     setExpr(prev => {
-      // After `=`, start fresh on a digit/decimal, or chain on an operator.
       if (justEvaluated) {
-        if (/[\d.]/.test(internal)) {
-          setJustEvaluated(false);
-          return internal;
-        }
-        setJustEvaluated(false);
-        return prev + internal;
+        if (/[\d.]/.test(internal)) { setJustEvaluated(false); return internal; }
+        setJustEvaluated(false); return prev + internal;
       }
       return prev + internal;
     });
   }, [expr, justEvaluated]);
 
-  // Keyboard support.
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -174,11 +157,7 @@ export default function BasicCalculatorClient() {
       else if (k === '(' || k === ')') press(k);
       else if (k === 'Enter' || k === '=') { e.preventDefault(); press('='); }
       else if (k === 'Escape') press('C');
-      else if (k === 'Backspace') {
-        e.preventDefault();
-        setExpr(prev => prev.slice(0, -1));
-        setJustEvaluated(false);
-      }
+      else if (k === 'Backspace') { e.preventDefault(); setExpr(prev => prev.slice(0, -1)); setJustEvaluated(false); }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
@@ -205,34 +184,55 @@ export default function BasicCalculatorClient() {
         { q: 'What happens after I press =?', a: 'The result becomes the new expression. If you press a digit, the calculator starts fresh; if you press an operator, it chains from the result (e.g. = then × then 5 multiplies the previous result by 5).' },
       ]}
       toolArea={
-        <div className="space-y-4">
-          {/* Display */}
-          <div className="rounded-lg border border-border/60 bg-background px-4 py-3 min-h-[92px] flex flex-col justify-end">
-            <div className="text-right text-xs sm:text-sm text-muted-foreground font-mono break-all min-h-[18px] leading-tight">
-              {displayExpr || '\u00A0'}
-            </div>
-            <div className={`text-right text-2xl sm:text-3xl font-bold font-mono break-all mt-1 leading-tight ${error ? 'text-red-500' : 'text-foreground'}`}>
-              {error ? 'Error' : (displayed || '\u00A0')}
-            </div>
-          </div>
+        <div className="relative">
+          {/* PRD §7.4 — ambient amber glow inside the card */}
+          <div className="pointer-events-none absolute -top-12 left-1/2 h-32 w-32 -translate-x-1/2 rounded-full bg-amber-500/15 blur-3xl" aria-hidden="true" />
+          <div className="pointer-events-none absolute -bottom-8 -right-4 h-24 w-24 rounded-full bg-amber-400/10 blur-3xl" aria-hidden="true" />
 
-          {/* Keypad */}
-          <div className="grid grid-cols-4 gap-2">
-            {KEYS.map(k => (
-              <Button
-                key={k.label}
-                onClick={() => press(k.onClick)}
-                className={`h-12 sm:h-14 text-base sm:text-lg font-semibold rounded-lg active:scale-95 transition-transform ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2' : ''}`}
-                aria-label={`Calculator key ${k.label}`}
+          <div className="relative space-y-3">
+            {/* PRD §7.5 — Display: min-height 120px, right-aligned, mono, tabular-nums, auto-shrink */}
+            <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-muted/30 px-4 py-4 min-h-[120px] flex flex-col justify-end">
+              {/* Expression line (muted, above result) */}
+              <div className="text-right text-xs sm:text-sm text-muted-foreground/70 font-mono tabular-nums break-all min-h-[18px] leading-tight truncate">
+                {displayExpr || '\u00A0'}
+              </div>
+              {/* Result line — auto-shrinking font, amber on result */}
+              <div className={`text-right font-bold font-mono tabular-nums break-all mt-1 leading-tight ${displayFontSize(displayed)} ${error ? 'text-rose-500' : justEvaluated ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
+                {formattedDisplay}
+              </div>
+            </div>
+
+            {/* PRD §7.5 — Keypad: 5 rows × 4 cols, h-14, rounded-2xl */}
+            <div className="grid grid-cols-4 gap-2">
+              {KEYS.map(k => (
+                <button
+                  key={k.label}
+                  type="button"
+                  onClick={() => press(k.onClick)}
+                  className={`h-14 text-base sm:text-lg font-semibold rounded-2xl transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-amber-400/60 focus-visible:ring-offset-1 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2' : ''}`}
+                  aria-label={`Calculator key ${k.label}`}
+                >
+                  {k.label}
+                </button>
+              ))}
+            </div>
+
+            {/* PRD §7.5 — Backspace row: hint + backspace button */}
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] text-muted-foreground/60">
+                Use your keyboard · Esc clear · Enter =
+              </p>
+              <button
+                type="button"
+                onClick={() => { setExpr(prev => prev.slice(0, -1)); setJustEvaluated(false); }}
+                className="inline-flex items-center gap-1 px-3 h-9 rounded-xl bg-muted/60 text-muted-foreground hover:bg-muted text-xs font-medium transition-all active:scale-95 border border-border/30"
+                aria-label="Backspace"
               >
-                {k.label}
-              </Button>
-            ))}
+                <Delete className="h-3.5 w-3.5" />
+                Delete
+              </button>
+            </div>
           </div>
-
-          <p className="text-[10px] text-muted-foreground/70 text-center">
-            Keyboard: digits, +, -, *, /, Enter (=), Esc (clear), Backspace (delete)
-          </p>
         </div>
       }
     />
