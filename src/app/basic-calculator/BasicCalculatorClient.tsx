@@ -107,8 +107,12 @@ export default function BasicCalculatorClient() {
   const [error, setError] = useState(false);
 
   const livePreview = useMemo(() => tryEvaluate(expr), [expr]);
-  const displayed = justEvaluated ? committed : (livePreview || (expr ? '' : '0'));
-  const formattedDisplay = error ? 'Error' : (displayed ? formatDisplay(displayed) : '\u00A0');
+  // When no live preview, show the raw expression in the BIG font (not empty)
+  const displayed = justEvaluated ? committed : (livePreview || expr || '0');
+  // Only format numbers (when livePreview exists); show raw expression otherwise
+  const formattedDisplay = error ? 'Error' : (livePreview ? formatDisplay(livePreview) : displayed);
+  // Only show the expression line when there IS a result (avoid duplication)
+  const showExprLine = !!livePreview || justEvaluated;
 
   const press = useCallback((key: string) => {
     setError(false);
@@ -166,9 +170,13 @@ export default function BasicCalculatorClient() {
               <div className="relative">
                 {/* Display box — high contrast from card in both modes */}
                 <div className="rounded-2xl bg-muted/60 border border-border/60 shadow-sm px-5 pb-3 pt-6 min-h-[120px] flex flex-col justify-end text-right">
-                  <div className="text-sm sm:text-base text-foreground/70 font-mono tabular-nums break-all min-h-[20px] leading-tight truncate">
-                    {displayExpr || '\u00A0'}
-                  </div>
+                  {/* Expression line — only shows when there IS a result (no duplication) */}
+                  {showExprLine && (
+                    <div className="text-sm sm:text-base text-foreground/70 font-mono tabular-nums break-all min-h-[20px] leading-tight truncate">
+                      {displayExpr || '\u00A0'}
+                    </div>
+                  )}
+                  {/* Big display — shows result OR raw expression (always visible, always BIG) */}
                   <div className={`font-mono tabular-nums break-all mt-1 leading-tight ${displayFontSize(displayed)} ${error ? 'text-rose-500 font-bold' : 'font-semibold text-foreground'}`}>
                     {formattedDisplay}
                   </div>
