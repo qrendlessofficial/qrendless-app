@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import { Button } from '@/components/ui/button';
 import { FunctionSquare, Shield, Keyboard, MemoryStick } from 'lucide-react';
 
 /**
@@ -397,17 +396,25 @@ export default function ScientificCalculatorClient() {
             </div>
           </div>
 
-          {/* Keypad — 5 columns, compact */}
+          {/* Keypad — 5 columns, compact, premium spring animations */}
           <div className="grid grid-cols-5 gap-1.5 sm:gap-2 pt-1.5">
             {KEYS.map(k => (
-              <Button
+              <motion.button
                 key={k.label}
                 onClick={() => press(k.onClick)}
-                className={`h-9 sm:h-11 text-[11px] sm:text-xs font-semibold rounded-lg sm:rounded-xl transition-all duration-150 active:scale-90 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2' : ''}`}
+                whileTap={{ scale: 0.92 }}
+                whileHover={{ y: -2, scale: 1.02 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 24, mass: 0.6 }}
+                className={`relative overflow-hidden inline-flex items-center justify-center h-9 sm:h-11 text-[11px] sm:text-xs font-semibold rounded-lg sm:rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2' : ''}`}
                 aria-label={`Calculator key ${k.label}`}
               >
-                {keyLabel(k)}
-              </Button>
+                {/* Equals glow pulse — subtle continuous glow */}
+                {k.variant === 'equals' && (
+                  <span className="pointer-events-none absolute inset-0 rounded-lg sm:rounded-xl bg-white/20 animate-pulse" />
+                )}
+                {/* Button content at z-10 above effects */}
+                <span className="relative z-10">{keyLabel(k)}</span>
+              </motion.button>
             ))}
           </div>
 
