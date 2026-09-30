@@ -88,15 +88,15 @@ function formatDisplay(value: string): string {
 function keyClass(variant: KeyDef['variant']): string {
   switch (variant) {
     case 'clear':
-      return 'bg-muted border border-border/50 text-rose-500 font-semibold';
+      return 'bg-muted border border-border/50 text-rose-500 font-bold';
     case 'func':
-      return 'bg-muted border border-border/50 text-muted-foreground';
+      return 'bg-muted border border-border/50 text-muted-foreground font-bold';
     case 'op':
-      return 'bg-muted border border-border/50 text-primary dark:text-primary font-semibold';
+      return 'bg-muted border border-border/50 text-primary dark:text-primary font-bold';
     case 'equals':
       return 'bg-primary border border-primary text-primary-foreground active:scale-95 font-bold';
     default:
-      return 'bg-muted border border-border/50 text-foreground active:bg-muted/80';
+      return 'bg-muted border border-border/50 text-foreground active:bg-muted/80 font-bold';
   }
 }
 
@@ -181,7 +181,7 @@ export default function BasicCalculatorClient() {
                       key={k.label}
                       type="button"
                       onClick={() => press(k.onClick)}
-                      className={`h-14 text-xl sm:text-2xl font-medium rounded-2xl transition-all duration-150 active:scale-90 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2 text-left pl-6' : ''}`}
+                      className={`h-14 text-2xl sm:text-3xl rounded-2xl transition-all duration-150 active:scale-90 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2 text-left pl-6' : ''}`}
                       aria-label={`Calculator key ${k.label}`}
                     >
                       {k.label}
