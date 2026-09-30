@@ -166,7 +166,7 @@ export default function BasicCalculatorClient() {
               <div className="relative">
                 {/* Display box — high contrast from card in both modes */}
                 <div className="rounded-2xl bg-muted/60 border border-border/60 shadow-sm px-5 pb-3 pt-6 min-h-[120px] flex flex-col justify-end text-right">
-                  <div className="text-xs text-muted-foreground font-mono tabular-nums break-all min-h-[16px] leading-tight truncate">
+                  <div className="text-sm sm:text-base text-foreground/70 font-mono tabular-nums break-all min-h-[20px] leading-tight truncate">
                     {displayExpr || '\u00A0'}
                   </div>
                   <div className={`font-mono tabular-nums break-all mt-1 leading-tight ${displayFontSize(displayed)} ${error ? 'text-rose-500 font-bold' : 'font-semibold text-foreground'}`}>
