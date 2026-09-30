@@ -165,15 +165,13 @@ export default function BasicCalculatorClient() {
 
               <div className="relative">
                 {/* Display box — high contrast from card in both modes */}
-                <div className="rounded-2xl bg-muted/60 border border-border/60 shadow-sm px-5 pb-3 pt-6 min-h-[120px] flex flex-col justify-end text-right">
-                  {/* Expression line — only shows when there IS a result (no duplication) */}
-                  {showExprLine && (
-                    <div className="text-sm sm:text-base text-foreground/70 font-mono tabular-nums break-all min-h-[20px] leading-tight truncate">
-                      {displayExpr || '\u00A0'}
-                    </div>
-                  )}
-                  {/* Big display — shows result OR raw expression (always visible, always BIG) */}
-                  <div className={`font-mono tabular-nums break-all mt-1 leading-tight ${DISPLAY_FONT} ${error ? 'text-rose-500 font-bold' : 'font-semibold text-foreground'}`}>
+                <div className="rounded-2xl bg-muted/60 border border-border/60 shadow-sm px-5 pb-3 pt-6 h-[120px] flex flex-col justify-end text-right">
+                  {/* Expression line — ALWAYS rendered (never removed from DOM = no layout shift) */}
+                  <div className="text-sm sm:text-base text-foreground/70 font-mono tabular-nums break-all h-[20px] leading-tight truncate">
+                    {showExprLine ? (displayExpr || '\u00A0') : '\u00A0'}
+                  </div>
+                  {/* Big display — fixed font, fixed position, never moves */}
+                  <div className={`font-mono tabular-nums break-all leading-tight ${DISPLAY_FONT} ${error ? 'text-rose-500 font-bold' : 'font-semibold text-foreground'}`}>
                     {formattedDisplay}
                   </div>
                 </div>
