@@ -88,15 +88,15 @@ function formatDisplay(value: string): string {
 function keyClass(variant: KeyDef['variant']): string {
   switch (variant) {
     case 'clear':
-      return 'bg-muted/40 border border-border/30 text-rose-500 font-semibold';
+      return 'bg-muted border border-border/50 text-rose-500 font-semibold';
     case 'func':
-      return 'bg-muted/40 border border-border/30 text-muted-foreground';
+      return 'bg-muted border border-border/50 text-muted-foreground';
     case 'op':
-      return 'bg-muted/40 border border-border/30 text-primary dark:text-primary font-semibold';
+      return 'bg-muted border border-border/50 text-primary dark:text-primary font-semibold';
     case 'equals':
       return 'bg-primary border border-primary text-primary-foreground active:scale-95 font-bold';
     default:
-      return 'bg-muted/60 border border-border/30 text-foreground active:bg-muted/80';
+      return 'bg-muted border border-border/50 text-foreground active:bg-muted/80';
   }
 }
 
