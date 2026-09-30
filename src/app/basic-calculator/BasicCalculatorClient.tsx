@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import dynamic from 'next/dynamic';
-import { Calculator, Delete, Moon, Sun } from 'lucide-react';
-import { useTheme } from 'next-themes';
+import { Delete } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -106,7 +105,8 @@ export default function BasicCalculatorClient() {
   const [committed, setCommitted] = useState('');
   const [justEvaluated, setJustEvaluated] = useState(false);
   const [error, setError] = useState(false);
-  const { theme, setTheme } = useTheme();
+  const [flash, setFlash] = useState(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const livePreview = useMemo(() => tryEvaluate(expr), [expr]);
   const displayed = justEvaluated ? committed : (livePreview || (expr ? '' : '0'));
@@ -114,6 +114,10 @@ export default function BasicCalculatorClient() {
 
   const press = useCallback((key: string) => {
     setError(false);
+    // Trigger bottom motion flash on every key press
+    setFlash(true);
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlash(false), 400);
     if (key === 'C') { setExpr(''); setCommitted(''); setJustEvaluated(false); return; }
     if (key === '=') {
       const r = tryEvaluate(expr);
@@ -150,11 +154,10 @@ export default function BasicCalculatorClient() {
       else if (k === 'Backspace') { e.preventDefault(); setExpr(prev => prev.slice(0, -1)); setJustEvaluated(false); }
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    return () => { window.removeEventListener('keydown', handler); if (flashTimer.current) clearTimeout(flashTimer.current); };
   }, [press]);
 
   const displayExpr = expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/(?<!\d)-/g, '−');
-  const isDark = theme === 'dark';
 
   return (
     <ContentPageShell>
@@ -167,27 +170,6 @@ export default function BasicCalculatorClient() {
             <div className="relative overflow-hidden rounded-[28px] border border-border/40 bg-card shadow-2xl shadow-black/10 p-4">
 
               <div className="relative">
-                {/* Brand row — uses primary colour (site theme) */}
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
-                      <Calculator className="h-5 w-5" />
-                    </div>
-                    <div className="leading-none">
-                      <p className="text-sm font-semibold tracking-tight text-foreground">Calc</p>
-                      <p className="text-[11px] text-muted-foreground">Premium calculator</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setTheme(isDark ? 'light' : 'dark')}
-                    className="flex size-9 items-center justify-center rounded-xl border border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                    aria-label="Toggle theme"
-                  >
-                    {isDark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-                  </button>
-                </div>
-
                 {/* Clean premium display box */}
                 <div className="rounded-2xl bg-muted/30 border border-border/20 px-5 pb-3 pt-6 min-h-[120px] flex flex-col justify-end text-right">
                   <div className="text-xs text-muted-foreground font-mono tabular-nums break-all min-h-[16px] leading-tight truncate">
@@ -228,8 +210,11 @@ export default function BasicCalculatorClient() {
                   </button>
                 </div>
 
-                {/* Motion glow at the bottom — subtle pulsing primary glow */}
-                <div className="pointer-events-none absolute -bottom-2 left-1/2 h-6 w-3/4 -translate-x-1/2 rounded-full bg-primary/10 blur-xl animate-pulse" aria-hidden="true" />
+                {/* Bottom motion glow — flashes when user clicks a button */}
+                <div
+                  className={`pointer-events-none absolute -bottom-2 left-1/2 h-6 w-3/4 -translate-x-1/2 rounded-full blur-xl transition-all duration-300 ${flash ? 'bg-primary/30 h-8' : 'bg-primary/10'}`}
+                  aria-hidden="true"
+                />
               </div>
             </div>
 
