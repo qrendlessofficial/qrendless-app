@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import dynamic from 'next/dynamic';
 import { Delete } from 'lucide-react';
@@ -88,15 +88,15 @@ function formatDisplay(value: string): string {
 function keyClass(variant: KeyDef['variant']): string {
   switch (variant) {
     case 'clear':
-      return 'bg-muted/40 text-rose-500 font-semibold';
+      return 'bg-muted/40 border border-border/30 text-rose-500 font-semibold';
     case 'func':
-      return 'bg-muted/40 text-muted-foreground';
+      return 'bg-muted/40 border border-border/30 text-muted-foreground';
     case 'op':
-      return 'bg-muted/40 text-primary dark:text-primary font-semibold';
+      return 'bg-muted/40 border border-border/30 text-primary dark:text-primary font-semibold';
     case 'equals':
-      return 'bg-primary text-primary-foreground active:scale-95 font-bold';
+      return 'bg-primary border border-primary text-primary-foreground active:scale-95 font-bold';
     default:
-      return 'bg-muted/60 text-foreground active:bg-muted/80';
+      return 'bg-muted/60 border border-border/30 text-foreground active:bg-muted/80';
   }
 }
 
@@ -105,8 +105,6 @@ export default function BasicCalculatorClient() {
   const [committed, setCommitted] = useState('');
   const [justEvaluated, setJustEvaluated] = useState(false);
   const [error, setError] = useState(false);
-  const [flash, setFlash] = useState(false);
-  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const livePreview = useMemo(() => tryEvaluate(expr), [expr]);
   const displayed = justEvaluated ? committed : (livePreview || (expr ? '' : '0'));
@@ -114,10 +112,6 @@ export default function BasicCalculatorClient() {
 
   const press = useCallback((key: string) => {
     setError(false);
-    // Trigger bottom motion flash on every key press
-    setFlash(true);
-    if (flashTimer.current) clearTimeout(flashTimer.current);
-    flashTimer.current = setTimeout(() => setFlash(false), 400);
     if (key === 'C') { setExpr(''); setCommitted(''); setJustEvaluated(false); return; }
     if (key === '=') {
       const r = tryEvaluate(expr);
@@ -154,7 +148,7 @@ export default function BasicCalculatorClient() {
       else if (k === 'Backspace') { e.preventDefault(); setExpr(prev => prev.slice(0, -1)); setJustEvaluated(false); }
     };
     window.addEventListener('keydown', handler);
-    return () => { window.removeEventListener('keydown', handler); if (flashTimer.current) clearTimeout(flashTimer.current); };
+    return () => window.removeEventListener('keydown', handler);
   }, [press]);
 
   const displayExpr = expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/(?<!\d)-/g, '−');
@@ -210,11 +204,6 @@ export default function BasicCalculatorClient() {
                   </button>
                 </div>
 
-                {/* Bottom motion glow — neutral, no colour popup */}
-                <div
-                  className={`pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full blur-xl transition-all duration-300 ease-out ${flash ? 'bg-foreground/15 h-10 w-4/5 scale-110' : 'bg-foreground/5 h-6 w-3/4 scale-100'}`}
-                  aria-hidden="true"
-                />
               </div>
             </div>
 
