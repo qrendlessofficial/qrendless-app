@@ -187,7 +187,7 @@ export default function BasicCalculatorClient() {
                       key={k.label}
                       type="button"
                       onClick={() => press(k.onClick)}
-                      className={`h-14 text-xl sm:text-2xl font-medium rounded-2xl transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2 text-left pl-6' : ''}`}
+                      className={`h-14 text-xl sm:text-2xl font-medium rounded-2xl transition-all duration-150 active:scale-90 active:shadow-md hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2 text-left pl-6' : ''}`}
                       aria-label={`Calculator key ${k.label}`}
                     >
                       {k.label}
@@ -210,9 +210,9 @@ export default function BasicCalculatorClient() {
                   </button>
                 </div>
 
-                {/* Bottom motion glow — flashes when user clicks a button */}
+                {/* Bottom motion glow — premium flash animation on button click */}
                 <div
-                  className={`pointer-events-none absolute -bottom-2 left-1/2 h-6 w-3/4 -translate-x-1/2 rounded-full blur-xl transition-all duration-300 ${flash ? 'bg-primary/30 h-8' : 'bg-primary/10'}`}
+                  className={`pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full blur-xl transition-all duration-300 ease-out ${flash ? 'bg-primary/40 h-10 w-4/5 scale-110' : 'bg-primary/10 h-6 w-3/4 scale-100'}`}
                   aria-hidden="true"
                 />
               </div>
