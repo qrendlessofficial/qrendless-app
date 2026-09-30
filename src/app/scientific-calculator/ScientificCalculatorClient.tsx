@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import { FunctionSquare, Shield, Keyboard, MemoryStick } from 'lucide-react';
+import { FunctionSquare, Shield, Keyboard, MemoryStick, Delete, type LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 /**
  * Scientific Calculator — trig, log, powers, factorial, constants, memory.
@@ -150,74 +151,83 @@ const OP_INTERNAL: Record<string, string> = {
   '−': '-',
 };
 
-type KeyVariant = 'digit' | 'op' | 'func' | 'const' | 'mem' | 'clear' | 'equals' | 'toggle';
-type KeyDef = { label: string; onClick: string; variant: KeyVariant; span?: 2; dynamic?: boolean };
+type KeyVariant = 'function' | 'operator' | 'digit' | 'op' | 'equals' | 'clear' | 'toggle';
+type KeyDef = {
+  label: string;
+  onClick: string;
+  variant: KeyVariant;
+  font?: string;
+  rowSpan2?: boolean;
+  colSpan2?: boolean;
+  leftAlign?: boolean;
+  dynamic?: boolean;
+  icon?: LucideIcon;
+};
 
 const KEYS: KeyDef[] = [
-  { label: 'DEG', onClick: 'toggle-angle', variant: 'toggle', dynamic: true },
-  { label: 'MC', onClick: 'MC', variant: 'mem' },
-  { label: 'MR', onClick: 'MR', variant: 'mem' },
-  { label: 'M+', onClick: 'M+', variant: 'mem' },
-  { label: 'M−', onClick: 'M-', variant: 'mem' },
+  // Row 1: DEG, AC, (, ), ⌫
+  { label: 'DEG', onClick: 'toggle-angle', variant: 'toggle', font: 'text-xs font-bold', dynamic: true },
+  { label: 'AC', onClick: 'AC', variant: 'clear', font: 'text-xs font-semibold text-rose-500/90' },
+  { label: '(', onClick: '(', variant: 'function', font: 'text-lg' },
+  { label: ')', onClick: ')', variant: 'function', font: 'text-lg' },
+  { label: '⌫', onClick: 'backspace', variant: 'function', icon: Delete },
 
-  { label: 'sin', onClick: 'sin(', variant: 'func' },
-  { label: 'cos', onClick: 'cos(', variant: 'func' },
-  { label: 'tan', onClick: 'tan(', variant: 'func' },
-  { label: 'log', onClick: 'log(', variant: 'func' },
-  { label: 'ln', onClick: 'ln(', variant: 'func' },
+  // Row 2: sin, cos, tan, ln, log
+  { label: 'sin', onClick: 'sin(', variant: 'operator', font: 'text-sm' },
+  { label: 'cos', onClick: 'cos(', variant: 'operator', font: 'text-sm' },
+  { label: 'tan', onClick: 'tan(', variant: 'operator', font: 'text-sm' },
+  { label: 'ln', onClick: 'ln(', variant: 'operator', font: 'text-sm' },
+  { label: 'log', onClick: 'log(', variant: 'operator', font: 'text-sm' },
 
-  { label: 'π', onClick: 'π', variant: 'const' },
-  { label: 'e', onClick: 'e', variant: 'const' },
-  { label: 'x²', onClick: 'square', variant: 'op' },
-  { label: 'xʸ', onClick: '^', variant: 'op' },
-  { label: '√', onClick: 'sqrt(', variant: 'func' },
+  // Row 3: π, e, xʸ, √, x²
+  { label: 'π', onClick: 'π', variant: 'operator', font: 'text-lg' },
+  { label: 'e', onClick: 'e', variant: 'operator', font: 'text-lg' },
+  { label: 'xʸ', onClick: '^', variant: 'operator', font: 'text-lg' },
+  { label: '√', onClick: 'sqrt(', variant: 'operator', font: 'text-lg' },
+  { label: 'x²', onClick: '^2', variant: 'operator', font: 'text-base' },
 
-  { label: '(', onClick: '(', variant: 'op' },
-  { label: ')', onClick: ')', variant: 'op' },
-  { label: '1/x', onClick: 'recip', variant: 'op' },
-  { label: 'n!', onClick: 'fact', variant: 'op' },
-  { label: 'C', onClick: 'C', variant: 'clear' },
+  // Row 4: 7, 8, 9, ÷, n!
+  { label: '7', onClick: '7', variant: 'digit', font: 'text-xl' },
+  { label: '8', onClick: '8', variant: 'digit', font: 'text-xl' },
+  { label: '9', onClick: '9', variant: 'digit', font: 'text-xl' },
+  { label: '÷', onClick: '÷', variant: 'op', font: 'text-2xl' },
+  { label: 'n!', onClick: 'fact', variant: 'op', font: 'text-lg' },
 
-  { label: '7', onClick: '7', variant: 'digit' },
-  { label: '8', onClick: '8', variant: 'digit' },
-  { label: '9', onClick: '9', variant: 'digit' },
-  { label: '÷', onClick: '÷', variant: 'op' },
-  { label: '⌫', onClick: 'backspace', variant: 'op' },
+  // Row 5: 4, 5, 6, ×, %
+  { label: '4', onClick: '4', variant: 'digit', font: 'text-xl' },
+  { label: '5', onClick: '5', variant: 'digit', font: 'text-xl' },
+  { label: '6', onClick: '6', variant: 'digit', font: 'text-xl' },
+  { label: '×', onClick: '×', variant: 'op', font: 'text-2xl' },
+  { label: '%', onClick: 'percent', variant: 'op', font: 'text-lg' },
 
-  { label: '4', onClick: '4', variant: 'digit' },
-  { label: '5', onClick: '5', variant: 'digit' },
-  { label: '6', onClick: '6', variant: 'digit' },
-  { label: '×', onClick: '×', variant: 'op' },
-  { label: '±', onClick: 'negate', variant: 'op' },
+  // Row 6: 1, 2, 3, −, = (row-span-2)
+  { label: '1', onClick: '1', variant: 'digit', font: 'text-xl' },
+  { label: '2', onClick: '2', variant: 'digit', font: 'text-xl' },
+  { label: '3', onClick: '3', variant: 'digit', font: 'text-xl' },
+  { label: '−', onClick: '-', variant: 'op', font: 'text-2xl' },
+  { label: '=', onClick: '=', variant: 'equals', font: 'text-2xl', rowSpan2: true },
 
-  { label: '1', onClick: '1', variant: 'digit' },
-  { label: '2', onClick: '2', variant: 'digit' },
-  { label: '3', onClick: '3', variant: 'digit' },
-  { label: '−', onClick: '-', variant: 'op' },
-  { label: '%', onClick: 'percent', variant: 'op' },
-
-  { label: '0', onClick: '0', variant: 'digit', span: 2 },
-  { label: '.', onClick: '.', variant: 'digit' },
-  { label: '=', onClick: '=', variant: 'equals' },
-  { label: '+', onClick: '+', variant: 'op' },
+  // Row 7: 0 (col-span-2, left-align), ., + (= continues from row 6 via row-span-2)
+  { label: '0', onClick: '0', variant: 'digit', font: 'text-xl', colSpan2: true, leftAlign: true },
+  { label: '.', onClick: '.', variant: 'digit', font: 'text-xl' },
+  { label: '+', onClick: '+', variant: 'op', font: 'text-2xl' },
 ];
 
 function keyClass(variant: KeyVariant): string {
   switch (variant) {
-    case 'clear':
-      return 'bg-red-500/10 text-red-500 hover:bg-red-500/20 border border-red-500/20';
+    case 'function':
+      return 'bg-muted text-foreground hover:bg-muted/70 border border-border/40';
+    case 'operator':
     case 'op':
       return 'bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20';
-    case 'func':
-      return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20';
-    case 'const':
-      return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 border border-amber-500/20';
-    case 'mem':
-      return 'bg-muted text-foreground hover:bg-muted/70 border border-border/40';
-    case 'toggle':
-      return 'bg-primary/15 text-primary hover:bg-primary/25 border border-primary/30';
+    case 'digit':
+      return 'bg-muted/50 text-foreground hover:bg-muted border border-border/40';
     case 'equals':
       return 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 border border-primary';
+    case 'clear':
+      return 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 border border-rose-500/20';
+    case 'toggle':
+      return 'bg-primary/15 text-primary hover:bg-primary/25 border border-primary/30';
     default:
       return 'bg-muted/50 text-foreground hover:bg-muted border border-border/40';
   }
@@ -243,21 +253,33 @@ export default function ScientificCalculatorClient() {
       return;
     }
 
-    if (key === 'C') {
+    // AC — clear all (expr, committed, justEvaluated, error). Deg mode preserved.
+    if (key === 'AC') {
       setExpr('');
       setCommitted('');
       setJustEvaluated(false);
+      setError(false);
       return;
     }
 
+    // Backspace — multi-char token removal (sin|cos|tan|ln|log|sqrt|exp|abs|pi|**).
     if (key === 'backspace') {
-      setExpr(prev => prev.slice(0, -1));
+      setExpr(prev => {
+        if (!prev) return prev;
+        const m = prev.match(/(asin|acos|atan|sin|cos|tan|ln|log|sqrt|exp|abs|pi|\*\*)$/);
+        if (m) return prev.slice(0, -m[1].length);
+        return prev.slice(0, -1);
+      });
       setJustEvaluated(false);
       return;
     }
 
+    // Equals — auto-paren-balance then evaluate.
     if (key === '=') {
-      const r = evaluateScientific(expr, angleMode);
+      const openCount = (expr.match(/\(/g) || []).length;
+      const closeCount = (expr.match(/\)/g) || []).length;
+      const balanced = openCount > closeCount ? expr + ')'.repeat(openCount - closeCount) : expr;
+      const r = evaluateScientific(balanced, angleMode);
       if (r === '') {
         setError(true);
       } else {
@@ -268,7 +290,7 @@ export default function ScientificCalculatorClient() {
       return;
     }
 
-    // Memory ops.
+    // Memory ops (kept for keyboard parity — no on-grid buttons).
     if (key === 'MC') { setMemory(0); return; }
     if (key === 'MR') {
       setExpr(prev => {
@@ -287,22 +309,22 @@ export default function ScientificCalculatorClient() {
       return;
     }
 
-    // Unary transformations on the trailing number.
+    // Unary transformations on the trailing number (legacy helpers, kept untouched).
     if (key === 'negate') { setExpr(negateTrailing); setJustEvaluated(false); return; }
     if (key === 'percent') { setExpr(percentTrailing); setJustEvaluated(false); return; }
     if (key === 'recip') { setExpr(reciprocalTrailing); setJustEvaluated(false); return; }
     if (key === 'fact') { setExpr(factorialTrailing); setJustEvaluated(false); return; }
     if (key === 'square') { setExpr(squareTrailing); setJustEvaluated(false); return; }
 
-    // Function/constant/operator/digit insert.
+    // Function/constant/operator/digit insert with continue-after-equals.
     const internal = OP_INTERNAL[key] ?? key;
     setExpr(prev => {
       if (justEvaluated) {
-        // After `=`: a digit/constant/( starts fresh; an operator chains.
-        const startsFresh = /^[\dπe(.]$/.test(internal) || internal === 'sin(' || internal === 'cos(' || internal === 'tan(' || internal === 'log(' || internal === 'ln(' || internal === 'sqrt(';
+        // After `=`: an operator (+,-,*,/,^,%,) ) chains; everything else starts fresh.
+        const isOperator = /^[+\-*/^%)]$/.test(internal);
         setJustEvaluated(false);
-        if (startsFresh) return internal;
-        return prev + internal;
+        if (isOperator) return prev + internal;
+        return internal;
       }
       return prev + internal;
     });
@@ -325,7 +347,7 @@ export default function ScientificCalculatorClient() {
       else if (k === '(' || k === ')') press(k);
       else if (k === 'e') press('e');
       else if (k === 'Enter' || k === '=') { e.preventDefault(); press('='); }
-      else if (k === 'Escape') press('C');
+      else if (k === 'Escape') press('AC');
       else if (k === 'Backspace') { e.preventDefault(); press('backspace'); }
       else if (/^[a-zA-Z]$/.test(k)) {
         // Letters: append lowercase so user can type "sin(" etc.
@@ -344,13 +366,13 @@ export default function ScientificCalculatorClient() {
     .replace(/\//g, '÷')
     .replace(/(?<!\d|\)|\^)-/g, '−');
 
-  // Auto-shrink the result font for long values (premium UX).
-  const resultText = error ? 'Error' : (displayed || '');
-  const resultLen = resultText.replace(/[^0-9.]/g, '').length;
+  // 3-tier auto-shrink per spec: text-4xl/5xl short, text-3xl/4xl medium, text-2xl/3xl long.
+  const result = error ? 'Error' : (displayed || '');
+  const resultLen = (displayed || '').replace(/[^0-9.]/g, '').length;
   const resultSize =
-    resultLen > 12 ? 'text-sm sm:text-base'
-      : resultLen > 8 ? 'text-base sm:text-lg'
-        : 'text-xl sm:text-2xl';
+    resultLen > 12 ? 'text-2xl sm:text-3xl'
+      : resultLen > 8 ? 'text-3xl sm:text-4xl'
+        : 'text-4xl sm:text-5xl';
 
   const keyLabel = (k: KeyDef): string => {
     if (k.dynamic && k.onClick === 'toggle-angle') return angleMode.toUpperCase();
@@ -376,28 +398,41 @@ export default function ScientificCalculatorClient() {
         { q: 'Is the calculator safe to use?', a: 'Yes. The expression is sanitized to digits, math operators, parens, and known function names. About 40 dangerous identifiers (window, Math, eval, Function, fetch, localStorage, …) are blocked. Only four narrow math helpers (fact, sinD, cosD, tanD) are in scope at evaluation time. No global access is possible.' },
       ]}
       toolArea={
-        <div className="space-y-3">
-          {/* Display — compact, professional */}
-          <div className="rounded-lg bg-muted/60 border border-border/60 shadow-sm px-4 pb-2 pt-2.5 h-[72px] sm:h-[80px] flex flex-col justify-end text-right">
-            <div className="flex items-center justify-end gap-1.5 mb-0.5 text-[9px] font-medium">
-              <span className={`px-1.5 py-0.5 rounded ${angleMode === 'deg' ? 'bg-primary/15 text-primary' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'}`}>{angleMode.toUpperCase()}</span>
-              {memory !== 0 && <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">M = {Number(memory.toFixed(6))}</span>}
+        <div className="space-y-2">
+          {/* Display — min-h-[104px], DEG/RAD badge + scrollable expr + 3-tier auto-shrink result */}
+          <div className="relative flex min-h-[104px] flex-col justify-end gap-1 px-5 pb-3 pt-6 text-right">
+            <div className="flex min-h-[22px] items-center justify-between gap-2">
+              {/* DEG/RAD badge */}
+              <span className="rounded bg-primary/15 px-1.5 py-0.5 text-xs font-medium text-primary">
+                {angleMode === 'deg' ? 'DEG' : 'RAD'}
+              </span>
+              {/* Expression line — scrollable, framer-motion fade */}
+              <div className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-right">
+                <motion.span
+                  key={displayExpr}
+                  initial={{ opacity: 0.4 }}
+                  animate={{ opacity: 1 }}
+                  className="font-mono text-sm text-muted-foreground/80"
+                >
+                  {displayExpr || '\u00A0'}
+                </motion.span>
+              </div>
             </div>
-            <motion.div
-              key={displayExpr}
-              initial={{ opacity: 0.4 }}
-              animate={{ opacity: 1 }}
-              className="text-[10px] sm:text-xs text-foreground/70 font-mono tabular-nums break-all h-[16px] leading-tight truncate"
+            {/* Result — 3-tier auto-shrink */}
+            <div
+              className={cn(
+                'truncate font-mono font-semibold tabular-nums',
+                resultSize,
+                error ? 'text-rose-500' : 'text-foreground',
+              )}
+              title={result}
             >
-              {displayExpr || '\u00A0'}
-            </motion.div>
-            <div className={`font-mono tabular-nums break-all leading-tight ${resultSize} font-bold ${error ? 'text-red-500' : 'text-foreground'}`}>
-              {resultText || '\u00A0'}
+              {error ? 'Error' : (displayed || '\u00A0')}
             </div>
           </div>
 
-          {/* Keypad — 5 columns, compact, premium spring animations */}
-          <div className="grid grid-cols-5 gap-1.5 sm:gap-2 pt-1.5">
+          {/* Keypad — 7 rows × 5 cols, 33 buttons, = spans 2 rows, 0 spans 2 cols */}
+          <div className="grid grid-cols-5 gap-2 p-4 pt-2">
             {KEYS.map(k => (
               <motion.button
                 key={k.label}
@@ -405,22 +440,27 @@ export default function ScientificCalculatorClient() {
                 whileTap={{ scale: 0.92 }}
                 whileHover={{ y: -2, scale: 1.02 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 24, mass: 0.6 }}
-                className={`relative overflow-hidden inline-flex items-center justify-center h-9 sm:h-11 text-[11px] sm:text-xs font-semibold rounded-lg sm:rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2' : ''}`}
+                className={cn(
+                  'relative overflow-hidden inline-flex items-center justify-center rounded-xl font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2',
+                  keyClass(k.variant),
+                  k.font || 'text-base',
+                  k.rowSpan2 ? 'h-[104px] row-span-2' : 'h-12',
+                  k.colSpan2 && 'col-span-2',
+                  k.leftAlign && 'justify-start pl-5',
+                )}
                 aria-label={`Calculator key ${k.label}`}
               >
                 {/* Equals glow pulse — subtle continuous glow */}
                 {k.variant === 'equals' && (
-                  <span className="pointer-events-none absolute inset-0 rounded-lg sm:rounded-xl bg-white/20 animate-pulse" />
+                  <span className="pointer-events-none absolute inset-0 rounded-xl bg-white/20 animate-pulse" />
                 )}
                 {/* Button content at z-10 above effects */}
-                <span className="relative z-10">{keyLabel(k)}</span>
+                <span className="relative z-10 flex items-center gap-1">
+                  {k.icon ? <k.icon className="size-4" /> : keyLabel(k)}
+                </span>
               </motion.button>
             ))}
           </div>
-
-          <p className="text-[10px] text-muted-foreground/70 text-center">
-            Keyboard: digits, letters, +, -, *, /, ^, (, ), Enter (=), Esc (clear), Backspace
-          </p>
         </div>
       }
     />
