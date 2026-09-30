@@ -9,9 +9,9 @@ import { useTheme } from 'next-themes';
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 /**
- * Basic Calculator — standalone premium design matching reference site.
- * Full-screen calculator card (dark bg, amber accents, orange equals).
- * SEO content (features, FAQ, CTA) below the fold.
+ * Basic Calculator — PRD "same to same" pixel-perfect design.
+ * Uses theme tokens (bg-muted, bg-card, text-foreground) so it works
+ * in BOTH dark + light mode. Amber accent (never blue/indigo).
  * Math logic UNCHANGED.
  */
 
@@ -46,12 +46,13 @@ function percentTrailing(expr: string): string {
   return expr.slice(0, idx) + String(num);
 }
 
-type KeyDef = { label: string; onClick: string; variant: 'digit' | 'op' | 'clear' | 'equals'; span?: 2 };
+type KeyDef = { label: string; onClick: string; variant: 'digit' | 'op' | 'func' | 'clear' | 'equals'; span?: 2 };
 
+// PRD §10 — Standard keypad map (5×4 grid)
 const KEYS: KeyDef[] = [
   { label: 'AC', onClick: 'C', variant: 'clear' },
-  { label: '±', onClick: '±', variant: 'op' },
-  { label: '%', onClick: '%', variant: 'op' },
+  { label: '±', onClick: '±', variant: 'func' },
+  { label: '%', onClick: '%', variant: 'func' },
   { label: '÷', onClick: '÷', variant: 'op' },
   { label: '7', onClick: '7', variant: 'digit' },
   { label: '8', onClick: '8', variant: 'digit' },
@@ -72,6 +73,7 @@ const KEYS: KeyDef[] = [
 
 const OP_INTERNAL: Record<string, string> = { '×': '*', '÷': '/', '−': '-' };
 
+// PRD §3 — auto-shrink font for long numbers
 function displayFontSize(value: string): string {
   const len = value.replace(/[-.]/g, '').length;
   if (len <= 8) return 'text-5xl sm:text-6xl';
@@ -79,6 +81,7 @@ function displayFontSize(value: string): string {
   return 'text-3xl sm:text-4xl';
 }
 
+// PRD §3 — thousand separators + scientific notation
 function formatDisplay(value: string): string {
   if (!value || value === 'Error' || value === '0') return value;
   const num = parseFloat(value);
@@ -87,16 +90,19 @@ function formatDisplay(value: string): string {
   return num.toLocaleString('en-US', { maximumFractionDigits: 10 });
 }
 
+// PRD §8 — exact button variant classes (theme tokens, not hardcoded zinc)
 function keyClass(variant: KeyDef['variant']): string {
   switch (variant) {
     case 'clear':
-      return 'bg-zinc-800 dark:bg-zinc-800 text-rose-400 hover:bg-zinc-700';
+      return 'bg-muted/40 hover:bg-rose-500/15 text-rose-500/90 font-semibold shadow-sm';
+    case 'func':
+      return 'bg-muted/40 hover:bg-muted/70 text-muted-foreground shadow-sm';
     case 'op':
-      return 'bg-amber-950/40 dark:bg-amber-950/40 text-amber-400 hover:bg-amber-900/40 font-semibold';
+      return 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 active:bg-amber-500/35 font-semibold shadow-sm';
     case 'equals':
-      return 'bg-orange-500 text-white shadow-lg shadow-orange-500/40 hover:bg-orange-600 font-bold';
+      return 'bg-amber-500 hover:bg-amber-600 text-white shadow-lg shadow-amber-500/30 active:bg-amber-700 font-bold';
     default:
-      return 'bg-zinc-800 dark:bg-zinc-800 text-white hover:bg-zinc-700';
+      return 'bg-muted/60 hover:bg-muted text-foreground active:bg-muted/80 shadow-sm';
   }
 }
 
@@ -157,56 +163,73 @@ export default function BasicCalculatorClient() {
 
   return (
     <ContentPageShell>
-      <div className="flex min-h-dvh flex-col bg-background">
-        {/* Standalone calculator — fills the viewport */}
-        <div className="flex-1 flex items-center justify-center px-4 py-4">
+      {/* PRD §9 — App shell: relative h-[100dvh] flex-col overflow-hidden bg-background */}
+      <div className="relative flex min-h-dvh flex-col bg-background">
+
+        {/* PRD §7 — Ambient background layers (4 layers, pointer-events-none) */}
+        <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+          {/* Layer 1: vertical gradient */}
+          <div className="absolute inset-0 bg-gradient-to-b from-amber-50/40 via-background to-background dark:from-amber-950/10 dark:via-zinc-950 dark:to-zinc-950" />
+          {/* Layer 2: top-center glow */}
+          <div className="absolute left-1/2 top-0 h-[40vh] w-[60vh] -translate-x-1/2 rounded-full bg-amber-400/10 dark:bg-amber-500/10 blur-[120px]" />
+          {/* Layer 3: bottom-right glow */}
+          <div className="absolute bottom-0 right-0 h-[30vh] w-[40vh] rounded-full bg-amber-300/10 dark:bg-amber-600/5 blur-[100px]" />
+          {/* Layer 4: dot grid */}
+          <div className="absolute inset-0 opacity-[0.025] dark:opacity-[0.04]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)', backgroundSize: '28px 28px' }} />
+        </div>
+
+        {/* PRD §9 — Main: centered calculator card */}
+        <div className="flex flex-1 items-center justify-center px-4 py-4">
           <div className="w-full max-w-[400px]">
-            {/* Calculator card — matches reference site exactly */}
-            <div className="relative overflow-hidden rounded-[32px] border border-zinc-800 bg-zinc-900 shadow-2xl shadow-black/50 p-5 sm:p-6">
-              {/* Ambient glow — warm amber radial at top */}
-              <div className="pointer-events-none absolute -top-16 left-1/2 h-40 w-56 -translate-x-1/2 rounded-full bg-amber-500/12 blur-3xl" aria-hidden="true" />
-              <div className="pointer-events-none absolute -bottom-10 -right-6 h-28 w-28 rounded-full bg-amber-400/8 blur-3xl" aria-hidden="true" />
+            {/* PRD §6 — Glassmorphic card: bg-card/80 backdrop-blur-2xl border-white/10 rounded-[28px] shadow-2xl */}
+            <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-card/80 backdrop-blur-2xl shadow-2xl shadow-black/40 p-4">
+
+              {/* PRD §7 — Inside-card glows */}
+              <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-amber-500/20 blur-3xl" aria-hidden="true" />
+              <div className="pointer-events-none absolute -bottom-24 -right-10 h-40 w-40 rounded-full bg-amber-400/10 blur-3xl" aria-hidden="true" />
 
               <div className="relative">
-                {/* Brand row */}
+                {/* PRD §9 — Brand row: amber logo + "Calc" + "Premium calculator" + theme toggle */}
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-white shadow-lg shadow-orange-500/30 text-lg font-bold">
+                    <div className="flex size-9 items-center justify-center rounded-xl bg-amber-500 text-lg font-bold text-white shadow-lg shadow-amber-500/30">
                       <Calculator className="h-5 w-5" />
                     </div>
-                    <div>
-                      <p className="text-base font-bold text-white leading-tight">Calc</p>
-                      <p className="text-[11px] text-zinc-500 leading-tight">Premium calculator</p>
+                    <div className="leading-none">
+                      <p className="text-sm font-semibold tracking-tight text-foreground">Calc</p>
+                      <p className="text-[11px] text-muted-foreground">Premium calculator</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setTheme(isDark ? 'light' : 'dark')}
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors"
+                    className="flex size-9 items-center justify-center rounded-xl border border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                     aria-label="Toggle theme"
                   >
                     {isDark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
                   </button>
                 </div>
 
-                {/* Display — thin font, right-aligned, tabular-nums, auto-shrink */}
-                <div className="rounded-2xl bg-zinc-950/60 px-5 py-4 min-h-[110px] flex flex-col justify-end mb-3 overflow-hidden">
-                  <div className="text-right text-xs text-zinc-600 font-mono tabular-nums break-all min-h-[16px] leading-tight truncate">
+                {/* PRD §10 — Display: min-h-[120px], px-5 pb-3 pt-6, text-right, font-semibold, tabular-nums */}
+                <div className="min-h-[120px] px-5 pb-3 pt-6 text-right">
+                  {/* Expression line (muted, above result) */}
+                  <div className="text-xs text-muted-foreground font-mono tabular-nums break-all min-h-[16px] leading-tight truncate">
                     {displayExpr || '\u00A0'}
                   </div>
-                  <div className={`text-right font-mono tabular-nums break-all mt-1 leading-tight ${displayFontSize(displayed)} ${error ? 'text-rose-500 font-bold' : 'font-light text-white'}`}>
+                  {/* Result — font-semibold (600), auto-shrink, tabular-nums */}
+                  <div className={`font-mono tabular-nums break-all mt-1 leading-tight ${displayFontSize(displayed)} ${error ? 'text-rose-500 font-bold' : 'font-semibold text-foreground'}`}>
                     {formattedDisplay}
                   </div>
                 </div>
 
-                {/* Keypad — 5×4 grid, h-14, rounded-2xl, gap-3 */}
-                <div className="grid grid-cols-4 gap-3">
+                {/* PRD §10 — Keypad: 5×4 grid, gap-2.5, h-14, rounded-2xl */}
+                <div className="grid grid-cols-4 gap-2.5 pt-2">
                   {KEYS.map(k => (
                     <button
                       key={k.label}
                       type="button"
                       onClick={() => press(k.onClick)}
-                      className={`h-14 text-xl font-medium rounded-2xl transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-orange-400/60 focus-visible:ring-offset-1 focus-visible:ring-offset-zinc-900 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2 text-left pl-6' : ''}`}
+                      className={`h-14 text-xl sm:text-2xl font-medium rounded-2xl transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-amber-400/60 focus-visible:ring-offset-2 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2 text-left pl-6' : ''}`}
                       aria-label={`Calculator key ${k.label}`}
                     >
                       {k.label}
@@ -214,15 +237,15 @@ export default function BasicCalculatorClient() {
                   ))}
                 </div>
 
-                {/* Footer inside card */}
-                <div className="flex items-center justify-between mt-3">
-                  <p className="text-[11px] text-zinc-600">
+                {/* PRD §10 — Backspace row: hint + icon button */}
+                <div className="flex items-center justify-between px-5 pb-4 pt-1">
+                  <p className="text-[11px] text-muted-foreground/70">
                     Use your keyboard · Esc clear · Enter =
                   </p>
                   <button
                     type="button"
                     onClick={() => { setExpr(prev => prev.slice(0, -1)); setJustEvaluated(false); }}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-800 text-zinc-500 hover:text-white hover:bg-zinc-700 transition-colors"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                     aria-label="Backspace"
                   >
                     <Delete className="h-3.5 w-3.5" />
@@ -231,12 +254,10 @@ export default function BasicCalculatorClient() {
               </div>
             </div>
 
-            {/* Credit footer */}
-            <div className="flex items-center justify-between mt-3 px-1">
-              <p className="text-[11px] text-muted-foreground">
-                Crafted with <span className="text-orange-500">care</span>
-              </p>
-              <p className="text-[11px] text-muted-foreground/60 font-mono">v1.0</p>
+            {/* PRD §9 — Footer: max-w-[400px], text-[11px], text-muted-foreground/70 */}
+            <div className="mx-auto flex max-w-[400px] items-center justify-between px-5 py-3 text-[11px] text-muted-foreground/70">
+              <span>Crafted with <span className="font-medium text-amber-500">care</span></span>
+              <span className="font-mono">v1.0</span>
             </div>
           </div>
         </div>
