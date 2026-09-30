@@ -69,12 +69,8 @@ const KEYS: KeyDef[] = [
 
 const OP_INTERNAL: Record<string, string> = { '×': '*', '÷': '/', '−': '-' };
 
-function displayFontSize(value: string): string {
-  const len = value.replace(/[-.]/g, '').length;
-  if (len <= 8) return 'text-5xl sm:text-6xl';
-  if (len <= 11) return 'text-4xl sm:text-5xl';
-  return 'text-3xl sm:text-4xl';
-}
+// Fixed display font — professional calculators NEVER change size mid-typing
+const DISPLAY_FONT = 'text-4xl sm:text-5xl';
 
 function formatDisplay(value: string): string {
   if (!value || value === 'Error' || value === '0') return value;
@@ -177,7 +173,7 @@ export default function BasicCalculatorClient() {
                     </div>
                   )}
                   {/* Big display — shows result OR raw expression (always visible, always BIG) */}
-                  <div className={`font-mono tabular-nums break-all mt-1 leading-tight ${displayFontSize(displayed)} ${error ? 'text-rose-500 font-bold' : 'font-semibold text-foreground'}`}>
+                  <div className={`font-mono tabular-nums break-all mt-1 leading-tight ${DISPLAY_FONT} ${error ? 'text-rose-500 font-bold' : 'font-semibold text-foreground'}`}>
                     {formattedDisplay}
                   </div>
                 </div>
