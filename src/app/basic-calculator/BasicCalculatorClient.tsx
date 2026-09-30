@@ -9,10 +9,8 @@ import { useTheme } from 'next-themes';
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 /**
- * Basic Calculator — PRD "same to same" pixel-perfect design.
- * Uses theme tokens (bg-muted, bg-card, text-foreground) so it works
- * in BOTH dark + light mode. Amber accent (never blue/indigo).
- * Math logic UNCHANGED.
+ * Basic Calculator — uses the MAIN WEBSITE's primary colour (not amber/orange).
+ * Clean premium design. No extra dark mode. Math logic UNCHANGED.
  */
 
 const ALLOWED_CHARS = /^[\d+\-*/.() ]*$/;
@@ -48,7 +46,6 @@ function percentTrailing(expr: string): string {
 
 type KeyDef = { label: string; onClick: string; variant: 'digit' | 'op' | 'func' | 'clear' | 'equals'; span?: 2 };
 
-// PRD §10 — Standard keypad map (5×4 grid)
 const KEYS: KeyDef[] = [
   { label: 'AC', onClick: 'C', variant: 'clear' },
   { label: '±', onClick: '±', variant: 'func' },
@@ -73,7 +70,6 @@ const KEYS: KeyDef[] = [
 
 const OP_INTERNAL: Record<string, string> = { '×': '*', '÷': '/', '−': '-' };
 
-// PRD §3 — auto-shrink font for long numbers
 function displayFontSize(value: string): string {
   const len = value.replace(/[-.]/g, '').length;
   if (len <= 8) return 'text-5xl sm:text-6xl';
@@ -81,7 +77,6 @@ function displayFontSize(value: string): string {
   return 'text-3xl sm:text-4xl';
 }
 
-// PRD §3 — thousand separators + scientific notation
 function formatDisplay(value: string): string {
   if (!value || value === 'Error' || value === '0') return value;
   const num = parseFloat(value);
@@ -90,17 +85,17 @@ function formatDisplay(value: string): string {
   return num.toLocaleString('en-US', { maximumFractionDigits: 10 });
 }
 
-// PRD §8 — exact button variant classes (theme tokens, not hardcoded zinc)
+/** Uses the WEBSITE's --primary colour (not amber/orange) */
 function keyClass(variant: KeyDef['variant']): string {
   switch (variant) {
     case 'clear':
-      return 'bg-muted/40 hover:bg-rose-500/15 text-rose-500/90 font-semibold shadow-sm';
+      return 'bg-muted/40 hover:bg-rose-500/15 text-rose-500 font-semibold shadow-sm';
     case 'func':
       return 'bg-muted/40 hover:bg-muted/70 text-muted-foreground shadow-sm';
     case 'op':
-      return 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 active:bg-amber-500/35 font-semibold shadow-sm';
+      return 'bg-primary/10 hover:bg-primary/20 text-primary dark:text-primary font-semibold shadow-sm';
     case 'equals':
-      return 'bg-amber-500 hover:bg-amber-600 text-white shadow-lg shadow-amber-500/30 active:bg-amber-700 font-bold';
+      return 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/30 active:scale-95 font-bold';
     default:
       return 'bg-muted/60 hover:bg-muted text-foreground active:bg-muted/80 shadow-sm';
   }
@@ -163,36 +158,19 @@ export default function BasicCalculatorClient() {
 
   return (
     <ContentPageShell>
-      {/* PRD §9 — App shell: relative h-[100dvh] flex-col overflow-hidden bg-background */}
-      <div className="relative flex min-h-dvh flex-col bg-background">
-
-        {/* PRD §7 — Ambient background layers (4 layers, pointer-events-none) */}
-        <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-          {/* Layer 1: vertical gradient */}
-          <div className="absolute inset-0 bg-gradient-to-b from-amber-50/40 via-background to-background dark:from-amber-950/10 dark:via-zinc-950 dark:to-zinc-950" />
-          {/* Layer 2: top-center glow */}
-          <div className="absolute left-1/2 top-0 h-[40vh] w-[60vh] -translate-x-1/2 rounded-full bg-amber-400/10 dark:bg-amber-500/10 blur-[120px]" />
-          {/* Layer 3: bottom-right glow */}
-          <div className="absolute bottom-0 right-0 h-[30vh] w-[40vh] rounded-full bg-amber-300/10 dark:bg-amber-600/5 blur-[100px]" />
-          {/* Layer 4: dot grid */}
-          <div className="absolute inset-0 opacity-[0.025] dark:opacity-[0.04]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)', backgroundSize: '28px 28px' }} />
-        </div>
-
-        {/* PRD §9 — Main: centered calculator card */}
+      {/* Clean page background — uses site theme (bg-background), no extra dark mode */}
+      <div className="flex min-h-dvh flex-col bg-background">
+        {/* Calculator — centered */}
         <div className="flex flex-1 items-center justify-center px-4 py-4">
           <div className="w-full max-w-[400px]">
-            {/* PRD §6 — Glassmorphic card: bg-card/80 backdrop-blur-2xl border-white/10 rounded-[28px] shadow-2xl */}
-            <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-card/80 backdrop-blur-2xl shadow-2xl shadow-black/40 p-4">
-
-              {/* PRD §7 — Inside-card glows */}
-              <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-amber-500/20 blur-3xl" aria-hidden="true" />
-              <div className="pointer-events-none absolute -bottom-24 -right-10 h-40 w-40 rounded-full bg-amber-400/10 blur-3xl" aria-hidden="true" />
+            {/* Premium card — uses site theme tokens, no hardcoded dark bg */}
+            <div className="relative overflow-hidden rounded-[28px] border border-border/40 bg-card shadow-2xl shadow-black/10 p-4">
 
               <div className="relative">
-                {/* PRD §9 — Brand row: amber logo + "Calc" + "Premium calculator" + theme toggle */}
+                {/* Brand row — uses primary colour (site theme) */}
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-xl bg-amber-500 text-lg font-bold text-white shadow-lg shadow-amber-500/30">
+                    <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
                       <Calculator className="h-5 w-5" />
                     </div>
                     <div className="leading-none">
@@ -210,26 +188,24 @@ export default function BasicCalculatorClient() {
                   </button>
                 </div>
 
-                {/* PRD §10 — Display: min-h-[120px], px-5 pb-3 pt-6, text-right, font-semibold, tabular-nums */}
-                <div className="min-h-[120px] px-5 pb-3 pt-6 text-right">
-                  {/* Expression line (muted, above result) */}
+                {/* Clean premium display box */}
+                <div className="rounded-2xl bg-muted/30 border border-border/20 px-5 pb-3 pt-6 min-h-[120px] flex flex-col justify-end text-right">
                   <div className="text-xs text-muted-foreground font-mono tabular-nums break-all min-h-[16px] leading-tight truncate">
                     {displayExpr || '\u00A0'}
                   </div>
-                  {/* Result — font-semibold (600), auto-shrink, tabular-nums */}
                   <div className={`font-mono tabular-nums break-all mt-1 leading-tight ${displayFontSize(displayed)} ${error ? 'text-rose-500 font-bold' : 'font-semibold text-foreground'}`}>
                     {formattedDisplay}
                   </div>
                 </div>
 
-                {/* PRD §10 — Keypad: 5×4 grid, gap-2.5, h-14, rounded-2xl */}
+                {/* Keypad — 5×4 grid, gap-2.5, h-14, rounded-2xl */}
                 <div className="grid grid-cols-4 gap-2.5 pt-2">
                   {KEYS.map(k => (
                     <button
                       key={k.label}
                       type="button"
                       onClick={() => press(k.onClick)}
-                      className={`h-14 text-xl sm:text-2xl font-medium rounded-2xl transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-amber-400/60 focus-visible:ring-offset-2 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2 text-left pl-6' : ''}`}
+                      className={`h-14 text-xl sm:text-2xl font-medium rounded-2xl transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2 text-left pl-6' : ''}`}
                       aria-label={`Calculator key ${k.label}`}
                     >
                       {k.label}
@@ -237,7 +213,7 @@ export default function BasicCalculatorClient() {
                   ))}
                 </div>
 
-                {/* PRD §10 — Backspace row: hint + icon button */}
+                {/* Bottom row — hint + backspace + motion glow */}
                 <div className="flex items-center justify-between px-5 pb-4 pt-1">
                   <p className="text-[11px] text-muted-foreground/70">
                     Use your keyboard · Esc clear · Enter =
@@ -251,12 +227,15 @@ export default function BasicCalculatorClient() {
                     <Delete className="h-3.5 w-3.5" />
                   </button>
                 </div>
+
+                {/* Motion glow at the bottom — subtle pulsing primary glow */}
+                <div className="pointer-events-none absolute -bottom-2 left-1/2 h-6 w-3/4 -translate-x-1/2 rounded-full bg-primary/10 blur-xl animate-pulse" aria-hidden="true" />
               </div>
             </div>
 
-            {/* PRD §9 — Footer: max-w-[400px], text-[11px], text-muted-foreground/70 */}
+            {/* Footer */}
             <div className="mx-auto flex max-w-[400px] items-center justify-between px-5 py-3 text-[11px] text-muted-foreground/70">
-              <span>Crafted with <span className="font-medium text-amber-500">care</span></span>
+              <span>Crafted with <span className="font-medium text-primary">care</span></span>
               <span className="font-mono">v1.0</span>
             </div>
           </div>
