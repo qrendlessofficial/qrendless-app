@@ -166,12 +166,12 @@ export default function BasicCalculatorClient() {
         {/* Calculator — centered */}
         <div className="flex flex-1 items-center justify-center px-4 py-4">
           <div className="w-full max-w-[400px]">
-            {/* Premium card — stronger shadow for visibility in both modes */}
-            <div className="relative overflow-hidden rounded-[28px] border border-border/50 bg-card shadow-2xl shadow-black/20 p-4">
+            {/* Premium card — full border + layered shadow + ring for clear visibility in both modes */}
+            <div className="relative overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] p-4">
 
               <div className="relative">
-                {/* Display box — stronger contrast for clean visibility in both modes */}
-                <div className="rounded-2xl bg-muted/50 border border-border/40 shadow-sm px-5 pb-3 pt-6 min-h-[120px] flex flex-col justify-end text-right">
+                {/* Display box — high contrast from card in both modes */}
+                <div className="rounded-2xl bg-muted/60 border border-border/60 shadow-sm px-5 pb-3 pt-6 min-h-[120px] flex flex-col justify-end text-right">
                   <div className="text-xs text-muted-foreground font-mono tabular-nums break-all min-h-[16px] leading-tight truncate">
                     {displayExpr || '\u00A0'}
                   </div>
