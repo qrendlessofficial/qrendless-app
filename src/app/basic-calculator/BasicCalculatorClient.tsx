@@ -88,15 +88,15 @@ function formatDisplay(value: string): string {
 function keyClass(variant: KeyDef['variant']): string {
   switch (variant) {
     case 'clear':
-      return 'bg-muted/40 hover:bg-rose-500/15 text-rose-500 font-semibold shadow-sm';
+      return 'bg-muted/40 hover:bg-rose-500/15 text-rose-500 font-semibold';
     case 'func':
-      return 'bg-muted/40 hover:bg-muted/70 text-muted-foreground shadow-sm';
+      return 'bg-muted/40 hover:bg-muted/70 text-muted-foreground';
     case 'op':
-      return 'bg-primary/10 hover:bg-primary/20 text-primary dark:text-primary font-semibold shadow-sm';
+      return 'bg-primary/10 hover:bg-primary/20 text-primary dark:text-primary font-semibold';
     case 'equals':
-      return 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/30 active:scale-95 font-bold';
+      return 'bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95 font-bold';
     default:
-      return 'bg-muted/60 hover:bg-muted text-foreground active:bg-muted/80 shadow-sm';
+      return 'bg-muted/60 hover:bg-muted text-foreground active:bg-muted/80';
   }
 }
 
