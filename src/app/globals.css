@@ -722,17 +722,31 @@ html {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   CALCULATOR-ONLY HIDDEN SCROLLBAR
-   Hides the scrollbar on the calculator card's internal scroll area so it
-   looks clean (no visible scrollbar) while still allowing touch/wheel scroll.
-   Targets ONLY .calc-hidden-scroll — a class used exclusively on the
-   calculator toolFirst CardContent in GeneratorToolShell. NO other tools
+   CALCULATOR-ONLY HIDDEN SCROLLBAR (PERMANENT FIX)
+   Hides ALL scrollbars inside calculator cards — the card wrapper, the
+   content area, AND any nested scroll containers (e.g. result tables,
+   thumbnail grids inside the calculator toolArea). Scroll still works
+   via touch/wheel/trackpad — just no visible scrollbar anywhere.
+
+   Targets ONLY .calc-hidden-scroll — used exclusively on the calculator
+   toolFirst Card + CardContent in GeneratorToolShell. NO other tools
    (generators, image, QR, PDF) use this class → zero impact on them.
    ═══════════════════════════════════════════════════════════════════════════ */
 .calc-hidden-scroll {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
 }
 .calc-hidden-scroll::-webkit-scrollbar {
-  display: none;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+/* Also hide scrollbars on ANY nested scroll element inside the calculator card */
+.calc-hidden-scroll *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.calc-hidden-scroll * {
+  scrollbar-width: none !important;
 }
