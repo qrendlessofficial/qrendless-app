@@ -113,7 +113,7 @@ export default function AutoLoanCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Auto Loan Calculator"
       seoTitle="Auto Loan Calculator"
-      seoDescription="Calculate your car loan payment. Enter vehicle price, down payment, trade-in value, loan term (24-84 months), interest rate, and sales tax. See loan amount, monthly payment, total interest, and total cost. 100% browser-based, no signup."
+      seoDescription="Calculate your car loan payment. Enter vehicle price, down payment, trade-in value, loan term (24-84 months), interest rate, and sales tax. See loan amount, monthly payment, total interest, and total cost."
       features={[
         { icon: Car, title: 'Trade-In & Tax', desc: 'Account for trade-in value and state sales tax. Most states tax on (price − trade-in), so reducing your taxable basis with a trade-in can lower your up-front cash needed.' },
         { icon: DollarSign, title: 'Monthly Payment', desc: 'Standard amortization formula M = P × r(1+r)^n / ((1+r)^n − 1) computes the exact monthly payment for any auto-loan term from 24 to 84 months.' },

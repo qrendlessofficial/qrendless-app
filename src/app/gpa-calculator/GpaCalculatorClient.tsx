@@ -128,7 +128,7 @@ export default function GpaCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="GPA Calculator"
       seoTitle="GPA Calculator"
-      seoDescription="Calculate your college GPA online. Add courses with letter grades (A+ through F) and credit hours. Optional weighted GPA on a 4.0 or 5.0 scale for AP/IB honors courses. 100% browser-based, no signup."
+      seoDescription="Calculate your college GPA online. Add courses with letter grades (A+ through F) and credit hours. Optional weighted GPA on a 4.0 or 5.0 scale for AP/IB honors courses."
       features={[
         { icon: GraduationCap, title: 'Standard 4.0 Scale', desc: 'Letter grades A+/A/A-/B+/B/B-/C+/C/C-/D+/D/D-/F map to 4.0/4.0/3.7/3.3/3.0/2.7/2.3/2.0/1.7/1.3/1.0/0.7/0.0. Credits are weighted into the GPA.' },
         { icon: Award, title: 'Weighted GPA (Honors)', desc: 'Toggle on weighted mode and mark AP/IB honors courses — each gets +1 grade point (capped at the chosen scale ceiling). Choose between the 4.0 and 5.0 weighted scales.' },

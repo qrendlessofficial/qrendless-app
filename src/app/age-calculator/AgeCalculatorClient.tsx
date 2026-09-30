@@ -96,7 +96,7 @@ export default function AgeCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Age Calculator"
       seoTitle="Age Calculator"
-      seoDescription="Free online age calculator. Enter your birthdate to get exact age in years, months, days, plus total days, weeks, hours, day of week born, and days until your next birthday. 100% browser-based, no signup."
+      seoDescription="Free online age calculator. Enter your birthdate to get exact age in years, months, days, plus total days, weeks, hours, day of week born, and days until your next birthday."
       features={[
         { icon: Calendar, title: 'Exact Age', desc: 'Years, months, and days calculated by walking calendar months — not fixed 30-day blocks. Handles month-end and leap-year edge cases correctly.' },
         { icon: Clock, title: 'Total Counts', desc: 'Total days, total weeks, total months, and total hours since your birthdate — handy for tracking milestones or anniversaries.' },

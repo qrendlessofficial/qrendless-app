@@ -72,7 +72,7 @@ export default function SalesTaxCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Sales Tax Calculator"
       seoTitle="Sales Tax Calculator"
-      seoDescription="Free sales tax calculator with two modes. Add tax: enter pre-tax amount and rate to find tax amount and total with tax. Reverse tax: enter total and rate to find the pre-tax amount. Quick buttons for CA 7.25%, NY 8%, TX 6.25%, FL 6%, no-tax 0%. 100% browser-based."
+      seoDescription="Free sales tax calculator with two modes. Add tax: enter pre-tax amount and rate to find tax amount and total with tax. Reverse tax: enter total and rate to find the pre-tax amount. Quick buttons for CA 7.25%, NY 8%, TX 6.25%, FL 6%, no-tax 0%."
       features={[
         { icon: Tag, title: 'Add Tax Mode', desc: 'Enter the pre-tax price and a tax rate to compute the tax amount and the total with tax — perfect for ringing up a sale or estimating checkout total.' },
         { icon: TrendingUp, title: 'Reverse Tax Mode', desc: 'Already know the total charged and the tax rate? Reverse mode recovers the original pre-tax amount so you can split tax from total.' },

@@ -120,7 +120,7 @@ export default function SquareFootageCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Square Footage Calculator"
       seoTitle="Square Footage Calculator"
-      seoDescription="Free square footage calculator. Enter length × width in feet or meters to get area in square feet and square meters. Multi-room mode adds rooms together for total floor area. Optional cost estimator multiplies area by price per sq ft. 100% browser-based, no signup."
+      seoDescription="Free square footage calculator. Enter length × width in feet or meters to get area in square feet and square meters. Multi-room mode adds rooms together for total floor area. Optional cost estimator multiplies area by price per sq ft."
       features={[
         { icon: Ruler, title: 'Feet or Meters', desc: 'Toggle the input unit between feet and meters. The calculator converts internally and displays area in both square feet and square meters automatically.' },
         { icon: Home, title: 'Multi-Room Total', desc: 'Add as many rooms as you need — living room, bedrooms, kitchen, garage — and the calculator sums the total floor area for the entire space, lot, or project.' },

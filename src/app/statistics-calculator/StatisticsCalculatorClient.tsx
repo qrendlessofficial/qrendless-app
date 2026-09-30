@@ -118,7 +118,7 @@ export default function StatisticsCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Statistics Calculator"
       seoTitle="Statistics Calculator"
-      seoDescription="Calculate descriptive statistics online: count, sum, mean, median, mode, min, max, range, variance, standard deviation (population + sample), and sum of squares. Multi-modal aware. 100% browser-based, no signup."
+      seoDescription="Calculate descriptive statistics online: count, sum, mean, median, mode, min, max, range, variance, standard deviation (population + sample), and sum of squares. Multi-modal aware."
       features={[
         { icon: BarChart3, title: 'Descriptive Stats', desc: 'Count (n), sum, mean, median, mode, min, max, range, variance, standard deviation, and sum of squares — all computed from your list in one shot.' },
         { icon: Activity, title: 'Multimodal Mode', desc: 'Mode shows every value that ties for highest frequency. If your dataset has two modes (bimodal) or more, all of them are listed. If every value is unique, "no mode" is shown.' },

@@ -164,7 +164,7 @@ export default function QuadraticEquationCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Quadratic Equation Calculator"
       seoTitle="Quadratic Equation Calculator"
-      seoDescription="Solve ax² + bx + c = 0 online free. Enter coefficients a, b, c. Get the discriminant (b²−4ac), both roots (real or complex), and a full step-by-step quadratic-formula breakdown. 100% browser-based, no signup."
+      seoDescription="Solve ax² + bx + c = 0 online free. Enter coefficients a, b, c. Get the discriminant (b²−4ac), both roots (real or complex), and a full step-by-step quadratic-formula breakdown."
       features={[
         { icon: FunctionSquare, title: 'Quadratic Formula', desc: 'Solves ax² + bx + c = 0 with the quadratic formula x = (−b ± √(b² − 4ac)) / 2a. The calculator returns both roots and identifies whether they are real or complex.' },
         { icon: Sigma, title: 'Discriminant Insight', desc: 'Shows Δ = b² − 4ac and explains what it means: Δ > 0 → two distinct real roots, Δ = 0 → one double root, Δ < 0 → two complex conjugate roots (a ± bi).' },

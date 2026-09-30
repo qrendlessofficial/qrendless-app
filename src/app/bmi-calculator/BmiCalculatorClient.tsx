@@ -102,7 +102,7 @@ export default function BmiCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="BMI Calculator"
       seoTitle="BMI Calculator"
-      seoDescription="Free online BMI calculator. Metric or imperial. Enter height and weight to get your Body Mass Index, category (underweight/normal/overweight/obese), and healthy weight range. 100% browser-based, no signup."
+      seoDescription="Free online BMI calculator. Metric or imperial. Enter height and weight to get your Body Mass Index, category (underweight/normal/overweight/obese), and healthy weight range."
       features={[
         { icon: Scale, title: 'Metric & Imperial', desc: 'Toggle between metric (cm + kg) and imperial (ft + in + lb). The formula switches automatically: BMI = kg/m² or 703 × lb/in².' },
         { icon: HeartPulse, title: 'Color-Coded Category', desc: 'Your BMI is mapped to a WHO category — underweight, normal, overweight, or obese — with color coding and a visual scale bar showing where you sit.' },

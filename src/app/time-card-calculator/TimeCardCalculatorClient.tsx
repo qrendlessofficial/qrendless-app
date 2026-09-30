@@ -127,7 +127,7 @@ export default function TimeCardCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Time Card Calculator"
       seoTitle="Time Card Calculator"
-      seoDescription="Calculate weekly work hours and pay from a 7-day timesheet. Enter start/end times and break minutes per day. Get daily hours, weekly total, regular + overtime (over 40h), and gross pay. Handles overnight shifts. Copy timesheet to clipboard. 100% browser-based, no signup."
+      seoDescription="Calculate weekly work hours and pay from a 7-day timesheet. Enter start/end times and break minutes per day. Get daily hours, weekly total, regular + overtime (over 40h), and gross pay. Handles overnight shifts. Copy timesheet to clipboard."
       features={[
         { icon: Clock, title: 'Daily + Weekly Hours', desc: 'Enter start/end times and break minutes for each of the 7 days. The calculator instantly returns daily hours and the weekly total, with overnight-shift handling built in.' },
         { icon: Briefcase, title: 'Regular + Overtime', desc: 'Weekly hours are split into regular (up to 40h) and overtime (everything above 40h). The overtime multiplier defaults to 1.5× but is fully adjustable.' },

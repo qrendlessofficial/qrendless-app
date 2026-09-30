@@ -123,7 +123,7 @@ export default function FractionCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Fraction Calculator"
       seoTitle="Fraction Calculator"
-      seoDescription="Add, subtract, multiply, and divide fractions online. Get a simplified fraction result plus the decimal value, with the step-by-step working shown. Handles division by zero. 100% browser-based, no signup."
+      seoDescription="Add, subtract, multiply, and divide fractions online. Get a simplified fraction result plus the decimal value, with the step-by-step working shown. Handles division by zero."
       features={[
         { icon: Divide, title: 'All Four Operations', desc: 'Add (+), subtract (−), multiply (×), and divide (÷) two fractions. Each fraction is entered as a numerator and denominator separately.' },
         { icon: Calculator, title: 'Auto-Simplification', desc: 'Results are reduced to lowest terms using the Euclidean GCD algorithm. The sign is normalized to the numerator so the denominator is always positive.' },

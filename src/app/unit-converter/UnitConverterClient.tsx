@@ -216,7 +216,7 @@ export default function UnitConverterClient() {
     <GeneratorToolShell toolFirst={true}
       title="Unit Converter"
       seoTitle="Unit Converter"
-      seoDescription="Convert units across 7 categories — length, weight, temperature, volume, area, speed, and digital storage. Live conversion using base-unit math, with special formulas for temperature. 100% browser-based, no signup."
+      seoDescription="Convert units across 7 categories — length, weight, temperature, volume, area, speed, and digital storage. Live conversion using base-unit math, with special formulas for temperature."
       features={[
         { icon: Ruler, title: '7 Categories', desc: 'Length, weight, temperature, volume, area, speed, and digital storage. Each category lists its common units with their exact conversion factors relative to a base unit.' },
         { icon: Zap, title: 'Live Conversion', desc: 'The result updates instantly as you type the value or change either unit. No submit button — just type and read. Use the swap button to flip from and to in one click.' },

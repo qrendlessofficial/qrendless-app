@@ -353,7 +353,7 @@ export default function ScientificCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Scientific Calculator"
       seoTitle="Scientific Calculator"
-      seoDescription="Free online scientific calculator. Trigonometry (sin/cos/tan with deg/rad), logarithms, ln, powers, square root, factorial (n!), π, e, memory keys. Keyboard support. 100% browser-based, no signup."
+      seoDescription="Free online scientific calculator. Trigonometry (sin/cos/tan with deg/rad), logarithms, ln, powers, square root, factorial (n!), π, e, memory keys. Keyboard support."
       features={[
         { icon: FunctionSquare, title: 'Scientific Functions', desc: 'Trigonometry (sin/cos/tan with deg/rad toggle), common & natural logarithms (log/ln), powers (x², xʸ), square root, reciprocal (1/x), factorial (n!), constants π and e.' },
         { icon: MemoryStick, title: 'Memory Keys', desc: 'MC clears, MR recalls, M+ adds the current result to memory, M− subtracts it. A small "M" badge in the display shows when memory holds a non-zero value.' },
@@ -369,27 +369,27 @@ export default function ScientificCalculatorClient() {
       ]}
       toolArea={
         <div className="space-y-3">
-          {/* Display */}
-          <div className="rounded-lg border border-border/60 bg-background px-3 sm:px-4 py-3 min-h-[100px] flex flex-col justify-end">
-            <div className="flex items-center gap-2 mb-1 text-[10px] font-semibold">
+          {/* Display — compact, professional */}
+          <div className="rounded-lg bg-muted/60 border border-border/60 shadow-sm px-4 pb-2 pt-2.5 h-[72px] sm:h-[80px] flex flex-col justify-end text-right">
+            <div className="flex items-center justify-end gap-1.5 mb-0.5 text-[9px] font-medium">
               <span className={`px-1.5 py-0.5 rounded ${angleMode === 'deg' ? 'bg-primary/15 text-primary' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'}`}>{angleMode.toUpperCase()}</span>
               {memory !== 0 && <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">M = {Number(memory.toFixed(6))}</span>}
             </div>
-            <div className="text-right text-xs sm:text-sm text-muted-foreground font-mono break-all min-h-[18px] leading-tight">
+            <div className="text-[10px] sm:text-xs text-foreground/70 font-mono tabular-nums break-all h-[16px] leading-tight truncate">
               {displayExpr || '\u00A0'}
             </div>
-            <div className={`text-right text-xl sm:text-3xl font-bold font-mono break-all mt-1 leading-tight ${error ? 'text-red-500' : 'text-foreground'}`}>
+            <div className={`font-mono tabular-nums break-all leading-tight text-xl sm:text-2xl font-bold ${error ? 'text-red-500' : 'text-foreground'}`}>
               {error ? 'Error' : (displayed || '\u00A0')}
             </div>
           </div>
 
-          {/* Keypad — 5 columns */}
-          <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+          {/* Keypad — 5 columns, compact */}
+          <div className="grid grid-cols-5 gap-1.5 sm:gap-2 pt-1.5">
             {KEYS.map(k => (
               <Button
                 key={k.label}
                 onClick={() => press(k.onClick)}
-                className={`h-10 sm:h-12 text-[11px] sm:text-sm font-semibold rounded-md sm:rounded-lg active:scale-95 transition-transform ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2' : ''}`}
+                className={`h-9 sm:h-11 text-[11px] sm:text-xs font-semibold rounded-lg sm:rounded-xl transition-all duration-150 active:scale-90 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 ${keyClass(k.variant)} ${k.span === 2 ? 'col-span-2' : ''}`}
                 aria-label={`Calculator key ${k.label}`}
               >
                 {keyLabel(k)}

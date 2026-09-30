@@ -97,7 +97,7 @@ export default function ConcreteCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Concrete Calculator"
       seoTitle="Concrete Calculator"
-      seoDescription="Calculate concrete volume for your slab in cubic feet, cubic yards, and cubic meters. Get the number of 40lb, 60lb, and 80lb bags of concrete to buy plus a cost estimate. 100% browser-based, no signup."
+      seoDescription="Calculate concrete volume for your slab in cubic feet, cubic yards, and cubic meters. Get the number of 40lb, 60lb, and 80lb bags of concrete to buy plus a cost estimate."
       features={[
         { icon: Hammer, title: 'Slab Volume', desc: 'Enter length, width, and thickness (in inches or feet) and instantly get the volume in cubic feet, cubic yards (÷27), and cubic meters (×0.0283168).' },
         { icon: Package, title: 'Bag Calculator', desc: 'Know exactly how many bags of premix concrete to buy. The calculator returns counts for 40lb (yields 0.30 cu ft), 60lb (0.45), and 80lb (0.60) bags, rounded up so you never run short.' },

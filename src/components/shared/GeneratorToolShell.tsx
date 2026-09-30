@@ -83,7 +83,7 @@ export default function GeneratorToolShell({
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-3 sm:pt-4 pb-2 sm:pb-3">
               <div className="max-w-4xl mx-auto">
                 <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground leading-[1.15]">{title}</h1>
-                <p className="text-[11px] sm:text-xs text-muted-foreground max-w-2xl leading-snug mt-1">{_seoDesc}</p>
+                <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug mt-1 truncate">{_seoDesc}</p>
               </div>
             </div>
           </section>
@@ -117,7 +117,7 @@ export default function GeneratorToolShell({
           <section className="bg-gradient-to-b from-primary/8 via-muted/40 to-background scroll-mt-14" id="tool">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-4">
               <div className="max-w-4xl mx-auto">
-                <Card className="border border-border/60 rounded-2xl shadow-lg shadow-black/5 ring-1 ring-black/[0.03] overflow-hidden">
+                <Card className="rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] overflow-hidden">
                   <CardContent className="p-4 sm:p-6">
                     {toolArea}
                   </CardContent>
@@ -149,7 +149,7 @@ export default function GeneratorToolShell({
           <section className="bg-muted/20 scroll-mt-14" id="tool">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="max-w-4xl mx-auto">
-                <Card className="border-border/40 shadow-sm">
+                <Card className="rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] overflow-hidden">
                   <CardContent className="p-4 sm:p-6">
                     {toolArea}
                   </CardContent>

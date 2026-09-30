@@ -137,7 +137,7 @@ export default function DateCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Date Calculator"
       seoTitle="Date Calculator"
-      seoDescription="Calculate the difference between two dates in days, weeks, months, and years — or add/subtract days to a date. Handles month and year boundaries correctly. 100% browser-based, no signup."
+      seoDescription="Calculate the difference between two dates in days, weeks, months, and years — or add/subtract days to a date. Handles month and year boundaries correctly."
       features={[
         { icon: CalendarRange, title: 'Date Difference', desc: 'Get the precise number of days, weeks (with remainder), months, and years between two dates. Calendar-aware — borrows days from the preceding month, so Feb 28 → Mar 31 is exactly 1 month, 3 days.' },
         { icon: CalendarDays, title: 'Add / Subtract Days', desc: 'Enter a start date and a positive or negative number of days to compute the resulting date. Works across month and year boundaries (e.g. Jan 28 + 5 days = Feb 2).' },

@@ -88,7 +88,7 @@ export default function CompoundInterestClient() {
     <GeneratorToolShell toolFirst={true}
       title="Compound Interest Calculator"
       seoTitle="Compound Interest Calculator"
-      seoDescription="Free compound interest calculator. Enter principal, annual rate, compounding frequency (daily/weekly/monthly/quarterly/annually), years, and optional monthly contributions. See final amount, total interest, total contributions, and year-by-year growth. 100% browser-based."
+      seoDescription="Free compound interest calculator. Enter principal, annual rate, compounding frequency (daily/weekly/monthly/quarterly/annually), years, and optional monthly contributions. See final amount, total interest, total contributions, and year-by-year growth."
       features={[
         { icon: TrendingUp, title: 'Compound Growth', desc: 'Standard formula A = P(1+r/n)^(nt) + PMT × [((1+r/n)^(nt) − 1) / (r/n)] computes exact future value with regular contributions.' },
         { icon: Calendar, title: '5 Frequencies', desc: 'Choose compounding frequency: daily (365), weekly (52), monthly (12), quarterly (4), or annually (1). More frequent = slightly higher yield.' },

@@ -65,7 +65,7 @@ export default function DiscountCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Discount Calculator"
       seoTitle="Discount Calculator"
-      seoDescription="Free discount calculator with two modes: (1) original price + discount % to find final sale price and savings; (2) final sale price + discount % to find the original price (reverse). Quick buttons 10/20/25/30/50/70%. 100% browser-based."
+      seoDescription="Free discount calculator with two modes: (1) original price + discount % to find final sale price and savings; (2) final sale price + discount % to find the original price (reverse). Quick buttons 10/20/25/30/50/70%."
       features={[
         { icon: Tag, title: 'Forward: Find Sale Price', desc: 'Enter the original price and a discount percentage to compute the savings and the final sale price instantly — perfect for shopping.' },
         { icon: TrendingDown, title: 'Reverse: Find Original', desc: 'Already know the sale price and discount? Reverse-mode recovers the original pre-discount price so you can verify the deal.' },

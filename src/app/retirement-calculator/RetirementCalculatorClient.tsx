@@ -122,7 +122,7 @@ export default function RetirementCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Retirement Calculator"
       seoTitle="Retirement Calculator"
-      seoDescription="Plan your retirement savings. Enter current age, retirement age, current savings, annual contribution, expected return, and years in retirement. See total at retirement, monthly withdrawal, inflation-adjusted income, and year-by-year growth chart. 100% browser-based, no signup."
+      seoDescription="Plan your retirement savings. Enter current age, retirement age, current savings, annual contribution, expected return, and years in retirement. See total at retirement, monthly withdrawal, inflation-adjusted income, and year-by-year growth chart."
       features={[
         { icon: PiggyBank, title: 'Future Value', desc: 'Standard FV formula combining a present sum and recurring annual contributions: FV = PV(1+r)^t + PMT × [((1+r)^t − 1) / r].' },
         { icon: Wallet, title: 'Monthly Withdrawal', desc: 'See the sustainable monthly income your nest egg can support throughout retirement, divided evenly across all withdrawal months.' },

@@ -137,7 +137,7 @@ export default function IncomeCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Income Tax Calculator"
       seoTitle="Income Tax Calculator"
-      seoDescription="Free 2024 US federal income tax calculator. Enter gross annual income, filing status (single, married jointly, married separately, head of household), and standard or custom deductions. See taxable income, federal tax, effective rate, marginal rate, and take-home pay. 100% browser-based, no signup."
+      seoDescription="Free 2024 US federal income tax calculator. Enter gross annual income, filing status (single, married jointly, married separately, head of household), and standard or custom deductions. See taxable income, federal tax, effective rate, marginal rate, and take-home pay."
       features={[
         { icon: Receipt, title: '2024 Federal Brackets', desc: 'Uses the official 2024 IRS seven-bracket progressive system (10/12/22/24/32/35/37%) with thresholds for all four filing statuses embedded inline — no API, no lookup.' },
         { icon: Users, title: 'Four Filing Statuses', desc: 'Switch between Single, Married Filing Jointly, Married Filing Separately, and Head of Household. Each has its own bracket thresholds and standard deduction.' },

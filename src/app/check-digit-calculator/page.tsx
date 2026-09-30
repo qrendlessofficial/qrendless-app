@@ -60,7 +60,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Free Barcode Check Digit Calculator — GTIN, EAN, UPC, ISBN, ISSN, SSCC | QREndlessPro',
     description:
-      'Compute the check digit (last digit) of any barcode instantly. Supports GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13, ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8. Pure JS mod-10 + mod-11. Free, no signup.',
+      'Compute the check digit (last digit) of any barcode instantly. Supports GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13, ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8. Pure JS mod-10 + mod-11.',
     url: 'https://qrendless.pro/check-digit-calculator/',
     siteName: 'QREndlessPro',
     type: 'website',

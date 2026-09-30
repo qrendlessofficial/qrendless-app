@@ -73,7 +73,7 @@ export default function LoanCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Loan Calculator"
       seoTitle="Loan Calculator"
-      seoDescription="Free loan calculator. Enter loan amount, annual interest rate, and term in years or months. See monthly payment, total paid, total interest, and a 3-month amortization sample. 100% browser-based, no signup."
+      seoDescription="Free loan calculator. Enter loan amount, annual interest rate, and term in years or months. See monthly payment, total paid, total interest, and a 3-month amortization sample."
       features={[
         { icon: DollarSign, title: 'Monthly Payment', desc: 'Standard amortization formula M = P × [r(1+r)^n] / [(1+r)^n - 1] computes the exact monthly payment for any fixed-rate loan.' },
         { icon: TrendingUp, title: 'Total Interest', desc: 'See exactly how much you will pay in interest over the life of the loan, plus total of all payments combined.' },

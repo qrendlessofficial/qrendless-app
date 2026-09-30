@@ -54,7 +54,7 @@ export default function TipCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Tip Calculator"
       seoTitle="Tip Calculator"
-      seoDescription="Free tip calculator. Enter bill amount, choose tip percentage (slider 0-30% with quick buttons 10/15/18/20/25%), and split by number of people. See tip amount, total bill, and per-person share. 100% browser-based."
+      seoDescription="Free tip calculator. Enter bill amount, choose tip percentage (slider 0-30% with quick buttons 10/15/18/20/25%), and split by number of people. See tip amount, total bill, and per-person share."
       features={[
         { icon: Receipt, title: 'Quick Tip Buttons', desc: 'One-tap preset tip percentages: 10%, 15%, 18%, 20%, 25%. Or fine-tune any value from 0-30% with the slider for full control.' },
         { icon: Users, title: 'Bill Splitter', desc: 'Enter the number of diners (default 1) and the calculator splits the total — tip included — evenly across all people.' },

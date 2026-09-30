@@ -75,7 +75,7 @@ export default function MarkupCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Markup Calculator"
       seoTitle="Markup Calculator"
-      seoDescription="Free markup calculator with two modes. Enter cost + markup % to find selling price, profit, and profit margin %. Or enter cost + selling price to recover the markup % and margin %. Live calculation as you type. 100% browser-based, no signup."
+      seoDescription="Free markup calculator with two modes. Enter cost + markup % to find selling price, profit, and profit margin %. Or enter cost + selling price to recover the markup % and margin %. Live calculation as you type."
       features={[
         { icon: TrendingUp, title: 'Cost → Selling Price', desc: 'Enter the cost of an item and a markup percentage to instantly compute the selling price, profit in dollars, and profit margin as a percent of revenue.' },
         { icon: Percent, title: 'Selling → Markup %', desc: 'Already know what you charge and what it costs? Recover the markup percentage so you can compare pricing strategies and benchmark gross margin.' },

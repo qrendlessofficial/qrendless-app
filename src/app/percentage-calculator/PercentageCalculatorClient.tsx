@@ -67,7 +67,7 @@ export default function PercentageCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       title="Percentage Calculator"
       seoTitle="Percentage Calculator"
-      seoDescription="Free online percentage calculator. Three modes: what is X% of Y, X is what % of Y, and % change from X to Y. Live calculation, 100% browser-based, no signup."
+      seoDescription="Free online percentage calculator. Three modes: what is X% of Y, X is what % of Y, and % change from X to Y. Live calculation."
       features={[
         { icon: Percent, title: 'Three Modes', desc: 'Calculate % of a number, what percent one number is of another, and percent change (increase or decrease) between two values.' },
         { icon: Zap, title: 'Live Calculation', desc: 'Results update instantly as you type. No buttons to press, no waiting — just type the numbers and read the answer.' },
