@@ -138,6 +138,31 @@ function aspectRatioFor(key: string): number | null {
   }
 }
 
+// ─── Unit conversion (px ↔ cm / mm / inch) — for dimension display ──────────
+// Internal targetWidth/targetHeight always stay in PIXELS; only the displayed
+// values in the width/height inputs change based on the selected unit.
+const PX_PER_INCH = 96; // CSS standard at 96 DPI
+const PX_PER_CM = PX_PER_INCH / 2.54; // ≈37.8
+const PX_PER_MM = PX_PER_INCH / 25.4; // ≈3.78
+
+function toPixels(value: number, unit: string): number {
+  switch (unit) {
+    case 'cm': return Math.round(value * PX_PER_CM);
+    case 'mm': return Math.round(value * PX_PER_MM);
+    case 'in': return Math.round(value * PX_PER_INCH);
+    default: return Math.round(value); // px
+  }
+}
+
+function fromPixels(px: number, unit: string): number {
+  switch (unit) {
+    case 'cm': return Math.round((px / PX_PER_CM) * 100) / 100;
+    case 'mm': return Math.round((px / PX_PER_MM) * 100) / 100;
+    case 'in': return Math.round((px / PX_PER_INCH) * 100) / 100;
+    default: return Math.round(px); // px
+  }
+}
+
 const FORMAT_LABELS: Record<OutputFormat, string> = {
   png: 'PNG',
   jpg: 'JPG',
@@ -234,8 +259,13 @@ export default function ImageResizerClient() {
   const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
   const [percentage, setPercentage] = useState<number>(100);
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('original');
-  // Quality is fixed at 92% — good default for JPG/WebP. Slider removed since this is a resizer, not a compressor.
-  const quality = 92;
+  // Quality slider — only active for JPG/WebP (lossless formats ignore it)
+  const [quality, setQuality] = useState<number>(92);
+  const showQuality = outputFormat === 'jpg' || outputFormat === 'webp';
+  // Display unit for width/height inputs (internal targetWidth/targetHeight stay in PIXELS)
+  const [unit, setUnit] = useState<'px' | 'cm' | 'mm' | 'in'>('px');
+  // Preview zoom (CSS-only — does NOT affect actual resize output)
+  const [zoom, setZoom] = useState<number>(100);
   const [rotation, setRotation] = useState<number>(0); // 0, 90, 180, 270
   const [flipH, setFlipH] = useState<boolean>(false);
   const [flipV, setFlipV] = useState<boolean>(false);
@@ -337,6 +367,8 @@ export default function ImageResizerClient() {
     setMaintainAspect(true);
     setPercentage(100);
     setSelectedPreset('');
+    // Reset preview zoom on new image load (consistent with other resets)
+    setZoom(100);
     // Reset edit mode + adjust + crop state (NEW — task 23)
     setEditMode('resize');
     setBrightness(0);
@@ -1293,13 +1325,35 @@ export default function ImageResizerClient() {
                     <img
                       src={resizedUrl}
                       alt="Resized image preview"
-                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain"
+                      style={{
+                        transform: `scale(${zoom / 100})`,
+                        transformOrigin: 'center center',
+                      }}
+                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain transition-transform"
                     />
                   </div>
                 ) : (
                   <Loader2 className="h-8 w-8 animate-spin text-white/80" />
                 )}
               </div>
+
+              {/* Zoom slider — CSS-only preview zoom (does NOT affect actual resize output). Hidden in crop mode. */}
+              {editMode !== 'crop' && resizedUrl && (
+                <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pt-2 pb-1">
+                  <div className="mx-auto max-w-md flex items-center gap-3 rounded-full bg-white/10 border border-white/15 px-3 py-1.5">
+                    <ZoomIn className="h-4 w-4 text-white/80 shrink-0" />
+                    <Slider
+                      value={[zoom]}
+                      min={10}
+                      max={200}
+                      step={10}
+                      onValueChange={(v) => setZoom(v[0] ?? 100)}
+                      className="flex-1"
+                    />
+                    <span className="text-xs font-semibold tabular-nums w-10 text-right text-white/90">{zoom}%</span>
+                  </div>
+                </div>
+              )}
 
               {/* Info bar — original → resized → saved */}
               <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
@@ -1405,29 +1459,52 @@ export default function ImageResizerClient() {
                     {/* ── PRIMARY: Dimensions (width + height + aspect lock) ─── task 24 ── */}
                     <div className="space-y-3">
                       <div>
-                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Dimensions</Label>
+                        <div className="flex items-center justify-between mb-2">
+                          <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Dimensions</Label>
+                          {/* Unit selector (px / cm / mm / in) — display unit only; internal state stays in pixels */}
+                          <div className="flex gap-1">
+                            {(['px', 'cm', 'mm', 'in'] as const).map(u => (
+                              <button
+                                key={u}
+                                type="button"
+                                onClick={() => setUnit(u)}
+                                title={u === 'px' ? 'Pixels' : u === 'cm' ? 'Centimeters' : u === 'mm' ? 'Millimeters' : 'Inches'}
+                                aria-pressed={unit === u}
+                                className={`px-2 py-1 rounded text-xs font-semibold transition-all no-underline ${unit === u ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/40 text-foreground hover:bg-muted border border-border/40'}`}
+                              >
+                                {u === 'in' ? 'in' : u}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <Label htmlFor="ir-width" className="text-[10px] font-semibold">Width (px)</Label>
+                            <Label htmlFor="ir-width" className="text-[10px] font-semibold">Width ({unit})</Label>
                             <Input
                               id="ir-width"
                               type="number"
-                              min={1}
-                              max={10000}
-                              value={targetWidth}
-                              onChange={(e) => handleWidthChange(parseInt(e.target.value || '0', 10))}
+                              min={unit === 'px' || unit === 'mm' ? 1 : 0.1}
+                              step={unit === 'px' || unit === 'mm' ? 1 : 0.1}
+                              value={unit === 'px' ? targetWidth : fromPixels(targetWidth, unit)}
+                              onChange={(e) => {
+                                const v = parseFloat(e.target.value || '0') || 0;
+                                handleWidthChange(toPixels(v, unit));
+                              }}
                               className="mt-1 text-sm h-10 tabular-nums"
                             />
                           </div>
                           <div>
-                            <Label htmlFor="ir-height" className="text-[10px] font-semibold">Height (px)</Label>
+                            <Label htmlFor="ir-height" className="text-[10px] font-semibold">Height ({unit})</Label>
                             <Input
                               id="ir-height"
                               type="number"
-                              min={1}
-                              max={10000}
-                              value={targetHeight}
-                              onChange={(e) => handleHeightChange(parseInt(e.target.value || '0', 10))}
+                              min={unit === 'px' || unit === 'mm' ? 1 : 0.1}
+                              step={unit === 'px' || unit === 'mm' ? 1 : 0.1}
+                              value={unit === 'px' ? targetHeight : fromPixels(targetHeight, unit)}
+                              onChange={(e) => {
+                                const v = parseFloat(e.target.value || '0') || 0;
+                                handleHeightChange(toPixels(v, unit));
+                              }}
                               className="mt-1 text-sm h-10 tabular-nums"
                             />
                           </div>
@@ -1838,7 +1915,7 @@ export default function ImageResizerClient() {
               <div className="space-y-2 pt-4 mt-2 border-t border-border/40">
                 {editMode !== 'crop' && (
                   <>
-                    {/* Format selector — Original first, then PNG, JPG, WebP, PDF, BMP (no quality slider — this is a resizer, not a compressor) */}
+                    {/* Format selector — Original first, then PNG, JPG, WebP, PDF, BMP */}
                     <div>
                       <div className="grid grid-cols-6 gap-1">
                         {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => {
@@ -1857,6 +1934,27 @@ export default function ImageResizerClient() {
                         })}
                       </div>
                     </div>
+
+                    {/* Quality slider — only for JPG/WebP (lossless formats like PNG/BMP ignore it) */}
+                    {showQuality && (
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between">
+                          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</label>
+                          <span className="text-xs font-bold tabular-nums">{quality}%</span>
+                        </div>
+                        <Slider
+                          value={[quality]}
+                          min={10}
+                          max={100}
+                          step={1}
+                          onValueChange={(v) => setQuality(v[0] ?? 92)}
+                        />
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                          <span>10 (smaller file)</span>
+                          <span>100 (best quality)</span>
+                        </div>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
