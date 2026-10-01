@@ -1,14 +1,14 @@
 {
-  "name": "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
+  "name": "Free QR, Barcode, Calculator & Image Tools | QREndlessPro",
   "short_name": "QREndlessPro",
-  "description": "Generate, scan, decode & customize QR codes free. 1,469+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, fully browser-based.",
+  "description": "70+ free tools: QR/barcode generator, scanner, 28 calculators, 18 image tools. All 100% browser-based, no signup. Install once, works offline forever.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0f172a",
   "theme_color": "#2224d4",
-  "categories": ["productivity", "utilities", "business"],
+  "categories": ["productivity", "utilities", "business", "education", "photography"],
   "lang": "en",
   "dir": "ltr",
   "prefer_related_applications": false,
@@ -50,36 +50,71 @@
       "sizes": "1200x630",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "QREndlessPro — Free QR Code Generator"
+      "label": "QREndlessPro — 70+ Free Browser-Based Tools"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "QREndlessPro — Free QR Code Generator"
+      "label": "QREndlessPro — Install for Offline Use"
     }
   ],
   "shortcuts": [
     {
       "name": "QR Generator",
-      "short_name": "Generate",
-      "description": "Create a single QR code instantly",
+      "short_name": "QR Code",
+      "description": "Create QR codes for WiFi, vCard, UPI, URL, and more",
       "url": "/qr-generator/",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Bulk QR",
-      "short_name": "Bulk",
-      "description": "Generate thousands of QR codes at once",
-      "url": "/bulk-qr/",
+      "name": "Basic Calculator",
+      "short_name": "Calculator",
+      "description": "Free online calculator with keypad, keyboard support, live results",
+      "url": "/basic-calculator/",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Scanner",
-      "short_name": "Scan",
-      "description": "Scan QR codes with your camera",
-      "url": "/qr-scanner/",
+      "name": "Image Resizer",
+      "short_name": "Resize",
+      "description": "Resize images by pixels, cm, mm. 6 output formats. Zoom slider.",
+      "url": "/image-resizer/",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Image Cropper",
+      "short_name": "Crop",
+      "description": "Crop images to any size. 12 platform presets. Rectangle or circle.",
+      "url": "/image-cropper/",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Scientific Calculator",
+      "short_name": "Scientific",
+      "description": "Trig, log, powers, factorial, constants. DEG/RAD mode.",
+      "url": "/scientific-calculator/",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Mortgage Calculator",
+      "short_name": "Mortgage",
+      "description": "Calculate monthly payments, total interest, amortization",
+      "url": "/mortgage-calculator/",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "BMI Calculator",
+      "short_name": "BMI",
+      "description": "Calculate Body Mass Index, healthy weight range",
+      "url": "/bmi-calculator/",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Image to PDF",
+      "short_name": "Img→PDF",
+      "description": "Convert images to PDF. Single or multiple pages.",
+      "url": "/image-to-pdf/",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
