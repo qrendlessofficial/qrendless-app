@@ -65,7 +65,7 @@ const MARKETING_STATS = [
 ];
 
 const FEATURE_CARDS = [
-  { icon: Zap, title: 'Instant Resize', desc: 'Type exact pixels or drag the percentage slider. Live preview updates in real time. No waiting, no page reload.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: Zap, title: 'Instant Resize', desc: 'Type exact pixels or pick a preset. Live preview updates in real time. No waiting, no page reload.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your image never leaves your device. The HTML5 Canvas API does all the work inside your browser. No uploads. No tracking.', color: 'from-emerald-600 to-emerald-500' },
   { icon: FileDown, title: 'Five+ Formats', desc: 'Download as PNG, JPG, WebP, PDF, BMP, or keep the original format. One click or download all in a ZIP.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Resize images on the go.', color: 'from-teal-600 to-teal-500' },
@@ -82,17 +82,17 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your Image', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. JPG, PNG, WebP, GIF, and BMP all work.' },
-  { icon: Settings2, title: '2. Pick the New Size', desc: 'Type exact pixels for width and height, pick a preset, or drag the percentage slider. Tick "Maintain aspect ratio" to avoid stretching.' },
+  { icon: Settings2, title: '2. Pick the New Size', desc: 'Type exact pixels for width and height, pick a preset, or use the zoom slider. Tick "Maintain aspect ratio" to avoid stretching.' },
   { icon: FileDown, title: '3. Download the Result', desc: 'Choose PNG, JPG, WebP, PDF, BMP, or keep the original format. Click Download — or grab all formats as a ZIP. No watermark, no waiting.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the image resizer free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Resize one image or a thousand — same free price forever.' },
-  { q: 'How does the image resizer work?', a: 'The tool loads your image into your browser using the HTML5 Canvas API. You set the new width or height (in pixels), pick a preset, or drag the percentage slider from 1% to 100%. The canvas redraws the image at the new size, applies any rotate or flip, then you download as PNG, JPG, WebP, PDF, BMP, or the original format. Nothing is sent to a server.' },
+  { q: 'How does the image resizer work?', a: 'The tool loads your image into your browser using the HTML5 Canvas API. You set the new width or height (in pixels) or pick a preset. The canvas redraws the image at the new size, applies any rotate or flip, then you download as PNG, JPG, WebP, PDF, BMP, or the original format. Nothing is sent to a server.' },
   { q: 'Is my image uploaded to a server?', a: 'No. Your image never leaves your device. All resizing, rotation, flipping, and format conversion happen inside your browser using the Canvas API. There is no upload, no server, no copy of your photo saved anywhere. 100% private.' },
   { q: 'What image formats can I resize and download?', a: 'You can upload JPG, PNG, WebP, GIF (first frame), and BMP files. You can download the resized image as PNG (lossless), JPG (smallest for photos), WebP (modern, smallest file size), PDF (single-page document with the image centered), BMP (uncompressed), or keep the original file format. You can also download all five formats bundled in a ZIP file.' },
-  { q: 'Can I resize by exact pixels?', a: 'Yes. Type the exact width or height in pixels. Tick the "Maintain aspect ratio" box and the other dimension fills in automatically so your image is not stretched or squished.' },
-  { q: 'Can I resize by percentage?', a: 'Yes. Drag the slider from 1% to 100%. At 50% the image is half the original size. At 100% it is the original size. The aspect ratio is always kept when you use the percentage slider.' },
+  { q: 'How do I resize my image?', a: 'Yes. Type the exact width or height in pixels. Tick the "Maintain aspect ratio" box and the other dimension fills in automatically so your image is not stretched or squished.' },
+  { q: 'How do I resize my image?', a: 'Type the exact width or height in pixels. Pick a preset for social media sizes. Use the zoom slider (1x to 10x) to zoom into the preview and check details. Tick "Maintain aspect ratio" to avoid stretching.' },
   { q: 'Can I rotate or flip the image while resizing?', a: 'Yes. Use the rotate controls to turn the image 90° left, 90° right, or 180°. Use the flip controls to mirror the image horizontally or vertically. All transforms are applied live in the preview and combined with your chosen resize.' },
   { q: 'Are there preset sizes for social media?', a: 'Yes. Click any preset to instantly set the size: Instagram Post (1080×1080), Instagram Story (1080×1920), Facebook Post (1200×630), Facebook Cover (828×315), Twitter Post (1200×675), Twitter Header (1500×500), LinkedIn Post, LinkedIn Cover, Web Hero (1920×1080), Web Thumbnail (640×360), Email (600×400), or Avatar (400×400).' },
   { q: 'Can I download all formats at once?', a: 'Yes. Click "Download All (ZIP)" and the tool generates PNG, JPG, WebP, PDF, and BMP versions of your resized image, bundles them into a single ZIP file, and saves it to your device in one click.' },
@@ -257,7 +257,6 @@ export default function ImageResizerClient() {
   const [targetWidth, setTargetWidth] = useState<number>(0);
   const [targetHeight, setTargetHeight] = useState<number>(0);
   const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
-  const [percentage, setPercentage] = useState<number>(100);
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('original');
   // Quality slider — only active for JPG/WebP (lossless formats ignore it)
   const [quality, setQuality] = useState<number>(92);
@@ -368,7 +367,6 @@ export default function ImageResizerClient() {
     setFlipV(false);
     setOutputFormat('original');
     setMaintainAspect(true);
-    setPercentage(100);
     setSelectedPreset('');
     setZoom(1);
     // Reset edit mode + adjust + crop state (NEW — task 23)
@@ -461,7 +459,6 @@ export default function ImageResizerClient() {
     if (maintainAspect) {
       setTargetHeight(Math.max(1, Math.round((w * originalDims.height) / originalDims.width)));
     }
-    setPercentage(Math.max(1, Math.min(100, Math.round((w / originalDims.width) * 100))));
     setSelectedPreset('');
   }, [originalDims, maintainAspect]);
 
@@ -472,23 +469,13 @@ export default function ImageResizerClient() {
     if (maintainAspect) {
       setTargetWidth(Math.max(1, Math.round((h * originalDims.width) / originalDims.height)));
     }
-    setPercentage(Math.max(1, Math.min(100, Math.round((h / originalDims.height) * 100))));
     setSelectedPreset('');
   }, [originalDims, maintainAspect]);
 
-  const handlePercentageChange = useCallback((p: number) => {
-    if (!originalDims) return;
-    const clamped = Math.max(1, Math.min(100, p));
-    setPercentage(clamped);
-    setTargetWidth(Math.max(1, Math.round((originalDims.width * clamped) / 100)));
-    setTargetHeight(Math.max(1, Math.round((originalDims.height * clamped) / 100)));
-    setSelectedPreset('');
-  }, [originalDims]);
 
   const applyPreset = useCallback((w: number, h: number) => {
     setTargetWidth(w);
     setTargetHeight(h);
-    setPercentage(100);
   }, []);
 
   // Preset dropdown select (task 24 — replaces 12-button grid)
@@ -891,7 +878,7 @@ export default function ImageResizerClient() {
 
               {/* Subtitle */}
               <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                Resize any image by exact pixels or by percentage (1%–100%). Keep aspect ratio. Rotate and flip. Download as PNG, JPG, WebP, PDF, BMP, or keep the original format — or grab all formats in a ZIP. 100% browser-based — your photos never leave your device.
+                Resize any image by exact pixels or presets. Keep aspect ratio. Rotate and flip. Download as PNG, JPG, WebP, PDF, BMP, or keep the original format — or grab all formats in a ZIP. 100% browser-based — your photos never leave your device.
               </p>
 
               {/* CTA buttons */}
@@ -1030,7 +1017,7 @@ export default function ImageResizerClient() {
                     The Best Free Image Resizer
                   </h2>
                   <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    Six+ output formats, exact pixels or percentage, live preview, rotate and flip, ZIP download. No signup, no watermark, no limits. 100% browser-based.
+                    Six+ output formats, exact pixels, live preview, rotate and flip, ZIP download. No signup, no watermark, no limits. 100% browser-based.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -1254,7 +1241,7 @@ export default function ImageResizerClient() {
                   Ready to Resize Your Image?
                 </h2>
                 <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-                  Free, no signup, no watermark. Resize by pixels or percentage, rotate, flip, and download as PNG, JPG, WebP, PDF, BMP, or the original format — or all formats as a ZIP. 100% browser-based.
+                  Free, no signup, no watermark. Resize by pixels, rotate, flip, and download as PNG, JPG, WebP, PDF, BMP, or the original format — or all formats as a ZIP. 100% browser-based.
                 </p>
                 <a
                   href="#tool"
@@ -1428,7 +1415,7 @@ export default function ImageResizerClient() {
                     <button
                       type="button"
                       onClick={() => setEditMode('resize')}
-                      title="Resize — change image dimensions by pixels or percentage"
+                      title="Resize — change image dimensions by pixels"
                       className={`inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-semibold transition-all no-underline ${editMode === 'resize' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
                     >
                       <ImageIcon className="h-3.5 w-3.5" /> Resize
@@ -1522,27 +1509,6 @@ export default function ImageResizerClient() {
                           Original: <span className="font-semibold text-foreground tabular-nums">{originalDims.width} × {originalDims.height}</span> px
                         </p>
                       )}
-                    </div>
-
-                    {/* ── Percentage slider (always visible — task 24) ── */}
-                    <div className="border-t border-border/40 pt-4 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="ir-pct" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Resize by percentage</Label>
-                        <span className="text-sm font-bold text-foreground tabular-nums">{percentage}%</span>
-                      </div>
-                      <Slider
-                        id="ir-pct"
-                        value={[percentage]}
-                        min={1}
-                        max={100}
-                        step={1}
-                        onValueChange={(v) => handlePercentageChange(v[0] ?? 100)}
-                      />
-                      <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                        <span>1%</span>
-                        <span>50%</span>
-                        <span>100%</span>
-                      </div>
                     </div>
 
                     {/* ── Preset size dropdown (replaces 12-button grid — task 24) ── */}
