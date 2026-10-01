@@ -395,7 +395,6 @@ export default function ImageCollageClient() {
 
   const gridCfg = GRID_LAYOUTS.find((g) => g.key === gridLayout)!;
   const sizeCfg = CANVAS_SIZES.find((s) => s.key === canvasSize)!;
-  const slots = gridCfg.cols * gridCfg.rows;
 
   return (
     <ImageToolShell
@@ -445,13 +444,13 @@ export default function ImageCollageClient() {
           {/* Image thumbnail list */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Images ({images.length})
               </label>
               <button
                 type="button"
                 onClick={() => addMoreInputRef.current?.click()}
-                className="inline-flex items-center gap-1 text-[10px] font-bold text-primary hover:opacity-80 transition-opacity"
+                className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:opacity-80 transition-opacity"
               >
                 Add more
               </button>
@@ -481,14 +480,11 @@ export default function ImageCollageClient() {
                 </div>
               ))}
             </div>
-            <p className="mt-1.5 text-[10px] text-muted-foreground">
-              First {slots} image{slots === 1 ? '' : 's'} fill the grid, in order. Extra images are kept but skipped.
-            </p>
           </div>
 
           {/* Grid Layout */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Grid Layout
             </label>
             <div className="grid grid-cols-4 gap-2">
@@ -497,7 +493,7 @@ export default function ImageCollageClient() {
                   key={g.key}
                   type="button"
                   onClick={() => setGridLayout(g.key)}
-                  className={`px-1 py-2 rounded-md text-[11px] font-bold transition-all ${
+                  className={`px-1 py-2 rounded-md text-xs font-bold transition-all ${
                     gridLayout === g.key
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
@@ -512,10 +508,10 @@ export default function ImageCollageClient() {
           {/* Gap */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Gap
               </label>
-              <span className="text-[10px] font-bold tabular-nums text-foreground">{gap}px</span>
+              <span className="text-xs font-bold tabular-nums text-foreground">{gap}px</span>
             </div>
             <Slider
               min={0}
@@ -526,15 +522,11 @@ export default function ImageCollageClient() {
               className="w-full"
               aria-label="Gap between images"
             />
-            <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1">
-              <span>0 (none)</span>
-              <span>20 (large)</span>
-            </div>
           </div>
 
           {/* Background color */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Background Color
             </label>
             <div className="flex items-center gap-2">
@@ -554,14 +546,11 @@ export default function ImageCollageClient() {
                 spellCheck={false}
               />
             </div>
-            <p className="mt-1 text-[10px] text-muted-foreground">
-              Fills the canvas behind the images — visible in gaps and Contain letterbox bars.
-            </p>
           </div>
 
           {/* Fit Mode */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Fit Mode
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -577,14 +566,7 @@ export default function ImageCollageClient() {
                       : 'bg-muted/50 text-foreground hover:bg-muted border-border/40'
                   }`}
                 >
-                  <span className="text-[11px] font-bold block leading-tight">{s.label}</span>
-                  <span
-                    className={`text-[9px] block leading-tight mt-0.5 ${
-                      fitMode === s.key ? 'text-primary-foreground/70' : 'text-muted-foreground/70'
-                    }`}
-                  >
-                    {s.desc}
-                  </span>
+                  <span className="text-xs font-bold block leading-tight">{s.label}</span>
                 </button>
               ))}
             </div>
@@ -592,7 +574,7 @@ export default function ImageCollageClient() {
 
           {/* Canvas Size */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Canvas Size
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -608,14 +590,7 @@ export default function ImageCollageClient() {
                       : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
                   }`}
                 >
-                  <span className="text-[11px] font-bold block leading-tight">{s.label}</span>
-                  <span
-                    className={`text-[9px] block leading-tight mt-0.5 ${
-                      canvasSize === s.key ? 'text-primary-foreground/70' : 'text-muted-foreground/70'
-                    }`}
-                  >
-                    {s.w}×{s.h}
-                  </span>
+                  <span className="text-xs font-bold block leading-tight">{s.label}</span>
                 </button>
               ))}
             </div>
@@ -623,7 +598,7 @@ export default function ImageCollageClient() {
 
           {/* Output Format */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Output Format
             </label>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
@@ -633,7 +608,7 @@ export default function ImageCollageClient() {
                   type="button"
                   onClick={() => setFormat(f)}
                   title={FORMAT_DESCRIPTIONS[f]}
-                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${
+                  className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all no-underline text-center ${
                     format === f
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
@@ -654,7 +629,7 @@ export default function ImageCollageClient() {
             >
               <Download className="h-4 w-4 mr-2" /> Download Collage ({FORMAT_LABELS[format]})
             </Button>
-            <p className="mt-2 text-[10px] text-muted-foreground text-center">
+            <p className="mt-2 text-xs text-muted-foreground text-center">
               Output: {sizeCfg.w}×{sizeCfg.h} · {gridCfg.label} grid · Total size:{' '}
               {formatBytes(totalSize)}
             </p>

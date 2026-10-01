@@ -265,33 +265,31 @@ export default function ImageToOilPaintingClient() {
       leftPane={resultUrl ? <img src={resultUrl} alt={`${activeStyle.label} painting preview`} className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
       rightPane={<>
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Painting Style</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Painting Style</label>
           <div className="grid grid-cols-3 gap-2">
             {STYLE_OPTIONS.map((opt) => {
               const Icon = opt.icon;
               const active = style === opt.value;
               return (
                 <button key={opt.value} type="button" onClick={() => setStyle(opt.value)}
-                  className={`flex flex-col items-center justify-center gap-1 px-1 py-2 rounded-md text-[10px] font-bold transition-all ${active ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>
+                  className={`flex flex-col items-center justify-center gap-1 px-1 py-2 rounded-md text-xs font-bold transition-all ${active ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>
                   <Icon className="h-4 w-4" />
                   <span>{opt.label}</span>
                 </button>
               );
             })}
           </div>
-          <p className="text-[9px] text-muted-foreground/70 mt-1.5 leading-snug">{activeStyle.blurb}</p>
         </div>
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Brush Size</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Brush Size</label>
           <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-foreground">{brushSize}px</span></div>
           <Slider value={[brushSize]} min={2} max={20} step={1} onValueChange={(v) => setBrushSize(v[0] ?? 8)} />
-          <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>2 (subtle)</span><span>20 (heavy)</span></div>
         </div>
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
           <div className="grid grid-cols-3 gap-2">
             {(['png', 'jpeg', 'webp'] as const).map((f) => (
-              <button key={f} type="button" onClick={() => setFormat(f)} className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{f.toUpperCase()}</button>
+              <button key={f} type="button" onClick={() => setFormat(f)} className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{f.toUpperCase()}</button>
             ))}
           </div>
         </div>

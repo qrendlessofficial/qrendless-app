@@ -334,32 +334,30 @@ export default function ImageToBlurClient() {
       leftPane={resultUrl ? <img src={resultUrl} alt="Blurred preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
       rightPane={<>
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Blur Type</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Blur Type</label>
           <div className="grid grid-cols-2 gap-2">
             {BLUR_TYPES.map(t => (
               <button key={t.key} type="button" onClick={() => setBlurType(t.key)} title={t.desc}
                 className={`px-2 py-2 rounded-md text-left transition-all border ${blurType === t.key ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border-border/40'}`}>
-                <span className="text-[11px] font-bold block leading-tight">{t.label}</span>
-                <span className={`text-[9px] block leading-tight mt-0.5 ${blurType === t.key ? 'text-primary-foreground/70' : 'text-muted-foreground/70'}`}>{t.desc}</span>
+                <span className="text-xs font-bold block leading-tight">{t.label}</span>
               </button>
             ))}
           </div>
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Blur Radius</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Blur Radius</label>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-foreground">{radiusLabel}</span>
           </div>
           <Slider value={[blurRadius]} min={1} max={50} step={1} onValueChange={(v) => setBlurRadius(v[0] ?? 5)} />
-          <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>1px (subtle)</span><span>50px (heavy)</span></div>
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
             {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map(f => (
-              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
+              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
             ))}
           </div>
         </div>

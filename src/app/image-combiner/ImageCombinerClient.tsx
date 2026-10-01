@@ -464,13 +464,13 @@ export default function ImageCombinerClient() {
           {/* Image thumbnail list */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Images ({images.length})
               </label>
               <button
                 type="button"
                 onClick={() => addMoreInputRef.current?.click()}
-                className="inline-flex items-center gap-1 text-[10px] font-bold text-primary hover:opacity-80 transition-opacity"
+                className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:opacity-80 transition-opacity"
               >
                 <Plus className="h-3 w-3" /> Add more
               </button>
@@ -500,14 +500,11 @@ export default function ImageCombinerClient() {
                 </div>
               ))}
             </div>
-            <p className="mt-1.5 text-[10px] text-muted-foreground">
-              Images are stitched in the order shown (left→right or top→bottom).
-            </p>
           </div>
 
           {/* Layout Mode */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Layout
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -525,14 +522,7 @@ export default function ImageCombinerClient() {
                       : 'bg-muted/50 text-foreground hover:bg-muted border-border/40'
                   }`}
                 >
-                  <span className="text-[11px] font-bold block leading-tight">{s.l}</span>
-                  <span
-                    className={`text-[9px] block leading-tight mt-0.5 ${
-                      layout === s.k ? 'text-primary-foreground/70' : 'text-muted-foreground/70'
-                    }`}
-                  >
-                    {s.hint}
-                  </span>
+                  <span className="text-xs font-bold block leading-tight">{s.l}</span>
                 </button>
               ))}
             </div>
@@ -541,7 +531,7 @@ export default function ImageCombinerClient() {
           {/* Gap slider */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Gap
               </label>
               <span className="text-xs font-bold tabular-nums text-foreground">{gap}px</span>
@@ -555,15 +545,11 @@ export default function ImageCombinerClient() {
               className="w-full"
               aria-label="Gap between images"
             />
-            <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1">
-              <span>0px (touching)</span>
-              <span>50px</span>
-            </div>
           </div>
 
           {/* Background color */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Background
             </label>
             <div className="flex items-center gap-2">
@@ -583,14 +569,11 @@ export default function ImageCombinerClient() {
                 maxLength={7}
               />
             </div>
-            <p className="mt-1 text-[10px] text-muted-foreground">
-              Fills the gap between images and behind transparent PNGs.
-            </p>
           </div>
 
           {/* Alignment */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Alignment ({layout === 'horizontal' ? 'vertical' : 'horizontal'})
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -603,7 +586,7 @@ export default function ImageCombinerClient() {
                   key={s.k}
                   type="button"
                   onClick={() => setAlign(s.k)}
-                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all ${
+                  className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all ${
                     align === s.k
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
@@ -613,9 +596,6 @@ export default function ImageCombinerClient() {
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-[10px] text-muted-foreground">
-              Cross-axis alignment of each image within the combined frame.
-            </p>
           </div>
 
           {/* Normalize */}
@@ -630,18 +610,13 @@ export default function ImageCombinerClient() {
                 <span className="text-xs font-bold text-foreground block leading-tight">
                   {normalizeLabel}
                 </span>
-                <span className="text-[10px] text-muted-foreground block leading-tight mt-0.5">
-                  {layout === 'horizontal'
-                    ? 'Scale every image to the height of the first image (preserving aspect ratio).'
-                    : 'Scale every image to the width of the first image (preserving aspect ratio).'}
-                </span>
               </span>
             </label>
           </div>
 
           {/* Output Format */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Output Format
             </label>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
@@ -651,7 +626,7 @@ export default function ImageCombinerClient() {
                   type="button"
                   onClick={() => setFormat(f)}
                   title={FORMAT_DESCRIPTIONS[f]}
-                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${
+                  className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all no-underline text-center ${
                     format === f
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
@@ -672,7 +647,7 @@ export default function ImageCombinerClient() {
             >
               <Download className="h-4 w-4 mr-2" /> Download {FORMAT_LABELS[format]}
             </Button>
-            <p className="mt-2 text-[10px] text-muted-foreground text-center">
+            <p className="mt-2 text-xs text-muted-foreground text-center">
               {images.length} image{images.length !== 1 ? 's' : ''} · total {formatBytes(totalSize)}
             </p>
           </div>

@@ -378,54 +378,51 @@ export default function ImageToPixelClient() {
       leftPane={resultUrl ? <img src={resultUrl} alt="Pixel art preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
       rightPane={<>
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Pixel Style</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Pixel Style</label>
           <div className="grid grid-cols-2 gap-2">
             {PIXEL_TYPES.map(t => (
               <button key={t.key} type="button" onClick={() => setPixelType(t.key)} title={t.desc}
                 className={`px-2 py-2 rounded-md text-left transition-all border ${pixelType === t.key ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border-border/40'}`}>
-                <span className="text-[11px] font-bold block leading-tight">{t.label}</span>
-                <span className={`text-[9px] block leading-tight mt-0.5 ${pixelType === t.key ? 'text-primary-foreground/70' : 'text-muted-foreground/70'}`}>{t.desc}</span>
+                <span className="text-xs font-bold block leading-tight">{t.label}</span>
               </button>
             ))}
           </div>
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Pixel Size</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Pixel Size</label>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-foreground">{pixelSize}px blocks</span>
             <span className="text-[10px] text-muted-foreground">{originalDims ? `${Math.max(1, Math.floor(originalDims.width / pixelSize))}×${Math.max(1, Math.floor(originalDims.height / pixelSize))} blocks` : ''}</span>
           </div>
           <Slider value={[pixelSize]} min={2} max={32} step={1} onValueChange={(v) => setPixelSize(v[0] ?? 8)} />
-          <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>2px (fine)</span><span>32px (chunky)</span></div>
         </div>
 
         {showThreshold && (
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">B&W Threshold</label>
-            <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-foreground">{threshold}</span><span className="text-[10px] text-muted-foreground">0 = all white · 255 = all black</span></div>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">B&W Threshold</label>
+            <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-foreground">{threshold}</span></div>
             <Slider value={[threshold]} min={0} max={255} step={1} onValueChange={(v) => setThreshold(v[0] ?? 128)} />
           </div>
         )}
 
         {showColorCount && (
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Color Count</label>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Color Count</label>
             <div className="grid grid-cols-4 gap-2">
               {[4, 8, 16, 32].map(n => (
                 <button key={n} type="button" onClick={() => setColorCount(n)}
-                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all ${colorCount === n ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{n}</button>
+                  className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all ${colorCount === n ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{n}</button>
               ))}
             </div>
-            <p className="mt-1 text-[9px] text-muted-foreground/70">Fewer colors = more retro posterized look</p>
           </div>
         )}
 
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
             {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map(f => (
-              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
+              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
             ))}
           </div>
         </div>

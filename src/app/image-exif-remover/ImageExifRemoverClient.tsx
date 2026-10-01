@@ -73,15 +73,6 @@ function extForFormat(format: OutFormat): string {
   }
 }
 
-const FORMAT_HINTS: Record<OutFormat, string> = {
-  png: 'PNG never carries EXIF — guaranteed clean.',
-  jpg: 'JPG re-encode strips EXIF naturally (no APP1 segment).',
-  webp: 'WebP never carries EXIF — guaranteed clean.',
-  pdf: 'PDF embeds the pixel data — no EXIF survives.',
-  bmp: 'BMP only stores pixel data — no EXIF survives.',
-  original: 'Downloads the original file as-is (EXIF re-encoding depends on type).',
-};
-
 /** Format bytes as a human-readable string. */
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -498,7 +489,7 @@ export default function ImageExifRemoverClient() {
         <>
           {/* Original file info */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Original File
             </label>
             <div className="rounded-lg border border-border/40 bg-muted/20 p-3 space-y-1.5 text-xs">
@@ -529,7 +520,7 @@ export default function ImageExifRemoverClient() {
 
           {/* EXIF metadata detected */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               EXIF Metadata Detected
             </label>
             <div className="rounded-lg border border-border/40 bg-muted/20 p-3">
@@ -540,7 +531,6 @@ export default function ImageExifRemoverClient() {
                       <Lock className="h-3 w-3" />
                       {exifTotalTags} EXIF {exifTotalTags === 1 ? 'tag' : 'tags'}
                     </span>
-                    <span className="text-muted-foreground text-[10px]">all will be stripped</span>
                   </div>
                   <ul className="space-y-1.5 max-h-52 overflow-y-auto overscroll-contain pr-1">
                     {exifFields.length > 0 ? (
@@ -582,10 +572,6 @@ export default function ImageExifRemoverClient() {
                   <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold text-foreground">No EXIF detected</p>
-                    <p className="text-muted-foreground text-[10px] mt-0.5">
-                      This format doesn&apos;t carry EXIF (typical for PNG / WebP / GIF).
-                      The canvas re-encode still guarantees a clean output.
-                    </p>
                   </div>
                 </div>
               ) : (
@@ -599,7 +585,7 @@ export default function ImageExifRemoverClient() {
 
           {/* Output format */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Output Format
             </label>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
@@ -609,7 +595,7 @@ export default function ImageExifRemoverClient() {
                   type="button"
                   onClick={() => setFormat(f)}
                   title={FORMAT_DESCRIPTIONS[f]}
-                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${
+                  className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all no-underline text-center ${
                     format === f
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
@@ -619,9 +605,6 @@ export default function ImageExifRemoverClient() {
                 </button>
               ))}
             </div>
-            <p className="text-[10px] text-muted-foreground/80 mt-1.5 leading-snug">
-              {FORMAT_HINTS[format]}
-            </p>
           </div>
 
           {/* Size reduction */}
@@ -655,10 +638,6 @@ export default function ImageExifRemoverClient() {
               <Download className="h-4 w-4 mr-2" />
               Download Clean Image
             </Button>
-            <p className="text-[10px] text-muted-foreground/70 text-center mt-2 leading-snug">
-              <ShieldCheck className="inline h-3 w-3 mr-0.5 align-text-bottom" />
-              100% metadata-free · No GPS · No camera info · No EXIF
-            </p>
           </div>
         </>
       }

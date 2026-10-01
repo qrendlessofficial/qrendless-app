@@ -380,7 +380,7 @@ export default function ImageWatermarkClient() {
         <>
           {/* Text content */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Text Content</label>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Text Content</label>
             <Textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -392,7 +392,7 @@ export default function ImageWatermarkClient() {
 
           {/* Font family */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Font Family</label>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Font Family</label>
             <div className="grid grid-cols-4 gap-1.5">
               {FONT_FAMILIES.map((f) => (
                 <button
@@ -400,7 +400,7 @@ export default function ImageWatermarkClient() {
                   type="button"
                   onClick={() => setFontFamily(f.key)}
                   style={{ fontFamily: f.stack }}
-                  className={`px-1 py-2 rounded-md text-[11px] font-bold transition-all border ${
+                  className={`px-1 py-2 rounded-md text-xs font-bold transition-all border ${
                     fontFamily === f.key
                       ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                       : 'bg-muted/50 text-foreground hover:bg-muted border-border/40'
@@ -415,20 +415,16 @@ export default function ImageWatermarkClient() {
 
           {/* Font size */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Font Size</label>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Font Size</label>
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-foreground">{fontSize}px</span>
             </div>
             <Slider value={[fontSize]} min={16} max={120} step={1} onValueChange={(v) => setFontSize(v[0] ?? 48)} />
-            <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1">
-              <span>16px</span>
-              <span>120px</span>
-            </div>
           </div>
 
           {/* Color */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Text Color</label>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Text Color</label>
             <div className="flex items-center gap-2">
               <input
                 type="color"
@@ -461,7 +457,7 @@ export default function ImageWatermarkClient() {
 
           {/* Position (3×3 grid) */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Position</label>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Position</label>
             <div className="grid grid-cols-3 gap-1.5 max-w-[180px]">
               {POSITIONS.map((p) => {
                 const Icon = p.icon;
@@ -487,15 +483,11 @@ export default function ImageWatermarkClient() {
 
           {/* Opacity */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Opacity</label>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Opacity</label>
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-foreground">{opacity}%</span>
             </div>
             <Slider value={[opacity]} min={0} max={100} step={1} onValueChange={(v) => setOpacity(v[0] ?? 100)} />
-            <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1">
-              <span>0%</span>
-              <span>100%</span>
-            </div>
           </div>
 
           {/* Tile / repeat watermark */}
@@ -506,22 +498,18 @@ export default function ImageWatermarkClient() {
             </div>
             {tile && (
               <div>
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Tile Angle</label>
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Tile Angle</label>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold text-foreground">{tileAngle}°</span>
                 </div>
                 <Slider value={[tileAngle]} min={0} max={90} step={1} onValueChange={(v) => setTileAngle(v[0] ?? 30)} />
-                <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1">
-                  <span>0°</span>
-                  <span>90°</span>
-                </div>
               </div>
             )}
           </div>
 
           {/* Output format */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
               {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((f) => (
                 <button
@@ -529,7 +517,7 @@ export default function ImageWatermarkClient() {
                   type="button"
                   onClick={() => setFormat(f)}
                   title={FORMAT_DESCRIPTIONS[f]}
-                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${
+                  className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all no-underline text-center ${
                     format === f
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'

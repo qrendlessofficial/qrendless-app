@@ -223,12 +223,6 @@ function applyUnsharpMask(imageData: ImageData, amount = 0.6): void {
   }
 }
 
-const METHOD_DESCRIPTIONS: Record<UpscaleMethod, string> = {
-  smooth: 'Bicubic smoothing — soft, natural results',
-  sharp: 'Nearest-neighbor — blocky, keeps hard pixel edges',
-  lanczos: '3-lobe Lanczos — sharp, detailed, slower',
-};
-
 export default function ImageUpscalerClient() {
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [originalFile, setOriginalFile] = useState<File | null>(null);
@@ -381,18 +375,17 @@ export default function ImageUpscalerClient() {
       leftPane={resultUrl ? <img src={resultUrl} alt="Upscaled preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className={`h-8 w-8 text-white/80 ${processing ? 'animate-spin' : ''}`} />}
       rightPane={<>
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Upscale Method</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Upscale Method</label>
           <div className="grid grid-cols-3 gap-2">
             {(['smooth', 'sharp', 'lanczos'] as const).map(m => (
-              <button key={m} type="button" onClick={() => setMethod(m)} className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all ${method === m ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{m === 'smooth' ? 'Smooth' : m === 'sharp' ? 'Sharp' : 'Lanczos'}</button>
+              <button key={m} type="button" onClick={() => setMethod(m)} className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all ${method === m ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{m === 'smooth' ? 'Smooth' : m === 'sharp' ? 'Sharp' : 'Lanczos'}</button>
             ))}
           </div>
-          <p className="mt-2 text-[10px] text-muted-foreground">{METHOD_DESCRIPTIONS[method]}</p>
         </div>
-        <div><label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Scale Factor</label>
+        <div><label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Scale Factor</label>
           <div className="grid grid-cols-3 gap-2">
             {[2, 3, 4].map(s => (
-              <button key={s} type="button" onClick={() => setScale(s)} className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all ${scale === s ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{s}x</button>
+              <button key={s} type="button" onClick={() => setScale(s)} className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all ${scale === s ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{s}x</button>
             ))}
           </div>
           {actualDims && originalDims && (
@@ -402,22 +395,21 @@ export default function ImageUpscalerClient() {
             </p>
           )}
         </div>
-        <div><label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
+        <div><label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
             {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map(f => (
-              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
+              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
             ))}
           </div>
         </div>
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Edge Enhance</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Edge Enhance</label>
           <label className="flex items-center gap-2 cursor-pointer select-none">
             <Checkbox checked={edgeEnhance} onCheckedChange={(v) => setEdgeEnhance(Boolean(v))} />
             <span className="text-xs font-medium text-foreground inline-flex items-center gap-1.5">
               <Wand2 className="h-3 w-3 text-muted-foreground" /> Apply unsharp mask
             </span>
           </label>
-          <p className="mt-1.5 text-[10px] text-muted-foreground">Boosts edges & detail: <span className="font-mono">out = orig + 0.6×(orig − blur)</span>. Off by default.</p>
         </div>
         <div className="border-t border-border/40 pt-4">
           <Button onClick={handleDownload} disabled={(!resultUrl && format !== 'original') || processing} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {scale}x · {method === 'smooth' ? 'Smooth' : method === 'sharp' ? 'Sharp' : 'Lanczos'} · {FORMAT_LABELS[format]}</Button>

@@ -315,30 +315,28 @@ export default function ImageBorderClient() {
       leftPane={resultUrl ? <img src={resultUrl} alt="Image with border preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
       rightPane={<>
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Border Style</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Border Style</label>
           <div className="grid grid-cols-3 gap-2">
             {BORDER_STYLES.map(s => (
               <button key={s.key} type="button" onClick={() => setBorderStyle(s.key)} title={s.desc}
                 className={`px-2 py-2 rounded-md text-center transition-all border ${borderStyle === s.key ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border-border/40'}`}>
                 <Square className="h-4 w-4 mx-auto mb-1" />
-                <span className="text-[11px] font-bold block leading-tight">{s.label}</span>
-                <span className={`text-[9px] block leading-tight mt-0.5 ${borderStyle === s.key ? 'text-primary-foreground/70' : 'text-muted-foreground/70'}`}>{s.desc}</span>
+                <span className="text-xs font-bold block leading-tight">{s.label}</span>
               </button>
             ))}
           </div>
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Border Width</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Border Width</label>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-foreground">{borderWidth}px</span>
           </div>
           <Slider value={[borderWidth]} min={0} max={100} step={1} onValueChange={(v) => setBorderWidth(v[0] ?? 20)} />
-          <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>0px (none)</span><span>100px (thick)</span></div>
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Border Color</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Border Color</label>
           <div className="flex items-center gap-2">
             <input type="color" value={borderColor} onChange={(e) => setBorderColor(e.target.value)} aria-label="Border color" className="h-9 w-12 rounded-md border border-border/40 bg-background cursor-pointer p-0.5" />
             <input type="text" value={borderColor} onChange={(e) => setBorderColor(e.target.value)} aria-label="Border color hex" className="flex-1 h-9 rounded-md border border-border/40 bg-background px-2 text-xs font-mono" />
@@ -346,28 +344,26 @@ export default function ImageBorderClient() {
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Inner Padding</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Inner Padding</label>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-foreground">{innerPadding}px</span>
           </div>
           <Slider value={[innerPadding]} min={0} max={50} step={1} onValueChange={(v) => setInnerPadding(v[0] ?? 0)} />
-          <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>0px (flush)</span><span>50px (wide gap)</span></div>
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Background Color (gap fill)</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Background Color (gap fill)</label>
           <div className="flex items-center gap-2">
             <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} aria-label="Background color" className="h-9 w-12 rounded-md border border-border/40 bg-background cursor-pointer p-0.5" />
             <input type="text" value={bgColor} onChange={(e) => setBgColor(e.target.value)} aria-label="Background color hex" className="flex-1 h-9 rounded-md border border-border/40 bg-background px-2 text-xs font-mono" />
           </div>
-          <p className="text-[9px] text-muted-foreground/60 mt-1.5">Fills the gap between the image and the border when Inner Padding &gt; 0.</p>
         </div>
 
         <div>
-          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
             {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map(f => (
-              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
+              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
             ))}
           </div>
         </div>
