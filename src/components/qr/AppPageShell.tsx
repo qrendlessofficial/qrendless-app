@@ -501,23 +501,20 @@ function MobileNavDrawer({
       {/* Drawer panel — pure translateX (GPU-composited) */}
       <nav
         onTransitionEnd={handleTransitionEnd}
+        className="fixed inset-y-0 right-0 h-full w-64 max-h-dvh bg-background border-l border-border/40 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
         style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          bottom: 0,
-          width: '288px',
-          maxWidth: '85vw',
-          zIndex: 50,
-          backgroundColor: 'var(--background)',
-          borderRight: '1px solid var(--border)',
-          boxShadow: isAnimating ? '4px 0 24px rgba(0,0,0,0.15)' : 'none',
-          transform: isAnimating ? 'translateX(0)' : 'translateX(-100%)',
+          // Animation-only inline styles — kept for GPU-composited transform/opacity.
+          // All static visual properties (position, size, bg, border, padding,
+          // overflow) moved to Tailwind classes above to match ContentPageShell.
+          // Transform direction flipped to translateX(100%) since the drawer is
+          // now anchored right-0 (was left:0 with translateX(-100%)).
+          transform: isAnimating ? 'translateX(0)' : 'translateX(100%)',
           transition: 'transform 200ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 200ms ease',
           willChange: 'transform',
           backfaceVisibility: 'hidden',
-          overflowY: 'auto',
-          WebkitOverflowScrolling: 'touch',
+          boxShadow: isAnimating ? '-4px 0 24px rgba(0,0,0,0.15)' : 'none',
+          // Layout (not in ContentPageShell because ContentPageShell has no
+          // fixed header/home-link — kept inline for the inner flex layout).
           display: 'flex',
           flexDirection: 'column',
         }}
@@ -626,7 +623,7 @@ function MobileNavDrawer({
 
           {/* Barcode category */}
           <div>
-            <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: '0 0 6px' }}>Barcode</p>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Barcode</p>
             <div className="grid grid-cols-2 gap-1.5">
               {BARCODE_TOOLS_NAV.map((t) => {
                 const I = t.icon;
@@ -643,7 +640,7 @@ function MobileNavDrawer({
 
           {/* Calculators category */}
           <div>
-            <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: '0 0 6px' }}>Calculators</p>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Calculators</p>
             <div className="grid grid-cols-2 gap-1.5">
               {CALCULATOR_TOOLS_NAV.map((t) => {
                 const I = t.icon;
@@ -660,7 +657,7 @@ function MobileNavDrawer({
 
           {/* Image Tools category */}
           <div>
-            <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: '0 0 6px' }}>Image Tools</p>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Image Tools</p>
             <div className="grid grid-cols-2 gap-1.5">
               {IMAGE_TOOLS_NAV.map((t) => {
                 const I = t.icon;
@@ -677,7 +674,7 @@ function MobileNavDrawer({
 
           {/* Generators category */}
           <div>
-            <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: '0 0 6px' }}>Generators</p>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Generators</p>
             <div className="grid grid-cols-2 gap-1.5">
               {GENERATOR_TOOLS_NAV.map((t) => {
                 const I = t.icon;
@@ -694,7 +691,7 @@ function MobileNavDrawer({
 
           {/* PDF Tools category */}
           <div>
-            <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: '0 0 6px' }}>PDF Tools</p>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">PDF Tools</p>
             <div className="grid grid-cols-2 gap-1.5">
               {PDF_TOOLS_NAV.map((t) => {
                 const I = t.icon;
