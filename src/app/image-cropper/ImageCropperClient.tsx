@@ -16,8 +16,8 @@
  *       • LEFT (~60%) on indigo gradient: source image + crop overlay (8 handles
  *         + rule-of-thirds guides + dark mask) + info bar
  *       • RIGHT (~40%) on white bg: sticky header + file info badge + scrollable
- *         settings (crop shape / aspect ratio / X·Y·W·H / live preview / format) +
- *         sticky download button at the bottom.
+ *         settings (crop shape / aspect ratio / live preview / format) + sticky
+ *         Apply Crop → Undo + Download button at the bottom.
  *   - Marketing sections hidden when image loaded (zero-harm to landing SEO).
  */
 
@@ -25,7 +25,6 @@ import { useState, useCallback, useRef, useEffect, type PointerEvent as ReactPoi
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
@@ -58,6 +57,7 @@ import {
   Aperture,
   ZoomIn,
   Brush,
+  Check,
   FileText,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -488,6 +488,10 @@ export default function ImageCropperClient() {
 
   // Crop selection (fractions of the displayed image, 0..1)
   const [cropFrac, setCropFrac] = useState<CropFrac | null>(null);
+  // Whether the user has confirmed the current crop (Apply Crop clicked).
+  // When true the crop overlay is non-interactive and the sticky bottom
+  // shows Undo + Download instead of the Apply Crop button.
+  const [cropApplied, setCropApplied] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const dragModeRef = useRef<DragMode | null>(null);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -757,7 +761,8 @@ export default function ImageCropperClient() {
   // ── Live preview: render cropped result to data URL on every crop change ──
   // Computes croppedDataUrl + croppedDims + (via dataUrlBytes) the projected size.
   // This data URL is shown in the right-pane live preview AND drives the
-  // download button — no separate Apply Crop step needed.
+  // download button — the Apply Crop button just locks the overlay so the
+  // user can review the crop before downloading (no re-render needed).
   useEffect(() => {
     const img = imgRef.current;
     if (!img || !imageDims || !cropFrac || cropFrac.w < 0.005 || cropFrac.h < 0.005) {
@@ -871,6 +876,7 @@ export default function ImageCropperClient() {
     setOriginalSize(0);
     setImageDims(null);
     setCropFrac(null);
+    setCropApplied(false);
     setCroppedDataUrl(null);
     setCroppedDims(null);
     setUploadError(null);
@@ -901,12 +907,6 @@ export default function ImageCropperClient() {
   const hasCrop = !!cropFrac && cropFrac.w > 0.005 && cropFrac.h > 0.005;
   const hasResult = !!croppedDataUrl;
   const croppedBytes = croppedDataUrl ? dataUrlBytes(croppedDataUrl) : 0;
-
-  // Crop box in pixel coords (for X/Y/W/H inputs)
-  const cropXPx = cropFrac && imageDims ? Math.round(cropFrac.x * imageDims.w) : 0;
-  const cropYPx = cropFrac && imageDims ? Math.round(cropFrac.y * imageDims.h) : 0;
-  const cropWPx = cropFrac && imageDims ? Math.round(cropFrac.w * imageDims.w) : 0;
-  const cropHPx = cropFrac && imageDims ? Math.round(cropFrac.h * imageDims.h) : 0;
 
   return (
     <ContentPageShell>
@@ -1414,13 +1414,13 @@ export default function ImageCropperClient() {
                       onPointerMove={handlePointerMove}
                       onPointerUp={handlePointerUp}
                       onPointerCancel={handlePointerUp}
-                      className="absolute inset-0 cursor-crosshair touch-none"
+                      className={`absolute inset-0 cursor-crosshair touch-none ${cropApplied ? 'pointer-events-none' : ''}`}
                       style={{ touchAction: 'none' }}
                     >
                       {/* Dark mask outside the crop box (box-shadow trick) + crop rect border */}
                       {hasCrop && cropFrac && (
                         <div
-                          className="absolute pointer-events-none"
+                          className={`absolute pointer-events-none ${cropApplied ? 'opacity-60' : ''}`}
                           style={{
                             left: `${cropFrac.x * 100}%`,
                             top: `${cropFrac.y * 100}%`,
@@ -1459,7 +1459,7 @@ export default function ImageCropperClient() {
                             <div
                               key={key}
                               onPointerDown={handleResizeStart(key)}
-                              className={`absolute h-5 w-5 sm:h-4 sm:w-4 rounded-full border-2 border-slate-700 bg-white shadow-md pointer-events-auto touch-none ${cls}`}
+                              className={`absolute h-5 w-5 sm:h-4 sm:w-4 rounded-full border-2 border-slate-700 bg-white shadow-md ${cropApplied ? 'pointer-events-none' : 'pointer-events-auto'} touch-none ${cls}`}
                               style={{
                                 left: l,
                                 top: t,
@@ -1558,7 +1558,7 @@ export default function ImageCropperClient() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => setCropShape('rect')}
+                      onClick={() => { setCropShape('rect'); setCropApplied(false); }}
                       title="Rectangle crop — clean rectangular cut"
                       className={`inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-semibold transition-all no-underline ${cropShape === 'rect' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border border-border/40'}`}
                     >
@@ -1569,6 +1569,7 @@ export default function ImageCropperClient() {
                       onClick={() => {
                         setCropShape('circle');
                         setAspectKey('1:1'); // circle always uses 1:1; lock dropdown to it
+                        setCropApplied(false);
                       }}
                       title="Circle crop — perfect round cut with transparent corners (use PNG/WebP for transparency)"
                       className={`inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-semibold transition-all no-underline ${cropShape === 'circle' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border border-border/40'}`}
@@ -1581,7 +1582,7 @@ export default function ImageCropperClient() {
                 {/* ── Aspect Ratio dropdown ── */}
                 <div>
                   <Label htmlFor="ic-aspect" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Aspect Ratio</Label>
-                  <Select value={aspectKey} onValueChange={(v) => setAspectKey(v as AspectKey)}>
+                  <Select value={aspectKey} onValueChange={(v) => { setAspectKey(v as AspectKey); setCropApplied(false); }}>
                     <SelectTrigger id="ic-aspect" className="w-full h-10 text-sm">
                       <SelectValue placeholder="Free" />
                     </SelectTrigger>
@@ -1599,115 +1600,6 @@ export default function ImageCropperClient() {
                   {cropShape === 'circle' && (
                     <p className="mt-1.5 text-[10px] text-muted-foreground">
                       Circle crop always uses a 1:1 square box (the inscribed circle is cropped).
-                    </p>
-                  )}
-                </div>
-
-                {/* ── X / Y / W / H pixel inputs ── */}
-                <div className="border-t border-border/40 pt-4">
-                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Area (px)</Label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label htmlFor="ic-x" className="text-[10px] font-semibold">X position</Label>
-                      <Input
-                        id="ic-x"
-                        type="number"
-                        min={0}
-                        max={imageDims ? Math.max(0, imageDims.w - 1) : 0}
-                        value={cropXPx}
-                        onChange={(e) => {
-                          if (!imageDims) return;
-                          const raw = parseInt(e.target.value || '0', 10);
-                          const x = Math.max(0, Math.min(imageDims.w - cropWPx, raw));
-                          setCropFrac((c) => c
-                            ? { ...c, x: x / imageDims.w }
-                            : { x: x / imageDims.w, y: 0, w: 0, h: 0 });
-                        }}
-                        className="mt-1 text-sm h-10 tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="ic-y" className="text-[10px] font-semibold">Y position</Label>
-                      <Input
-                        id="ic-y"
-                        type="number"
-                        min={0}
-                        max={imageDims ? Math.max(0, imageDims.h - 1) : 0}
-                        value={cropYPx}
-                        onChange={(e) => {
-                          if (!imageDims) return;
-                          const raw = parseInt(e.target.value || '0', 10);
-                          const y = Math.max(0, Math.min(imageDims.h - cropHPx, raw));
-                          setCropFrac((c) => c
-                            ? { ...c, y: y / imageDims.h }
-                            : { x: 0, y: y / imageDims.h, w: 0, h: 0 });
-                        }}
-                        className="mt-1 text-sm h-10 tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="ic-w" className="text-[10px] font-semibold">Width</Label>
-                      <Input
-                        id="ic-w"
-                        type="number"
-                        min={10}
-                        max={imageDims ? imageDims.w : 10}
-                        value={cropWPx}
-                        onChange={(e) => {
-                          if (!imageDims) return;
-                          const ratio = aspectFor(cropShape, aspectKey);
-                          let w = Math.max(10, Math.min(imageDims.w, parseInt(e.target.value || '0', 10)));
-                          let h = cropHPx;
-                          if (ratio) h = Math.max(10, Math.round(w / ratio));
-                          // Clamp to image bounds
-                          w = Math.min(w, imageDims.w);
-                          h = Math.min(h, imageDims.h);
-                          // Shift x/y left/up if crop overflows the right/bottom edge
-                          const maxX = Math.max(0, imageDims.w - w);
-                          const maxY = Math.max(0, imageDims.h - h);
-                          setCropFrac({
-                            x: Math.min(cropXPx, maxX) / imageDims.w,
-                            y: Math.min(cropYPx, maxY) / imageDims.h,
-                            w: w / imageDims.w,
-                            h: h / imageDims.h,
-                          });
-                        }}
-                        className="mt-1 text-sm h-10 tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="ic-h" className="text-[10px] font-semibold">Height</Label>
-                      <Input
-                        id="ic-h"
-                        type="number"
-                        min={10}
-                        max={imageDims ? imageDims.h : 10}
-                        value={cropHPx}
-                        onChange={(e) => {
-                          if (!imageDims) return;
-                          const ratio = aspectFor(cropShape, aspectKey);
-                          let h = Math.max(10, Math.min(imageDims.h, parseInt(e.target.value || '0', 10)));
-                          let w = cropWPx;
-                          if (ratio) w = Math.max(10, Math.round(h * ratio));
-                          // Clamp to image bounds
-                          w = Math.min(w, imageDims.w);
-                          h = Math.min(h, imageDims.h);
-                          const maxX = Math.max(0, imageDims.w - w);
-                          const maxY = Math.max(0, imageDims.h - h);
-                          setCropFrac({
-                            x: Math.min(cropXPx, maxX) / imageDims.w,
-                            y: Math.min(cropYPx, maxY) / imageDims.h,
-                            w: w / imageDims.w,
-                            h: h / imageDims.h,
-                          });
-                        }}
-                        className="mt-1 text-sm h-10 tabular-nums"
-                      />
-                    </div>
-                  </div>
-                  {imageDims && (
-                    <p className="mt-2 text-[11px] text-muted-foreground">
-                      Image size: <span className="font-semibold text-foreground tabular-nums">{imageDims.w} × {imageDims.h}</span> px. Drag on the preview to draw a crop box, drag the white handles to resize, click inside to move, or type exact values here.
                     </p>
                   )}
                 </div>
@@ -1746,7 +1638,7 @@ export default function ImageCropperClient() {
 
                 {/* ── Hint about how to use ── */}
                 <div className="rounded-lg bg-muted/40 border border-border/40 px-3 py-2 text-[11px] text-muted-foreground leading-relaxed">
-                  Drag on the preview to draw a crop box. Drag the white handles to resize it, or click inside to move. Use the X·Y·W·H inputs for precise control. For circle crops, use PNG or WebP to keep transparent corners — JPG fills them with white.
+                  Drag on the preview to draw a crop box. Drag the white handles to resize it, or click inside to move. For circle crops, use PNG or WebP to keep transparent corners — JPG fills them with white.
                 </div>
 
                 {/* Error display */}
@@ -1762,19 +1654,37 @@ export default function ImageCropperClient() {
                 )}
               </div>
 
-              {/* Sticky bottom — download button only (always visible) */}
-              <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm">
-                <button
-                  onClick={handleDownload}
-                  disabled={(!hasResult && outputFormat !== 'original') || isDownloading}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
-                >
-                  {isDownloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                  Download {FORMAT_LABEL[outputFormat]}
-                </button>
-                {!hasResult && outputFormat !== 'original' && (
-                  <p className="mt-1.5 text-center text-[10px] text-muted-foreground">
-                    Draw a crop box on the image to enable download.
+              {/* Sticky bottom — Apply Crop + Download */}
+              <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm space-y-2">
+                {!cropApplied ? (
+                  <button
+                    onClick={() => setCropApplied(true)}
+                    disabled={!hasResult}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Check className="h-4 w-4" /> Apply Crop
+                  </button>
+                ) : (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setCropApplied(false)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-3 bg-muted text-foreground hover:bg-muted/80 text-sm font-semibold rounded-xl active:scale-95 transition-transform"
+                    >
+                      <ArrowLeft className="h-4 w-4" /> Undo
+                    </button>
+                    <button
+                      onClick={handleDownload}
+                      disabled={isDownloading}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm disabled:opacity-50"
+                    >
+                      {isDownloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                      Download {FORMAT_LABEL[outputFormat]}
+                    </button>
+                  </div>
+                )}
+                {!hasResult && !cropApplied && (
+                  <p className="text-center text-[10px] text-muted-foreground">
+                    Draw a crop box on the image, then click Apply Crop.
                   </p>
                 )}
               </div>
