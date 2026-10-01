@@ -1328,10 +1328,10 @@ export default function ImageResizerClient() {
                       src={resizedUrl}
                       alt="Resized image preview"
                       style={{
-                        zoom: zoom,
-                        transformOrigin: 'top left',
+                        transform: `scale(${zoom})`,
+                        transformOrigin: 'center center',
                       }}
-                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain"
+                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain transition-transform duration-150"
                     />
                   </div>
                 ) : (
