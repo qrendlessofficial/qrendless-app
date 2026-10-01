@@ -146,7 +146,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Can I crop to a specific aspect ratio like 1:1 or 16:9?',
-    a: 'Yes. Pick from preset ratios: Free, 1:1 (square, Instagram), 4:3, 3:2, 16:9 (YouTube thumbnail, widescreen), 9:16 (Stories, TikTok, Reels), 3:4, and 2:3. The crop box snaps to the chosen ratio as you drag.',
+    a: 'Yes. Pick from 12 preset ratios: Free, 1:1 (Instagram, Etsy, Amazon), 4:5 (Instagram Portrait), 5:4 (Print), 4:3, 3:2, 16:9 (YouTube), 21:9 (Cinematic), 9:16 (Stories, TikTok, Reels), 3:4, 2:3 (Pinterest), and 5:7 (Blog). The crop box snaps to the chosen ratio as you drag.',
   },
   {
     q: 'Can I make a circular crop?',
@@ -163,17 +163,21 @@ const FAQ_ITEMS = [
 ];
 
 const ASPECT_PRESETS: { key: AspectKey; label: string; ratio: number | null }[] = [
-  { key: 'free', label: 'Free', ratio: null },
-  { key: '1:1', label: '1:1', ratio: 1 },
-  { key: '4:3', label: '4:3', ratio: 4 / 3 },
-  { key: '3:2', label: '3:2', ratio: 3 / 2 },
-  { key: '16:9', label: '16:9', ratio: 16 / 9 },
-  { key: '9:16', label: '9:16', ratio: 9 / 16 },
-  { key: '3:4', label: '3:4', ratio: 3 / 4 },
-  { key: '2:3', label: '2:3', ratio: 2 / 3 },
+  { key: 'free', label: 'Free — Custom', ratio: null },
+  { key: '1:1', label: '1:1 — Instagram, Etsy, Amazon', ratio: 1 },
+  { key: '4:5', label: '4:5 — Instagram Portrait', ratio: 4 / 5 },
+  { key: '5:4', label: '5:4 — Print 8×10', ratio: 5 / 4 },
+  { key: '4:3', label: '4:3 — Photos, eBay', ratio: 4 / 3 },
+  { key: '3:2', label: '3:2 — DSLR, Print', ratio: 3 / 2 },
+  { key: '16:9', label: '16:9 — YouTube, Web', ratio: 16 / 9 },
+  { key: '21:9', label: '21:9 — Cinematic', ratio: 21 / 9 },
+  { key: '9:16', label: '9:16 — Stories, TikTok, Reels', ratio: 9 / 16 },
+  { key: '3:4', label: '3:4 — Portrait Photo', ratio: 3 / 4 },
+  { key: '2:3', label: '2:3 — Pinterest Pin', ratio: 2 / 3 },
+  { key: '5:7', label: '5:7 — Blog Image', ratio: 5 / 7 },
 ];
 
-type AspectKey = 'free' | '1:1' | '4:3' | '3:2' | '16:9' | '9:16' | '3:4' | '2:3';
+type AspectKey = 'free' | '1:1' | '4:5' | '5:4' | '4:3' | '3:2' | '16:9' | '21:9' | '9:16' | '3:4' | '2:3' | '5:7';
 type CropShape = 'rect' | 'circle';
 type OutputFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
 interface CropFrac { x: number; y: number; w: number; h: number }
@@ -482,9 +486,8 @@ export default function ImageCropperClient() {
   const [cropShape, setCropShape] = useState<CropShape>('rect');
   const [aspectKey, setAspectKey] = useState<AspectKey>('free');
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('png');
-  // Quality is intentionally hardcoded at 90% (the quality slider was removed
-  // per task 26 — JPG/WebP exports always use 90% quality, PNG is lossless).
-  const QUALITY = 90;
+  // Quality at 100% — best quality, no visible compression. PNG/BMP are lossless.
+  const QUALITY = 100;
 
   // Crop selection (fractions of the displayed image, 0..1)
   const [cropFrac, setCropFrac] = useState<CropFrac | null>(null);
