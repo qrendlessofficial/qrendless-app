@@ -1319,17 +1319,17 @@ export default function ImageResizerClient() {
                   </div>
                 ) : resizedUrl ? (
                   <div
-                    className="relative max-w-full max-h-full rounded-lg overflow-hidden shadow-2xl ring-1 ring-black/10"
+                    className="relative max-w-full max-h-full rounded-lg overflow-auto shadow-2xl ring-1 ring-black/10"
                     style={CHECKERBOARD_STYLE}
                   >
                     <img
                       src={resizedUrl}
                       alt="Resized image preview"
                       style={{
-                        transform: `scale(${zoom / 100})`,
-                        transformOrigin: 'center center',
+                        zoom: zoom / 100,
+                        transformOrigin: 'top left',
                       }}
-                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain transition-transform"
+                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain"
                     />
                   </div>
                 ) : (
@@ -1337,10 +1337,10 @@ export default function ImageResizerClient() {
                 )}
               </div>
 
-              {/* Zoom slider — CSS-only preview zoom (does NOT affect actual resize output). Hidden in crop mode. */}
+              {/* Zoom slider — CSS preview zoom with pannable container (like Adobe Express). Hidden in crop mode. */}
               {editMode !== 'crop' && resizedUrl && (
                 <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pt-2 pb-1">
-                  <div className="mx-auto max-w-md flex items-center gap-3 rounded-full bg-white/10 border border-white/15 px-3 py-1.5">
+                  <div className="mx-auto max-w-md flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1.5">
                     <ZoomIn className="h-4 w-4 text-white/80 shrink-0" />
                     <Slider
                       value={[zoom]}
@@ -1351,6 +1351,7 @@ export default function ImageResizerClient() {
                       className="flex-1"
                     />
                     <span className="text-xs font-semibold tabular-nums w-10 text-right text-white/90">{zoom}%</span>
+                    <button type="button" onClick={() => setZoom(100)} className="shrink-0 rounded-full bg-white/10 hover:bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white/90 transition-colors">Fit</button>
                   </div>
                 </div>
               )}
