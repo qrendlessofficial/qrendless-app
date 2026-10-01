@@ -1656,63 +1656,6 @@ export default function ImageCropperClient() {
                   </div>
                 </div>
 
-                {/* ── Aspect Ratio dropdown ── */}
-                <div>
-                  <Label htmlFor="ic-aspect" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Aspect Ratio</Label>
-                  <Select value={aspectKey} onValueChange={(v) => { setAspectKey(v as AspectKey); setCropApplied(false); }}>
-                    <SelectTrigger id="ic-aspect" className="w-full h-10 text-sm">
-                      <SelectValue placeholder="Free" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ASPECT_PRESETS.map((p) => {
-                        const disabled = cropShape === 'circle' && p.key !== '1:1' && p.key !== 'free';
-                        return (
-                          <SelectItem key={p.key} value={p.key} disabled={disabled}>
-                            {p.label}{disabled ? ' (square only)' : ''}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                  {cropShape === 'circle' && (
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      Circle crop always uses a 1:1 square box (the inscribed circle is cropped).
-                    </p>
-                  )}
-                </div>
-
-                {/* ── Cropped result info (compact badge, no duplicate preview) ── */}
-                {hasResult && croppedDims && (
-                  <div className="flex items-center justify-center gap-2 rounded-lg border border-border/40 bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
-                    <span className="font-semibold text-foreground tabular-nums">{croppedDims.w}×{croppedDims.h}</span>
-                    <span className="opacity-60">·</span>
-                    <span className="tabular-nums">{formatBytes(croppedBytes)}</span>
-                    <span className="opacity-60">·</span>
-                    <span className="font-semibold">{FORMAT_LABEL[outputFormat]}</span>
-                  </div>
-                )}
-
-                {/* ── Format selector — 6 buttons in a responsive grid ── */}
-                <div className="border-t border-border/40 pt-4">
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</Label>
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                    {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((fmt) => {
-                      const isActive = outputFormat === fmt;
-                      return (
-                        <button
-                          key={fmt}
-                          type="button"
-                          onClick={() => setOutputFormat(fmt)}
-                          title={FORMAT_DESCRIPTIONS[fmt]}
-                          className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                        >
-                          {FORMAT_LABEL[fmt]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
                 {/* ── Crop dimensions — always visible ── */}
                 {/* Shows full image dimensions when no crop is drawn yet, so the
                     user sees the source size up-front. Typing a new value (when no
@@ -1782,6 +1725,65 @@ export default function ImageCropperClient() {
                     </div>
                   </div>
                 )}
+
+
+
+                {/* ── Aspect Ratio dropdown ── */}
+                <div>
+                  <Label htmlFor="ic-aspect" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Aspect Ratio</Label>
+                  <Select value={aspectKey} onValueChange={(v) => { setAspectKey(v as AspectKey); setCropApplied(false); }}>
+                    <SelectTrigger id="ic-aspect" className="w-full h-10 text-sm">
+                      <SelectValue placeholder="Free" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ASPECT_PRESETS.map((p) => {
+                        const disabled = cropShape === 'circle' && p.key !== '1:1' && p.key !== 'free';
+                        return (
+                          <SelectItem key={p.key} value={p.key} disabled={disabled}>
+                            {p.label}{disabled ? ' (square only)' : ''}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  {cropShape === 'circle' && (
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      Circle crop always uses a 1:1 square box (the inscribed circle is cropped).
+                    </p>
+                  )}
+                </div>
+
+                {/* ── Cropped result info (compact badge, no duplicate preview) ── */}
+                {hasResult && croppedDims && (
+                  <div className="flex items-center justify-center gap-2 rounded-lg border border-border/40 bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
+                    <span className="font-semibold text-foreground tabular-nums">{croppedDims.w}×{croppedDims.h}</span>
+                    <span className="opacity-60">·</span>
+                    <span className="tabular-nums">{formatBytes(croppedBytes)}</span>
+                    <span className="opacity-60">·</span>
+                    <span className="font-semibold">{FORMAT_LABEL[outputFormat]}</span>
+                  </div>
+                )}
+
+                {/* ── Format selector — 6 buttons in a responsive grid ── */}
+                <div className="border-t border-border/40 pt-4">
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</Label>
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                    {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((fmt) => {
+                      const isActive = outputFormat === fmt;
+                      return (
+                        <button
+                          key={fmt}
+                          type="button"
+                          onClick={() => setOutputFormat(fmt)}
+                          title={FORMAT_DESCRIPTIONS[fmt]}
+                          className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                        >
+                          {FORMAT_LABEL[fmt]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 {/* Error display */}
                 {cropError && (
