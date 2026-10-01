@@ -21,7 +21,7 @@
  *   - Marketing sections hidden when image loaded (zero-harm to landing SEO).
  */
 
-import { useState, useCallback, useRef, useEffect, type PointerEvent as ReactPointerEvent, type CSSProperties } from 'react';
+import { useState, useCallback, useRef, useEffect, useDeferredValue, type PointerEvent as ReactPointerEvent, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
@@ -245,6 +245,15 @@ const CHECKERBOARD_STYLE: CSSProperties = {
   backgroundColor: '#ffffff',
 };
 
+// ─── Canvas size caps (prevent browser crash on very large images) ──────────
+// Preview cap — small enough to render fast on every drag tick (no jank), and
+// well under every browser's max canvas dimension so the preview never crashes.
+const MAX_PREVIEW_DIM = 2000;
+// Download cap — high enough to keep crops crisp on retina / print, but below
+// the browser's safe canvas limit (most browsers crash somewhere between 8192
+// and 16384 px per side, or ~100 MP total). 8000px is the safe sweet spot.
+const MAX_DOWNLOAD_DIM = 8000;
+
 // ─── Canvas crop helpers (run 100% in the browser) ───────────────────────────
 function cropRectangle(
   img: HTMLImageElement,
@@ -254,9 +263,17 @@ function cropRectangle(
   srcH: number,
   format: OutputFormat,
   quality: number,
+  maxDim?: number, // NEW — caps output canvas to prevent crash on very large images
 ): string {
-  const w = Math.max(1, Math.round(srcW));
-  const h = Math.max(1, Math.round(srcH));
+  const rawW = Math.max(1, Math.round(srcW));
+  const rawH = Math.max(1, Math.round(srcH));
+  // Cap the output canvas to prevent browser crash on very large images.
+  // drawImage still samples from srcW/srcH (full source resolution) and
+  // scales into the capped destination size — quality stays high, memory stays low.
+  const cap = maxDim || MAX_DOWNLOAD_DIM;
+  const scale = Math.min(1, cap / Math.max(rawW, rawH));
+  const w = Math.max(1, Math.round(rawW * scale));
+  const h = Math.max(1, Math.round(rawH * scale));
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -274,10 +291,20 @@ function cropRectangle(
   const q = (format === 'jpg' || format === 'webp') ? 1 : undefined; // 100% quality — no compression
   try {
     return canvas.toDataURL(mime, q);
-  } catch {
+  } catch (e) {
     // BMP fallback to PNG if browser doesn't support image/bmp
-    if (mime === 'image/bmp') return canvas.toDataURL('image/png');
-    throw new Error('Conversion failed');
+    if (mime === 'image/bmp') {
+      try {
+        return canvas.toDataURL('image/png');
+      } catch {
+        // fall through to retry logic below
+      }
+    }
+    // Canvas too large — retry with a smaller cap (half the current max).
+    if (maxDim && maxDim > 1000) {
+      return cropRectangle(img, srcX, srcY, srcW, srcH, format, quality, Math.floor(maxDim / 2));
+    }
+    throw e;
   }
 }
 
@@ -289,8 +316,11 @@ function cropCircle(
   srcH: number,
   format: OutputFormat,
   quality: number,
+  maxDim?: number, // NEW — caps output canvas to prevent crash on very large images
 ): string {
-  const side = Math.max(1, Math.round(Math.min(srcW, srcH)));
+  const rawSide = Math.max(1, Math.round(Math.min(srcW, srcH)));
+  const cap = maxDim || MAX_DOWNLOAD_DIM;
+  const side = Math.min(rawSide, cap);
   const canvas = document.createElement('canvas');
   canvas.width = side;
   canvas.height = side;
@@ -307,25 +337,31 @@ function cropCircle(
   ctx.closePath();
   ctx.clip();
   // Center the source box inside the square (inscribed circle of the box).
-  ctx.drawImage(
-    img,
-    srcX + (srcW - side) / 2,
-    srcY + (srcH - side) / 2,
-    side,
-    side,
-    0,
-    0,
-    side,
-    side,
-  );
+  // For circle crop the inscribed circle always uses side = min(srcW, srcH),
+  // but if rawSide > cap we cap side and the drawImage call scales accordingly.
+  const srcSide = Math.min(srcW, srcH);
+  const srcOffX = srcX + (srcW - srcSide) / 2;
+  const srcOffY = srcY + (srcH - srcSide) / 2;
+  ctx.drawImage(img, srcOffX, srcOffY, srcSide, srcSide, 0, 0, side, side);
   ctx.restore();
   const mime = mimeForFormat(format);
   const q = (format === 'jpg' || format === 'webp') ? 1 : undefined; // 100% quality — no compression
   try {
     return canvas.toDataURL(mime, q);
-  } catch {
-    if (mime === 'image/bmp') return canvas.toDataURL('image/png');
-    throw new Error('Conversion failed');
+  } catch (e) {
+    // BMP fallback to PNG if browser doesn't support image/bmp
+    if (mime === 'image/bmp') {
+      try {
+        return canvas.toDataURL('image/png');
+      } catch {
+        // fall through to retry logic below
+      }
+    }
+    // Canvas too large — retry with a smaller cap (half the current max).
+    if (maxDim && maxDim > 1000) {
+      return cropCircle(img, srcX, srcY, srcW, srcH, format, quality, Math.floor(maxDim / 2));
+    }
+    throw e;
   }
 }
 
@@ -492,6 +528,11 @@ export default function ImageCropperClient() {
 
   // Crop selection (fractions of the displayed image, 0..1)
   const [cropFrac, setCropFrac] = useState<CropFrac | null>(null);
+  // Deferred copy of cropFrac for the live preview render. The crop overlay
+  // uses `cropFrac` directly (instant updates during drag), while the heavy
+  // canvas render uses `deferredCropFrac` so React can yield to the browser
+  // between renders — no jank, no main-thread block on very large images.
+  const deferredCropFrac = useDeferredValue(cropFrac);
   // Whether the user has confirmed the current crop (Apply Crop clicked).
   // When true the crop overlay is non-interactive and the sticky bottom
   // shows Undo + Download instead of the Apply Crop button.
@@ -767,23 +808,29 @@ export default function ImageCropperClient() {
   // This data URL is shown in the right-pane live preview AND drives the
   // download button — the Apply Crop button just locks the overlay so the
   // user can review the crop before downloading (no re-render needed).
+  //
+  // Uses `deferredCropFrac` so the canvas render yields to the browser between
+  // drag ticks — the crop box itself updates instantly (it reads `cropFrac`
+  // directly in JSX), and only the heavy preview render is deferred. Capped
+  // at MAX_PREVIEW_DIM (2000px) so the preview never crashes on huge images.
   useEffect(() => {
     const img = imgRef.current;
-    if (!img || !imageDims || !cropFrac || cropFrac.w < 0.005 || cropFrac.h < 0.005) {
+    const cf = deferredCropFrac;
+    if (!img || !imageDims || !cf || cf.w < 0.005 || cf.h < 0.005) {
       setCroppedDataUrl(null);
       setCroppedDims(null);
       return;
     }
     const timer = setTimeout(() => {
       try {
-        const srcX = Math.round(cropFrac.x * imageDims.w);
-        const srcY = Math.round(cropFrac.y * imageDims.h);
-        const srcW = Math.round(cropFrac.w * imageDims.w);
-        const srcH = Math.round(cropFrac.h * imageDims.h);
+        const srcX = Math.round(cf.x * imageDims.w);
+        const srcY = Math.round(cf.y * imageDims.h);
+        const srcW = Math.round(cf.w * imageDims.w);
+        const srcH = Math.round(cf.h * imageDims.h);
         const dataUrl =
           cropShape === 'circle'
-            ? cropCircle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY)
-            : cropRectangle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY);
+            ? cropCircle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY, MAX_PREVIEW_DIM)
+            : cropRectangle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY, MAX_PREVIEW_DIM);
         setCroppedDataUrl(dataUrl);
         const outSide = cropShape === 'circle' ? Math.min(srcW, srcH) : null;
         setCroppedDims(outSide ? { w: outSide, h: outSide } : { w: srcW, h: srcH });
@@ -791,12 +838,18 @@ export default function ImageCropperClient() {
         console.error('Live preview render failed', err);
         setCroppedDataUrl(null);
         setCroppedDims(null);
+        // Don't crash — just show nothing, the user can try a smaller crop.
       }
     }, 150);
     return () => clearTimeout(timer);
-  }, [imageSrc, imageDims, cropFrac, cropShape, outputFormat]);
+  }, [imageSrc, imageDims, deferredCropFrac, cropShape, outputFormat]);
 
-  // ── Download the cropped result (uses live-computed croppedDataUrl) ──
+  // ── Download the cropped result (re-renders at the download cap for quality) ──
+  // The live preview is capped at MAX_PREVIEW_DIM (2000px) for fast dragging.
+  // For downloads we re-render at the default cap (MAX_DOWNLOAD_DIM = 8000) so
+  // the saved file stays crisp on retina / print while never crashing the
+  // browser on very large crops. Falls back to the preview data URL if the
+  // high-res render fails (extremely large image + low memory).
   const handleDownload = useCallback(() => {
     const baseName = imageName.replace(/\.[^.]+$/, '') || 'image';
 
@@ -835,6 +888,26 @@ export default function ImageCropperClient() {
     }
     setIsDownloading(true);
     try {
+      // Re-render at the download cap (MAX_DOWNLOAD_DIM = 8000, used by default
+      // when no maxDim is passed) for a higher-quality file than the 2000px
+      // preview. Falls back to the preview data URL on failure.
+      let downloadDataUrl = croppedDataUrl;
+      const img = imgRef.current;
+      if (img && imageDims && cropFrac && cropFrac.w > 0.005 && cropFrac.h > 0.005) {
+        try {
+          const srcX = Math.round(cropFrac.x * imageDims.w);
+          const srcY = Math.round(cropFrac.y * imageDims.h);
+          const srcW = Math.round(cropFrac.w * imageDims.w);
+          const srcH = Math.round(cropFrac.h * imageDims.h);
+          downloadDataUrl = cropShape === 'circle'
+            ? cropCircle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY)
+            : cropRectangle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY);
+        } catch (err) {
+          console.error('High-res download render failed, using preview data URL', err);
+          // downloadDataUrl stays as the preview (2000px-capped) version
+        }
+      }
+
       // PDF — embed the cropped image data URL into a jsPDF page sized to the
       // cropped pixel dimensions. The preview renders as PNG, so we use PNG.
       if (outputFormat === 'pdf') {
@@ -842,7 +915,7 @@ export default function ImageCropperClient() {
         const h = croppedDims?.h ?? 1;
         const orientation = w >= h ? 'landscape' : 'portrait';
         const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
-        pdf.addImage(croppedDataUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+        pdf.addImage(downloadDataUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
         const filename = `${baseName}-crop-${Date.now()}.pdf`;
         pdf.save(filename);
         toast.success(`Downloaded ${filename}`);
@@ -852,10 +925,10 @@ export default function ImageCropperClient() {
       // PNG / JPG / WebP / BMP — download the data URL directly. Detect
       // BMP→PNG fallback (canvas.toDataURL('image/bmp') may emit PNG).
       const isBmpFallback =
-        outputFormat === 'bmp' && croppedDataUrl.startsWith('data:image/png');
+        outputFormat === 'bmp' && downloadDataUrl.startsWith('data:image/png');
       const ext = isBmpFallback ? 'png' : extForFormat(outputFormat);
       const a = document.createElement('a');
-      a.href = croppedDataUrl;
+      a.href = downloadDataUrl;
       a.download = `${baseName}-crop-${Date.now()}.${ext}`;
       document.body.appendChild(a);
       a.click();
@@ -868,7 +941,7 @@ export default function ImageCropperClient() {
       // Brief delay so the spinner is visible even on instant downloads
       setTimeout(() => setIsDownloading(false), 300);
     }
-  }, [croppedDataUrl, croppedDims, imageName, outputFormat]);
+  }, [croppedDataUrl, croppedDims, imageName, outputFormat, imageDims, cropFrac, cropShape]);
 
   // ── Reset everything (Back button) ──
   const handleReset = useCallback(() => {
@@ -1558,7 +1631,7 @@ export default function ImageCropperClient() {
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
                 {/* ── Crop Shape toggle (2 buttons row) ── */}
                 <div>
-                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Shape</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Shape</Label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -1585,7 +1658,7 @@ export default function ImageCropperClient() {
 
                 {/* ── Aspect Ratio dropdown ── */}
                 <div>
-                  <Label htmlFor="ic-aspect" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Aspect Ratio</Label>
+                  <Label htmlFor="ic-aspect" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Aspect Ratio</Label>
                   <Select value={aspectKey} onValueChange={(v) => { setAspectKey(v as AspectKey); setCropApplied(false); }}>
                     <SelectTrigger id="ic-aspect" className="w-full h-10 text-sm">
                       <SelectValue placeholder="Free" />
@@ -1602,7 +1675,7 @@ export default function ImageCropperClient() {
                     </SelectContent>
                   </Select>
                   {cropShape === 'circle' && (
-                    <p className="mt-1.5 text-[10px] text-muted-foreground">
+                    <p className="mt-1.5 text-xs text-muted-foreground">
                       Circle crop always uses a 1:1 square box (the inscribed circle is cropped).
                     </p>
                   )}
@@ -1621,7 +1694,7 @@ export default function ImageCropperClient() {
 
                 {/* ── Format selector — 6 buttons in a responsive grid ── */}
                 <div className="border-t border-border/40 pt-4">
-                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</Label>
                   <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                     {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((fmt) => {
                       const isActive = outputFormat === fmt;
@@ -1640,31 +1713,36 @@ export default function ImageCropperClient() {
                   </div>
                 </div>
 
-                {/* ── Crop dimensions — Width × Height in pixels ── */}
-                {hasCrop && cropFrac && imageDims && (
+                {/* ── Crop dimensions — always visible ── */}
+                {/* Shows full image dimensions when no crop is drawn yet, so the
+                    user sees the source size up-front. Typing a new value (when no
+                    crop exists) initializes a fresh crop box anchored at (0, 0). */}
+                {imageDims && (
                   <div className="border-t border-border/40 pt-4">
                     <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Size (px)</Label>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <Label htmlFor="ic-w" className="text-[10px] font-semibold">Width</Label>
+                        <Label htmlFor="ic-w" className="text-xs font-semibold">Width</Label>
                         <Input
                           id="ic-w"
                           type="number"
                           min={10}
                           max={imageDims.w}
-                          value={Math.round(cropFrac.w * imageDims.w)}
+                          value={cropFrac ? Math.round(cropFrac.w * imageDims.w) : imageDims.w}
                           onChange={(e) => {
                             const w = Math.max(10, Math.min(imageDims.w, parseInt(e.target.value || '0', 10)));
                             const ratio = aspectFor(cropShape, aspectKey);
+                            // Base crop = current cropFrac, or full-image default if none yet.
+                            const base = cropFrac ?? { x: 0, y: 0, w: 1, h: 1 };
                             let newW = w;
-                            let newH = cropFrac.h;
+                            let newH = base.h;
                             if (ratio) newH = Math.max(10, Math.round(w / ratio));
                             newH = Math.min(newH, imageDims.h);
                             const maxX = Math.max(0, imageDims.w - newW);
                             const maxY = Math.max(0, imageDims.h - newH);
                             setCropFrac({
-                              x: Math.min(cropFrac.x, maxX / imageDims.w),
-                              y: Math.min(cropFrac.y, maxY / imageDims.h),
+                              x: Math.min(base.x, maxX / imageDims.w),
+                              y: Math.min(base.y, maxY / imageDims.h),
                               w: newW / imageDims.w,
                               h: newH / imageDims.h,
                             });
@@ -1673,25 +1751,27 @@ export default function ImageCropperClient() {
                         />
                       </div>
                       <div>
-                        <Label htmlFor="ic-h" className="text-[10px] font-semibold">Height</Label>
+                        <Label htmlFor="ic-h" className="text-xs font-semibold">Height</Label>
                         <Input
                           id="ic-h"
                           type="number"
                           min={10}
                           max={imageDims.h}
-                          value={Math.round(cropFrac.h * imageDims.h)}
+                          value={cropFrac ? Math.round(cropFrac.h * imageDims.h) : imageDims.h}
                           onChange={(e) => {
                             const h = Math.max(10, Math.min(imageDims.h, parseInt(e.target.value || '0', 10)));
                             const ratio = aspectFor(cropShape, aspectKey);
+                            // Base crop = current cropFrac, or full-image default if none yet.
+                            const base = cropFrac ?? { x: 0, y: 0, w: 1, h: 1 };
                             let newH = h;
-                            let newW = cropFrac.w;
+                            let newW = base.w;
                             if (ratio) newW = Math.max(10, Math.round(h * ratio));
                             newW = Math.min(newW, imageDims.w);
                             const maxX = Math.max(0, imageDims.w - newW);
                             const maxY = Math.max(0, imageDims.h - newH);
                             setCropFrac({
-                              x: Math.min(cropFrac.x, maxX / imageDims.w),
-                              y: Math.min(cropFrac.y, maxY / imageDims.h),
+                              x: Math.min(base.x, maxX / imageDims.w),
+                              y: Math.min(base.y, maxY / imageDims.h),
                               w: newW / imageDims.w,
                               h: newH / imageDims.h,
                             });
@@ -1745,7 +1825,7 @@ export default function ImageCropperClient() {
                   </div>
                 )}
                 {!hasResult && !cropApplied && (
-                  <p className="text-center text-[10px] text-muted-foreground">
+                  <p className="text-center text-xs text-muted-foreground">
                     Draw a crop box on the image, then click Apply Crop.
                   </p>
                 )}
