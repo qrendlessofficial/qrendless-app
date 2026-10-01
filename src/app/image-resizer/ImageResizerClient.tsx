@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useDeferredValue } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
@@ -88,11 +88,11 @@ const HOW_IT_WORKS = [
 
 const FAQ_ITEMS = [
   { q: 'Is the image resizer free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Resize one image or a thousand — same free price forever.' },
-  { q: 'How does the image resizer work?', a: 'The tool loads your image into your browser using the HTML5 Canvas API. You set the new width or height (in pixels), pick a preset, or drag the percentage slider from 10% to 200%. The canvas redraws the image at the new size, applies any rotate or flip, then you download as PNG, JPG, WebP, PDF, BMP, or the original format. Nothing is sent to a server.' },
+  { q: 'How does the image resizer work?', a: 'The tool loads your image into your browser using the HTML5 Canvas API. You set the new width or height (in pixels), pick a preset, or drag the percentage slider from 1% to 100%. The canvas redraws the image at the new size, applies any rotate or flip, then you download as PNG, JPG, WebP, PDF, BMP, or the original format. Nothing is sent to a server.' },
   { q: 'Is my image uploaded to a server?', a: 'No. Your image never leaves your device. All resizing, rotation, flipping, and format conversion happen inside your browser using the Canvas API. There is no upload, no server, no copy of your photo saved anywhere. 100% private.' },
   { q: 'What image formats can I resize and download?', a: 'You can upload JPG, PNG, WebP, GIF (first frame), and BMP files. You can download the resized image as PNG (lossless), JPG (smallest for photos), WebP (modern, smallest file size), PDF (single-page document with the image centered), BMP (uncompressed), or keep the original file format. You can also download all five formats bundled in a ZIP file.' },
   { q: 'Can I resize by exact pixels?', a: 'Yes. Type the exact width or height in pixels. Tick the "Maintain aspect ratio" box and the other dimension fills in automatically so your image is not stretched or squished.' },
-  { q: 'Can I resize by percentage?', a: 'Yes. Drag the slider from 10% to 200%. At 50% the image is half the original size. At 200% it is doubled. The aspect ratio is always kept when you use the percentage slider.' },
+  { q: 'Can I resize by percentage?', a: 'Yes. Drag the slider from 1% to 100%. At 50% the image is half the original size. At 100% it is the original size. The aspect ratio is always kept when you use the percentage slider.' },
   { q: 'Can I rotate or flip the image while resizing?', a: 'Yes. Use the rotate controls to turn the image 90° left, 90° right, or 180°. Use the flip controls to mirror the image horizontally or vertically. All transforms are applied live in the preview and combined with your chosen resize.' },
   { q: 'Are there preset sizes for social media?', a: 'Yes. Click any preset to instantly set the size: Instagram Post (1080×1080), Instagram Story (1080×1920), Facebook Post (1200×630), Facebook Cover (828×315), Twitter Post (1200×675), Twitter Header (1500×500), LinkedIn Post, LinkedIn Cover, Web Hero (1920×1080), Web Thumbnail (640×360), Email (600×400), or Avatar (400×400).' },
   { q: 'Can I download all formats at once?', a: 'Yes. Click "Download All (ZIP)" and the tool generates PNG, JPG, WebP, PDF, and BMP versions of your resized image, bundles them into a single ZIP file, and saves it to your device in one click.' },
@@ -282,6 +282,11 @@ export default function ImageResizerClient() {
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
+  // Zoom slider — 1x to 10x image zoom (view control, NOT resize). Pannable when zoomed in.
+  const [zoom, setZoom] = useState<number>(1);
+  // Deferred width/height for non-blocking canvas rendering (fixes slider lag)
+  const deferredWidth = useDeferredValue(targetWidth);
+  const deferredHeight = useDeferredValue(targetHeight);
   // refs
   const fileInputRef = useRef<HTMLInputElement>(null);
   const originalUrlRef = useRef<string | null>(null);
@@ -293,8 +298,8 @@ export default function ImageResizerClient() {
   const drawToCanvas = useCallback((): HTMLCanvasElement | null => {
     const img = imgRef.current;
     if (!img || !originalDims) return null;
-    const w = Math.max(1, Math.min(10000, targetWidth || originalDims.width));
-    const h = Math.max(1, Math.min(10000, targetHeight || originalDims.height));
+    const w = Math.max(1, Math.min(10000, deferredWidth || originalDims.width));
+    const h = Math.max(1, Math.min(10000, deferredHeight || originalDims.height));
     const swap = rotation === 90 || rotation === 270;
     const canvasW = swap ? h : w;
     const canvasH = swap ? w : h;
@@ -333,7 +338,7 @@ export default function ImageResizerClient() {
     // Reset filter so other ops on this ctx aren't affected
     ctx.filter = 'none';
     return canvas;
-  }, [originalDims, targetWidth, targetHeight, rotation, flipH, flipV, outputFormat, brightness, contrast, saturation]);
+  }, [originalDims, deferredWidth, deferredHeight, rotation, flipH, flipV, outputFormat, brightness, contrast, saturation]);
 
   // ─── Load file: validate, create object URL, decode image dimensions ───
   // Security: MIME type validation + file size limit (50MB DoS protection) +
@@ -365,6 +370,7 @@ export default function ImageResizerClient() {
     setMaintainAspect(true);
     setPercentage(100);
     setSelectedPreset('');
+    setZoom(1);
     // Reset edit mode + adjust + crop state (NEW — task 23)
     setEditMode('resize');
     setBrightness(0);
@@ -455,7 +461,7 @@ export default function ImageResizerClient() {
     if (maintainAspect) {
       setTargetHeight(Math.max(1, Math.round((w * originalDims.height) / originalDims.width)));
     }
-    setPercentage(Math.max(10, Math.min(200, Math.round((w / originalDims.width) * 100))));
+    setPercentage(Math.max(1, Math.min(100, Math.round((w / originalDims.width) * 100))));
     setSelectedPreset('');
   }, [originalDims, maintainAspect]);
 
@@ -466,13 +472,13 @@ export default function ImageResizerClient() {
     if (maintainAspect) {
       setTargetWidth(Math.max(1, Math.round((h * originalDims.width) / originalDims.height)));
     }
-    setPercentage(Math.max(10, Math.min(200, Math.round((h / originalDims.height) * 100))));
+    setPercentage(Math.max(1, Math.min(100, Math.round((h / originalDims.height) * 100))));
     setSelectedPreset('');
   }, [originalDims, maintainAspect]);
 
   const handlePercentageChange = useCallback((p: number) => {
     if (!originalDims) return;
-    const clamped = Math.max(10, Math.min(200, p));
+    const clamped = Math.max(1, Math.min(100, p));
     setPercentage(clamped);
     setTargetWidth(Math.max(1, Math.round((originalDims.width * clamped) / 100)));
     setTargetHeight(Math.max(1, Math.round((originalDims.height * clamped) / 100)));
@@ -609,8 +615,8 @@ export default function ImageResizerClient() {
     const timer = setTimeout(() => {
       const canvas = drawToCanvas();
       if (!canvas) return;
-      const w = Math.max(1, Math.min(10000, targetWidth || originalDims.width));
-      const h = Math.max(1, Math.min(10000, targetHeight || originalDims.height));
+      const w = Math.max(1, Math.min(10000, deferredWidth || originalDims.width));
+      const h = Math.max(1, Math.min(10000, deferredHeight || originalDims.height));
       setResizedDims({ width: w, height: h });
       // Pick a preview MIME — always a visual one (PDF can't be previewed as image)
       let previewMime: string;
@@ -638,7 +644,7 @@ export default function ImageResizerClient() {
       setResizedSize(bytes);
     }, 150);
     return () => clearTimeout(timer);
-  }, [originalDims, targetWidth, targetHeight, outputFormat, quality, rotation, flipH, flipV, brightness, contrast, saturation, drawToCanvas]);
+  }, [originalDims, deferredWidth, deferredHeight, outputFormat, quality, rotation, flipH, flipV, brightness, contrast, saturation, drawToCanvas]);
 
   // ─── Helper: trigger browser download for a blob ───
   const triggerDownload = useCallback((blob: Blob, filename: string) => {
@@ -885,7 +891,7 @@ export default function ImageResizerClient() {
 
               {/* Subtitle */}
               <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                Resize any image by exact pixels or by percentage (10%–200%). Keep aspect ratio. Rotate and flip. Download as PNG, JPG, WebP, PDF, BMP, or keep the original format — or grab all formats in a ZIP. 100% browser-based — your photos never leave your device.
+                Resize any image by exact pixels or by percentage (1%–100%). Keep aspect ratio. Rotate and flip. Download as PNG, JPG, WebP, PDF, BMP, or keep the original format — or grab all formats in a ZIP. 100% browser-based — your photos never leave your device.
               </p>
 
               {/* CTA buttons */}
@@ -916,7 +922,7 @@ export default function ImageResizerClient() {
                   <span className="text-[10px] text-white/60">Browser-Based</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">10–200%</span>
+                  <span className="text-lg font-bold text-white tabular-nums">1–100%</span>
                   <span className="text-[10px] text-white/60">Scale Range</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
@@ -1315,12 +1321,16 @@ export default function ImageResizerClient() {
                   </div>
                 ) : resizedUrl ? (
                   <div
-                    className="relative max-w-full max-h-full rounded-lg overflow-hidden shadow-2xl ring-1 ring-black/10"
+                    className="relative max-w-full max-h-full rounded-lg overflow-auto shadow-2xl ring-1 ring-black/10"
                     style={CHECKERBOARD_STYLE}
                   >
                     <img
                       src={resizedUrl}
                       alt="Resized image preview"
+                      style={{
+                        zoom: zoom,
+                        transformOrigin: 'top left',
+                      }}
                       className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain"
                     />
                   </div>
@@ -1328,6 +1338,24 @@ export default function ImageResizerClient() {
                   <Loader2 className="h-8 w-8 animate-spin text-white/80" />
                 )}
               </div>
+              {/* Zoom slider — 1x to 10x image zoom (view control, NOT resize). Pannable when zoomed in. */}
+              {editMode !== 'crop' && resizedUrl && (
+                <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pt-2 pb-1">
+                  <div className="mx-auto max-w-md flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1.5">
+                    <ZoomIn className="h-4 w-4 text-white/80 shrink-0" />
+                    <Slider
+                      value={[zoom]}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      onValueChange={(v) => setZoom(v[0] ?? 1)}
+                      className="flex-1"
+                    />
+                    <span className="text-xs font-semibold tabular-nums w-10 text-right text-white/90">{zoom.toFixed(1)}x</span>
+                    <button type="button" onClick={() => setZoom(1)} className="shrink-0 rounded-full bg-white/10 hover:bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white/90 transition-colors">Fit</button>
+                  </div>
+                </div>
+              )}
               {/* Info bar — original → resized → saved */}
               <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
                 <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
@@ -1505,15 +1533,15 @@ export default function ImageResizerClient() {
                       <Slider
                         id="ir-pct"
                         value={[percentage]}
-                        min={10}
-                        max={200}
-                        step={5}
+                        min={1}
+                        max={100}
+                        step={1}
                         onValueChange={(v) => handlePercentageChange(v[0] ?? 100)}
                       />
                       <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                        <span>10%</span>
+                        <span>1%</span>
+                        <span>50%</span>
                         <span>100%</span>
-                        <span>200%</span>
                       </div>
                     </div>
 
