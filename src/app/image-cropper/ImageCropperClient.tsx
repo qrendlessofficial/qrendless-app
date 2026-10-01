@@ -1753,17 +1753,6 @@ export default function ImageCropperClient() {
                   )}
                 </div>
 
-                {/* ── Cropped result info (compact badge, no duplicate preview) ── */}
-                {hasResult && croppedDims && (
-                  <div className="flex items-center justify-center gap-2 rounded-lg border border-border/40 bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
-                    <span className="font-semibold text-foreground tabular-nums">{croppedDims.w}×{croppedDims.h}</span>
-                    <span className="opacity-60">·</span>
-                    <span className="tabular-nums">{formatBytes(croppedBytes)}</span>
-                    <span className="opacity-60">·</span>
-                    <span className="font-semibold">{FORMAT_LABEL[outputFormat]}</span>
-                  </div>
-                )}
-
                 {/* ── Format selector — 6 buttons in a responsive grid ── */}
                 <div className="border-t border-border/40 pt-4">
                   <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</Label>
