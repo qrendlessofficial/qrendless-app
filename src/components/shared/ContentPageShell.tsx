@@ -309,6 +309,32 @@ const GENERATOR_TOOLS_NAV: ToolItem[] = [
   { href: '/meta-tag-generator/', label: 'Meta Tags', icon: Tag, title: 'Free Meta Tag Generator' },
 ];
 
+const PDF_TOOLS_NAV: ToolItem[] = [
+  { href: '/pdf/', label: 'View All PDF Tools', icon: FileText, title: 'Free PDF Tools — 22 Browser-Based Tools' },
+  { href: '/pdf-merger/', label: 'Merger', icon: Merge, title: 'Free PDF Merger Online' },
+  { href: '/pdf-splitter/', label: 'Splitter', icon: Scissors, title: 'Free PDF Splitter Online' },
+  { href: '/pdf-compressor/', label: 'Compressor', icon: Minimize2, title: 'Free PDF Compressor Online' },
+  { href: '/pdf-rotator/', label: 'Rotator', icon: RotateCw, title: 'Free PDF Rotator Online' },
+  { href: '/pdf-crop/', label: 'Crop', icon: Crop, title: 'Free PDF Crop Online' },
+  { href: '/pdf-watermark/', label: 'Watermark', icon: Droplets, title: 'Free PDF Watermark Online' },
+  { href: '/pdf-page-numbers/', label: 'Page Numbers', icon: Hash, title: 'Free PDF Page Numbers Online' },
+  { href: '/pdf-page-remover/', label: 'Page Remover', icon: Trash2, title: 'Free PDF Page Remover Online' },
+  { href: '/pdf-page-reorder/', label: 'Page Reorder', icon: ArrowUpDown, title: 'Free PDF Page Reorder Online' },
+  { href: '/pdf-protect/', label: 'Protect', icon: Lock, title: 'Free PDF Password Protect Online' },
+  { href: '/pdf-unlock/', label: 'Unlock', icon: Unlock, title: 'Free PDF Unlock Online' },
+  { href: '/pdf-to-jpg/', label: 'PDF→JPG', icon: FileImage, title: 'Free PDF to JPG Converter' },
+  { href: '/jpg-to-pdf/', label: 'JPG→PDF', icon: FileText, title: 'Free JPG to PDF Converter' },
+  { href: '/pdf-to-html/', label: 'PDF→HTML', icon: Code2, title: 'Free PDF to HTML Converter' },
+  { href: '/html-to-pdf/', label: 'HTML→PDF', icon: FileCode, title: 'Free HTML to PDF Converter' },
+  { href: '/pdf-to-markdown/', label: 'PDF→Markdown', icon: Braces, title: 'Free PDF to Markdown Converter' },
+  { href: '/pdf-metadata/', label: 'Metadata', icon: Info, title: 'Free PDF Metadata Editor' },
+  { href: '/pdf-organizer/', label: 'Organizer', icon: LayoutGrid, title: 'Free PDF Organizer Online' },
+  { href: '/pdf-redact/', label: 'Redact', icon: EyeOff, title: 'Free PDF Redaction Online' },
+  { href: '/pdf-compare/', label: 'Compare', icon: GitCompareArrows, title: 'Free PDF Compare Online' },
+  { href: '/pdf-extract-pages/', label: 'Extract Pages', icon: FileInput, title: 'Free PDF Extract Pages Online' },
+  { href: '/pdf-add-text/', label: 'Add Text', icon: Type, title: 'Free Add Text to PDF Online' },
+];
+
 // ALL_TOOLS_NAV kept for reference / external use; no longer used in the header.
 const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/qr-generator/', label: 'QR Generator', icon: QrCode, title: 'Free QR Code Generator' },
@@ -516,11 +542,8 @@ function ContentPageHeaderImpl() {
           <CategoryDropdown label="Image Tools" icon={Maximize} items={IMAGE_TOOLS_NAV} currentPath={currentPath} />
           <CategoryDropdown label="Generators" icon={KeyRound} items={GENERATOR_TOOLS_NAV} currentPath={currentPath} />
 
-          {/* PDF Tools — direct link */}
-          <a href="/pdf/" title="Free PDF Tools" className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] no-underline ${isActive('/pdf/') ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}>
-            <FileText className="h-3.5 w-3.5" />
-            <span className="whitespace-nowrap">PDF Tools</span>
-          </a>
+          {/* PDF Tools dropdown — consistent with other categories */}
+          <CategoryDropdown label="PDF Tools" icon={FileText} items={PDF_TOOLS_NAV} currentPath={currentPath} />
 
           {/* Blog & About */}
           <a href="/blog/" className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]">
@@ -647,10 +670,22 @@ function ContentPageHeaderImpl() {
                 ))}
               </div>
             </div>
-            {/* PDF Tools link */}
-            <a href="/pdf/" className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold no-underline ${isActive('/pdf/') ? 'bg-primary text-primary-foreground' : 'text-primary hover:bg-accent'}`}>
-              <FileText className="h-3.5 w-3.5" /> PDF Tools (22 tools)
-            </a>
+            {/* PDF Tools category */}
+            <div>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">PDF Tools</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {PDF_TOOLS_NAV.map((t) => {
+                  const I = t.icon;
+                  const active = currentPath === t.href;
+                  return (
+                    <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
+                      {(() => { const Icon = I; return <Icon className="h-3.5 w-3.5 shrink-0" />; })()}
+                      <span className="truncate">{t.label}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
             <div className="h-px bg-border/40 my-2" />
             <a href="/blog/" className="flex items-center gap-2 p-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors no-underline">
               <BookOpen className="h-4 w-4" />

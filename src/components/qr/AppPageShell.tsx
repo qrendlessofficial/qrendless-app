@@ -75,6 +75,22 @@ import {
   Bot,
   Tag,
   Link,
+  // ── PDF tools icons (for PDF_TOOLS_NAV dropdown) ──
+  Merge,
+  Scissors,
+  Minimize2,
+  Droplets,
+  Trash2,
+  ArrowUpDown,
+  Lock,
+  Unlock,
+  FileImage,
+  FileCode,
+  Braces,
+  Info,
+  EyeOff,
+  GitCompareArrows,
+  FileInput,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -236,6 +252,32 @@ const GENERATOR_TOOLS_NAV: ToolItem[] = [
   { href: '/dummy-data-generator/', label: 'Dummy Data', icon: Database, title: 'Free Dummy Data Generator' },
   { href: '/robots-txt-generator/', label: 'Robots.txt', icon: Bot, title: 'Free Robots.txt Generator' },
   { href: '/meta-tag-generator/', label: 'Meta Tags', icon: Tag, title: 'Free Meta Tag Generator' },
+];
+
+const PDF_TOOLS_NAV: ToolItem[] = [
+  { href: '/pdf/', label: 'View All PDF Tools', icon: FileText, title: 'Free PDF Tools — 22 Browser-Based Tools' },
+  { href: '/pdf-merger/', label: 'Merger', icon: Merge, title: 'Free PDF Merger Online' },
+  { href: '/pdf-splitter/', label: 'Splitter', icon: Scissors, title: 'Free PDF Splitter Online' },
+  { href: '/pdf-compressor/', label: 'Compressor', icon: Minimize2, title: 'Free PDF Compressor Online' },
+  { href: '/pdf-rotator/', label: 'Rotator', icon: RotateCw, title: 'Free PDF Rotator Online' },
+  { href: '/pdf-crop/', label: 'Crop', icon: Crop, title: 'Free PDF Crop Online' },
+  { href: '/pdf-watermark/', label: 'Watermark', icon: Droplets, title: 'Free PDF Watermark Online' },
+  { href: '/pdf-page-numbers/', label: 'Page Numbers', icon: Hash, title: 'Free PDF Page Numbers Online' },
+  { href: '/pdf-page-remover/', label: 'Page Remover', icon: Trash2, title: 'Free PDF Page Remover Online' },
+  { href: '/pdf-page-reorder/', label: 'Page Reorder', icon: ArrowUpDown, title: 'Free PDF Page Reorder Online' },
+  { href: '/pdf-protect/', label: 'Protect', icon: Lock, title: 'Free PDF Password Protect Online' },
+  { href: '/pdf-unlock/', label: 'Unlock', icon: Unlock, title: 'Free PDF Unlock Online' },
+  { href: '/pdf-to-jpg/', label: 'PDF→JPG', icon: FileImage, title: 'Free PDF to JPG Converter' },
+  { href: '/jpg-to-pdf/', label: 'JPG→PDF', icon: FileText, title: 'Free JPG to PDF Converter' },
+  { href: '/pdf-to-html/', label: 'PDF→HTML', icon: Code2, title: 'Free PDF to HTML Converter' },
+  { href: '/html-to-pdf/', label: 'HTML→PDF', icon: FileCode, title: 'Free HTML to PDF Converter' },
+  { href: '/pdf-to-markdown/', label: 'PDF→Markdown', icon: Braces, title: 'Free PDF to Markdown Converter' },
+  { href: '/pdf-metadata/', label: 'Metadata', icon: Info, title: 'Free PDF Metadata Editor' },
+  { href: '/pdf-organizer/', label: 'Organizer', icon: LayoutGrid, title: 'Free PDF Organizer Online' },
+  { href: '/pdf-redact/', label: 'Redact', icon: EyeOff, title: 'Free PDF Redaction Online' },
+  { href: '/pdf-compare/', label: 'Compare', icon: GitCompareArrows, title: 'Free PDF Compare Online' },
+  { href: '/pdf-extract-pages/', label: 'Extract Pages', icon: FileInput, title: 'Free PDF Extract Pages Online' },
+  { href: '/pdf-add-text/', label: 'Add Text', icon: Type, title: 'Free Add Text to PDF Online' },
 ];
 
 // ─── Reusable category dropdown for the header ───────────────────────────────
@@ -650,10 +692,22 @@ function MobileNavDrawer({
             </div>
           </div>
 
-          {/* PDF Tools direct link */}
-          <a href="/pdf/" title="Free PDF Tools" className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold no-underline ${currentPath === '/pdf/' ? 'bg-primary text-primary-foreground' : 'text-primary hover:bg-accent'}`}>
-            <FileText className="h-3.5 w-3.5" /> PDF Tools (22 tools)
-          </a>
+          {/* PDF Tools category */}
+          <div>
+            <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: '0 0 6px' }}>PDF Tools</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {PDF_TOOLS_NAV.map((t) => {
+                const I = t.icon;
+                const active = currentPath === t.href;
+                return (
+                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
+                    <I className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{t.label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
       </nav>
@@ -868,15 +922,8 @@ function AppHeader() {
           <CategoryDropdown label="Image Tools" icon={Maximize} items={IMAGE_TOOLS_NAV} currentPath={currentPath} />
           <CategoryDropdown label="Generators" icon={KeyRound} items={GENERATOR_TOOLS_NAV} currentPath={currentPath} />
 
-          {/* PDF Tools — direct link */}
-          <a
-            href="/pdf/"
-            title="Free PDF Tools"
-            className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97] no-underline"
-          >
-            <FileText className="h-3.5 w-3.5" />
-            <span className="whitespace-nowrap">PDF Tools</span>
-          </a>
+          {/* PDF Tools dropdown — consistent with other categories */}
+          <CategoryDropdown label="PDF Tools" icon={FileText} items={PDF_TOOLS_NAV} currentPath={currentPath} />
 
         </nav>
 
