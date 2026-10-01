@@ -22,6 +22,61 @@ import {
   LayoutGrid,
   Info,
   BookOpen,
+  // ── Category header + barcode tools icons ──
+  Barcode,
+  Search,
+  FileDown,
+  Globe,
+  Package,
+  Link2,
+  Gauge,
+  // ── Calculator tools icons ──
+  Calculator,
+  Percent,
+  FunctionSquare,
+  Scale,
+  DollarSign,
+  Landmark,
+  TrendingUp,
+  Receipt,
+  Wallet,
+  BadgePercent,
+  Divide,
+  GraduationCap,
+  CalendarDays,
+  Ruler,
+  BarChart3,
+  PiggyBank,
+  Car,
+  Hammer,
+  Clock,
+  Fuel,
+  // ── Image tools icons ──
+  Maximize,
+  Crop,
+  RotateCw,
+  Hash,
+  FlipHorizontal,
+  Images,
+  FileText,
+  Type,
+  Contrast,
+  Aperture,
+  Brush,
+  Grid3x3,
+  Pipette,
+  Camera,
+  Square,
+  // ── Generator tools icons ──
+  KeyRound,
+  Fingerprint,
+  AlignLeft,
+  Blend,
+  Binary,
+  Database,
+  Bot,
+  Tag,
+  Link,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -88,6 +143,139 @@ const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color
   'print-sheet': { label: 'Print Sheet', icon: Layers, color: 'text-primary', gradient: '', title: 'Bulk QR Print Sheet' },
 };
 
+// ─── Category arrays for the header dropdowns ────────────────────────────────
+// Mirrors ContentPageShell.tsx. QR tools are NOT here — AppPageShell keeps its
+// own mode-switching (QUICK_TOOLS + TOOL_META + MODE_PATH) for the QR tools.
+
+interface ToolItem {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  title: string;
+}
+
+const BARCODE_TOOLS_NAV: ToolItem[] = [
+  { href: '/barcode-generator/', label: 'Barcode Generator', icon: Barcode, title: 'Free Barcode Generator' },
+  { href: '/barcode-scanner/', label: 'Barcode Scanner', icon: ScanLine, title: 'Free Barcode Scanner' },
+  { href: '/barcode-embed/', label: 'Barcode Embed', icon: Code2, title: 'Free Barcode Embed Widget' },
+  { href: '/barcode-lookup/', label: 'Barcode Lookup', icon: Search, title: 'Free Barcode Lookup' },
+  { href: '/bulk-barcode/', label: 'Bulk Barcode', icon: Layers, title: 'Free Bulk Barcode Generator' },
+  { href: '/barcode-labels/', label: 'Barcode Labels', icon: FileDown, title: 'Free Barcode Label Generator' },
+  { href: '/check-digit-calculator/', label: 'Check Digit', icon: Calculator, title: 'Free Check Digit Calculator' },
+  { href: '/gs1-prefix-lookup/', label: 'GS1 Lookup', icon: Globe, title: 'Free GS1 Prefix Lookup' },
+  { href: '/barcode-validator/', label: 'Validator', icon: ShieldCheck, title: 'Free Barcode Validator' },
+  { href: '/sscc-generator/', label: 'SSCC-18', icon: Package, title: 'Free SSCC-18 Generator' },
+  { href: '/gs1-digital-link/', label: 'GS1 Digital Link', icon: Link2, title: 'Free GS1 Digital Link' },
+  { href: '/zpl-generator/', label: 'ZPL Generator', icon: Code2, title: 'Free ZPL Generator' },
+  { href: '/barcode-verifier/', label: 'Verifier', icon: Gauge, title: 'Free Barcode Verifier' },
+];
+
+const CALCULATOR_TOOLS_NAV: ToolItem[] = [
+  { href: '/basic-calculator/', label: 'Basic', icon: Calculator, title: 'Free Basic Calculator' },
+  { href: '/scientific-calculator/', label: 'Scientific', icon: FunctionSquare, title: 'Free Scientific Calculator' },
+  { href: '/percentage-calculator/', label: 'Percentage', icon: Percent, title: 'Free Percentage Calculator' },
+  { href: '/bmi-calculator/', label: 'BMI', icon: Scale, title: 'Free BMI Calculator' },
+  { href: '/mortgage-calculator/', label: 'Mortgage', icon: Landmark, title: 'Free Mortgage Calculator' },
+  { href: '/loan-calculator/', label: 'Loan', icon: DollarSign, title: 'Free Loan Calculator' },
+  { href: '/auto-loan-calculator/', label: 'Auto Loan', icon: Car, title: 'Free Auto Loan Calculator' },
+  { href: '/compound-interest-calculator/', label: 'Compound Interest', icon: TrendingUp, title: 'Free Compound Interest Calculator' },
+  { href: '/roi-calculator/', label: 'ROI', icon: TrendingUp, title: 'Free ROI Calculator' },
+  { href: '/income-calculator/', label: 'Income Tax', icon: Receipt, title: 'Free Income Tax Calculator' },
+  { href: '/salary-calculator/', label: 'Salary', icon: Wallet, title: 'Free Salary Calculator' },
+  { href: '/tip-calculator/', label: 'Tip', icon: Receipt, title: 'Free Tip Calculator' },
+  { href: '/discount-calculator/', label: 'Discount', icon: BadgePercent, title: 'Free Discount Calculator' },
+  { href: '/sales-tax-calculator/', label: 'Sales Tax', icon: BadgePercent, title: 'Free Sales Tax Calculator' },
+  { href: '/markup-calculator/', label: 'Markup', icon: Tag, title: 'Free Markup Calculator' },
+  { href: '/retirement-calculator/', label: 'Retirement', icon: PiggyBank, title: 'Free Retirement Calculator' },
+  { href: '/age-calculator/', label: 'Age', icon: CalendarDays, title: 'Free Age Calculator' },
+  { href: '/date-calculator/', label: 'Date', icon: CalendarDays, title: 'Free Date Calculator' },
+  { href: '/time-card-calculator/', label: 'Time Card', icon: Clock, title: 'Free Time Card Calculator' },
+  { href: '/gpa-calculator/', label: 'GPA', icon: GraduationCap, title: 'Free GPA Calculator' },
+  { href: '/fraction-calculator/', label: 'Fraction', icon: Divide, title: 'Free Fraction Calculator' },
+  { href: '/quadratic-equation-calculator/', label: 'Quadratic', icon: FunctionSquare, title: 'Free Quadratic Equation Calculator' },
+  { href: '/statistics-calculator/', label: 'Statistics', icon: BarChart3, title: 'Free Statistics Calculator' },
+  { href: '/fuel-cost-calculator/', label: 'Fuel Cost', icon: Fuel, title: 'Free Fuel Cost Calculator' },
+  { href: '/square-footage-calculator/', label: 'Square Footage', icon: Ruler, title: 'Free Square Footage Calculator' },
+  { href: '/concrete-calculator/', label: 'Concrete', icon: Hammer, title: 'Free Concrete Calculator' },
+  { href: '/unit-converter/', label: 'Unit Converter', icon: Ruler, title: 'Free Unit Converter' },
+];
+
+const IMAGE_TOOLS_NAV: ToolItem[] = [
+  { href: '/image-resizer/', label: 'Resizer', icon: Maximize, title: 'Free Image Resizer' },
+  { href: '/image-cropper/', label: 'Cropper', icon: Crop, title: 'Free Image Cropper' },
+  { href: '/image-rotator/', label: 'Rotator', icon: RotateCw, title: 'Free Image Rotator' },
+  { href: '/image-flipper/', label: 'Flipper', icon: FlipHorizontal, title: 'Free Image Flipper' },
+  { href: '/bulk-image-resizer/', label: 'Bulk Resizer', icon: Images, title: 'Free Bulk Image Resizer' },
+  { href: '/image-to-pixel/', label: 'Pixel Art', icon: Grid3x3, title: 'Free Image to Pixel Art' },
+  { href: '/image-to-bw/', label: 'B&W', icon: Contrast, title: 'Free B&W Converter' },
+  { href: '/image-to-blur/', label: 'Blur', icon: Aperture, title: 'Free Image Blur' },
+  { href: '/image-upscaler/', label: 'Upscaler', icon: Maximize, title: 'Free Image Upscaler' },
+  { href: '/image-to-oil-painting/', label: 'Oil Painting', icon: Brush, title: 'Free Oil Painting' },
+  { href: '/image-to-pdf/', label: 'Image→PDF', icon: FileText, title: 'Free Image to PDF' },
+  { href: '/image-watermark/', label: 'Watermark', icon: Type, title: 'Free Image Watermark' },
+  { href: '/image-border/', label: 'Border', icon: Square, title: 'Free Image Border' },
+  { href: '/image-color-picker/', label: 'Color Picker', icon: Pipette, title: 'Free Color Picker' },
+  { href: '/image-combiner/', label: 'Combiner', icon: Layers, title: 'Free Image Combiner' },
+  { href: '/image-collage/', label: 'Collage', icon: LayoutGrid, title: 'Free Image Collage' },
+  { href: '/image-splitter/', label: 'Splitter', icon: Grid3x3, title: 'Free Image Splitter' },
+  { href: '/image-exif-remover/', label: 'EXIF Remover', icon: ShieldCheck, title: 'Free EXIF Remover' },
+  { href: '/image-exif-viewer/', label: 'EXIF Viewer', icon: Camera, title: 'Free EXIF Viewer' },
+];
+
+const GENERATOR_TOOLS_NAV: ToolItem[] = [
+  { href: '/password-generator/', label: 'Password', icon: KeyRound, title: 'Free Password Generator' },
+  { href: '/passphrase-generator/', label: 'Passphrase', icon: ShieldCheck, title: 'Free Passphrase Generator' },
+  { href: '/uuid-generator/', label: 'UUID', icon: Fingerprint, title: 'Free UUID Generator' },
+  { href: '/hash-generator/', label: 'Hash', icon: Hash, title: 'Free Hash Generator' },
+  { href: '/color-palette-generator/', label: 'Color Palette', icon: Palette, title: 'Free Color Palette Generator' },
+  { href: '/css-gradient-generator/', label: 'CSS Gradient', icon: Blend, title: 'Free CSS Gradient Generator' },
+  { href: '/box-shadow-generator/', label: 'Box Shadow', icon: Square, title: 'Free Box Shadow Generator' },
+  { href: '/lorem-ipsum-generator/', label: 'Lorem Ipsum', icon: AlignLeft, title: 'Free Lorem Ipsum Generator' },
+  { href: '/base64-encoder-decoder/', label: 'Base64', icon: Binary, title: 'Free Base64 Encoder/Decoder' },
+  { href: '/url-encoder-decoder/', label: 'URL Encoder', icon: Link, title: 'Free URL Encoder/Decoder' },
+  { href: '/slug-generator/', label: 'Slug', icon: Link2, title: 'Free Slug Generator' },
+  { href: '/text-case-converter/', label: 'Text Case', icon: Type, title: 'Free Text Case Converter' },
+  { href: '/dummy-data-generator/', label: 'Dummy Data', icon: Database, title: 'Free Dummy Data Generator' },
+  { href: '/robots-txt-generator/', label: 'Robots.txt', icon: Bot, title: 'Free Robots.txt Generator' },
+  { href: '/meta-tag-generator/', label: 'Meta Tags', icon: Tag, title: 'Free Meta Tag Generator' },
+];
+
+// ─── Reusable category dropdown for the header ───────────────────────────────
+// To add a new category: create a ToolItem[] array + add a <CategoryDropdown> in the nav
+function CategoryDropdown({ label, icon: Icon, items, currentPath }: { label: string; icon: React.ElementType; items: ToolItem[]; currentPath: string | null }) {
+  const isActive = items.some(t => t.href === currentPath);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
+            isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+          }`}
+        >
+          <Icon className="h-3.5 w-3.5" />
+          <span className="whitespace-nowrap">{label}</span>
+          <ChevronDown className="h-3 w-3" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-56 max-h-[60vh] overflow-y-auto">
+        {items.map((tool) => {
+          const ToolIcon = tool.icon;
+          const active = currentPath === tool.href;
+          return (
+            <DropdownMenuItem key={tool.href} asChild className="gap-2 cursor-pointer">
+              <a href={tool.href} title={tool.title}>
+                <ToolIcon className="h-4 w-4 shrink-0" />
+                <span className="flex-1">{tool.label}</span>
+                {active && <Check className="h-3.5 w-3.5 text-primary" />}
+              </a>
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 // ─── Theme Toggle ─────────────────────────────────────────────────────────────
 
 function ThemeToggle() {
@@ -134,10 +322,10 @@ function ThemeToggle() {
 
 const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'expiry'];
 
-// 3 most-used tools shown directly in the header for quick access.
-// All 7 tools live in the "Tools" dropdown next to them.
+// 3 most-used QR tools shown directly in the header (mode-switched).
+// The other 4 QR tools live in the Mobile drawer; category dropdowns (Barcode,
+// Calculators, Image Tools, Generators) cover all other tool categories.
 const QUICK_TOOLS: AppMode[] = ['single', 'customize', 'bulk'];
-const MORE_TOOLS: AppMode[] = TOOL_NAV_ITEMS.filter((t) => !QUICK_TOOLS.includes(t));
 
 // ─── App Header (always visible) ──────────────────────────────────────────────
 
@@ -202,11 +390,13 @@ function MobileNavDrawer({
   onClose,
   mode,
   onNavClick,
+  currentPath,
 }: {
   isOpen: boolean;
   onClose: () => void;
   mode: AppMode;
   onNavClick: (toolMode: AppMode) => void;
+  currentPath: string | null;
 }) {
   const isHome = mode === 'home';
   // Track animation state to prevent premature DOM removal
@@ -339,56 +529,133 @@ function MobileNavDrawer({
           </a>
         </div>
 
-        {/* Tools section */}
+        {/* QR Tools section header */}
         <div style={{ padding: '0 12px 4px' }}>
-          <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: 0 }}>Tools</p>
+          <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: 0 }}>QR Tools</p>
         </div>
-        <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: '2px', flex: 1, overflowY: 'auto' }}>
-          {TOOL_NAV_ITEMS.map((toolMode) => {
-            const toolMeta = TOOL_META[toolMode];
-            const ToolIcon = toolMeta.icon;
-            const isActive = mode === toolMode;
-            return (
-              <a
-                key={toolMode}
-                href={MODE_PATH[toolMode]}
-                onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleNavClick(toolMode); }}
-                title={toolMeta.title}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  width: '100%',
-                  borderRadius: '12px',
-                  padding: '12px',
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  backgroundColor: isActive ? 'var(--primary)' : 'transparent',
-                  color: isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
-                  border: 'none',
-                  cursor: 'pointer',
-                  touchAction: 'manipulation',
-                  WebkitTapHighlightColor: 'transparent',
-                  transition: 'background-color 100ms ease',
-                  textDecoration: 'none',
-                }}
-              >
-                <div style={{
-                  display: 'flex',
-                  height: '32px',
-                  width: '32px',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: '8px',
-                  flexShrink: 0,
-                  backgroundColor: isActive ? 'rgba(255,255,255,0.2)' : 'var(--accent)',
-                }}>
-                  <ToolIcon style={{ height: '16px', width: '16px' }} />
-                </div>
-                <span>{toolMeta.label}</span>
-              </a>
-            );
-          })}
+        {/* Scrollable area: QR tools (mode-switched) + category sections */}
+        <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, overflowY: 'auto' }}>
+          {/* QR Tools list — mode-switched (kept as-is) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            {TOOL_NAV_ITEMS.map((toolMode) => {
+              const toolMeta = TOOL_META[toolMode];
+              const ToolIcon = toolMeta.icon;
+              const isActive = mode === toolMode;
+              return (
+                <a
+                  key={toolMode}
+                  href={MODE_PATH[toolMode]}
+                  onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleNavClick(toolMode); }}
+                  title={toolMeta.title}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    width: '100%',
+                    borderRadius: '12px',
+                    padding: '12px',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    backgroundColor: isActive ? 'var(--primary)' : 'transparent',
+                    color: isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+                    border: 'none',
+                    cursor: 'pointer',
+                    touchAction: 'manipulation',
+                    WebkitTapHighlightColor: 'transparent',
+                    transition: 'background-color 100ms ease',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <div style={{
+                    display: 'flex',
+                    height: '32px',
+                    width: '32px',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '8px',
+                    flexShrink: 0,
+                    backgroundColor: isActive ? 'rgba(255,255,255,0.2)' : 'var(--accent)',
+                  }}>
+                    <ToolIcon style={{ height: '16px', width: '16px' }} />
+                  </div>
+                  <span>{toolMeta.label}</span>
+                </a>
+              );
+            })}
+          </div>
+
+          {/* Barcode category */}
+          <div>
+            <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: '0 0 6px' }}>Barcode</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {BARCODE_TOOLS_NAV.map((t) => {
+                const I = t.icon;
+                const active = currentPath === t.href;
+                return (
+                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
+                    <I className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{t.label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Calculators category */}
+          <div>
+            <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: '0 0 6px' }}>Calculators</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {CALCULATOR_TOOLS_NAV.map((t) => {
+                const I = t.icon;
+                const active = currentPath === t.href;
+                return (
+                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
+                    <I className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{t.label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Image Tools category */}
+          <div>
+            <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: '0 0 6px' }}>Image Tools</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {IMAGE_TOOLS_NAV.map((t) => {
+                const I = t.icon;
+                const active = currentPath === t.href;
+                return (
+                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
+                    <I className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{t.label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Generators category */}
+          <div>
+            <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: '0 0 6px' }}>Generators</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {GENERATOR_TOOLS_NAV.map((t) => {
+                const I = t.icon;
+                const active = currentPath === t.href;
+                return (
+                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
+                    <I className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{t.label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* PDF Tools direct link */}
+          <a href="/pdf/" title="Free PDF Tools" className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold no-underline ${currentPath === '/pdf/' ? 'bg-primary text-primary-foreground' : 'text-primary hover:bg-accent'}`}>
+            <FileText className="h-3.5 w-3.5" /> PDF Tools (22 tools)
+          </a>
         </div>
 
         {/* Divider */}
@@ -471,6 +738,13 @@ function AppHeader() {
   const setMode = useModeStore((s) => s.setMode);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // ── Active path for category dropdown highlighting ──
+  // SSR-safe (null on first render, set via queueMicrotask on mount).
+  const [currentPath, setCurrentPath] = useState<string | null>(null);
+  useEffect(() => {
+    queueMicrotask(() => setCurrentPath(window.location.pathname));
+  }, []);
+
   // ── Global persistence buttons (My Designs / History) ──
   const handleOpenMyDesigns = useCallback(() => {
     window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
@@ -499,8 +773,8 @@ function AppHeader() {
     useCustomizeStore.getState().setSelectedCategory(null);
     useCustomizeStore.getState().setStep('choose-type');
 
-    const currentPath = MODE_PATH[currentMode] || '/';
-    saveScrollPosition(currentPath);
+    const prevModePath = MODE_PATH[currentMode] || '/';
+    saveScrollPosition(prevModePath);
     setMode(toolMode);
 
     // v17: Use window.history.pushState instead of router.push for INSTANT
@@ -536,8 +810,8 @@ function AppHeader() {
     useCustomizeStore.getState().setSelectedCategory(null);
     useCustomizeStore.getState().setStep('choose-type');
 
-    const currentPath = MODE_PATH[currentMode] || '/';
-    saveScrollPosition(currentPath);
+    const prevModePath = MODE_PATH[currentMode] || '/';
+    saveScrollPosition(prevModePath);
     setMode(toolMode);
     setMobileMenuOpen(false);
 
@@ -600,14 +874,13 @@ function AppHeader() {
           </div>
         </a>
 
-        {/* ── Desktop navigation: 3 quick tools + Tools dropdown ── */}
+        {/* ── Desktop navigation: QR quick tools + category dropdowns ── */}
         <nav className="hidden lg:flex items-center gap-1 ml-4" role="navigation" aria-label="Tool navigation">
-          {/* Quick-access tools (top 3) */}
+          {/* QR Tools — keeps existing mode-switching for single/bulk/customize */}
           {QUICK_TOOLS.map((toolMode) => {
             const toolMeta = TOOL_META[toolMode];
             const ToolIcon = toolMeta.icon;
             const isActive = mode === toolMode;
-
             return (
               <a
                 key={toolMode}
@@ -626,43 +899,23 @@ function AppHeader() {
             );
           })}
 
-          {/* Tools dropdown — contains ALL 7 tools for easy access */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
-                  MORE_TOOLS.includes(mode)
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                }`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                <span className="whitespace-nowrap">Tools</span>
-                <ChevronDown className="h-3 w-3" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-52">
-              {TOOL_NAV_ITEMS.map((toolMode) => {
-                const toolMeta = TOOL_META[toolMode];
-                const ToolIcon = toolMeta.icon;
-                const isActive = mode === toolMode;
-                return (
-                  <DropdownMenuItem
-                    key={toolMode}
-                    onClick={() => handleDesktopNavClick(toolMode)}
-                    title={toolMeta.title}
-                    className="gap-2 cursor-pointer"
-                  >
-                    <ToolIcon className="h-4 w-4 shrink-0" />
-                    <span className="flex-1">{toolMeta.label}</span>
-                    {isActive && <Check className="h-3.5 w-3.5 text-primary" />}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* Category dropdowns — same as ContentPageShell */}
+          <CategoryDropdown label="Barcode" icon={Barcode} items={BARCODE_TOOLS_NAV} currentPath={currentPath} />
+          <CategoryDropdown label="Calculators" icon={Calculator} items={CALCULATOR_TOOLS_NAV} currentPath={currentPath} />
+          <CategoryDropdown label="Image Tools" icon={Maximize} items={IMAGE_TOOLS_NAV} currentPath={currentPath} />
+          <CategoryDropdown label="Generators" icon={KeyRound} items={GENERATOR_TOOLS_NAV} currentPath={currentPath} />
 
-          {/* Blog & About — simple text links for AdSense reviewers */}
+          {/* PDF Tools — direct link */}
+          <a
+            href="/pdf/"
+            title="Free PDF Tools"
+            className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97] no-underline"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span className="whitespace-nowrap">PDF Tools</span>
+          </a>
+
+          {/* Blog & About */}
           <a
             href="/blog/"
             className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
@@ -731,6 +984,7 @@ function AppHeader() {
       onClose={() => setMobileMenuOpen(false)}
       mode={mode}
       onNavClick={handleMobileNavClick}
+      currentPath={currentPath}
     />
     </Fragment>
   );
