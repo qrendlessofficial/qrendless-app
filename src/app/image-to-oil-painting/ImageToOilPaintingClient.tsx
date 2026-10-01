@@ -4,6 +4,7 @@ import ImageToolShell from '@/components/shared/ImageToolShell';
 import { Download, Zap, Shield, Star, Globe, Brush, Droplets, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
+import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
 
 type PaintingStyle = 'oil' | 'watercolor' | 'impasto';
 
@@ -161,7 +162,7 @@ export default function ImageToOilPaintingClient() {
   const [style, setStyle] = useState<PaintingStyle>('oil');
   const [brushSize, setBrushSize] = useState(8);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
-  const [format, setFormat] = useState<'png' | 'jpeg' | 'webp'>('png');
+  const [format, setFormat] = useState<OutputFormat>('original');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
@@ -181,7 +182,7 @@ export default function ImageToOilPaintingClient() {
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleReset = useCallback(() => {
     setOriginalUrl(null); setOriginalFile(null); setOriginalDims(null); setResultUrl(null);
-    setStyle('oil'); setBrushSize(8); setFormat('png');
+    setStyle('oil'); setBrushSize(8); setFormat('original');
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
 
@@ -234,11 +235,21 @@ export default function ImageToOilPaintingClient() {
         const smallCtx = smallCanvas.getContext('2d');
         if (!smallCtx) return;
         smallCtx.putImageData(new ImageData(result, w, h), 0, 0);
+        const needsBg = formatNeedsBg(format);
+        if (needsBg) {
+          outCtx.fillStyle = '#ffffff';
+          outCtx.fillRect(0, 0, outW, outH);
+        }
         outCtx.imageSmoothingEnabled = true;
         outCtx.imageSmoothingQuality = 'high';
         outCtx.drawImage(smallCanvas, 0, 0, outW, outH);
-        const mime = format === 'png' ? 'image/png' : format === 'jpeg' ? 'image/jpeg' : 'image/webp';
-        setResultUrl(outCanvas.toDataURL(mime, 0.92));
+        const mime = format === 'png' ? 'image/png'
+          : format === 'jpg' ? 'image/jpeg'
+          : format === 'webp' ? 'image/webp'
+          : format === 'bmp' ? 'image/bmp'
+          : 'image/png'; // for original/pdf preview
+        const quality = (format === 'png' || format === 'bmp') ? undefined : 0.92;
+        setResultUrl(outCanvas.toDataURL(mime, quality));
       } catch (err) {
         // Never crash the page — just log and bail out.
         console.error('Image to painting processing failed:', err);
@@ -248,10 +259,46 @@ export default function ImageToOilPaintingClient() {
   }, [originalDims, brushSize, format, style]);
 
   const handleDownload = useCallback(() => {
-    if (!resultUrl) return;
-    const a = document.createElement('a'); a.href = resultUrl;
-    a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-${style}-painting.${format === 'jpeg' ? 'jpg' : format}`;
+    if (!resultUrl || !imgRef.current) return;
+    // For original: download the original file directly
+    if (format === 'original' && originalFile) {
+      const url = URL.createObjectURL(originalFile);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = originalFile.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+    // For PDF/BMP: use shared download utility (renders to a fresh canvas first)
+    if (format === 'pdf' || format === 'bmp') {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        if (formatNeedsBg(format)) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(img, 0, 0);
+        downloadCanvasAsFormat(canvas, format, originalFile?.name?.replace(/\.[^.]+$/, '') || 'image', originalFile, originalFile?.type || null);
+      };
+      img.src = resultUrl;
+      return;
+    }
+    // For PNG/JPG/WebP: direct data URL download
+    const a = document.createElement('a');
+    a.href = resultUrl;
+    const ext = format === 'jpg' ? 'jpg' : format === 'webp' ? 'webp' : 'png';
+    a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-${style}-painting.${ext}`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
   }, [resultUrl, originalFile, format, style]);
 
   const hasImage = !!originalUrl;
@@ -287,14 +334,24 @@ export default function ImageToOilPaintingClient() {
         </div>
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
-          <div className="grid grid-cols-3 gap-2">
-            {(['png', 'jpeg', 'webp'] as const).map((f) => (
-              <button key={f} type="button" onClick={() => setFormat(f)} className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{f.toUpperCase()}</button>
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5">
+            {ALL_FORMATS.map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                onClick={() => setFormat(fmt)}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  format === fmt ? 'bg-primary text-primary-foreground' : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
+                }`
+              }
+              >
+                {FORMAT_LABELS[fmt]}
+              </button>
             ))}
           </div>
         </div>
         <div className="border-t border-border/40 pt-4">
-          <Button onClick={handleDownload} disabled={!resultUrl} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {format.toUpperCase()}</Button>
+          <Button onClick={handleDownload} disabled={!resultUrl} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {FORMAT_LABELS[format]}</Button>
         </div>
       </>}
       features={[

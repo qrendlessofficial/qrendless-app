@@ -4,6 +4,7 @@ import ImageToolShell from '@/components/shared/ImageToolShell';
 import { Download, Zap, Shield, Star, Contrast } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
+import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
 
 type BwMode = 'grayscale' | 'threshold' | 'high-contrast' | 'sepia';
 
@@ -26,7 +27,7 @@ export default function ImageToBwClient() {
   const [threshold, setThreshold] = useState(128);
   const [mode, setMode] = useState<BwMode>('grayscale');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
-  const [format, setFormat] = useState<'png' | 'jpeg' | 'webp'>('png');
+  const [format, setFormat] = useState<OutputFormat>('original');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
@@ -69,6 +70,11 @@ export default function ImageToBwClient() {
         canvas.width = outW; canvas.height = outH;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
+        const needsBg = formatNeedsBg(format);
+        if (needsBg) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, outW, outH);
+        }
         ctx.drawImage(img, 0, 0, outW, outH);
         const data = ctx.getImageData(0, 0, outW, outH);
         const pixels = data.data;
@@ -107,8 +113,13 @@ export default function ImageToBwClient() {
           pixels[i + 2] = b * (1 - factor) + eb * factor;
         }
         ctx.putImageData(data, 0, 0);
-        const mime = format === 'png' ? 'image/png' : format === 'jpeg' ? 'image/jpeg' : 'image/webp';
-        setResultUrl(canvas.toDataURL(mime, 0.92));
+        const mime = format === 'png' ? 'image/png'
+          : format === 'jpg' ? 'image/jpeg'
+          : format === 'webp' ? 'image/webp'
+          : format === 'bmp' ? 'image/bmp'
+          : 'image/png'; // for original/pdf preview
+        const quality = (format === 'png' || format === 'bmp') ? undefined : 0.92;
+        setResultUrl(canvas.toDataURL(mime, quality));
       } catch {
         // Silently ignore any canvas processing error — never crash the page.
       }
@@ -117,14 +128,49 @@ export default function ImageToBwClient() {
   }, [originalDims, intensity, contrast, threshold, mode, format]);
 
   const handleDownload = useCallback(() => {
-    if (!resultUrl) return;
-    const a = document.createElement('a'); a.href = resultUrl;
-    a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-bw.${format === 'jpeg' ? 'jpg' : format}`;
+    if (!resultUrl || !imgRef.current) return;
+    // For original: download the original file directly
+    if (format === 'original' && originalFile) {
+      const url = URL.createObjectURL(originalFile);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = originalFile.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+    // For PDF/BMP: use shared download utility (renders to a fresh canvas first)
+    if (format === 'pdf' || format === 'bmp') {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        if (formatNeedsBg(format)) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(img, 0, 0);
+        downloadCanvasAsFormat(canvas, format, originalFile?.name?.replace(/\.[^.]+$/, '') || 'image', originalFile, originalFile?.type || null);
+      };
+      img.src = resultUrl;
+      return;
+    }
+    // For PNG/JPG/WebP: direct data URL download
+    const a = document.createElement('a');
+    a.href = resultUrl;
+    const ext = format === 'jpg' ? 'jpg' : format === 'webp' ? 'webp' : 'png';
+    a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-bw.${ext}`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
   }, [resultUrl, originalFile, format]);
 
   const hasImage = !!originalUrl;
-  const formatLabel = (f: 'png' | 'jpeg' | 'webp') => (f === 'jpeg' ? 'JPG' : f.toUpperCase());
   return (
     <ImageToolShell title="Image to Black & White" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
@@ -167,15 +213,25 @@ export default function ImageToBwClient() {
 
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
-          <div className="grid grid-cols-3 gap-2">
-            {(['png', 'jpeg', 'webp'] as const).map(f => (
-              <button key={f} type="button" onClick={() => setFormat(f)} className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{formatLabel(f)}</button>
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5">
+            {ALL_FORMATS.map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                onClick={() => setFormat(fmt)}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  format === fmt ? 'bg-primary text-primary-foreground' : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
+                }`
+              }
+              >
+                {FORMAT_LABELS[fmt]}
+              </button>
             ))}
           </div>
         </div>
 
         <div className="border-t border-border/40 pt-4">
-          <Button onClick={handleDownload} disabled={!resultUrl} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {formatLabel(format)}</Button>
+          <Button onClick={handleDownload} disabled={!resultUrl} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {FORMAT_LABELS[format]}</Button>
         </div>
       </>}
       features={[
