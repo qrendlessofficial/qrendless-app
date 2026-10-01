@@ -27,6 +27,7 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   Download,
@@ -270,7 +271,7 @@ function cropRectangle(
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, w, h);
   const mime = mimeForFormat(format);
-  const q = format === 'jpg' || format === 'webp' ? Math.min(1, Math.max(0.5, quality / 100)) : undefined;
+  const q = (format === 'jpg' || format === 'webp') ? 1 : undefined; // 100% quality — no compression
   try {
     return canvas.toDataURL(mime, q);
   } catch {
@@ -319,7 +320,7 @@ function cropCircle(
   );
   ctx.restore();
   const mime = mimeForFormat(format);
-  const q = format === 'jpg' || format === 'webp' ? Math.min(1, Math.max(0.5, quality / 100)) : undefined;
+  const q = (format === 'jpg' || format === 'webp') ? 1 : undefined; // 100% quality — no compression
   try {
     return canvas.toDataURL(mime, q);
   } catch {
@@ -1639,10 +1640,68 @@ export default function ImageCropperClient() {
                   </div>
                 </div>
 
-                {/* ── Hint about how to use ── */}
-                <div className="rounded-lg bg-muted/40 border border-border/40 px-3 py-2 text-[11px] text-muted-foreground leading-relaxed">
-                  Drag on the preview to draw a crop box. Drag the white handles to resize it, or click inside to move. For circle crops, use PNG or WebP to keep transparent corners — JPG fills them with white.
-                </div>
+                {/* ── Crop dimensions — Width × Height in pixels ── */}
+                {hasCrop && cropFrac && imageDims && (
+                  <div className="border-t border-border/40 pt-4">
+                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Size (px)</Label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label htmlFor="ic-w" className="text-[10px] font-semibold">Width</Label>
+                        <Input
+                          id="ic-w"
+                          type="number"
+                          min={10}
+                          max={imageDims.w}
+                          value={Math.round(cropFrac.w * imageDims.w)}
+                          onChange={(e) => {
+                            const w = Math.max(10, Math.min(imageDims.w, parseInt(e.target.value || '0', 10)));
+                            const ratio = aspectFor(cropShape, aspectKey);
+                            let newW = w;
+                            let newH = cropFrac.h;
+                            if (ratio) newH = Math.max(10, Math.round(w / ratio));
+                            newH = Math.min(newH, imageDims.h);
+                            const maxX = Math.max(0, imageDims.w - newW);
+                            const maxY = Math.max(0, imageDims.h - newH);
+                            setCropFrac({
+                              x: Math.min(cropFrac.x, maxX / imageDims.w),
+                              y: Math.min(cropFrac.y, maxY / imageDims.h),
+                              w: newW / imageDims.w,
+                              h: newH / imageDims.h,
+                            });
+                          }}
+                          className="mt-1 text-sm h-10 tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="ic-h" className="text-[10px] font-semibold">Height</Label>
+                        <Input
+                          id="ic-h"
+                          type="number"
+                          min={10}
+                          max={imageDims.h}
+                          value={Math.round(cropFrac.h * imageDims.h)}
+                          onChange={(e) => {
+                            const h = Math.max(10, Math.min(imageDims.h, parseInt(e.target.value || '0', 10)));
+                            const ratio = aspectFor(cropShape, aspectKey);
+                            let newH = h;
+                            let newW = cropFrac.w;
+                            if (ratio) newW = Math.max(10, Math.round(h * ratio));
+                            newW = Math.min(newW, imageDims.w);
+                            const maxX = Math.max(0, imageDims.w - newW);
+                            const maxY = Math.max(0, imageDims.h - newH);
+                            setCropFrac({
+                              x: Math.min(cropFrac.x, maxX / imageDims.w),
+                              y: Math.min(cropFrac.y, maxY / imageDims.h),
+                              w: newW / imageDims.w,
+                              h: newH / imageDims.h,
+                            });
+                          }}
+                          className="mt-1 text-sm h-10 tabular-nums"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Error display */}
                 {cropError && (
