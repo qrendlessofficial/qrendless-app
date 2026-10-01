@@ -20,8 +20,6 @@ import {
   History as HistoryIcon,
   ChevronDown,
   LayoutGrid,
-  Info,
-  BookOpen,
   // ── Category header + barcode tools icons ──
   Barcode,
   Search,
@@ -658,76 +656,6 @@ function MobileNavDrawer({
           </a>
         </div>
 
-        {/* Divider */}
-        <div style={{ margin: '0 24px', borderTop: '1px solid var(--border)', flexShrink: 0 }} />
-
-        {/* Blog & About links */}
-        <div style={{ padding: '4px 12px 12px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          <a
-            href="/blog/"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              width: '100%',
-              borderRadius: '12px',
-              padding: '12px',
-              fontSize: '14px',
-              fontWeight: 500,
-              color: 'var(--muted-foreground)',
-              textDecoration: 'none',
-              touchAction: 'manipulation',
-              WebkitTapHighlightColor: 'transparent',
-              transition: 'background-color 100ms ease',
-            }}
-          >
-            <div style={{
-              display: 'flex',
-              height: '32px',
-              width: '32px',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: '8px',
-              flexShrink: 0,
-              backgroundColor: 'var(--accent)',
-            }}>
-              <BookOpen style={{ height: '16px', width: '16px' }} />
-            </div>
-            <span>Blog</span>
-          </a>
-          <a
-            href="/about/"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              width: '100%',
-              borderRadius: '12px',
-              padding: '12px',
-              fontSize: '14px',
-              fontWeight: 500,
-              color: 'var(--muted-foreground)',
-              textDecoration: 'none',
-              touchAction: 'manipulation',
-              WebkitTapHighlightColor: 'transparent',
-              transition: 'background-color 100ms ease',
-            }}
-          >
-            <div style={{
-              display: 'flex',
-              height: '32px',
-              width: '32px',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: '8px',
-              flexShrink: 0,
-              backgroundColor: 'var(--accent)',
-            }}>
-              <Info style={{ height: '16px', width: '16px' }} />
-            </div>
-            <span>About</span>
-          </a>
-        </div>
       </nav>
     </>
   );
@@ -876,28 +804,63 @@ function AppHeader() {
 
         {/* ── Desktop navigation: QR quick tools + category dropdowns ── */}
         <nav className="hidden lg:flex items-center gap-1 ml-4" role="navigation" aria-label="Tool navigation">
-          {/* QR Tools — keeps existing mode-switching for single/bulk/customize */}
-          {QUICK_TOOLS.map((toolMode) => {
-            const toolMeta = TOOL_META[toolMode];
-            const ToolIcon = toolMeta.icon;
-            const isActive = mode === toolMode;
-            return (
-              <a
-                key={toolMode}
-                href={MODE_PATH[toolMode]}
-                onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleDesktopNavClick(toolMode); }}
-                title={toolMeta.title}
-                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] no-underline ${
-                  isActive
-                    ? `bg-primary text-primary-foreground shadow-sm`
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                }`}
-              >
-                <ToolIcon className="h-3.5 w-3.5" />
-                <span className="whitespace-nowrap">{toolMeta.label}</span>
-              </a>
-            );
-          })}
+          {/* QR Tools dropdown — all 7 QR tools */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
+                ['single','customize','bulk','scanner','converter','decoder','expiry'].includes(mode)
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+              }`}>
+                <QrCode className="h-3.5 w-3.5" />
+                <span className="whitespace-nowrap">QR Tools</span>
+                <ChevronDown className="h-3 w-3" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56 max-h-[60vh] overflow-y-auto">
+              {/* Mode-switched QR tools (Generator, Customize, Bulk QR) */}
+              {QUICK_TOOLS.map((toolMode) => {
+                const toolMeta = TOOL_META[toolMode];
+                const ToolIcon = toolMeta.icon;
+                const isActive = mode === toolMode;
+                return (
+                  <DropdownMenuItem key={toolMode} asChild className="gap-2 cursor-pointer">
+                    <a href={MODE_PATH[toolMode]} title={toolMeta.title}
+                      onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleDesktopNavClick(toolMode); }}>
+                      <ToolIcon className="h-4 w-4 shrink-0" />
+                      <span className="flex-1">{toolMeta.label}</span>
+                      {isActive && <Check className="h-3.5 w-3.5 text-primary" />}
+                    </a>
+                  </DropdownMenuItem>
+                );
+              })}
+              {/* Other QR tools (external pages) */}
+              <DropdownMenuItem asChild className="gap-2 cursor-pointer">
+                <a href="/qr-scanner/" title="Free QR Code Scanner">
+                  <ScanLine className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">Scanner</span>
+                </a>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="gap-2 cursor-pointer">
+                <a href="/qr-enhancer/" title="Free QR Code Enhancer">
+                  <Sparkles className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">Enhancer</span>
+                </a>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="gap-2 cursor-pointer">
+                <a href="/qr-decoder/" title="Free QR Code Decoder">
+                  <Code2 className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">Decoder</span>
+                </a>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="gap-2 cursor-pointer">
+                <a href="/qr-expiry-checker/" title="Free QR Code Expiry Checker">
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">Expiry Checker</span>
+                </a>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {/* Category dropdowns — same as ContentPageShell */}
           <CategoryDropdown label="Barcode" icon={Barcode} items={BARCODE_TOOLS_NAV} currentPath={currentPath} />
@@ -915,21 +878,6 @@ function AppHeader() {
             <span className="whitespace-nowrap">PDF Tools</span>
           </a>
 
-          {/* Blog & About */}
-          <a
-            href="/blog/"
-            className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            <span className="whitespace-nowrap">Blog</span>
-          </a>
-          <a
-            href="/about/"
-            className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
-          >
-            <Info className="h-3.5 w-3.5" />
-            <span className="whitespace-nowrap">About</span>
-          </a>
         </nav>
 
         <div className="flex-1" />
