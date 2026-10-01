@@ -13,12 +13,13 @@
  *   - Drag-drop, click-to-upload, or paste (Ctrl/Cmd+V) an image
  *   - Flip Horizontal, Flip Vertical, or Flip Both (toggle buttons)
  *   - Live preview updates instantly when flip state changes
- *   - Download as PNG, JPG, or WebP (JPG composited on white for alpha support)
+ *   - Download as PNG, JPG, WebP, PDF, BMP, or Original (JPG composited on white for alpha support)
  */
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
@@ -57,7 +58,7 @@ const MARKETING_STATS = [
   { icon: Layers, label: '3 Flip Modes', detail: 'Horizontal, vertical, both' },
   { icon: Shield, label: '100% Browser-Based', detail: 'No server uploads' },
   { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
-  { icon: Zap, label: 'PNG · JPG · WebP', detail: 'Choose your download format' },
+  { icon: Zap, label: 'PNG · JPG · WebP · PDF · BMP · Original', detail: 'Choose your download format' },
 ];
 
 const FEATURE_CARDS = [
@@ -81,7 +82,7 @@ const FEATURE_CARDS = [
   },
   {
     icon: Download,
-    title: 'Download in 3 Formats',
+    title: 'Download in 6 Formats',
     desc: 'Export as PNG (lossless, supports transparency), JPG (smallest file, white background), or WebP (modern, small, alpha-supported). Pick the right one for your use case.',
     color: 'from-teal-600 to-teal-500',
   },
@@ -117,7 +118,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What image formats can I flip?',
-    a: 'You can upload PNG, JPG, JPEG, WebP, GIF (first frame), BMP, and other browser-supported image formats. You can download the flipped result as PNG (best for transparency), JPG (smallest file, no alpha), or WebP (modern, small, supports alpha).',
+    a: 'You can upload PNG, JPG, JPEG, WebP, GIF (first frame), BMP, and other browser-supported image formats. You can download the flipped result as PNG (best for transparency), JPG (smallest file, no alpha), or WebP (modern, small), PDF, BMP, or Original format.',
   },
   {
     q: 'Can I flip multiple images at once?',
@@ -134,7 +135,7 @@ const FAQ_ITEMS = [
 ];
 
 // ─── Types ──────────────────────────────────────────────────────────────────
-type DownloadFormat = 'image/png' | 'image/jpeg' | 'image/webp';
+type DownloadFormat = OutputFormat;
 type FlipStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 interface ImageState {
@@ -163,25 +164,26 @@ interface ImageState {
 // For JPG export (no alpha channel), we first fill the canvas with white so
 // transparent pixels composite correctly instead of becoming black.
 
-function flipAndExport(
+// Flip image to a canvas (reusable for all formats including PDF/BMP)
+function flipToCanvas(
   img: HTMLImageElement,
   flipH: boolean,
   flipV: boolean,
-  format: DownloadFormat,
+  needsBg: boolean = false,
   bg: string = '#ffffff',
-): string {
+): HTMLCanvasElement | null {
   const w = img.naturalWidth || img.width;
   const h = img.naturalHeight || img.height;
-  if (w === 0 || h === 0) return '';
+  if (w === 0 || h === 0) return null;
 
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
+  if (!ctx) return null;
 
-  // For JPG: fill white background so transparent pixels become white (not black)
-  if (format === 'image/jpeg') {
+  // For JPG/BMP: fill white background so transparent pixels become white (not black)
+  if (needsBg) {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
   }
@@ -190,13 +192,30 @@ function flipAndExport(
   ctx.translate(flipH ? w : 0, flipV ? h : 0);
   ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
   ctx.drawImage(img, 0, 0);
+  return canvas;
+}
 
-  // PNG/WebP: undefined quality (browser default); JPG/WebP: 0.92 quality
-  const quality = format === 'image/png' ? undefined : 0.92;
+function flipAndExport(
+  img: HTMLImageElement,
+  flipH: boolean,
+  flipV: boolean,
+  format: DownloadFormat,
+  bg: string = '#ffffff',
+): string {
+  const needsBg = formatNeedsBg(format);
+  const canvas = flipToCanvas(img, flipH, flipV, needsBg, bg);
+  if (!canvas) return '';
+
+  const mime = format === 'png' ? 'image/png'
+    : format === 'jpg' ? 'image/jpeg'
+    : format === 'webp' ? 'image/webp'
+    : format === 'bmp' ? 'image/bmp'
+    : 'image/png'; // fallback for preview
+  const quality = (format === 'png' || format === 'bmp') ? undefined : 0.92;
   try {
-    return canvas.toDataURL(format, quality);
+    return canvas.toDataURL(mime, quality);
   } catch {
-    // Some browsers cannot encode WebP — fall back to PNG silently.
+    // Some browsers cannot encode WebP/BMP — fall back to PNG silently.
     try {
       return canvas.toDataURL('image/png');
     } catch {
@@ -277,7 +296,7 @@ export default function ImageFlipperClient() {
   const [imageState, setImageState] = useState<ImageState | null>(null);
   const [flipH, setFlipH] = useState(false);
   const [flipV, setFlipV] = useState(false);
-  const [downloadFormat, setDownloadFormat] = useState<DownloadFormat>('image/png');
+  const [downloadFormat, setDownloadFormat] = useState<DownloadFormat>('original');
 
   // ── UI / status state ──
   const [status, setStatus] = useState<FlipStatus>('idle');
@@ -394,33 +413,47 @@ export default function ImageFlipperClient() {
     // When both flips are off, just show the original — no canvas work needed
     if (!flipH && !flipV) return imageState.dataUrl;
     // Otherwise, render the flipped version to a PNG data URL for preview
-    return flipAndExport(imageState.img, flipH, flipV, 'image/png');
+    return flipAndExport(imageState.img, flipH, flipV, 'png');
   }, [imageState, flipH, flipV]);
 
   // ── Download the flipped image in the chosen format ──
   const handleDownload = useCallback(
     (format: DownloadFormat) => {
       if (!imageState) return;
-      // ── Download actual original file when no flip (no re-encoding) ──
-      if (!flipH && !flipV && originalFileRef.current) {
-        const file = originalFileRef.current;
-        const url = URL.createObjectURL(file);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      // ── Download actual original file (no re-encoding) ──
+      if (format === 'original' || (!flipH && !flipV && originalFileRef.current)) {
+        if (originalFileRef.current) {
+          const file = originalFileRef.current;
+          const url = URL.createObjectURL(file);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = file.name;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          return;
+        }
+      }
+      // ── For PDF/BMP/Original: use shared download utility ──
+      if (format === 'pdf' || format === 'bmp') {
+        const canvas = flipToCanvas(imageState.img, flipH, flipV, formatNeedsBg(format));
+        if (!canvas) {
+          setErrorMessage('Your browser could not export the image. Try a different format.');
+          setStatus('error');
+          return;
+        }
+        downloadCanvasAsFormat(canvas, format, imageState.baseName, originalFileRef.current, imageState.mimeType);
         return;
       }
+      // ── For PNG/JPG/WebP: use data URL download ──
       const url = flipAndExport(imageState.img, flipH, flipV, format);
       if (!url) {
         setErrorMessage('Your browser could not export the image. Try a different format.');
         setStatus('error');
         return;
       }
-      const ext = format === 'image/png' ? 'png' : format === 'image/jpeg' ? 'jpg' : 'webp';
+      const ext = format === 'jpg' ? 'jpg' : format === 'webp' ? 'webp' : format === 'bmp' ? 'bmp' : format === 'pdf' ? 'pdf' : 'png';
       const flipTag = [flipH ? 'h' : '', flipV ? 'v' : ''].filter(Boolean).join('') || 'orig';
       const filename = `${imageState.baseName}-flipped-${flipTag}.${ext}`;
       const a = document.createElement('a');
@@ -473,8 +506,7 @@ export default function ImageFlipperClient() {
   // ── Derived state for rendering ──
   const hasImage = !!imageState;
 
-  const downloadExtLabel = (fmt: DownloadFormat) =>
-    fmt === 'image/png' ? 'PNG' : fmt === 'image/jpeg' ? 'JPG' : 'WebP';
+  const downloadExtLabel = (fmt: DownloadFormat) => FORMAT_LABELS[fmt];
 
   return (
     <ContentPageShell>
@@ -519,7 +551,7 @@ export default function ImageFlipperClient() {
               {/* Subtitle */}
               <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
                 Flip images horizontally, vertically, or both — instantly in your browser. Mirror selfies, photos,
-                PNGs, JPGs, and WebPs. No uploads, no signup, no watermark. Download as PNG, JPG, or WebP.
+                PNGs, JPGs, and WebPs. No uploads, no signup, no watermark. Download as PNG, JPG, WebP, PDF, BMP, or Original.
               </p>
 
               {/* Stats row */}
@@ -594,7 +626,7 @@ export default function ImageFlipperClient() {
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
                   Drag and drop, click to pick, or paste (Ctrl/Cmd+V) an image. Toggle flips to see the live preview.
-                  Download as PNG, JPG, or WebP. Nothing leaves your device.
+                  Download as PNG, JPG, WebP, PDF, BMP, or Original. Nothing leaves your device.
                 </p>
               </div>
 
@@ -630,7 +662,7 @@ export default function ImageFlipperClient() {
                         {isDragging ? 'Drop your image here' : 'Click, drop, or paste an image'}
                       </p>
                       <p className="mt-1.5 text-[11px] text-muted-foreground/70 leading-snug max-w-md">
-                        PNG · JPG · WebP · GIF · BMP · up to 50 MB. You can also paste a screenshot with Ctrl+V (Cmd+V on
+                        PNG · JPG · WebP · PDF · BMP · Original · GIF · BMP · up to 50 MB. You can also paste a screenshot with Ctrl+V (Cmd+V on
                         Mac). Your image never leaves your device.
                       </p>
                       {status === 'error' && errorMessage && (
@@ -810,32 +842,27 @@ export default function ImageFlipperClient() {
                         </div>
                       </div>
 
-                      {/* ── Output format ── */}
+                      {/* ── Output format — 6 formats, clean (no descriptions) */}
                       <div className="border-t border-border/40 pt-4 space-y-2">
-                        <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+                        <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                           Output format
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {(['image/png', 'image/jpeg', 'image/webp'] as DownloadFormat[]).map((fmt) => (
+                        <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5">
+                          {ALL_FORMATS.map((fmt) => (
                             <button
                               key={fmt}
                               type="button"
                               onClick={() => setDownloadFormat(fmt)}
-                              className={`px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-semibold transition-colors ${
+                              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                                 downloadFormat === fmt
                                   ? 'bg-primary text-primary-foreground'
                                   : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
                               }`}
                             >
-                              {downloadExtLabel(fmt)}
+                              {FORMAT_LABELS[fmt]}
                             </button>
                           ))}
                         </div>
-                        <p className="mt-1.5 text-[9px] sm:text-[10px] text-muted-foreground/70 leading-snug">
-                          {downloadFormat === 'image/png' && 'PNG: lossless, supports transparency.'}
-                          {downloadFormat === 'image/jpeg' && 'JPG: smallest file, no transparency (white background).'}
-                          {downloadFormat === 'image/webp' && 'WebP: modern, small, supports transparency.'}
-                        </p>
                       </div>
 
                       {/* ── Reset flip (keep image) ── */}
