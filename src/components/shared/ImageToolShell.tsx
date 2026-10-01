@@ -187,7 +187,7 @@ export default function ImageToolShell({
         {hasImage && (
           <section className="flex-1 min-h-0 flex flex-col md:flex-row bg-background" id="tool">
             {/* LEFT PANE: preview on gradient bg */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: '45vh' }}>
+            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: '50vh' }}>
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
               <div className="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-5 lg:p-7 relative z-10">
@@ -215,12 +215,12 @@ export default function ImageToolShell({
             {/* RIGHT PANE: settings on white bg */}
             <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
               {/* Sticky header */}
-              <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
+              <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3.5 sm:py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
                 <div className="flex items-center gap-2 min-w-0">
                   <FileImage className="h-4 w-4 text-primary shrink-0" />
                   <span className="text-sm font-bold text-foreground truncate">{title}</span>
                 </div>
-                <button type="button" onClick={onReset} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline"><ArrowLeft className="h-3.5 w-3.5" /> Back</button>
+                <button type="button" onClick={onReset} className="inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline"><ArrowLeft className="h-3.5 w-3.5" /> Back</button>
               </div>
               {/* File info badge */}
               {fileName && (
@@ -233,8 +233,8 @@ export default function ImageToolShell({
                   </div>
                 </div>
               )}
-              {/* Scrollable settings */}
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
+              {/* Scrollable settings — mobile-optimized: more padding + spacing for touch */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-5 space-y-6 sm:space-y-5 text-sm">
                 {rightPane}
               </div>
             </div>
