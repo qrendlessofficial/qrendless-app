@@ -210,13 +210,106 @@ interface ToolItem {
   title: string;
 }
 
-const QUICK_TOOLS_NAV: ToolItem[] = [
-  { href: '/qr-generator/', label: 'QR Generator', icon: QrCode, title: 'Free QR Code Generator — 1,421+ Types' },
-  { href: '/qr-customize/', label: 'Customize', icon: Palette, title: 'Free QR Code Customizer — Logo, Colors, Frames' },
-  { href: '/bulk-qr/', label: 'Bulk QR', icon: Layers, title: 'Free Bulk QR Code Generator — Print-Ready Grids' },
-  { href: '/pdf/', label: 'PDF Tools', icon: FileText, title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools' },
+// ── Category arrays for the header dropdowns ──
+// Easy to add new categories: just create a new array + add a dropdown in the nav
+
+const QR_TOOLS_NAV: ToolItem[] = [
+  { href: '/qr-generator/', label: 'QR Generator', icon: QrCode, title: 'Free QR Code Generator' },
+  { href: '/qr-customize/', label: 'Customize', icon: Palette, title: 'Free QR Code Customizer' },
+  { href: '/bulk-qr/', label: 'Bulk QR', icon: Layers, title: 'Free Bulk QR Code Generator' },
+  { href: '/qr-scanner/', label: 'Scanner', icon: ScanLine, title: 'Free QR Code Scanner' },
+  { href: '/qr-enhancer/', label: 'Enhancer', icon: Sparkles, title: 'Free QR Code Enhancer' },
+  { href: '/qr-decoder/', label: 'Decoder', icon: Code2, title: 'Free QR Code Decoder' },
+  { href: '/qr-expiry-checker/', label: 'Expiry Checker', icon: ShieldCheck, title: 'Free QR Code Expiry Checker' },
 ];
 
+const BARCODE_TOOLS_NAV: ToolItem[] = [
+  { href: '/barcode-generator/', label: 'Barcode Generator', icon: Barcode, title: 'Free Barcode Generator' },
+  { href: '/barcode-scanner/', label: 'Barcode Scanner', icon: ScanLine, title: 'Free Barcode Scanner' },
+  { href: '/barcode-embed/', label: 'Barcode Embed', icon: Code2, title: 'Free Barcode Embed Widget' },
+  { href: '/barcode-lookup/', label: 'Barcode Lookup', icon: Search, title: 'Free Barcode Lookup' },
+  { href: '/bulk-barcode/', label: 'Bulk Barcode', icon: Layers, title: 'Free Bulk Barcode Generator' },
+  { href: '/barcode-labels/', label: 'Barcode Labels', icon: FileDown, title: 'Free Barcode Label Generator' },
+  { href: '/check-digit-calculator/', label: 'Check Digit', icon: Calculator, title: 'Free Check Digit Calculator' },
+  { href: '/gs1-prefix-lookup/', label: 'GS1 Lookup', icon: Globe, title: 'Free GS1 Prefix Lookup' },
+  { href: '/barcode-validator/', label: 'Validator', icon: ShieldCheck, title: 'Free Barcode Validator' },
+  { href: '/sscc-generator/', label: 'SSCC-18', icon: Package, title: 'Free SSCC-18 Generator' },
+  { href: '/gs1-digital-link/', label: 'GS1 Digital Link', icon: Link2, title: 'Free GS1 Digital Link' },
+  { href: '/zpl-generator/', label: 'ZPL Generator', icon: Code2, title: 'Free ZPL Generator' },
+  { href: '/barcode-verifier/', label: 'Verifier', icon: Gauge, title: 'Free Barcode Verifier' },
+];
+
+const CALCULATOR_TOOLS_NAV: ToolItem[] = [
+  { href: '/basic-calculator/', label: 'Basic', icon: Calculator, title: 'Free Basic Calculator' },
+  { href: '/scientific-calculator/', label: 'Scientific', icon: FunctionSquare, title: 'Free Scientific Calculator' },
+  { href: '/percentage-calculator/', label: 'Percentage', icon: Percent, title: 'Free Percentage Calculator' },
+  { href: '/bmi-calculator/', label: 'BMI', icon: Scale, title: 'Free BMI Calculator' },
+  { href: '/mortgage-calculator/', label: 'Mortgage', icon: Landmark, title: 'Free Mortgage Calculator' },
+  { href: '/loan-calculator/', label: 'Loan', icon: DollarSign, title: 'Free Loan Calculator' },
+  { href: '/auto-loan-calculator/', label: 'Auto Loan', icon: Car, title: 'Free Auto Loan Calculator' },
+  { href: '/compound-interest-calculator/', label: 'Compound Interest', icon: TrendingUp, title: 'Free Compound Interest Calculator' },
+  { href: '/roi-calculator/', label: 'ROI', icon: TrendingUp, title: 'Free ROI Calculator' },
+  { href: '/income-calculator/', label: 'Income Tax', icon: Receipt, title: 'Free Income Tax Calculator' },
+  { href: '/salary-calculator/', label: 'Salary', icon: Wallet, title: 'Free Salary Calculator' },
+  { href: '/tip-calculator/', label: 'Tip', icon: Receipt, title: 'Free Tip Calculator' },
+  { href: '/discount-calculator/', label: 'Discount', icon: BadgePercent, title: 'Free Discount Calculator' },
+  { href: '/sales-tax-calculator/', label: 'Sales Tax', icon: BadgePercent, title: 'Free Sales Tax Calculator' },
+  { href: '/markup-calculator/', label: 'Markup', icon: Tag, title: 'Free Markup Calculator' },
+  { href: '/retirement-calculator/', label: 'Retirement', icon: PiggyBank, title: 'Free Retirement Calculator' },
+  { href: '/age-calculator/', label: 'Age', icon: CalendarDays, title: 'Free Age Calculator' },
+  { href: '/date-calculator/', label: 'Date', icon: CalendarDays, title: 'Free Date Calculator' },
+  { href: '/time-card-calculator/', label: 'Time Card', icon: Clock, title: 'Free Time Card Calculator' },
+  { href: '/gpa-calculator/', label: 'GPA', icon: GraduationCap, title: 'Free GPA Calculator' },
+  { href: '/fraction-calculator/', label: 'Fraction', icon: Divide, title: 'Free Fraction Calculator' },
+  { href: '/quadratic-equation-calculator/', label: 'Quadratic', icon: FunctionSquare, title: 'Free Quadratic Equation Calculator' },
+  { href: '/statistics-calculator/', label: 'Statistics', icon: BarChart3, title: 'Free Statistics Calculator' },
+  { href: '/fuel-cost-calculator/', label: 'Fuel Cost', icon: Fuel, title: 'Free Fuel Cost Calculator' },
+  { href: '/square-footage-calculator/', label: 'Square Footage', icon: Ruler, title: 'Free Square Footage Calculator' },
+  { href: '/concrete-calculator/', label: 'Concrete', icon: Hammer, title: 'Free Concrete Calculator' },
+  { href: '/unit-converter/', label: 'Unit Converter', icon: Ruler, title: 'Free Unit Converter' },
+];
+
+const IMAGE_TOOLS_NAV: ToolItem[] = [
+  { href: '/image-resizer/', label: 'Resizer', icon: Maximize, title: 'Free Image Resizer' },
+  { href: '/image-cropper/', label: 'Cropper', icon: Crop, title: 'Free Image Cropper' },
+  { href: '/image-rotator/', label: 'Rotator', icon: RotateCw, title: 'Free Image Rotator' },
+  { href: '/image-flipper/', label: 'Flipper', icon: FlipHorizontal, title: 'Free Image Flipper' },
+  { href: '/bulk-image-resizer/', label: 'Bulk Resizer', icon: Images, title: 'Free Bulk Image Resizer' },
+  { href: '/image-to-pixel/', label: 'Pixel Art', icon: Grid3x3, title: 'Free Image to Pixel Art' },
+  { href: '/image-to-bw/', label: 'B&W', icon: Contrast, title: 'Free B&W Converter' },
+  { href: '/image-to-blur/', label: 'Blur', icon: Aperture, title: 'Free Image Blur' },
+  { href: '/image-upscaler/', label: 'Upscaler', icon: Maximize, title: 'Free Image Upscaler' },
+  { href: '/image-to-oil-painting/', label: 'Oil Painting', icon: Brush, title: 'Free Oil Painting' },
+  { href: '/image-to-pdf/', label: 'Image→PDF', icon: FileText, title: 'Free Image to PDF' },
+  { href: '/image-watermark/', label: 'Watermark', icon: Type, title: 'Free Image Watermark' },
+  { href: '/image-border/', label: 'Border', icon: Square, title: 'Free Image Border' },
+  { href: '/image-color-picker/', label: 'Color Picker', icon: Pipette, title: 'Free Color Picker' },
+  { href: '/image-combiner/', label: 'Combiner', icon: Layers, title: 'Free Image Combiner' },
+  { href: '/image-collage/', label: 'Collage', icon: LayoutGrid, title: 'Free Image Collage' },
+  { href: '/image-splitter/', label: 'Splitter', icon: Grid3x3, title: 'Free Image Splitter' },
+  { href: '/image-exif-remover/', label: 'EXIF Remover', icon: ShieldCheck, title: 'Free EXIF Remover' },
+  { href: '/image-exif-viewer/', label: 'EXIF Viewer', icon: Camera, title: 'Free EXIF Viewer' },
+];
+
+const GENERATOR_TOOLS_NAV: ToolItem[] = [
+  { href: '/password-generator/', label: 'Password', icon: KeyRound, title: 'Free Password Generator' },
+  { href: '/passphrase-generator/', label: 'Passphrase', icon: ShieldCheck, title: 'Free Passphrase Generator' },
+  { href: '/uuid-generator/', label: 'UUID', icon: Fingerprint, title: 'Free UUID Generator' },
+  { href: '/hash-generator/', label: 'Hash', icon: Hash, title: 'Free Hash Generator' },
+  { href: '/color-palette-generator/', label: 'Color Palette', icon: Palette, title: 'Free Color Palette Generator' },
+  { href: '/css-gradient-generator/', label: 'CSS Gradient', icon: Blend, title: 'Free CSS Gradient Generator' },
+  { href: '/box-shadow-generator/', label: 'Box Shadow', icon: Square, title: 'Free Box Shadow Generator' },
+  { href: '/lorem-ipsum-generator/', label: 'Lorem Ipsum', icon: AlignLeft, title: 'Free Lorem Ipsum Generator' },
+  { href: '/base64-encoder-decoder/', label: 'Base64', icon: Binary, title: 'Free Base64 Encoder/Decoder' },
+  { href: '/url-encoder-decoder/', label: 'URL Encoder', icon: Link, title: 'Free URL Encoder/Decoder' },
+  { href: '/slug-generator/', label: 'Slug', icon: Link2, title: 'Free Slug Generator' },
+  { href: '/text-case-converter/', label: 'Text Case', icon: Type, title: 'Free Text Case Converter' },
+  { href: '/dummy-data-generator/', label: 'Dummy Data', icon: Database, title: 'Free Dummy Data Generator' },
+  { href: '/robots-txt-generator/', label: 'Robots.txt', icon: Bot, title: 'Free Robots.txt Generator' },
+  { href: '/meta-tag-generator/', label: 'Meta Tags', icon: Tag, title: 'Free Meta Tag Generator' },
+];
+
+// ALL_TOOLS_NAV kept for reference / external use; no longer used in the header.
 const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/qr-generator/', label: 'QR Generator', icon: QrCode, title: 'Free QR Code Generator' },
   { href: '/qr-customize/', label: 'Customize', icon: Palette, title: 'Free QR Code Customizer' },
@@ -331,7 +424,41 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/pdf-add-text/', label: 'Add Text to PDF', icon: Type, title: 'Free Add Text to PDF Online' },
 ];
 
-const MORE_TOOLS_NAV: ToolItem[] = ALL_TOOLS_NAV.filter(t => !QUICK_TOOLS_NAV.some(q => q.href === t.href));
+// ── Reusable category dropdown for the header ──
+// To add a new category: create a ToolItem[] array + add a <CategoryDropdown> in the nav
+function CategoryDropdown({ label, icon: Icon, items, currentPath }: { label: string; icon: React.ElementType; items: ToolItem[]; currentPath: string | null }) {
+  const isActive = items.some(t => t.href === currentPath);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
+            isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+          }`}
+        >
+          <Icon className="h-3.5 w-3.5" />
+          <span className="whitespace-nowrap">{label}</span>
+          <ChevronDown className="h-3 w-3" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-56 max-h-[60vh] overflow-y-auto">
+        {items.map((tool) => {
+          const ToolIcon = tool.icon;
+          const active = currentPath === tool.href;
+          return (
+            <DropdownMenuItem key={tool.href} asChild className="gap-2 cursor-pointer">
+              <a href={tool.href} title={tool.title}>
+                <ToolIcon className="h-4 w-4 shrink-0" />
+                <span className="flex-1">{tool.label}</span>
+                {active && <Check className="h-3.5 w-3.5 text-primary" />}
+              </a>
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 // ─── ContentPageHeader — identical look to AppPageShell's AppHeader ───────────
 function ContentPageHeaderImpl() {
@@ -352,9 +479,6 @@ function ContentPageHeaderImpl() {
 
   // Check if a tool is active based on URL path (null-safe)
   const isActive = (href: string) => currentPath === href;
-
-  // Check if current page is in the "more tools" dropdown
-  const isInMoreTools = currentPath ? MORE_TOOLS_NAV.some(t => t.href === currentPath) : false;
 
   return (
     <Fragment>
@@ -378,77 +502,32 @@ function ContentPageHeaderImpl() {
           </div>
         </a>
 
-        {/* ── Desktop navigation: 3 quick tools + Tools dropdown ── */}
+        {/* ── Desktop navigation: category-based dropdowns ── */}
         <nav className="hidden lg:flex items-center gap-1 ml-4" role="navigation" aria-label="Tool navigation">
-          {/* Quick-access tools (top 3) */}
-          {QUICK_TOOLS_NAV.map((tool) => {
-            const Icon = tool.icon;
-            const active = isActive(tool.href);
-            return (
-              <a
-                key={tool.href}
-                href={tool.href}
-                title={tool.title}
-                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] no-underline ${
-                  active
-                    ? `bg-primary text-primary-foreground shadow-sm`
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span className="whitespace-nowrap">{tool.label}</span>
-              </a>
-            );
-          })}
+          {/* QR Tools — direct link to main QR generator */}
+          <a href="/qr-generator/" title="Free QR Code Generator" className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] no-underline ${isActive('/qr-generator/') ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}>
+            <QrCode className="h-3.5 w-3.5" />
+            <span className="whitespace-nowrap">QR Tools</span>
+          </a>
 
-          {/* Tools dropdown — contains ALL tools for easy access */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
-                  isInMoreTools
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                }`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                <span className="whitespace-nowrap">Tools</span>
-                <ChevronDown className="h-3 w-3" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-52">
-              {ALL_TOOLS_NAV.map((tool) => {
-                const Icon = tool.icon;
-                const active = isActive(tool.href);
-                return (
-                  <DropdownMenuItem
-                    key={tool.href}
-                    asChild
-                    className="gap-2 cursor-pointer"
-                  >
-                    <a href={tool.href} title={tool.title}>
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span className="flex-1">{tool.label}</span>
-                      {active && <Check className="h-3.5 w-3.5 text-primary" />}
-                    </a>
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* Category dropdowns */}
+          <CategoryDropdown label="Barcode" icon={Barcode} items={BARCODE_TOOLS_NAV} currentPath={currentPath} />
+          <CategoryDropdown label="Calculators" icon={Calculator} items={CALCULATOR_TOOLS_NAV} currentPath={currentPath} />
+          <CategoryDropdown label="Image Tools" icon={Maximize} items={IMAGE_TOOLS_NAV} currentPath={currentPath} />
+          <CategoryDropdown label="Generators" icon={KeyRound} items={GENERATOR_TOOLS_NAV} currentPath={currentPath} />
 
-          {/* Blog & About — same as AppPageShell */}
-          <a
-            href="/blog/"
-            className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
-          >
+          {/* PDF Tools — direct link */}
+          <a href="/pdf/" title="Free PDF Tools" className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] no-underline ${isActive('/pdf/') ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}>
+            <FileText className="h-3.5 w-3.5" />
+            <span className="whitespace-nowrap">PDF Tools</span>
+          </a>
+
+          {/* Blog & About */}
+          <a href="/blog/" className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]">
             <BookOpen className="h-3.5 w-3.5" />
             <span className="whitespace-nowrap">Blog</span>
           </a>
-          <a
-            href="/about/"
-            className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]"
-          >
+          <a href="/about/" className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]">
             <Info className="h-3.5 w-3.5" />
             <span className="whitespace-nowrap">About</span>
           </a>
@@ -506,26 +585,72 @@ function ContentPageHeaderImpl() {
           className="fixed inset-y-0 right-0 h-full w-64 max-h-dvh bg-background border-l border-border/40 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="space-y-1">
-            {ALL_TOOLS_NAV.map((tool) => {
-              const Icon = tool.icon;
-              const active = isActive(tool.href);
-              return (
-                <a
-                  key={tool.href}
-                  href={tool.href}
-                  title={tool.title}
-                  className={`flex items-center gap-2 p-2 rounded-lg text-sm transition-colors no-underline ${
-                    active
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  {tool.label}
-                </a>
-              );
-            })}
+          {/* Mobile menu — category sections */}
+          <div className="space-y-4">
+            {/* QR Tools */}
+            <div>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">QR Tools</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {QR_TOOLS_NAV.map(t => (
+                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${isActive(t.href) ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
+                    {(() => { const I = t.icon; return <I className="h-3.5 w-3.5 shrink-0" />; })()}
+                    <span className="truncate">{t.label}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+            {/* Barcode */}
+            <div>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Barcode</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {BARCODE_TOOLS_NAV.map(t => (
+                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${isActive(t.href) ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
+                    {(() => { const I = t.icon; return <I className="h-3.5 w-3.5 shrink-0" />; })()}
+                    <span className="truncate">{t.label}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+            {/* Calculators */}
+            <div>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Calculators</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {CALCULATOR_TOOLS_NAV.map(t => (
+                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${isActive(t.href) ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
+                    {(() => { const I = t.icon; return <I className="h-3.5 w-3.5 shrink-0" />; })()}
+                    <span className="truncate">{t.label}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+            {/* Image Tools */}
+            <div>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Image Tools</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {IMAGE_TOOLS_NAV.map(t => (
+                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${isActive(t.href) ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
+                    {(() => { const I = t.icon; return <I className="h-3.5 w-3.5 shrink-0" />; })()}
+                    <span className="truncate">{t.label}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+            {/* Generators */}
+            <div>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Generators</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {GENERATOR_TOOLS_NAV.map(t => (
+                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${isActive(t.href) ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
+                    {(() => { const I = t.icon; return <I className="h-3.5 w-3.5 shrink-0" />; })()}
+                    <span className="truncate">{t.label}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+            {/* PDF Tools link */}
+            <a href="/pdf/" className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold no-underline ${isActive('/pdf/') ? 'bg-primary text-primary-foreground' : 'text-primary hover:bg-accent'}`}>
+              <FileText className="h-3.5 w-3.5" /> PDF Tools (22 tools)
+            </a>
             <div className="h-px bg-border/40 my-2" />
             <a href="/blog/" className="flex items-center gap-2 p-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors no-underline">
               <BookOpen className="h-4 w-4" />
