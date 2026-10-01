@@ -1620,36 +1620,16 @@ export default function ImageCropperClient() {
                   )}
                 </div>
 
-                {/* ── Live preview of the cropped result (updates as you drag) ── */}
-                <div className="border-t border-border/40 pt-4">
-                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Live Preview</Label>
-                  {hasResult && croppedDataUrl ? (
-                    <div
-                      className="flex items-center justify-center rounded-lg border border-border/40 p-3"
-                      style={CHECKERBOARD_STYLE}
-                    >
-                      <img
-                        src={croppedDataUrl}
-                        alt="Cropped result preview"
-                        className="block w-auto h-auto shadow-md ring-1 ring-black/10"
-                        style={{ maxWidth: '200px', maxHeight: '180px' }}
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-center rounded-lg border border-dashed border-border/40 bg-muted/20 p-6 text-[11px] text-muted-foreground">
-                      Draw a crop box on the image to see the result.
-                    </div>
-                  )}
-                  {hasResult && croppedDims && (
-                    <p className="mt-2 text-[11px] text-muted-foreground text-center">
-                      <span className="font-semibold text-foreground tabular-nums">{croppedDims.w}×{croppedDims.h}</span>
-                      <span className="mx-1">·</span>
-                      <span className="tabular-nums">{formatBytes(croppedBytes)}</span>
-                      <span className="mx-1">·</span>
-                      <span className="font-semibold">{FORMAT_LABEL[outputFormat]}</span>
-                    </p>
-                  )}
-                </div>
+                {/* ── Cropped result info (compact badge, no duplicate preview) ── */}
+                {hasResult && croppedDims && (
+                  <div className="flex items-center justify-center gap-2 rounded-lg border border-border/40 bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
+                    <span className="font-semibold text-foreground tabular-nums">{croppedDims.w}×{croppedDims.h}</span>
+                    <span className="opacity-60">·</span>
+                    <span className="tabular-nums">{formatBytes(croppedBytes)}</span>
+                    <span className="opacity-60">·</span>
+                    <span className="font-semibold">{FORMAT_LABEL[outputFormat]}</span>
+                  </div>
+                )}
 
                 {/* ── Format selector — clean labels, 3 buttons ── */}
                 <div className="border-t border-border/40 pt-4">
