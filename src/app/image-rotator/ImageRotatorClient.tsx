@@ -35,6 +35,7 @@ import {
   ArrowLeft,
   FileImage,
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -101,7 +102,47 @@ const FAQ_ITEMS = [
 ];
 
 // ─── Types ──────────────────────────────────────────────────────────────────
-type OutputFormat = 'image/png' | 'image/jpeg' | 'image/webp';
+type OutputFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
+
+const FORMAT_LABELS: Record<OutputFormat, string> = {
+  png: 'PNG',
+  jpg: 'JPG',
+  webp: 'WebP',
+  pdf: 'PDF',
+  bmp: 'BMP',
+  original: 'Original',
+};
+
+const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
+  png: 'Lossless, supports transparency',
+  jpg: 'Smallest, opaque (white bg)',
+  webp: 'Modern, smallest, transparent',
+  pdf: 'Document — single page',
+  bmp: 'Uncompressed, opaque (white bg)',
+  original: 'Download the original (un-modified) source file',
+};
+
+function mimeForFormat(format: OutputFormat): string {
+  switch (format) {
+    case 'png': return 'image/png';
+    case 'jpg': return 'image/jpeg';
+    case 'webp': return 'image/webp';
+    case 'bmp': return 'image/bmp';
+    case 'pdf': return 'image/png'; // preview only
+    case 'original': return 'image/png'; // preview only
+  }
+}
+
+function extForFormat(format: OutputFormat): string {
+  switch (format) {
+    case 'png': return 'png';
+    case 'jpg': return 'jpg';
+    case 'webp': return 'webp';
+    case 'bmp': return 'bmp';
+    case 'pdf': return 'pdf';
+    case 'original': return 'original';
+  }
+}
 
 interface ImageDimensions {
   w: number;
@@ -210,7 +251,7 @@ function buildResultCanvas(
 ): HTMLCanvasElement {
   let canvas = rotateImage(img, angle);
   if (autoTrim) canvas = trimCanvas(canvas);
-  if (outputFormat === 'image/jpeg') {
+  if (outputFormat === 'jpg' || outputFormat === 'bmp') {
     canvas = fillBackground(canvas, '#ffffff');
   }
   return canvas;
@@ -225,7 +266,7 @@ export default function ImageRotatorClient() {
   // ── Rotation + output state ──
   const [angle, setAngle] = useState<number>(0);
   const [autoTrim, setAutoTrim] = useState<boolean>(false);
-  const [outputFormat, setOutputFormat] = useState<OutputFormat>('image/png');
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>('png');
   // Quality is fixed at 92% — good default for JPG/WebP. Slider removed (this is a rotator, not a compressor).
   const quality = 92;
 
@@ -404,7 +445,28 @@ export default function ImageRotatorClient() {
 
   // ── Download the rotated image ──
   const handleDownload = useCallback(() => {
+    // ── 'original' format → download the unmodified source file bytes ──
+    // (Overrides any angle/trim — the user explicitly chose "Original".)
+    if (outputFormat === 'original') {
+      const file = originalFileRef.current;
+      if (!file) {
+        setError('No original file loaded.');
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+
     // ── Download actual original file when no transformation (no re-encoding) ──
+    // This preserves EXIF, original quality, and file size — no canvas compression.
+    // (Only applies when outputFormat is not 'original' — handled above.)
     if (angle === 0 && !autoTrim && originalFileRef.current) {
       const file = originalFileRef.current;
       const url = URL.createObjectURL(file);
@@ -418,20 +480,42 @@ export default function ImageRotatorClient() {
       return;
     }
     if (!imgRef.current) return;
+
     const canvas = buildResultCanvas(
       imgRef.current,
       angle,
       autoTrim,
       outputFormat,
     );
-    const ext =
-      outputFormat === 'image/png'
-        ? 'png'
-        : outputFormat === 'image/jpeg'
-          ? 'jpg'
-          : 'webp';
-    const qualityArg = outputFormat === 'image/png' ? undefined : quality / 100;
-    const dataUrl = canvas.toDataURL(outputFormat, qualityArg);
+
+    // PDF — embed the rotated canvas as a PNG data URL into a jsPDF page
+    // sized to the result pixel dimensions.
+    if (outputFormat === 'pdf') {
+      const w = canvas.width;
+      const h = canvas.height;
+      const orientation = w >= h ? 'landscape' : 'portrait';
+      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+      const dataUrl = canvas.toDataURL('image/png');
+      pdf.addImage(dataUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+      const filename = `${fileName || 'image'}-rotated-${angle}deg.pdf`;
+      pdf.save(filename);
+      return;
+    }
+
+    const mime = mimeForFormat(outputFormat);
+    const qualityArg = (outputFormat === 'jpg' || outputFormat === 'webp') ? quality / 100 : undefined;
+    let dataUrl: string;
+    try {
+      dataUrl = canvas.toDataURL(mime, qualityArg);
+    } catch {
+      if (mime === 'image/bmp') {
+        dataUrl = canvas.toDataURL('image/png');
+      } else {
+        throw new Error('Conversion failed');
+      }
+    }
+    const isBmpFallback = outputFormat === 'bmp' && dataUrl.startsWith('data:image/png');
+    const ext = isBmpFallback ? 'png' : extForFormat(outputFormat);
     const a = document.createElement('a');
     a.href = dataUrl;
     a.download = `${fileName || 'image'}-rotated-${angle}deg.${ext}`;
@@ -446,7 +530,7 @@ export default function ImageRotatorClient() {
     setFileName('image');
     setAngle(0);
     setAutoTrim(false);
-    setOutputFormat('image/png');
+    setOutputFormat('png');
     setError(null);
     setResultDimensions(null);
     setOriginalDimensions(null);
@@ -865,24 +949,29 @@ export default function ImageRotatorClient() {
                         </label>
                       </div>
 
-                      {/* ── Format selector ── */}
+                      {/* ── Format selector — 6 buttons in a responsive grid ── */}
                       <div className="border-t border-border/40 pt-4 space-y-2">
                         <Label
-                          htmlFor="rot-format"
                           className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block"
                         >
                           Output format
                         </Label>
-                        <select
-                          id="rot-format"
-                          value={outputFormat}
-                          onChange={(e) => setOutputFormat(e.target.value as OutputFormat)}
-                          className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm"
-                        >
-                          <option value="image/png">PNG — lossless, supports transparency</option>
-                          <option value="image/jpeg">JPG — smaller, opaque (white bg)</option>
-                          <option value="image/webp">WebP — modern, smallest file size</option>
-                        </select>
+                        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                          {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((fmt) => {
+                            const isActive = outputFormat === fmt;
+                            return (
+                              <button
+                                key={fmt}
+                                type="button"
+                                onClick={() => setOutputFormat(fmt)}
+                                title={FORMAT_DESCRIPTIONS[fmt]}
+                                className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                              >
+                                {FORMAT_LABELS[fmt]}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       {/* ── Reset rotation ── */}
@@ -910,13 +999,13 @@ export default function ImageRotatorClient() {
                         className="w-full gap-1.5 h-10"
                         aria-label="Download the rotated image"
                       >
-                        <Download className="h-4 w-4" aria-hidden="true" /> Download Rotated Image
+                        <Download className="h-4 w-4" aria-hidden="true" /> Download {FORMAT_LABELS[outputFormat]}
                       </Button>
                       <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed text-center">
                         File:{' '}
                         <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">
                           {fileName || 'image'}-rotated-{angle}deg.
-                          {outputFormat === 'image/png' ? 'png' : outputFormat === 'image/jpeg' ? 'jpg' : 'webp'}
+                          {outputFormat === 'original' ? originalFileRef.current?.name?.split('.').pop() ?? 'img' : extForFormat(outputFormat)}
                         </code>
                       </p>
                     </div>

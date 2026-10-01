@@ -4,6 +4,7 @@ import ImageToolShell from '@/components/shared/ImageToolShell';
 import { Download, Zap, Shield, Star, Grid3x3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
+import { jsPDF } from 'jspdf';
 
 /**
  * Image to Pixel Art Converter — 8 pixel types, 100% browser-based.
@@ -14,7 +15,47 @@ import { Slider } from '@/components/ui/slider';
  */
 
 type PixelType = 'classic' | 'gameboy' | 'nes' | 'threshold' | 'floyd' | 'bayer' | 'cga' | 'palette';
-type OutFormat = 'png' | 'jpeg' | 'webp';
+type OutFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
+
+const FORMAT_LABELS: Record<OutFormat, string> = {
+  png: 'PNG',
+  jpg: 'JPG',
+  webp: 'WebP',
+  pdf: 'PDF',
+  bmp: 'BMP',
+  original: 'Original',
+};
+
+const FORMAT_DESCRIPTIONS: Record<OutFormat, string> = {
+  png: 'Lossless + transparency',
+  jpg: 'Best for photos · smallest size',
+  webp: 'Modern · smallest file',
+  pdf: 'Document',
+  bmp: 'Uncompressed',
+  original: 'Keep original format',
+};
+
+function mimeForFormat(format: OutFormat): string {
+  switch (format) {
+    case 'png': return 'image/png';
+    case 'jpg': return 'image/jpeg';
+    case 'webp': return 'image/webp';
+    case 'bmp': return 'image/bmp';
+    case 'pdf': return 'image/png'; // preview only
+    case 'original': return 'image/png'; // preview only
+  }
+}
+
+function extForFormat(format: OutFormat): string {
+  switch (format) {
+    case 'png': return 'png';
+    case 'jpg': return 'jpg';
+    case 'webp': return 'webp';
+    case 'bmp': return 'bmp';
+    case 'pdf': return 'pdf';
+    case 'original': return 'original';
+  }
+}
 
 const PIXEL_TYPES: { key: PixelType; label: string; desc: string }[] = [
   { key: 'classic', label: 'Classic', desc: 'Blocky retro pixels' },
@@ -100,6 +141,7 @@ export default function ImageToPixelClient() {
   const [colorCount, setColorCount] = useState(8);
   const [format, setFormat] = useState<OutFormat>('png');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [resultDims, setResultDims] = useState<{ w: number; h: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
@@ -135,6 +177,7 @@ export default function ImageToPixelClient() {
     setOriginalFile(null);
     setOriginalDims(null);
     setResultUrl(null);
+    setResultDims(null);
     setPixelSize(8);
     setPixelType('classic');
     setThreshold(128);
@@ -254,11 +297,29 @@ export default function ImageToPixelClient() {
         out.height = outH;
         const oCtx = out.getContext('2d');
         if (!oCtx) return;
+        // White background for JPG/BMP (no transparency support).
+        const needsBg = format === 'jpg' || format === 'bmp';
+        if (needsBg) {
+          oCtx.fillStyle = '#ffffff';
+          oCtx.fillRect(0, 0, outW, outH);
+        }
         oCtx.imageSmoothingEnabled = false;
         oCtx.drawImage(small, 0, 0, cols, rows, 0, 0, outW, outH);
 
-        const mime = format === 'png' ? 'image/png' : format === 'jpeg' ? 'image/jpeg' : 'image/webp';
-        setResultUrl(out.toDataURL(mime, format === 'png' ? undefined : 0.92));
+        const mime = mimeForFormat(format);
+        const quality = (format === 'jpg' || format === 'webp') ? 0.92 : undefined;
+        let dataUrl: string;
+        try {
+          dataUrl = out.toDataURL(mime, quality);
+        } catch {
+          if (mime === 'image/bmp') {
+            dataUrl = out.toDataURL('image/png');
+          } else {
+            throw new Error('Conversion failed');
+          }
+        }
+        setResultUrl(dataUrl);
+        setResultDims({ w: outW, h: outH });
       } catch {
         // Guard: any canvas error → silently ignore (no crash)
       }
@@ -267,13 +328,43 @@ export default function ImageToPixelClient() {
   }, [originalDims, pixelSize, pixelType, threshold, colorCount, format]);
 
   const handleDownload = useCallback(() => {
-    if (!resultUrl) return;
+    const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
+    const suffix = `pixel-${pixelType}-${pixelSize}px`;
+
+    // Original format — download the actual original file bytes (no re-encoding).
+    if (format === 'original' && originalFile) {
+      const url = URL.createObjectURL(originalFile);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = originalFile.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+
+    if (!resultUrl || !resultDims) return;
+
+    // PDF — use jsPDF with the PNG data URL of the processed canvas.
+    if (format === 'pdf') {
+      const { w, h } = resultDims;
+      const orientation = w >= h ? 'landscape' : 'portrait';
+      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+      pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+      const filename = `${baseName}-${suffix}.pdf`;
+      pdf.save(filename);
+      return;
+    }
+
+    // PNG / JPG / WebP / BMP — download the data URL directly.
+    const isBmpFallback = format === 'bmp' && resultUrl.startsWith('data:image/png');
+    const ext = isBmpFallback ? 'png' : extForFormat(format);
     const a = document.createElement('a');
     a.href = resultUrl;
-    const ext = format === 'jpeg' ? 'jpg' : format;
-    a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-pixel-${pixelType}-${pixelSize}px.${ext}`;
+    a.download = `${baseName}-${suffix}.${ext}`;
     a.click();
-  }, [resultUrl, originalFile, pixelType, pixelSize, format]);
+  }, [resultUrl, resultDims, originalFile, pixelType, pixelSize, format]);
 
   const hasImage = !!originalUrl;
   const showThreshold = pixelType === 'threshold' || pixelType === 'floyd';
@@ -332,15 +423,15 @@ export default function ImageToPixelClient() {
 
         <div>
           <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
-          <div className="grid grid-cols-3 gap-2">
-            {(['png', 'jpeg', 'webp'] as const).map(f => (
-              <button key={f} type="button" onClick={() => setFormat(f)} className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{f.toUpperCase()}</button>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+            {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map(f => (
+              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
             ))}
           </div>
         </div>
 
         <div className="border-t border-border/40 pt-4">
-          <Button onClick={handleDownload} disabled={!resultUrl} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {format.toUpperCase()}</Button>
+          <Button onClick={handleDownload} disabled={!resultUrl && format !== 'original'} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {FORMAT_LABELS[format]}</Button>
         </div>
       </>}
       features={[

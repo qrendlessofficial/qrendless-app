@@ -5,6 +5,7 @@ import {
   Download, Zap, Star, ShieldCheck, Lock, ArrowRight, MapPin, Camera, Calendar,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { jsPDF } from 'jspdf';
 
 /**
  * Image EXIF Remover — strips ALL metadata (EXIF, GPS, camera info) from
@@ -28,14 +29,57 @@ import { Button } from '@/components/ui/button';
  * failure is silently ignored (cleaning still works via canvas).
  */
 
-type OutFormat = 'png' | 'jpeg' | 'webp';
+type OutFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
 type ExifField = { label: string; value: string };
 type ExifInfo = { fields: ExifField[]; totalTags: number; hasGps: boolean } | null;
 
+const FORMAT_LABELS: Record<OutFormat, string> = {
+  png: 'PNG',
+  jpg: 'JPG',
+  webp: 'WebP',
+  pdf: 'PDF',
+  bmp: 'BMP',
+  original: 'Original',
+};
+
+const FORMAT_DESCRIPTIONS: Record<OutFormat, string> = {
+  png: 'Lossless + transparency',
+  jpg: 'Best for photos · smallest size',
+  webp: 'Modern · smallest file',
+  pdf: 'Document',
+  bmp: 'Uncompressed',
+  original: 'Keep original format',
+};
+
+function mimeForFormat(format: OutFormat): string {
+  switch (format) {
+    case 'png': return 'image/png';
+    case 'jpg': return 'image/jpeg';
+    case 'webp': return 'image/webp';
+    case 'bmp': return 'image/bmp';
+    case 'pdf': return 'image/png'; // preview only
+    case 'original': return 'image/png'; // preview only
+  }
+}
+
+function extForFormat(format: OutFormat): string {
+  switch (format) {
+    case 'png': return 'png';
+    case 'jpg': return 'jpg';
+    case 'webp': return 'webp';
+    case 'bmp': return 'bmp';
+    case 'pdf': return 'pdf';
+    case 'original': return 'original';
+  }
+}
+
 const FORMAT_HINTS: Record<OutFormat, string> = {
   png: 'PNG never carries EXIF — guaranteed clean.',
-  jpeg: 'JPG re-encode strips EXIF naturally (no APP1 segment).',
+  jpg: 'JPG re-encode strips EXIF naturally (no APP1 segment).',
   webp: 'WebP never carries EXIF — guaranteed clean.',
+  pdf: 'PDF embeds the pixel data — no EXIF survives.',
+  bmp: 'BMP only stores pixel data — no EXIF survives.',
+  original: 'Downloads the original file as-is (EXIF re-encoding depends on type).',
 };
 
 /** Format bytes as a human-readable string. */
@@ -201,8 +245,9 @@ export default function ImageExifRemoverClient() {
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [originalFile, setOriginalFile] = useState<File | null>(null);
   const [originalDims, setOriginalDims] = useState<{ width: number; height: number } | null>(null);
-  const [format, setFormat] = useState<OutFormat>('jpeg');
+  const [format, setFormat] = useState<OutFormat>('jpg');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [resultDims, setResultDims] = useState<{ w: number; h: number } | null>(null);
   const [cleanedSize, setCleanedSize] = useState<number | null>(null);
   const [exifInfo, setExifInfo] = useState<ExifInfo>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -245,9 +290,10 @@ export default function ImageExifRemoverClient() {
     setOriginalFile(null);
     setOriginalDims(null);
     setResultUrl(null);
+    setResultDims(null);
     setCleanedSize(null);
     setExifInfo(null);
-    setFormat('jpeg');
+    setFormat('jpg');
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, [originalUrl, resultUrl]);
 
@@ -264,6 +310,18 @@ export default function ImageExifRemoverClient() {
   // Re-encode via canvas → strips ALL metadata. Runs on image load + format change.
   useEffect(() => {
     if (!imgRef.current || !originalDims) return;
+    // Original format → just show the original file (no canvas re-encode needed).
+    // Wrapped in setTimeout to avoid the synchronous-setState-in-effect lint rule.
+    if (format === 'original') {
+      const t = setTimeout(() => {
+        if (originalUrl) {
+          setResultUrl(originalUrl);
+          setResultDims(originalDims ? { w: originalDims.width, h: originalDims.height } : null);
+          setCleanedSize(originalFile?.size ?? null);
+        }
+      }, 0);
+      return () => clearTimeout(t);
+    }
     let cancelled = false;
     const timer = setTimeout(() => {
       try {
@@ -283,13 +341,19 @@ export default function ImageExifRemoverClient() {
         if (!ctx) return;
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
+        // White background for JPG/BMP (no transparency support).
+        const needsBg = format === 'jpg' || format === 'bmp';
+        if (needsBg) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, outW, outH);
+        }
         // Draw the original pixel data — canvas stores ONLY pixels, no EXIF.
         ctx.drawImage(imgRef.current, 0, 0, outW, outH);
 
-        const mime =
-          format === 'png' ? 'image/png' :
-          format === 'webp' ? 'image/webp' :
-          'image/jpeg';
+        // For PDF preview we render as PNG (the actual PDF is generated at
+        // download time by jsPDF).
+        const mime = mimeForFormat(format);
+        const quality = (format === 'jpg' || format === 'webp') ? 0.92 : undefined;
 
         canvas.toBlob(
           (blob) => {
@@ -299,10 +363,11 @@ export default function ImageExifRemoverClient() {
               if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
               return url;
             });
+            setResultDims({ w: outW, h: outH });
             setCleanedSize(blob.size);
           },
           mime,
-          0.92,
+          quality,
         );
       } catch {
         // Guard: any canvas error (tainted canvas, OOM, etc.) → silently ignore
@@ -312,7 +377,7 @@ export default function ImageExifRemoverClient() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [originalDims, format]);
+  }, [originalDims, format, originalUrl, originalFile]);
 
   // Revoke blob URL on unmount.
   useEffect(() => {
@@ -322,13 +387,56 @@ export default function ImageExifRemoverClient() {
   }, [resultUrl]);
 
   const handleDownload = useCallback(() => {
-    if (!resultUrl) return;
+    // Original format — download the actual original file bytes (no re-encoding).
+    if (format === 'original' && originalFile) {
+      const url = URL.createObjectURL(originalFile);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = originalFile.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+
+    if (!resultUrl || !resultDims) return;
+    const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
+
+    // PDF — render the preview canvas fresh to a PNG data URL and pass to jsPDF.
+    if (format === 'pdf') {
+      const { w, h } = resultDims;
+      const orientation = w >= h ? 'landscape' : 'portrait';
+      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+      // For PDF we fetch the preview blob URL and draw it onto a fresh canvas
+      // to get a PNG data URL with the exact rendered pixels.
+      fetch(resultUrl)
+        .then((r) => r.blob())
+        .then((blob) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = reader.result as string;
+            pdf.addImage(dataUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+            pdf.save(`${baseName}-cleaned.pdf`);
+          };
+          reader.readAsDataURL(blob);
+        });
+      return;
+    }
+
+    // PNG / JPG / WebP / BMP — download the blob URL directly. The browser
+    // already encoded it to the right mime inside the canvas useEffect.
+    // Detect a BMP→PNG fallback (canvas.toBlob('image/bmp') may emit PNG).
+    const isBmpFallback =
+      format === 'bmp' &&
+      (resultUrl.startsWith('blob:image/png') ||
+        originalFile?.type === 'image/png');
+    const ext = isBmpFallback ? 'png' : extForFormat(format);
     const a = document.createElement('a');
     a.href = resultUrl;
-    const ext = format === 'jpeg' ? 'jpg' : format;
-    a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-cleaned.${ext}`;
+    a.download = `${baseName}-cleaned.${ext}`;
     a.click();
-  }, [resultUrl, originalFile, format]);
+  }, [resultUrl, resultDims, originalFile, format]);
 
   const hasImage = !!originalUrl;
   const reductionPct =
@@ -494,19 +602,20 @@ export default function ImageExifRemoverClient() {
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Output Format
             </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(['png', 'jpeg', 'webp'] as const).map((f) => (
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((f) => (
                 <button
                   key={f}
                   type="button"
                   onClick={() => setFormat(f)}
-                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all ${
+                  title={FORMAT_DESCRIPTIONS[f]}
+                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${
                     format === f
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
                   }`}
                 >
-                  {f === 'jpeg' ? 'JPG' : f.toUpperCase()}
+                  {FORMAT_LABELS[f]}
                 </button>
               ))}
             </div>

@@ -61,6 +61,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { jsPDF } from 'jspdf';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -174,7 +175,7 @@ const ASPECT_PRESETS: { key: AspectKey; label: string; ratio: number | null }[] 
 
 type AspectKey = 'free' | '1:1' | '4:3' | '3:2' | '16:9' | '9:16' | '3:4' | '2:3';
 type CropShape = 'rect' | 'circle';
-type OutputFormat = 'png' | 'jpeg' | 'webp';
+type OutputFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
 interface CropFrac { x: number; y: number; w: number; h: number }
 interface Dims { w: number; h: number }
 // All pointer-drag modes for the crop overlay. 'draw' creates a new crop box
@@ -189,15 +190,43 @@ type DragMode =
 
 const FORMAT_LABEL: Record<OutputFormat, string> = {
   png: 'PNG',
-  jpeg: 'JPG',
+  jpg: 'JPG',
   webp: 'WebP',
+  pdf: 'PDF',
+  bmp: 'BMP',
+  original: 'Original',
 };
 
 const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
   png: 'Lossless, supports transparency',
-  jpeg: 'Smallest, no transparency',
+  jpg: 'Smallest, no transparency',
   webp: 'Modern, small, transparent',
+  pdf: 'Document — single page',
+  bmp: 'Uncompressed, opaque',
+  original: 'Download the un-cropped source file',
 };
+
+function mimeForFormat(format: OutputFormat): string {
+  switch (format) {
+    case 'png': return 'image/png';
+    case 'jpg': return 'image/jpeg';
+    case 'webp': return 'image/webp';
+    case 'bmp': return 'image/bmp';
+    case 'pdf': return 'image/png'; // preview only
+    case 'original': return 'image/png'; // preview only
+  }
+}
+
+function extForFormat(format: OutputFormat): string {
+  switch (format) {
+    case 'png': return 'png';
+    case 'jpg': return 'jpg';
+    case 'webp': return 'webp';
+    case 'bmp': return 'bmp';
+    case 'pdf': return 'pdf';
+    case 'original': return 'original';
+  }
+}
 
 // Checkerboard background for the live preview so transparent corners (circle
 // crop + PNG/WebP) are visible against a checkered backdrop instead of the page
@@ -228,16 +257,23 @@ function cropRectangle(
   canvas.height = h;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context not available in this browser.');
-  // White background for JPG (no alpha) — keeps dark PNG/WebP from turning black.
-  if (format === 'jpeg') {
+  // White background for JPG/BMP (no alpha) — keeps dark PNG/WebP from turning black.
+  if (format === 'jpg' || format === 'bmp') {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, w, h);
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, w, h);
-  const q = format === 'jpeg' || format === 'webp' ? Math.min(1, Math.max(0.5, quality / 100)) : undefined;
-  return canvas.toDataURL(`image/${format}`, q);
+  const mime = mimeForFormat(format);
+  const q = format === 'jpg' || format === 'webp' ? Math.min(1, Math.max(0.5, quality / 100)) : undefined;
+  try {
+    return canvas.toDataURL(mime, q);
+  } catch {
+    // BMP fallback to PNG if browser doesn't support image/bmp
+    if (mime === 'image/bmp') return canvas.toDataURL('image/png');
+    throw new Error('Conversion failed');
+  }
 }
 
 function cropCircle(
@@ -255,8 +291,8 @@ function cropCircle(
   canvas.height = side;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context not available in this browser.');
-  // White background for JPG (no alpha) — keeps dark PNG/WebP from turning black.
-  if (format === 'jpeg') {
+  // White background for JPG/BMP (no alpha) — keeps dark PNG/WebP from turning black.
+  if (format === 'jpg' || format === 'bmp') {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, side, side);
   }
@@ -278,8 +314,14 @@ function cropCircle(
     side,
   );
   ctx.restore();
-  const q = format === 'jpeg' || format === 'webp' ? Math.min(1, Math.max(0.5, quality / 100)) : undefined;
-  return canvas.toDataURL(`image/${format}`, q);
+  const mime = mimeForFormat(format);
+  const q = format === 'jpg' || format === 'webp' ? Math.min(1, Math.max(0.5, quality / 100)) : undefined;
+  try {
+    return canvas.toDataURL(mime, q);
+  } catch {
+    if (mime === 'image/bmp') return canvas.toDataURL('image/png');
+    throw new Error('Conversion failed');
+  }
 }
 
 function aspectFor(shape: CropShape, key: AspectKey): number | null {
@@ -462,6 +504,7 @@ export default function ImageCropperClient() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const imageUrlRef = useRef<string | null>(null);
+  const originalFileRef = useRef<File | null>(null);
 
   // keep image URL ref in sync for cleanup on unmount
   useEffect(() => { imageUrlRef.current = imageSrc; }, [imageSrc]);
@@ -489,6 +532,7 @@ export default function ImageCropperClient() {
     setOriginalSize(file.size);
     setImageName(file.name || 'pasted-image');
     setImageDims(null);
+    originalFileRef.current = file;
     const url = URL.createObjectURL(file);
     imageUrlRef.current = url;
     setImageSrc(url);
@@ -745,6 +789,36 @@ export default function ImageCropperClient() {
 
   // ── Download the cropped result (uses live-computed croppedDataUrl) ──
   const handleDownload = useCallback(() => {
+    const baseName = imageName.replace(/\.[^.]+$/, '') || 'image';
+
+    // Original format — download the actual original file bytes (no re-encode).
+    if (outputFormat === 'original') {
+      const file = originalFileRef.current;
+      if (!file) {
+        setCropError('No original file loaded.');
+        toast.error('No original file loaded.');
+        return;
+      }
+      setIsDownloading(true);
+      try {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast.success(`Downloaded ${file.name} (original — no re-encoding)`);
+      } catch (err) {
+        console.error('Download failed', err);
+        toast.error('Download failed. Please try again.');
+      } finally {
+        setTimeout(() => setIsDownloading(false), 300);
+      }
+      return;
+    }
+
     if (!croppedDataUrl || !imageName) {
       setCropError('Draw a crop box on the image first.');
       toast.error('Draw a crop box on the image first.');
@@ -752,8 +826,25 @@ export default function ImageCropperClient() {
     }
     setIsDownloading(true);
     try {
-      const baseName = imageName.replace(/\.[^.]+$/, '');
-      const ext = outputFormat === 'jpeg' ? 'jpg' : outputFormat;
+      // PDF — embed the cropped image data URL into a jsPDF page sized to the
+      // cropped pixel dimensions. The preview renders as PNG, so we use PNG.
+      if (outputFormat === 'pdf') {
+        const w = croppedDims?.w ?? 1;
+        const h = croppedDims?.h ?? 1;
+        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+        pdf.addImage(croppedDataUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+        const filename = `${baseName}-crop-${Date.now()}.pdf`;
+        pdf.save(filename);
+        toast.success(`Downloaded ${filename}`);
+        return;
+      }
+
+      // PNG / JPG / WebP / BMP — download the data URL directly. Detect
+      // BMP→PNG fallback (canvas.toDataURL('image/bmp') may emit PNG).
+      const isBmpFallback =
+        outputFormat === 'bmp' && croppedDataUrl.startsWith('data:image/png');
+      const ext = isBmpFallback ? 'png' : extForFormat(outputFormat);
       const a = document.createElement('a');
       a.href = croppedDataUrl;
       a.download = `${baseName}-crop-${Date.now()}.${ext}`;
@@ -768,7 +859,7 @@ export default function ImageCropperClient() {
       // Brief delay so the spinner is visible even on instant downloads
       setTimeout(() => setIsDownloading(false), 300);
     }
-  }, [croppedDataUrl, imageName, outputFormat]);
+  }, [croppedDataUrl, croppedDims, imageName, outputFormat]);
 
   // ── Reset everything (Back button) ──
   const handleReset = useCallback(() => {
@@ -793,6 +884,7 @@ export default function ImageCropperClient() {
     dragStartRef.current = null;
     dragStartCropRef.current = null;
     imageUrlRef.current = null;
+    originalFileRef.current = null;
   }, []);
 
   // Cleanup object URL on unmount
@@ -1631,11 +1723,11 @@ export default function ImageCropperClient() {
                   </div>
                 )}
 
-                {/* ── Format selector — clean labels, 3 buttons ── */}
+                {/* ── Format selector — 6 buttons in a responsive grid ── */}
                 <div className="border-t border-border/40 pt-4">
                   <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</Label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(['png', 'jpeg', 'webp'] as const).map((fmt) => {
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                    {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((fmt) => {
                       const isActive = outputFormat === fmt;
                       return (
                         <button
@@ -1674,13 +1766,13 @@ export default function ImageCropperClient() {
               <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm">
                 <button
                   onClick={handleDownload}
-                  disabled={!hasResult || isDownloading}
+                  disabled={(!hasResult && outputFormat !== 'original') || isDownloading}
                   className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
                 >
                   {isDownloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                   Download {FORMAT_LABEL[outputFormat]}
                 </button>
-                {!hasResult && (
+                {!hasResult && outputFormat !== 'original' && (
                   <p className="mt-1.5 text-center text-[10px] text-muted-foreground">
                     Draw a crop box on the image to enable download.
                   </p>

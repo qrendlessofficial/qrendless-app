@@ -8,6 +8,7 @@ import {
   Layers, Download, Zap, Shield, Star, Globe,
   X, Plus,
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 
 /**
  * Image Combiner — stitch multiple images side-by-side (horizontal) or
@@ -45,7 +46,47 @@ interface ImageItem {
 
 type LayoutMode = 'horizontal' | 'vertical';
 type AlignMode = 'start' | 'center' | 'end';
-type OutFormat = 'png' | 'jpeg' | 'webp';
+type OutFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
+
+const FORMAT_LABELS: Record<OutFormat, string> = {
+  png: 'PNG',
+  jpg: 'JPG',
+  webp: 'WebP',
+  pdf: 'PDF',
+  bmp: 'BMP',
+  original: 'Original',
+};
+
+const FORMAT_DESCRIPTIONS: Record<OutFormat, string> = {
+  png: 'Lossless + transparency',
+  jpg: 'Best for photos · smallest size',
+  webp: 'Modern · smallest file',
+  pdf: 'Document',
+  bmp: 'Uncompressed',
+  original: 'Keep original format',
+};
+
+function mimeForFormat(format: OutFormat): string {
+  switch (format) {
+    case 'png': return 'image/png';
+    case 'jpg': return 'image/jpeg';
+    case 'webp': return 'image/webp';
+    case 'bmp': return 'image/bmp';
+    case 'pdf': return 'image/png'; // preview only
+    case 'original': return 'image/png'; // preview only
+  }
+}
+
+function extForFormat(format: OutFormat): string {
+  switch (format) {
+    case 'png': return 'png';
+    case 'jpg': return 'jpg';
+    case 'webp': return 'webp';
+    case 'bmp': return 'bmp';
+    case 'pdf': return 'pdf';
+    case 'original': return 'original';
+  }
+}
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB per image
@@ -80,6 +121,7 @@ export default function ImageCombinerClient() {
   const [normalize, setNormalize] = useState(false);
   const [format, setFormat] = useState<OutFormat>('png');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [resultDims, setResultDims] = useState<{ w: number; h: number } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Always-mounted input for "Add more" (post-upload the shell's dropzone
@@ -155,6 +197,7 @@ export default function ImageCombinerClient() {
     setNormalize(false);
     setFormat('png');
     setResultUrl(null);
+    setResultDims(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
     if (addMoreInputRef.current) addMoreInputRef.current.value = '';
   }, [imgCacheRef]);
@@ -163,6 +206,7 @@ export default function ImageCombinerClient() {
   useEffect(() => {
     if (images.length === 0) {
       setResultUrl(null);
+      setResultDims(null);
       return;
     }
     const timer = setTimeout(() => {
@@ -283,9 +327,20 @@ export default function ImageCombinerClient() {
           cursor += (layout === 'horizontal' ? d.w : d.h) + (i < ready.length - 1 ? gap : 0);
         }
 
-        const mime =
-          format === 'png' ? 'image/png' : format === 'jpeg' ? 'image/jpeg' : 'image/webp';
-        setResultUrl(canvas.toDataURL(mime, format === 'png' ? undefined : 0.92));
+        const mime = mimeForFormat(format);
+        const quality = (format === 'jpg' || format === 'webp') ? 0.92 : undefined;
+        let dataUrl: string;
+        try {
+          dataUrl = canvas.toDataURL(mime, quality);
+        } catch {
+          if (mime === 'image/bmp') {
+            dataUrl = canvas.toDataURL('image/png');
+          } else {
+            throw new Error('Conversion failed');
+          }
+        }
+        setResultUrl(dataUrl);
+        setResultDims({ w: cw, h: ch });
       } catch {
         // Guard: any canvas error (tainted canvas, OOM, etc.) → silently ignore
       }
@@ -295,13 +350,43 @@ export default function ImageCombinerClient() {
 
   // ─── Download ───────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
+    const baseName = `combined-${layout}-${images.length}images`;
+
+    // Original format — download the first source image's original file bytes.
+    if (format === 'original' && images.length > 0 && images[0]?.file) {
+      const file = images[0].file;
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+
     if (!resultUrl) return;
+
+    // PDF — use jsPDF with the PNG data URL of the combined canvas.
+    if (format === 'pdf') {
+      const w = resultDims?.w ?? 1;
+      const h = resultDims?.h ?? 1;
+      const orientation = w >= h ? 'landscape' : 'portrait';
+      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+      pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+      pdf.save(`${baseName}.pdf`);
+      return;
+    }
+
+    // PNG / JPG / WebP / BMP — download the data URL directly.
+    const isBmpFallback = format === 'bmp' && resultUrl.startsWith('data:image/png');
+    const ext = isBmpFallback ? 'png' : extForFormat(format);
     const a = document.createElement('a');
     a.href = resultUrl;
-    const ext = format === 'jpeg' ? 'jpg' : format;
-    a.download = `combined-${layout}-${images.length}images.${ext}`;
+    a.download = `${baseName}.${ext}`;
     a.click();
-  }, [resultUrl, format, layout, images.length]);
+  }, [resultUrl, resultDims, format, layout, images.length]);
 
   // Revoke resultUrl data URLs on unmount to free memory
   useEffect(() => {
@@ -559,19 +644,20 @@ export default function ImageCombinerClient() {
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Output Format
             </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(['png', 'jpeg', 'webp'] as const).map((f) => (
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((f) => (
                 <button
                   key={f}
                   type="button"
                   onClick={() => setFormat(f)}
-                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all ${
+                  title={FORMAT_DESCRIPTIONS[f]}
+                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${
                     format === f
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
                   }`}
                 >
-                  {f.toUpperCase()}
+                  {FORMAT_LABELS[f]}
                 </button>
               ))}
             </div>
@@ -584,7 +670,7 @@ export default function ImageCombinerClient() {
               disabled={!resultUrl}
               className="w-full h-11 font-semibold"
             >
-              <Download className="h-4 w-4 mr-2" /> Download {format.toUpperCase()}
+              <Download className="h-4 w-4 mr-2" /> Download {FORMAT_LABELS[format]}
             </Button>
             <p className="mt-2 text-[10px] text-muted-foreground text-center">
               {images.length} image{images.length !== 1 ? 's' : ''} · total {formatBytes(totalSize)}

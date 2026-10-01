@@ -13,6 +13,7 @@ import {
   ArrowDownLeft, ArrowDown, ArrowDownRight,
   Circle, type LucideIcon,
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 
 /**
  * Image Watermark — add a text watermark to an image to an image, 100% browser-based.
@@ -39,7 +40,47 @@ type Position =
   | 'top-left' | 'top-center' | 'top-right'
   | 'mid-left' | 'center' | 'mid-right'
   | 'bottom-left' | 'bottom-center' | 'bottom-right';
-type OutFormat = 'png' | 'jpeg' | 'webp';
+type OutFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
+
+const FORMAT_LABELS: Record<OutFormat, string> = {
+  png: 'PNG',
+  jpg: 'JPG',
+  webp: 'WebP',
+  pdf: 'PDF',
+  bmp: 'BMP',
+  original: 'Original',
+};
+
+const FORMAT_DESCRIPTIONS: Record<OutFormat, string> = {
+  png: 'Lossless + transparency',
+  jpg: 'Best for photos · smallest size',
+  webp: 'Modern · smallest file',
+  pdf: 'Document',
+  bmp: 'Uncompressed',
+  original: 'Keep original format',
+};
+
+function mimeForFormat(format: OutFormat): string {
+  switch (format) {
+    case 'png': return 'image/png';
+    case 'jpg': return 'image/jpeg';
+    case 'webp': return 'image/webp';
+    case 'bmp': return 'image/bmp';
+    case 'pdf': return 'image/png'; // preview only
+    case 'original': return 'image/png'; // preview only
+  }
+}
+
+function extForFormat(format: OutFormat): string {
+  switch (format) {
+    case 'png': return 'png';
+    case 'jpg': return 'jpg';
+    case 'webp': return 'webp';
+    case 'bmp': return 'bmp';
+    case 'pdf': return 'pdf';
+    case 'original': return 'original';
+  }
+}
 
 const FONT_FAMILIES: { key: FontFamily; label: string; stack: string }[] = [
   { key: 'sans', label: 'Sans', stack: 'Arial, Helvetica, sans-serif' },
@@ -80,6 +121,7 @@ export default function ImageWatermarkClient() {
 
   // Output
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [resultDims, setResultDims] = useState<{ w: number; h: number } | null>(null);
   const [format, setFormat] = useState<OutFormat>('png');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -118,6 +160,7 @@ export default function ImageWatermarkClient() {
     setOriginalFile(null);
     setOriginalDims(null);
     setResultUrl(null);
+    setResultDims(null);
     setText('Sample Text');
     setFontFamily('sans');
     setFontSize(48);
@@ -159,6 +202,13 @@ export default function ImageWatermarkClient() {
         if (!ctx) return;
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
+
+        // White background for JPG/BMP (no transparency support).
+        const needsBg = format === 'jpg' || format === 'bmp';
+        if (needsBg) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, outW, outH);
+        }
 
         // 1. Draw base image
         ctx.drawImage(imgRef.current, 0, 0, outW, outH);
@@ -237,8 +287,20 @@ export default function ImageWatermarkClient() {
 
         ctx.globalAlpha = 1.0;
 
-        const mime = format === 'png' ? 'image/png' : format === 'jpeg' ? 'image/jpeg' : 'image/webp';
-        setResultUrl(canvas.toDataURL(mime, format === 'png' ? undefined : 0.92));
+        const mime = mimeForFormat(format);
+        const quality = (format === 'jpg' || format === 'webp') ? 0.92 : undefined;
+        let dataUrl: string;
+        try {
+          dataUrl = canvas.toDataURL(mime, quality);
+        } catch {
+          if (mime === 'image/bmp') {
+            dataUrl = canvas.toDataURL('image/png');
+          } else {
+            throw new Error('Conversion failed');
+          }
+        }
+        setResultUrl(dataUrl);
+        setResultDims({ w: outW, h: outH });
       } catch {
         // Guard: any canvas error (tainted canvas, OOM, etc.) → silently ignore
       }
@@ -247,14 +309,43 @@ export default function ImageWatermarkClient() {
   }, [originalDims, text, fontFamily, fontSize, color, bold, italic, position, opacity, tile, tileAngle, format]);
 
   const handleDownload = useCallback(() => {
-    if (!resultUrl) return;
+    const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
+    const suffix = tile ? 'watermark' : 'text';
+
+    // Original format — download the actual original file bytes (no re-encoding).
+    if (format === 'original' && originalFile) {
+      const url = URL.createObjectURL(originalFile);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = originalFile.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+
+    if (!resultUrl || !resultDims) return;
+
+    // PDF — use jsPDF with the PNG data URL of the processed canvas.
+    if (format === 'pdf') {
+      const { w, h } = resultDims;
+      const orientation = w >= h ? 'landscape' : 'portrait';
+      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+      pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+      const filename = `${baseName}-${suffix}.pdf`;
+      pdf.save(filename);
+      return;
+    }
+
+    // PNG / JPG / WebP / BMP — download the data URL directly.
+    const isBmpFallback = format === 'bmp' && resultUrl.startsWith('data:image/png');
+    const ext = isBmpFallback ? 'png' : extForFormat(format);
     const a = document.createElement('a');
     a.href = resultUrl;
-    const ext = format === 'jpeg' ? 'jpg' : format;
-    const suffix = tile ? 'watermark' : 'text';
-    a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-${suffix}.${ext}`;
+    a.download = `${baseName}-${suffix}.${ext}`;
     a.click();
-  }, [resultUrl, originalFile, format, tile]);
+  }, [resultUrl, resultDims, originalFile, format, tile]);
 
   const hasImage = !!originalUrl;
 
@@ -431,19 +522,20 @@ export default function ImageWatermarkClient() {
           {/* Output format */}
           <div>
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
-            <div className="grid grid-cols-3 gap-2">
-              {(['png', 'jpeg', 'webp'] as const).map((f) => (
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((f) => (
                 <button
                   key={f}
                   type="button"
                   onClick={() => setFormat(f)}
-                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all ${
+                  title={FORMAT_DESCRIPTIONS[f]}
+                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${
                     format === f
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
                   }`}
                 >
-                  {f.toUpperCase()}
+                  {FORMAT_LABELS[f]}
                 </button>
               ))}
             </div>
@@ -451,8 +543,8 @@ export default function ImageWatermarkClient() {
 
           {/* Download */}
           <div className="border-t border-border/40 pt-4">
-            <Button onClick={handleDownload} disabled={!resultUrl} className="w-full h-11 font-semibold">
-              <Download className="h-4 w-4 mr-2" /> Download {format.toUpperCase()}
+            <Button onClick={handleDownload} disabled={!resultUrl && format !== 'original'} className="w-full h-11 font-semibold">
+              <Download className="h-4 w-4 mr-2" /> Download {FORMAT_LABELS[format]}
             </Button>
           </div>
         </>

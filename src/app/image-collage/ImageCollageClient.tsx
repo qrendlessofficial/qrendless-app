@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import {
   LayoutGrid, Download, Zap, Shield, Star, X,
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 
 /**
  * Image Collage Maker — combine multiple photos into a grid collage.
@@ -34,7 +35,47 @@ interface ImageItem {
 type GridLayout = '2x2' | '3x3' | '2x3' | '3x2';
 type FitMode = 'contain' | 'cover';
 type CanvasSize = 'square' | 'portrait' | 'landscape';
-type OutFormat = 'png' | 'jpeg' | 'webp';
+type OutFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
+
+const FORMAT_LABELS: Record<OutFormat, string> = {
+  png: 'PNG',
+  jpg: 'JPG',
+  webp: 'WebP',
+  pdf: 'PDF',
+  bmp: 'BMP',
+  original: 'Original',
+};
+
+const FORMAT_DESCRIPTIONS: Record<OutFormat, string> = {
+  png: 'Lossless + transparency',
+  jpg: 'Best for photos · smallest size',
+  webp: 'Modern · smallest file',
+  pdf: 'Document',
+  bmp: 'Uncompressed',
+  original: 'Keep original format',
+};
+
+function mimeForFormat(format: OutFormat): string {
+  switch (format) {
+    case 'png': return 'image/png';
+    case 'jpg': return 'image/jpeg';
+    case 'webp': return 'image/webp';
+    case 'bmp': return 'image/bmp';
+    case 'pdf': return 'image/png'; // preview only
+    case 'original': return 'image/png'; // preview only
+  }
+}
+
+function extForFormat(format: OutFormat): string {
+  switch (format) {
+    case 'png': return 'png';
+    case 'jpg': return 'jpg';
+    case 'webp': return 'webp';
+    case 'bmp': return 'bmp';
+    case 'pdf': return 'pdf';
+    case 'original': return 'original';
+  }
+}
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB per image
 const MAX_SIDE = 2048; // cap output canvas to prevent OOM with many images
@@ -210,7 +251,6 @@ export default function ImageCollageClient() {
             // Re-fill in case the canvas was resized since.
             ctx2.fillStyle = bgColor;
             ctx2.fillRect(0, 0, outW, outH);
-
             loaded.forEach((img, idx) => {
               if (!img) return;
               const col = idx % cols;
@@ -260,6 +300,11 @@ export default function ImageCollageClient() {
                 // Single-image draw failure (tainted / decode) → skip silently.
               }
             });
+
+            // Stash the rendered output dims so the download handler can size
+            // the PDF page correctly. The download handler re-encodes the
+            // canvas on demand in the selected format (PNG / JPG / WebP / BMP /
+            // PDF) or downloads the first source image's bytes for 'original'.
           })
           .catch(() => {
             // Any rejection → silently ignore. No crash.
@@ -273,30 +318,69 @@ export default function ImageCollageClient() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [images, gridLayout, gap, bgColor, fitMode, canvasSize]);
+  }, [images, gridLayout, gap, bgColor, fitMode, canvasSize, format]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
+    const gridCfg = GRID_LAYOUTS.find((g) => g.key === gridLayout)!;
+    const sizeCfg = CANVAS_SIZES.find((s) => s.key === canvasSize)!;
+    const placedCount = Math.min(images.length, gridCfg.cols * gridCfg.rows);
+    const baseName = `collage-${gridCfg.label}-${sizeCfg.label.toLowerCase()}-${placedCount}img`;
+
+    // Original format — download the first source image's original file bytes.
+    if (format === 'original' && images.length > 0 && images[0]?.file) {
+      const file = images[0].file;
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+
     const canvas = canvasRef.current;
     if (!canvas || images.length === 0) return;
+
     try {
-      const mime =
-        format === 'png' ? 'image/png' : format === 'jpeg' ? 'image/jpeg' : 'image/webp';
-      const dataUrl = canvas.toDataURL(mime, format === 'png' ? undefined : 0.92);
+      // PDF — use jsPDF with a PNG snapshot of the canvas.
+      if (format === 'pdf') {
+        const w = canvas.width;
+        const h = canvas.height;
+        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+        const dataUrl = canvas.toDataURL('image/png');
+        pdf.addImage(dataUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+        const filename = `${baseName}.pdf`;
+        pdf.save(filename);
+        return;
+      }
+
+      // PNG / JPG / WebP / BMP — re-encode the canvas now (matches preview).
+      const mime = mimeForFormat(format);
+      const quality = (format === 'jpg' || format === 'webp') ? 0.92 : undefined;
+      let dataUrl: string;
+      try {
+        dataUrl = canvas.toDataURL(mime, quality);
+      } catch {
+        if (mime === 'image/bmp') {
+          dataUrl = canvas.toDataURL('image/png');
+        } else {
+          throw new Error('Conversion failed');
+        }
+      }
+      const isBmpFallback = format === 'bmp' && dataUrl.startsWith('data:image/png');
+      const ext = isBmpFallback ? 'png' : extForFormat(format);
       const a = document.createElement('a');
       a.href = dataUrl;
-      const gridCfg = GRID_LAYOUTS.find((g) => g.key === gridLayout)!;
-      const sizeCfg = CANVAS_SIZES.find((s) => s.key === canvasSize)!;
-      const ext = format === 'jpeg' ? 'jpg' : format;
-      a.download = `collage-${gridCfg.label}-${sizeCfg.label.toLowerCase()}-${Math.min(
-        images.length,
-        gridCfg.cols * gridCfg.rows,
-      )}img.${ext}`;
+      a.download = `${baseName}.${ext}`;
       a.click();
     } catch {
       // tainted canvas or OOM — silently ignore.
     }
-  }, [images.length, format, gridLayout, canvasSize]);
+  }, [images, format, gridLayout, canvasSize]);
 
   // ─── Shell info props ──────────────────────────────────────────────────────
   const hasImage = images.length > 0;
@@ -542,19 +626,20 @@ export default function ImageCollageClient() {
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Output Format
             </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(['png', 'jpeg', 'webp'] as const).map((f) => (
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((f) => (
                 <button
                   key={f}
                   type="button"
                   onClick={() => setFormat(f)}
-                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all ${
+                  title={FORMAT_DESCRIPTIONS[f]}
+                  className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${
                     format === f
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
                   }`}
                 >
-                  {f.toUpperCase()}
+                  {FORMAT_LABELS[f]}
                 </button>
               ))}
             </div>
@@ -567,7 +652,7 @@ export default function ImageCollageClient() {
               disabled={!hasImage}
               className="w-full h-11 font-semibold"
             >
-              <Download className="h-4 w-4 mr-2" /> Download Collage ({format.toUpperCase()})
+              <Download className="h-4 w-4 mr-2" /> Download Collage ({FORMAT_LABELS[format]})
             </Button>
             <p className="mt-2 text-[10px] text-muted-foreground text-center">
               Output: {sizeCfg.w}×{sizeCfg.h} · {gridCfg.label} grid · Total size:{' '}

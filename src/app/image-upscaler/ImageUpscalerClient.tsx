@@ -4,9 +4,50 @@ import ImageToolShell from '@/components/shared/ImageToolShell';
 import { Download, Zap, Shield, Star, Maximize, Sparkles, Wand2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { jsPDF } from 'jspdf';
 
 type UpscaleMethod = 'smooth' | 'sharp' | 'lanczos';
-type OutputFormat = 'png' | 'jpeg' | 'webp';
+type OutputFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
+
+const FORMAT_LABELS: Record<OutputFormat, string> = {
+  png: 'PNG',
+  jpg: 'JPG',
+  webp: 'WebP',
+  pdf: 'PDF',
+  bmp: 'BMP',
+  original: 'Original',
+};
+
+const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
+  png: 'Lossless + transparency',
+  jpg: 'Best for photos · smallest size',
+  webp: 'Modern · smallest file',
+  pdf: 'Document',
+  bmp: 'Uncompressed',
+  original: 'Keep original format',
+};
+
+function mimeForFormat(format: OutputFormat): string {
+  switch (format) {
+    case 'png': return 'image/png';
+    case 'jpg': return 'image/jpeg';
+    case 'webp': return 'image/webp';
+    case 'bmp': return 'image/bmp';
+    case 'pdf': return 'image/png'; // preview only
+    case 'original': return 'image/png'; // preview only
+  }
+}
+
+function extForFormat(format: OutputFormat): string {
+  switch (format) {
+    case 'png': return 'png';
+    case 'jpg': return 'jpg';
+    case 'webp': return 'webp';
+    case 'bmp': return 'bmp';
+    case 'pdf': return 'pdf';
+    case 'original': return 'original';
+  }
+}
 
 const MAX_OUTPUT_DIM = 8192;
 
@@ -196,6 +237,7 @@ export default function ImageUpscalerClient() {
   const [method, setMethod] = useState<UpscaleMethod>('smooth');
   const [edgeEnhance, setEdgeEnhance] = useState(false);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [resultDims, setResultDims] = useState<{ w: number; h: number } | null>(null);
   const [processing, setProcessing] = useState(false);
   const [format, setFormat] = useState<OutputFormat>('png');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -215,7 +257,7 @@ export default function ImageUpscalerClient() {
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); if (e.dataTransfer.files?.[0]) loadFile(e.dataTransfer.files[0]); }, [loadFile]);
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
-  const handleReset = useCallback(() => { setOriginalUrl(null); setOriginalFile(null); setOriginalDims(null); setResultUrl(null); setScale(2); setMethod('smooth'); setEdgeEnhance(false); setProcessing(false); if (fileInputRef.current) fileInputRef.current.value = ''; }, []);
+  const handleReset = useCallback(() => { setOriginalUrl(null); setOriginalFile(null); setOriginalDims(null); setResultUrl(null); setResultDims(null); setScale(2); setMethod('smooth'); setEdgeEnhance(false); setProcessing(false); if (fileInputRef.current) fileInputRef.current.value = ''; }, []);
 
   useEffect(() => {
     if (!imgRef.current || !originalDims) return;
@@ -230,6 +272,13 @@ export default function ImageUpscalerClient() {
         canvas.height = target.height;
         const ctx = canvas.getContext('2d');
         if (!ctx) { setResultUrl(null); setProcessing(false); return; }
+
+        // White background for JPG/BMP (no transparency support).
+        const needsBg = format === 'jpg' || format === 'bmp';
+        if (needsBg) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, target.width, target.height);
+        }
 
         if (method === 'lanczos') {
           // Read source ImageData from a same-size scratch canvas.
@@ -256,12 +305,25 @@ export default function ImageUpscalerClient() {
           }
         }
 
-        const mime = format === 'png' ? 'image/png' : format === 'jpeg' ? 'image/jpeg' : 'image/webp';
-        setResultUrl(canvas.toDataURL(mime, 0.92));
+        const mime = mimeForFormat(format);
+        const quality = (format === 'jpg' || format === 'webp') ? 0.92 : undefined;
+        let dataUrl: string;
+        try {
+          dataUrl = canvas.toDataURL(mime, quality);
+        } catch {
+          if (mime === 'image/bmp') {
+            dataUrl = canvas.toDataURL('image/png');
+          } else {
+            throw new Error('Conversion failed');
+          }
+        }
+        setResultUrl(dataUrl);
+        setResultDims({ w: target.width, h: target.height });
       } catch (err) {
         // Never crash the page on huge images / OOM.
         console.error('ImageUpscaler: processing failed', err);
         setResultUrl(null);
+        setResultDims(null);
       } finally {
         setProcessing(false);
       }
@@ -270,11 +332,43 @@ export default function ImageUpscalerClient() {
   }, [originalDims, scale, format, method, edgeEnhance]);
 
   const handleDownload = useCallback(() => {
-    if (!resultUrl) return;
-    const a = document.createElement('a'); a.href = resultUrl;
-    a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-${scale}x-${method}.${format === 'jpeg' ? 'jpg' : format}`;
+    const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
+    const suffix = `${scale}x-${method}`;
+
+    // Original format — download the actual original file bytes (no re-encoding).
+    if (format === 'original' && originalFile) {
+      const url = URL.createObjectURL(originalFile);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = originalFile.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+
+    if (!resultUrl || !resultDims) return;
+
+    // PDF — use jsPDF with the PNG data URL of the processed canvas.
+    if (format === 'pdf') {
+      const { w, h } = resultDims;
+      const orientation = w >= h ? 'landscape' : 'portrait';
+      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+      pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+      const filename = `${baseName}-${suffix}.pdf`;
+      pdf.save(filename);
+      return;
+    }
+
+    // PNG / JPG / WebP / BMP — download the data URL directly.
+    const isBmpFallback = format === 'bmp' && resultUrl.startsWith('data:image/png');
+    const ext = isBmpFallback ? 'png' : extForFormat(format);
+    const a = document.createElement('a');
+    a.href = resultUrl;
+    a.download = `${baseName}-${suffix}.${ext}`;
     a.click();
-  }, [resultUrl, originalFile, scale, method, format]);
+  }, [resultUrl, resultDims, originalFile, scale, method, format]);
 
   const hasImage = !!originalUrl;
   const actualDims = originalDims ? computeCappedDims(originalDims.width, originalDims.height, scale) : null;
@@ -309,9 +403,9 @@ export default function ImageUpscalerClient() {
           )}
         </div>
         <div><label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
-          <div className="grid grid-cols-3 gap-2">
-            {(['png', 'jpeg', 'webp'] as const).map(f => (
-              <button key={f} type="button" onClick={() => setFormat(f)} className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{f.toUpperCase()}</button>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+            {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map(f => (
+              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
             ))}
           </div>
         </div>
@@ -326,7 +420,7 @@ export default function ImageUpscalerClient() {
           <p className="mt-1.5 text-[10px] text-muted-foreground">Boosts edges & detail: <span className="font-mono">out = orig + 0.6×(orig − blur)</span>. Off by default.</p>
         </div>
         <div className="border-t border-border/40 pt-4">
-          <Button onClick={handleDownload} disabled={!resultUrl || processing} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {scale}x · {method === 'smooth' ? 'Smooth' : method === 'sharp' ? 'Sharp' : 'Lanczos'} · {format.toUpperCase()}</Button>
+          <Button onClick={handleDownload} disabled={(!resultUrl && format !== 'original') || processing} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {scale}x · {method === 'smooth' ? 'Smooth' : method === 'sharp' ? 'Sharp' : 'Lanczos'} · {FORMAT_LABELS[format]}</Button>
         </div>
       </>}
       features={[
