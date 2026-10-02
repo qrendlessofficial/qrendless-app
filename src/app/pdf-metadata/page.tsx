@@ -97,11 +97,6 @@ const softwareSchema = {
     'Works on phone, tablet, and desktop',
     'Download PDF with updated metadata',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.8',
-    ratingCount: '740',
-  },
 };
 
 const faqSchema = {

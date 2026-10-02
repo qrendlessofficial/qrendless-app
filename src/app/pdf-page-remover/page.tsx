@@ -97,11 +97,6 @@ const softwareSchema = {
     'No signup, no watermark, no server upload',
     'Works on phone, tablet, and desktop',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    ratingCount: '780',
-  },
 };
 
 const faqSchema = {

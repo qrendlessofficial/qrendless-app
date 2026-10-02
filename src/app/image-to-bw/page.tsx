@@ -99,11 +99,6 @@ const softwareSchema = {
     'Download as PNG, JPG, or WebP',
     '100% browser-based, no upload, no signup',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    ratingCount: '1280',
-  },
 };
 
 const faqSchema = {

@@ -96,11 +96,6 @@ const softwareSchema = {
     'Drag-drop, click, or paste to upload',
     'Works on phone, tablet, and desktop',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.7',
-    ratingCount: '560',
-  },
 };
 
 const faqSchema = {

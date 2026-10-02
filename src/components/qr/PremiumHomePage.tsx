@@ -2169,16 +2169,6 @@ export default function PremiumHomePage() {
                 className="flex justify-center lg:justify-start mb-2 sm:mb-3"
               >
                 <div className="flex items-center gap-1.5 sm:gap-2 sm:backdrop-blur-sm rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Users className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-indigo-300" />
-                    50K+
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" />
-                    4.9★
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
                     <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     Free · No Signup

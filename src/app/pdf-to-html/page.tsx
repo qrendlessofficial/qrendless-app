@@ -97,11 +97,6 @@ const softwareSchema = {
     '100% browser-based using pdf.js',
     'No signup, no watermark, no server upload',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.8',
-    ratingCount: '720',
-  },
 };
 
 const faqSchema = {

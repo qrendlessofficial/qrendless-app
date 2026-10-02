@@ -100,11 +100,6 @@ const softwareSchema = {
     'Copy full EXIF report as JSON',
     '100% browser-based using ExifReader library',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    ratingCount: '1280',
-  },
 };
 
 const faqSchema = {

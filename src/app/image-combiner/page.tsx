@@ -99,11 +99,6 @@ const softwareSchema = {
     '100% browser-based using the HTML5 Canvas API',
     'No signup, no server upload, no watermark on output',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    ratingCount: '1280',
-  },
 };
 
 const faqSchema = {

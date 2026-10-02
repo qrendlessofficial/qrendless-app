@@ -99,11 +99,6 @@ const softwareSchema = {
     'Adjustable pixel size and palette',
     'Download as PNG, JPG, or WebP',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    ratingCount: '1280',
-  },
 };
 
 const faqSchema = {

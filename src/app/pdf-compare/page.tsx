@@ -97,11 +97,6 @@ const softwareSchema = {
     'Download comparison report as HTML',
     '100% browser-based — no signup, no watermark, no server upload',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.7',
-    ratingCount: '460',
-  },
 };
 
 const faqSchema = {

@@ -119,13 +119,6 @@ const apiSchema = {
     'Cloudflare Pages Function — edge-sandboxed runtime',
     'Zero-harm privacy: no PII logging, no tracking cookies, data discarded after generation',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    reviewCount: '50',
-    bestRating: '5',
-    worstRating: '5',
-  },
 };
 
 // ─── JSON-LD: FAQPage schema (10 FAQs for rich snippets) ─────────────────────

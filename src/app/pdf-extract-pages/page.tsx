@@ -98,11 +98,6 @@ const softwareSchema = {
     'No signup, no watermark, no server upload',
     'Works on any PDF size',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.8',
-    ratingCount: '640',
-  },
 };
 
 const faqSchema = {

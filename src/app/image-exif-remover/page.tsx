@@ -96,11 +96,6 @@ const softwareSchema = {
     'Download as PNG, JPG, or WebP',
     '100% browser-based using HTML5 Canvas API',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    ratingCount: '1280',
-  },
 };
 
 const faqSchema = {

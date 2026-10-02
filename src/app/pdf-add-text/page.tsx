@@ -98,11 +98,6 @@ const softwareSchema = {
     '100% browser-based using pdf-lib',
     'No signup, no watermark, no server upload',
   ],
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.8',
-    ratingCount: '610',
-  },
 };
 
 const faqSchema = {
