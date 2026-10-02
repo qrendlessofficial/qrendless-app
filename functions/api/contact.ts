@@ -37,13 +37,29 @@ interface Env {
   EMAIL_WORKER_URL?: string;
   EMAIL_SECRET?: string;
   TURNSTILE_SECRET_KEY?: string;
+  ADMIN_TOKEN?: string;
 }
 
-// Hardcoded fallbacks — Cloudflare Pages env vars API is broken (error 8000000)
-// These ensure the contact form works even without dashboard env vars set.
-// Safe to hardcode: worker URL is public, Turnstile secret is server-side only.
-const EMAIL_WORKER_URL_FALLBACK = 'https://qrendless-email-worker.qrendless-official.workers.dev';
-const TURNSTILE_SECRET_FALLBACK = 'REMOVED';
+// ─── Helper: Constant-time string comparison (timing-attack safe) ──────────
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  const encoder = new TextEncoder();
+  const bufA = encoder.encode(a);
+  const bufB = encoder.encode(b);
+  let result = 0;
+  for (let i = 0; i < bufA.length; i++) {
+    result |= bufA[i] ^ bufB[i];
+  }
+  return result === 0;
+}
+
+// ─── Helper: Verify ADMIN_TOKEN from Authorization header ───────────────────
+function requireAdmin(context: { request: { headers: { get: (name: string) => string | null } }, env: Env }): boolean {
+  const authHeader = context.request.headers.get('Authorization') || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '');
+  const adminToken = context.env.ADMIN_TOKEN;
+  return !!adminToken && constantTimeEqual(token, adminToken);
+}
 
 // ─── Rate limit constants ──────────────────────────────────────────────────
 const MAX_SUBMISSIONS_PER_IP_PER_HOUR = 3;
@@ -112,11 +128,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // If Turnstile is configured, a valid token is MANDATORY — no exceptions.
     // This is the core bot-stopping layer. Without it, anyone hitting the API
     // directly (bypassing the form) could submit without verification.
-    if (context.env.TURNSTILE_SECRET_KEY || TURNSTILE_SECRET_FALLBACK) {
+    if (context.env.TURNSTILE_SECRET_KEY) {
       if (!turnstileToken) {
         return jsonResponse({ error: 'Please complete the security check (Turnstile).' }, 400);
       }
-      const isHuman = await verifyTurnstile(turnstileToken, context.env.TURNSTILE_SECRET_KEY || TURNSTILE_SECRET_FALLBACK, clientIp);
+      const isHuman = await verifyTurnstile(turnstileToken, context.env.TURNSTILE_SECRET_KEY, clientIp);
       if (!isHuman) {
         return jsonResponse({ error: 'Security verification failed. Please try again.' }, 403);
       }
@@ -190,7 +206,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // REPLY MECHANISM:
     // The notification email includes a "Reply to [user]" button (mailto: link).
     // When admin clicks it, Gmail opens compose TO the user's email address.
-    if (context.env.EMAIL_WORKER_URL || EMAIL_WORKER_URL_FALLBACK) {
+    if (context.env.EMAIL_WORKER_URL) {
       try {
         const replySubject = encodeURIComponent(`Re: Your message to Qrendless`);
         const replyBody = encodeURIComponent(
@@ -251,7 +267,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           headers['X-Email-Secret'] = context.env.EMAIL_SECRET;
         }
 
-        await fetch(context.env.EMAIL_WORKER_URL || EMAIL_WORKER_URL_FALLBACK, {
+        await fetch(context.env.EMAIL_WORKER_URL, {
           method: 'POST',
           headers,
           body: JSON.stringify({
@@ -277,8 +293,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 };
 
-// GET /api/contact — List submissions (for admin panel)
+// GET /api/contact — List submissions (admin only, requires ADMIN_TOKEN)
 export const onRequestGet: PagesFunction<Env> = async (context) => {
+  // ─── Auth: require ADMIN_TOKEN ─────────────────────────────────────────────
+  if (!requireAdmin(context)) {
+    return jsonResponse({ error: 'Forbidden' }, 403);
+  }
+
   if (!context.env.DB) {
     return jsonResponse({ submissions: [] }, 200);
   }
@@ -301,10 +322,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 // Body: { "id": 5 } to delete one, or { "all": true } to delete all
 export const onRequestDelete: PagesFunction<Env> = async (context) => {
   // ─── Auth: require ADMIN_TOKEN ─────────────────────────────────────────────
-  const authHeader = context.request.headers.get('Authorization') || '';
-  const token = authHeader.replace(/^Bearer\s+/i, '');
-  const adminToken = context.env.ADMIN_TOKEN;
-  if (!adminToken || !constantTimeEqual(token, adminToken)) {
+  if (!requireAdmin(context)) {
     return jsonResponse({ error: 'Forbidden' }, 403);
   }
 
