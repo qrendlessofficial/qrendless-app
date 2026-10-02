@@ -33,10 +33,10 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://qrendless.pro"),
   // ─── Title: Brand in home only (ilovepdf/smallpdf pattern). Tool pages omit brand for max keyword space. ───
   // ─── Rule: title = og:title = twitter:title on every page (ilovepdf/smallpdf standard) ───
-  title: "Free QR Code Generator & Scanner Online | QREndlessPro",
+  title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro",
   // ─── Description: 154 chars, action-oriented, lists top tools, CTA (ilovepdf pattern) ───
   description:
-    "Free QR code generator, scanner & decoder online. Create WiFi, vCard, UPI QR codes, customize with logo, bulk-generate 5,000+ — no sign-up, browser-based.",
+    "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.",
   // ─── Keywords: Organized by search intent (Bing/Yahoo still use these) ───
   // Group 1: Core tool names (highest search volume)
   // Group 2: Use-case & industry keywords (long-tail)
@@ -179,9 +179,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Free QR Code Generator & Scanner Online | QREndlessPro",
+    title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro",
     description:
-      "Free QR code generator, scanner & decoder online. Create WiFi, vCard, UPI QR codes, customize with logo, bulk-generate 5,000+ — no sign-up, browser-based.",
+      "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.",
     url: "https://qrendless.pro/",
     siteName: "QREndlessPro",
     type: "website",
@@ -191,15 +191,15 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Free QR Code Generator, Scanner & Bulk Tools — QREndlessPro",
+        alt: "Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndlessPro",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro",
+    title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro",
     description:
-      "Generate, scan, decode & customize QR codes free. 1,421+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
+      "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.",
     images: ["/og-image.png"],
     site: "@QREndlessPro",
   },
@@ -272,9 +272,9 @@ export default async function RootLayout({
         <meta property="og:image" content="https://qrendless.pro/og-image.png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content="Free QR Code Generator, Scanner & Bulk Tools — QREndlessPro" />
+        <meta property="og:image:alt" content="Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndlessPro" />
         <meta name="twitter:image" content="https://qrendless.pro/og-image.png" />
-        <meta name="twitter:image:alt" content="Free QR Code Generator, Scanner & Bulk Tools — QREndlessPro" />
+        <meta name="twitter:image:alt" content="Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndlessPro" />
         {/* CSP nonce — exposed via meta tag so client components (ThemeProvider)
             can read it and pass it to their inline <script> tags. The nonce is
             unique per request and validated by the CSP header, so exposing it
@@ -334,7 +334,7 @@ export default async function RootLayout({
               name: "QREndlessPro",
               alternateName: "Free QR Code Generator & Toolkit",
               url: "https://qrendless.pro",
-              description: "Free QR code generator, scanner, decoder, enhancer, customizer & bulk toolkit. 1,421+ QR types, 7 export formats. No sign-up, no watermarks, 100% browser-based.",
+              description: "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no watermarks, 100% browser-based. Works offline as PWA.",
               inLanguage: "en",
               isAccessibleForFree: true,
               potentialAction: {
@@ -365,7 +365,7 @@ export default async function RootLayout({
               url: "https://qrendless.pro",
               logo: "https://qrendless.pro/icon-512.png",
               description:
-                "Free QR code generator, scanner, decoder, enhancer, customizer, bulk & expiry checker toolkit. 1,421+ QR types, 7 tools, 7 export formats. 100% browser-based, no sign-up, no watermarks.",
+                "Free QR, barcode, calculator, image & PDF tools. 70+ browser-based tools, no sign-up, no watermarks, 100% private.",
               sameAs: [
                 "https://twitter.com/QREndlessPro",
                 "https://github.com/qrendlesspro",
@@ -386,6 +386,14 @@ export default async function RootLayout({
                 "Bulk QR Code Production",
                 "QR Code Decoding",
                 "QR Code Enhancement",
+                "Online Calculators",
+                "Image Editing",
+                "Image Resizing",
+                "Image Cropping",
+                "PDF Tools",
+                "Password Generation",
+                "Unit Conversion",
+                "Developer Tools",
               ],
             }),
           }}

@@ -21,9 +21,9 @@ import SiteReviewBanner from '@/components/shared/SiteReviewBanner';
 // specifically for the homepage route.
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Generator & Scanner Online | QREndlessPro',
+  title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro',
   description:
-    'Free QR code generator, scanner & decoder online. Create WiFi, vCard, UPI QR codes, customize with logo, bulk-generate 5,000+ — no sign-up, browser-based.',
+    '70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.',
   alternates: {
     canonical: 'https://qrendless.pro/',
     languages: {
@@ -32,16 +32,16 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free QR Code Generator & Scanner Online | QREndlessPro',
+    title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro',
     description:
-      'Free QR code generator, scanner & decoder online. Create WiFi, vCard, UPI QR codes, customize with logo, bulk-generate 5,000+ — no sign-up, browser-based.',
+      '70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.',
     url: 'https://qrendless.pro/',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Generator & Scanner Online | QREndlessPro',
+    title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro',
     description:
-      'Free QR code generator, scanner & decoder online. Create WiFi, vCard, UPI QR codes, customize with logo, bulk-generate 5,000+ — no sign-up, browser-based.',
+      '70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private.',
   },
 };
 

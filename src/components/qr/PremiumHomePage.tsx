@@ -2191,7 +2191,7 @@ export default function PremiumHomePage() {
                 className="mb-1 sm:mb-2"
               >
                 <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight text-white leading-[1.1]">
-                  Free QR Code{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">Generator, Scanner & Decoder</span>
+                  Free 70+ Tools{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">QR, Barcode, Calculator, Image & PDF</span>
                 </h1>
               </div>
 
@@ -2199,7 +2199,7 @@ export default function PremiumHomePage() {
               <p
                 className="text-xs sm:text-sm text-white/70 max-w-md mx-auto lg:mx-0 leading-snug"
               >
-                {TOTAL_TYPES.toLocaleString()}+ QR types · Generate, scan, decode, customize & bulk-create — URL, WiFi, vCard, UPI & more
+                70+ free tools · QR & barcode, 28 calculators, 18 image tools, PDF & generators — 100% browser-based, no sign-up
               </p>
 
               {/* ── CTA Buttons (desktop only — on mobile, shown in separate section below) ── */}
