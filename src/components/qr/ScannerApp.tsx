@@ -761,6 +761,26 @@ function CameraScanner() {
     drawBoundingBoxes(liveDetections);
   }, [liveDetections, drawBoundingBoxes]);
 
+  // ─── H7: Camera leak on unmount ────────────────────────────────────────────
+  // If the user navigates away while the camera is still active (e.g. via
+  // the browser back button, a route change, or by closing the tab), the
+  // underlying MediaStream tracks were NOT being stopped — the browser
+  // kept the camera light green, leaving the user with the impression
+  // that the page was still recording. This useEffect runs ONLY its
+  // cleanup on unmount (empty deps) and guarantees every track is stopped.
+  // Safe to call even when the stream is already null.
+  useEffect(() => {
+    return () => {
+      stopCameraResources();
+      // Belt-and-suspenders: also flip the store flag so any other
+      // subscriber (e.g. the UI "Camera active" pill) reflects reality.
+      const store = useScannerStore.getState();
+      store.setCameraActive(false);
+      store.setTorchActive(false);
+      store.setZoom(1);
+    };
+  }, [stopCameraResources]);
+
   // ─── Stop scanning handler ──────────────────────────────────────────────
 
   const handleStopScanning = useCallback(() => {

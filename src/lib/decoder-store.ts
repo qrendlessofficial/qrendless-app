@@ -152,15 +152,30 @@ function escapeHtml(str: string): string {
 
 /**
  * Sanitize URLs to block dangerous protocol schemes (XSS prevention).
- * Blocks: javascript:, data:, vbscript: (case-insensitive)
+ * Blocks: javascript:, data:, vbscript:, file: (case-insensitive).
+ *
+ * M6 SECURITY FIX (control-char bypass): the previous implementation only
+ * trimmed the URL and compared the literal scheme prefix. Browsers strip
+ * ASCII control chars (0x00-0x20, 0x7F) when parsing URL schemes, so an
+ * input like `java\tscript:alert(1)` would slip past the check and then
+ * execute as `javascript:alert(1)` once the browser re-parsed it.
+ *
+ * The fix mirrors the gold-standard isUrlSafe() in scanner-store.ts:
+ *   1. Strip ALL ASCII control chars + whitespace (0x00-0x20, 0x7F)
+ *      BEFORE the scheme comparison.
+ *   2. Add `file:` to the blocked schemes list (it was missing here).
+ *
+ * If the URL is rejected, we return a harmless `#unsafe-url-blocked`
+ * fragment so downstream `<a href="...">` rendering does not navigate.
  */
+const DECODER_DANGEROUS_SCHEMES = ['javascript:', 'data:', 'vbscript:', 'file:'];
+
 function sanitizeHref(url: string): string {
-  const trimmed = url.trim().toLowerCase();
-  if (
-    trimmed.startsWith('javascript:') ||
-    trimmed.startsWith('data:') ||
-    trimmed.startsWith('vbscript:')
-  ) {
+  // Strip ALL control chars + whitespace before scheme detection.
+  // The browser does this during URL parsing — we mirror it here so an
+  // attacker cannot smuggle a dangerous scheme past the literal check.
+  const stripped = url.replace(/[\x00-\x20\x7f]/g, '').toLowerCase();
+  if (DECODER_DANGEROUS_SCHEMES.some((scheme) => stripped.startsWith(scheme))) {
     return '#unsafe-url-blocked';
   }
   return url;

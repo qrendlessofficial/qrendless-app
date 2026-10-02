@@ -215,6 +215,93 @@ async function dualDelete(key: string): Promise<void> {
 // ─── Per-key registry: tracks whether save is "armed" yet ───────────────────
 const registry = new Map<string, { armed: boolean }>();
 
+// ─── H1: Sensitive-field redaction (privacy protection) ───────────────────────
+//
+// Auto-save writes the Zustand store state to BOTH IndexedDB AND localStorage.
+// For a QR generator this means WiFi passwords, vCard phone numbers/emails,
+// UPI payment IDs, scanned QR content (camera capture), and decoder-uploaded
+// images (data URLs) end up on disk in PLAINTEXT, even when
+// `navigator.storage.persist()` is requested (persist() only guarantees the
+// browser won't evict the origin's storage — it does NOT encrypt at rest).
+//
+// Mitigation: never persist those sensitive fields. We replace them with a
+// placeholder string and skip applying them on restore (so the in-memory
+// store keeps its current — usually empty — value rather than showing
+// "[not persisted for privacy]" to the user). Non-sensitive UI / visual
+// settings (colors, size, dot style, frame, logo position, ECC level, etc.)
+// are still saved so the user's customization survives the next visit.
+const PRIVACY_PLACEHOLDER = '[not persisted for privacy]';
+
+// Field names that are ALWAYS sensitive regardless of QR type.
+// `ssid` / `password`        → WiFi QR data
+// `scanHistory`              → decoded QR content from the camera
+// `originalImage`            → decoder uploaded image (data URL of user's photo)
+const ALWAYS_SENSITIVE_FIELDS = new Set<string>([
+  'ssid',
+  'password',
+  'scanHistory',
+  'originalImage',
+]);
+
+// QR types whose `text`/`data` payload embeds personal/financial information.
+// Keys are normalized (lowercase, non-alphanumerics stripped) before lookup.
+const SENSITIVE_QR_TYPES = new Set<string>([
+  'wifi',
+  'vcard',
+  'upi',
+  'email',
+  'emailaddress',
+  'mailto',
+  'sms',
+  'phone',
+  'phonenumber',
+  'tel',
+]);
+
+function isSensitiveQrType(type: unknown): boolean {
+  if (typeof type !== 'string') return false;
+  const normalized = type.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return SENSITIVE_QR_TYPES.has(normalized);
+}
+
+/**
+ * H1: Replace sensitive data fields with a privacy placeholder before
+ * serialization. The placeholder is NOT applied to the in-memory store
+ * (the save path works on a clone); restore skips placeholder values so
+ * the in-memory store keeps whatever it already had. Non-sensitive
+ * fields (colors, sizes, dot style, frame, logo position, ECC level,
+ * etc.) are preserved as before.
+ *
+ * NB: This is a SHALLOW pass over top-level store keys. It deliberately
+ * does NOT recurse — Zustand stores in this codebase keep the sensitive
+ * values directly at the top level (ssid/password on the WiFi store,
+ * scanHistory on the scanner store, originalImage on the decoder store,
+ * text/data on the main QR generator + customize + bulk stores). If a
+ * future store nests sensitive data inside a sub-object, that sub-object
+ * must be added to ALWAYS_SENSITIVE_FIELDS by name instead.
+ */
+function redactSensitiveFields(state: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  // The QR "type" can live under different keys depending on the store
+  // (qr-store, customize-store, bulk-store, etc.). Probe a few likely ones.
+  const type =
+    state.type ?? state.qrType ?? state.qrDataType ?? state.selectedType ?? state.contentType;
+  const payloadIsSensitive = isSensitiveQrType(type);
+
+  for (const k of Object.keys(state)) {
+    if (ALWAYS_SENSITIVE_FIELDS.has(k)) {
+      out[k] = PRIVACY_PLACEHOLDER;
+      continue;
+    }
+    if ((k === 'text' || k === 'data') && payloadIsSensitive) {
+      out[k] = PRIVACY_PLACEHOLDER;
+      continue;
+    }
+    out[k] = state[k];
+  }
+  return out;
+}
+
 // ─── createAutoSave ─────────────────────────────────────────────────────────
 /**
  * Subscribe to a Zustand store and auto-persist its state to IndexedDB
@@ -254,8 +341,14 @@ export function createAutoSave<T>(
         if (typeof v === 'function') continue;
         serializable[k] = v;
       }
+      // H1: Replace sensitive data (WiFi passwords, vCard phone/email,
+      // UPI payment IDs, scan history, decoder uploaded image data URL,
+      // and the `text`/`data` payload of sensitive QR types) with a
+      // privacy placeholder so it is never written to disk in plaintext.
+      // Non-sensitive UI/visual settings are preserved.
+      const redacted = redactSensitiveFields(serializable);
       // Wrap in metadata envelope — ts is used for "Draft from X ago" UI.
-      const envelope: Envelope = { v: ENVELOPE_VERSION, ts: Date.now(), state: serializable };
+      const envelope: Envelope = { v: ENVELOPE_VERSION, ts: Date.now(), state: redacted };
       const json = JSON.stringify(envelope);
       if (json.length > maxBytes) return; // silent skip if too big
 
@@ -332,6 +425,11 @@ export async function restoreAutoSave<T>(
           if (excludeSet.has(k)) continue;
           const v = migratedState[k];
           if (typeof v === 'function') continue;
+          // H1: Don't restore fields that were redacted to the privacy
+          // placeholder on save. The in-memory store keeps whatever it
+          // already had (typically an empty string / empty array) instead
+          // of getting "[not persisted for privacy]" stamped into the UI.
+          if (v === PRIVACY_PLACEHOLDER) continue;
           toApply[k] = v;
         }
         if (Object.keys(toApply).length > 0) {

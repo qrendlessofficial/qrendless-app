@@ -1017,7 +1017,11 @@ export default function DownloadPanel() {
     }
 
     // Reject SVG files for security — they can contain script tags
-    if (file.type === 'image/svg+xml') {
+    // L2 SECURITY FIX: cover BOTH the MIME type AND the file extension.
+    // Browsers don't always sniff the same MIME type we get here, and a
+    // `.svg` file uploaded with a generic `image/*` (or empty) MIME
+    // would slip past the MIME-only check.
+    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
       toast.error('SVG logos not supported', { description: 'SVG logos are not supported for security reasons. Please use PNG or JPG.' });
       return;
     }

@@ -695,17 +695,28 @@ export default function CustomizeDownloadPanel() {
   const handleLogoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) { toast.error('Invalid file', { description: 'Please upload an image (PNG, JPG, WebP, or SVG)' }); return; }
+    // L2 SECURITY FIX: Reject SVG logos (by MIME type AND extension) before
+    // any other validation. SVG logos can embed <script> tags and on*
+    // handlers → XSS when the SVG is rendered inline (the customizer
+    // renders logos as <img src="data:image/svg+xml;base64,...">, but a
+    // <use>/<image>/<a xlink:href="javascript:..."> inside the SVG still
+    // fires in some browsers). This matches the policy already enforced
+    // by src/components/qr/DownloadPanel.tsx — both paths now consistent.
+    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+      toast.error('SVG logos not supported', { description: 'SVG logos are not supported for security reasons. Please use PNG or JPG.' });
+      return;
+    }
+    if (!file.type.startsWith('image/')) { toast.error('Invalid file', { description: 'Please upload an image (PNG, JPG, or WebP)' }); return; }
     if (file.size > 5 * 1024 * 1024) { toast.error('File too large', { description: 'Logo must be under 5MB' }); return; }
 
     // Client-side compression gate: large images (e.g., 5MB photos) become
     // ~6.6MB base64 strings that exceed mobile Safari's 5MB sessionStorage
     // limit and break session persistence. Downscale anything > 800KB to a
-    // max 500×500px canvas, JPEG-encoded at 0.85 quality. SVGs and small
-    // PNGs pass through untouched to preserve transparency / vector quality.
+    // max 500×500px canvas, JPEG-encoded at 0.85 quality. Small PNGs pass
+    // through untouched to preserve transparency.
     const MAX_LOGO_BYTES = 800 * 1024;       // 800KB threshold
     const MAX_LOGO_DIM = 500;                // 500×500px cap
-    const isVectorOrSmall = file.type === 'image/svg+xml' || file.size <= MAX_LOGO_BYTES;
+    const isVectorOrSmall = file.size <= MAX_LOGO_BYTES;
 
     const finalize = (dataUrl: string) => {
       // QA-hardening: verify the data URL is actually a loadable image before

@@ -6168,6 +6168,40 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
   const H = layout.canvasHeight;
   const parts: string[] = [];
 
+  // ── M2 SECURITY FIX: Color allowlist + XML escape ──
+  // All user-supplied colors are validated against a strict regex (hex
+  // 3/4/6/8 digits or rgb()/rgba()) and XML-escaped before they reach
+  // any SVG attribute. Anything that doesn't match the allowlist falls
+  // back to a safe default so the SVG still renders correctly. The
+  // sanitized locals below are used in EVERY color injection site in
+  // this function — including the `fill` / `stroke` / `bgColor` params
+  // passed into the svgDot() / svgFinderPattern() helpers, so those
+  // helpers do not need to re-sanitize.
+  const fgColor = sanitizeColor(options.foregroundColor, '#000000');
+  const bgColor = sanitizeColor(options.backgroundColor, '#ffffff');
+  const dotColor = sanitizeColor(options.dotColor, fgColor);
+  const finderColor = sanitizeColor(options.finderColor, fgColor);
+  const innerEyeColor = sanitizeColor(options.innerEyeColor, finderColor);
+  const logoBgColor = sanitizeColor(options.logoBgColor, bgColor);
+  const logoBorderColor = sanitizeColor(options.logoBorderColor, fgColor);
+  const frameColor = sanitizeColor(options.frameColor, fgColor);
+  const frameTextColor = sanitizeColor(options.frameTextColor, fgColor);
+  // bgPatternColor is rendered only on the Canvas path (see drawFrame /
+  // drawBackgroundPattern modules). SVG output does not draw a background
+  // pattern — sanitize it here would just be dead code.
+  const fgGradStart = sanitizeColor(options.fgGradientStartColor, fgColor);
+  const fgGradEnd = sanitizeColor(options.fgGradientEndColor, fgColor);
+  const fgGradMid = sanitizeColor(options.fgGradientMidColor, fgGradStart);
+  const bgGradStart = sanitizeColor(options.bgGradientStartColor, bgColor);
+  const bgGradEnd = sanitizeColor(options.bgGradientEndColor, bgColor);
+  const finderGradStart = sanitizeColor(options.finderGradientStartColor, fgColor);
+  const finderGradEnd = sanitizeColor(options.finderGradientEndColor, fgColor);
+  const finderGradMid = sanitizeColor(options.finderGradientMidColor, finderGradStart);
+  // shadowColor is split into flood-color + flood-opacity below; sanitize
+  // the raw value first, then re-parse the (now-safe) rgba() if present.
+  const shadowColorSafe = sanitizeColor(options.shadowColor, '#000000');
+  const glowColor = sanitizeColor(options.glowColor, fgColor);
+
   // ── SVG Header ──
   parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`);
 
@@ -6186,11 +6220,11 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
       const r = Math.max(layout.qrSize, layout.qrSize) / 2;
       parts.push(`<radialGradient id="${gradId}" cx="${cx}" cy="${cy}" r="${r}" gradientUnits="userSpaceOnUse">`);
     }
-    parts.push(`<stop offset="0%" stop-color="${options.fgGradientStartColor}"/>`);
+    parts.push(`<stop offset="0%" stop-color="${fgGradStart}"/>`);
     if (options.fgGradientMidColor) {
-      parts.push(`<stop offset="50%" stop-color="${options.fgGradientMidColor}"/>`);
+      parts.push(`<stop offset="50%" stop-color="${fgGradMid}"/>`);
     }
-    parts.push(`<stop offset="100%" stop-color="${options.fgGradientEndColor}"/>`);
+    parts.push(`<stop offset="100%" stop-color="${fgGradEnd}"/>`);
     parts.push(options.fgGradientType === 'linear' ? '</linearGradient>' : '</radialGradient>');
   }
 
@@ -6207,11 +6241,11 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
       const r = Math.max(layout.qrSize, layout.qrSize) / 2;
       parts.push(`<radialGradient id="${gradId}" cx="${cx}" cy="${cy}" r="${r}" gradientUnits="userSpaceOnUse">`);
     }
-    parts.push(`<stop offset="0%" stop-color="${options.finderGradientStartColor ?? '#4f46e5'}"/>`);
+    parts.push(`<stop offset="0%" stop-color="${finderGradStart}"/>`);
     if (options.finderGradientMidColor) {
-      parts.push(`<stop offset="50%" stop-color="${options.finderGradientMidColor}"/>`);
+      parts.push(`<stop offset="50%" stop-color="${finderGradMid}"/>`);
     }
-    parts.push(`<stop offset="100%" stop-color="${options.finderGradientEndColor ?? '#7c3aed'}"/>`);
+    parts.push(`<stop offset="100%" stop-color="${finderGradEnd}"/>`);
     parts.push(fType === 'linear' ? '</linearGradient>' : '</radialGradient>');
   }
 
@@ -6226,8 +6260,8 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
       const r = Math.max(W, H) / 2;
       parts.push(`<radialGradient id="${bgGradId}" cx="${cx}" cy="${cy}" r="${r}" gradientUnits="userSpaceOnUse">`);
     }
-    parts.push(`<stop offset="0%" stop-color="${options.bgGradientStartColor}"/>`);
-    parts.push(`<stop offset="100%" stop-color="${options.bgGradientEndColor}"/>`);
+    parts.push(`<stop offset="0%" stop-color="${bgGradStart}"/>`);
+    parts.push(`<stop offset="100%" stop-color="${bgGradEnd}"/>`);
     if (options.bgGradientType === 'linear') {
       parts.push('</linearGradient>');
     } else {
@@ -6238,8 +6272,9 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
   // Shadow filter
   if (options.shadowEnabled) {
     // SVG flood-color doesn't accept rgba() — split alpha out into flood-opacity.
-    const rgbaMatch = options.shadowColor.match(/^rgba?\(([^)]+)\)$/i);
-    let floodColor = options.shadowColor;
+    // The color has already been sanitized above (shadowColorSafe).
+    const rgbaMatch = shadowColorSafe.match(/^rgba?\(([^)]+)\)$/i);
+    let floodColor = shadowColorSafe;
     let floodOpacity = '1';
     if (rgbaMatch) {
       const parts_ = rgbaMatch[1].split(',').map((s) => s.trim());
@@ -6257,7 +6292,7 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
   if (options.glowEnabled) {
     parts.push(`<filter id="glow" x="-50%" y="-50%" width="200%" height="200%">`);
     parts.push(`<feGaussianBlur stdDeviation="${options.glowSpread}" result="blur"/>`);
-    parts.push(`<feFlood flood-color="${options.glowColor}" flood-opacity="0.6" result="color"/>`);
+    parts.push(`<feFlood flood-color="${glowColor}" flood-opacity="0.6" result="color"/>`);
     parts.push(`<feComposite in="color" in2="blur" operator="in" result="glowColor"/>`);
     parts.push('<feMerge><feMergeNode in="glowColor"/><feMergeNode in="SourceGraphic"/></feMerge>');
     parts.push('</filter>');
@@ -6269,7 +6304,7 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
   if (options.bgGradientEnabled) {
     parts.push(`<rect width="${W}" height="${H}" fill="url(#bgGrad)"/>`);
   } else {
-    parts.push(`<rect width="${W}" height="${H}" fill="${options.backgroundColor}"/>`);
+    parts.push(`<rect width="${W}" height="${H}" fill="${bgColor}"/>`);
   }
 
   // ── Frame (simplified) ──
@@ -6287,8 +6322,8 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
 
     if (standardFrameStyles.includes(options.frameStyle)) {
       // Standard rounded rect frame
-      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="${cr}" fill="${options.frameColor}"/>`);
-      parts.push(`<rect x="${bw}" y="${bw}" width="${W - 2 * bw}" height="${H - 2 * bw - (options.frameText ? 40 : 0)}" rx="${Math.max(cr - bw, 0)}" fill="${options.backgroundColor}"/>`);
+      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="${cr}" fill="${frameColor}"/>`);
+      parts.push(`<rect x="${bw}" y="${bw}" width="${W - 2 * bw}" height="${H - 2 * bw - (options.frameText ? 40 : 0)}" rx="${Math.max(cr - bw, 0)}" fill="${bgColor}"/>`);
     } else if (borderShapeStyles.includes(options.frameStyle)) {
       // Border-shape frames: drawn as outline shapes around QR area
       const qrAreaW = W;
@@ -6297,28 +6332,28 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
       const cy = qrAreaH / 2;
       if (options.frameStyle === 'border-circle') {
         const radius = Math.min(qrAreaW, qrAreaH) / 2 - bw / 2;
-        parts.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${bgColor}" stroke="${frameColor}" stroke-width="${bw}"/>`);
       } else if (options.frameStyle === 'border-wavy') {
         // Wavy border — approximated as rounded rect with high corner radius
-        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${Math.min(qrAreaW, qrAreaH) * 0.1}" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${Math.min(qrAreaW, qrAreaH) * 0.1}" fill="${bgColor}" stroke="${frameColor}" stroke-width="${bw}"/>`);
       } else if (options.frameStyle === 'border-flat-top') {
-        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="0 0 ${Math.min(qrAreaW, qrAreaH) * 0.18} ${Math.min(qrAreaW, qrAreaH) * 0.18}" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="0 0 ${Math.min(qrAreaW, qrAreaH) * 0.18} ${Math.min(qrAreaW, qrAreaH) * 0.18}" fill="${bgColor}" stroke="${frameColor}" stroke-width="${bw}"/>`);
       } else if (options.frameStyle === 'border-flat-bottom') {
-        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${Math.min(qrAreaW, qrAreaH) * 0.18} ${Math.min(qrAreaW, qrAreaH) * 0.18} 0 0" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${Math.min(qrAreaW, qrAreaH) * 0.18} ${Math.min(qrAreaW, qrAreaH) * 0.18} 0 0" fill="${bgColor}" stroke="${frameColor}" stroke-width="${bw}"/>`);
       } else if (options.frameStyle === 'border-flat-left') {
-        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="0 ${Math.min(qrAreaW, qrAreaH) * 0.18} ${Math.min(qrAreaW, qrAreaH) * 0.18} 0" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="0 ${Math.min(qrAreaW, qrAreaH) * 0.18} ${Math.min(qrAreaW, qrAreaH) * 0.18} 0" fill="${bgColor}" stroke="${frameColor}" stroke-width="${bw}"/>`);
       } else if (options.frameStyle === 'border-flat-right') {
-        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${Math.min(qrAreaW, qrAreaH) * 0.18} 0 0 ${Math.min(qrAreaW, qrAreaH) * 0.18}" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${Math.min(qrAreaW, qrAreaH) * 0.18} 0 0 ${Math.min(qrAreaW, qrAreaH) * 0.18}" fill="${bgColor}" stroke="${frameColor}" stroke-width="${bw}"/>`);
       } else if (options.frameStyle === 'border-flat-tb' || options.frameStyle === 'border-flat-lr') {
         // Stadium / pill: fully rounded corners
         const r = Math.min(qrAreaW, qrAreaH) / 2;
-        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${r}" fill="${options.backgroundColor}" stroke="${options.frameColor}" stroke-width="${bw}"/>`);
+        parts.push(`<rect x="${bw / 2}" y="${bw / 2}" width="${qrAreaW - bw}" height="${qrAreaH - bw}" rx="${r}" fill="${bgColor}" stroke="${frameColor}" stroke-width="${bw}"/>`);
       }
     } else if (wideFrameStyles.includes(options.frameStyle)) {
       // Wide frames (extra space on left for cup/scooter)
       const extraLeft = options.frameStyle === 'takeaway-01' ? 45 : 80;
-      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="${cr}" fill="${options.frameColor}"/>`);
-      parts.push(`<rect x="${extraLeft + bw}" y="${bw}" width="${W - extraLeft - 2 * bw}" height="${H - 2 * bw - (options.frameText ? 40 : 0)}" rx="${Math.max(cr - bw, 0)}" fill="${options.backgroundColor}"/>`);
+      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="${cr}" fill="${frameColor}"/>`);
+      parts.push(`<rect x="${extraLeft + bw}" y="${bw}" width="${W - extraLeft - 2 * bw}" height="${H - 2 * bw - (options.frameText ? 40 : 0)}" rx="${Math.max(cr - bw, 0)}" fill="${bgColor}"/>`);
     } else if (tallFrameStyles.includes(options.frameStyle)) {
       // Tall frames (extra space on top for handles/bow/hat/steam)
       let extraTop = 0;
@@ -6328,16 +6363,16 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
       else if (options.frameStyle === 'gift-frame') { extraTop = 40; extraLeft = 5; }
       else if (options.frameStyle === 'coffee-frame') { extraTop = 25; extraBottom = 20; }
       else if (options.frameStyle === 'chef-frame') extraTop = 55;
-      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="${cr}" fill="${options.frameColor}"/>`);
-      parts.push(`<rect x="${extraLeft + bw}" y="${extraTop + bw}" width="${W - extraLeft * 2 - 2 * bw}" height="${H - extraTop - extraBottom - 2 * bw - (options.frameText ? 40 : 0)}" rx="${Math.max(cr - bw, 0)}" fill="${options.backgroundColor}"/>`);
+      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="${cr}" fill="${frameColor}"/>`);
+      parts.push(`<rect x="${extraLeft + bw}" y="${extraTop + bw}" width="${W - extraLeft * 2 - 2 * bw}" height="${H - extraTop - extraBottom - 2 * bw - (options.frameText ? 40 : 0)}" rx="${Math.max(cr - bw, 0)}" fill="${bgColor}"/>`);
     } else {
-      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${options.frameColor}"/>`);
-      parts.push(`<rect x="${bw}" y="${bw}" width="${W - 2 * bw}" height="${H - 2 * bw}" fill="${options.backgroundColor}"/>`);
+      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${frameColor}"/>`);
+      parts.push(`<rect x="${bw}" y="${bw}" width="${W - 2 * bw}" height="${H - 2 * bw}" fill="${bgColor}"/>`);
     }
     if (options.frameText) {
       const fontSize = 14;
       const textY = layout.qrY + layout.qrSize + pad + 18;
-      parts.push(`<text x="${W / 2}" y="${textY}" text-anchor="middle" font-size="${fontSize}" font-weight="bold" fill="${options.frameTextColor}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">${escapeXml(options.frameText)}</text>`);
+      parts.push(`<text x="${W / 2}" y="${textY}" text-anchor="middle" font-size="${fontSize}" font-weight="bold" fill="${frameTextColor}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">${escapeXml(options.frameText)}</text>`);
     }
   }
 
@@ -6348,28 +6383,28 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
   // was a no-op).
   {
     const shadowAttr = options.shadowEnabled ? ' filter="url(#shadow)"' : '';
-    parts.push(`<rect x="${layout.qrX}" y="${layout.qrY}" width="${layout.qrSize}" height="${layout.qrSize}" fill="${options.backgroundColor}"${shadowAttr}/>`);
+    parts.push(`<rect x="${layout.qrX}" y="${layout.qrY}" width="${layout.qrSize}" height="${layout.qrSize}" fill="${bgColor}"${shadowAttr}/>`);
   }
 
   // Determine fill
-  const fgFill = options.fgGradientEnabled ? 'url(#fgGrad)' : options.foregroundColor;
+  const fgFill = options.fgGradientEnabled ? 'url(#fgGrad)' : fgColor;
 
   // Finder (eye) fill — separate from data dots. Priority:
   //   finder gradient > finder solid color > foreground fill.
   const finderFill = options.finderGradientEnabled
     ? 'url(#finderGrad)'
-    : (options.finderColorEnabled ? (options.finderColor ?? options.foregroundColor) : fgFill);
+    : (options.finderColorEnabled ? (finderColor ?? fgColor) : fgFill);
 
   // Inner eye fill — separate from the outer eye ring. Defaults to finderFill.
   const innerEyeFill = options.innerEyeColorEnabled
-    ? (options.innerEyeColor ?? (typeof finderFill === 'string' ? finderFill : options.foregroundColor))
+    ? (innerEyeColor ?? (typeof finderFill === 'string' ? finderFill : fgColor))
     : finderFill;
 
   // Dot fill — separate solid color for data dots. When a foreground gradient
   // is active it takes priority (gradients need a url() ref). Otherwise the
   // dot color overrides the foreground solid color.
   const dotFill = (!options.fgGradientEnabled && options.dotColorEnabled)
-    ? (options.dotColor ?? options.foregroundColor)
+    ? (dotColor ?? fgColor)
     : fgFill;
 
   const qrOffsetX = layout.qrX + quietZone * moduleSize;
@@ -6412,14 +6447,14 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
     const fScale = options.finderScale && options.finderScale > 0 ? options.finderScale : 1;
     const fSize = FINDER_SIZE * moduleSize;
     if (fScale < 1) {
-      parts.push(`<rect x="${pos.x}" y="${pos.y}" width="${fSize}" height="${fSize}" fill="${options.backgroundColor}"/>`);
+      parts.push(`<rect x="${pos.x}" y="${pos.y}" width="${fSize}" height="${fSize}" fill="${bgColor}"/>`);
     }
     if (fScale !== 1) {
       const cx = pos.x + fSize / 2;
       const cy = pos.y + fSize / 2;
       parts.push(`<g transform="translate(${cx} ${cy}) scale(${fScale}) translate(${-cx} ${-cy})">`);
     }
-    parts.push(svgFinderPattern(options.finderStyle, options.finderInnerStyle, pos.x, pos.y, moduleSize, finderFill, options.backgroundColor, innerEyeFill));
+    parts.push(svgFinderPattern(options.finderStyle, options.finderInnerStyle, pos.x, pos.y, moduleSize, finderFill, bgColor, innerEyeFill));
     if (fScale !== 1) {
       parts.push('</g>');
     }
@@ -6438,14 +6473,14 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
     const logoBgY = logoCenterY - totalLogoSize / 2;
 
     // Logo background shape
-    parts.push(`<rect x="${logoBgX}" y="${logoBgY}" width="${totalLogoSize}" height="${totalLogoSize}" rx="${options.logoBgShape === 'circle' ? totalLogoSize / 2 : options.logoBgShape === 'rounded' ? totalLogoSize * 0.15 : 0}" fill="${options.logoBgColor}"/>`);
+    parts.push(`<rect x="${logoBgX}" y="${logoBgY}" width="${totalLogoSize}" height="${totalLogoSize}" rx="${options.logoBgShape === 'circle' ? totalLogoSize / 2 : options.logoBgShape === 'rounded' ? totalLogoSize * 0.15 : 0}" fill="${logoBgColor}"/>`);
 
     // Logo border
     if (options.logoBorderEnabled) {
       const bx = logoBgX - options.logoBorderWidth;
       const by = logoBgY - options.logoBorderWidth;
       const bs = totalLogoSize + 2 * options.logoBorderWidth;
-      parts.push(`<rect x="${bx}" y="${by}" width="${bs}" height="${bs}" rx="${options.logoBgShape === 'circle' ? bs / 2 : options.logoBgShape === 'rounded' ? bs * 0.15 : 0}" fill="none" stroke="${options.logoBorderColor}" stroke-width="${options.logoBorderWidth}"/>`);
+      parts.push(`<rect x="${bx}" y="${by}" width="${bs}" height="${bs}" rx="${options.logoBgShape === 'circle' ? bs / 2 : options.logoBgShape === 'rounded' ? bs * 0.15 : 0}" fill="none" stroke="${logoBorderColor}" stroke-width="${options.logoBorderWidth}"/>`);
     }
 
     // Logo image
@@ -6461,6 +6496,36 @@ export async function generateCustomSVG(options: CustomQROptions): Promise<strin
 /** Escape XML special characters */
 function escapeXml(str: string): string {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+
+/**
+ * M2 SECURITY FIX: validate + XML-escape a color value before it is injected
+ * into an SVG attribute (fill=, stroke=, stop-color=, flood-color=, etc.).
+ *
+ * Previously, all ~20 color injection sites in generateCustomSVG() pushed
+ * raw user-supplied strings straight into template literals, e.g.
+ * `<rect fill="${options.frameColor}"/>`. A value like
+ * `red" onload="alert(1)` would break out of the attribute and inject
+ * arbitrary SVG/JS markup → XSS when the SVG is rendered inline.
+ *
+ * Accept ONLY a strict allowlist:
+ *   - 3/4/6/8 digit hex, with optional `#` (e.g. `#fff`, `#ffff`, `#ffffff`, `#ffffffff`)
+ *   - `rgb()` / `rgba()` with NO nested parens
+ *   - SVG paint references `url(#id)` / `url('#id')` (for gradient fills
+ *     that are generated inside this same function — NOT user-supplied)
+ * Anything else falls back to a safe default so the SVG still renders.
+ *
+ * The validated value is then XML-escaped (& < > " ') so even an
+ * attacker-supplied match like `#fff">` is neutralized.
+ */
+const SAFE_COLOR_RE = /^#?[0-9a-fA-F]{3,4}$|^#?[0-9a-fA-F]{6}$|^#?[0-9a-fA-F]{8}$|^rgba?\([^()]*\)$/i;
+const SAFE_URL_PAINT_RE = /^url\(#[-_A-Za-z0-9]+\)$|^url\('#[-_A-Za-z0-9]+'\)$/;
+function sanitizeColor(input: unknown, fallback = '#000000'): string {
+  if (typeof input !== 'string') return fallback;
+  const trimmed = input.trim();
+  if (SAFE_URL_PAINT_RE.test(trimmed)) return trimmed; // safe — generated internally
+  if (!SAFE_COLOR_RE.test(trimmed)) return fallback;
+  return escapeXml(trimmed);
 }
 
 /** Generate SVG element for a single data dot */

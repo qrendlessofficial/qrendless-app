@@ -5,6 +5,11 @@
  */
 
 import { jsPDF } from 'jspdf';
+// L5 SECURITY FIX: sanitizeFilename is the same path-safety filter used
+// across the QR pipeline — strips path separators / drive letters / NUL
+// chars / leading dots, prevents traversal attacks like
+// `../../etc/passwd.png` from writing outside the download directory.
+import { sanitizeFilename } from '@/lib/qr-generator';
 
 export type OutputFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
 
@@ -70,7 +75,11 @@ export function downloadCanvasAsFormat(
   originalFile: File | null,
   originalMime: string | null,
 ): void {
-  const baseName = fileName.replace(/\.[^.]+$/, '') || 'image';
+  // L5 SECURITY FIX: fileName is user-supplied input that may contain path
+  // separators (`../`), drive letters (`C:\\`), NUL bytes, or other unsafe
+  // characters. sanitize() strips them and returns a path-safe basename,
+  // with `image` as the fallback when the result would otherwise be empty.
+  const baseName = sanitizeFilename(fileName.replace(/\.[^.]+$/, '')) || 'image';
 
   if (format === 'original' && originalFile) {
     // Download the original file directly.

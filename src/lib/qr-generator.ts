@@ -8,6 +8,11 @@
 import * as QRCodeMod from 'qrcode';
 import { logger } from '@/lib/logger';
 import { trackQRGenerate, trackQRDownload, trackQRCopy, trackQRShare, trackQRPrint } from '@/lib/analytics';
+// L1 SECURITY FIX: Use the gold-standard sanitizeSVG from secure-utils
+// (which strips <script>, on* handlers, AND javascript:/data:text/html
+// URLs in href) instead of the weaker local copy that only handled
+// <script> + on* attributes. Same API, stronger protection.
+import { sanitizeSVG } from '@/lib/secure-utils';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -1179,18 +1184,12 @@ export async function shareQR(
 
 // ─── SVG Sanitization ────────────────────────────────────────────────────────
 
-/**
- * Sanitize an SVG string for safe insertion into a document.
- * Removes <script> tags and dangerous on* event handler attributes
- * to prevent XSS when the SVG is embedded via innerHTML or document.write().
- */
-function sanitizeSVG(svg: string): string {
-  return svg
-    // Remove <script>…</script> blocks (including multiline)
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    // Remove on* event handler attributes (onclick, onload, onerror, etc.)
-    .replace(/\bon\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-}
+// L1 SECURITY FIX: The local sanitizeSVG() helper has been removed. The
+// gold-standard implementation in src/lib/secure-utils.ts is now imported
+// at the top of this file. It performs the same <script> and on* stripping,
+// AND additionally neutralizes javascript:/vbscript:/data:text/html URLs in
+// href/xlink:href attributes (the local copy missed this vector). printQR()
+// now uses the imported version via the direct `sanitizeSVG(...)` call.
 
 // ─── Print ───────────────────────────────────────────────────────────────────
 

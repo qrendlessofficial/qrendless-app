@@ -211,15 +211,17 @@ const withPWA = withPWAInit({
       // a full URL starting with "https://". The callback checks sameOrigin,
       // request.mode === 'navigate' (only HTML page loads, not subresources),
       // and excludes internal paths (/_next/, /api/).
-      // v40n: Strategy changed from NetworkFirst to NetworkFirst with LONGER timeout.
-      // Was: networkTimeoutSeconds: 1 → if network >1s, SW falls back to stale cache.
-      // Now: networkTimeoutSeconds: 1 → gives network 5s to respond before falling
-      // back to cache. This prevents the SW from serving stale HTML when the network
-      // is slow (e.g., mobile, poor signal).
       //
-      // Also: maxAgeSeconds reduced from ONE_YEAR to 0 (no expiration, but entries
-      // are replaced on every network fetch). This ensures the cache always has the
-      // LATEST HTML from the network, not a year-old copy.
+      // v53 (PWA BIG-SITE FIX): Increased limits from 200 entries / 1 day →
+      // 2000 entries / 30 days. The OLD limits caused "some pages work offline,
+      // some don't" — with 1400+ pages, only 200 could be cached at runtime,
+      // and they expired after just 24 hours. Pages visited 25+ hours ago
+      // would silently disappear from cache → broken offline.
+      //
+      // New limits: 2000 entries (covers ALL 1282 QR type sub-routes + 250
+      // top-level pages + buffer), 30-day expiry (pages stay cached for a
+      // month — long enough for users to actually use them offline, short
+      // enough to eventually refresh stale content).
       //
       // When online: fetches from network, caches the response, serves it.
       // When offline: serves from cache (the last known good HTML).
@@ -236,52 +238,61 @@ const withPWA = withPWAInit({
         handler: "NetworkFirst",
         options: {
           cacheName: "spa-navigation",
-          // v40n: 5 seconds (was 1) — gives network time to respond
-          networkTimeoutSeconds: 1,
+          // 3-second timeout — gives slow mobile networks time to respond before
+          // falling back to cache. Was 1s (too aggressive — caused false offline).
+          networkTimeoutSeconds: 3,
           expiration: {
-            maxEntries: 200,
-            // v40n: 1 day (was 1 year) — HTML pages expire after 1 day so the
-            // SW always re-fetches from network. Combined with NetworkFirst,
-            // this ensures users get the latest HTML after a deploy.
-            maxAgeSeconds: 24 * 60 * 60, // 1 day
+            // v53: 2000 entries (was 200) — covers all 1400+ pages with buffer.
+            // The OLD limit of 200 caused LRU eviction: visiting page 201 evicted
+            // page 1 from cache → page 1 stopped working offline.
+            maxEntries: 2000,
+            // v53: 30 days (was 1 day) — pages stay cached for a month.
+            // The OLD 1-day limit meant pages visited yesterday disappeared today.
+            // 30 days matches the standard PWA pattern (Twitter, iLovePDF).
+            maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
           },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
       // ── 1. Next.js static chunks (hashed, immutable) → CacheFirst, 1 year ──
+      // v53: maxEntries 200 → 500 — a big site with 70+ tools generates 400+
+      // unique JS chunks. The OLD limit of 200 caused LRU eviction of older
+      // tool chunks → those tools broke offline when revisited later.
       {
         urlPattern: /\/_next\/static\/.+\.(?:js|css|woff2?|ttf|eot)$/i,
         handler: "CacheFirst",
         options: {
           cacheName: "next-static-chunks",
           expiration: {
-            maxEntries: 200,
+            maxEntries: 500,
             maxAgeSeconds: ONE_YEAR,
           },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
       // ── 2. Next.js image/static assets → CacheFirst, 1 year ──
+      // v53: maxEntries 150 → 300 — big site has many tool-specific images.
       {
         urlPattern: /\/_next\/static\/.+\.(?:png|jpg|jpeg|gif|webp|svg|ico|avif)$/i,
         handler: "CacheFirst",
         options: {
           cacheName: "next-static-images",
           expiration: {
-            maxEntries: 150,
+            maxEntries: 300,
             maxAgeSeconds: ONE_YEAR,
           },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
       // ── 3. Public static assets → CacheFirst, 1 year ──
+      // v53: maxEntries 150 → 500 — covers all tool icons, illustrations, etc.
       {
         urlPattern: /\.(?:png|jpg|jpeg|gif|webp|svg|ico|avif|woff2?|ttf|eot|css|js)$/i,
         handler: "CacheFirst",
         options: {
           cacheName: "static-assets",
           expiration: {
-            maxEntries: 150,
+            maxEntries: 500,
             maxAgeSeconds: ONE_YEAR,
           },
           cacheableResponse: { statuses: [0, 200] },

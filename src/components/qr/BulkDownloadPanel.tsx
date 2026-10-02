@@ -91,6 +91,30 @@ import { logger } from '@/lib/logger';
 
 // ─── Format Config ───────────────────────────────────────────────────────────
 
+// M2 SECURITY FIX: escapeXml — escapes XML special characters in color values
+// before injection into SVG attributes. Without this, a user-supplied color
+// value containing `"` or `<` could break out of the attribute and inject
+// arbitrary SVG markup (XSS).
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+// M2 SECURITY FIX: validate a color string against a strict allowlist
+// (hex 3/4/6/8 digits, rgb()/rgba()) before SVG injection. Rejecting
+// anything else keeps malicious SVG/JS out of color attributes.
+const SAFE_COLOR_RE = /^#?[0-9a-fA-F]{3,4}$|^#?[0-9a-fA-F]{6}$|^#?[0-9a-fA-F]{8}$|^rgba?\([^()]*\)$/i;
+function sanitizeColor(input: string | undefined | null, fallback = '#000000'): string {
+  if (typeof input !== 'string') return fallback;
+  const trimmed = input.trim();
+  if (!SAFE_COLOR_RE.test(trimmed)) return fallback;
+  return escapeXml(trimmed);
+}
+
 const FORMATS = [
   { key: 'png' as const, label: 'PNG', icon: Image, desc: 'Raster', color: 'text-blue-500' },
   { key: 'jpg' as const, label: 'JPG', icon: Image, desc: 'Social', color: 'text-amber-600' },
@@ -910,8 +934,12 @@ export default function BulkDownloadPanel() {
       if (value && value.trim()) return sanitizeFilename(value.trim());
       return 'unknown';
     });
-    // Ensure the resolved filename isn't empty (e.g. template was "{missingField}")
-    return resolved || 'qr-code';
+    // M1 SECURITY FIX: The placeholder VALUES above are sanitized, but the
+    // template LITERAL TEXT itself (e.g. user-typed "../etc/passwd-{col}")
+    // was not — letting path-traversal literals reach the final filename.
+    // Sanitize the whole resolved string before returning so the literal
+    // portion is also neutralized.
+    return sanitizeFilename(resolved) || 'qr-code';
   }, []);
 
   // ─── Enterprise: Bundle Naming Convention for Repeat ×N ────────────────
@@ -1534,7 +1562,7 @@ export default function BulkDownloadPanel() {
               const newHeight = svgHeight + 30;
               svgString = svgString
                 .replace(`height="${svgMatch[2]}"`, `height="${newHeight}"`)
-                .replace('</svg>', `<text x="50%" y="${svgHeight + 20}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${fontSize}" fill="${foregroundColor}">${escapedLabel}</text></svg>`);
+                .replace('</svg>', `<text x="50%" y="${svgHeight + 20}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${fontSize}" fill="${sanitizeColor(foregroundColor)}">${escapedLabel}</text></svg>`);
             }
           }
         }

@@ -1007,6 +1007,19 @@ export default function BarcodeScannerClient() {
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      // H7: Stop the camera stream on unmount. The previous cleanup only
+      // disposed the BarcodeDetector reader + AudioContext; the live
+      // MediaStream was left running → the browser kept the camera
+      // indicator green after the user navigated away, signalling that
+      // the page was still recording. We now stop every track explicitly.
+      const video = videoRef.current;
+      if (video?.srcObject) {
+        const stream = video.srcObject as MediaStream | null;
+        stream?.getTracks().forEach((t) => {
+          try { t.stop(); } catch { /* ignore */ }
+        });
+        video.srcObject = null;
+      }
       try {
         readerRef.current?.reset();
       } catch {

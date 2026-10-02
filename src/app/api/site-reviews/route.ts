@@ -34,8 +34,9 @@ import { getDb } from '@/lib/db';
 import { sanitizePlainText } from '@/lib/sanitize-plain-text';
 
 // Admin secret token. Set SITE_REVIEW_ADMIN_TOKEN env var in production.
-// Dev fallback lets you test locally without setup.
-const ADMIN_TOKEN = process.env.SITE_REVIEW_ADMIN_TOKEN || 'dev-admin-token-change-me';
+// L6 SECURITY FIX: Removed 'dev-admin-token-change-me' default — footgun
+// even though this route is force-static. Now returns 503 if env var is unset.
+const ADMIN_TOKEN = process.env.SITE_REVIEW_ADMIN_TOKEN || '';
 
 // Rate limit: 3 submissions per IP per 10-minute window (in-memory).
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -132,6 +133,10 @@ export async function GET(req: NextRequest) {
   try {
     const url = new URL(req.url);
     const token = url.searchParams.get('admin');
+    // L6 SECURITY FIX: 503 if admin token is not configured
+    if (!ADMIN_TOKEN) {
+      return new Response('Server not configured', { status: 503 });
+    }
     if (!token || token !== ADMIN_TOKEN) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -169,6 +174,10 @@ export async function PATCH(req: NextRequest) {
   try {
     const url = new URL(req.url);
     const token = url.searchParams.get('admin');
+    // L6 SECURITY FIX: 503 if admin token is not configured
+    if (!ADMIN_TOKEN) {
+      return new Response('Server not configured', { status: 503 });
+    }
     if (!token || token !== ADMIN_TOKEN) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

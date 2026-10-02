@@ -114,25 +114,56 @@ export function SWCustomRegister() {
       });
     }
 
-    // ─── v52: One-time cache warmup for precached pages ──────────────────
-    // After SW activates, silently fetch all 15 precached pages in the
-    // background so they're in the browser HTTP cache + SW precache.
-    // This ensures offline works even if the user hasn't visited each page.
-    // Only runs once per SW version (tracked in localStorage).
+    // ─── v53: Auto-warmup cache from SW precache list (no hardcoded URLs) ────
+    // After SW activates, ask the SW for its precache manifest and silently
+    // fetch each page in the background so they're in the browser HTTP cache
+    // + SW precache. This ensures offline works even if the user hasn't
+    // visited each page.
+    //
+    // PREVIOUS BUG: This list was HARDCODED to 15 URLs. When new tools were
+    // added, they weren't in this list → not warmed up → first offline visit
+    // to a new tool failed.
+    //
+    // FIX (v53): Read the precache list directly from the SW. New tools
+    // automatically get warmed up because they're in the SW precache
+    // (injected by scripts/inject-html-precache.mjs at build time).
+    //
+    // Only runs once per SW version (tracked in localStorage) to avoid
+    // re-warming the same pages on every visit.
     if (navigator.serviceWorker.controller) {
-      const CACHE_WARMUP_KEY = 'qrendless-cache-warmup-v52';
+      const CACHE_WARMUP_KEY = 'qrendless-cache-warmup-v53';
       if (!localStorage.getItem(CACHE_WARMUP_KEY)) {
         localStorage.setItem(CACHE_WARMUP_KEY, '1');
-        const criticalPages = [
-          '/', '/qr-generator/', '/qr-customize/', '/bulk-qr/',
-          '/qr-scanner/', '/qr-decoder/', '/qr-enhancer/',
-          '/about/', '/contact/', '/privacy/', '/terms/',
-          '/disclaimer/', '/cookies/', '/blog/', '/sitemap-page/',
-        ];
-        // Fetch each page silently in background (SW will cache them)
-        criticalPages.forEach((path) => {
-          fetch(path, { cache: 'force-cache' }).catch(() => {});
-        });
+        // Wrapped in IIFE because useEffect is not async
+        (async () => {
+          try {
+            // Read ALL precached URLs from the SW's precache cache.
+            // The SW stores precached entries in a cache named 'workbox-precache-v2-{...}'.
+            // We open each cache and collect all navigation-eligible URLs.
+            const cacheNames = await caches.keys();
+            const precacheNames = cacheNames.filter(n => n.includes('precache'));
+            const warmedUp = new Set<string>();
+            for (const name of precacheNames) {
+              const cache = await caches.open(name);
+              const requests = await cache.keys();
+              for (const req of requests) {
+                const url = new URL(req.url);
+                // Only warmup same-origin HTML navigation URLs (skip JS/CSS/fonts)
+                if (url.origin !== location.origin) continue;
+                if (url.pathname.startsWith('/_next/')) continue;
+                if (url.pathname.startsWith('/api/')) continue;
+                const path = url.pathname;
+                if (warmedUp.has(path)) continue;
+                warmedUp.add(path);
+                // Silently fetch in background (SW will serve from precache)
+                fetch(path, { cache: 'force-cache' }).catch(() => {});
+              }
+            }
+            console.log(`[SWCustomRegister] Cache warmup: ${warmedUp.size} precached pages fetched in background`);
+          } catch (e) {
+            console.warn('[SWCustomRegister] Cache warmup failed:', e);
+          }
+        })();
       }
     }
 
