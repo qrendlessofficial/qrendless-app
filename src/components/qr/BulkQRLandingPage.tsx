@@ -1145,7 +1145,7 @@ function TestimonialsSection() {
         </div>
         <div className="flex items-center gap-2">
           <Star className="h-5 w-5 fill-primary text-primary" />
-          <span className="text-sm font-medium">4.9/5 Average Rating</span>
+          <span className="text-sm font-medium"></span>
         </div>
         <div className="flex items-center gap-2">
           <QrCode className="h-5 w-5 text-primary" />

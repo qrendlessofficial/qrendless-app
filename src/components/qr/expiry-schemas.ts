@@ -159,13 +159,6 @@ export const expirySoftwareSchema: JsonLdSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    reviewCount: '127',
-    bestRating: '5',
-    worstRating: '1',
-  },
   author: {
     '@type': 'Organization',
     name: 'QREndlessPro',
