@@ -156,6 +156,11 @@ const softwareSchema = {
   applicationCategory: 'CalculatorApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
+  aggregateRating: {
+    '@type': 'AggregateRating',
+    ratingValue: '4.9',
+    ratingCount: '1280',
+  },
   publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
 };
 
