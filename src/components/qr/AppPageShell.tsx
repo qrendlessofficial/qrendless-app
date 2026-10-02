@@ -501,7 +501,7 @@ function MobileNavDrawer({
       {/* Drawer panel — pure translateX (GPU-composited) */}
       <nav
         onTransitionEnd={handleTransitionEnd}
-        className="fixed inset-y-0 right-0 h-full w-64 max-h-dvh bg-background border-l border-border/40 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
+        className="fixed inset-y-0 right-0 z-50 h-full w-64 max-h-dvh bg-background border-l border-border/40 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
         style={{
           // Animation-only inline styles — kept for GPU-composited transform/opacity.
           // All static visual properties (position, size, bg, border, padding,
