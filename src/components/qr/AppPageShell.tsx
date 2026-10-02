@@ -438,7 +438,6 @@ function MobileNavDrawer({
   onNavClick: (toolMode: AppMode) => void;
   currentPath: string | null;
 }) {
-  const isHome = mode === 'home';
   // Track animation state to prevent premature DOM removal
   const [isVisible, setIsVisible] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
@@ -513,112 +512,53 @@ function MobileNavDrawer({
           willChange: 'transform',
           backfaceVisibility: 'hidden',
           boxShadow: isAnimating ? '-4px 0 24px rgba(0,0,0,0.15)' : 'none',
-          // Layout (not in ContentPageShell because ContentPageShell has no
-          // fixed header/home-link — kept inline for the inner flex layout).
+          // Layout — keeps the inner scrollable area stretched to full height.
           display: 'flex',
           flexDirection: 'column',
         }}
         aria-label="Mobile navigation"
       >
-        {/* Header */}
-        <div style={{ padding: '16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-          <div style={{ display: 'flex', height: '32px', width: '32px', alignItems: 'center', justifyContent: 'center', borderRadius: '8px', backgroundColor: 'var(--primary)', flexShrink: 0 }}>
-            <QrCode style={{ height: '16px', width: '16px', color: 'var(--primary-foreground)' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: '14px', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--foreground)', lineHeight: 1 }}>
-              QREndlessPro
-            </span>
-            <span style={{ fontSize: '10px', color: 'var(--primary)', fontWeight: 600, lineHeight: '1.2', opacity: 0.7 }}>qrendless.pro</span>
-          </div>
-        </div>
-
-        {/* Home link — v16: instant nav (handleNavClick('home')) instead of full reload */}
-        <div style={{ padding: '12px' }}>
-          <a
-            href="/"
-            onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-              e.preventDefault();
-              handleNavClick('home' as AppMode);
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              width: '100%',
-              borderRadius: '12px',
-              padding: '12px',
-              fontSize: '14px',
-              fontWeight: 500,
-              backgroundColor: isHome ? 'var(--primary)' : 'transparent',
-              color: isHome ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
-              border: 'none',
-              cursor: 'pointer',
-              touchAction: 'manipulation',
-              WebkitTapHighlightColor: 'transparent',
-              transition: 'background-color 100ms ease',
-              textDecoration: 'none',
-            }}
-          >
-            <HomeIcon style={{ height: '20px', width: '20px' }} />
-            <span>Home</span>
-          </a>
-        </div>
-
-        {/* QR Tools section header */}
-        <div style={{ padding: '0 12px 4px' }}>
-          <p style={{ padding: '0 12px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)', margin: 0 }}>QR Tools</p>
-        </div>
         {/* Scrollable area: QR tools (mode-switched) + category sections */}
         <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, overflowY: 'auto' }}>
-          {/* QR Tools list — mode-switched (kept as-is) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            {TOOL_NAV_ITEMS.map((toolMode) => {
-              const toolMeta = TOOL_META[toolMode];
-              const ToolIcon = toolMeta.icon;
-              const isActive = mode === toolMode;
-              return (
-                <a
-                  key={toolMode}
-                  href={MODE_PATH[toolMode]}
-                  onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleNavClick(toolMode); }}
-                  title={toolMeta.title}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    width: '100%',
-                    borderRadius: '12px',
-                    padding: '12px',
-                    fontSize: '14px',
-                    fontWeight: 500,
-                    backgroundColor: isActive ? 'var(--primary)' : 'transparent',
-                    color: isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
-                    border: 'none',
-                    cursor: 'pointer',
-                    touchAction: 'manipulation',
-                    WebkitTapHighlightColor: 'transparent',
-                    transition: 'background-color 100ms ease',
-                    textDecoration: 'none',
-                  }}
-                >
-                  <div style={{
-                    display: 'flex',
-                    height: '32px',
-                    width: '32px',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '8px',
-                    flexShrink: 0,
-                    backgroundColor: isActive ? 'rgba(255,255,255,0.2)' : 'var(--accent)',
-                  }}>
-                    <ToolIcon style={{ height: '16px', width: '16px' }} />
-                  </div>
-                  <span>{toolMeta.label}</span>
-                </a>
-              );
-            })}
+          {/* QR Tools — 2-column grid (matches ContentPageShell) */}
+          <div>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">QR Tools</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {TOOL_NAV_ITEMS.map((toolMode) => {
+                const toolMeta = TOOL_META[toolMode];
+                const ToolIcon = toolMeta.icon;
+                const active = mode === toolMode;
+                return (
+                  <a
+                    key={toolMode}
+                    href={MODE_PATH[toolMode]}
+                    title={toolMeta.title}
+                    onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleNavClick(toolMode); }}
+                    className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}
+                  >
+                    <ToolIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{toolMeta.label}</span>
+                  </a>
+                );
+              })}
+              {/* Additional QR tools (external pages) */}
+              <a href="/qr-scanner/" title="Free QR Scanner" className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline text-foreground hover:bg-accent">
+                <ScanLine className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Scanner</span>
+              </a>
+              <a href="/qr-enhancer/" title="Free QR Enhancer" className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline text-foreground hover:bg-accent">
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Enhancer</span>
+              </a>
+              <a href="/qr-decoder/" title="Free QR Decoder" className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline text-foreground hover:bg-accent">
+                <Code2 className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Decoder</span>
+              </a>
+              <a href="/qr-expiry-checker/" title="Free QR Expiry Checker" className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline text-foreground hover:bg-accent">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Expiry Checker</span>
+              </a>
+            </div>
           </div>
 
           {/* Barcode category */}
