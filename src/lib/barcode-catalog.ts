@@ -186,9 +186,12 @@ export const ALL_BARCODE_TYPES: BarcodeType[] = BARCODE_CATEGORIES.flatMap(c => 
 
 export const TOTAL_BARCODE_TYPES = ALL_BARCODE_TYPES.length;
 
-// Find a barcode type by id
+// Pre-computed Map for O(1) lookup by id (was O(n) linear .find() — caused lag with 120+ types)
+const BARCODE_TYPE_MAP = new Map<string, BarcodeType>(ALL_BARCODE_TYPES.map(t => [t.id, t]));
+
+// Find a barcode type by id — O(1) Map lookup (was O(n) .find() — caused lag)
 export function findBarcodeType(id: string): BarcodeType | undefined {
-  return ALL_BARCODE_TYPES.find(t => t.id === id);
+  return BARCODE_TYPE_MAP.get(id);
 }
 
 // ─── Clean URL slugs (matching TEC-IT's per-type clean URLs) ──────────────────

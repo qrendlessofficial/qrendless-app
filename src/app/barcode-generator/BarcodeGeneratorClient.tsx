@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useDeferredValue } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -158,6 +158,13 @@ export default function BarcodeGeneratorClient({
 
   const currentType = findBarcodeType(selectedType);
 
+  // FIX: Deferred values for non-blocking barcode rendering.
+  // When the user switches barcode types, the UI (type list, input) updates instantly
+  // with `selectedType`/`data`, while the canvas rendering uses deferred values —
+  // no jank, no stuck, smooth switching through 120+ barcode types.
+  const deferredSelectedType = useDeferredValue(selectedType);
+  const deferredData = useDeferredValue(data);
+
   // Auto-fill the sample data when the barcode type changes so the preview
   // renders a valid barcode immediately (matches TEC-IT UX).
   useEffect(() => {
@@ -209,15 +216,13 @@ export default function BarcodeGeneratorClient({
 
   const generateBarcode = useCallback(async () => {
     if (!bwipjsRef.current || !canvasRef.current) return;
-    if (!data.trim()) { setError('Enter data to encode'); return; }
+    if (!deferredData.trim()) { setError('Enter data to encode'); return; }
     setIsLoading(true);
     setError(null);
     try {
       const bwipjs = bwipjsRef.current as { toCanvas: (canvas: HTMLCanvasElement, opts: Record<string, unknown>) => void };
-      // Transparent background: omit backgroundcolor entirely (bwip-js leaves bg unfilled → transparent canvas pixels).
-      // The browser build rejects 8-digit hex, so omitting is the correct approach.
       const opts: Record<string, unknown> = {
-        bcid: selectedType, text: data, scale, height, includetext,
+        bcid: deferredSelectedType, text: deferredData, scale, height, includetext,
         textxalign: textXalign, textgap: textGap, rotate,
         barcolor: barColor, paddingwidth: padding, paddingheight: Math.max(2, Math.round(padding / 2)),
       };
@@ -229,12 +234,13 @@ export default function BarcodeGeneratorClient({
     } finally {
       setIsLoading(false);
     }
-  }, [selectedType, data, scale, height, includetext, barColor, bgColor, textXalign, textGap, textSize, rotate, padding, transparent]);
+  }, [deferredSelectedType, deferredData, scale, height, includetext, barColor, bgColor, textXalign, textGap, textSize, rotate, padding, transparent]);
 
   // Generate when in tool view (or when bwip-js finishes loading while in tool view)
+  // FIX: Reduced debounce from 200ms to 80ms — faster type switching, no lag
   useEffect(() => {
     if (view !== 'tool' || !bwipReady) return;
-    const timer = setTimeout(generateBarcode, 200);
+    const timer = setTimeout(generateBarcode, 80);
     return () => clearTimeout(timer);
   }, [generateBarcode, view, bwipReady]);
 
