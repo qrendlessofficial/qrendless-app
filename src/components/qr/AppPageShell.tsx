@@ -518,8 +518,8 @@ function MobileNavDrawer({
         }}
         aria-label="Mobile navigation"
       >
-        {/* Brand header — logo + QREndlessPro + qrendless.pro (Tailwind classes) */}
-        <div className="flex items-center gap-2 px-3 py-3 shrink-0">
+        {/* Brand header — logo + QREndlessPro + qrendless.pro (same height as main header) */}
+        <div className="flex items-center gap-2 px-3 py-1.5 shrink-0 h-14">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
             <QrCode className="h-4 w-4 text-primary-foreground" />
           </div>
