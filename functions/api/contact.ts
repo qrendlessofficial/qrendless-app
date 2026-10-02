@@ -296,3 +296,38 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return jsonResponse({ submissions: [] }, 200);
   }
 };
+
+// DELETE /api/contact — Delete submissions (admin only, requires ADMIN_TOKEN)
+// Body: { "id": 5 } to delete one, or { "all": true } to delete all
+export const onRequestDelete: PagesFunction<Env> = async (context) => {
+  // ─── Auth: require ADMIN_TOKEN ─────────────────────────────────────────────
+  const authHeader = context.request.headers.get('Authorization') || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '');
+  const adminToken = context.env.ADMIN_TOKEN;
+  if (!adminToken || !constantTimeEqual(token, adminToken)) {
+    return jsonResponse({ error: 'Forbidden' }, 403);
+  }
+
+  if (!context.env.DB) {
+    return jsonResponse({ error: 'Database not configured' }, 503);
+  }
+
+  try {
+    const body = await context.request.json().catch(() => null) as { id?: number; all?: boolean } | null;
+
+    if (body?.all) {
+      // Delete ALL submissions
+      await context.env.DB.prepare('DELETE FROM contact_submissions').run();
+      return jsonResponse({ success: true, deleted: 'all' }, 200);
+    } else if (body?.id) {
+      // Delete one submission by ID
+      await context.env.DB.prepare('DELETE FROM contact_submissions WHERE id = ?').bind(body.id).run();
+      return jsonResponse({ success: true, deleted: body.id }, 200);
+    } else {
+      return jsonResponse({ error: 'Provide { "id": N } or { "all": true }' }, 400);
+    }
+  } catch (err) {
+    console.error('[api/contact] DELETE failed:', err);
+    return jsonResponse({ error: 'Failed to delete. Please try again.' }, 500);
+  }
+};
