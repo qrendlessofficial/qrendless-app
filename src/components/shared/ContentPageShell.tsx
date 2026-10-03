@@ -544,16 +544,6 @@ function ContentPageHeaderImpl() {
 
           {/* PDF Tools dropdown — consistent with other categories */}
           <CategoryDropdown label="PDF Tools" icon={FileText} items={PDF_TOOLS_NAV} currentPath={currentPath} />
-
-          {/* Blog & About */}
-          <a href="/blog/" className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]">
-            <BookOpen className="h-3.5 w-3.5" />
-            <span className="whitespace-nowrap">Blog</span>
-          </a>
-          <a href="/about/" className="flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-100 active:scale-[0.97]">
-            <Info className="h-3.5 w-3.5" />
-            <span className="whitespace-nowrap">About</span>
-          </a>
         </nav>
 
         <div className="flex-1" />
@@ -686,15 +676,6 @@ function ContentPageHeaderImpl() {
                 })}
               </div>
             </div>
-            <div className="h-px bg-border/40 my-2" />
-            <a href="/blog/" className="flex items-center gap-2 p-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors no-underline">
-              <BookOpen className="h-4 w-4" />
-              Blog
-            </a>
-            <a href="/about/" className="flex items-center gap-2 p-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors no-underline">
-              <Info className="h-4 w-4" />
-              About
-            </a>
           </div>
         </div>
       </div>
