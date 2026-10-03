@@ -530,11 +530,11 @@ function ContentPageHeaderImpl() {
 
         {/* ── Desktop navigation: category-based dropdowns ── */}
         <nav className="hidden lg:flex items-center gap-1 ml-4" role="navigation" aria-label="Tool navigation">
-          {/* QR Tools — direct link to main QR generator */}
-          <a href="/qr-generator/" title="Free QR Code Generator" className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] no-underline ${isActive('/qr-generator/') ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}>
-            <QrCode className="h-3.5 w-3.5" />
-            <span className="whitespace-nowrap">QR Tools</span>
-          </a>
+          {/* SEO FIX: Changed QR Tools from direct link to CategoryDropdown —
+              matches AppPageShell (QR tools header) so the header is consistent
+              across ALL tool pages. Before: QR Tools was a link on PDF/image/calc
+              pages but a dropdown on QR pages → header looked different/glitchy. */}
+          <CategoryDropdown label="QR Tools" icon={QrCode} items={QR_TOOLS_NAV} currentPath={currentPath} />
 
           {/* Category dropdowns */}
           <CategoryDropdown label="Barcode" icon={Barcode} items={BARCODE_TOOLS_NAV} currentPath={currentPath} />
