@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { isUrlSafe } from '@/lib/url-validator';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
@@ -319,6 +320,10 @@ export default function HtmlToPdfClient() {
           return;
         }
         try {
+          // H2 SECURITY FIX: Validate URL before fetch — prevent SSRF to localhost/private IPs
+          if (!isUrlSafe(url)) {
+            throw new Error('URL not allowed — internal/private addresses are blocked for security.');
+          }
           setProgressLabel('Fetching URL...');
           setProgress(20);
           const response = await fetch(url, { mode: 'cors' });

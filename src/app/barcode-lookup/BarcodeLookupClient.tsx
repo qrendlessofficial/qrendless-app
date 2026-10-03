@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import { isUrlSafe } from '@/lib/url-validator';
 import {
   Search,
   Loader2,
@@ -240,6 +241,10 @@ async function fetchWithTimeout(
   }
 
   try {
+    // H1 SECURITY FIX: Validate URL before fetch — prevent SSRF to localhost/private IPs
+    if (!isUrlSafe(url)) {
+      throw new Error('URL not allowed — internal/private addresses are blocked for security.');
+    }
     const resp = await fetch(url, {
       method: opts.method ?? 'GET',
       signal: timeoutController.signal,

@@ -468,10 +468,24 @@ ${imgTag}
   const handleOpenInNewTab = useCallback(() => {
     if (!renderResult) return;
     // Open a blank tab, then write a minimal HTML doc containing the barcode image.
+    // M2 SECURITY FIX: Use DOM API instead of document.write for XSS safety.
     const w = window.open('', '_blank');
     if (!w) return;
-    w.document.write(`<!DOCTYPE html><html><head><title>Barcode Preview — ${currentType?.name || selectedType}</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100dvh;background:#fff;font-family:system-ui,sans-serif}img{max-width:100%;height:auto}</style></head><body><img src="${renderResult.dataUrl}" alt="${(altText || `${currentType?.name || selectedType} barcode: ${data}`).replace(/"/g, '&quot;')}" /></body></html>`);
-    w.document.close();
+    const doc = w.document;
+    doc.open();
+    doc.write('<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">');
+    doc.write('<style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100dvh;background:#fff;font-family:system-ui,sans-serif}img{max-width:100%;height:auto}</style>');
+    doc.write('</head><body></body></html>');
+    doc.close();
+    // Set title safely (textContent — no HTML injection)
+    doc.title = `Barcode Preview — ${currentType?.name || selectedType}`;
+    // Create img element safely via DOM API
+    const img = doc.createElement('img');
+    img.src = renderResult.dataUrl;
+    img.alt = altText || `${currentType?.name || selectedType} barcode: ${data}`;
+    img.style.maxWidth = '100%';
+    img.style.height = 'auto';
+    doc.body.appendChild(img);
   }, [renderResult, currentType, selectedType, altText, data]);
 
   // ── Reset to defaults ──
