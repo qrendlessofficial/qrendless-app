@@ -88,7 +88,7 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
 
   try {
     // Log input parameters for debugging
-    console.log(`[Worker ${id}] Input: ${width}×${height}, forceBW=${enableBW}, upscale=${enableUpscale} target=${targetWidth}×${targetHeight}, quietZone=${quietZone}`);
+    // Debug log removed for production cleanliness
 
     // Stage 1: Create OffscreenCanvas and draw the image
     ctx.postMessage({ type: 'progress', id, percent: 10, stage: 'Rendering...' } satisfies EnhanceWorkerProgress);
@@ -111,20 +111,20 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
     if (enableUpscale && targetWidth > width && targetHeight > height) {
       ctx.postMessage({ type: 'progress', id, percent: 25, stage: 'Upscaling...' } satisfies EnhanceWorkerProgress);
 
-      console.log(`[Worker ${id}] Upscaling: ${width}×${height} → ${targetWidth}×${targetHeight}`);
+      // Debug log removed for production cleanliness
       const upscaleResult = upscaleImage(offscreen, targetWidth, targetHeight);
       offscreen = upscaleResult.canvas as OffscreenCanvas;
       currentWidth = upscaleResult.width;
       currentHeight = upscaleResult.height;
       wasUpscaled = true;
 
-      console.log(`[Worker ${id}] Upscaled to: ${currentWidth}×${currentHeight}`);
+      // Debug log removed for production cleanliness
 
       // Re-get context after upscaling
       offCtx = offscreen.getContext('2d', { willReadFrequently: true });
       if (!offCtx) throw new Error('OffscreenCanvas 2D context unavailable after upscale');
     } else if (enableUpscale) {
-      console.log(`[Worker ${id}] Upscale requested but target (${targetWidth}×${targetHeight}) not larger than source (${width}×${height}) — SKIPPING`);
+      // Debug log removed for production cleanliness
     }
 
     // Stage 2: Contrast Forcing (v20: DISABLED by default — preserve original colors)
@@ -157,7 +157,7 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
         ctx.postMessage({ type: 'progress', id, percent: 90, stage: 'Finalizing...' } satisfies EnhanceWorkerProgress);
 
         const blob = await newOffscreen.convertToBlob({ type: 'image/png' });
-        console.log(`[Worker ${id}] Result: ${currentWidth}×${currentHeight}, upscaled=${wasUpscaled}, quietZone=${quietZoneAdded}, blobSize=${blob.size}`);
+        // Debug log removed for production cleanliness
         ctx.postMessage({
           type: 'result',
           id,
@@ -175,7 +175,7 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
     ctx.postMessage({ type: 'progress', id, percent: 95, stage: 'Encoding PNG...' } satisfies EnhanceWorkerProgress);
 
     const blob = await offscreen.convertToBlob({ type: 'image/png' });
-    console.log(`[Worker ${id}] Result: ${currentWidth}×${currentHeight}, upscaled=${wasUpscaled}, quietZone=${quietZoneAdded}, blobSize=${blob.size}`);
+    // Debug log removed for production cleanliness
 
     ctx.postMessage({
       type: 'result',
@@ -187,7 +187,8 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
       upscaled: wasUpscaled,
     } satisfies EnhanceWorkerResult);
   } catch (err) {
-    console.error(`[Worker ${id}] Error:`, err);
+    // Keep error logging for production debugging
+    console.error(`[Worker ${id}] Enhance error:`, err.message || err);
     ctx.postMessage({
       type: 'error',
       id,
