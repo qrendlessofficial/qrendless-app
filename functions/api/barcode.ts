@@ -181,11 +181,21 @@ export const onRequestGet: PagesFunction = async (context) => {
       });
     }
 
-    // Default: PNG
-    const pngBuffer = bwipjs.toBuffer(bwipOptions);
-    return new Response(pngBuffer, {
+    // Default: PNG (via toBuffer) — fallback to SVG if toBuffer not available
+    // (Cloudflare Workers may not support Node.js Buffer)
+    if (typeof bwipjs.toBuffer === 'function') {
+      const pngBuffer = bwipjs.toBuffer(bwipOptions);
+      return new Response(pngBuffer, {
+        status: 200,
+        headers: { ...mergedHeaders, 'Content-Type': 'image/png' },
+      });
+    }
+
+    // Fallback: return SVG (toSVG works in Workers because it returns a string)
+    const svg = bwipjs.toSVG(bwipOptions);
+    return new Response(svg, {
       status: 200,
-      headers: { ...mergedHeaders, 'Content-Type': 'image/png' },
+      headers: { ...mergedHeaders, 'Content-Type': 'image/svg+xml; charset=utf-8' },
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';

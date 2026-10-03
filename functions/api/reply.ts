@@ -38,6 +38,14 @@ function isRateLimited(ip: string): boolean {
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  // C1 SECURITY FIX: This endpoint is dead code (no caller in src/) but was
+  // exploitable as an open email relay. Disabled to prevent abuse.
+  return new Response(JSON.stringify({ error: 'Not Found' }), {
+    status: 404,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  // eslint-disable-next-line no-unreachable
   // ─── CSRF protection: reject cross-origin requests ─────────────────────
   const origin = context.request.headers.get('Origin');
   if (origin && origin !== 'https://qrendless.pro' && origin !== 'https://www.qrendless.pro') {
