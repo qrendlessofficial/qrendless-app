@@ -88,17 +88,161 @@ function evaluateScientific(expr: string, angleMode: AngleMode): string {
     const sinD = (x: number) => Math.sin((x * Math.PI) / 180);
     const cosD = (x: number) => Math.cos((x * Math.PI) / 180);
     const tanD = (x: number) => Math.tan((x * Math.PI) / 180);
-    // Only four helpers are in scope — no global access.
-    const fn = new Function(
-      '__fact', '__sinD', '__cosD', '__tanD',
-      '"use strict"; return (' + js + ')',
-    );
-    const r = fn(factorial, sinD, cosD, tanD);
-    if (typeof r !== 'number' || !Number.isFinite(r)) return '';
-    return String(Number(r.toFixed(10)));
+
+    // M3 SECURITY FIX: Replaced new Function() (dynamic eval) with a pure-JS
+    // recursive descent parser. No eval(), no new Function(), no dynamic code
+    // generation. This eliminates the CSP 'unsafe-eval' requirement and closes
+    // the last code-injection vector in the calculator.
+    //
+    // The parser handles: + - * / % ** () Math.PI Math.E Math.sin Math.cos
+    // Math.tan Math.log10 Math.log Math.sqrt Math.abs __fact __sinD __cosD __tanD
+    const result = pureEval(js, {
+      factorial,
+      sinD,
+      cosD,
+      tanD,
+    });
+    if (typeof result !== 'number' || !Number.isFinite(result)) return '';
+    return String(Number(result.toFixed(10)));
   } catch {
     return '';
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Pure-JS Recursive Descent Evaluator (M3 FIX — replaces new Function())
+// ═══════════════════════════════════════════════════════════════════════════
+
+interface EvalContext {
+  factorial: (n: number) => number;
+  sinD: (x: number) => number;
+  cosD: (x: number) => number;
+  tanD: (x: number) => number;
+}
+
+function pureEval(expr: string, ctx: EvalContext): number {
+  let pos = 0;
+  const n = expr.length;
+
+  const skipSpaces = () => { while (pos < n && expr[pos] === ' ') pos++; };
+  const peek = () => { skipSpaces(); return pos < n ? expr[pos] : ''; };
+  const consume = (ch: string) => {
+    skipSpaces();
+    if (pos < n && expr[pos] === ch) { pos++; return true; }
+    return false;
+  };
+
+  // expr → term (('+' | '-') term)*
+  function parseExpr(): number {
+    let r = parseTerm();
+    for (;;) {
+      const c = peek();
+      if (c === '+') { pos++; r += parseTerm(); }
+      else if (c === '-') { pos++; r -= parseTerm(); }
+      else break;
+    }
+    return r;
+  }
+
+  // term → factor (('*' | '/' | '%') factor)*
+  function parseTerm(): number {
+    let r = parseFactor();
+    for (;;) {
+      const c = peek();
+      if (c === '*') {
+        pos++;
+        // Check for ** (power)
+        if (peek() === '*') { pos++; r = Math.pow(r, parseFactor()); }
+        else r *= parseFactor();
+      }
+      else if (c === '/') { pos++; const d = parseFactor(); if (d === 0) throw new Error('div0'); r /= d; }
+      else if (c === '%') { pos++; r %= parseFactor(); }
+      else break;
+    }
+    return r;
+  }
+
+  // factor → power | '(' expr ')' | number | function(args) | constant
+  function parseFactor(): number {
+    skipSpaces();
+    const c = expr[pos];
+
+    // Unary +/-
+    if (c === '-') { pos++; return -parseFactor(); }
+    if (c === '+') { pos++; return parseFactor(); }
+
+    // Parenthesized expression
+    if (c === '(') {
+      pos++; // consume (
+      const r = parseExpr();
+      skipSpaces();
+      if (expr[pos] !== ')') throw new Error('missing )');
+      pos++; // consume )
+      return r;
+    }
+
+    // Number (including scientific notation)
+    if ((c >= '0' && c <= '9') || c === '.') {
+      let num = '';
+      while (pos < n && ((expr[pos] >= '0' && expr[pos] <= '9') || expr[pos] === '.' || expr[pos] === 'e' || expr[pos] === 'E' || ((expr[pos] === '+' || expr[pos] === '-') && num.length > 0 && (num.endsWith('e') || num.endsWith('E'))))) {
+        num += expr[pos];
+        pos++;
+      }
+      const val = parseFloat(num);
+      if (isNaN(val)) throw new Error('bad number');
+      return val;
+    }
+
+    // Identifiers (function names, constants)
+    if (c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c === '_') {
+      let ident = '';
+      while (pos < n && ((expr[pos] >= 'a' && expr[pos] <= 'z') || (expr[pos] >= 'A' && expr[pos] <= 'Z') || expr[pos] === '_' || expr[pos] === '.')) {
+        ident += expr[pos];
+        pos++;
+      }
+
+      // Constants
+      if (ident === 'Math.PI') return Math.PI;
+      if (ident === 'Math.E') return Math.E;
+
+      // Functions — expect '(' args ')'
+      skipSpaces();
+      if (expr[pos] !== '(') throw new Error('expected ( after ' + ident);
+      pos++; // consume (
+      const args: number[] = [];
+      skipSpaces();
+      if (peek() !== ')') {
+        args.push(parseExpr());
+        while (peek() === ',') { pos++; args.push(parseExpr()); }
+      }
+      skipSpaces();
+      if (expr[pos] !== ')') throw new Error('expected ) after args');
+      pos++; // consume )
+
+      // Dispatch to known functions only
+      switch (ident) {
+        case 'Math.sin': return Math.sin(args[0]);
+        case 'Math.cos': return Math.cos(args[0]);
+        case 'Math.tan': return Math.tan(args[0]);
+        case 'Math.log': return Math.log(args[0]);
+        case 'Math.log10': return Math.log10(args[0]);
+        case 'Math.sqrt': return Math.sqrt(args[0]);
+        case 'Math.abs': return Math.abs(args[0]);
+        case '__fact': return ctx.factorial(args[0]);
+        case '__sinD': return ctx.sinD(args[0]);
+        case '__cosD': return ctx.cosD(args[0]);
+        case '__tanD': return ctx.tanD(args[0]);
+        default: throw new Error('unknown function: ' + ident);
+      }
+    }
+
+    throw new Error('unexpected character: ' + c);
+  }
+
+  const result = parseExpr();
+  skipSpaces();
+  if (pos < n) throw new Error('unexpected trailing input');
+  return result;
 }
 
 /** Match the trailing number in an expression (returns [full, digits] | null). */
