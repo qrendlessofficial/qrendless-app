@@ -1,7 +1,7 @@
 {
-  "name": "Free QR, Barcode, Calculator & Image Tools | QREndlessPro",
+  "name": "QREndlessPro",
   "short_name": "QREndlessPro",
-  "description": "70+ free tools: QR/barcode generator, scanner, 28 calculators, 18 image tools. All 100% browser-based, no signup. Install once, works offline forever.",
+  "description": "Free 70+ browser-based tools — QR, barcode, calculator, image, PDF. No signup, works offline.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
