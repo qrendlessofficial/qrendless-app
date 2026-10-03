@@ -518,14 +518,7 @@ function ContentPageHeaderImpl() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
             <QrCode className="h-4 w-4 text-primary-foreground" />
           </div>
-          <div className="flex flex-col">
-            <span className="text-xs sm:text-sm font-extrabold tracking-tight text-foreground leading-none">
-              QREndlessPro
-            </span>
-            <span className="hidden sm:block text-[10px] text-primary/70 font-semibold leading-tight tabular-nums">
-              qrendless.pro
-            </span>
-          </div>
+          <span className="text-xs sm:text-sm font-extrabold tracking-tight text-foreground leading-none">QREndless</span>
         </a>
 
         {/* ── Desktop navigation: category-based dropdowns ── */}
