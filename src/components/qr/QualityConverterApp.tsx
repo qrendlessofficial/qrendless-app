@@ -1923,9 +1923,9 @@ function useLiveConverterRegeneration() {
 
   useEffect(() => {
     // v11 FIX: Only regenerate when item is fully done — skip during decoding/converting
-    console.log('[REGEN-DEBUG] useEffect fired', { selectedItemId, decodedContent: decodedContent?.substring(0, 30), itemStatus, enhancementLevel, enhancementType });
+    // [REGEN-DEBUG] removed — stray dev log cleaned up for production
     if (!selectedItemId || !decodedContent || itemStatus !== 'done') return;
-    console.log('[REGEN-DEBUG] Proceeding with regeneration');
+    // [REGEN-DEBUG] removed — stray dev log cleaned up for production
 
     const gen = ++generationRef.current;
 
