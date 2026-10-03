@@ -2177,12 +2177,16 @@ export default function PremiumHomePage() {
               </div>
 
               {/* ── Headline ── */}
+              {/* SEO FIX: Changed <h1> to <h2> — this was overriding the tool-specific H1
+                  on /qr-generator/, /qr-scanner/, /qr-decoder/, /qr-customize/ pages.
+                  Each tool page has its own <h1> via ToolSeoContent. The homepage gets
+                  its H1 from the home page.tsx ToolSeoContent component. */}
               <div
                 className="mb-1 sm:mb-2"
               >
-                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight text-white leading-[1.1]">
+                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight text-white leading-[1.1]">
                   Free 70+ Tools{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">QR, Barcode, Calculator, Image & PDF</span>
-                </h1>
+                </h2>
               </div>
 
               {/* ── Subtitle ── */}

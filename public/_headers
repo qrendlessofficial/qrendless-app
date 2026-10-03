@@ -191,13 +191,16 @@
   Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   X-Permitted-Cross-Domain-Policies: none
-  # v40m: Cache-Control: no-cache, must-revalidate for HTML pages.
-  # This tells the browser to ALWAYS revalidate HTML before using cached copy.
-  # More specific patterns above (/_next/static/, /images/, etc.) override
-  # this with max-age=31536000 for static assets.
-  # This fixes: user sees old version after deploy because browser serves
-  # stale HTML from its HTTP cache.
-  Cache-Control: no-cache, must-revalidate
+  # SEO FIX: Changed from 'no-cache, must-revalidate' to enable edge caching.
+  # Before: cf-cache-status: DYNAMIC (HTML re-fetched from origin on every request)
+  # After: cf-cache-status: HIT (HTML cached at Cloudflare edge for 60s)
+  # This improves TTFB for returning visitors → better Core Web Vitals → higher ranking.
+  # The PWA update mechanism (version.json with no-store + SW updateViaCache: 'none')
+  # still detects new deploys instantly — this only affects the HTML cache, not the SW.
+  # max-age=60: browser caches HTML for 60s
+  # s-maxage=60: CDN caches HTML for 60s
+  # stale-while-revalidate=300: serve stale HTML for up to 5min while revalidating
+  Cache-Control: public, max-age=60, s-maxage=60, stale-while-revalidate=300
   Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro https://images.openfoodfacts.org https://covers.openlibrary.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com https://world.openfoodfacts.org https://openlibrary.org; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'; upgrade-insecure-requests
 
 # ─── version.json (NEVER cache — used for instant PWA update detection) ───

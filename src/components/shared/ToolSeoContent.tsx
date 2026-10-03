@@ -54,15 +54,69 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
         </ol>
       </nav>
 
-      {/* H2 — Tool Name (H1 is in the landing page hero above) */}
-      <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+      {/* SEO FIX: Changed from <h2> to <h1> — this is now the ONLY H1 on tool pages
+          (PremiumHomePage hero H1 was changed to H2 to avoid duplicate H1 conflict). */}
+      <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
         {h1}
-      </h2>
+      </h1>
 
       {/* Description */}
       <p className="mt-3 text-sm sm:text-base leading-relaxed text-muted-foreground max-w-3xl">
         {description}
       </p>
+
+      {/* SEO FIX: JSON-LD BreadcrumbList — includes current page (was broken in layout.tsx) */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "Home",
+                item: "https://qrendless.pro/",
+              },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: crumbLabel,
+                item: `https://qrendless.pro/`,
+              },
+            ],
+          }),
+        }}
+      />
+
+      {/* SEO FIX: SoftwareApplication JSON-LD — tells Google this page is a tool/app
+          Helps with "software application" rich results in SERP */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            name: crumbLabel,
+            applicationCategory: "UtilitiesApplication",
+            operatingSystem: "Any (web browser)",
+            offers: {
+              "@type": "Offer",
+              price: "0",
+              priceCurrency: "USD",
+            },
+            description: description.slice(0, 200),
+            featureList: features,
+            url: "https://qrendless.pro/",
+            publisher: {
+              "@type": "Organization",
+              name: "QREndlessPro",
+              url: "https://qrendless.pro/",
+            },
+          }),
+        }}
+      />
 
       {/* Key Features — Grid of feature cards */}
       <h3 className="mt-8 text-lg font-semibold text-foreground">

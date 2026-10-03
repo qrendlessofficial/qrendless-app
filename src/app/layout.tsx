@@ -398,8 +398,9 @@ export default async function RootLayout({
             }),
           }}
         />
-        {/* FAQPage schema — Google Rich Snippets (7 FAQs for max snippet coverage) */}
-        {/* ilovepdf & smallpdf both heavily invest in FAQ snippets for CTR */}
+        {/* FAQPage schema — Google Rich Snippets */}
+        {/* SEO FIX: Made GENERIC (not QR-specific) so schema matches page content
+            on ALL tool pages (calculator, PDF, image, barcode, etc.) */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -409,58 +410,58 @@ export default async function RootLayout({
               mainEntity: [
                 {
                   "@type": "Question",
-                  name: "What is a QR code?",
+                  name: "Is QREndlessPro free to use?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "A QR code (Quick Response code) is a two-dimensional barcode that stores data — URLs, text, WiFi credentials, contact info (vCard), payment details (UPI), and more. When scanned with a smartphone camera or QR reader app, it instantly opens the encoded information. QREndlessPro supports 1,421+ QR code types across 38 categories.",
+                    text: "Yes, QREndlessPro is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 70+ tools work entirely in your browser — your data never leaves your device.",
                   },
                 },
                 {
                   "@type": "Question",
-                  name: "Is QREndlessPro free?",
+                  name: "Do I need to create an account?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Yes, QREndlessPro is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 7 tools (Generator, Bulk Generator, Customizer, Scanner, Enhancer, Decoder, and Expiry Checker) work entirely in your browser — your data never leaves your device.",
+                    text: "No. QREndlessPro requires no account, no email, and no sign-up. Simply open the tool page and start using it immediately. Your data stays private on your device.",
                   },
                 },
                 {
                   "@type": "Question",
-                  name: "What formats does QREndlessPro support?",
+                  name: "Does QREndlessPro work offline?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "QREndlessPro supports 7 export formats: PNG, SVG, PDF, EPS, JPEG, WebP, and Base64. QR codes can be generated in any size from 100px to 4096px, with custom colors, logos, and error correction levels (L, M, Q, H). Bulk QR codes can be exported as print-ready Grid PDFs or ZIP archives.",
+                    text: "Yes. After the first visit, QREndlessPro can be installed as a PWA (Progressive Web App) and works offline. All tools run 100% in your browser using JavaScript, Canvas API, and Web Workers — no server processing required.",
                   },
                 },
                 {
                   "@type": "Question",
-                  name: "How do I create a QR code for WiFi?",
+                  name: "Is my data safe with QREndlessPro?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Select 'WiFi' as the QR type in QREndlessPro, enter your network name (SSID), password, and encryption type (WPA/WEP). Click Generate — your WiFi QR code is ready instantly. Guests can scan it to connect without typing the password. You can also bulk-generate WiFi QR codes for hotels, offices, or events.",
+                    text: "Yes. All processing happens locally in your browser. Your data is never uploaded to any server, never stored, and never collected. There are no tracking cookies, no analytics on your data, and no third-party access to your information.",
                   },
                 },
                 {
                   "@type": "Question",
-                  name: "Can I add my logo to a QR code?",
+                  name: "What file formats can I export?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Yes! QREndlessPro's Customizer tool lets you embed a logo in the center of your QR code. It automatically upgrades error correction to Level H so the QR code remains scannable even with 30% of the code covered. You can also add custom colors, gradients, dot styles, and branded frames.",
+                    text: "QREndlessPro supports multiple export formats including PNG, SVG, PDF, JPEG, WebP, EPS, and Base64. Each tool offers the formats most relevant to its purpose — image tools export raster and vector formats, PDF tools export merged or split PDFs, and QR/barcode tools export print-ready formats.",
                   },
                 },
                 {
                   "@type": "Question",
-                  name: "How do I scan a QR code from an image?",
+                  name: "Can I use QREndlessPro on mobile?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Use QREndlessPro's Scanner tool — either drag & drop an image file or use your device camera. It reads QR codes and 13+ barcode formats (EAN-13, Code 128, UPC-A, Data Matrix, Aztec, PDF417, etc.). Bulk scanning is supported — upload multiple images and export results as CSV.",
+                    text: "Yes. QREndlessPro is fully responsive and works on all devices — desktop, tablet, and mobile. The tools are touch-friendly and optimized for small screens. You can also install it as a PWA on your phone's home screen for app-like experience.",
                   },
                 },
                 {
                   "@type": "Question",
-                  name: "Is my data safe? Does QREndlessPro collect my information?",
+                  name: "How many tools does QREndlessPro offer?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "QREndlessPro is 100% browser-based — all QR code generation, scanning, and decoding happens on your device. Your data is never uploaded to any server. There are no accounts, no tracking, no data collection. The tool even works offline after the first load as a PWA (Progressive Web App).",
+                    text: "QREndlessPro offers 70+ free tools across 6 categories: QR tools (generator, scanner, decoder, customizer, enhancer, bulk generator), barcode tools (100+ barcode types), calculators (basic, scientific, mortgage, BMI, and more), image tools (resizer, cropper, converter, and more), PDF tools (merger, splitter, compressor, and more), and generators (password, UUID, lorem ipsum, and more).",
                   },
                 },
               ],
@@ -468,40 +469,40 @@ export default async function RootLayout({
           }}
         />
         {/* ─── HowTo schema — Rich snippet with step-by-step instructions ─── */}
-        {/* HowTo snippets get special visual treatment in Google SERPs */}
+        {/* SEO FIX: Made GENERIC so it matches ALL tool pages, not just QR */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "HowTo",
-              name: "How to Create a Free QR Code",
-              description: "Generate a free QR code for any URL, WiFi, vCard, UPI payment, email, or text in seconds using QREndlessPro.",
+              name: "How to Use Free Online Tools",
+              description: "Use any of QREndlessPro's 70+ free online tools in seconds — QR codes, barcodes, calculators, image tools, PDF tools, and more.",
               totalTime: "PT30S",
               step: [
                 {
                   "@type": "HowToStep",
                   position: 1,
-                  name: "Choose QR Type",
-                  text: "Select the type of QR code you need — URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, or plain text.",
+                  name: "Choose a Tool",
+                  text: "Select from 70+ free tools — QR generator, barcode generator, image resizer, PDF merger, calculator, password generator, and more.",
                 },
                 {
                   "@type": "HowToStep",
                   position: 2,
                   name: "Enter Your Data",
-                  text: "Type or paste the content for your QR code. For WiFi, enter SSID and password. For vCard, enter contact details.",
+                  text: "Type, paste, or upload your data. All processing happens in your browser — nothing is uploaded to any server.",
                 },
                 {
                   "@type": "HowToStep",
                   position: 3,
-                  name: "Customize Appearance",
-                  text: "Optionally change colors, add a logo, adjust error correction, or choose a dot style and frame.",
+                  name: "Process and Customize",
+                  text: "The tool processes your input instantly. Customize colors, sizes, formats, or options as needed.",
                 },
                 {
                   "@type": "HowToStep",
                   position: 4,
-                  name: "Download QR Code",
-                  text: "Click Download to save your QR code as PNG, SVG, PDF, or EPS. No sign-up required, no watermarks added.",
+                  name: "Download or Copy",
+                  text: "Click Download to save your result as PNG, SVG, PDF, JPEG, or other formats. No sign-up required, no watermarks added.",
                 },
               ],
             }),
@@ -528,30 +529,10 @@ export default async function RootLayout({
             }),
           }}
         />
-        {/* BreadcrumbList schema — site hierarchy for search engines */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "BreadcrumbList",
-              itemListElement: [
-                {
-                  "@type": "ListItem",
-                  position: 1,
-                  name: "Home",
-                  item: "https://qrendless.pro",
-                },
-                {
-                  "@type": "ListItem",
-                  position: 2,
-                  name: "Tools",
-                  item: "https://qrendless.pro",
-                },
-              ],
-            }),
-          }}
-        />
+        {/* SEO FIX: Removed broken global BreadcrumbList (always showed "Home > Tools"
+            with both items pointing to homepage, never included current page).
+            Per-page BreadcrumbList is now rendered by ToolSeoContent component with
+            the correct current page name and URL. */}
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}

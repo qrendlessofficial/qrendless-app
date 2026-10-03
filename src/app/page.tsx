@@ -12,6 +12,7 @@
 
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
+import ToolSeoContent from '@/components/shared/ToolSeoContent';
 // TEMPORARY (5–10 day upgrade window) — anonymous user review banner.
 // Easy tear-down: delete this import + the `<SiteReviewBanner />` line below.
 import SiteReviewBanner from '@/components/shared/SiteReviewBanner';
@@ -51,6 +52,26 @@ export default function HomePage() {
   return (
     <>
       <AppPageShell />
+      <ToolSeoContent
+        h1="Free QR, Barcode, Calculator, Image & PDF Tools"
+        description="70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA."
+        features={[
+          '70+ free tools',
+          '100% browser-based',
+          'No sign-up required',
+          'No data uploaded',
+          'Offline PWA support',
+          'Chrome extension + WordPress plugin',
+        ]}
+        useCases={[
+          'QR codes for business cards',
+          'Barcode labels for products',
+          'Image resizing & cropping',
+          'PDF merging & splitting',
+          'Calculators for finance',
+          'Password generation',
+        ]}
+      />
       {/* TEMPORARY (5–10 day upgrade window) — anonymous user review banner */}
       <SiteReviewBanner />
     </>
