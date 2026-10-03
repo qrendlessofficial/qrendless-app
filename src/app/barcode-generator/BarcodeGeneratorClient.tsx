@@ -347,13 +347,15 @@ export default function BarcodeGeneratorClient({
   }, [downloadFormat, selectedType, data, scale, height, includetext, barColor, bgColor, textXalign, textGap, textSize, rotate, padding, transparent]);
 
   const copyEmbedLink = useCallback(async () => {
-    const link = `https://qrendless.pro/api/barcode/?data=${encodeURIComponent(data)}&code=${selectedType}&scale=${scale}&height=${height}`;
+    // API disabled — barcode tool is 100% browser-based, no server API
+    // Copy the tool page URL instead of the API URL
+    const link = `https://qrendless.pro/barcode-generator/${getBarcodeSlug(selectedType)}/`;
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {}
-  }, [selectedType, data, scale, height]);
+  }, [selectedType]);
 
   return (
     <ContentPageShell>

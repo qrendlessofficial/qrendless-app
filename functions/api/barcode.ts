@@ -110,6 +110,16 @@ function parseColor(input: string | null | undefined, fallback: string): string 
 
 // ─── GET handler ─────────────────────────────────────────────────────────────
 export const onRequestGet: PagesFunction = async (context) => {
+  // DISABLED: Barcode API is not a public API — only the QR API (/api/qr/) is public.
+  // The barcode generator tool runs 100% in the browser (bwip-js client-side).
+  // This endpoint was generating wasted Pages Functions requests from bots/crawlers.
+  // Return 404 to stop all traffic to this endpoint.
+  return new Response(JSON.stringify({ error: 'Not Found' }), {
+    status: 404,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  // eslint-disable-next-line no-unreachable
   const request = context.request;
   const ip = getClientIP(request);
   const rate = isRateLimited(ip);
