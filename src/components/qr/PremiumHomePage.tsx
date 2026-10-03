@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
+import CategoryMarketingSections from '@/components/shared/CategoryMarketingSections';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
 import { CATEGORIES, QR_TYPES, getActivePopularTypes, getTypeById } from '@/lib/qr-types';
@@ -3144,6 +3145,13 @@ export default function PremiumHomePage() {
           </div>
         </div>
       </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 4.5: CATEGORY MARKETING — Barcode, Calculators, Image, PDF, Generators
+          Split-type layout (image one side, info other side) — matches iLovePDF/Smallpdf
+          QR hero section is NOT touched — this is BELOW the existing content.
+          ═══════════════════════════════════════════════════════════════════ */}
+      <CategoryMarketingSections />
 
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 5: POPULAR QR TYPES
