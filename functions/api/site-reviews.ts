@@ -150,6 +150,7 @@ async function checkRateD1(db: D1Database, ip: string): Promise<boolean> {
 
 // ─── POST: anonymous user submits a review ──────────────────────────────────
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  return jsonResponse({ error: 'Reviews temporarily disabled — remove this line to re-enable.' }, 404); // F4 resolved: no submissions = no Turnstile bypass possible
   if (!context.env.DB) {
     return jsonResponse({ error: 'Service temporarily unavailable.' }, 503);
   }
