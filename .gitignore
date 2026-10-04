@@ -132,3 +132,4 @@ public/og-image.png.bak
 /download/
 # Allow public/ images (deployed assets)
 !public/
+.cf-token
