@@ -197,7 +197,7 @@ function renderQrToPng(opts: QrOptions): { buffer: Uint8Array; data: Uint8Array;
 
 // ─── CORS + headers ─────────────────────────────────────────────────────────
 const CORS_HEADERS: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://qrendless.pro',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Access-Control-Max-Age': '86400',
@@ -390,6 +390,13 @@ export const onRequestGet: PagesFunction = async (context) => {
 
 export const onRequestPost: PagesFunction = async (context) => {
   const request = context.request;
+  // ─── CSRF protection: reject cross-origin requests (defense-in-depth) ──
+  // Matches the pattern in contact.ts L98, reply.ts L50, site-reviews.ts L163,
+  // qr/share.ts L25. Browsers always send Origin for cross-origin fetch().
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== 'https://qrendless.pro' && origin !== 'https://www.qrendless.pro') {
+    return buildJsonError('Cross-origin requests not allowed.', 403);
+  }
   const ip = getClientIP(request);
   const rate = isRateLimited(ip);
   if (rate.limited) return buildRateLimitResponse(rate);
