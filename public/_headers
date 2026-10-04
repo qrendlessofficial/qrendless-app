@@ -216,31 +216,18 @@
   Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   X-Permitted-Cross-Domain-Policies: none
-  # SEO FIX: Changed from 'no-cache, must-revalidate' to enable edge caching.
-  # Before: cf-cache-status: DYNAMIC (HTML re-fetched from origin on every request)
-  # After: cf-cache-status: HIT (HTML cached at Cloudflare edge for 60s)
-  # This improves TTFB for returning visitors → better Core Web Vitals → higher ranking.
-  # The PWA update mechanism (version.json with no-store + SW updateViaCache: 'none')
-  # still detects new deploys instantly — this only affects the HTML cache, not the SW.
-  # max-age=60: browser caches HTML for 60s
-  # s-maxage=60: CDN caches HTML for 60s
-  # stale-while-revalidate=300: serve stale HTML for up to 5min while revalidating
-  #
-  # ⚠️ KNOWN ISSUE (bug #1, currently LATENT): This Cache-Control is APPENDED
-  # to every other matching rule (Cloudflare _headers joins, not overrides).
-  # Live evidence (verified):
-  #   /sw.js          → "no-store...max-age=60,s-maxage=60,swr=300" (contradictory)
-  #   /version.json   → "max-age=60,s-maxage=60...no-store" (contradictory)
-  #   /_next/static/* → "max-age=31536000,immutable,max-age=60,s-maxage=60" (duplicate)
-  # Currently LATENT: edge honors no-store → cf-cache-status: BYPASS on sw.js/version.json.
-  #
-  # ⚠️ TO FULLY FIX: Delete this Cache-Control line AFTER verifying the Cloudflare
-  # Cache Rule (Dashboard → Caching → Cache Rules → the 60s HTML rule) is set to
-  # "Edge TTL: Override origin" (NOT "Respect origin"). If the rule respects
-  # origin, deleting this line makes HTML go cf-cache-status: DYNAMIC → TTFB
-  # regression for returning visitors. Dashboard setting cannot be verified from
-  # code — do NOT remove without that check.
-  Cache-Control: public, max-age=60, s-maxage=60, stale-while-revalidate=300
+  # HTML page edge-caching is handled SOLELY by the Cloudflare Cache Rule in the
+  # Dashboard (Edge TTL = 60s, Stale-While-Revalidate = 300s). The Cache-Control
+  # line was REMOVED from here (bug #1 FIX) because Cloudflare _headers joins all
+  # matching rules — having it here DUPLICATED it onto /_next/static/*, /sw.js,
+  # /version.json, /offline.html, /images/* (contradictory directives).
+  # The Cache Rule's exclusion list prevents it from hitting static assets, so
+  # HTML stays cf-cache-status: HIT while static assets keep their own clean
+  # Cache-Control values. The PWA update mechanism (version.json no-store + SW
+  # updateViaCache: 'none') is unaffected — still detects new deploys instantly.
+  # ROLLBACK SIGNAL: if HTML goes cf-cache-status: DYNAMIC after this change,
+  # the Cache Rule is set to "Respect origin" — revert this commit and change
+  # the Cache Rule to "Override origin" first.
   Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro https://images.openfoodfacts.org https://covers.openlibrary.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com https://world.openfoodfacts.org https://openlibrary.org; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'; upgrade-insecure-requests
 
 # ─── version.json (NEVER cache — used for instant PWA update detection) ───
