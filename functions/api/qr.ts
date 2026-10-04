@@ -373,6 +373,7 @@ function validateAndBuildOptions(
 
 // ─── Handlers ────────────────────────────────────────────────────────────────
 export const onRequestGet: PagesFunction = async (context) => {
+  return new Response(JSON.stringify({ error: 'QR API temporarily disabled — remove this line to re-enable.' }), { status: 503, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': 'https://qrendless.pro' } });
   const request = context.request;
   const ip = getClientIP(request);
   const rate = isRateLimited(ip);
@@ -389,6 +390,7 @@ export const onRequestGet: PagesFunction = async (context) => {
 };
 
 export const onRequestPost: PagesFunction = async (context) => {
+  return new Response(JSON.stringify({ error: 'QR API temporarily disabled — remove this line to re-enable.' }), { status: 503, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': 'https://qrendless.pro' } });
   const request = context.request;
   // ─── CSRF protection: reject cross-origin requests (defense-in-depth) ──
   // Matches the pattern in contact.ts L98, reply.ts L50, site-reviews.ts L163,
