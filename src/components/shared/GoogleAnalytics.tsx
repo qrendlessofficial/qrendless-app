@@ -152,11 +152,9 @@ export function GoogleAnalytics() {
         strategy="afterInteractive"
         onLoad={() => {
           try {
-            // gtag.js has loaded — window.gtag is now the REAL GTM implementation.
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const w = window as any;
 
-            // Initialize GA4 with the measurement ID
+            // Initialize GA4
             w.gtag('js', new Date());
             w.gtag('config', GA_MEASUREMENT_ID, {
               send_page_view: false,
@@ -164,18 +162,41 @@ export function GoogleAnalytics() {
               site_version: '1.0.0',
             });
 
-            // DO NOT grant consent here — consent stays "denied" (from layout.tsx)
-            // until the analyticsConsent useEffect fires (auto-accept for non-EU,
-            // or user accepts for EU). This ensures GDPR compliance.
-
             setGaLoaded(true);
 
+            // CRITICAL FIX: Check localStorage for existing consent IMMEDIATELY.
+            // If non-EU visitor already has consent (auto-accepted), grant it now.
+            // This fixes the bug where consent was never granted because the
+            // useEffect didn't fire in time.
+            try {
+              const stored = localStorage.getItem('qrendless-cookie-consent');
+              if (stored) {
+                const parsed = JSON.parse(stored);
+                if (parsed.analytics) {
+                  w.gtag('consent', 'update', { analytics_storage: 'granted' });
+                }
+                if (parsed.advertising) {
+                  w.gtag('consent', 'update', {
+                    ad_storage: 'granted',
+                    ad_user_data: 'granted',
+                    ad_personalization: 'granted',
+                  });
+                }
+              }
+            } catch {}
+
+            // Also fire initial page_view
+            w.gtag('event', 'page_view', {
+              page_location: window.location.href,
+              page_title: document.title,
+            });
+
             if (process.env.NODE_ENV === 'development') {
-              console.log(`[GA4] Loaded with measurement ID: ${GA_MEASUREMENT_ID}`);
+              console.log(`[GA4] Loaded — consent checked from localStorage`);
             }
           } catch {
             if (process.env.NODE_ENV === 'development') {
-              console.warn('[GA4] onLoad error — tracking disabled');
+              console.warn('[GA4] onLoad error');
             }
           }
         }}
