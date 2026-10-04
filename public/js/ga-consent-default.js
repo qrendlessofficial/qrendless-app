@@ -3,14 +3,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // This script MUST be the FIRST Google tag on the page.
 // It sets default consent to 'denied' before any Google scripts load.
-// This ensures no analytics data is collected until the user explicitly consents.
 //
-// Google-recommended pattern:
-// https://developers.google.com/tag-platform/security/guides/consent
-//
-// When GoogleAnalytics component loads gtag.js (after consent is given),
-// it calls gtag('consent', 'update', { analytics_storage: 'granted' })
-// to enable tracking.
+// CRITICAL FIX: Also checks localStorage for existing consent.
+// If the user already consented (non-EU auto-accept or previously accepted),
+// consent is granted IMMEDIATELY — before gtag.js even loads.
+// This fixes the bug where GA4 loaded but never sent data because consent
+// was never updated from 'denied' to 'granted'.
 // ═══════════════════════════════════════════════════════════════════════════
 
 // Initialize dataLayer and gtag function
@@ -20,7 +18,6 @@ window.gtag = function gtag() {
 };
 
 // Set default consent to 'denied' (GDPR Consent Mode v2)
-// This MUST run BEFORE gtag.js loads
 gtag('consent', 'default', {
   'ad_storage': 'denied',
   'ad_user_data': 'denied',
@@ -28,7 +25,30 @@ gtag('consent', 'default', {
   'analytics_storage': 'denied',
   'functionality_storage': 'granted',
   'security_storage': 'granted',
-  'wait_for_update': 500, // Wait 500ms for consent update
-  'url_passthrough': true, // Pass UTM/gclid params to GA4 even before consent
-  'cookie_flags': 'SameSite=None;Secure' // Ensure GA cookies work cross-origin
+  'wait_for_update': 500,
+  'url_passthrough': true,
+  'cookie_flags': 'SameSite=None;Secure'
 });
+
+// CRITICAL FIX: Check localStorage for existing consent IMMEDIATELY.
+// This runs synchronously in the <head> BEFORE gtag.js loads.
+// If the user already consented (non-EU auto-accept), grant consent now
+// so GA4 starts tracking the moment gtag.js loads.
+try {
+  var stored = localStorage.getItem('qrendless-cookie-consent');
+  if (stored) {
+    var parsed = JSON.parse(stored);
+    if (parsed.analytics) {
+      gtag('consent', 'update', { 'analytics_storage': 'granted' });
+    }
+    if (parsed.advertising) {
+      gtag('consent', 'update', {
+        'ad_storage': 'granted',
+        'ad_user_data': 'granted',
+        'ad_personalization': 'granted'
+      });
+    }
+  }
+} catch (e) {
+  // localStorage unavailable or parse error — consent stays 'denied'
+}
