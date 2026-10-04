@@ -17,8 +17,9 @@
 # The Cache-Control line on /* cannot be removed until the Cloudflare Cache
 # Rule (Dashboard → Caching → Cache Rules) is verified to "Override origin";
 # otherwise HTML goes cf-cache-status: DYNAMIC. See the inline TODO on that
-# line. ACAO was likewise removed from /* (it was duplicating onto
-# /_next/static/* and /version.json, producing an invalid CORS value).
+# line. ACAO (Access-Control-Allow-Origin) is set ONLY on /* (not on the
+# specific rules) so each route inherits a single value — this overrides
+# Cloudflare Pages' platform default of '*' and avoids the duplication bug.
 # ═══════════════════════════════════════════════════════════════════════════
 
 # ─── Next.js Static Assets (JS, CSS, Fonts, Media) ────────────────────────
@@ -26,8 +27,10 @@
 # Single non-overlapping pattern — no other rule sets Cache-Control for these.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: https://qrendless.pro
   X-Content-Type-Options: nosniff
+  # Access-Control-Allow-Origin intentionally NOT set here — inherited from /*
+  # (single value, avoids the duplication bug that occurred when both /* and
+  # this rule set it). Cloudflare _headers joins all matching rules.
 
 # ─── Service Worker (NEVER cache at the edge) ─────────────────────────────
 # CRITICAL: Cloudflare's edge cache must NEVER serve a stale sw.js.
@@ -196,12 +199,15 @@
 #     requests go directly from the user's browser to those public databases
 #     — we do not proxy, log, or store the barcodes you search.
 /*
-  # Access-Control-Allow-Origin intentionally NOT set on /* — Cloudflare
-  # _headers joins all matching rules, so setting it here would DUPLICATE onto
-  # /_next/static/* and /version.json (which keep their own ACAO), producing
-  # an invalid "https://qrendless.pro, https://qrendless.pro" that breaks CORS.
-  # Same-origin requests don't need ACAO anyway; cross-origin is blocked by
-  # Cross-Origin-Resource-Policy: same-origin below.
+  # Access-Control-Allow-Origin: https://qrendless.pro — set on /* ONLY.
+  # This overrides Cloudflare Pages' platform default (which is '*') that
+  # would otherwise allow ANY cross-origin site to fetch() and read our public
+  # HTML, sw.js, manifest, etc. Setting it here (and NOT on the specific
+  # rules below) means each route gets a SINGLE value — no duplication. The
+  # specific rules (/_next/static/*, /version.json) intentionally do NOT set
+  # ACAO; they inherit this single value from /* — avoids the
+  # "https://qrendless.pro, https://qrendless.pro" duplication bug.
+  Access-Control-Allow-Origin: https://qrendless.pro
   X-Frame-Options: SAMEORIGIN
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -242,6 +248,6 @@
 # new deploys INSTANTLY on mobile devices (even before the SW updates).
 /version.json
   Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
-  Access-Control-Allow-Origin: https://qrendless.pro
   Content-Type: application/json
   X-Content-Type-Options: nosniff
+  # Access-Control-Allow-Origin intentionally NOT set here — inherited from /*
