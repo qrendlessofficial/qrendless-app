@@ -13,9 +13,6 @@
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
-// TEMPORARY (5–10 day upgrade window) — anonymous user review banner.
-// Easy tear-down: delete this import + the `<SiteReviewBanner />` line below.
-import SiteReviewBanner from '@/components/shared/SiteReviewBanner';
 
 // ─── Homepage Metadata ──────────────────────────────────────────────────────────
 // The layout already defines base metadata; this overrides title/description
@@ -72,8 +69,6 @@ export default function HomePage() {
           'Password generation',
         ]}
       />
-      {/* TEMPORARY (5–10 day upgrade window) — anonymous user review banner */}
-      <SiteReviewBanner />
     </>
   );
 }
