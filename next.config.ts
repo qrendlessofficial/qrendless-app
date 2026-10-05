@@ -57,8 +57,9 @@ const nextConfig: NextConfig = {
   // Adds integrity="sha384-..." to all <script> tags. Browser verifies the
   // hash before executing — blocks tampered scripts (CDN compromise defense).
   // Safe for static export: scripts use immutable hashed filenames.
+  // Next.js 16 syntax: experimental.sri (renamed from subresourceIntegrity in v14)
   experimental: {
-    subresourceIntegrity: {},
+    sri: {},
   },
 
   // ─── ESM-only packages that break webpack ──────────────────────────────────
