@@ -10,7 +10,6 @@ import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   ScanLine,
   Shield,
-  Star,
   Gauge,
   Upload,
   Image as ImageIcon,
@@ -37,8 +36,6 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: ScanLine, label: 'ZXing Decode Engine', detail: '100+ barcode formats' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'No upload to server' },
-  { icon: Star, label: 'No Signup Needed', detail: 'Free forever' },
   { icon: Gauge, label: 'A-F Soft Grade', detail: '6 verification parameters' },
 ];
 
@@ -123,7 +120,7 @@ const USE_CASES = [
 const FAQ_ITEMS = [
   {
     q: 'Is the barcode verifier free?',
-    a: 'Yes. No signup, no API key, no credit card. Verify unlimited barcode images free forever.',
+    a: 'Yes. No API key, no credit card. Verify unlimited barcode images free forever.',
   },
   {
     q: 'What is ISO 15415 / 15416 verification?',
@@ -1022,18 +1019,14 @@ export default function BarcodeVerifierClient() {
               <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
                 Upload any barcode image and get a soft ISO-style quality grade (A-F) with per-parameter
                 breakdown. Decoded via ZXing, analyzed via Canvas pixel analysis. Soft verification — not
-                ISO 15415/15416 certified. 100% browser-based, no signup.
+                ISO 15415/15416 certified.
               </p>
 
               {/* Stats row */}
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-3 gap-4 w-full max-w-xs mx-auto">
                 <div className="flex flex-col items-center gap-0.5">
                   <span className="text-lg font-bold text-white tabular-nums">6</span>
                   <span className="text-[10px] text-white/60">Parameters</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
                   <span className="text-lg font-bold text-white tabular-nums">∞</span>
@@ -1533,7 +1526,7 @@ export default function BarcodeVerifierClient() {
                 The Best Free Soft Barcode Verifier
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                A 6-parameter soft grade, decoded via ZXing, analyzed via Canvas pixel analysis — free, private, no signup.
+                A 6-parameter soft grade, decoded via ZXing, analyzed via Canvas pixel analysis — free and private.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -1673,8 +1666,8 @@ export default function BarcodeVerifierClient() {
                 <ul>
                   <li><strong>Six quality parameters graded:</strong> Decode, Contrast, Quiet Zone, Modulation, Defects, and Edge Acuity.</li>
                   <li><strong>A-to-F grade scale</strong> — the same scale that ISO 15415 and ISO 15416 use.</li>
-                  <li><strong>Runs 100% in your browser</strong> — no upload, no server, no logging. Your image never leaves your device.</li>
-                  <li><strong>Free forever</strong> — no signup, no API key, no credit card.</li>
+                  <li><strong>Runs in your browser</strong> — no upload, no server, no logging. Your image never leaves your device.</li>
+                  <li><strong>Free forever</strong> — no API key, no credit card.</li>
                   <li><strong>Any image format</strong> — PNG, JPG, WebP, GIF, or BMP all work.</li>
                 </ul>
                 <p>
@@ -1822,10 +1815,7 @@ export default function BarcodeVerifierClient() {
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Soft-Verify a Barcode?</h2>
-            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no rate limit. 6-parameter soft grade. ZXing decode + Canvas pixel analysis.
-              100% browser-based.
-            </p>
+
             <a
               href="#tool"
               className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"

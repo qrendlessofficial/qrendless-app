@@ -12,7 +12,6 @@ import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   ShieldCheck,
   Shield,
-  Star,
   Zap,
   Database,
   Search,
@@ -195,8 +194,6 @@ interface ValidationOutcome {
 // ─── Marketing data ────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: ShieldCheck, label: 'Mod-10 + Mod-11', detail: 'GTIN + ISBN algorithms' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'No server, no API' },
-  { icon: Star, label: 'No Signup Needed', detail: 'Free forever' },
   { icon: CheckCheck, label: 'Instant Verdict', detail: 'Valid / invalid as you type' },
 ];
 
@@ -257,7 +254,7 @@ const USE_CASES = [
 const FAQ_ITEMS = [
   {
     q: 'Is the barcode validator free?',
-    a: 'Yes. No signup, no API key, no credit card. Validate unlimited barcodes free forever — for personal, commercial, or enterprise use. The validator runs entirely in your browser, so there is no server cost to pass on to you.',
+    a: 'Yes. No API key, no credit card. Validate unlimited barcodes free forever — for personal, commercial, or enterprise use. The validator runs entirely in your browser, so there is no server cost to pass on to you.',
   },
   {
     q: 'What barcode formats does it validate?',
@@ -542,18 +539,14 @@ export default function BarcodeValidatorClient() {
               <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
                 Validate any GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14),
                 SSCC-18, ISBN-10, or ISSN-8 barcode. Real mod-10 and mod-11 check-digit verification,
-                format + character set checks, 100% browser-based, no signup.
+                format + character set checks.
               </p>
 
               {/* Stats row */}
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-3 gap-4 w-full max-w-xs mx-auto">
                 <div className="flex flex-col items-center gap-0.5">
                   <span className="text-lg font-bold text-white tabular-nums">8</span>
                   <span className="text-[10px] text-white/60">Formats</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
                   <span className="text-lg font-bold text-white tabular-nums">∞</span>
@@ -994,7 +987,7 @@ export default function BarcodeValidatorClient() {
                 Three Steps to a Valid Barcode
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From raw barcode to verdict in seconds. No install, no signup — just type and see.
+                From raw barcode to verdict in seconds. No install — just type and see.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
@@ -1088,8 +1081,8 @@ export default function BarcodeValidatorClient() {
                 <ul>
                   <li><strong>Supports 8 formats</strong> — GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8.</li>
                   <li><strong>Instant results</strong> — type one digit, see Valid or Invalid right away. No buttons, no waiting.</li>
-                  <li><strong>Runs 100% in your browser</strong> — no barcode ever leaves your device. No server, no API, no logs.</li>
-                  <li><strong>Free forever</strong> — no signup, no account, no rate limit. Validate one barcode or one million.</li>
+                  <li><strong>Runs in your browser</strong> — no barcode ever leaves your device. No server, no API, no logs.</li>
+                  <li><strong>Free forever</strong> — no account, no rate limit. Validate one barcode or one million.</li>
                   <li><strong>Real mod-10 and mod-11 math</strong> — the exact same formulas used by GS1 and the ISBN agency.</li>
                 </ul>
 
@@ -1222,9 +1215,7 @@ export default function BarcodeValidatorClient() {
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Validate a Barcode?</h2>
-            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no rate limit. 8 barcode formats. Real mod-10 + mod-11 math. 100% browser-based.
-            </p>
+
             <a
               href="#tool"
               className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"

@@ -197,7 +197,7 @@ const USE_CASES = [
   {
     icon: HeartPulse,
     name: 'Healthcare & Pharma',
-    desc: 'Decode Data Matrix HIBC and GS1 GTIN codes on medication blister packs, vials, and surgical instruments. The 100% browser-based scanner keeps PHI on-device — no scanned drug data ever leaves the workstation, satisfying HIPAA-safe workflows.',
+    desc: 'Decode Data Matrix HIBC and GS1 GTIN codes on medication blister packs, vials, and surgical instruments. The browser-based scanner keeps PHI on-device — no scanned drug data ever leaves the workstation, satisfying HIPAA-safe workflows.',
   },
   {
     icon: Truck,
@@ -220,8 +220,6 @@ const FREE_VS_PAID = [
   { feature: 'Retail duplicate counting (×N)', free: true, paid: false },
   { feature: 'Optional sound beep (Web Audio API)', free: true, paid: true },
   { feature: 'CSV export with UTF-8 BOM', free: true, paid: true },
-  { feature: 'No sign-up, no API key, no credit card', free: true, paid: false },
-  { feature: 'No watermark on results', free: true, paid: false },
   { feature: 'No monthly usage cap', free: true, paid: false },
   { feature: 'Works offline (PWA-ready)', free: true, paid: false },
 ];
@@ -229,7 +227,7 @@ const FREE_VS_PAID = [
 const FAQ_ITEMS = [
   {
     q: 'Is the barcode scanner free?',
-    a: 'Yes — every feature is 100% free forever. No sign-up, no API key, no credit card, no watermark, no usage cap. Camera scanning, 100+ image bulk upload, URL fetch-and-decode, USB / Bluetooth keyboard scanner mode, retail duplicate counting, beep toggle, and CSV export are all included at zero cost.',
+    a: 'Yes — every feature is free forever. No API key, no credit card, no usage cap. Camera scanning, 100+ image bulk upload, URL fetch-and-decode, USB / Bluetooth keyboard scanner mode, retail duplicate counting, beep toggle, and CSV export are all included at zero cost.',
   },
   {
     q: 'How do I scan a barcode from an image?',
@@ -545,7 +543,7 @@ function SecuritySection() {
       <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
         <SectionHeader
           badge="Security & Privacy"
-          title="100% Browser-Based — Zero Server Uploads"
+          title="Zero Server Uploads"
           description="Every barcode is decoded locally in your browser using WebAssembly. No images are uploaded to any server, no decoded text is logged anywhere, no cookies, no tracking. Your data never leaves your device."
         />
         <Card className="border-border/40 bg-card overflow-hidden">
@@ -670,7 +668,7 @@ function FreeFeaturesSection() {
         <SectionHeader
           badge="100% Free"
           title="Free vs Paid Barcode Scanners"
-          description="This scanner matches or beats paid barcode scanning apps and SDKs on every feature — and it costs nothing, requires no signup, and never expires. No watermark, no usage cap, no API key."
+          description="This scanner matches or beats paid barcode scanning apps and SDKs on every feature — and it costs nothing and never expires. No usage cap, no API key."
         />
         <Card className="border-border/40 overflow-hidden">
           <CardContent className="p-0">
@@ -715,8 +713,6 @@ function FreeFeaturesSection() {
               </p>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
                 <Badge className="bg-white/15 text-white border-0 text-[10px]">No Credit Card</Badge>
-                <Badge className="bg-white/15 text-white border-0 text-[10px]">No Sign-Up</Badge>
-                <Badge className="bg-white/15 text-white border-0 text-[10px]">No Watermark</Badge>
                 <Badge className="bg-white/15 text-white border-0 text-[10px]">No Usage Cap</Badge>
                 <Badge className="bg-white/15 text-white border-0 text-[10px]">No Expiry</Badge>
               </div>
@@ -761,8 +757,8 @@ function AToZGuideSection() {
               <li><strong>Powered by ZXing</strong> — the same open-source engine used by Android and many big enterprise apps.</li>
               <li><strong>Reads 100+ barcode formats</strong> — EAN-13, UPC-A, Code 128, QR Code, Data Matrix, PDF417, and many more.</li>
               <li><strong>Two ways to scan</strong> — use your device camera for live scans, or upload an image file from your device.</li>
-              <li><strong>Runs 100% in your browser</strong> — your pictures never leave your device, so your data stays private.</li>
-              <li><strong>No signup, no cost, no limit</strong> — scan as many barcodes as you want, today and forever.</li>
+              <li><strong>Runs in your browser</strong> — your pictures never leave your device, so your data stays private.</li>
+              <li><strong>No cost, no limit</strong> — scan as many barcodes as you want, today and forever.</li>
             </ul>
 
             <h3>How Barcode Scanning Works: A Simple Explanation</h3>
@@ -905,10 +901,8 @@ function FAQSection() {
 function CTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Server Uploads' },
-    { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: Barcode, text: '13+ Barcode Formats' },
     { icon: Eye, text: '4 Scan Modes' },
-    { icon: Shield, text: '100% Browser-Based' },
     { icon: FileSpreadsheet, text: 'CSV Export' },
   ];
   return (
@@ -922,7 +916,7 @@ function CTASection() {
         </h2>
         <p className="text-[11px] sm:text-sm text-white/85 mb-4 sm:mb-5 max-w-xl mx-auto leading-relaxed">
           Scan from camera, upload 100+ images, paste remote URLs, or fire a USB scanner — all 13+ barcode
-          formats, retail duplicate counting, beep on scan, and CSV export. Free, no signup, no watermark.
+          formats, retail duplicate counting, beep on scan, and CSV export.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 mb-5 sm:mb-6">
           <a
@@ -954,7 +948,7 @@ function CTASection() {
           })}
         </div>
         <p className="mt-4 sm:mt-5 text-white/70 text-[10px] sm:text-[11px]">
-          100% Browser-Based Barcode Scanning · No Server Processing · Your Data Never Leaves Your Device
+          No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>
@@ -1426,7 +1420,7 @@ export default function BarcodeScannerClient() {
                     variant="secondary"
                     className="mb-0.5 text-[9px] sm:text-[10px] bg-white/10 text-white border-white/20"
                   >
-                    Free · 1D + 2D · No Signup
+                    Free · 1D + 2D
                   </Badge>
                   <h1 className="text-base sm:text-xl lg:text-2xl font-extrabold tracking-tight text-white leading-tight truncate">
                     Free Barcode Scanner

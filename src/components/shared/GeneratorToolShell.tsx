@@ -63,8 +63,6 @@ export default function GeneratorToolShell({
   toolFirst = false,
 }: GeneratorToolShellProps) {
   const heroBadges = badges ?? [
-    { label: 'Free · No Signup' },
-    { label: '100% Browser-based' },
     { label: 'Unlimited', icon: Zap },
   ];
   const statsBar = stats ?? [
@@ -198,8 +196,7 @@ export default function GeneratorToolShell({
         {/* FINAL CTA */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to use the {title}?</h2>
-            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">Free, no signup, no watermark. 100% browser-based. Your data never leaves your device.</p>
+            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-4">Ready to use the {title}?</h2>
             <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
           </div>
         </section>

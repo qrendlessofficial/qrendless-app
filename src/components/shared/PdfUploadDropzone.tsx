@@ -141,9 +141,6 @@ export default function PdfUploadDropzone({
       >
         <FileText className="h-4 w-4" /> {buttonLabel}
       </Button>
-      <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-        🔒 100% browser-based · No upload to server · No signup
-      </p>
       {error && (
         <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
           {error}

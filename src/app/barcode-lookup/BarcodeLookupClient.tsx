@@ -29,7 +29,6 @@ import {
   ArrowRight,
   Zap,
   Shield,
-  Star,
   Database,
   History,
   Trash2,
@@ -77,8 +76,6 @@ type LookupStatus = 'idle' | 'loading' | 'success' | 'not-found' | 'error';
 // ─── Marketing data ───────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: Database, label: 'OpenFoodFacts API', detail: 'Free public database' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'No server logging' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever' },
   { icon: Zap, label: 'Instant Results', detail: 'Name, brand, image' },
 ];
 
@@ -609,11 +606,6 @@ export default function BarcodeLookupClient() {
                     OpenFoodFacts · Open Library
                   </span>
                   <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
                     <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     Instant Results
@@ -629,18 +621,14 @@ export default function BarcodeLookupClient() {
               {/* Subtitle */}
               <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
                 Enter any UPC, EAN, or ISBN barcode number to instantly fetch product details —
-                name, brand, category, image, ingredients. Food via OpenFoodFacts, books via Open Library. 100% browser-based, no signup.
+                name, brand, category, image, ingredients. Food via OpenFoodFacts, books via Open Library.
               </p>
 
               {/* Stats row */}
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-3 gap-4 w-full max-w-xs mx-auto">
                 <div className="flex flex-col items-center gap-0.5">
                   <span className="text-lg font-bold text-white tabular-nums">∞</span>
                   <span className="text-[10px] text-white/60">Unlimited Lookups</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
                   <span className="text-lg font-bold text-white tabular-nums">4</span>
@@ -1138,7 +1126,7 @@ export default function BarcodeLookupClient() {
                 The Best Free Barcode Lookup
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Look up any product by its barcode number — food, grocery, supplements, or books. Free, fast, no signup, no rate limit.
+                Look up any product by its barcode number — food, grocery, supplements, or books. Free, fast.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -1270,8 +1258,8 @@ export default function BarcodeLookupClient() {
                 <p>Here is what makes this barcode lookup tool easy and useful:</p>
                 <ul>
                   <li><strong>Two databases in one tool:</strong> it searches <strong>OpenFoodFacts</strong> for food and grocery products, and <strong>Open Library</strong> for books. You do not need to switch sites.</li>
-                  <li><strong>No signup needed:</strong> you do not have to make an account, give an email, or log in. Just open the page and type.</li>
-                  <li><strong>100% browser-based:</strong> the tool runs in your browser. There is no app to install.</li>
+                  <li><strong>Open and go:</strong> no account, no email, no log in. Just open the page and type.</li>
+                  <li><strong>Runs in your browser:</strong> the tool runs in your browser. There is no app to install.</li>
                   <li><strong>Free forever:</strong> you can look up as many barcodes as you want, with no cost and no rate limit.</li>
                   <li><strong>History saved locally:</strong> your last 25 lookups are saved on your own device, so you can re-check them later without searching again.</li>
                 </ul>
@@ -1359,7 +1347,7 @@ export default function BarcodeLookupClient() {
                   There are a few other ways to find a product from a barcode. You can search the number on Google, but the results are often noisy — forum posts, eBay listings, and PDFs that mention the number in passing. You can use a paid barcode database like <strong>Barcode Index</strong> or <strong>UPCitemdb</strong>, but those charge a monthly fee, cap your daily lookups, or show only a partial preview until you pay. You can also type the barcode into Amazon, but Amazon only returns results for products it sells.
                 </p>
                 <p>
-                  Our free barcode lookup tool is different. It hits two trusted public databases (OpenFoodFacts and Open Library) directly from your browser. There is no signup, no API key, no daily cap, and no paywall. The result card shows the full product info, the source database, and a link to the original record so you can verify everything. For food, grocery, supplements, and books, this free tool covers most daily needs. For non-food items, you can pair it with a regular Google search.
+                  Our free barcode lookup tool is different. It hits two trusted public databases (OpenFoodFacts and Open Library) directly from your browser. There is no API key, no daily cap, and no paywall. The result card shows the full product info, the source database, and a link to the original record so you can verify everything. For food, grocery, supplements, and books, this free tool covers most daily needs. For non-food items, you can pair it with a regular Google search.
                 </p>
                 <p>
                   In short: paid databases give you breadth (electronics, clothing, hardware) for a fee, while our free tool gives you depth on food and books at zero cost. For most shoppers, students, librarians, and dietitians, that is exactly the trade-off that makes sense.
@@ -1367,7 +1355,7 @@ export default function BarcodeLookupClient() {
 
                 <h3>Ready to Look Up a Barcode?</h3>
                 <p>
-                  You now know what a barcode lookup is, how it works, who uses it, what to type, what to avoid, and how it compares to other methods. The tool above is free, browser-based, and ready to use. Just type any UPC-A, EAN-13, EAN-8, or ISBN-13 barcode and click Look up. Your result appears in a few seconds.
+                  You now know what a barcode lookup is, how it works, who uses it, what to type, what to avoid, and how it compares to other methods. The tool above is free and ready to use. Just type any UPC-A, EAN-13, EAN-8, or ISBN-13 barcode and click Look up. Your result appears in a few seconds.
                 </p>
                 <p>
                   <a href="#lookup-tool" className="text-primary font-semibold underline underline-offset-2 hover:text-primary/80">Jump back to the lookup tool above &uarr;</a>
@@ -1415,9 +1403,7 @@ export default function BarcodeLookupClient() {
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Look Up a Barcode?</h2>
-            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no rate limit. UPC, EAN, ISBN lookup powered by OpenFoodFacts and Open Library. 100% browser-based.
-            </p>
+
             <a
               href="#lookup-tool"
               className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"

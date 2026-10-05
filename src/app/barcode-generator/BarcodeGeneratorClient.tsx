@@ -47,15 +47,13 @@ import {
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: Layers, label: `${TOTAL_BARCODE_TYPES}+ Barcode Types`, detail: 'Linear, 2D, Postal, GS1' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Zap, label: 'PNG + SVG Download', detail: 'Vector & raster, print-ready' },
 ];
 
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Instant Generation', desc: 'Barcodes appear instantly as you type. No waiting, no page reload. Pure JavaScript rendering in your browser.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'No data leaves your browser. No server uploads. No tracking. Your barcode data stays on your device.', color: 'from-emerald-600 to-emerald-500' },
-  { icon: Download, title: 'Download Free', desc: 'Export as PNG for web or SVG for print. Both formats are free with no watermark. Print-ready quality.', color: 'from-amber-600 to-amber-500' },
+  { icon: Download, title: 'Download Free', desc: 'Export as PNG for web or SVG for print. Both formats are free. Print-ready quality.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Offline with PWA.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -71,11 +69,11 @@ const USE_CASES = [
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Choose Your Type', desc: `Select from ${TOTAL_BARCODE_TYPES}+ barcode types — Code128, EAN-13, Data Matrix, PDF417, GS1 DataBar, HIBC, postal codes and more. Each type is optimized for its use case.` },
   { icon: Settings2, title: '2. Enter Your Data', desc: 'Type the text, number, or code you want to encode. Adjust colors, size, and scale. See your barcode update instantly.' },
-  { icon: FileDown, title: '3. Download Free', desc: 'Download as PNG for web use or SVG for print. Both are free, no watermark. Ready to use immediately.' },
+  { icon: FileDown, title: '3. Download Free', desc: 'Download as PNG for web use or SVG for print. Both are free. Ready to use immediately.' },
 ];
 
 const FAQ_ITEMS = [
-  { q: 'Is the barcode generator free?', a: `Yes. No signup, no API key, no credit card. Generate unlimited barcodes in ${TOTAL_BARCODE_TYPES}+ types. Free forever.` },
+  { q: 'Is the barcode generator free?', a: `Yes. No API key, no credit card. Generate unlimited barcodes in ${TOTAL_BARCODE_TYPES}+ types. Free forever.` },
   { q: 'What barcode types are supported?', a: `Code128, Code39, EAN-13, UPC-A, Data Matrix, PDF417, Aztec, GS1 DataBar, HIBC, postal codes, and ${TOTAL_BARCODE_TYPES}+ more. All generated in your browser.` },
   { q: 'Can I download barcodes as SVG?', a: 'Yes. Download as PNG (raster) or SVG (vector, scalable for print). Both formats are free.' },
   { q: 'Does it work offline?', a: 'The barcode generator runs 100% in your browser. If you install QREndlessPro as a PWA, it works offline after first load.' },
@@ -376,16 +374,6 @@ export default function BarcodeGeneratorClient({
                       <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" />
                       {TOTAL_BARCODE_TYPES}+ Types
                     </span>
-                    <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                    <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                      <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                      Free · No Signup
-                    </span>
-                    <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                    <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
-                      <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                      No Watermark
-                    </span>
                   </div>
                 </div>
 
@@ -396,7 +384,7 @@ export default function BarcodeGeneratorClient({
 
                 {/* Subtitle */}
                 <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                  Generate Code128, EAN-13, UPC-A, Data Matrix, PDF417, Aztec, and {TOTAL_BARCODE_TYPES}+ barcode types. Download PNG or SVG. 100% browser-based, no signup, no watermark.
+                  Generate Code128, EAN-13, UPC-A, Data Matrix, PDF417, Aztec, and {TOTAL_BARCODE_TYPES}+ barcode types. Download PNG or SVG.
                 </p>
 
                 {/* CTA buttons */}
@@ -418,14 +406,10 @@ export default function BarcodeGeneratorClient({
                 </div>
 
                 {/* Stats row */}
-                <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+                <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-3 gap-4 w-full max-w-xs mx-auto">
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-lg font-bold text-white tabular-nums">{TOTAL_BARCODE_TYPES}+</span>
                     <span className="text-[10px] text-white/60">Barcode Types</span>
-                  </div>
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                    <span className="text-[10px] text-white/60">Browser-Based</span>
                   </div>
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-lg font-bold text-white tabular-nums">2</span>
@@ -497,7 +481,7 @@ export default function BarcodeGeneratorClient({
                   The Best Free Barcode Generator
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  More barcode types than most paid generators. No signup, no watermark, no limits. 100% browser-based.
+                  More barcode types than most paid generators.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -679,17 +663,17 @@ export default function BarcodeGeneratorClient({
                     need them.
                   </li>
                   <li>
-                    <strong>100% browser-based.</strong> Nothing is sent to a server. The barcode is drawn
+                    <strong>Private by design.</strong> Nothing is sent to a server. The barcode is drawn
                     right inside your browser using a small open-source library called bwip-js. Your data stays
                     on your computer.
                   </li>
                   <li>
-                    <strong>No signup, no API key.</strong> Open the page and start generating. No account, no
-                    email, no credit card. The tool is free for everyone, forever.
+                    <strong>Open and go.</strong> No account, no email, no credit card. The tool is free for
+                    everyone, forever.
                   </li>
                   <li>
-                    <strong>Unlimited and no watermark.</strong> Make one barcode or one thousand. No daily
-                    limit, no watermark over your bars, no hidden upgrade prompt. What you see is what you get.
+                    <strong>Unlimited.</strong> Make one barcode or one thousand. No daily limit, no hidden
+                    upgrade prompt. What you see is what you get.
                   </li>
                 </ul>
 
@@ -874,11 +858,10 @@ export default function BarcodeGeneratorClient({
                   computer. For a quick barcode or a small batch, they are overkill.
                 </p>
                 <p>
-                  There are also online barcode services that add a watermark unless you pay, or that send your
-                  data to a server. Our tool is different. It runs 100% in your browser, it never adds a
-                  watermark, and your data never leaves your device. For most jobs — a product launch, a
-                  shipping label, a school project, a one-off asset tag — this free tool does exactly what you
-                  need with no strings attached.
+                  There are also online barcode services that send your data to a server. Our tool is different.
+                  It runs entirely in your browser, and your data never leaves your device. For most jobs — a
+                  product launch, a shipping label, a school project, a one-off asset tag — this free tool
+                  does exactly what you need with no strings attached.
                 </p>
 
                 <h3>Ready to Generate Your Barcode?</h3>
@@ -886,7 +869,7 @@ export default function BarcodeGeneratorClient({
                   You now know what a barcode generator is, how it works, who uses it, and what mistakes to
                   avoid. The next step is to try it yourself. Pick a barcode type from the list, type your data,
                   watch the live preview, and download in your favorite format. It is free, private, and runs
-                  fully inside your browser — no signup, no watermark, no limits.
+                  fully inside your browser.
                 </p>
                 <p>
                   <a href="#tool">Jump back to the generator above ↑</a>
@@ -932,9 +915,7 @@ export default function BarcodeGeneratorClient({
               <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">
                 Ready to Generate Barcodes?
               </h2>
-              <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-                Free, no signup, no watermark. {TOTAL_BARCODE_TYPES}+ barcode types. Download PNG or SVG. 100% browser-based.
-              </p>
+
               <button
                 onClick={() => enterTool()}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"

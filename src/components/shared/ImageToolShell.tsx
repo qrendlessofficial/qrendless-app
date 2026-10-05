@@ -91,8 +91,6 @@ export default function ImageToolShell({
                 <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold"><Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" /> JPG · PNG · WebP · GIF</span>
                   <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold"><Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> Free · No Signup</span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold"><Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark</span>
                 </div>
               </div>
@@ -134,7 +132,6 @@ export default function ImageToolShell({
                     <input ref={fileInputRef} type="file" accept={accept} multiple={multiple} onChange={onFileInput} className="hidden" />
                     <Upload className="h-10 w-10 text-primary mb-2" />
                     <p className="text-sm font-bold text-foreground mb-1">{dropzoneLabel}</p>
-                    <p className="text-[10px] text-muted-foreground">🔒 100% browser-based · No upload to server · No signup</p>
                   </div>
                 </CardContent>
               </Card>
@@ -172,8 +169,7 @@ export default function ImageToolShell({
         {/* FINAL CTA */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to try {title}?</h2>
-            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">Free, no signup, no watermark. 100% browser-based. Your image never leaves your device.</p>
+            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-4">Ready to try {title}?</h2>
             <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline"><FileImage className="h-4 w-4" /> Start Now</a>
           </div>
         </section>

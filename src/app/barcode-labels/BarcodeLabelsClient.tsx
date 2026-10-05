@@ -17,7 +17,6 @@ import {
   Settings2,
   Zap,
   Shield,
-  Star,
   Package,
   ShoppingCart,
   Building2,
@@ -133,8 +132,6 @@ const LABEL_LAYOUTS: LabelLayout[] = [
 // ─── Marketing data ───────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: Layers, label: '5 Avery Templates', detail: '5160 · 5163 · 5164 · 5167 · 22806' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'PDF generated client-side' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Zap, label: 'Print-Ready PDF', detail: 'Letter 8.5" × 11"' },
 ];
 
@@ -195,7 +192,7 @@ const USE_CASES = [
 const FAQ_ITEMS = [
   {
     q: 'Is the barcode label generator free?',
-    a: 'Yes. No signup, no API key, no watermark, no ads on the PDF. Generate as many label sheets as you want — completely free, forever.',
+    a: 'Yes. No API key, no ads on the PDF. Generate as many label sheets as you want — completely free, forever.',
   },
   {
     q: 'Which Avery label templates are supported?',
@@ -426,11 +423,6 @@ export default function BarcodeLabelsClient() {
                     5 Avery Templates
                   </span>
                   <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
                     <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     Print-Ready PDF
@@ -443,7 +435,7 @@ export default function BarcodeLabelsClient() {
               </h1>
               <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
                 Pick an Avery label size, enter your barcode data, and generate a print-ready
-                Letter-size PDF with barcodes positioned on the label grid. 100% browser-based, no signup.
+                Letter-size PDF with barcodes positioned on the label grid.
               </p>
 
               <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
@@ -783,7 +775,7 @@ export default function BarcodeLabelsClient() {
                   decoding="async"
                   className="w-full h-auto object-cover"
                 />
-                <figcaption className="sr-only">Illustration: generate barcode labels on Avery 5160, 5163, 5164, 8160 templates or custom A4/Letter sheets. Print-ready PDF output. 100% browser-based.</figcaption>
+                <figcaption className="sr-only">Illustration: generate barcode labels on Avery 5160, 5163, 5164, 8160 templates or custom A4/Letter sheets. Print-ready PDF output.</figcaption>
               </figure>
             </div>
           </div>
@@ -802,7 +794,7 @@ export default function BarcodeLabelsClient() {
                 The Best Free Barcode Label Generator
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Five Avery templates, position-perfect grids, print-ready PDF. No signup, no watermark.
+                Five Avery templates, position-perfect grids, print-ready PDF.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -929,8 +921,8 @@ export default function BarcodeLabelsClient() {
                   <li>Works with Avery 5160, 5163, 5164, 5167, and 22806 templates</li>
                   <li>Supports both A4 (Europe) and Letter (US) paper sizes</li>
                   <li>Produces a print-ready PDF you can print at home or at work</li>
-                  <li>Runs 100% in your browser — no install, no signup, no login</li>
-                  <li>Free and unlimited, with no watermark on the PDF output</li>
+                  <li>Runs entirely in your browser — no install, no login</li>
+                  <li>Free and unlimited</li>
                 </ul>
                 <p>You can use it from any computer, tablet, or phone with a browser.</p>
 
@@ -1006,7 +998,7 @@ export default function BarcodeLabelsClient() {
 
                 <h3>Barcode Label Generator vs Label Software</h3>
                 <p>
-                  Our free tool is great for most people. It runs in your browser, needs no install, and makes clean PDFs in seconds. You can use it from any computer, tablet, or phone. It works for small shops, schools, home projects, and one-off office jobs. There is no signup, no login, and no watermark.
+                  Our free tool is great for most people. It runs in your browser, needs no install, and makes clean PDFs in seconds. You can use it from any computer, tablet, or phone. It works for small shops, schools, home projects, and one-off office jobs. There is no login.
                 </p>
                 <p>
                   Paid label software like Avery Design &amp; Print or BarTender has more power. It can pull data from Excel, link to a database, and print to many printers at once. Big factories and big warehouses often pay for these tools because they print thousands of labels every day. But for one sheet or even a hundred sheets, our free generator does the job well and costs you nothing.
@@ -1059,9 +1051,7 @@ export default function BarcodeLabelsClient() {
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Print Barcode Labels?</h2>
-            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. 5 Avery templates, {TOTAL_BARCODE_TYPES}+ barcode types. Print-ready Letter PDF.
-            </p>
+
             <a
               href="#labels-tool"
               className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"

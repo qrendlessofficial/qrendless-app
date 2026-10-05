@@ -16,7 +16,6 @@ import {
   ExternalLink,
   Zap,
   Shield,
-  Star,
   Database,
   ArrowRight,
   Download,
@@ -52,8 +51,6 @@ import {
 // ─── Marketing data ────────────────────────────────────────────────────────
 const MARKETING_STATS = [
   { icon: Database, label: `${TOTAL_BARCODE_TYPES}+ Barcode Types`, detail: 'Linear, 2D, Postal, GS1' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'No server roundtrip' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
   { icon: Zap, label: 'Real-Time Preview', detail: 'Updates as you type' },
 ];
 
@@ -127,7 +124,7 @@ const PRESETS = [
 const FAQ_ITEMS = [
   {
     q: 'Is the barcode embed widget free?',
-    a: `Yes. No signup, no API key, no credit card. Generate embeddable barcode HTML for unlimited websites, in ${TOTAL_BARCODE_TYPES}+ barcode types. Free forever — for personal, commercial, or enterprise use.`,
+    a: `Yes. No API key, no credit card. Generate embeddable barcode HTML for unlimited websites, in ${TOTAL_BARCODE_TYPES}+ barcode types. Free forever — for personal, commercial, or enterprise use.`,
   },
   {
     q: 'How does the live preview work?',
@@ -537,11 +534,6 @@ ${imgTag}
                     {TOTAL_BARCODE_TYPES}+ Types
                   </span>
                   <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    Free · No Signup
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
                     <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     Real-Time Preview
@@ -556,20 +548,16 @@ ${imgTag}
 
               {/* Subtitle */}
               <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                Generate clean, copy-ready HTML to embed barcodes on any website. Live preview rendered in your
-                browser via bwip-js. Choose data-URI mode (100% self-contained) or hosted-URL mode (smaller HTML).
-                {TOTAL_BARCODE_TYPES}+ types, no signup, no API key.
+                Generate clean, copy-ready HTML to embed barcodes on any website. Live preview rendered in
+                your browser via bwip-js. Choose data-URI mode (100% self-contained) or hosted-URL mode
+                (smaller HTML). {TOTAL_BARCODE_TYPES}+ types.
               </p>
 
               {/* Stats row */}
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
+              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-3 gap-4 w-full max-w-xs mx-auto">
                 <div className="flex flex-col items-center gap-0.5">
                   <span className="text-lg font-bold text-white tabular-nums">{TOTAL_BARCODE_TYPES}+</span>
                   <span className="text-[10px] text-white/60">Barcode Types</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
                 </div>
                 <div className="flex flex-col items-center gap-0.5">
                   <span className="text-lg font-bold text-white tabular-nums">2</span>
@@ -1232,7 +1220,7 @@ ${imgTag}
                   decoding="async"
                   className="w-full h-auto object-cover"
                 />
-                <figcaption className="sr-only">Illustration: generate HTML embed code for any barcode — paste into your website, blog, or WordPress. Customizable colors, sizes, formats. 100% browser-based.</figcaption>
+                <figcaption className="sr-only">Illustration: generate HTML embed code for any barcode — paste into your website, blog, or WordPress. Customizable colors, sizes, formats.</figcaption>
               </figure>
             </div>
           </div>
@@ -1251,7 +1239,7 @@ ${imgTag}
                 The Best Free Barcode Embed Widget
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                A copy-ready HTML snippet for any website — fast, free, no signup. Rendered in your browser, embedded forever.
+                A copy-ready HTML snippet for any website — fast, free. Rendered in your browser, embedded forever.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -1364,10 +1352,10 @@ ${imgTag}
                     that lets you add HTML.
                   </li>
                   <li>
-                    The tool runs 100% in your browser. Your data never leaves your device. This is good for privacy.
+                    The tool runs entirely in your browser. Your data never leaves your device. This is good for privacy.
                   </li>
                   <li>
-                    It is free forever. No sign up, no API key, no credit card. Use it as many times as you want.
+                    It is free forever. No API key, no credit card. Use it as many times as you want.
                   </li>
                 </ul>
 
@@ -1566,9 +1554,8 @@ ${imgTag}
                   your site, and your barcode will show up right away.
                 </p>
                 <p>
-                  It is free, fast, and works on any website, blog, or WordPress site. You do not need to sign up.
-                  You do not need to pay. You do not need to know how to code. The widget does all the hard work for
-                  you.
+                  It is free, fast, and works on any website, blog, or WordPress site. You do not need to
+                  pay. You do not need to know how to code. The widget does all the hard work for you.
                 </p>
                 <p>
                   If you want to go back to the tool now, click the link below. Your barcode is just a few clicks
@@ -1620,9 +1607,7 @@ ${imgTag}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Embed a Barcode?</h2>
-            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no API key. {TOTAL_BARCODE_TYPES}+ barcode types. Real-time preview. Two embed modes. Copy-paste-ready HTML.
-            </p>
+
             <a
               href="#embed-tool"
               className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"

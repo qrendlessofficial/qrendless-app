@@ -139,7 +139,7 @@ export function RelatedToolsSection({ currentMode }: RelatedToolsSectionProps) {
       <SectionHeader
         badge="Related Tools"
         title="More Free QR Code Tools"
-        description="Every tool is 100% free, browser-based, and requires no sign-up. Your data never leaves your device."
+        description="Explore more free QR code tools — pick another to get started."
         badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
       />
       <motion.div
