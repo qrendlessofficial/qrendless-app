@@ -1376,25 +1376,18 @@ async function downloadAsJPG(dataUrl: string, filename: string) {
 }
 
 async function downloadAsPDF(dataUrl: string, filename: string) {
-  // Load jspdf from CDN at runtime — Turbopack has a known bug where
-  // dynamic import('jspdf') generates a chunk reference that 404s, breaking
-  // React hydration of the entire page. CDN script load avoids this entirely.
-  const loadJsPDF = (): Promise<any> => new Promise((resolve, reject) => {
-    if ((window as any).jspdf) return resolve((window as any).jspdf.jsPDF || (window as any).jspdf);
-    const script = document.createElement('script');
-    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-    script.async = true;
-    script.onload = () => {
-      const mod = (window as any).jspdf;
-      resolve(mod?.jsPDF || mod);
-    };
-    script.onerror = () => reject(new Error('Failed to load jsPDF from CDN'));
-    document.head.appendChild(script);
-  });
-  const jsPDF = await loadJsPDF();
+  // Lazy-load jspdf via dynamic import — bundled with the project, no CDN/CSP dependency.
+  // The library is ~800KB so we only load it when the user actually clicks PDF.
+  // This replaces an earlier CDN-script approach that was blocked by CSP script-src.
+  const { default: jsPDF } = await import('jspdf');
+  // Wait for the QR image to fully decode before handing it to jsPDF.
+  // Without this, jsPDF can occasionally embed an empty/blank image on slow devices.
   const img = document.createElement('img');
   img.src = dataUrl;
-  await new Promise<void>((resolve) => { img.onload = () => resolve(); });
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('Failed to load QR image for PDF export'));
+  });
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pdfSize = 120;
   const x = (210 - pdfSize) / 2;
@@ -2488,14 +2481,17 @@ export default function PremiumHomePage() {
                       <div className="flex justify-center mb-2">
                         <div className="relative shrink-0">
                           <div className="w-[300px] h-[300px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-lg" style={{ aspectRatio: '1/1' }}>
-                            {isGenerating ? (
-                              <Loader2 className="h-10 w-10 text-white/55 animate-spin" />
-                            ) : qrDataUrl ? (
+                            {/* Lag fix: keep the existing QR visible during live regeneration. */}
+                            {/* Show spinner ONLY on initial load (no QR yet). Subsequent regenerations */}
+                            {/* just dim the existing image briefly — no flash/spinner flicker. */}
+                            {qrDataUrl ? (
                               <img
                                 src={qrDataUrl}
                                 alt="Generated QR Code"
-                                className="w-full h-full object-contain p-3"
+                                className={`w-full h-full object-contain p-3 transition-opacity duration-150 ${isGenerating ? 'opacity-40' : 'opacity-100'}`}
                               />
+                            ) : isGenerating ? (
+                              <Loader2 className="h-10 w-10 text-white/55 animate-spin" />
                             ) : (
                               <div className="flex flex-col items-center gap-1.5 text-white/60">
                                 <QrCode className="h-10 w-10" />
@@ -2643,14 +2639,17 @@ export default function PremiumHomePage() {
                   <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
                       <div className="w-[240px] h-[240px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-lg" style={{ aspectRatio: '1/1' }}>
-                        {isGenerating ? (
-                          <Loader2 className="h-12 w-12 text-white/55 animate-spin" />
-                        ) : qrDataUrl ? (
+                        {/* Lag fix: keep the existing QR visible during live regeneration. */}
+                        {/* Show spinner ONLY on initial load (no QR yet). Subsequent regenerations */}
+                        {/* just dim the existing image briefly — no flash/spinner flicker. */}
+                        {qrDataUrl ? (
                           <img
                             src={qrDataUrl}
                             alt="Generated QR Code"
-                            className="w-full h-full object-contain p-3"
+                            className={`w-full h-full object-contain p-3 transition-opacity duration-150 ${isGenerating ? 'opacity-40' : 'opacity-100'}`}
                           />
+                        ) : isGenerating ? (
+                          <Loader2 className="h-12 w-12 text-white/55 animate-spin" />
                         ) : (
                           <div className="flex flex-col items-center gap-1.5 text-white/60">
                             <QrCode className="h-12 w-12" />
