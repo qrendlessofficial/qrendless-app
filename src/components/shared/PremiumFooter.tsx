@@ -216,7 +216,7 @@ export default function PremiumFooter() {
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary shadow-sm shadow-primary/20">
                   <QrCode className="h-4 w-4 text-primary-foreground" />
                 </div>
-                <span className="text-base font-extrabold tracking-tight text-foreground">QREndless</span>
+                <span className="text-base font-extrabold tracking-tight text-foreground">QREndlessPro</span>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed max-w-xs sm:max-w-sm mb-4">
                 The most comprehensive free QR code toolkit on the web. Generate, customize, scan,
@@ -1069,7 +1069,7 @@ export default function PremiumFooter() {
           <Separator className="bg-border/30" />
           <div className="pt-4 sm:pt-5 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center sm:text-left leading-relaxed">
-              &copy; {new Date().getFullYear()} QREndless. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
+              &copy; {new Date().getFullYear()} QREndlessPro. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
               <a

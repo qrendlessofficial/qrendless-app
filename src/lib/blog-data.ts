@@ -1862,11 +1862,11 @@ export const BLOG_POSTS: BlogPost[] = [
     contentImage: '/blog/unlimited-free-qr-code-generator-content.png',
     contentImageAlt: 'QR code data types and categories — URL, WiFi, vCard, payment, geolocation types',
     content: `
-<p>QREndless is a <strong>free QR code generator</strong> that runs entirely in your browser — no sign-up, no watermarks, no server uploads. It supports <strong>1,421+ QR code types</strong> across 38 categories, from URLs and WiFi credentials to vCard contacts and UPI payment addresses. Whether you need a quick PNG for social media or a print-ready SVG for a billboard, the tool generates and downloads your QR code in seconds on any device.</p>
+<p>QREndlessPro is a <strong>free QR code generator</strong> that runs entirely in your browser — no sign-up, no watermarks, no server uploads. It supports <strong>1,421+ QR code types</strong> across 38 categories, from URLs and WiFi credentials to vCard contacts and UPI payment addresses. Whether you need a quick PNG for social media or a print-ready SVG for a billboard, the tool generates and downloads your QR code in seconds on any device.</p>
 
-<h2>What Sets QREndless Apart</h2>
+<h2>What Sets QREndlessPro Apart</h2>
 
-<p>Most online QR code generators impose restrictions: limited data types, watermarked outputs, forced account creation, or daily download caps. QREndless takes a different approach. It is <strong>unlimited</strong>, <strong>free</strong>, and <strong>100% browser-based</strong>, which means your data never leaves your device. No server processes your links, no database stores your vCard details, and no third party has access to your WiFi credentials.</p>
+<p>Most online QR code generators impose restrictions: limited data types, watermarked outputs, forced account creation, or daily download caps. QREndlessPro takes a different approach. It is <strong>unlimited</strong>, <strong>free</strong>, and <strong>100% browser-based</strong>, which means your data never leaves your device. No server processes your links, no database stores your vCard details, and no third party has access to your WiFi credentials.</p>
 
 <ul>
 <li><strong>1,421+ QR code types</strong> across 38 categories — URLs, WiFi, vCard, UPI payments, geolocation, and more</li>
@@ -1883,7 +1883,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code data types and categories — URL, WiFi, vCard, payment, geolocation types</figcaption>
 </figure>
 
-<p>QREndless organizes every supported QR code type into <strong>38 categories</strong>, making it straightforward to find exactly what you need. Here are the most widely used types:</p>
+<p>QREndlessPro organizes every supported QR code type into <strong>38 categories</strong>, making it straightforward to find exactly what you need. Here are the most widely used types:</p>
 
 <h3>URL — The Most Popular QR Code Type</h3>
 
@@ -1913,7 +1913,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>Auto-Detect: Smart Input Recognition</h2>
 
-<p>QREndless includes an <strong>auto-detect</strong> system that recognizes your data type automatically. You do not need to manually select the QR code category before entering your content. Simply paste or type your data, and the tool identifies the format:</p>
+<p>QREndlessPro includes an <strong>auto-detect</strong> system that recognizes your data type automatically. You do not need to manually select the QR code category before entering your content. Simply paste or type your data, and the tool identifies the format:</p>
 
 <ul>
 <li>Paste a URL → auto-detected as a web link</li>
@@ -1927,7 +1927,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>7 Export Formats for Every Use Case</h2>
 
-<p>A QR code on a billboard requires a different format than one on a website. QREndless provides <strong>7 export formats</strong> so you always have the right file for the job:</p>
+<p>A QR code on a billboard requires a different format than one on a website. QREndlessPro provides <strong>7 export formats</strong> so you always have the right file for the job:</p>
 
 <ul>
 <li><strong>PNG (4K)</strong> — High-resolution raster image. Sharp on digital screens, social media, and presentations, even at large display sizes.</li>
@@ -1943,7 +1943,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>100% Browser-Based: Instant Generation, Full Privacy</h2>
 
-<p>QREndless runs entirely in your browser. There are no servers processing your data, no API calls transmitting your information, and no databases storing your QR codes.</p>
+<p>QREndlessPro runs entirely in your browser. There are no servers processing your data, no API calls transmitting your information, and no databases storing your QR codes.</p>
 
 <ul>
 <li><strong>Instant generation</strong> — your QR code appears immediately, with no server round-trip</li>
@@ -1951,14 +1951,14 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Works offline</strong> — once the page loads, you can generate QR codes even without an internet connection</li>
 </ul>
 
-<p>This architecture also means QREndless can remain free and unlimited — there are no server costs to pass on to users. For more on how browser-based QR code generation works, see our <a href="/blog/free-qr-code-generator">Free QR Code Generator</a> overview.</p>
+<p>This architecture also means QREndlessPro can remain free and unlimited — there are no server costs to pass on to users. For more on how browser-based QR code generation works, see our <a href="/blog/free-qr-code-generator">Free QR Code Generator</a> overview.</p>
 
 <h2>How to Create a QR Code</h2>
 
 <p>Follow these steps to generate a QR code on any device:</p>
 
 <ol>
-<li><strong>Open the generator</strong> — Visit <a href="/qr-generator/">QREndless QR Code Generator</a> on your phone, tablet, or computer.</li>
+<li><strong>Open the generator</strong> — Visit <a href="/qr-generator/">QREndlessPro QR Code Generator</a> on your phone, tablet, or computer.</li>
 <li><strong>Enter your data</strong> — Type or paste your content (URL, WiFi info, vCard details, email, phone, etc.). The auto-detect feature recognizes the type automatically.</li>
 <li><strong>Customize your QR code</strong> — Adjust colors, add a logo, change the error correction level, or modify the design to match your brand using the <a href="/qr-customize/">Customizer</a>.</li>
 <li><strong>Preview your QR code</strong> — See a live preview as you make changes.</li>
@@ -1969,31 +1969,31 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>Works on Any Device with a Browser</h2>
 
-<p>QREndless is designed to work on <strong>iOS</strong> (iPhone, iPad), <strong>Android</strong> (phones and tablets), and desktop browsers (Chrome, Safari, Firefox, Edge). The responsive interface adapts to your screen size, so generating a QR code on your phone is as smooth as on your laptop.</p>
+<p>QREndlessPro is designed to work on <strong>iOS</strong> (iPhone, iPad), <strong>Android</strong> (phones and tablets), and desktop browsers (Chrome, Safari, Firefox, Edge). The responsive interface adapts to your screen size, so generating a QR code on your phone is as smooth as on your laptop.</p>
 
 <p>This matters in practice. At a networking event, you can create a vCard QR code on the spot. At a café, you can generate a WiFi QR code for customers. No app installation needed — just open the browser and generate.</p>
 
 <h2>Frequently Asked Questions</h2>
 
 <h3>Is the QR code generator really free?</h3>
-<p>Yes. QREndless does not charge for any QR code type, format, or number of downloads. There are no premium tiers, no watermarks, and no usage limits.</p>
+<p>Yes. QREndlessPro does not charge for any QR code type, format, or number of downloads. There are no premium tiers, no watermarks, and no usage limits.</p>
 
 <h3>Do I need to create an account?</h3>
-<p>No. QREndless requires no sign-up, no email confirmation, and no password. Open the page, generate your QR code, and download it.</p>
+<p>No. QREndlessPro requires no sign-up, no email confirmation, and no password. Open the page, generate your QR code, and download it.</p>
 
 <h3>What formats can I download my QR code in?</h3>
 <p>Seven formats: <strong>PNG</strong> (4K resolution), <strong>JPG</strong>, <strong>WebP</strong>, <strong>Transparent</strong> (no background), <strong>SVG</strong> (vector), <strong>PDF</strong> (print-ready), and <strong>EPS</strong> (professional print). Each format is suited to different use cases, from digital screens to commercial printing.</p>
 
 <h3>Does it work on iPhone and Android?</h3>
-<p>Yes. QREndless works on iOS (iPhone, iPad), Android (phones and tablets), and any device with a modern browser. The interface is fully responsive and optimized for touch screens.</p>
+<p>Yes. QREndlessPro works on iOS (iPhone, iPad), Android (phones and tablets), and any device with a modern browser. The interface is fully responsive and optimized for touch screens.</p>
 
 <h3>Is my data safe?</h3>
-<p>Yes. QREndless is entirely browser-based, which means your data never leaves your device. There are no server uploads, no databases, and no third-party processing. Your URLs, WiFi passwords, and contact information stay private.</p>
+<p>Yes. QREndlessPro is entirely browser-based, which means your data never leaves your device. There are no server uploads, no databases, and no third-party processing. Your URLs, WiFi passwords, and contact information stay private.</p>
 
 <h3>How many QR code types are supported?</h3>
-<p>QREndless supports <strong>1,421+ QR code types</strong> across 38 categories, including URL, WiFi, vCard, UPI/Payment, Email, SMS, Phone, Geolocation, Calendar, and many more. The auto-detect feature automatically recognizes the type of data you enter.</p>
+<p>QREndlessPro supports <strong>1,421+ QR code types</strong> across 38 categories, including URL, WiFi, vCard, UPI/Payment, Email, SMS, Phone, Geolocation, Calendar, and many more. The auto-detect feature automatically recognizes the type of data you enter.</p>
 
-<p>Create your free QR code now with the <a href="/qr-generator/">QREndless QR Code Generator</a> — 1,421+ types, 7 export formats, any device.</p>
+<p>Create your free QR code now with the <a href="/qr-generator/">QREndlessPro QR Code Generator</a> — 1,421+ types, 7 export formats, any device.</p>
     `,
   },
   {
@@ -2009,7 +2009,7 @@ export const BLOG_POSTS: BlogPost[] = [
     contentImage: '/blog/unlimited-free-bulk-qr-code-generator-content.png',
     contentImageAlt: 'Bulk QR code workflow — CSV data import to batch QR code generation',
     content: `
-<p>Generating QR codes one by one is impractical when you need hundreds or thousands. The <strong>free bulk QR code generator</strong> from QREndless lets you <strong>create up to 5,000 QR codes</strong> in a single batch, directly from CSV data — no sign-up, no server uploads, no watermarks. Your data stays on your device, and all QR codes are generated entirely in your browser.</p>
+<p>Generating QR codes one by one is impractical when you need hundreds or thousands. The <strong>free bulk QR code generator</strong> from QREndlessPro lets you <strong>create up to 5,000 QR codes</strong> in a single batch, directly from CSV data — no sign-up, no server uploads, no watermarks. Your data stays on your device, and all QR codes are generated entirely in your browser.</p>
 
 <h2>What Is a Bulk QR Code Generator?</h2>
 
@@ -2020,11 +2020,11 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <p>A <strong>bulk QR code generator</strong> creates multiple QR codes at once from a structured dataset — typically a CSV file or pasted spreadsheet data. Instead of entering each QR code's content individually, you import your data, map the columns, and the tool generates all the codes in one pass. This is essential for any organization that needs hundreds or thousands of unique QR codes for products, events, assets, or people.</p>
 
-<p>QREndless is <strong>100% browser-based</strong>, <strong>unlimited</strong>, and <strong>free</strong>. Your CSV data stays on your machine, and the QR codes are generated entirely in your browser — no server uploads, no data leaving your device.</p>
+<p>QREndlessPro is <strong>100% browser-based</strong>, <strong>unlimited</strong>, and <strong>free</strong>. Your CSV data stays on your machine, and the QR codes are generated entirely in your browser — no server uploads, no data leaving your device.</p>
 
-<h2>What Sets QREndless Apart</h2>
+<h2>What Sets QREndlessPro Apart</h2>
 
-<p>Most batch QR code generators impose tight restrictions: low row caps (50–100 codes), watermarked outputs, forced sign-ups, or expensive premium plans. QREndless removes these limitations:</p>
+<p>Most batch QR code generators impose tight restrictions: low row caps (50–100 codes), watermarked outputs, forced sign-ups, or expensive premium plans. QREndlessPro removes these limitations:</p>
 
 <ul>
 <li><strong>Up to 5,000 QR codes</strong> per batch — handle large-scale projects in a single run</li>
@@ -2061,7 +2061,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h3>Split-ZIP Downloads</h3>
 
-<p>When you generate 5,000 QR codes, downloading them as individual files is impractical. QREndless handles this with <strong>split-ZIP downloads</strong> — large batches are automatically split into multiple ZIP files of manageable size, so you never hit browser download limits or file size restrictions.</p>
+<p>When you generate 5,000 QR codes, downloading them as individual files is impractical. QREndlessPro handles this with <strong>split-ZIP downloads</strong> — large batches are automatically split into multiple ZIP files of manageable size, so you never hit browser download limits or file size restrictions.</p>
 
 <h2>7 Export Formats for Every Project</h2>
 
@@ -2081,7 +2081,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <h2>100% Browser-Based: Your CSV Data Stays Private</h2>
 
-<p>When you upload a CSV file with 5,000 rows of customer data, product IDs, or internal asset numbers, that data should not sit on a third-party server. QREndless is <strong>100% browser-based</strong>, which means:</p>
+<p>When you upload a CSV file with 5,000 rows of customer data, product IDs, or internal asset numbers, that data should not sit on a third-party server. QREndlessPro is <strong>100% browser-based</strong>, which means:</p>
 
 <ul>
 <li><strong>No server uploads</strong> — your CSV file is parsed and processed entirely in your browser</li>
@@ -2090,7 +2090,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <li><strong>Works offline</strong> — once the page loads, you can generate bulk QR codes without an internet connection</li>
 </ul>
 
-<p>This is especially important for businesses handling sensitive data — customer information, internal asset numbers, or financial details. With QREndless, your data never leaves your device.</p>
+<p>This is especially important for businesses handling sensitive data — customer information, internal asset numbers, or financial details. With QREndlessPro, your data never leaves your device.</p>
 
 <h2>Real-World Use Cases</h2>
 
@@ -2123,7 +2123,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>Follow these steps to generate QR codes from CSV data in bulk:</p>
 
 <ol>
-<li><strong>Open the bulk generator</strong> — Visit <a href="/bulk-qr/">QREndless Bulk QR Code Generator</a> on any device.</li>
+<li><strong>Open the bulk generator</strong> — Visit <a href="/bulk-qr/">QREndlessPro Bulk QR Code Generator</a> on any device.</li>
 <li><strong>Import your CSV data</strong> — Either paste your CSV content directly into the input field or upload a CSV file from your device. Each row becomes one QR code.</li>
 <li><strong>Configure column mapping</strong> — Select which columns to use for QR code content and file naming. Use the column merge feature to combine multiple columns if needed.</li>
 <li><strong>Set up sequential numbering</strong> (optional) — If you need numbered QR codes, configure the prefix, starting number, and increment.</li>
@@ -2139,7 +2139,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>You can generate <strong>up to 5,000 QR codes</strong> in a single batch. The tool handles large datasets through efficient browser-based processing.</p>
 
 <h3>Do I need to sign up?</h3>
-<p>No. QREndless requires no sign-up. You can generate and download unlimited QR codes without creating an account.</p>
+<p>No. QREndlessPro requires no sign-up. You can generate and download unlimited QR codes without creating an account.</p>
 
 <h3>What file formats can I download bulk QR codes in?</h3>
 <p>All 7 formats are supported: <strong>PNG</strong> (4K), <strong>JPG</strong>, <strong>WebP</strong>, <strong>Transparent</strong> (no background), <strong>SVG</strong> (vector), <strong>PDF</strong> (print-ready), and <strong>EPS</strong> (professional print). Choose the format that fits your project.</p>
@@ -2148,12 +2148,12 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>When you generate a large batch of QR codes, the <strong>split-ZIP</strong> feature automatically divides the files into multiple ZIP archives of manageable size. This prevents browser timeouts and file size limits, so you can download all your codes without issues.</p>
 
 <h3>Is my CSV data safe?</h3>
-<p>Yes. QREndless is <strong>100% browser-based</strong>, which means your CSV data is processed entirely on your device. It is never uploaded to any server, never stored, and never shared with third parties.</p>
+<p>Yes. QREndlessPro is <strong>100% browser-based</strong>, which means your CSV data is processed entirely on your device. It is never uploaded to any server, never stored, and never shared with third parties.</p>
 
 <h3>Can I combine multiple CSV columns into one QR code?</h3>
 <p>Yes. The <strong>column merge</strong> feature lets you combine data from multiple CSV columns into a single QR code. This is useful for vCards, product URLs with tracking parameters, and other multi-field QR code types.</p>
 
-<p>Generate QR codes in bulk now with the <a href="/bulk-qr/">QREndless Bulk QR Code Generator</a> — up to 5,000 codes per batch, 7 export formats, any device.</p>
+<p>Generate QR codes in bulk now with the <a href="/bulk-qr/">QREndlessPro Bulk QR Code Generator</a> — up to 5,000 codes per batch, 7 export formats, any device.</p>
     `,
   },
   {
@@ -2170,7 +2170,7 @@ export const BLOG_POSTS: BlogPost[] = [
     contentImageAlt: 'Custom QR code design options — dot styles, colors, gradients, logo, and frames',
     content: `
 <p>A plain black-and-white QR code works. It encodes data and it scans. But when you place a QR code on a business card, product label, or restaurant menu, that code represents your brand. A custom QR code with your logo, brand colors, and a polished frame communicates intentionality. A generic black square does not.</p>
-<p>The <a href="/qr-customize/">Free Custom QR Code Maker</a> at QREndless gives you full control over every visual element of your QR code — 67 dot styles, 55 finder styles, 25 SVG frames, logo upload, text-logo embedding, gradient fills, and 7 export formats at 4K resolution. Everything runs in your browser with a real-time preview. No sign-up required.</p>
+<p>The <a href="/qr-customize/">Free Custom QR Code Maker</a> at QREndlessPro gives you full control over every visual element of your QR code — 67 dot styles, 55 finder styles, 25 SVG frames, logo upload, text-logo embedding, gradient fills, and 7 export formats at 4K resolution. Everything runs in your browser with a real-time preview. No sign-up required.</p>
 
 <h2>Why Custom QR Codes Matter</h2>
 
@@ -2180,7 +2180,7 @@ export const BLOG_POSTS: BlogPost[] = [
 </figure>
 
 <p>A <strong>custom QR code</strong> is a branding tool. When someone scans a QR code on your packaging or signage, they interact with your brand before they even reach the destination. A QR code that matches your visual identity — colors, logo, frame — reinforces brand recognition. A generic QR code does not.</p>
-<p>With the QREndless <strong>QR code maker</strong>, you can customize every aspect of your QR code without hiring a designer or paying for software. Every option is available directly in your browser, and the live preview updates in real time as you adjust settings.</p>
+<p>With the QREndlessPro <strong>QR code maker</strong>, you can customize every aspect of your QR code without hiring a designer or paying for software. Every option is available directly in your browser, and the live preview updates in real time as you adjust settings.</p>
 <p>For a deeper look at how custom QR codes are designed, see our guide on <a href="/blog/creative-qr-code-designs">Creative QR Code Designs</a>.</p>
 
 <h2>67 Dot Styles</h2>
@@ -2331,7 +2331,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p><strong>67 dot styles</strong> and <strong>55 finder styles</strong>, giving you thousands of unique combinations. You can mix any dot style with any finder style.</p>
 
 <h3>Is my data safe?</h3>
-<p>Yes. QREndless runs entirely in your browser. Your QR code content, logos, and designs are never uploaded to any server. Everything stays on your device.</p>
+<p>Yes. QREndlessPro runs entirely in your browser. Your QR code content, logos, and designs are never uploaded to any server. Everything stays on your device.</p>
     `,
   },
   {
@@ -2347,7 +2347,7 @@ export const BLOG_POSTS: BlogPost[] = [
     contentImage: '/blog/free-online-qr-barcode-scanner-content.png',
     contentImageAlt: 'Online QR and barcode scanner — camera scan with instant results',
     content: `
-<p>You need to scan a QR code or barcode. You don't want to download an app, create an account, or deal with ads. You just want to point your camera and get the result. The <a href="/qr-scanner/">Free Online QR & Barcode Scanner</a> at QREndless does exactly that. Open the page, point your camera, and get your result — on any device with a browser and camera.</p>
+<p>You need to scan a QR code or barcode. You don't want to download an app, create an account, or deal with ads. You just want to point your camera and get the result. The <a href="/qr-scanner/">Free Online QR & Barcode Scanner</a> at QREndlessPro does exactly that. Open the page, point your camera, and get your result — on any device with a browser and camera.</p>
 <p>The scanner provides two modes: <strong>Single Camera Scan</strong> for quick one-off scans, and <strong>Bulk Scan</strong> for decoding up to 100 images at once. Both run entirely in your browser. No app download, no data uploaded to any server.</p>
 
 <h2>Why Use a Browser-Based Scanner</h2>
@@ -2512,7 +2512,7 @@ export const BLOG_POSTS: BlogPost[] = [
     content: `
 <h2>Decode QR Codes and Barcodes — Then Convert the Data to 9 Formats</h2>
 <p>Most barcode decoders give you raw text and stop there. For developers, QA engineers, and anyone working with barcode data at scale, raw text is only the starting point. You need the decoded data structured, formatted, and ready to use in your code, API, or documentation.</p>
-<p>The <a href="/qr-decoder/">QR & Barcode Decoder</a> at QREndless decodes any QR code or barcode image and converts the extracted data into <strong>9 output formats</strong>: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, and JavaScript. All processing runs locally in your browser — no uploads, no sign-up.</p>
+<p>The <a href="/qr-decoder/">QR & Barcode Decoder</a> at QREndlessPro decodes any QR code or barcode image and converts the extracted data into <strong>9 output formats</strong>: Raw, JSON, SVG, HTML, Base64, CSS, Markdown, Python, and JavaScript. All processing runs locally in your browser — no uploads, no sign-up.</p>
 
 <h2>When Raw Text Is Not Enough</h2>
 <p>A basic <a href="/qr-scanner/">QR Code Scanner</a> shows you what a QR code contains. That works for everyday use. But when you need to do something with the decoded data, raw text alone creates friction:</p>
@@ -2622,7 +2622,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <h3>What barcode formats are supported?</h3>
 <p>QR Code, Code128, EAN-13, UPC-A, DataMatrix, PDF417, Aztec, and ITF. This covers virtually all common barcode formats used in retail, shipping, logistics, and identification.</p>
 
-<p>Decode QR codes and barcodes with structured output in 9 formats. Try the <a href="/qr-decoder/">Free QR & Barcode Decoder</a> at QREndless.</p>
+<p>Decode QR codes and barcodes with structured output in 9 formats. Try the <a href="/qr-decoder/">Free QR & Barcode Decoder</a> at QREndlessPro.</p>
     `,
   },
   {
@@ -2640,7 +2640,7 @@ export const BLOG_POSTS: BlogPost[] = [
     content: `
 <h2>Blurry QR Codes Do Not Scan — Here Is How to Fix Them</h2>
 <p>QR code readers detect the three finder patterns (the large squares in the corners) and alignment patterns to decode data. When a QR code is blurry, low-resolution, or has poor contrast, the scanner cannot distinguish black modules from the white background. The result is a failed scan or incorrect data.</p>
-<p>The <a href="/qr-enhancer/">QR Code Enhancer</a> at QREndless takes blurry, low-resolution, faded, or poorly contrasted QR codes and transforms them into crisp, high-resolution, scannable codes — upscaled to 4K with forced B&W contrast and repaired quiet zones. All processing runs locally in your browser.</p>
+<p>The <a href="/qr-enhancer/">QR Code Enhancer</a> at QREndlessPro takes blurry, low-resolution, faded, or poorly contrasted QR codes and transforms them into crisp, high-resolution, scannable codes — upscaled to 4K with forced B&W contrast and repaired quiet zones. All processing runs locally in your browser.</p>
 
 <h2>Why QR Codes Become Unscannable</h2>
 <p>Several common issues prevent QR codes from scanning reliably:</p>
@@ -2730,7 +2730,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <h3>What image formats does the enhancer support?</h3>
 <p>The enhancer supports PNG, JPG, JPEG, GIF, BMP, and WebP input formats. Enhanced output is available in PNG format for maximum quality and compatibility.</p>
 
-<p>Fix blurry QR codes and restore scannability. Try the <a href="/qr-enhancer/">Free QR Code Enhancer</a> at QREndless.</p>
+<p>Fix blurry QR codes and restore scannability. Try the <a href="/qr-enhancer/">Free QR Code Enhancer</a> at QREndlessPro.</p>
     `,
   },
   {
@@ -8970,21 +8970,21 @@ Yes. The GPL v2 license lets you install it on as many sites as you want, includ
     slug: 'free-chrome-qr-code-extension',
     icon: Download,
     title: 'Free Chrome QR Code Extension — Generate, Scan & Share QR Codes From Your Browser',
-    description: 'Complete guide to the free QREndless Chrome QR extension. Generate QR codes from any page, scan QR from images, create WiFi and vCard QR codes, batch generate 50+ codes. 100% offline, no server, works on Chrome, Edge, Brave.',
+    description: 'Complete guide to the free QREndlessPro Chrome QR extension. Generate QR codes from any page, scan QR from images, create WiFi and vCard QR codes, batch generate 50+ codes. 100% offline, no server, works on Chrome, Edge, Brave.',
     category: 'Tools',
     readTime: '8 min read',
     publishedAt: '2026-09-16',
     coverImage: '/blog/chrome-extension-hero.png',
-    coverImageAlt: 'QREndless Chrome QR Code Extension showing 6 QR tools — Page QR, Text QR, Scan QR, WiFi QR, vCard QR, Batch QR',
+    coverImageAlt: 'QREndlessPro Chrome QR Code Extension showing 6 QR tools — Page QR, Text QR, Scan QR, WiFi QR, vCard QR, Batch QR',
     contentImage: '/blog/chrome-extension-content.png',
     contentImageAlt: 'QR code generator interface showing real-time QR preview with type detection and download options',
     content: `
 <h2>Free Chrome QR Code Extension — The Complete Guide</h2>
-<p>Do you use QR codes? Do you want to make, scan, or share QR codes without leaving your browser? The QREndless Chrome extension puts six QR code tools right in your browser toolbar. Click the icon, pick a tool, and you are done. No website to visit. No sign-up. No internet needed.</p>
+<p>Do you use QR codes? Do you want to make, scan, or share QR codes without leaving your browser? The QREndlessPro Chrome extension puts six QR code tools right in your browser toolbar. Click the icon, pick a tool, and you are done. No website to visit. No sign-up. No internet needed.</p>
 <p>This guide will show you what the extension does, how to install it in two minutes, and why it is the best free QR tool for your browser.</p>
 
 <h2>What the Extension Does</h2>
-<p>The extension gives you six tools in one small popup. When you click the QREndless icon in your browser toolbar, a popup opens with six tabs. Each tab does something different.</p>
+<p>The extension gives you six tools in one small popup. When you click the QREndlessPro icon in your browser toolbar, a popup opens with six tabs. Each tab does something different.</p>
 
 <h3>1. Page QR</h3>
 <p>This tab makes a QR code for the page you are looking at. If you are reading an article and want to share it with someone who has a phone, just click the extension, and a QR code for that page appears instantly. You can download it as PNG or SVG, or copy it to your clipboard. You can also press Alt+Q on your keyboard to do this without even opening the popup.</p>
@@ -9013,7 +9013,7 @@ Yes. The GPL v2 license lets you install it on as many sites as you want, includ
 <li><strong>Turn on Developer mode</strong>. Click the toggle in the top right corner of the extensions page.</li>
 <li><strong>Click Load unpacked</strong>. A file picker opens. Select the folder you extracted in step 2. The extension is now installed.</li>
 </ol>
-<p>The QREndless icon appears in your browser toolbar. Click it any time to use the QR tools.</p>
+<p>The QREndlessPro icon appears in your browser toolbar. Click it any time to use the QR tools.</p>
 
 <h2>Right-Click Context Menus</h2>
 <p>The extension adds five options to your right-click menu. You do not even need to open the popup to use them.</p>
@@ -9021,7 +9021,7 @@ Yes. The GPL v2 license lets you install it on as many sites as you want, includ
 <li><strong>Select text and right-click</strong> — Generate QR from text</li>
 <li><strong>Right-click on any page</strong> — Generate QR from page URL</li>
 <li><strong>Right-click on a link</strong> — Generate QR from this link</li>
-<li><strong>Right-click on an image</strong> — Scan QR with QREndless</li>
+<li><strong>Right-click on an image</strong> — Scan QR with QREndlessPro</li>
 <li><strong>Right-click on an image</strong> — Generate QR from image URL</li>
 </ul>
 <p>When you use a context menu, the extension stores the action and shows a badge on the icon. Click the icon to see your QR code.</p>
