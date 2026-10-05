@@ -53,6 +53,14 @@ const nextConfig: NextConfig = {
   // in our sandbox preview. Production builds never show it anyway.
   devIndicators: false,
 
+  // ─── Subresource Integrity (SRI) — F6 fix ───────────────────────────────
+  // Adds integrity="sha384-..." to all <script> tags. Browser verifies the
+  // hash before executing — blocks tampered scripts (CDN compromise defense).
+  // Safe for static export: scripts use immutable hashed filenames.
+  experimental: {
+    subresourceIntegrity: {},
+  },
+
   // ─── ESM-only packages that break webpack ──────────────────────────────────
   // lru-cache@11+ is ESM-only and webpack's require() interop fails with
   // "_lruCache is not a constructor". These packages are only needed at runtime
