@@ -61,6 +61,7 @@ import {
   Package,
 } from 'lucide-react';
 import PremiumFooter from '@/components/shared/PremiumFooter';
+import { trackQRGenerate } from '@/lib/analytics';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -1916,6 +1917,13 @@ export default function PremiumHomePage() {
       const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
       const dataUrl = await generateQRWithPattern(qr, dataToEncode, preset);
       setQrDataUrl(dataUrl);
+      // GA4: track QR generation on the homepage hero (previously missing — homepage
+      // QR generations were not counted in GA4, only /qr-generator/ tool was tracked)
+      trackQRGenerate({
+        tool: 'home',
+        qrType: detected?.label || detected?.type || 'auto',
+        category: 'Auto-Detect',
+      });
       // v42: Garbage collection — if a previous QR data URL was set and
       // is now replaced, the old string is eligible for GC. Setting
       // qr to undefined helps the engine reclaim memory sooner.
@@ -1931,6 +1939,9 @@ export default function PremiumHomePage() {
   // (WiFi → WIFI:T:...;S:...;P:...; format, vCard → BEGIN:VCARD...END:VCARD, etc).
   const generateQRFromFields = useCallback(async (type: string, fields: Record<string, string>) => {
     let dataToEncode = buildQRData(type, fields);
+    // Track whether the user provided real data (vs sample fallback).
+    // Sample-data generations are NOT tracked in GA4 (they're preview-only).
+    const hasRealUserData = !!dataToEncode.trim();
     // v42: If fields are empty (user just clicked a tab), use SAMPLE DATA
     // so the QR preview is never blank. The sample shows what the QR will
     // look like. When the user starts typing, the sample is replaced with
@@ -1951,6 +1962,15 @@ export default function PremiumHomePage() {
       const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
       const dataUrl = await generateQRWithPattern(qr, dataToEncode, preset);
       setQrDataUrl(dataUrl);
+      // GA4: track real user-initiated QR generations only (skip sample preview).
+      // Ensures qr_generate count reflects actual user engagement, not auto-preview.
+      if (hasRealUserData) {
+        trackQRGenerate({
+          tool: 'home',
+          qrType: type,
+          category: 'Form-Mode',
+        });
+      }
       // v42: Garbage collection — clear the canvas reference to free memory.
       // generateQRWithPattern creates a canvas element internally; after
       // toDataURL(), the canvas is no longer needed. JavaScript GC handles

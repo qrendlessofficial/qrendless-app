@@ -185,11 +185,12 @@ export function GoogleAnalytics() {
               }
             } catch {}
 
-            // Also fire initial page_view
-            w.gtag('event', 'page_view', {
-              page_location: window.location.href,
-              page_title: document.title,
-            });
+            // NOTE: Initial page_view is fired by the useEffect below (lines 62-88),
+            // NOT here. Previously this onLoad also fired page_view, causing DOUBLE
+            // page_view events on every page load (inflated GA4 pageview count by 2×).
+            // The useEffect uses 100ms debounce + requestAnimationFrame to ensure
+            // document.title is fully updated by React BEFORE we read it — this is
+            // the correct pattern for SPA-conservative tracking.
 
             if (process.env.NODE_ENV === 'development') {
               console.log(`[GA4] Loaded — consent checked from localStorage`);
