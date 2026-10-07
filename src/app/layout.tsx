@@ -201,7 +201,7 @@ export const metadata: Metadata = {
     description:
       "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.",
     images: ["/og-image.png"],
-    site: "@QREndless",
+    // ─── twitter:site removed — create @QREndless account first, then re-add as: site: "@QREndless" ───
   },
   // ─── Category for app directories (Bing/Google Discover) ───
   category: "Utilities",
@@ -365,13 +365,9 @@ export default async function RootLayout({
               logo: "https://qrendless.pro/icon-512.png",
               description:
                 "Free QR, barcode, calculator, image & PDF tools. 70+ browser-based tools, no sign-up, no watermarks, 100% private.",
-              sameAs: [
-                "https://twitter.com/QREndless",
-                "https://github.com/qrendlesspro",
-                "https://www.linkedin.com/company/qrendlesspro",
-                "https://www.youtube.com/@QREndless",
-                "https://www.producthunt.com/products/qrendlesspro",
-              ],
+              // sameAs empty — no social media accounts yet. When you create them, add URLs here:
+              // sameAs: ["https://twitter.com/QREndless", "https://www.youtube.com/@QREndless", ...]
+              sameAs: [],
               contactPoint: {
                 "@type": "ContactPoint",
                 contactType: "customer support",

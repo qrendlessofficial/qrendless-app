@@ -1358,7 +1358,7 @@ function DynamicSEO() {
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', seo.title);
     setMeta('name', 'twitter:description', seo.description);
-    setMeta('name', 'twitter:site', '@QREndless');
+    // twitter:site removed — create @QREndless account first, then re-add: setMeta('name', 'twitter:site', '@QREndless');
     setMeta('name', 'twitter:image', 'https://qrendless.pro/og-image.png');
 
     // ─── Update canonical link — unique per tool mode ───
