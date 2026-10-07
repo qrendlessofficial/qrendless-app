@@ -163,7 +163,7 @@ function buildFullHtml(title: string, pageSections: string[]): string {
 </head>
 <body>
   <h1>${safeTitle}</h1>
-  <p class="meta">Extracted from PDF by QREndlessPro — 100% browser-based PDF to HTML converter. <a href="https://qrendless.pro/pdf-to-html/">Open tool</a>.</p>
+  <p class="meta">Extracted from PDF by QREndless — 100% browser-based PDF to HTML converter. <a href="https://qrendless.pro/pdf-to-html/">Open tool</a>.</p>
 ${body}
 </body>
 </html>

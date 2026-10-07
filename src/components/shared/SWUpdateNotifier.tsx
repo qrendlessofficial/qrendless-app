@@ -114,7 +114,7 @@ export function SWUpdateNotifier() {
             Update available
           </p>
           <p className="text-xs text-muted-foreground leading-tight mt-0.5">
-            A new version of QREndlessPro is ready
+            A new version of QREndless is ready
           </p>
         </div>
       </div>,

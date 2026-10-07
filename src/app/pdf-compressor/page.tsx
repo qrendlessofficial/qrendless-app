@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfCompressorClient from './PdfCompressorClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Compressor Online — Reduce PDF File Size | QREndlessPro',
+  title: 'Free PDF Compressor Online — Reduce PDF File Size | QREndless',
   description:
     'Free online PDF compressor. Reduce PDF file size in your browser. Pick Extreme, Recommended, or Less compression. No signup, no watermark, no upload — 100% browser-based with pdf-lib.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'browser-based pdf compressor',
     'free pdf size reducer',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Compressor Online — Reduce PDF File Size | QREndlessPro',
+    title: 'Free PDF Compressor Online — Reduce PDF File Size | QREndless',
     description:
       'Free online PDF compressor. Reduce PDF file size in your browser. Three compression levels. 100% browser-based with pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-compressor/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Compressor — Reduce PDF File Size | QREndlessPro',
+        alt: 'Free PDF Compressor — Reduce PDF File Size | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Compressor Online — Reduce PDF File Size | QREndlessPro',
+    title: 'Free PDF Compressor Online — Reduce PDF File Size | QREndless',
     description:
       'Free online PDF compressor. Reduce PDF size in your browser. Three levels. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Reduce PDF file size in your browser',
     'Three compression levels: Extreme, Recommended, Less',
@@ -191,9 +191,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfCompressorPage() {

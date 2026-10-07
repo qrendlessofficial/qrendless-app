@@ -35,8 +35,8 @@ export const metadata: Metadata = {
     'QR code marketing',
     'custom QR code free',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code customizer online — add logo, colors, gradients, frames & 35+ fonts. Design branded QRs, export PNG, SVG, PDF. No sign-up, no watermark.',
     url: 'https://qrendless.pro/qr-customize/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'QR Code Customizer — QREndlessPro',
+        alt: 'QR Code Customizer — QREndless',
       },
     ],
   },

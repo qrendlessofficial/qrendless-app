@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import WordPressPluginClient from './WordPressPluginClient';
 
 export const metadata: Metadata = {
-  title: 'Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based | QREndlessPro',
+  title: 'Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based | QREndless',
   description: 'Free WordPress QR code plugin with 6 tools — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, Gutenberg blocks, shortcodes, setup screen, GPL v2. No server processing, no tracking, unlimited use.',
   keywords: [
     'WordPress QR code plugin',
@@ -19,10 +19,10 @@ export const metadata: Metadata = {
     'WordPress QR decoder',
     'QR code enhancer plugin',
     'QR code customizer WordPress',
-    'QREndlessPro QR Tools',
+    'QREndless QR Tools',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   category: 'WordPress Plugins',
   applicationCategory: 'Plugin',
   robots: {
@@ -44,10 +44,10 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based | QREndlessPro',
+    title: 'Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based | QREndless',
     description: 'Free WordPress plugin with 6 QR code tools — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, Gutenberg blocks, shortcodes, GPL v2. No server processing, unlimited use.',
     url: 'https://qrendless.pro/wordpress-plugin/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -55,13 +55,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'QREndlessPro QR Tools — Free WordPress Plugin with 6 QR Code Tools',
+        alt: 'QREndless QR Tools — Free WordPress Plugin with 6 QR Code Tools',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based | QREndlessPro',
+    title: 'Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based | QREndless',
     description: 'Free WordPress plugin with 6 QR code tools — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, Gutenberg blocks, shortcodes, GPL v2.',
     images: ['/og-image.png'],
   },
@@ -75,7 +75,7 @@ const faqSchema = {
   mainEntity: [
     {
       '@type': 'Question',
-      name: 'Is the QREndlessPro WordPress plugin free?',
+      name: 'Is the QREndless WordPress plugin free?',
       acceptedAnswer: {
         '@type': 'Answer',
         text: 'Yes, the plugin is 100% free with no premium tiers, no watermarks, no usage limits, and no sign-up required. It is licensed under GPL v2, meaning the code is open source and will always be free.',
@@ -127,7 +127,7 @@ const faqSchema = {
 const softwareSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'QREndlessPro QR Tools WordPress Plugin',
+  name: 'QREndless QR Tools WordPress Plugin',
   applicationCategory: 'WordPress Plugin',
   operatingSystem: 'WordPress',
   url: 'https://qrendless.pro/wordpress-plugin/',
@@ -141,7 +141,7 @@ const softwareSchema = {
   },
   author: {
     '@type': 'Organization',
-    name: 'QREndlessPro',
+    name: 'QREndless',
     url: 'https://qrendless.pro',
   },
   description:
@@ -186,9 +186,9 @@ const breadcrumbSchema = {
 const howToSchema = {
   '@context': 'https://schema.org',
   '@type': 'HowTo',
-  name: 'How to Install the QREndlessPro WordPress Plugin',
+  name: 'How to Install the QREndless WordPress Plugin',
   description:
-    'Install the free QREndlessPro QR Tools plugin on your WordPress site in under a minute.',
+    'Install the free QREndless QR Tools plugin on your WordPress site in under a minute.',
   estimatedCost: { '@type': 'MonetaryAmount', currency: 'USD', value: '0' },
   totalTime: 'PT1M',
   step: [

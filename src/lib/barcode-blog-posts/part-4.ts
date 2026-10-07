@@ -27,7 +27,7 @@ export const PART_4_POSTS: BlogPost[] = [
 
 <h2>Why Use Our Free SSCC-18 Generator?</h2>
 <p>Building an SSCC-18 by hand is risky. You must follow the GS1 format exactly, and the last digit is a check digit calculated with the GS1 Mod-10 algorithm. One wrong digit and the barcode fails at the next warehouse that scans it. That can mean refused freight, chargebacks from retailers, or customs delays.</p>
-<p>Our free SSCC-18 generator at QREndlessPro removes that risk. You enter your GS1 company prefix and a starting serial number, and the tool:</p>
+<p>Our free SSCC-18 generator at QREndless removes that risk. You enter your GS1 company prefix and a starting serial number, and the tool:</p>
 <ul>
 <li>Builds the full 18-digit code automatically.</li>
 <li>Computes the correct check digit for every code.</li>
@@ -36,7 +36,7 @@ export const PART_4_POSTS: BlogPost[] = [
 <li>Generates sequential codes for bulk pallet labeling.</li>
 </ul>
 <p>Everything runs in your browser. No sign-up, no payment, no software install. The tool follows the GS1 General Specifications, so the codes you create are accepted by major retailers, freight carriers, and customs systems.</p>
-<p>If you need to label pallets going to a big-box retailer, a 3PL warehouse, or an international port, the SSCC-18 generator on QREndlessPro gives you compliant labels in seconds. To make a single pallet label right now, visit our <a href="/sscc-generator/">SSCC-18 generator</a>.</p>
+<p>If you need to label pallets going to a big-box retailer, a 3PL warehouse, or an international port, the SSCC-18 generator on QREndless gives you compliant labels in seconds. To make a single pallet label right now, visit our <a href="/sscc-generator/">SSCC-18 generator</a>.</p>
 
 <h2>How SSCC-18 Works</h2>
 <p>An SSCC-18 has four parts, all packed into 18 digits:</p>
@@ -188,7 +188,7 @@ Digit:    E   1234567     SSSSSSSSS   C</pre>
 
 <h2>Why Use Our Free GS1 Digital Link Tool?</h2>
 <p>Writing a Digital Link URL by hand is error-prone. You must follow the AI order, use the correct separator (a slash), keep dates in YYMMDD, and put the GTIN at the right length. A small typo and the URL either breaks or — worse — points to the wrong product page.</p>
-<p>Our free GS1 Digital Link tool at QREndlessPro handles the syntax for you. You type in your GTIN, batch, expiry, serial, or any other GS1 attribute, and the tool:</p>
+<p>Our free GS1 Digital Link tool at QREndless handles the syntax for you. You type in your GTIN, batch, expiry, serial, or any other GS1 attribute, and the tool:</p>
 <ul>
 <li>Builds the Digital Link URL with the correct AI order.</li>
 <li>Encodes the URL into a QR code (the 2D barcode Sunrise 2027 asks for).</li>
@@ -348,7 +348,7 @@ Digit:    E   1234567     SSSSSSSSS   C</pre>
 
 <h2>Why Use Our Free ZPL Generator?</h2>
 <p>Writing ZPL by hand is painful. You need to know the command names, the order of parameters, the field origin coordinates, and the barcode type codes. One wrong comma and the label prints blank, or the printer beeps and shows an error.</p>
-<p>Our free ZPL generator at QREndlessPro writes the code for you. You design the label visually, and the tool:</p>
+<p>Our free ZPL generator at QREndless writes the code for you. You design the label visually, and the tool:</p>
 <ul>
 <li>Outputs clean, well-formatted ZPL II code that any Zebra printer accepts.</li>
 <li>Supports Code 128, EAN-13, UPC-A, Code 39, QR code, Data Matrix, and PDF417.</li>
@@ -516,7 +516,7 @@ Digit:    E   1234567     SSSSSSSSS   C</pre>
 
 <h2>Why Use Our Free Barcode Verifier?</h2>
 <p>A hardware ISO verifier costs $1,500 to $5,000. That makes sense for a packaging plant that prints millions of labels, but it is overkill for a small brand that just wants to know whether the barcode on a new label design will scan reliably.</p>
-<p>Our free barcode verifier at QREndlessPro runs in the browser and gives you a fast, useful grade estimate. You upload a photo or scan of your printed barcode, and the tool:</p>
+<p>Our free barcode verifier at QREndless runs in the browser and gives you a fast, useful grade estimate. You upload a photo or scan of your printed barcode, and the tool:</p>
 <ul>
 <li>Grades the barcode on the same A-to-F scale used by ISO 15415/15416.</li>
 <li>Shows the score for each verification parameter (Decode, Contrast, Quiet Zone, Modulation, Defects, Edge Acuity).</li>
@@ -631,7 +631,7 @@ Digit:    E   1234567     SSSSSSSSS   C</pre>
 <h3>What does a grade of C mean?</h3>
 <p>C is the minimum passing grade for most retail and logistics barcodes. It means the barcode will scan reliably on most compliant scanners but has at least one weak parameter — for example, low modulation or a tight quiet zone. Most retailers require C or better; pharma and high-security supply chains often require B or better. If your grade is C, find the weakest parameter and fix it before shipping.</p>
 
-<h3>Is the QREndlessPro verifier ISO 15415 certified?</h3>
+<h3>Is the QREndless verifier ISO 15415 certified?</h3>
 <p>No. Our <a href="/barcode-verifier/">barcode verifier</a> is a software-based soft verification tool. It estimates an A–F grade from a high-resolution image of the barcode. It is excellent for pre-shipment checks, design iteration, and catching problems early. For a legally binding ISO grade, you need a hardware verifier that meets ISO/IEC 15426-1 (for 1D) or 15426-2 (for 2D) — devices like the Cognex Checker, the Zebra DS9808, or the Weber Solutions verifier.</p>
 
 <h3>How do I improve a low Contrast grade?</h3>

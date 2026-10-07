@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import GS1DigitalLinkClient from './GS1DigitalLinkClient';
 
 export const metadata: Metadata = {
-  title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndlessPro',
+  title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndless',
   description:
     'Free GS1 Digital Link generator. Build GS1 Digital Link URLs that encode GTIN, batch, expiry, serial, and 30+ Application Identifiers as path components. Render as a QR code ready for retail checkout and supply-chain tracking. Sunrise 2027 compliant. 100% browser-based, no signup.',
   keywords: [
@@ -37,8 +37,8 @@ export const metadata: Metadata = {
     'gs1 digital link standard 2027',
     'gs1 digital link for retail',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -58,18 +58,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndlessPro',
+    title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndless',
     description:
       'Build GS1 Digital Link URLs that encode GTIN, batch, expiry, serial, and 30+ Application Identifiers. Render as a QR code ready for retail checkout. Sunrise 2027 compliant. Free, no signup.',
     url: 'https://qrendless.pro/gs1-digital-link/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free GS1 Digital Link Generator — QREndlessPro' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free GS1 Digital Link Generator — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndlessPro',
+    title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndless',
     description: 'Encode GTIN + batch + expiry + serial in one GS1 Digital Link URL. Render as a QR code. Sunrise 2027 compliant. Free, no signup.',
     images: ['/og-image.png'],
   },
@@ -156,7 +156,7 @@ const softwareSchema = {
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -179,9 +179,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function GS1DigitalLinkPage() {

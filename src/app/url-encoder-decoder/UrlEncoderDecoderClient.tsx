@@ -158,7 +158,7 @@ export default function UrlEncoderDecoderClient() {
   return (
     <GeneratorToolShell
       title="URL Encoder / Decoder"
-      seoTitle="Free URL Encoder Decoder Online — Percent Encoding | QREndlessPro"
+      seoTitle="Free URL Encoder Decoder Online — Percent Encoding | QREndless"
       seoDescription="Encode and decode URLs, query strings, and form data with percent-encoding. Convert special characters to %XX or + form, preserve URL structure, and safely decode invalid input. 100% browser-based, free, no signup."
       features={[
         { icon: Link, title: 'RFC 3986 Percent-Encoding', desc: 'Implements standard percent-encoding via encodeURIComponent and encodeURI. Reserved and unsafe characters become %XX hex sequences safe for URLs and query strings.' },

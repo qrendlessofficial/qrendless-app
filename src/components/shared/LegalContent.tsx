@@ -58,7 +58,7 @@ export function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">2. We Do Not Collect Your QR Data</h3>
-        <p>QREndlessPro runs 100% in your browser. All QR codes are created, changed, scanned, and downloaded on your device. We do not see, store, or send your QR code data to any server.</p>
+        <p>QREndless runs 100% in your browser. All QR codes are created, changed, scanned, and downloaded on your device. We do not see, store, or send your QR code data to any server.</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li>Your QR code content stays on your device only</li>
           <li>We do not track what you type or create</li>
@@ -194,17 +194,17 @@ export function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. Using Our Site</h3>
-        <p>By using QREndlessPro, you agree to these simple terms. If you do not agree, please do not use the site.</p>
+        <p>By using QREndless, you agree to these simple terms. If you do not agree, please do not use the site.</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">2. What We Offer</h3>
-        <p>QREndlessPro is a free QR code toolkit that works in your browser. You can create, customize, scan, decode, enhance, and check the expiry of QR codes — all without signing up or paying anything. We support 1,421+ QR types across 38 categories, 7 tools, and 7 download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
+        <p>QREndless is a free QR code toolkit that works in your browser. You can create, customize, scan, decode, enhance, and check the expiry of QR codes — all without signing up or paying anything. We support 1,421+ QR types across 38 categories, 7 tools, and 7 download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">3. It&apos;s Free</h3>
-        <p>QREndlessPro is completely free. No hidden charges, no paid plans, no subscriptions. Every feature is available to everyone at no cost.</p>
+        <p>QREndless is completely free. No hidden charges, no paid plans, no subscriptions. Every feature is available to everyone at no cost.</p>
       </section>
 
       <section>
@@ -221,7 +221,7 @@ export function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">5. Your QR Codes Belong to You</h3>
-        <p>All QR codes you create are yours. You own them fully. We do not claim any rights over your QR codes or the data they contain. The QREndlessPro name, logo, and site design belong to us.</p>
+        <p>All QR codes you create are yours. You own them fully. We do not claim any rights over your QR codes or the data they contain. The QREndless name, logo, and site design belong to us.</p>
       </section>
 
       <section>
@@ -262,7 +262,7 @@ export function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">11. Governing Law</h3>
-        <p>These Terms follow Indian law because QREndlessPro is operated from India by Digital Tools Inc. If there is a dispute, please contact us first at <strong className="text-foreground">hello@qrendless.pro</strong> — we will try to resolve it.</p>
+        <p>These Terms follow Indian law because QREndless is operated from India by Digital Tools Inc. If there is a dispute, please contact us first at <strong className="text-foreground">hello@qrendless.pro</strong> — we will try to resolve it.</p>
       </section>
 
       <section>
@@ -280,7 +280,7 @@ export function AboutUsContent() {
       <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0">
         <div className="px-4 sm:px-8 py-4 sm:py-8 text-center">
           <h1 className="text-white font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight">
-            About QREndlessPro
+            About QREndless
           </h1>
           <p className="text-white/90 text-sm sm:text-base mt-2 max-w-2xl mx-auto">
             The most comprehensive, privacy-first QR code platform on the web — 100% free, browser-based, no sign-up.
@@ -310,7 +310,7 @@ export function AboutUsContent() {
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-xs font-bold">1</span>
             Who We Are
           </h3>
-          <p>QREndlessPro is a free, browser-based QR code toolkit designed for individuals, businesses, and developers who need a reliable, privacy-respecting way to create, customize, scan, decode, and enhance QR codes — all 100% free, no sign-up, no watermarks.</p>
+          <p>QREndless is a free, browser-based QR code toolkit designed for individuals, businesses, and developers who need a reliable, privacy-respecting way to create, customize, scan, decode, and enhance QR codes — all 100% free, no sign-up, no watermarks.</p>
         </div>
         <div className="rounded-xl bg-card border border-border/30 p-4 sm:p-6 shadow-sm">
           <h3 className="text-foreground font-bold text-base sm:text-lg mb-2 flex items-center gap-2">
@@ -373,7 +373,7 @@ export function AboutUsContent() {
         </div>
         <div className="rounded-xl bg-card border border-border/30 p-4 sm:p-6 shadow-sm">
           <h3 className="text-foreground font-bold text-base sm:text-lg mb-2">Privacy Commitment</h3>
-          <p>We built QREndlessPro with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. All QR code generation, customization, bulk processing, scanning, decoding, and enhancement happens locally — your data never leaves your device.</p>
+          <p>We built QREndless with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. All QR code generation, customization, bulk processing, scanning, decoding, and enhancement happens locally — your data never leaves your device.</p>
         </div>
       </div>
 
@@ -446,7 +446,7 @@ export function DisclaimerContent() {
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">8. Trademarks &amp; Non-Affiliation</h3>
         <p>All product names, service names, logos, and trademarks mentioned on this site (such as WhatsApp, Google, Apple, Microsoft, PayPal, Instagram, Facebook, Zoom, Slack, Shopify, and others) are the property of their respective owners. Their use on this site is for identification purposes only — to describe the type of QR code being generated (e.g., a &ldquo;WhatsApp QR&rdquo; creates a QR code that links to WhatsApp).</p>
-        <p className="mt-3">QREndlessPro is <strong className="text-foreground">not affiliated with, endorsed by, or officially connected to</strong> any of these companies, brands, or services. We are an independent QR code generator tool. No sponsorship, partnership, or approval is implied by the use of these names.</p>
+        <p className="mt-3">QREndless is <strong className="text-foreground">not affiliated with, endorsed by, or officially connected to</strong> any of these companies, brands, or services. We are an independent QR code generator tool. No sponsorship, partnership, or approval is implied by the use of these names.</p>
       </section>
 
       <section>
@@ -699,9 +699,9 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
 
   const helpItems = [
     { title: 'Technical issues', desc: 'If a tool isn\'t working as expected, describe the steps you took and what happened. Include your browser name and version if possible.' },
-    { title: 'Feature requests', desc: 'We\'re always improving QREndlessPro. Let us know what QR code types, export formats, or features you\'d like to see added.' },
+    { title: 'Feature requests', desc: 'We\'re always improving QREndless. Let us know what QR code types, export formats, or features you\'d like to see added.' },
     { title: 'Bug reports', desc: 'Found something broken? Tell us the page URL, what you expected to happen, and what actually happened. Screenshots help too.' },
-    { title: 'Business inquiries', desc: 'Questions about using QREndlessPro for your organization, custom deployments, or partnership opportunities.' },
+    { title: 'Business inquiries', desc: 'Questions about using QREndless for your organization, custom deployments, or partnership opportunities.' },
   ];
 
   return (
@@ -784,8 +784,8 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
         <div className="space-y-1.5">
           <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Check the Quick Answers above — your question may already be answered.</p>
           <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Try refreshing the page or clearing your browser cache — many issues resolve with a fresh load.</p>
-          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Make sure you&apos;re using a modern browser (Chrome, Firefox, Safari, Edge) — QREndlessPro works best on the latest versions.</p>
-          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Our tools work offline as a PWA — if you installed QREndlessPro, try updating it from your browser&apos;s app settings.</p>
+          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Make sure you&apos;re using a modern browser (Chrome, Firefox, Safari, Edge) — QREndless works best on the latest versions.</p>
+          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Our tools work offline as a PWA — if you installed QREndless, try updating it from your browser&apos;s app settings.</p>
         </div>
       </div>
 

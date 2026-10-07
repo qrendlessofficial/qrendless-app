@@ -379,7 +379,7 @@ export default function DummyDataGeneratorClient() {
   return (
     <GeneratorToolShell
       title="Dummy Data Generator"
-      seoTitle="Free Dummy Data Generator Online — Fake Test Data | QREndlessPro"
+      seoTitle="Free Dummy Data Generator Online — Fake Test Data | QREndless"
       seoDescription="Generate fake test data for development and testing — names, emails, phones, cities, countries, usernames, passwords, dates of birth, companies, job titles, and UUIDs. Export as JSON, CSV, or SQL INSERT. 100% browser-based, no signup, unlimited."
       features={[
         { icon: Database, title: 'Realistic Test Data', desc: 'Generate names, emails, phones, addresses, companies, job titles, usernames, passwords, DOB, and UUIDs — perfect for seeding dev databases, demo apps, fixtures, and unit tests.' },

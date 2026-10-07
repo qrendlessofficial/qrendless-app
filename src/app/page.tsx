@@ -3,7 +3,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Server Component that renders the full AppPageShell.
  *
- * The unique homepage content (H1, "Why QREndlessPro?", "Compare Our Tools",
+ * The unique homepage content (H1, "Why QREndless?", "Compare Our Tools",
  * trust bar) is handled INSIDE PremiumHomePage within the scrollable area
  * below the header — NOT above it. This prevents content from appearing
  * above the header/navigation bar, which looked like a popup overlay when
@@ -19,7 +19,7 @@ import ToolSeoContent from '@/components/shared/ToolSeoContent';
 // specifically for the homepage route.
 
 export const metadata: Metadata = {
-  title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro',
+  title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndless',
   description:
     '70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.',
   alternates: {
@@ -30,14 +30,14 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro',
+    title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndless',
     description:
       '70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.',
     url: 'https://qrendless.pro/',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro',
+    title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndless',
     description:
       '70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private.',
   },

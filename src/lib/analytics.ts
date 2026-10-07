@@ -1,5 +1,5 @@
 /**
- * QREndlessPro — Centralized GA4 Event Tracking
+ * QREndless — Centralized GA4 Event Tracking
  * ─────────────────────────────────────────────────────────────────────────────
  * All user-facing conversion events flow through this module.
  * Each event has a typed helper function for consistency and to prevent typos.

@@ -159,7 +159,7 @@ export function UploadJsonButton({
             ? 'an unknown version'
             : `version ${result.fileVersion}`;
         toast.warning('Design version mismatch', {
-          description: `This design was saved with ${vInfo} of QREndlessPro. Some settings may not restore correctly.`,
+          description: `This design was saved with ${vInfo} of QREndless. Some settings may not restore correctly.`,
           duration: 6000,
         });
       }

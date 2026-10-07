@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { PrivacyPolicyContent } from '@/components/shared/LegalContent';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | QREndlessPro',
-  description: 'Privacy policy for QREndlessPro. Zero server processing, no tracking, no data collection. Your privacy comes first.',
+  title: 'Privacy Policy | QREndless',
+  description: 'Privacy policy for QREndless. Zero server processing, no tracking, no data collection. Your privacy comes first.',
   alternates: {
     canonical: 'https://qrendless.pro/privacy/',
     languages: {
@@ -16,16 +16,16 @@ export const metadata: Metadata = {
   },
   robots: { index: false, follow: true },
   openGraph: {
-    title: 'Privacy Policy | QREndlessPro',
-    description: 'Privacy policy for QREndlessPro. Zero server processing, no tracking, no data collection. Your privacy comes first.',
+    title: 'Privacy Policy | QREndless',
+    description: 'Privacy policy for QREndless. Zero server processing, no tracking, no data collection. Your privacy comes first.',
     url: 'https://qrendless.pro/privacy/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Privacy Policy | QREndlessPro',
-    description: 'Privacy policy for QREndlessPro. Zero server processing, no tracking, no data collection. Your privacy comes first.',
+    title: 'Privacy Policy | QREndless',
+    description: 'Privacy policy for QREndless. Zero server processing, no tracking, no data collection. Your privacy comes first.',
   },
 };
 
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
           <PrivacyPolicyContent />
           <div className="mt-10 pt-6 border-t border-border/20 text-center">
             <p className="text-[11px] text-muted-foreground/40">
-              © {new Date().getFullYear()} QREndlessPro by Digital Tools Inc. All rights reserved.
+              © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
             </p>
           </div>
         </div>

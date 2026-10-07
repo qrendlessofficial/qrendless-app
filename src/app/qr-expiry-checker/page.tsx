@@ -50,8 +50,8 @@ export const metadata: Metadata = {
     'QR code expiry checker browser based',
     'QR code static dynamic test',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   category: 'Utilities',
   applicationCategory: 'UtilitiesApplication',
   robots: {
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.',
     url: 'https://qrendless.pro/qr-expiry-checker/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -85,7 +85,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'QR Code Expiry Checker — Check if your QR code is static or dynamic — QREndlessPro',
+        alt: 'QR Code Expiry Checker — Check if your QR code is static or dynamic — QREndless',
       },
     ],
   },

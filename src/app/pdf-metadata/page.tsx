@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfMetadataClient from './PdfMetadataClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Metadata Editor Online — Edit PDF Properties | QREndlessPro',
+  title: 'Free PDF Metadata Editor Online — Edit PDF Properties | QREndless',
   description:
     'Free online PDF metadata editor. Edit title, author, subject, keywords, creator, producer, and creation date in your browser. See page count, file size, PDF version, and encrypted status. 100% browser-based with pdf-lib.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'online pdf info editor',
     'free pdf properties editor',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Metadata Editor Online — Edit PDF Properties | QREndlessPro',
+    title: 'Free PDF Metadata Editor Online — Edit PDF Properties | QREndless',
     description:
       'Free online PDF metadata editor. Edit title, author, subject, keywords, creator, producer, and creation date. 100% browser-based using pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-metadata/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Metadata Editor — Edit PDF Properties | QREndlessPro',
+        alt: 'Free PDF Metadata Editor — Edit PDF Properties | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Metadata Editor Online — Edit PDF Properties | QREndlessPro',
+    title: 'Free PDF Metadata Editor Online — Edit PDF Properties | QREndless',
     description:
       'Free online PDF metadata editor. Edit title, author, subject, keywords, dates. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Edit PDF title, author, subject, keywords',
     'Edit creator, producer, and creation date',
@@ -191,9 +191,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfMetadataPage() {

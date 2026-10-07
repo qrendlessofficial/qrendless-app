@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import GpaCalculatorClient from './GpaCalculatorClient';
 export const metadata: Metadata = {
-  title: 'Free GPA Calculator Online — College Grade Point Average | QREndlessPro',
+  title: 'Free GPA Calculator Online — College Grade Point Average | QREndless',
   description: 'Calculate your college GPA online free. Enter courses, letter grades, and credit hours. Optional weighted GPA on a 4.0 or 5.0 scale for AP/IB honors courses.',
   alternates: { canonical: 'https://qrendless.pro/gpa-calculator/' },
   openGraph: {
-    title: 'Free GPA Calculator Online — College Grade Point Average | QREndlessPro',
+    title: 'Free GPA Calculator Online — College Grade Point Average | QREndless',
     description: 'Free online GPA calculator. Add courses, letter grades (A+ through F), and credit hours. Optional weighted GPA (AP/IB honors +1) on 4.0 or 5.0 scale.',
     url: 'https://qrendless.pro/gpa-calculator/',
   },

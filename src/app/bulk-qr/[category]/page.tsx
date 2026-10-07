@@ -59,7 +59,7 @@ export async function generateMetadata({
   const seo = getCategorySeoBySlug(category);
 
   if (!seo) {
-    return { title: 'Category Not Found | QREndlessPro' };
+    return { title: 'Category Not Found | QREndless' };
   }
 
   // Mode-specific SEO: "Bulk {Category} QR Code Generator"
@@ -67,7 +67,7 @@ export async function generateMetadata({
   // (e.g., "Real Estate QR" → "Real Estate", "Food & Restaurant QR" → "Food & Restaurant")
   const cleanName = seo.name.replace(/\s+QR$/i, '').trim();
   const lowerName = cleanName.toLowerCase();
-  const fullTitle = `Bulk ${cleanName} QR Code Generator — Create 5,000+ Codes | QREndlessPro`;
+  const fullTitle = `Bulk ${cleanName} QR Code Generator — Create 5,000+ Codes | QREndless`;
   const bulkDescription = `Generate up to 5,000 ${lowerName} QR codes at once. CSV import, sequential numbering, print-ready Grid PDFs, ZIP download. ${seo.description}`;
   const bulkKeywords = [
     `bulk ${lowerName} QR code`,
@@ -88,8 +88,8 @@ export async function generateMetadata({
     title: fullTitle,
     description: bulkDescription,
     keywords: bulkKeywords,
-    creator: 'QREndlessPro',
-    publisher: 'QREndlessPro',
+    creator: 'QREndless',
+    publisher: 'QREndless',
     robots: {
       index: true,
       follow: true,
@@ -112,7 +112,7 @@ export async function generateMetadata({
       title: fullTitle,
       description: bulkDescription,
       url: canonicalUrl,
-      siteName: 'QREndlessPro',
+      siteName: 'QREndless',
       type: 'website',
       locale: 'en_US',
       images: [
@@ -120,7 +120,7 @@ export async function generateMetadata({
           url: '/og-image.png',
           width: 1200,
           height: 630,
-          alt: `Bulk ${seo.name} QR Code Generator — QREndlessPro`,
+          alt: `Bulk ${seo.name} QR Code Generator — QREndless`,
         },
       ],
     },
@@ -185,7 +185,7 @@ export default async function BulkQRCategoryPage({
     },
     creator: {
       '@type': 'Organization',
-      name: 'QREndlessPro',
+      name: 'QREndless',
       url: BASE_URL,
     },
   };

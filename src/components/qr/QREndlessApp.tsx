@@ -45,7 +45,7 @@ function haptic(ms: number = 10) {
 
 const BRAND = {
   prefix: 'qrendlesspro' as const,
-  displayName: 'QREndlessPro' as const,
+  displayName: 'QREndless' as const,
 };
 
 // ─── Content Area ────────────────────────────────────────────────────────────

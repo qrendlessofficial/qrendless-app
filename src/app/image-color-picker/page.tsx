@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ImageColorPickerClient from './ImageColorPickerClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndlessPro',
+  title: 'Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndless',
   description:
     'Pick colors from image online free. Eyedropper tool, get HEX, RGB, HSL codes. 12-color history. No upload, 100% browser-based, no signup.',
   keywords: [
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     'pick pixel color',
     'browser-based color picker no upload',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -48,11 +48,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndlessPro',
+    title: 'Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndless',
     description:
       'Pick colors from image online free. Eyedropper tool, get HEX, RGB, HSL codes. 12-color history. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-color-picker/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -60,13 +60,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndlessPro',
+        alt: 'Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndlessPro',
+    title: 'Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndless',
     description:
       'Pick colors from image online free. Eyedropper tool, get HEX, RGB, HSL codes. 12-color history. No upload, 100% browser-based, no signup.',
     images: ['/og-image.png'],
@@ -88,7 +88,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Pick any color from JPG, PNG, WebP, GIF, and BMP images',
     'Eyedropper tool with live crosshair preview',
@@ -193,9 +193,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function ImageColorPickerPage() {

@@ -314,7 +314,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QREndlessPro QR Code Generator',
+    name: 'QREndless QR Code Generator',
     url: 'https://qrendless.pro/qr-generator/',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
@@ -1510,7 +1510,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/40 text-xs">
-          QREndlessPro · 100% Browser-Based QR Generation · No Server Processing · Your Data Never Leaves Your Device
+          QREndless · 100% Browser-Based QR Generation · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>

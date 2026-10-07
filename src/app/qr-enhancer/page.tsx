@@ -33,8 +33,8 @@ export const metadata: Metadata = {
     'QR code enhancer free',
     'QR code enhancer online',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code enhancer online — fix blurry QR codes, upscale to 4K, boost error correction & quiet zones. Export PNG, SVG, PDF. No sign-up, browser-based.',
     url: 'https://qrendless.pro/qr-enhancer/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'QR Code Enhancer — QREndlessPro',
+        alt: 'QR Code Enhancer — QREndless',
       },
     ],
   },

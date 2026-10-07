@@ -529,16 +529,16 @@ export default function GS1DigitalLinkClient() {
     const safeUrl = url.replace(/"/g, '&quot;');
     const altText = `GS1 Digital Link QR for ${primaryAIInfo?.name || primaryAI}`;
     if (qrDataUrl) {
-      return `<!-- QREndlessPro GS1 Digital Link Generator — Free, No Signup -->
+      return `<!-- QREndless GS1 Digital Link Generator — Free, No Signup -->
 <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">
   <img src="${qrDataUrl}" alt="${altText}" width="200" height="200" style="image-rendering: pixelated;" />
 </a>
-<!-- Powered by QREndlessPro — https://qrendless.pro/gs1-digital-link/ -->`;
+<!-- Powered by QREndless — https://qrendless.pro/gs1-digital-link/ -->`;
     }
     // No QR yet — embed just the link
-    return `<!-- QREndlessPro GS1 Digital Link Generator — Free, No Signup -->
+    return `<!-- QREndless GS1 Digital Link Generator — Free, No Signup -->
 <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">GS1 Digital Link</a>
-<!-- Powered by QREndlessPro — https://qrendless.pro/gs1-digital-link/ -->`;
+<!-- Powered by QREndless — https://qrendless.pro/gs1-digital-link/ -->`;
   }, [url, qrDataUrl, primaryAIInfo, primaryAI]);
 
   // ── Add / remove / update secondaries ──

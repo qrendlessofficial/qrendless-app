@@ -3622,7 +3622,7 @@ export function getQRTypes(): QRType[] {
     categoryId: 18, filenamePrefix: '2fa-totp',
     formFields: [
       { name: 'secret_key', label: 'Setup Code', type: 'text', placeholder: 'JBSWY3DPEHPK3PXP', required: true },
-      { name: 'issuer', label: 'App Name', type: 'text', placeholder: 'QREndlessPro' },
+      { name: 'issuer', label: 'App Name', type: 'text', placeholder: 'QREndless' },
       { name: 'account', label: 'Account', type: 'text', placeholder: 'user@example.com' },
     ],
     encodeData: (d) => ['OTP Auth QR', (d.issuer ? 'App Name: ' + d.issuer : ''), (d.account ? 'Account: ' + d.account : ''), (d.secret_key ? 'Setup Code: ' + d.secret_key : '')].filter(Boolean).join(' | '),

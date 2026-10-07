@@ -49,11 +49,11 @@ export async function generateMetadata({
   const t = findBarcodeTypeBySlug(type);
 
   if (!t) {
-    return { title: 'Barcode Type Not Found | QREndlessPro' };
+    return { title: 'Barcode Type Not Found | QREndless' };
   }
 
   const nameLower = t.name.toLowerCase();
-  const fullTitle = `Free ${t.name} Barcode Generator Online — No Signup | QREndlessPro`;
+  const fullTitle = `Free ${t.name} Barcode Generator Online — No Signup | QREndless`;
   const description = `Generate ${t.name} barcodes online for free. ${t.desc}. No signup, no watermark. Download as PNG or SVG. 100% browser-based. ${TOTAL_BARCODE_TYPES}+ barcode types supported.`;
   const canonicalUrl = `${BASE_URL}/barcode/${getBarcodeSlug(t.id)}/`;
 
@@ -72,8 +72,8 @@ export async function generateMetadata({
       `online ${nameLower} generator`,
       `free barcode generator`,
     ],
-    creator: 'QREndlessPro',
-    publisher: 'QREndlessPro',
+    creator: 'QREndless',
+    publisher: 'QREndless',
     robots: {
       index: true,
       follow: true,
@@ -96,7 +96,7 @@ export async function generateMetadata({
       title: fullTitle,
       description,
       url: canonicalUrl,
-      siteName: 'QREndlessPro',
+      siteName: 'QREndless',
       type: 'website',
       locale: 'en_US',
       images: [
@@ -104,7 +104,7 @@ export async function generateMetadata({
           url: '/og-image.png',
           width: 1200,
           height: 630,
-          alt: `${t.name} Barcode Generator — QREndlessPro`,
+          alt: `${t.name} Barcode Generator — QREndless`,
         },
       ],
     },
@@ -139,7 +139,7 @@ function buildJsonLd(t: BarcodeType) {
     },
     publisher: {
       '@type': 'Organization',
-      name: 'QREndlessPro',
+      name: 'QREndless',
       url: BASE_URL,
     },
     featureList: [
@@ -192,7 +192,7 @@ function buildJsonLd(t: BarcodeType) {
         name: `What is ${t.name} used for?`,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `${t.desc} ${t.name} is one of ${TOTAL_BARCODE_TYPES}+ barcode types supported by QREndlessPro's free browser-based generator.`,
+          text: `${t.desc} ${t.name} is one of ${TOTAL_BARCODE_TYPES}+ barcode types supported by QREndless's free browser-based generator.`,
         },
       },
     ],
@@ -294,7 +294,7 @@ export default async function BarcodeTypePage({
                 </h2>
                 <div className="prose prose-sm sm:prose-base max-w-none text-muted-foreground leading-relaxed space-y-3">
                   <p>
-                    <strong className="text-foreground">{t.name}</strong> {t.desc.toLowerCase().includes(t.name.toLowerCase()) ? t.desc : `is a barcode symbology. ${t.desc}`} QREndlessPro lets you generate unlimited {t.name} barcodes for free, entirely in your browser — no server processing, no signup, no watermark.
+                    <strong className="text-foreground">{t.name}</strong> {t.desc.toLowerCase().includes(t.name.toLowerCase()) ? t.desc : `is a barcode symbology. ${t.desc}`} QREndless lets you generate unlimited {t.name} barcodes for free, entirely in your browser — no server processing, no signup, no watermark.
                   </p>
                   <p>
                     Our {t.name} generator uses the industry-standard BWIPP (Barcode Writer in Pure PostScript) engine, rendered 100% client-side via bwip-js. This means your data never leaves your device, and barcodes are generated instantly with print-ready accuracy.
@@ -353,7 +353,7 @@ export default async function BarcodeTypePage({
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="max-w-4xl mx-auto">
                 <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground mb-5 text-center">
-                  Why Generate {t.name} Barcodes with QREndlessPro
+                  Why Generate {t.name} Barcodes with QREndless
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                   {[

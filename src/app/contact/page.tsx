@@ -6,8 +6,8 @@ import { ContactUsContent } from '@/components/shared/LegalContent';
 import { ContactForm } from '@/components/shared/ContactForm';
 
 export const metadata: Metadata = {
-  title: 'Contact Us — QREndlessPro Support & Feedback',
-  description: 'Contact QREndlessPro for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
+  title: 'Contact Us — QREndless Support & Feedback',
+  description: 'Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
   robots: { index: true, follow: true },
   alternates: {
     canonical: 'https://qrendless.pro/contact/',
@@ -17,16 +17,16 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Contact Us — QREndlessPro Support & Feedback',
-    description: 'Contact QREndlessPro for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
+    title: 'Contact Us — QREndless Support & Feedback',
+    description: 'Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
     url: 'https://qrendless.pro/contact/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Contact Us — QREndlessPro Support & Feedback',
-    description: 'Contact QREndlessPro for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
+    title: 'Contact Us — QREndless Support & Feedback',
+    description: 'Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
   },
 };
 
@@ -48,7 +48,7 @@ export default function ContactPage() {
           <ContactUsContent contactForm={<ContactForm />} />
           <div className="mt-10 pt-6 border-t border-border/20 text-center">
             <p className="text-[11px] text-muted-foreground/40">
-              © {new Date().getFullYear()} QREndlessPro by Digital Tools Inc. All rights reserved.
+              © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
             </p>
           </div>
         </div>

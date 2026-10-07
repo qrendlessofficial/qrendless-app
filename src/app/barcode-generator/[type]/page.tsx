@@ -43,11 +43,11 @@ export async function generateMetadata({
   const t = findBarcodeTypeBySlug(type);
 
   if (!t) {
-    return { title: 'Barcode Type Not Found | QREndlessPro' };
+    return { title: 'Barcode Type Not Found | QREndless' };
   }
 
   const nameLower = t.name.toLowerCase();
-  const fullTitle = `Generate ${t.name} Barcodes — Free Online Tool | QREndlessPro`;
+  const fullTitle = `Generate ${t.name} Barcodes — Free Online Tool | QREndless`;
   const description = `Generate ${t.name} barcodes online for free. ${t.desc} No signup, no watermark. Download PNG or SVG. 100% browser-based. ${TOTAL_BARCODE_TYPES}+ barcode types.`;
   const canonicalUrl = `${BASE_URL}/barcode-generator/${getBarcodeSlug(t.id)}/`;
 
@@ -62,8 +62,8 @@ export async function generateMetadata({
       `${nameLower} barcode tool`,
       `create ${nameLower} online`,
     ],
-    creator: 'QREndlessPro',
-    publisher: 'QREndlessPro',
+    creator: 'QREndless',
+    publisher: 'QREndless',
     robots: {
       index: true,
       follow: true,
@@ -85,10 +85,10 @@ export async function generateMetadata({
       title: fullTitle,
       description,
       url: canonicalUrl,
-      siteName: 'QREndlessPro',
+      siteName: 'QREndless',
       type: 'website',
       locale: 'en_US',
-      images: [{ url: '/og-image.png', width: 1200, height: 630, alt: `${t.name} Barcode Generator — QREndlessPro` }],
+      images: [{ url: '/og-image.png', width: 1200, height: 630, alt: `${t.name} Barcode Generator — QREndless` }],
     },
     twitter: {
       card: 'summary_large_image',

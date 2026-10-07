@@ -1359,10 +1359,10 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         const { default: jsPDF } = await import('jspdf');
         const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
         doc.setProperties({
-          title: 'QREndlessPro - Batch QR Codes',
+          title: 'QREndless - Batch QR Codes',
           subject: 'Batch Generated QR Codes',
-          author: 'QREndlessPro',
-          creator: 'QREndlessPro',
+          author: 'QREndless',
+          creator: 'QREndless',
         });
         const pageWidth = doc.internal.pageSize.getWidth();
         const pageHeight = doc.internal.pageSize.getHeight();
@@ -1396,7 +1396,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             doc.addImage(dataUrl, 'PNG', totalX + paddingMM, totalY + paddingMM, qrSizeMM, qrSizeMM);
 
             // Footer
-            const footerText = `QR ${idx + 1}/${doneItems.length} — ${di.fileName} | QREndlessPro | ${new Date().toLocaleString()}`;
+            const footerText = `QR ${idx + 1}/${doneItems.length} — ${di.fileName} | QREndless | ${new Date().toLocaleString()}`;
             doc.setFontSize(8);
             doc.setTextColor(150, 150, 150);
             doc.text(footerText, pageWidth / 2, pageHeight - 10, { align: 'center' });

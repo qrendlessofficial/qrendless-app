@@ -686,11 +686,11 @@ function FAQSection() {
     },
     {
       q: 'What types of QR codes never expire?',
-      a: 'Static QR codes never expire. These include WiFi QR codes, contact QR codes, text QR codes, and direct URL QR codes where the full URL is encoded in the QR pattern. Create free static QR codes with QREndlessPro\'s QR Generator.',
+      a: 'Static QR codes never expire. These include WiFi QR codes, contact QR codes, text QR codes, and direct URL QR codes where the full URL is encoded in the QR pattern. Create free static QR codes with QREndless\'s QR Generator.',
     },
     {
       q: 'My QR code is dynamic and expired. What do I do?',
-      a: 'If your dynamic QR code has expired, you need to create a new QR code. Use QREndlessPro\'s free QR generator to create a static QR code that will never expire. If the old QR code image is blurry, run it through the QR Enhancer first.',
+      a: 'If your dynamic QR code has expired, you need to create a new QR code. Use QREndless\'s free QR generator to create a static QR code that will never expire. If the old QR code image is blurry, run it through the QR Enhancer first.',
     },
     {
       q: 'What image formats are supported?',
@@ -791,7 +791,7 @@ function FinalCTASection() {
           <ArrowRight className="h-4 w-4" />
         </Link>
         <p className="text-white/80 text-xs">
-          QREndlessPro · 100% Browser-Based Checking · No Server Processing · Your Data Never Leaves Your Device
+          QREndless · 100% Browser-Based Checking · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>

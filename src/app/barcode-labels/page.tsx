@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import BarcodeLabelsClient from './BarcodeLabelsClient';
 
 export const metadata: Metadata = {
-  title: 'Free Barcode Label Generator — Avery Labels with Barcodes | QREndlessPro',
+  title: 'Free Barcode Label Generator — Avery Labels with Barcodes | QREndless',
   description:
     'Free barcode label generator. Pick an Avery label size (5160, 5163, 5164, 5167, 22806), enter your data + barcode type, and generate a print-ready PDF with barcodes positioned on the label grid. 100% browser-based, no signup.',
   keywords: [
@@ -31,8 +31,8 @@ export const metadata: Metadata = {
     'generate barcode labels for printing',
     'barcode label designer free online',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -52,18 +52,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Barcode Label Generator — Avery Labels with Barcodes | QREndlessPro',
+    title: 'Free Barcode Label Generator — Avery Labels with Barcodes | QREndless',
     description:
       'Generate print-ready barcode labels on Avery 5160, 5163, 5164, 5167, or 22806 templates. Enter data + barcode type, get a PDF. 100% browser-based, free.',
     url: 'https://qrendless.pro/barcode-labels/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Label Generator — QREndlessPro' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Label Generator — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Barcode Label Generator — Avery Labels with Barcodes | QREndlessPro',
+    title: 'Free Barcode Label Generator — Avery Labels with Barcodes | QREndless',
     description: 'Generate print-ready Avery barcode labels (5160, 5163, 5164, 5167, 22806). 100% browser-based, free.',
     images: ['/og-image.png'],
   },
@@ -134,7 +134,7 @@ const softwareSchema = {
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -158,9 +158,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function BarcodeLabelsPage() {

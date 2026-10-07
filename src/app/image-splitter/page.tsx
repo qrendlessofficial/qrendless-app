@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ImageSplitterClient from './ImageSplitterClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Splitter — Cut Photo into Grid Pieces | QREndlessPro',
+  title: 'Free Image Splitter — Cut Photo into Grid Pieces | QREndless',
   description: 'Split image into grid pieces online free. 2×2 to 5×5 grids, download as ZIP for Instagram 9-grid. No upload, 100% browser-based, no signup.',
   keywords: [
     'image splitter',
@@ -26,8 +26,8 @@ export const metadata: Metadata = {
     'browser based image splitter',
     'free online photo splitter no signup',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -47,10 +47,10 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Splitter — Cut Photo into Grid Pieces | QREndlessPro',
+    title: 'Free Image Splitter — Cut Photo into Grid Pieces | QREndless',
     description: 'Split image into grid pieces online free. 2×2 to 5×5 grids, download as ZIP for Instagram 9-grid. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-splitter/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free Image Splitter — Cut Photo into Grid Pieces | QREndlessPro',
+        alt: 'Free Image Splitter — Cut Photo into Grid Pieces | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Splitter — Cut Photo into Grid Pieces | QREndlessPro',
+    title: 'Free Image Splitter — Cut Photo into Grid Pieces | QREndless',
     description: 'Split image into grid pieces online free. 2×2 to 5×5 grids, download as ZIP for Instagram 9-grid. No upload, 100% browser-based, no signup.',
     images: ['/og-image.png'],
   },
@@ -85,7 +85,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Grid sizes: 2×2, 3×3, 4×4, 5×5',
     'Each tile is exactly equal in size',
@@ -190,9 +190,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function Page() {

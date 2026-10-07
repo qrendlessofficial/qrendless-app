@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ImageRotatorClient from './ImageRotatorClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndlessPro',
+  title: 'Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndless',
   description:
     'Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
   keywords: [
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     'rotate photo 90 degrees online',
     'no signup image rotator',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   alternates: {
     canonical: 'https://qrendless.pro/image-rotator/',
     languages: {
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     description:
       'Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-rotator/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -49,13 +49,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free Image Rotator Online — QREndlessPro',
+        alt: 'Free Image Rotator Online — QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndlessPro',
+    title: 'Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndless',
     description:
       'Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
     images: ['/og-image.png'],
@@ -160,7 +160,7 @@ const softwareSchema = {
   },
   publisher: {
     '@type': 'Organization',
-    name: 'QREndlessPro',
+    name: 'QREndless',
     url: 'https://qrendless.pro',
   },
   featureList: [
@@ -196,9 +196,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function ImageRotatorPage() {

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ApiDocsClient from './ApiDocsClient';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code API for Developers — No API Key, CORS-Enabled | QREndlessPro',
+  title: 'Free QR Code API for Developers — No API Key, CORS-Enabled | QREndless',
   description: 'Free QR code generation API. Generate PNG, JPG, SVG, and PDF QR codes via HTTP GET/POST. No API key, no signup, CORS-enabled. 60 req/min. Transparent PNG, custom colors, all QR types. Perfect for websites, apps, and integrations.',
   keywords: [
     // Core API terms
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     'QR code API alternative',
     'best free QR API',
     // Brand
-    'QREndlessPro API',
+    'QREndless API',
     'qrendless.pro API',
   ],
   alternates: {
@@ -58,17 +58,17 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free QR Code API for Developers — No API Key, CORS-Enabled | QREndlessPro',
+    title: 'Free QR Code API for Developers — No API Key, CORS-Enabled | QREndless',
     description: 'Free QR code generation API. Generate PNG, SVG, or JSON QR codes via HTTP GET/POST. No API key, CORS-enabled, 60 req/min. URL, WiFi, vCard, UPI, Email, Phone, SMS, Geo QR types supported.',
     url: 'https://qrendless.pro/api-docs/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'QREndlessPro Free QR Code API for Developers' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'QREndless Free QR Code API for Developers' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code API for Developers — No API Key, CORS-Enabled | QREndlessPro',
+    title: 'Free QR Code API for Developers — No API Key, CORS-Enabled | QREndless',
     description: 'Free QR code generation API. Generate PNG, SVG, or JSON QR codes via HTTP. No API key, CORS-enabled, 60 req/min rate limit.',
     images: ['/og-image.png'],
   },
@@ -89,7 +89,7 @@ export const metadata: Metadata = {
 const apiSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'QREndlessPro QR Code API',
+  name: 'QREndless QR Code API',
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Any',
   url: 'https://qrendless.pro/api-docs/',
@@ -101,8 +101,8 @@ const apiSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  author: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  author: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'GET /api/qr/ — generate QR code with query params (data, size, format, dark, light, ecc, margin)',
     'POST /api/qr/ — generate QR code with JSON body (longer data, up to 10,000 chars)',
@@ -223,7 +223,7 @@ const breadcrumbSchema = {
 const webAppSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
-  name: 'QREndlessPro QR Code API',
+  name: 'QREndless QR Code API',
   url: 'https://qrendless.pro/api/qr/',
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'Any',
@@ -239,7 +239,7 @@ const webAppSchema = {
     'CORS-enabled, no API key required',
     '60 req/min rate limit per IP',
   ],
-  author: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  author: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 export default function ApiDocsPage() {

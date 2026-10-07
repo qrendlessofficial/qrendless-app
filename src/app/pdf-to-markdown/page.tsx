@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfToMarkdownClient from './PdfToMarkdownClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF to Markdown Converter Online — Extract Text as Markdown | QREndlessPro',
+  title: 'Free PDF to Markdown Converter Online — Extract Text as Markdown | QREndless',
   description:
     'Free online PDF to Markdown converter. Extract text content from each PDF page and download a clean .md file with headings, lists, and paragraphs. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'pdf to github markdown',
     'pdf text to markdown',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF to Markdown Converter Online — Extract Text as Markdown | QREndlessPro',
+    title: 'Free PDF to Markdown Converter Online — Extract Text as Markdown | QREndless',
     description:
       'Free online PDF to Markdown converter. Extract text content from each PDF page into clean Markdown with headings, lists, and paragraphs. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-to-markdown/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF to Markdown Converter — Extract Text as Markdown | QREndlessPro',
+        alt: 'Free PDF to Markdown Converter — Extract Text as Markdown | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF to Markdown Converter Online — Extract Text as Markdown | QREndlessPro',
+    title: 'Free PDF to Markdown Converter Online — Extract Text as Markdown | QREndless',
     description:
       'Free online PDF to Markdown converter. Extract text content from each PDF page into clean Markdown. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Extract text content from every page of a PDF',
     'Detect headings from larger text size',
@@ -187,14 +187,14 @@ const imageSchema = {
   url: 'https://qrendless.pro/og-image.png',
   name: 'Free PDF to Markdown Converter — Extract Text as Markdown',
   description:
-    'Preview of the QREndlessPro PDF to Markdown converter. Upload a PDF, extract the text content from each page, preview, and download as a clean .md file. 100% browser-based.',
+    'Preview of the QREndless PDF to Markdown converter. Upload a PDF, extract the text content from each page, preview, and download as a clean .md file. 100% browser-based.',
   width: '1200',
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfToMarkdownPage() {

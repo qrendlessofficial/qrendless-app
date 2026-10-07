@@ -368,15 +368,15 @@ export default function BarcodeEmbedClient() {
     // Wrap in an optional <a> link if the user provided an href.
     if (linkHref.trim()) {
       const targetAttr = linkTarget === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
-      return `<!-- QREndlessPro Barcode Embed Widget — Free, No Signup -->
+      return `<!-- QREndless Barcode Embed Widget — Free, No Signup -->
 <a href="${linkHref.trim()}"${targetAttr}>
 ${imgTag}
 </a>
-<!-- Powered by QREndlessPro — https://qrendless.pro/barcode-embed/ -->`;
+<!-- Powered by QREndless — https://qrendless.pro/barcode-embed/ -->`;
     }
-    return `<!-- QREndlessPro Barcode Embed Widget — Free, No Signup -->
+    return `<!-- QREndless Barcode Embed Widget — Free, No Signup -->
 ${imgTag}
-<!-- Powered by QREndlessPro — https://qrendless.pro/barcode-embed/ -->`;
+<!-- Powered by QREndless — https://qrendless.pro/barcode-embed/ -->`;
   }, [
     embedMode,
     renderResult,

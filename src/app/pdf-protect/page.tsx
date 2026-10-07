@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfProtectClient from './PdfProtectClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Password Protect Online — Encrypt PDF | QREndlessPro',
+  title: 'Free PDF Password Protect Online — Encrypt PDF | QREndless',
   description:
     'Free online PDF password protect tool. Add a password to a PDF in your browser. Set user and owner password. No signup, no watermark, no upload — 100% browser-based with pdf-lib.',
   keywords: [
@@ -24,8 +24,8 @@ export const metadata: Metadata = {
     'pdf lock online',
     'pdf password protection online',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -45,11 +45,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Password Protect Online — Encrypt PDF | QREndlessPro',
+    title: 'Free PDF Password Protect Online — Encrypt PDF | QREndless',
     description:
       'Free online PDF password protect tool. Add a password to a PDF in your browser. Set user and owner password. 100% browser-based with pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-protect/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -57,13 +57,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Password Protect — Encrypt PDF | QREndlessPro',
+        alt: 'Free PDF Password Protect — Encrypt PDF | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Password Protect Online — Encrypt PDF | QREndlessPro',
+    title: 'Free PDF Password Protect Online — Encrypt PDF | QREndless',
     description:
       'Free online PDF password protect tool. Add a password in your browser. 100% browser-based.',
     images: ['/og-image.png'],
@@ -85,7 +85,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Add a password to a PDF in your browser',
     'Set a user password (to open) and an owner password (to change)',
@@ -190,9 +190,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfProtectPage() {

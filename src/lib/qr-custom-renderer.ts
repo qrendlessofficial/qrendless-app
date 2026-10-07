@@ -9730,7 +9730,7 @@ function convertSVGtoEPS(svgString: string): string {
   const safeSvg = svgString.replace(/%/g, '\\%');
 
   return `%!PS-Adobe-3.0 EPSF-3.0
-%%Creator: QREndlessPro
+%%Creator: QREndless
 %%Title: QR Code
 %%CreationDate: ${new Date().toISOString()}
 %%BoundingBox: 0 0 ${w} ${h}

@@ -6,8 +6,8 @@ import { DisclaimerContent } from '@/components/shared/LegalContent';
 
 
 export const metadata: Metadata = {
-  title: 'Disclaimer | QREndlessPro',
-  description: 'Disclaimer for QREndlessPro. Important info about QR scannability, third-party services & content responsibility.',
+  title: 'Disclaimer | QREndless',
+  description: 'Disclaimer for QREndless. Important info about QR scannability, third-party services & content responsibility.',
   alternates: {
     canonical: 'https://qrendless.pro/disclaimer/',
     languages: {
@@ -17,16 +17,16 @@ export const metadata: Metadata = {
   },
   robots: { index: false, follow: true },
   openGraph: {
-    title: 'Disclaimer | QREndlessPro',
-    description: 'Disclaimer for QREndlessPro. Important info about QR scannability, third-party services & content responsibility.',
+    title: 'Disclaimer | QREndless',
+    description: 'Disclaimer for QREndless. Important info about QR scannability, third-party services & content responsibility.',
     url: 'https://qrendless.pro/disclaimer/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Disclaimer | QREndlessPro',
-    description: 'Disclaimer for QREndlessPro. Important info about QR scannability, third-party services & content responsibility.',
+    title: 'Disclaimer | QREndless',
+    description: 'Disclaimer for QREndless. Important info about QR scannability, third-party services & content responsibility.',
   },
 };
 
@@ -48,7 +48,7 @@ export default function DisclaimerPage() {
           <DisclaimerContent />
           <div className="mt-10 pt-6 border-t border-border/20 text-center">
             <p className="text-[11px] text-muted-foreground/40">
-              © {new Date().getFullYear()} QREndlessPro by Digital Tools Inc. All rights reserved.
+              © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
             </p>
           </div>
         </div>

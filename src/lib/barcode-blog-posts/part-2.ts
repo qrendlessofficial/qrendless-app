@@ -1,5 +1,5 @@
 /**
- * QREndlessPro — Barcode Blog Posts (Batch 2: Posts 4-6)
+ * QREndless — Barcode Blog Posts (Batch 2: Posts 4-6)
  * ─────────────────────────────────────────────────────────────────────────────
  * Three SEO-optimized blog posts covering the barcode lookup, bulk barcode
  * generator, and barcode label generator tools. Each post follows a strict
@@ -69,7 +69,7 @@ export const PART_2_POSTS: BlogPost[] = [
 
 <h2>Step-by-Step: Using the Barcode Lookup Tool</h2>
 <p>Here is how to look up any product with our free tool:</p>
-<p><strong>Step 1: Open the Barcode Lookup page.</strong> Visit the <a href="/barcode-lookup/">QREndlessPro Barcode Lookup tool</a>. The page loads in your browser. No login needed.</p>
+<p><strong>Step 1: Open the Barcode Lookup page.</strong> Visit the <a href="/barcode-lookup/">QREndless Barcode Lookup tool</a>. The page loads in your browser. No login needed.</p>
 <p><strong>Step 2: Find the barcode number.</strong> Look at the product package. Find the lines-and-numbers barcode. The number printed below the lines is what you need. For most products, it is a 12-digit UPC-A or a 13-digit EAN-13. For books, it is a 13-digit ISBN that starts with 978 or 979.</p>
 <p><strong>Step 3: Type the number into the search box.</strong> Type the digits one by one. You can type with or without dashes — the tool ignores dashes. You can also paste a number you copied from somewhere else.</p>
 <p><strong>Step 4: Click "Lookup".</strong> Press the Lookup button. The tool starts the search right away. In a second or two, you will see one of three results: a product card with name, brand, image, and details when the barcode is found; a "not found" notice when the barcode is valid but not in the public database yet; or an "invalid barcode" notice when the check digit does not match (usually a typo).</p>
@@ -138,7 +138,7 @@ Yes. The tool has a Copy button on every result. You can copy the barcode, the p
 
 <h2>Ready to Try Barcode Lookup?</h2>
 <p>You now know what barcode lookup is, how it works, who uses it, and what mistakes to avoid. The fastest way to learn more is to try it yourself.</p>
-<p>Open the <a href="/barcode-lookup/">QREndlessPro Barcode Lookup tool</a> and try one of these real barcodes to start: <strong>3017620422003</strong> (Nutella, 400 g jar), <strong>5449000000996</strong> (Coca-Cola can, 330 mL), or <strong>9780140328721</strong> (Matilda, Puffin Classics paperback). You will see the product name, brand, image, category, ingredients, and source link in under a second. No sign-up, no fee, no log.</p>
+<p>Open the <a href="/barcode-lookup/">QREndless Barcode Lookup tool</a> and try one of these real barcodes to start: <strong>3017620422003</strong> (Nutella, 400 g jar), <strong>5449000000996</strong> (Coca-Cola can, 330 mL), or <strong>9780140328721</strong> (Matilda, Puffin Classics paperback). You will see the product name, brand, image, category, ingredients, and source link in under a second. No sign-up, no fee, no log.</p>
 <p>The tool is free for shoppers, shop owners, librarians, sellers, and anyone who needs to know what is behind a barcode. If you need other free barcode tools, we also have a <a href="/barcode-generator/">barcode generator</a>, a <a href="/bulk-barcode/">bulk barcode generator</a>, a <a href="/barcode-labels/">barcode label maker</a>, and a <a href="/barcode-validator/">barcode validator</a>. All free, all browser-based, all built on the same engine.</p>
 `,
   },
@@ -202,7 +202,7 @@ Yes. The tool has a Copy button on every result. You can copy the barcode, the p
 <p>The whole pipeline runs in your browser, with no server round-trip.</p>
 
 <h2>Step-by-Step: Using the Bulk Barcode Generator</h2>
-<p>Here is how to use the <a href="/bulk-barcode/">QREndlessPro Bulk Barcode Generator</a>:</p>
+<p>Here is how to use the <a href="/bulk-barcode/">QREndless Bulk Barcode Generator</a>:</p>
 <p><strong>Step 1: Open the tool.</strong> Visit the bulk barcode page. The page loads in your browser. No login needed.</p>
 <p><strong>Step 2: Pick your barcode type.</strong> At the top of the page, pick the type of barcode you want to make. The choices include EAN-13, UPC-A, Code 128, Code 39, ITF-14, SSCC-18, and more than 90 others. The tool shows you what input each type needs.</p>
 <p><strong>Step 3: Prepare your data.</strong> Make a list of your barcodes. The simplest way is a plain text file with one barcode per line. If you want labels too, use a CSV with two columns: barcode,label. For example:</p>
@@ -282,7 +282,7 @@ Yes. The PNGs, SVGs, and PDFs the tool produces have no watermark, no logo, no "
 
 <h2>Ready to Try the Bulk Barcode Generator?</h2>
 <p>You now know what bulk barcode generation is, how the tool works, who uses it, and what mistakes to avoid. The fastest way to see it for yourself is to try it.</p>
-<p>Open the <a href="/bulk-barcode/">QREndlessPro Bulk Barcode Generator</a> and upload a small CSV (10 rows) to test the pipeline. Pick EAN-13, leave the defaults, and click Generate. In under a second, you will have a ZIP file with 10 PNG barcodes inside.</p>
+<p>Open the <a href="/bulk-barcode/">QREndless Bulk Barcode Generator</a> and upload a small CSV (10 rows) to test the pipeline. Pick EAN-13, leave the defaults, and click Generate. In under a second, you will have a ZIP file with 10 PNG barcodes inside.</p>
 <p>If you need other free barcode tools, we also have a <a href="/barcode-generator/">single barcode generator</a>, a <a href="/barcode-labels/">barcode label maker</a> for Avery templates, a <a href="/barcode-lookup/">barcode lookup tool</a>, and a <a href="/barcode-validator/">barcode validator</a>. All free, all browser-based, all built on the same engine.</p>
 `,
   },
@@ -342,7 +342,7 @@ Yes. The PNGs, SVGs, and PDFs the tool produces have no watermark, no logo, no "
 <p>The whole pipeline runs in your browser, with no server round-trip. A 30-label sheet (Avery 5160) takes about 2 seconds to render.</p>
 
 <h2>Step-by-Step: Using the Barcode Label Generator</h2>
-<p>Here is how to print a sheet of barcodes with the <a href="/barcode-labels/">QREndlessPro Barcode Label Generator</a>:</p>
+<p>Here is how to print a sheet of barcodes with the <a href="/barcode-labels/">QREndless Barcode Label Generator</a>:</p>
 <p><strong>Step 1: Open the tool.</strong> Visit the barcode labels page. The page loads in your browser. No login needed.</p>
 <p><strong>Step 2: Pick your label template.</strong> At the top of the page, pick the Avery template that matches your label paper. The most common choices are Avery 5160 (30 labels per sheet, 2.625" x 1", for price stickers, address labels, and small barcodes), Avery 5163 (10 labels per sheet, 4" x 2", for shipping labels and medium barcodes), and Avery 5164 (6 labels per sheet, 4" x 3.33", for large shipping labels and asset tags).</p>
 <p><strong>Step 3: Pick your barcode type.</strong> Pick the type of barcode you want to print. EAN-13 for retail products, SSCC-18 for shipping, Code 128 for asset tags with letters and numbers, and so on.</p>
@@ -436,7 +436,7 @@ Not yet in the basic mode. If you need a logo on each label, you can use the <a 
 
 <h2>Ready to Try the Barcode Label Generator?</h2>
 <p>You now know what a barcode label generator is, how the tool works, who uses it, and what mistakes to avoid. The fastest way to see it is to try it.</p>
-<p>Open the <a href="/barcode-labels/">QREndlessPro Barcode Label Generator</a> and run a test with 6 barcodes on Avery 5164. You will have a print-ready PDF in under a second.</p>
+<p>Open the <a href="/barcode-labels/">QREndless Barcode Label Generator</a> and run a test with 6 barcodes on Avery 5164. You will have a print-ready PDF in under a second.</p>
 <p>If you need other free barcode tools, we also have a <a href="/barcode-generator/">single barcode generator</a>, a <a href="/bulk-barcode/">bulk barcode generator</a> for ZIP output, a <a href="/barcode-lookup/">barcode lookup tool</a>, and a <a href="/barcode-validator/">barcode validator</a>. All free, all browser-based, all built on the same engine.</p>
 `,
   },

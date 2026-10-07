@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import BulkImageResizerClient from './BulkImageResizerClient';
 
 export const metadata: Metadata = {
-  title: 'Free Bulk Image Resizer — Resize Multiple Photos at Once | QREndlessPro',
+  title: 'Free Bulk Image Resizer — Resize Multiple Photos at Once | QREndless',
   description:
     'Resize multiple images at once. Batch resize photos by pixels or percentage, download all as ZIP. No upload, 100% browser-based, no signup, unlimited.',
   keywords: [
@@ -22,8 +22,8 @@ export const metadata: Metadata = {
     'bulk image optimizer',
     'batch resize jpg',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -47,14 +47,14 @@ export const metadata: Metadata = {
     description:
       'Resize multiple images at once. Batch resize photos by pixels or percentage, download all as ZIP. No upload, 100% browser-based, no signup, unlimited.',
     url: 'https://qrendless.pro/bulk-image-resizer/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/images/barcode-tools/bulk-image-resizer.png', width: 1344, height: 768, alt: 'Free Bulk Image Resizer — resize multiple images at once and download as ZIP' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Bulk Image Resizer — Resize Multiple Photos at Once | QREndlessPro',
+    title: 'Free Bulk Image Resizer — Resize Multiple Photos at Once | QREndless',
     description: 'Resize many images at once by pixels or percentage. Download all as a ZIP. 100% browser-based, free, no signup, unlimited.',
     images: ['/images/barcode-tools/bulk-image-resizer.png'],
   },
@@ -125,7 +125,7 @@ const softwareSchema = {
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -148,9 +148,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function BulkImageResizerPage() {

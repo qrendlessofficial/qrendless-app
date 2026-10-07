@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfSplitterClient from './PdfSplitterClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Splitter Online — Extract Pages from PDF | QREndlessPro',
+  title: 'Free PDF Splitter Online — Extract Pages from PDF | QREndless',
   description:
     'Free online PDF splitter. Split a PDF by page ranges, into individual pages, or every N pages. Download as ZIP. No signup, no watermark, no upload — 100% browser-based with pdf-lib and JSZip.',
   keywords: [
@@ -24,8 +24,8 @@ export const metadata: Metadata = {
     'browser-based pdf splitter',
     'free pdf page extractor',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -45,11 +45,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Splitter Online — Extract Pages from PDF | QREndlessPro',
+    title: 'Free PDF Splitter Online — Extract Pages from PDF | QREndless',
     description:
       'Free online PDF splitter. Split by page ranges, individual pages, or every N pages. Download as ZIP. 100% browser-based — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-splitter/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -57,13 +57,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Splitter — Extract Pages from PDF | QREndlessPro',
+        alt: 'Free PDF Splitter — Extract Pages from PDF | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Splitter Online — Extract Pages from PDF | QREndlessPro',
+    title: 'Free PDF Splitter Online — Extract Pages from PDF | QREndless',
     description:
       'Free online PDF splitter. Split by ranges or individual pages. ZIP download. 100% browser-based.',
     images: ['/og-image.png'],
@@ -85,7 +85,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Split PDF by page ranges (e.g. 1-3, 5-7, 10)',
     'Split into individual pages — one PDF per page',
@@ -190,9 +190,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfSplitterPage() {

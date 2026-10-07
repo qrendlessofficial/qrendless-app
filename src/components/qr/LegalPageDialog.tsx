@@ -93,7 +93,7 @@ export default function LegalPageOverlay({ page, open, onClose }: LegalPageOverl
                 {/* Footer inside legal page */}
                 <div className="mt-10 pt-6 border-t border-border/20 text-center">
                   <p className="text-[11px] text-muted-foreground/40">
-                    © {new Date().getFullYear()} QREndlessPro by Digital Tools Inc. All rights reserved.
+                    © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
                   </p>
                 </div>
               </div>

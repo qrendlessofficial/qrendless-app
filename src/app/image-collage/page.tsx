@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ImageCollageClient from './ImageCollageClient';
 
 export const metadata: Metadata = {
-  title: 'Free Photo Collage Maker — Combine Photos into Grid Online | QREndlessPro',
+  title: 'Free Photo Collage Maker — Combine Photos into Grid Online | QREndless',
   description:
     'Make photo collage online free. 2×2, 3×3, 2×3, 3×2 grids, Instagram sizes (1080×1080), contain/cover fit. No upload, 100% browser-based.',
   keywords: [
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     'collage for instagram posts',
     'free online collage no watermark',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -48,11 +48,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Photo Collage Maker — Combine Photos into Grid Online | QREndlessPro',
+    title: 'Free Photo Collage Maker — Combine Photos into Grid Online | QREndless',
     description:
       'Make photo collage online free. 2×2, 3×3, 2×3, 3×2 grids, Instagram sizes (1080×1080), contain/cover fit. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-collage/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -60,13 +60,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free Photo Collage Maker — Combine Photos into Grid Online | QREndlessPro',
+        alt: 'Free Photo Collage Maker — Combine Photos into Grid Online | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Photo Collage Maker — Combine Photos into Grid Online | QREndlessPro',
+    title: 'Free Photo Collage Maker — Combine Photos into Grid Online | QREndless',
     description:
       'Make photo collage online free. 2×2, 3×3, 2×3, 3×2 grids, Instagram sizes (1080×1080), contain/cover fit. No upload, 100% browser-based.',
     images: ['/og-image.png'],
@@ -88,7 +88,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Grid layouts: 2×2, 3×3, 2×3, 3×2',
     'Fit mode: contain (no crop) or cover (fill cell)',
@@ -193,9 +193,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function Page() {

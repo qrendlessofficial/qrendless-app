@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QREndlessPro — AdSense Footer Component (Geo-Targeted + Tool-Page-Safe)
+ * QREndless — AdSense Footer Component (Geo-Targeted + Tool-Page-Safe)
  *
  * Same approach as iLovePDF, Smallpdf, and other major tool sites:
  *

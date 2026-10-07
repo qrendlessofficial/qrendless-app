@@ -20,7 +20,7 @@ import type { Metadata } from 'next';
 import ImageFlipperClient from './ImageFlipperClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndlessPro',
+  title: 'Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndless',
   description:
     'Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
   keywords: [
@@ -46,8 +46,8 @@ export const metadata: Metadata = {
     'browser based image flipper',
     'flip image free no watermark',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   category: 'Utilities',
   applicationCategory: 'UtilitiesApplication',
   robots: {
@@ -73,7 +73,7 @@ export const metadata: Metadata = {
     description:
       'Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-flipper/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -81,13 +81,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free Image Flipper — Flip Images Horizontally or Vertically — QREndlessPro',
+        alt: 'Free Image Flipper — Flip Images Horizontally or Vertically — QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndlessPro',
+    title: 'Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndless',
     description:
       'Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
     images: ['/og-image.png'],
@@ -105,7 +105,7 @@ const softwareSchema = {
   applicationCategory: 'ImageApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Flip image horizontally (mirror left-right)',
     'Flip image vertically (mirror top-bottom)',
@@ -184,7 +184,7 @@ const faqSchema = {
       name: 'Does the image flipper work offline?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes, if you install QREndlessPro as a PWA. After the first load, the page is cached by your service worker and the Canvas API runs locally — so you can flip images even with no internet connection. Without the PWA install, you need a connection to load the page first.',
+        text: 'Yes, if you install QREndless as a PWA. After the first load, the page is cached by your service worker and the Canvas API runs locally — so you can flip images even with no internet connection. Without the PWA install, you need a connection to load the page first.',
       },
     },
   ],
@@ -213,9 +213,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function ImageFlipperPage() {

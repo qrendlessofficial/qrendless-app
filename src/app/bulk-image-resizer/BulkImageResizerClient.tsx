@@ -1626,7 +1626,7 @@ export default function BulkImageResizerClient() {
                     <a
                       key={tool.href}
                       href={tool.href}
-                      title={`Free ${tool.label} — QREndlessPro`}
+                      title={`Free ${tool.label} — QREndless`}
                       className="group block rounded-xl border border-border/40 bg-card p-4 hover:border-primary/60 hover:shadow-sm transition-all no-underline"
                     >
                       <div className="flex items-start gap-3">

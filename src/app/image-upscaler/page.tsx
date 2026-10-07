@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ImageUpscalerClient from './ImageUpscalerClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndlessPro',
+  title: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless',
   description:
     'Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.',
   keywords: [
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     'online image upscaler no signup',
     'make image bigger',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -48,11 +48,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndlessPro',
+    title: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless',
     description:
       'Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-upscaler/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -60,13 +60,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndlessPro',
+        alt: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndlessPro',
+    title: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless',
     description:
       'Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.',
     images: ['/og-image.png'],
@@ -88,7 +88,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Upscale 2x, 3x, or 4x with one click',
     '3 resampling methods: smooth (bicubic), sharp (nearest), Lanczos (3-lobe)',
@@ -193,9 +193,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function Page() {

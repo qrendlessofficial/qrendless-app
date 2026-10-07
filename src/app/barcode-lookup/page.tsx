@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import BarcodeLookupClient from './BarcodeLookupClient';
 
 export const metadata: Metadata = {
-  title: 'Free Barcode Lookup — UPC, EAN, ISBN Product Search | QREndlessPro',
+  title: 'Free Barcode Lookup — UPC, EAN, ISBN Product Search | QREndless',
   description:
     'Free barcode lookup tool. Enter any UPC, EAN, or ISBN barcode number to instantly fetch product details from OpenFoodFacts (food & grocery) and Open Library (books). Name, brand, category, image, ingredients, authors. 100% browser-based, no signup.',
   keywords: [
@@ -31,8 +31,8 @@ export const metadata: Metadata = {
     'product info from barcode number',
     'free barcode product search',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -52,18 +52,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Barcode Lookup — UPC, EAN, ISBN Product Search | QREndlessPro',
+    title: 'Free Barcode Lookup — UPC, EAN, ISBN Product Search | QREndless',
     description:
       'Enter any UPC, EAN, or ISBN barcode to instantly fetch product details — name, brand, category, image, ingredients. 100% browser-based, free.',
     url: 'https://qrendless.pro/barcode-lookup/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Lookup — QREndlessPro' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Lookup — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Barcode Lookup — UPC, EAN, ISBN Product Search | QREndlessPro',
+    title: 'Free Barcode Lookup — UPC, EAN, ISBN Product Search | QREndless',
     description: 'Look up any UPC, EAN, or ISBN barcode. Fetch product details from OpenFoodFacts. Free, browser-based.',
     images: ['/og-image.png'],
   },
@@ -134,7 +134,7 @@ const softwareSchema = {
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -157,9 +157,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function BarcodeLookupPage() {

@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { AboutUsContent } from '@/components/shared/LegalContent';
 
 export const metadata: Metadata = {
-  title: 'About QREndlessPro — Free Online QR Code Tools',
-  description: 'QREndlessPro offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
+  title: 'About QREndless — Free Online QR Code Tools',
+  description: 'QREndless offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
   robots: { index: true, follow: true },
   alternates: {
     canonical: 'https://qrendless.pro/about/',
@@ -16,16 +16,16 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'About QREndlessPro — Free Online QR Code Tools',
-    description: 'QREndlessPro offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
+    title: 'About QREndless — Free Online QR Code Tools',
+    description: 'QREndless offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
     url: 'https://qrendless.pro/about/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'About QREndlessPro — Free Online QR Code Tools',
-    description: 'QREndlessPro offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
+    title: 'About QREndless — Free Online QR Code Tools',
+    description: 'QREndless offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
   },
 };
 
@@ -47,7 +47,7 @@ export default function AboutPage() {
           <AboutUsContent />
           <div className="mt-10 pt-6 border-t border-border/20 text-center">
             <p className="text-[11px] text-muted-foreground/40">
-              © {new Date().getFullYear()} QREndlessPro by Digital Tools Inc. All rights reserved.
+              © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
             </p>
           </div>
         </div>

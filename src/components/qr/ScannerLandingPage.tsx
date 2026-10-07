@@ -297,7 +297,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QREndlessPro QR Code & Barcode Scanner',
+    name: 'QREndless QR Code & Barcode Scanner',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     offers: {
@@ -1165,7 +1165,7 @@ function UseCasesSection() {
             Barcode Scanning for Every Industry
           </h2>
           <p className="text-white/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-            From warehouses to hospitals, see how professionals use QREndlessPro scanner to decode barcodes faster and safer.
+            From warehouses to hospitals, see how professionals use QREndless scanner to decode barcodes faster and safer.
           </p>
         </div>
         <motion.div
@@ -1542,7 +1542,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/80 text-xs">
-          QREndlessPro · 100% Browser-Based Scanning · No Server Processing · Your Data Never Leaves Your Device
+          QREndless · 100% Browser-Based Scanning · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>

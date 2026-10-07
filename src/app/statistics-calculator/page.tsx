@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import StatisticsCalculatorClient from './StatisticsCalculatorClient';
 export const metadata: Metadata = {
-  title: 'Free Statistics Calculator Online — Mean, Median, Mode, Std Dev | QREndlessPro',
+  title: 'Free Statistics Calculator Online — Mean, Median, Mode, Std Dev | QREndless',
   description: 'Calculate statistics online free: count, sum, mean, median, mode, min, max, range, variance, standard deviation (population + sample), and sum of squares. Input list, see sorted values.',
   alternates: { canonical: 'https://qrendless.pro/statistics-calculator/' },
   openGraph: {
-    title: 'Free Statistics Calculator Online — Mean, Median, Mode, Std Dev | QREndlessPro',
+    title: 'Free Statistics Calculator Online — Mean, Median, Mode, Std Dev | QREndless',
     description: 'Free online statistics calculator. Mean, median, mode, min, max, range, variance, standard deviation (population + sample), sum of squares. Multi-modal mode. Sorted list.',
     url: 'https://qrendless.pro/statistics-calculator/',
   },

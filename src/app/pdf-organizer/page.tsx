@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfOrganizerClient from './PdfOrganizerClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages | QREndlessPro',
+  title: 'Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages | QREndless',
   description:
     'Free online PDF organizer. Drag to reorder pages, rotate individual pages, and delete pages you do not need. Visual page thumbnails. 100% browser-based with pdf-lib + pdfjs-dist — no signup, no watermark.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'edit pdf pages online',
     'free pdf page editor',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages | QREndlessPro',
+    title: 'Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages | QREndless',
     description:
       'Free online PDF organizer. Drag to reorder, rotate, and delete pages with visual thumbnails. 100% browser-based using pdf-lib + pdfjs-dist — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-organizer/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Organizer — Reorder, Rotate, Delete PDF Pages | QREndlessPro',
+        alt: 'Free PDF Organizer — Reorder, Rotate, Delete PDF Pages | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages | QREndlessPro',
+    title: 'Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages | QREndless',
     description:
       'Free online PDF organizer. Drag to reorder, rotate, delete pages. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Drag page thumbnails to reorder pages',
     'Rotate individual pages 90° clockwise',
@@ -191,9 +191,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfOrganizerPage() {

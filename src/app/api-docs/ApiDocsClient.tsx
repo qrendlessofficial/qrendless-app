@@ -180,8 +180,8 @@ const API_ARCHITECTURE_PATTERNS = [
     suitable: 'APIs with related actions on the same data type.',
   },
   {
-    pattern: 'One endpoint, data param (QREndlessPro approach)',
-    examples: 'QREndlessPro (/api/qr/?data=...), QRCode Monkey (api.qrserver.com/api/create)',
+    pattern: 'One endpoint, data param (QREndless approach)',
+    examples: 'QREndless (/api/qr/?data=...), QRCode Monkey (api.qrserver.com/api/create)',
     howItWorks: 'Single endpoint. The `data` parameter determines what the QR encodes. 1 endpoint = 1,421+ QR types.',
     suitable: 'Single-purpose APIs (QR generation) where the input is the only variable.',
   },
@@ -374,7 +374,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Do I need to attribute or link back?',
-    a: 'No attribution required. The API is GPL-licensed like the rest of QREndlessPro, but using the API endpoint itself does not require any link, badge, or credit in your app.',
+    a: 'No attribution required. The API is GPL-licensed like the rest of QREndless, but using the API endpoint itself does not require any link, badge, or credit in your app.',
   },
   {
     q: 'What happens if I exceed the rate limit?',
@@ -1076,7 +1076,7 @@ export default function ApiDocsClient() {
                 How Big Sites Provide APIs — 4 Patterns Compared
               </h2>
               <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Big API providers use 4 main architecture patterns. QREndlessPro uses pattern #4 (one endpoint, data param) — the simplest for a single-purpose API like QR generation.
+                Big API providers use 4 main architecture patterns. QREndless uses pattern #4 (one endpoint, data param) — the simplest for a single-purpose API like QR generation.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -1356,7 +1356,7 @@ export default function ApiDocsClient() {
                 What the API Exposes (and What It Doesn&apos;t)
               </h2>
               <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                QREndlessPro has <span className="font-semibold text-foreground">7 main tools</span> in the browser. The public API exposes only <span className="font-semibold text-foreground">1 capability</span> — QR code generation. The other 6 tools are browser-only (by design, for zero-harm privacy).
+                QREndless has <span className="font-semibold text-foreground">7 main tools</span> in the browser. The public API exposes only <span className="font-semibold text-foreground">1 capability</span> — QR code generation. The other 6 tools are browser-only (by design, for zero-harm privacy).
               </p>
             </div>
 
@@ -1578,7 +1578,7 @@ export default function ApiDocsClient() {
                 Comparison
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
-                How QREndlessPro Compares to Other QR APIs
+                How QREndless Compares to Other QR APIs
               </h2>
               <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
                 Factual feature comparison. Other QR APIs typically require API keys, have restrictive free tiers, and disable CORS for browser use.
@@ -1590,7 +1590,7 @@ export default function ApiDocsClient() {
                   <thead className="bg-muted/40 border-b border-border/40">
                     <tr>
                       <th className="text-left font-semibold text-foreground p-3">Feature</th>
-                      <th className="text-left font-semibold text-primary p-3">QREndlessPro</th>
+                      <th className="text-left font-semibold text-primary p-3">QREndless</th>
                       <th className="text-left font-semibold text-muted-foreground p-3 hidden sm:table-cell">Other QR APIs</th>
                     </tr>
                   </thead>

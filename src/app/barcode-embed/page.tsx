@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import BarcodeEmbedClient from './BarcodeEmbedClient';
 
 export const metadata: Metadata = {
-  title: 'Free Barcode Embed Widget — HTML Code for Any Website | QREndlessPro',
+  title: 'Free Barcode Embed Widget — HTML Code for Any Website | QREndless',
   description:
     'Free barcode embed widget. Generate clean HTML code to embed barcodes on your website. 100+ types (Code128, EAN-13, UPC-A, Data Matrix, PDF417, QR Code). Live preview via bwip-js. Two modes: data URI or hosted URL. No signup.',
   keywords: [
@@ -32,8 +32,8 @@ export const metadata: Metadata = {
     'html barcode embed code',
     'barcode javascript embed',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -53,18 +53,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Barcode Embed Widget — HTML Code for Any Website | QREndlessPro',
+    title: 'Free Barcode Embed Widget — HTML Code for Any Website | QREndless',
     description:
       'Generate clean, copy-ready HTML to embed barcodes on any website. 100+ types, real-time preview via bwip-js, two embed modes (data URI or hosted URL). Free, no signup.',
     url: 'https://qrendless.pro/barcode-embed/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Embed Widget — QREndlessPro' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Embed Widget — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Barcode Embed Widget — HTML Code for Any Website | QREndlessPro',
+    title: 'Free Barcode Embed Widget — HTML Code for Any Website | QREndless',
     description: 'Embed barcodes on any website with a copy-ready <img> tag. 100+ types, live preview, free.',
     images: ['/og-image.png'],
   },
@@ -143,7 +143,7 @@ const softwareSchema = {
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -166,9 +166,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function BarcodeEmbedPage() {

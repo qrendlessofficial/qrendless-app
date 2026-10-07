@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QREndlessPro — Cookie Consent Provider (Geo-Targeted)
+ * QREndless — Cookie Consent Provider (Geo-Targeted)
  *
  * Same approach as iLovePDF, Smallpdf, and other major tool sites:
  *

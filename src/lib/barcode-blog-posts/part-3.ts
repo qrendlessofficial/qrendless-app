@@ -2,7 +2,7 @@ import { Calculator, Globe, ShieldCheck } from 'lucide-react';
 import type { BlogPost } from '../blog-data';
 
 /**
- * QREndlessPro — Barcode Blog Batch 3 (Posts 7-9)
+ * QREndless — Barcode Blog Batch 3 (Posts 7-9)
  * ─────────────────────────────────────────────────────────────────────────
  * Three SEO blog posts covering the Check Digit Calculator, GS1 Prefix Lookup,
  * and Barcode Validator tools. Each post follows the same 10-H2 structure used

@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { TermsOfServiceContent } from '@/components/shared/LegalContent';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service | QREndlessPro',
-  description: 'Terms of service for QREndlessPro free QR code tools. Understand the terms governing use of our tools.',
+  title: 'Terms of Service | QREndless',
+  description: 'Terms of service for QREndless free QR code tools. Understand the terms governing use of our tools.',
   alternates: {
     canonical: 'https://qrendless.pro/terms/',
     languages: {
@@ -16,16 +16,16 @@ export const metadata: Metadata = {
   },
   robots: { index: false, follow: true },
   openGraph: {
-    title: 'Terms of Service | QREndlessPro',
-    description: 'Terms of service for QREndlessPro free QR code tools. Understand the terms governing use of our tools.',
+    title: 'Terms of Service | QREndless',
+    description: 'Terms of service for QREndless free QR code tools. Understand the terms governing use of our tools.',
     url: 'https://qrendless.pro/terms/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Terms of Service | QREndlessPro',
-    description: 'Terms of service for QREndlessPro free QR code tools. Understand the terms governing use of our tools.',
+    title: 'Terms of Service | QREndless',
+    description: 'Terms of service for QREndless free QR code tools. Understand the terms governing use of our tools.',
   },
 };
 
@@ -47,7 +47,7 @@ export default function TermsPage() {
           <TermsOfServiceContent />
           <div className="mt-10 pt-6 border-t border-border/20 text-center">
             <p className="text-[11px] text-muted-foreground/40">
-              © {new Date().getFullYear()} QREndlessPro by Digital Tools Inc. All rights reserved.
+              © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
             </p>
           </div>
         </div>

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfHomePageClient from './PdfHomePageClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndlessPro',
+  title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndless',
   description:
     '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark. Works on any device.',
   keywords: [
@@ -27,16 +27,16 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndlessPro',
+    title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndless',
     description:
       '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark. Works on any device.',
     url: 'https://qrendless.pro/pdf/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndlessPro',
+    title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndless',
     description:
       '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark. Works on any device.',
   },
@@ -86,7 +86,7 @@ const faqJsonLd = {
       name: 'Are these PDF tools really free?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. All 22 PDF tools on QREndlessPro are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever.',
+        text: 'Yes. All 22 PDF tools on QREndless are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever.',
       },
     },
     {

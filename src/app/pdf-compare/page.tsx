@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfCompareClient from './PdfCompareClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Compare Online — Compare Two PDFs Side by Side | QREndlessPro',
+  title: 'Free PDF Compare Online — Compare Two PDFs Side by Side | QREndless',
   description:
     'Free online PDF compare tool. Upload two PDFs and see the text differences side by side. Green = added, red = removed, gray = unchanged. Download a comparison report as HTML. 100% browser-based — your PDFs never leave your device.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'browser-based pdf compare',
     'pdf diff online',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Compare Online — Compare Two PDFs Side by Side | QREndlessPro',
+    title: 'Free PDF Compare Online — Compare Two PDFs Side by Side | QREndless',
     description:
       'Free online PDF compare tool. Upload two PDFs and see the text differences side by side. 100% browser-based — no signup, no server upload.',
     url: 'https://qrendless.pro/pdf-compare/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Compare — Compare Two PDFs Side by Side | QREndlessPro',
+        alt: 'Free PDF Compare — Compare Two PDFs Side by Side | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Compare Online — Compare Two PDFs Side by Side | QREndlessPro',
+    title: 'Free PDF Compare Online — Compare Two PDFs Side by Side | QREndless',
     description:
       'Free online PDF compare tool. Upload two PDFs and see the text differences side by side. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Compare two PDFs side by side',
     'Extracts text from every page with pdf.js',
@@ -186,14 +186,14 @@ const imageSchema = {
   url: 'https://qrendless.pro/og-image.png',
   name: 'Free PDF Compare — Compare Two PDFs Side by Side',
   description:
-    'Preview of the QREndlessPro PDF compare tool. Upload two PDFs, see text differences side by side, download the report as HTML. 100% browser-based.',
+    'Preview of the QREndless PDF compare tool. Upload two PDFs, see text differences side by side, download the report as HTML. 100% browser-based.',
   width: '1200',
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfComparePage() {

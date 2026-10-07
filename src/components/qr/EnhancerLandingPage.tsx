@@ -296,7 +296,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QREndlessPro QR Code Enhancer',
+    name: 'QREndless QR Code Enhancer',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     offers: {
@@ -970,7 +970,7 @@ function UseCasesSection() {
             QR Code Enhancement for Every Industry
           </h2>
           <p className="text-emerald-300/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-            From print shops to factories, see how professionals use QREndlessPro enhancer to fix, upscale, and export QR codes faster.
+            From print shops to factories, see how professionals use QREndless enhancer to fix, upscale, and export QR codes faster.
           </p>
         </div>
         <motion.div
@@ -1294,7 +1294,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-emerald-300/60 text-xs">
-          QREndlessPro · 100% Browser-Based Enhancement · No Server Processing · Your Data Never Leaves Your Device
+          QREndless · 100% Browser-Based Enhancement · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>

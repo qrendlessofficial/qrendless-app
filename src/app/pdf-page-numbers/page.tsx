@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfPageNumbersClient from './PdfPageNumbersClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Page Numbers Online — Add Numbers to PDF | QREndlessPro',
+  title: 'Free PDF Page Numbers Online — Add Numbers to PDF | QREndless',
   description:
     'Free online PDF page numberer. Add page numbers to any PDF in your browser. Pick position, font size, and format. No signup, no watermark, no upload — 100% browser-based with pdf-lib.',
   keywords: [
@@ -24,8 +24,8 @@ export const metadata: Metadata = {
     'free pdf page numberer',
     'pdf page count numbers',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -45,11 +45,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Page Numbers Online — Add Numbers to PDF | QREndlessPro',
+    title: 'Free PDF Page Numbers Online — Add Numbers to PDF | QREndless',
     description:
       'Free online PDF page numberer. Add page numbers to any PDF in your browser. Pick position, font size, and format. 100% browser-based with pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-page-numbers/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -57,13 +57,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Page Numbers — Add Numbers to PDF | QREndlessPro',
+        alt: 'Free PDF Page Numbers — Add Numbers to PDF | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Page Numbers Online — Add Numbers to PDF | QREndlessPro',
+    title: 'Free PDF Page Numbers Online — Add Numbers to PDF | QREndless',
     description:
       'Free online PDF page numberer. Add page numbers in your browser. Six positions, three formats. 100% browser-based.',
     images: ['/og-image.png'],
@@ -85,7 +85,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Add page numbers to every page of a PDF',
     'Six positions: top-left, top-center, top-right, bottom-left, bottom-center, bottom-right',
@@ -191,9 +191,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfPageNumbersPage() {

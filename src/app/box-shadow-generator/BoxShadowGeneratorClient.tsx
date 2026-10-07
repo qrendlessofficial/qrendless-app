@@ -137,7 +137,7 @@ export default function BoxShadowGeneratorClient() {
   return (
     <GeneratorToolShell
       title="CSS Box Shadow Generator"
-      seoTitle="Free CSS Box Shadow Generator Online | QREndlessPro"
+      seoTitle="Free CSS Box Shadow Generator Online | QREndless"
       seoDescription="Visually generate CSS box-shadow declarations. Drag X/Y offset, blur, spread, color, opacity and inset toggle with a live preview. 8 curated presets. Copy clean CSS instantly. 100% browser-based, free, no signup."
       features={[
         { icon: Zap, title: 'Live Preview', desc: 'Every slider drag updates the preview box in real time — see exactly how your shadow looks before copying the CSS. No build step, no guesswork.' },

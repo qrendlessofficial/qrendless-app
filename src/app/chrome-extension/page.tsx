@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ChromeExtensionClient from './ChromeExtensionClient';
 
 export const metadata: Metadata = {
-  title: 'Free Chrome QR Code Extension — QREndlessPro Toolkit | QREndlessPro',
+  title: 'Free Chrome QR Code Extension — QREndless Toolkit | QREndless',
   description: 'Free Chrome extension for QR codes — generate, scan, customize & share QR codes from your browser. WiFi, vCard, batch QR & more. 100% offline, no server. Download and install directly.',
   keywords: [
     'Chrome QR code extension',
@@ -23,17 +23,17 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Chrome QR Code Extension — QREndlessPro Toolkit | QREndlessPro',
+    title: 'Free Chrome QR Code Extension — QREndless Toolkit | QREndless',
     description: 'Free Chrome extension for QR codes — generate, scan, customize & share from your browser. 100% offline, no server. Download and install directly.',
     url: 'https://qrendless.pro/chrome-extension/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'QREndlessPro Chrome QR Code Extension' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'QREndless Chrome QR Code Extension' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Chrome QR Code Extension — QREndlessPro Toolkit | QREndlessPro',
+    title: 'Free Chrome QR Code Extension — QREndless Toolkit | QREndless',
     description: 'Free Chrome extension for QR codes — generate, scan, customize & share. 100% offline, no server. Download and install directly.',
     images: ['/og-image.png'],
   },
@@ -53,14 +53,14 @@ const faqSchema = {
 const softwareSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'QREndlessPro Chrome QR Toolkit',
+  name: 'QREndless Chrome QR Toolkit',
   applicationCategory: 'Browser Extension',
   operatingSystem: 'Chrome',
   url: 'https://qrendless.pro/chrome-extension/',
   downloadUrl: 'https://qrendless.pro/downloads/qrendless-extension.zip',
   softwareVersion: '1.0.0',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  author: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  author: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   description: 'Free Chrome extension for QR codes — generate, scan, customize & share. 6 tabs: Page QR, Text QR, Scan QR, WiFi QR, vCard QR, Batch QR. 100% offline.',
   featureList: [
     'Page QR — generate QR from current browser URL',
@@ -80,8 +80,8 @@ const softwareSchema = {
 const howToSchema = {
   '@context': 'https://schema.org',
   '@type': 'HowTo',
-  name: 'How to Install the QREndlessPro Chrome Extension',
-  description: 'Install the free QREndlessPro QR extension in Chrome without the Web Store.',
+  name: 'How to Install the QREndless Chrome Extension',
+  description: 'Install the free QREndless QR extension in Chrome without the Web Store.',
   estimatedCost: { '@type': 'MonetaryAmount', currency: 'USD', value: '0' },
   totalTime: 'PT2M',
   step: [

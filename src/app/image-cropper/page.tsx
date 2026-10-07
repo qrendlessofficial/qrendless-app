@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ImageCropperClient from './ImageCropperClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Cropper Online — Crop Photo to Any Size | QREndlessPro',
+  title: 'Free Image Cropper Online — Crop Photo to Any Size | QREndless',
   description:
     'Crop images online free. Rectangle or circle crop, aspect ratio presets (1:1, 16:9, 4:3), 8 drag handles, live preview. No upload, 100% browser-based.',
   keywords: [
@@ -30,8 +30,8 @@ export const metadata: Metadata = {
     'crop webp online',
     'canvas image cropper',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -55,16 +55,16 @@ export const metadata: Metadata = {
     description:
       'Crop images online free. Rectangle or circle crop, aspect ratio presets (1:1, 16:9, 4:3), 8 drag handles, live preview. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-cropper/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
-      { url: '/og-image.png', width: 1200, height: 630, alt: 'Free Image Cropper Online — QREndlessPro' },
+      { url: '/og-image.png', width: 1200, height: 630, alt: 'Free Image Cropper Online — QREndless' },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Cropper Online — Crop Photo to Any Size | QREndlessPro',
+    title: 'Free Image Cropper Online — Crop Photo to Any Size | QREndless',
     description: 'Crop any image to any size or aspect ratio. Rectangle or circle crop, 8 drag handles, live preview. Download PNG, JPG, WebP. 100% browser-based, free.',
     images: ['/og-image.png'],
   },
@@ -151,7 +151,7 @@ const softwareSchema = {
   applicationCategory: 'DesignApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Rectangle crop',
     'Circle crop',
@@ -178,15 +178,15 @@ const imageSchema = {
   '@type': 'ImageObject',
   contentUrl: 'https://qrendless.pro/og-image.png',
   url: 'https://qrendless.pro/og-image.png',
-  name: 'Free Image Cropper Online — QREndlessPro',
+  name: 'Free Image Cropper Online — QREndless',
   description: 'Free browser-based image cropper with rectangle and circle crop modes, aspect ratio presets (1:1, 16:9, 9:16), and PNG/JPG/WebP download. No upload, no signup.',
   width: '1200',
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function ImageCropperPage() {

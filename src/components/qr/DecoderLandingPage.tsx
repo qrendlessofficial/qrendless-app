@@ -109,11 +109,11 @@ function DecoderMetaTags() {
     setMeta('property', 'og:description', description);
     setMeta('property', 'og:url', canonical);
     setMeta('property', 'og:type', 'website');
-    setMeta('property', 'og:site_name', 'QREndlessPro');
+    setMeta('property', 'og:site_name', 'QREndless');
     setMeta('property', 'og:image', 'https://qrendless.pro/og-decoder.png');
     setMeta('property', 'og:image:width', '1200');
     setMeta('property', 'og:image:height', '630');
-    setMeta('property', 'og:image:alt', 'QREndlessPro QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+    setMeta('property', 'og:image:alt', 'QREndless QR Code Decoder — Convert Any Barcode to 9 Code Formats');
     setMeta('property', 'og:locale', 'en_US');
 
     // Twitter Card
@@ -121,7 +121,7 @@ function DecoderMetaTags() {
     setMeta('name', 'twitter:title', title);
     setMeta('name', 'twitter:description', description);
     setMeta('name', 'twitter:image', 'https://qrendless.pro/og-decoder.png');
-    setMeta('name', 'twitter:image:alt', 'QREndlessPro QR Code Decoder — Convert Any Barcode to 9 Code Formats');
+    setMeta('name', 'twitter:image:alt', 'QREndless QR Code Decoder — Convert Any Barcode to 9 Code Formats');
 
     // Article meta for freshness signal
     setMeta('property', 'article:published_time', '2024-06-01T00:00:00Z');
@@ -194,7 +194,7 @@ function JsonLdSchemas() {
         name: 'What code formats can I convert a QR code to?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'QREndlessPro converts decoded QR code content into 9 code formats: Raw (decoded text as-is), JSON (structured data with parsed fields), SVG (re-generated QR as SVG), HTML (web-ready HTML with embedded QR image), Base64 (data URL), CSS (background-image with QR), Markdown (with QR image link), Python (ready-to-run script), and JavaScript (ready-to-run code).',
+          text: 'QREndless converts decoded QR code content into 9 code formats: Raw (decoded text as-is), JSON (structured data with parsed fields), SVG (re-generated QR as SVG), HTML (web-ready HTML with embedded QR image), Base64 (data URL), CSS (background-image with QR), Markdown (with QR image link), Python (ready-to-run script), and JavaScript (ready-to-run code).',
         },
       },
       {
@@ -202,7 +202,7 @@ function JsonLdSchemas() {
         name: 'How to convert QR code to Python code?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the Python format from the code format selector. QREndlessPro generates a complete, ready-to-run Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for quotes, newlines, and special characters.',
+          text: 'Upload a QR code image and select the Python format from the code format selector. QREndless generates a complete, ready-to-run Python script with the decoded content, auto-detected type, and deep parsing for vCard, WiFi, and URL data. The script includes proper string escaping for quotes, newlines, and special characters.',
         },
       },
       {
@@ -210,7 +210,7 @@ function JsonLdSchemas() {
         name: 'How to convert QR code to JavaScript code?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the JavaScript format. QREndlessPro generates a ready-to-run JavaScript file with the decoded content, type detection, and deep parsing for structured data types like vCard, WiFi, and URLs. URL sanitization blocks dangerous protocols like javascript: and data: for security.',
+          text: 'Upload a QR code image and select the JavaScript format. QREndless generates a ready-to-run JavaScript file with the decoded content, type detection, and deep parsing for structured data types like vCard, WiFi, and URLs. URL sanitization blocks dangerous protocols like javascript: and data: for security.',
         },
       },
       {
@@ -274,7 +274,7 @@ function JsonLdSchemas() {
         name: 'How to embed QR code in HTML website?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the HTML format. QREndlessPro generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. For URL-type content, it includes a safe clickable link. All text is escaped with escapeHtml() to prevent XSS.',
+          text: 'Upload a QR code image and select the HTML format. QREndless generates a complete HTML document with the decoded content and an embedded QR code image using a Base64 data URL. For URL-type content, it includes a safe clickable link. All text is escaped with escapeHtml() to prevent XSS.',
         },
       },
       {
@@ -298,7 +298,7 @@ function JsonLdSchemas() {
         name: 'How to convert QR code to Markdown?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the Markdown format. QREndlessPro generates a Markdown snippet with an embedded QR code image link and a blockquote showing the content type, barcode format, and decoded text. This is perfect for documenting QR code contents in README files or wikis.',
+          text: 'Upload a QR code image and select the Markdown format. QREndless generates a Markdown snippet with an embedded QR code image link and a blockquote showing the content type, barcode format, and decoded text. This is perfect for documenting QR code contents in README files or wikis.',
         },
       },
       {
@@ -314,7 +314,7 @@ function JsonLdSchemas() {
         name: 'How to use QR code as CSS background?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Upload a QR code image and select the CSS format. QREndlessPro generates a CSS class with a background-image property set to the Base64 data URL of the re-generated QR code. Copy the CSS and apply the class to any HTML element to display the QR code as a background image.',
+          text: 'Upload a QR code image and select the CSS format. QREndless generates a CSS class with a background-image property set to the Base64 data URL of the re-generated QR code. Copy the CSS and apply the class to any HTML element to display the QR code as a background image.',
         },
       },
       {
@@ -348,7 +348,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QREndlessPro QR Code Decoder & Barcode to Code Converter',
+    name: 'QREndless QR Code Decoder & Barcode to Code Converter',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     url: 'https://qrendless.pro',
@@ -476,7 +476,7 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: 'QR Code Decoder Output Formats',
-    description: '9 code formats available when decoding QR codes and barcodes with QREndlessPro.',
+    description: '9 code formats available when decoding QR codes and barcodes with QREndless.',
     numberOfItems: 9,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Raw Text', description: 'Decoded barcode content as plain text' },
@@ -491,13 +491,13 @@ function JsonLdSchemas() {
     ],
   };
 
-  // 7. Organization Schema — helps Google attribute content to QREndlessPro brand
+  // 7. Organization Schema — helps Google attribute content to QREndless brand
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'QREndlessPro',
+    name: 'QREndless',
     logo: 'https://qrendless.pro/favicon.svg',
-    description: 'QREndlessPro — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator. No sign-up required.',
+    description: 'QREndless — Free browser-based QR code tools: generator, scanner, decoder, enhancer, customizer, bulk generator. No sign-up required.',
     sameAs: [],
     contactPoint: {
       '@type': 'ContactPoint',
@@ -512,7 +512,7 @@ function JsonLdSchemas() {
     '@type': 'Review',
     itemReviewed: {
       '@type': 'SoftwareApplication',
-      name: 'QREndlessPro QR Code Decoder',
+      name: 'QREndless QR Code Decoder',
       applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Web',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -525,9 +525,9 @@ function JsonLdSchemas() {
     },
     author: {
       '@type': 'Organization',
-      name: 'QREndlessPro',
+      name: 'QREndless',
     },
-    reviewBody: 'The QREndlessPro QR Code Decoder is the best free online tool for converting QR codes and barcodes to code. It supports 9 code formats including Python, JavaScript, and JSON with deep vCard, WiFi, and URL parsing. Security features like XSS protection and zero data uploads make it the safest decoder available.',
+    reviewBody: 'The QREndless QR Code Decoder is the best free online tool for converting QR codes and barcodes to code. It supports 9 code formats including Python, JavaScript, and JSON with deep vCard, WiFi, and URL parsing. Security features like XSS protection and zero data uploads make it the safest decoder available.',
   };
 
   return (
@@ -578,7 +578,7 @@ function TableOfContents() {
     { id: 'deep-parsing', label: 'Deep Parsing' },
     { id: 'security', label: 'Security' },
     { id: 'barcode-formats', label: 'All 13 Barcode Formats' },
-    { id: 'why-choose', label: 'Why QREndlessPro' },
+    { id: 'why-choose', label: 'Why QREndless' },
     { id: 'use-cases', label: 'Industry Use Cases' },
     { id: 'problems-solved', label: 'Problems Solved' },
     { id: 'free-features', label: 'Free & Unlimited' },
@@ -1212,9 +1212,9 @@ function WhyChooseSection() {
   return (
     <SectionWrapper className="bg-background" id="why-choose">
       <SectionHeader
-        badge="Why QREndlessPro"
+        badge="Why QREndless"
         title="Why Choose This Free QR Code & Barcode Decoder?"
-        description="See how QREndlessPro compares to other decoders. Every feature is free and unlimited — no catch."
+        description="See how QREndless compares to other decoders. Every feature is free and unlimited — no catch."
         badgeColor="bg-primary/10 text-primary dark:bg-primary/20 dark:text-foreground"
       />
       <motion.div
@@ -1233,7 +1233,7 @@ function WhyChooseSection() {
             <span className="text-xs sm:text-sm font-semibold text-muted-foreground">Other Decoders</span>
           </div>
           <div className="bg-primary/10 dark:bg-primary/20 p-3 sm:p-4 text-center border-l border-primary/20">
-            <span className="text-xs sm:text-sm font-bold text-primary dark:text-foreground">QREndlessPro</span>
+            <span className="text-xs sm:text-sm font-bold text-primary dark:text-foreground">QREndless</span>
           </div>
           {/* Data rows */}
           {comparisons.map((row, idx) => (

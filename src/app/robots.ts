@@ -32,7 +32,7 @@ export default function robots(): MetadataRoute.Robots {
       // ═══════════════════════════════════════════════════════════════════════
       // 🟢 AI RETRIEVAL/SEARCH BOTS — ALLOW (makes site recommendable)
       // These fetch pages LIVE when a user asks an AI "best free QR code
-      // generator" — allowing them = QREndlessPro gets cited with a link.
+      // generator" — allowing them = QREndless gets cited with a link.
       // ═══════════════════════════════════════════════════════════════════════
 
       // ─── OpenAI / ChatGPT ───

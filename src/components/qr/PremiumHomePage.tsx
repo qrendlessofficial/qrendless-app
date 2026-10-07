@@ -1452,7 +1452,7 @@ async function downloadAsEPS(text: string, filename: string) {
   let eps = `%!PS-Adobe-3.0 EPSF-3.0\n`;
   eps += `%%BoundingBox: 0 0 ${epsW} ${epsH}\n`;
   eps += `%%Title: ${filename}\n`;
-  eps += `%%Creator: QREndlessPro\n`;
+  eps += `%%Creator: QREndless\n`;
   eps += `%%EndComments\n`;
   eps += `0 0 0 setrgbcolor\n`;
   for (let row = 0; row < size; row++) {
@@ -1570,7 +1570,7 @@ const WHATS_NEW_CARDS = [
     icon: Smartphone,
     badge: 'Free · No app store',
     title: 'Install as Web App',
-    body: 'Add QREndlessPro to your home screen. Works offline after install, push notifications for tool updates, instant launch from app icon — no app store needed.',
+    body: 'Add QREndless to your home screen. Works offline after install, push notifications for tool updates, instant launch from app icon — no app store needed.',
     cta: '', // handled by PWAInstallCard (dynamic install button)
     href: '',
     mode: '' as const,
@@ -1779,7 +1779,7 @@ function PWAInstallCardContent() {
       <div className="mt-2 flex flex-col gap-1.5">
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-[11px] sm:text-xs font-semibold w-fit border border-emerald-200 dark:border-emerald-800">
           <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          Installed — thanks for adding QREndlessPro
+          Installed — thanks for adding QREndless
         </span>
       </div>
     );
@@ -2945,7 +2945,7 @@ export default function PremiumHomePage() {
             <div className="flex items-center gap-2 mb-2.5 sm:mb-3">
               <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               <span className="text-[11px] sm:text-xs font-semibold text-foreground">Full Safety — Zero Harm</span>
-              <span className="text-[9px] sm:text-[10px] text-muted-foreground/70 hidden sm:inline">How QREndlessPro stays safe</span>
+              <span className="text-[9px] sm:text-[10px] text-muted-foreground/70 hidden sm:inline">How QREndless stays safe</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
               {SAFETY_BADGES.map((badge) => {
@@ -3387,9 +3387,9 @@ export default function PremiumHomePage() {
 
               <div className="pt-3 space-y-3">
                 <p>
-                  QREndlessPro lets you create all of these QR code types and 1,421+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+                  QREndless lets you create all of these QR code types and 1,421+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
                 </p>
-                <h3 className="text-sm sm:text-lg font-bold text-foreground pt-1">Why Choose QREndlessPro</h3>
+                <h3 className="text-sm sm:text-lg font-bold text-foreground pt-1">Why Choose QREndless</h3>
                 {/* Two-column compact grid — replaces long repetitive bullet list */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 sm:gap-y-2">
                   {[

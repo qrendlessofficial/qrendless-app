@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Page Not Found | QREndlessPro',
-  description: 'The page you requested could not be found. Return to QREndlessPro for free QR code tools.',
+  title: 'Page Not Found | QREndless',
+  description: 'The page you requested could not be found. Return to QREndless for free QR code tools.',
 };
 
 export default function NotFound() {

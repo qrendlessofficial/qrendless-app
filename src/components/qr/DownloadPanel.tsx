@@ -471,8 +471,8 @@ async function generateQRBlob(
       const lines: string[] = [];
       lines.push('%!PS-Adobe-3.0 EPSF-3.0');
       lines.push(`%%BoundingBox: 0 0 ${Math.ceil(sizePt)} ${Math.ceil(sizePt)}`);
-      lines.push('%%Title: QR Code - QREndlessPro');
-      lines.push('%%Creator: QREndlessPro');
+      lines.push('%%Title: QR Code - QREndless');
+      lines.push('%%Creator: QREndless');
       lines.push(`%%CreationDate: ${new Date().toISOString()}`);
       lines.push('%%EndComments');
       lines.push('/rectfill { /h exch def /w exch def /y exch def /x exch def');

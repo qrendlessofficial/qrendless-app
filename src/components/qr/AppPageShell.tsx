@@ -146,7 +146,7 @@ import type { AutoSaveStoreApi } from '@/lib/auto-save';
 // ─── Tool metadata with SEO-rich labels and title attributes ───────────────
 // ilovepdf uses title attributes on every tool link for double keyword reinforcement
 const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color: string; gradient: string; title: string }> = {
-  home: { label: 'Home', icon: HomeIcon, color: 'text-foreground', gradient: '', title: 'QREndlessPro — Free QR Code Toolkit Home' },
+  home: { label: 'Home', icon: HomeIcon, color: 'text-foreground', gradient: '', title: 'QREndless — Free QR Code Toolkit Home' },
   single: { label: 'QR Generator', icon: QrCode, color: 'text-primary', gradient: '', title: 'Free QR Code Generator — 1,421+ Types' },
   bulk: { label: 'Bulk QR', icon: Layers, color: 'text-primary', gradient: '', title: 'Free Bulk QR Code Generator — Print-Ready Grids' },
   customize: { label: 'Customize', icon: Palette, color: 'text-primary', gradient: '', title: 'Free QR Code Customizer — Logo, Colors, Frames' },
@@ -518,12 +518,12 @@ function MobileNavDrawer({
         }}
         aria-label="Mobile navigation"
       >
-        {/* Brand header — logo + QREndlessPro (canonical brand name, matches metadata + JSON-LD) */}
+        {/* Brand header — logo + QREndless (canonical brand name, matches metadata + JSON-LD) */}
         <div className="flex items-center gap-2 px-3 py-1.5 shrink-0 h-14">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
             <QrCode className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="text-sm font-extrabold tracking-tight text-foreground leading-none">QREndlessPro</span>
+          <span className="text-sm font-extrabold tracking-tight text-foreground leading-none">QREndless</span>
         </div>
 
         {/* Home link — instant nav */}
@@ -803,7 +803,7 @@ function AppHeader() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
             <QrCode className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="text-xs sm:text-sm font-extrabold tracking-tight text-foreground leading-none">QREndlessPro</span>
+          <span className="text-xs sm:text-sm font-extrabold tracking-tight text-foreground leading-none">QREndless</span>
         </a>
 
         {/* ── Desktop navigation: QR quick tools + category dropdowns ── */}
@@ -1271,9 +1271,9 @@ const PATH_TO_MODE: Record<string, AppMode> = Object.fromEntries(
 // Each mode gets a rich title, long description (150-160 chars), and comprehensive keywords
 const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: string }> = {
   home: {
-    title: 'Free QR Code Generator, Scanner & Bulk Tools | QREndlessPro',
+    title: 'Free QR Code Generator, Scanner & Bulk Tools | QREndless',
     description: 'Generate, scan, decode, enhance & bulk-create QR codes free. 1,421+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.',
-    keywords: 'free QR code generator, QR code scanner, QR code decoder, bulk QR code generator, QR code maker, QR code customizer, QR code enhancer, barcode scanner online, create QR code free, QREndlessPro, QR code toolkit, QR code no watermark, QR code no sign up, QR code browser-based, QR code offline',
+    keywords: 'free QR code generator, QR code scanner, QR code decoder, bulk QR code generator, QR code maker, QR code customizer, QR code enhancer, barcode scanner online, create QR code free, QREndless, QR code toolkit, QR code no watermark, QR code no sign up, QR code browser-based, QR code offline',
   },
   single: {
     title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
@@ -1350,7 +1350,7 @@ function DynamicSEO() {
     setMeta('property', 'og:description', seo.description);
     setMeta('property', 'og:url', canonicalUrl);
     setMeta('property', 'og:type', 'website');
-    setMeta('property', 'og:site_name', 'QREndlessPro');
+    setMeta('property', 'og:site_name', 'QREndless');
     setMeta('property', 'og:locale', 'en_US');
     setMeta('property', 'og:image', 'https://qrendless.pro/og-image.png');
 
@@ -1358,7 +1358,7 @@ function DynamicSEO() {
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', seo.title);
     setMeta('name', 'twitter:description', seo.description);
-    setMeta('name', 'twitter:site', '@QREndlessPro');
+    setMeta('name', 'twitter:site', '@QREndless');
     setMeta('name', 'twitter:image', 'https://qrendless.pro/og-image.png');
 
     // ─── Update canonical link — unique per tool mode ───

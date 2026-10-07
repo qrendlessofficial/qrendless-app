@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfRotatorClient from './PdfRotatorClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Rotator Online — Rotate PDF Pages | QREndlessPro',
+  title: 'Free PDF Rotator Online — Rotate PDF Pages | QREndless',
   description:
     'Free online PDF rotator. Rotate all pages or specific pages by 90°, 180°, or 270°. See page thumbnails, pick which pages to rotate. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'pdf rotator no watermark',
     'rotate specific pdf pages',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Rotator Online — Rotate PDF Pages | QREndlessPro',
+    title: 'Free PDF Rotator Online — Rotate PDF Pages | QREndless',
     description:
       'Free online PDF rotator. Rotate all pages or specific pages by 90°, 180°, or 270°. See thumbnails first. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-rotator/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Rotator — Rotate PDF Pages | QREndlessPro',
+        alt: 'Free PDF Rotator — Rotate PDF Pages | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Rotator Online — Rotate PDF Pages | QREndlessPro',
+    title: 'Free PDF Rotator Online — Rotate PDF Pages | QREndless',
     description:
       'Free online PDF rotator. Rotate all or specific pages by 90°, 180°, 270°. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Rotate all pages with one click',
     'Rotate only specific pages (e.g. 1, 3, 5-7)',

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import SSCCGeneratorClient from './SSCCGeneratorClient';
 
 export const metadata: Metadata = {
-  title: 'Free SSCC-18 Generator — Serial Shipping Container Code | QREndlessPro',
+  title: 'Free SSCC-18 Generator — Serial Shipping Container Code | QREndless',
   description:
     'Free online SSCC-18 generator. Generate Serial Shipping Container Codes for pallets, cartons, and shipping containers. Enter your GS1 Company Prefix + extension + starting serial + count — get up to 1000 SSCC-18 codes with auto-computed mod-10 check digits. CSV + TXT export, live barcode preview via bwip-js. No signup.',
   keywords: [
@@ -35,8 +35,8 @@ export const metadata: Metadata = {
     'sscc 18 batch generator',
     'logistics unit identifier generator',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -56,18 +56,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free SSCC-18 Generator — Serial Shipping Container Code | QREndlessPro',
+    title: 'Free SSCC-18 Generator — Serial Shipping Container Code | QREndless',
     description:
       'Generate valid Serial Shipping Container Codes for pallets, cartons, and shipping containers. Enter your GS1 Company Prefix + extension + serial + count — get up to 1000 SSCC-18 codes with auto-computed mod-10 check digits. CSV + TXT export, live barcode preview. Free, no signup.',
     url: 'https://qrendless.pro/sscc-generator/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free SSCC-18 Generator — QREndlessPro' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free SSCC-18 Generator — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free SSCC-18 Generator — Serial Shipping Container Code | QREndlessPro',
+    title: 'Free SSCC-18 Generator — Serial Shipping Container Code | QREndless',
     description: 'Generate SSCC-18 codes for pallets and shipping containers. Mod-10 check digit, CSV/TXT export, live preview. Free, no signup.',
     images: ['/og-image.png'],
   },
@@ -154,7 +154,7 @@ const softwareSchema = {
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -177,9 +177,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function SSCCGeneratorPage() {

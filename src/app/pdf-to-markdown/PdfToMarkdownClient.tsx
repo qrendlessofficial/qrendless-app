@@ -177,7 +177,7 @@ function buildPageMarkdown(items: TextItemLike[], pageIndex: number): string {
 
 function buildFullMarkdown(title: string, pageSections: string[]): string {
   const safeTitle = title.replace(/[#]/g, '').trim() || 'PDF Document';
-  const header = `# ${safeTitle}\n\n_Converted from PDF by [QREndlessPro](https://qrendless.pro/pdf-to-markdown/)_\n`;
+  const header = `# ${safeTitle}\n\n_Converted from PDF by [QREndless](https://qrendless.pro/pdf-to-markdown/)_\n`;
   return header + pageSections.join('\n\n') + '\n';
 }
 

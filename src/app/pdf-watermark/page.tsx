@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfWatermarkClient from './PdfWatermarkClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndlessPro',
+  title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndless',
   description:
     'Free online PDF watermark. Add a text watermark to every page of a PDF. Pick text, font size, color, opacity, position, and rotation. No signup, no watermark from us, no server upload — 100% browser-based with pdf-lib.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'add logo text to pdf',
     'overlay text on pdf',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndlessPro',
+    title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndless',
     description:
       'Free online PDF watermark. Add text watermark with custom font size, color, opacity, position, and rotation to every page. 100% browser-based with pdf-lib — no signup, no watermark from us.',
     url: 'https://qrendless.pro/pdf-watermark/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Watermark — Add Watermark to PDF | QREndlessPro',
+        alt: 'Free PDF Watermark — Add Watermark to PDF | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndlessPro',
+    title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndless',
     description:
       'Free online PDF watermark. Add text watermark to every page. Pick font size, color, opacity, position, rotation. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Add a text watermark to every page of a PDF',
     'Pick the watermark text, font size, and color',
@@ -191,9 +191,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfWatermarkPage() {

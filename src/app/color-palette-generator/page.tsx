@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import ColorPaletteGeneratorClient from './ColorPaletteGeneratorClient';
 
 export const metadata: Metadata = {
-  title: 'Free Color Palette Generator Online — Hex RGB HSL | QREndlessPro',
+  title: 'Free Color Palette Generator Online — Hex RGB HSL | QREndless',
   description:
     'Generate harmonious color palettes online — Random, Monochromatic, Complementary, Analogous, and Triadic. Hex, RGB, and HSL values for each swatch. Lock colors, copy as CSS variables, download PNG. 100% browser-based, free, no signup.',
   alternates: { canonical: 'https://qrendless.pro/color-palette-generator/' },
   openGraph: {
-    title: 'Free Color Palette Generator Online — Hex RGB HSL | QREndlessPro',
+    title: 'Free Color Palette Generator Online — Hex RGB HSL | QREndless',
     description:
       'Generate harmonious color palettes (Monochromatic, Complementary, Analogous, Triadic) with hex, RGB, and HSL values. Lock colors, copy CSS variables, download PNG. 100% browser-based, free, unlimited.',
     url: 'https://qrendless.pro/color-palette-generator/',

@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { CookiePolicyContent } from '@/components/shared/LegalContent';
 
 export const metadata: Metadata = {
-  title: 'Cookie Policy | QREndlessPro',
-  description: 'Cookie policy for QREndlessPro. Learn about cookies we use, consent handling & how to control your preferences.',
+  title: 'Cookie Policy | QREndless',
+  description: 'Cookie policy for QREndless. Learn about cookies we use, consent handling & how to control your preferences.',
   alternates: {
     canonical: 'https://qrendless.pro/cookies/',
     languages: {
@@ -16,16 +16,16 @@ export const metadata: Metadata = {
   },
   robots: { index: false, follow: true },
   openGraph: {
-    title: 'Cookie Policy | QREndlessPro',
-    description: 'Cookie policy for QREndlessPro. Learn about cookies we use, consent handling & how to control your preferences.',
+    title: 'Cookie Policy | QREndless',
+    description: 'Cookie policy for QREndless. Learn about cookies we use, consent handling & how to control your preferences.',
     url: 'https://qrendless.pro/cookies/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cookie Policy | QREndlessPro',
-    description: 'Cookie policy for QREndlessPro. Learn about cookies we use, consent handling & how to control your preferences.',
+    title: 'Cookie Policy | QREndless',
+    description: 'Cookie policy for QREndless. Learn about cookies we use, consent handling & how to control your preferences.',
   },
 };
 
@@ -47,7 +47,7 @@ export default function CookiesPage() {
           <CookiePolicyContent />
           <div className="mt-10 pt-6 border-t border-border/20 text-center">
             <p className="text-[11px] text-muted-foreground/40">
-              © {new Date().getFullYear()} QREndlessPro by Digital Tools Inc. All rights reserved.
+              © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
             </p>
           </div>
         </div>

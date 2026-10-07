@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ImageBorderClient from './ImageBorderClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Border Adder — Add Frame to Photo Online | QREndlessPro',
+  title: 'Free Image Border Adder — Add Frame to Photo Online | QREndless',
   description:
     'Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.',
   keywords: [
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     'photo border adder free',
     'browser-based image border no upload',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -48,11 +48,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Border Adder — Add Frame to Photo Online | QREndlessPro',
+    title: 'Free Image Border Adder — Add Frame to Photo Online | QREndless',
     description:
       'Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-border/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -60,13 +60,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free Image Border Adder — Add Frame to Photo Online | QREndlessPro',
+        alt: 'Free Image Border Adder — Add Frame to Photo Online | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Border Adder — Add Frame to Photo Online | QREndlessPro',
+    title: 'Free Image Border Adder — Add Frame to Photo Online | QREndless',
     description:
       'Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.',
     images: ['/og-image.png'],
@@ -88,7 +88,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Add a colored border or frame to JPG, PNG, WebP, GIF, and BMP',
     'Solid, double, or rounded border styles',
@@ -193,9 +193,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function ImageBorderPage() {

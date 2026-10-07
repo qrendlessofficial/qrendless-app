@@ -41,8 +41,8 @@ export const metadata: Metadata = {
     'QR code for marketing',
     '1459 QR types',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,421+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
     url: 'https://qrendless.pro/qr-generator/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -74,7 +74,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free QR Code Generator — QREndlessPro',
+        alt: 'Free QR Code Generator — QREndless',
       },
     ],
   },

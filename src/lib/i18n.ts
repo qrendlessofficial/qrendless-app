@@ -36,7 +36,7 @@ type Dictionary = Record<string, string>;
 // ─── English (source-of-truth — every key MUST exist here) ──────────────────
 const en: Dictionary = {
   // App shell
-  'app.name': 'QREndlessPro',
+  'app.name': 'QREndless',
   'app.tagline': 'Premium QR Code Studio',
   'nav.home': 'Home',
   'nav.generator': 'Generator',

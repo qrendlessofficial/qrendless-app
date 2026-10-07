@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfPageReorderClient from './PdfPageReorderClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Page Reorder Online — Rearrange PDF Pages | QREndlessPro',
+  title: 'Free PDF Page Reorder Online — Rearrange PDF Pages | QREndless',
   description:
     'Free online PDF page reorder. Drag and drop thumbnails to rearrange PDF pages in any order. Save a new PDF with the new page order. No signup, no watermark, no server upload — 100% browser-based with pdf-lib.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'pdf page reorder browser based',
     'change order of pdf pages',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Page Reorder Online — Rearrange PDF Pages | QREndlessPro',
+    title: 'Free PDF Page Reorder Online — Rearrange PDF Pages | QREndless',
     description:
       'Free online PDF page reorder. Drag and drop thumbnails to rearrange pages. Save a new PDF with the new page order. 100% browser-based with pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-page-reorder/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Page Reorder — Rearrange PDF Pages | QREndlessPro',
+        alt: 'Free PDF Page Reorder — Rearrange PDF Pages | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Page Reorder Online — Rearrange PDF Pages | QREndlessPro',
+    title: 'Free PDF Page Reorder Online — Rearrange PDF Pages | QREndless',
     description:
       'Free online PDF page reorder. Drag and drop thumbnails to rearrange pages. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Drag and drop page thumbnails to reorder',
     'Also move pages with up/down buttons for precise control',
@@ -191,9 +191,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfPageReorderPage() {

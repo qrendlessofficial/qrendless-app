@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://qrendless.pro"),
   // ─── Title: Brand in home only (ilovepdf/smallpdf pattern). Tool pages omit brand for max keyword space. ───
   // ─── Rule: title = og:title = twitter:title on every page (ilovepdf/smallpdf standard) ───
-  title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro",
+  title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
   // ─── Description: 154 chars, action-oriented, lists top tools, CTA (ilovepdf pattern) ───
   description:
     "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.",
@@ -141,12 +141,12 @@ export const metadata: Metadata = {
     "branded QR code",
     "custom QR code design",
     "QR code security checker",
-    "QREndlessPro",
+    "QREndless",
     "qrendless",
   ],
-  authors: [{ name: "QREndlessPro", url: "https://qrendless.pro" }],
-  creator: "QREndlessPro",
-  publisher: "QREndlessPro",
+  authors: [{ name: "QREndless", url: "https://qrendless.pro" }],
+  creator: "QREndless",
+  publisher: "QREndless",
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -179,11 +179,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro",
+    title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
     description:
       "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.",
     url: "https://qrendless.pro/",
-    siteName: "QREndlessPro",
+    siteName: "QREndless",
     type: "website",
     locale: "en_US",
     images: [
@@ -191,17 +191,17 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndlessPro",
+        alt: "Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndless",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndlessPro",
+    title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
     description:
       "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.",
     images: ["/og-image.png"],
-    site: "@QREndlessPro",
+    site: "@QREndless",
   },
   // ─── Category for app directories (Bing/Google Discover) ───
   category: "Utilities",
@@ -235,8 +235,8 @@ export default async function RootLayout({
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         {/* Sitemap reference — helps Google/Bing discover all 1673+ URLs including
             the 104 /barcode-generator/<slug>/ type pages and 104 /barcode/<slug>/ SEO landing pages */}
-        <link rel="sitemap" type="application/xml" title="QREndlessPro Sitemap" href="/sitemap.xml" />
-        <meta name="application-name" content="QREndlessPro" />
+        <link rel="sitemap" type="application/xml" title="QREndless Sitemap" href="/sitemap.xml" />
+        <meta name="application-name" content="QREndless" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         {/* apple-mobile-web-app-title removed from layout — set per-page in metadata (smallpdf pattern) */}
@@ -272,9 +272,9 @@ export default async function RootLayout({
         <meta property="og:image" content="https://qrendless.pro/og-image.png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content="Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndlessPro" />
+        <meta property="og:image:alt" content="Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndless" />
         <meta name="twitter:image" content="https://qrendless.pro/og-image.png" />
-        <meta name="twitter:image:alt" content="Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndlessPro" />
+        <meta name="twitter:image:alt" content="Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndless" />
         {/* CSP nonce — exposed via meta tag so client components (ThemeProvider)
             can read it and pass it to their inline <script> tags. The nonce is
             unique per request and validated by the CSP header, so exposing it
@@ -331,7 +331,7 @@ export default async function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "WebSite",
-              name: "QREndlessPro",
+              name: "QREndless",
               alternateName: "Free QR Code Generator & Toolkit",
               url: "https://qrendless.pro",
               description: "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no watermarks, 100% browser-based. Works offline as PWA.",
@@ -360,17 +360,16 @@ export default async function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "Organization",
-              name: "QREndlessPro",
-              alternateName: "QREndless",
+              name: "QREndless",
               url: "https://qrendless.pro",
               logo: "https://qrendless.pro/icon-512.png",
               description:
                 "Free QR, barcode, calculator, image & PDF tools. 70+ browser-based tools, no sign-up, no watermarks, 100% private.",
               sameAs: [
-                "https://twitter.com/QREndlessPro",
+                "https://twitter.com/QREndless",
                 "https://github.com/qrendlesspro",
                 "https://www.linkedin.com/company/qrendlesspro",
-                "https://www.youtube.com/@QREndlessPro",
+                "https://www.youtube.com/@QREndless",
                 "https://www.producthunt.com/products/qrendlesspro",
               ],
               contactPoint: {
@@ -410,10 +409,10 @@ export default async function RootLayout({
               mainEntity: [
                 {
                   "@type": "Question",
-                  name: "Is QREndlessPro free to use?",
+                  name: "Is QREndless free to use?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Yes, QREndlessPro is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 70+ tools work entirely in your browser — your data never leaves your device.",
+                    text: "Yes, QREndless is 100% free forever. There are no sign-ups, no subscriptions, no watermarks, and no hidden fees. All 70+ tools work entirely in your browser — your data never leaves your device.",
                   },
                 },
                 {
@@ -421,20 +420,20 @@ export default async function RootLayout({
                   name: "Do I need to create an account?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "No. QREndlessPro requires no account, no email, and no sign-up. Simply open the tool page and start using it immediately. Your data stays private on your device.",
+                    text: "No. QREndless requires no account, no email, and no sign-up. Simply open the tool page and start using it immediately. Your data stays private on your device.",
                   },
                 },
                 {
                   "@type": "Question",
-                  name: "Does QREndlessPro work offline?",
+                  name: "Does QREndless work offline?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Yes. After the first visit, QREndlessPro can be installed as a PWA (Progressive Web App) and works offline. All tools run 100% in your browser using JavaScript, Canvas API, and Web Workers — no server processing required.",
+                    text: "Yes. After the first visit, QREndless can be installed as a PWA (Progressive Web App) and works offline. All tools run 100% in your browser using JavaScript, Canvas API, and Web Workers — no server processing required.",
                   },
                 },
                 {
                   "@type": "Question",
-                  name: "Is my data safe with QREndlessPro?",
+                  name: "Is my data safe with QREndless?",
                   acceptedAnswer: {
                     "@type": "Answer",
                     text: "Yes. All processing happens locally in your browser. Your data is never uploaded to any server, never stored, and never collected. There are no tracking cookies, no analytics on your data, and no third-party access to your information.",
@@ -445,23 +444,23 @@ export default async function RootLayout({
                   name: "What file formats can I export?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "QREndlessPro supports multiple export formats including PNG, SVG, PDF, JPEG, WebP, EPS, and Base64. Each tool offers the formats most relevant to its purpose — image tools export raster and vector formats, PDF tools export merged or split PDFs, and QR/barcode tools export print-ready formats.",
+                    text: "QREndless supports multiple export formats including PNG, SVG, PDF, JPEG, WebP, EPS, and Base64. Each tool offers the formats most relevant to its purpose — image tools export raster and vector formats, PDF tools export merged or split PDFs, and QR/barcode tools export print-ready formats.",
                   },
                 },
                 {
                   "@type": "Question",
-                  name: "Can I use QREndlessPro on mobile?",
+                  name: "Can I use QREndless on mobile?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Yes. QREndlessPro is fully responsive and works on all devices — desktop, tablet, and mobile. The tools are touch-friendly and optimized for small screens. You can also install it as a PWA on your phone's home screen for app-like experience.",
+                    text: "Yes. QREndless is fully responsive and works on all devices — desktop, tablet, and mobile. The tools are touch-friendly and optimized for small screens. You can also install it as a PWA on your phone's home screen for app-like experience.",
                   },
                 },
                 {
                   "@type": "Question",
-                  name: "How many tools does QREndlessPro offer?",
+                  name: "How many tools does QREndless offer?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "QREndlessPro offers 70+ free tools across 6 categories: QR tools (generator, scanner, decoder, customizer, enhancer, bulk generator), barcode tools (100+ barcode types), calculators (basic, scientific, mortgage, BMI, and more), image tools (resizer, cropper, converter, and more), PDF tools (merger, splitter, compressor, and more), and generators (password, UUID, lorem ipsum, and more).",
+                    text: "QREndless offers 70+ free tools across 6 categories: QR tools (generator, scanner, decoder, customizer, enhancer, bulk generator), barcode tools (100+ barcode types), calculators (basic, scientific, mortgage, BMI, and more), image tools (resizer, cropper, converter, and more), PDF tools (merger, splitter, compressor, and more), and generators (password, UUID, lorem ipsum, and more).",
                   },
                 },
               ],
@@ -477,7 +476,7 @@ export default async function RootLayout({
               "@context": "https://schema.org",
               "@type": "HowTo",
               name: "How to Use Free Online Tools",
-              description: "Use any of QREndlessPro's 70+ free online tools in seconds — QR codes, barcodes, calculators, image tools, PDF tools, and more.",
+              description: "Use any of QREndless's 70+ free online tools in seconds — QR codes, barcodes, calculators, image tools, PDF tools, and more.",
               totalTime: "PT30S",
               step: [
                 {
@@ -515,16 +514,16 @@ export default async function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "ImageObject",
-              name: "Free QR Code Generator online platform by QREndlessPro",
-              description: "Free QR Code Generator online platform by QREndlessPro — create QR codes for 1,421+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool",
+              name: "Free QR Code Generator online platform by QREndless",
+              description: "Free QR Code Generator online platform by QREndless — create QR codes for 1,421+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool",
               url: "https://qrendless.pro/demo-images/home-demo.png",
               contentUrl: "https://qrendless.pro/demo-images/home-demo.png",
               width: 864,
               height: 1152,
               encodingFormat: "image/png",
               representativeOfPage: true,
-              creditText: "QREndlessPro",
-              copyrightNotice: "QREndlessPro",
+              creditText: "QREndless",
+              copyrightNotice: "QREndless",
               acquireLicensePage: "https://qrendless.pro",
             }),
           }}

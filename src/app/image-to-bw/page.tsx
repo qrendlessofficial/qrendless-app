@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ImageToBwClient from './ImageToBwClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image to Black & White — Grayscale, Threshold, Sepia | QREndlessPro',
+  title: 'Free Image to Black & White — Grayscale, Threshold, Sepia | QREndless',
   description:
     'Convert image to black and white online free. 4 modes: Grayscale, 1-bit threshold, high-contrast, sepia. Adjustable intensity + contrast. No upload, 100% browser-based.',
   keywords: [
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     'online bw converter no signup',
     'black and white photo effect',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -48,11 +48,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image to Black & White — Grayscale, Threshold, Sepia | QREndlessPro',
+    title: 'Free Image to Black & White — Grayscale, Threshold, Sepia | QREndless',
     description:
       'Convert image to black and white online free. 4 modes: Grayscale, 1-bit threshold, high-contrast, sepia. Adjustable intensity + contrast. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-to-bw/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -60,13 +60,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free Image to Black & White — Grayscale, Threshold, Sepia | QREndlessPro',
+        alt: 'Free Image to Black & White — Grayscale, Threshold, Sepia | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image to Black & White — Grayscale, Threshold, Sepia | QREndlessPro',
+    title: 'Free Image to Black & White — Grayscale, Threshold, Sepia | QREndless',
     description:
       'Convert image to black and white online free. 4 modes: Grayscale, 1-bit threshold, high-contrast, sepia. Adjustable intensity + contrast. No upload, 100% browser-based.',
     images: ['/og-image.png'],
@@ -88,7 +88,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     '4 B&W modes: grayscale, 1-bit threshold, high-contrast, sepia',
     'Adjustable intensity slider for blending effect',
@@ -193,9 +193,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function Page() {

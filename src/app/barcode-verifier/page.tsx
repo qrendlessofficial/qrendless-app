@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import BarcodeVerifierClient from './BarcodeVerifierClient';
 
 export const metadata: Metadata = {
-  title: 'Free Barcode Verifier — Soft ISO Quality Grade Online | QREndlessPro',
+  title: 'Free Barcode Verifier — Soft ISO Quality Grade Online | QREndless',
   description:
     'Free online soft barcode verifier. Upload any barcode image and get a soft A-F ISO-style quality grade with 6-parameter breakdown (Decode, Contrast, Quiet Zone, Modulation, Defects, Edge Acuity). Decoded via ZXing, analyzed via Canvas pixel analysis. Soft verification — not ISO 15415/15416 certified. 100% browser-based, no signup.',
   keywords: [
@@ -35,8 +35,8 @@ export const metadata: Metadata = {
     'barcode verifier scan grade',
     'barcode quality parameters checker',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -56,18 +56,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Barcode Verifier — Soft ISO Quality Grade Online | QREndlessPro',
+    title: 'Free Barcode Verifier — Soft ISO Quality Grade Online | QREndless',
     description:
       'Upload any barcode image and get a soft A-F ISO-style quality grade with 6-parameter breakdown. Decoded via ZXing, analyzed via Canvas pixel analysis. Soft verification — not ISO 15415/15416 certified. Free, no signup.',
     url: 'https://qrendless.pro/barcode-verifier/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Verifier — QREndlessPro' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Verifier — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Barcode Verifier — Soft ISO Quality Grade Online | QREndlessPro',
+    title: 'Free Barcode Verifier — Soft ISO Quality Grade Online | QREndless',
     description: 'Soft A-F grade with 6-parameter breakdown. ZXing decode + Canvas pixel analysis. 100% browser-based, no signup.',
     images: ['/og-image.png'],
   },
@@ -154,7 +154,7 @@ const softwareSchema = {
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -177,9 +177,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function BarcodeVerifierPage() {

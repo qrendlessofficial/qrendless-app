@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfCropClient from './PdfCropClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Crop Online — Crop PDF Pages | QREndlessPro',
+  title: 'Free PDF Crop Online — Crop PDF Pages | QREndless',
   description:
     'Free online PDF crop tool. Trim margins from every page or specific pages. Crop in points or percent. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'pdf page crop online',
     'crop pdf white space',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Crop Online — Crop PDF Pages | QREndlessPro',
+    title: 'Free PDF Crop Online — Crop PDF Pages | QREndless',
     description:
       'Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-crop/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Crop Online — Crop PDF Pages | QREndlessPro',
+        alt: 'Free PDF Crop Online — Crop PDF Pages | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Crop Online — Crop PDF Pages | QREndlessPro',
+    title: 'Free PDF Crop Online — Crop PDF Pages | QREndless',
     description:
       'Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Crop margins from every page with one click',
     'Crop only specific pages (e.g. 1, 3, 5-7)',
@@ -187,14 +187,14 @@ const imageSchema = {
   url: 'https://qrendless.pro/og-image.png',
   name: 'Free PDF Crop Online — Crop PDF Pages',
   description:
-    'Preview of the QREndlessPro PDF crop tool. Upload a PDF, set top, bottom, left, and right margins in points or percent, apply to all pages or specific pages, then download the cropped PDF. 100% browser-based using pdf-lib.',
+    'Preview of the QREndless PDF crop tool. Upload a PDF, set top, bottom, left, and right margins in points or percent, apply to all pages or specific pages, then download the cropped PDF. 100% browser-based using pdf-lib.',
   width: '1200',
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfCropPage() {

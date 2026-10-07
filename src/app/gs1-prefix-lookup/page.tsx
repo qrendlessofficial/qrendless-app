@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import GS1PrefixLookupClient from './GS1PrefixLookupClient';
 
 export const metadata: Metadata = {
-  title: 'Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndlessPro',
+  title: 'Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndless',
   description:
     'Free online GS1 prefix lookup. Enter any EAN-13, EAN-8, UPC-A, GTIN-14, SSCC-18, or ISBN-13 barcode to instantly identify the country/region and GS1 Member Organization that issued its prefix. 250+ real GS1 prefix ranges. 100% browser-based, no signup, no API, no rate limit.',
   keywords: [
@@ -37,8 +37,8 @@ export const metadata: Metadata = {
     'gs1 member organization search',
     'barcode region identifier',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -58,18 +58,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndlessPro',
+    title: 'Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndless',
     description:
       'Enter any barcode (EAN-13, UPC-A, ISBN-13, GTIN-14, SSCC-18) to instantly identify the country/region and GS1 Member Organization that issued its prefix. 250+ real GS1 prefix ranges. 100% browser-based, free, no signup.',
     url: 'https://qrendless.pro/gs1-prefix-lookup/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free GS1 Prefix Lookup — QREndlessPro' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free GS1 Prefix Lookup — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndlessPro',
+    title: 'Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndless',
     description: 'Enter any barcode to identify its country/region and GS1 Member Organization. 250+ real prefix ranges, 100% browser-based, free.',
     images: ['/og-image.png'],
   },
@@ -156,7 +156,7 @@ const softwareSchema = {
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -179,9 +179,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function GS1PrefixLookupPage() {

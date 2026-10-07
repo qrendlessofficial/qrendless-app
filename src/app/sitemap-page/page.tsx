@@ -1,5 +1,5 @@
 /**
- * QREndlessPro — HTML Sitemap Page
+ * QREndless — HTML Sitemap Page
  * ─────────────────────────────────────────────────────────────────────────────
  * A crawlable HTML sitemap for Googlebot with proper <Link> tags to every page.
  * This provides:
@@ -28,9 +28,9 @@ import { Button } from '@/components/ui/button';
 // ─── Metadata ────────────────────────────────────────────────────────────────
 
 export const metadata: Metadata = {
-  title: 'Sitemap | QREndlessPro',
+  title: 'Sitemap | QREndless',
   description:
-    'Complete HTML sitemap for QREndlessPro — find all QR code tools, blog articles, and legal pages. Every page on the site listed with direct links.',
+    'Complete HTML sitemap for QREndless — find all QR code tools, blog articles, and legal pages. Every page on the site listed with direct links.',
   alternates: {
     canonical: `${BASE_URL}/sitemap-page/`,
   },
@@ -52,10 +52,10 @@ const TOOL_DISPLAY: Record<string, { label: string; desc: string }> = {
 };
 
 const UTILITY_DISPLAY: Record<string, { label: string; desc: string }> = {
-  about: { label: 'About Us', desc: 'Learn about QREndlessPro and our mission' },
+  about: { label: 'About Us', desc: 'Learn about QREndless and our mission' },
   contact: { label: 'Contact Us', desc: 'Get in touch with our team' },
   privacy: { label: 'Privacy Policy', desc: 'How we handle your data and privacy' },
-  terms: { label: 'Terms of Service', desc: 'Terms and conditions for using QREndlessPro' },
+  terms: { label: 'Terms of Service', desc: 'Terms and conditions for using QREndless' },
   disclaimer: { label: 'Disclaimer', desc: 'Legal disclaimer and limitations' },
   cookies: { label: 'Cookie Policy', desc: 'How we use cookies and tracking technologies' },
 };
@@ -118,12 +118,12 @@ export default function SitemapPage() {
                 Sitemap
               </h1>
               <p className="text-sm text-muted-foreground">
-                QREndlessPro
+                QREndless
               </p>
             </div>
           </div>
           <p className="text-sm sm:text-base text-muted-foreground max-w-2xl leading-relaxed">
-            A complete index of every page on QREndlessPro. All{' '}
+            A complete index of every page on QREndless. All{' '}
             <Badge variant="secondary" className="text-xs font-semibold">
               {totalPages}
             </Badge>{' '}
@@ -145,7 +145,7 @@ export default function SitemapPage() {
                 href="/"
                 className="group inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 transition-colors"
               >
-                <span className="group-hover:underline">QREndlessPro — Free QR Code Toolkit</span>
+                <span className="group-hover:underline">QREndless — Free QR Code Toolkit</span>
                 <svg
                   className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
                   viewBox="0 0 24 24"

@@ -130,7 +130,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Does the image flipper work offline?',
-    a: 'Yes, if you install QREndlessPro as a PWA. After the first load, the page is cached by your service worker and the Canvas API runs locally — so you can flip images even with no internet connection. Without the PWA install, you need a connection to load the page first.',
+    a: 'Yes, if you install QREndless as a PWA. After the first load, the page is cached by your service worker and the Canvas API runs locally — so you can flip images even with no internet connection. Without the PWA install, you need a connection to load the page first.',
   },
 ];
 

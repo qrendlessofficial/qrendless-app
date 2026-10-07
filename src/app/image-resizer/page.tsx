@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ImageResizerClient from './ImageResizerClient';
 
 export const metadata: Metadata = {
-  title: 'Free Image Resizer Online — Resize Photo by Pixels or % | QREndlessPro',
+  title: 'Free Image Resizer Online — Resize Photo by Pixels or % | QREndless',
   description:
     'Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.',
   keywords: [
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     'resize image without losing quality',
     'free online photo resizer no signup',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-resizer/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -60,13 +60,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free Image Resizer — Resize Images by Pixels or Percentage | QREndlessPro',
+        alt: 'Free Image Resizer — Resize Images by Pixels or Percentage | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Resizer Online — Resize Photo by Pixels or % | QREndlessPro',
+    title: 'Free Image Resizer Online — Resize Photo by Pixels or % | QREndless',
     description:
       'Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.',
     images: ['/og-image.png'],
@@ -88,7 +88,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Resize by exact pixel width and height',
     'Resize by percentage (10% to 200%)',
@@ -193,9 +193,9 @@ const imageSchema = {
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function ImageResizerPage() {

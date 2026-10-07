@@ -20,7 +20,7 @@ const tools = [
 
 const features = [
   { title: 'Auto-Creates 6 SEO Pages', desc: 'Each tool gets a dedicated page with unique content, H1, FAQ — perfect for AdSense.' },
-  { title: 'Gutenberg Blocks', desc: '6 custom blocks appear in the block editor under "QREndlessPro QR Tools".' },
+  { title: 'Gutenberg Blocks', desc: '6 custom blocks appear in the block editor under "QREndless QR Tools".' },
   { title: 'Shortcodes', desc: 'Use [qr_generator], [qr_scanner], etc. in any post or page.' },
   { title: 'WP Cron Automation', desc: 'Auto-generate QR codes for new blog posts and WooCommerce products.' },
   { title: 'Analytics Dashboard', desc: 'Track tool page views in WordPress admin — no external analytics.' },
@@ -169,7 +169,7 @@ export default function WordPressPluginPage() {
                 ✅ Now Live on WordPress.org · v1.0.5 · GPL v2
               </Badge>
               <h1 className="text-white font-extrabold text-xl sm:text-2xl lg:text-4xl tracking-tight mb-3">
-                QREndlessPro QR Tools
+                QREndless QR Tools
               </h1>
               <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
                 6 free QR code tools for WordPress. Auto-creates SEO pages, Gutenberg blocks, shortcodes, and WP Cron automation. 100% browser-based — zero server processing.
@@ -379,7 +379,7 @@ export default function WordPressPluginPage() {
           {/* Footer */}
           <div className="mt-8 pt-6 border-t border-border/20 text-center">
             <p className="text-[11px] text-muted-foreground/40">
-              © {new Date().getFullYear()} QREndlessPro. Plugin powered by <Link href="/" className="text-primary underline">qrendless.pro</Link> — 100% browser-based QR tools.
+              © {new Date().getFullYear()} QREndless. Plugin powered by <Link href="/" className="text-primary underline">qrendless.pro</Link> — 100% browser-based QR tools.
             </p>
           </div>
         </div>

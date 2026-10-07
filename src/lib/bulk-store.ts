@@ -959,7 +959,7 @@ export const useBulkStore = create<BulkQRState>((set, get) => ({
     // 🔴 FIX U9: Reset document.title on cancel so the tab doesn't stay as
     // "(45%) QR Generation..." if the user cancels mid-generation and navigates away.
     if (typeof document !== 'undefined') {
-      document.title = 'QREndlessPro';
+      document.title = 'QREndless';
     }
     set((state) => ({
       generationCancelled: true,

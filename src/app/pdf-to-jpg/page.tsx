@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfToJpgClient from './PdfToJpgClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF to JPG Converter Online — PDF to Images | QREndlessPro',
+  title: 'Free PDF to JPG Converter Online — PDF to Images | QREndless',
   description:
     'Free online PDF to JPG converter. Turn each PDF page into a JPG or PNG image, then download all as a ZIP. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'pdf screenshot to jpg',
     'pdf to jpeg',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF to JPG Converter Online — PDF to Images | QREndlessPro',
+    title: 'Free PDF to JPG Converter Online — PDF to Images | QREndless',
     description:
       'Free online PDF to JPG converter. Render each PDF page as a JPG or PNG image, then download all as a ZIP. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-to-jpg/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF to JPG Converter — PDF to Images | QREndlessPro',
+        alt: 'Free PDF to JPG Converter — PDF to Images | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF to JPG Converter Online — PDF to Images | QREndlessPro',
+    title: 'Free PDF to JPG Converter Online — PDF to Images | QREndless',
     description:
       'Free online PDF to JPG converter. Render each page as JPG or PNG, download all as ZIP. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Convert every PDF page to a JPG or PNG image',
     'Pick image quality (50% to 100%)',

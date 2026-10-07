@@ -281,7 +281,7 @@ function JsonLdSchemas() {
         name: 'Can I generate bulk QR codes for UPI payments?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, QREndlessPro supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
+          text: 'Yes, QREndless supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
         },
       },
       {
@@ -314,7 +314,7 @@ function JsonLdSchemas() {
   const softwareSchema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'QREndlessPro Bulk QR Code Generator',
+    name: 'QREndless Bulk QR Code Generator',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Web',
     offers: {
@@ -354,7 +354,7 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
     name: 'How to Generate Bulk QR Codes',
-    description: 'Step-by-step guide to generating up to 5,000 QR codes at once using QREndlessPro — free, browser-based, no sign-up required.',
+    description: 'Step-by-step guide to generating up to 5,000 QR codes at once using QREndless — free, browser-based, no sign-up required.',
     totalTime: 'PT3M',
     step: [
       {
@@ -1101,7 +1101,7 @@ function TestimonialsSection() {
       <SectionHeader
         badge="Trusted by Thousands"
         title="What Our Users Say"
-        description="Join 8,700+ professionals who generate bulk QR codes with QREndlessPro every month."
+        description="Join 8,700+ professionals who generate bulk QR codes with QREndless every month."
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
@@ -1182,8 +1182,8 @@ function FeatureComparisonSection() {
     <SectionWrapper className="bg-background" id="comparison">
       <SectionHeader
         badge="Comparison"
-        title="QREndlessPro vs. Manual vs. Competitors"
-        description="See why thousands choose QREndlessPro for bulk QR code generation. Every feature is free — no premium tiers, no hidden costs."
+        title="QREndless vs. Manual vs. Competitors"
+        description="See why thousands choose QREndless for bulk QR code generation. Every feature is free — no premium tiers, no hidden costs."
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <div className="overflow-x-auto overscroll-x-contain -mx-4 sm:mx-0" style={{ overscrollBehaviorY: 'none' }}>
@@ -1193,7 +1193,7 @@ function FeatureComparisonSection() {
               <th className="text-left p-4 font-semibold text-foreground">Feature</th>
               <th className="text-center p-4 font-semibold text-primary dark:text-foreground">
                 <div className="flex flex-col items-center gap-1">
-                  <span className="text-xs uppercase tracking-wider">QREndlessPro</span>
+                  <span className="text-xs uppercase tracking-wider">QREndless</span>
                   <Badge className="bg-primary text-primary-foreground border-0 text-xs">Recommended</Badge>
                 </div>
               </th>
@@ -1672,7 +1672,7 @@ function FAQSection() {
     },
     {
       q: 'Can I generate bulk QR codes for UPI payments?',
-      a: 'Yes, QREndlessPro supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
+      a: 'Yes, QREndless supports UPI payment QR codes in bulk. Import vendor details via CSV, and generate unique UPI QR codes for each vendor or product. Compatible with all major UPI apps including Google Pay, PhonePe, and Paytm.',
     },
     {
       q: 'How do I print bulk QR codes on sticker paper?',
@@ -1766,7 +1766,7 @@ function FinalCTASection() {
           })}
         </div>
         <p className="text-white/40 text-xs">
-          QREndlessPro · 100% Browser-Based Bulk QR Generation · No Server Processing · Your Data Never Leaves Your Device
+          QREndless · 100% Browser-Based Bulk QR Generation · No Server Processing · Your Data Never Leaves Your Device
         </p>
       </div>
     </section>

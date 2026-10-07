@@ -111,7 +111,7 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
             url: "https://qrendless.pro/",
             publisher: {
               "@type": "Organization",
-              name: "QREndlessPro",
+              name: "QREndless",
               url: "https://qrendless.pro/",
             },
           }),

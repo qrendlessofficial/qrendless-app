@@ -263,7 +263,7 @@ export function PWAInstallBanner() {
       <div
         className={`fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-[70] flex justify-end pb-[max(0,env(safe-area-inset-bottom))] max-w-[calc(100vw-1.5rem)] ${animatingOut ? 'animate-pwa-banner-out' : 'animate-pwa-banner-in'}`}
         role="dialog"
-        aria-label="Install QREndlessPro on iPhone — instructions"
+        aria-label="Install QREndless on iPhone — instructions"
       >
         <div className="w-full max-w-[22rem] sm:max-w-sm flex items-center gap-2.5 rounded-2xl border border-border/60 bg-background/95 backdrop-blur-md shadow-xl shadow-black/25 px-3 py-2 sm:px-3.5 sm:py-2.5">
           <div className="shrink-0 h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md shadow-primary/30">
@@ -271,7 +271,7 @@ export function PWAInstallBanner() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-[12px] sm:text-[13px] font-semibold text-foreground leading-tight">
-              Install QREndlessPro
+              Install QREndless
             </p>
             <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-tight mt-0.5 flex items-center gap-1">
               <Share className="h-3 w-3 shrink-0" />
@@ -297,7 +297,7 @@ export function PWAInstallBanner() {
     <div
       className={`fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-[70] flex justify-end pb-[max(0,env(safe-area-inset-bottom))] max-w-[calc(100vw-1.5rem)] ${animatingOut ? 'animate-pwa-banner-out' : 'animate-pwa-banner-in'}`}
       role="dialog"
-      aria-label="Install QREndlessPro app"
+      aria-label="Install QREndless app"
     >
       <div className="w-full max-w-[22rem] sm:max-w-sm flex items-center gap-2.5 rounded-2xl border border-border/60 bg-background/95 backdrop-blur-md shadow-xl shadow-black/25 px-3 py-2 sm:px-3.5 sm:py-2.5">
         {/* Brand icon — smaller */}
@@ -308,7 +308,7 @@ export function PWAInstallBanner() {
         {/* Text — more compact */}
         <div className="flex-1 min-w-0">
           <p className="text-[12px] sm:text-[13px] font-semibold text-foreground leading-tight">
-            Install QREndlessPro
+            Install QREndless
           </p>
           <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
             Add to home screen for offline access

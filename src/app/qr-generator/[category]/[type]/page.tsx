@@ -31,21 +31,21 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ category: string; type: string }> }): Promise<Metadata> {
   const { category, type } = await params;
   const td = loadTypeData()[`${category}/${type}`];
-  if (!td) return { title: 'Type Not Found | QREndlessPro' };
+  if (!td) return { title: 'Type Not Found | QREndless' };
 
   const n = td.cleanName || td.typeName.replace(/\s+QR$/i, '').trim();
   const a = /^[AEIOUaeiou]/.test(n) ? 'an' : 'a';
-  const t = `${n} QR Code Generator — Free, No Sign-up | QREndlessPro`;
+  const t = `${n} QR Code Generator — Free, No Sign-up | QREndless`;
   const d = `Create ${a} ${n} QR code for free. ${td.typeDescription} No sign-up, no watermark, 100% browser-based. Part of ${td.categoryName} QR codes.`;
   const u = `${BASE_URL}/qr-generator/${category}/${type}/`;
 
   return {
     title: t, description: d,
     keywords: [`${n.toLowerCase()} QR code`, `${n.toLowerCase()} QR code generator`, `free ${n.toLowerCase()} QR code`, `create ${n.toLowerCase()} QR code`, `${td.categoryName.toLowerCase()} QR code`, 'free QR code generator', 'no sign-up QR code', 'browser-based QR code'],
-    creator: 'QREndlessPro', publisher: 'QREndlessPro',
+    creator: 'QREndless', publisher: 'QREndless',
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 } },
     alternates: { canonical: u, languages: { en: u, 'x-default': u } },
-    openGraph: { title: t, description: d, url: u, siteName: 'QREndlessPro', type: 'website', locale: 'en_US', images: [{ url: '/og-image.png', width: 1200, height: 630, alt: `${n} QR Code Generator — QREndlessPro` }] },
+    openGraph: { title: t, description: d, url: u, siteName: 'QREndless', type: 'website', locale: 'en_US', images: [{ url: '/og-image.png', width: 1200, height: 630, alt: `${n} QR Code Generator — QREndless` }] },
     twitter: { card: 'summary_large_image', title: t, description: d, images: ['/og-image.png'] },
   };
 }
@@ -59,7 +59,7 @@ export default async function QRGeneratorTypePage({ params }: { params: Promise<
   const u = `${BASE_URL}/qr-generator/${category}/${type}/`;
   const a = /^[AEIOUaeiou]/.test(n) ? 'an' : 'a';
 
-  const p = `The ${n} QR code generator on QREndlessPro lets you create a scannable ${n} QR code in seconds — entirely in your browser, with no sign-up, no watermark, and no data ever leaving your device. ${td.typeDescription} This QR code is part of the ${td.categoryName} category.
+  const p = `The ${n} QR code generator on QREndless lets you create a scannable ${n} QR code in seconds — entirely in your browser, with no sign-up, no watermark, and no data ever leaving your device. ${td.typeDescription} This QR code is part of the ${td.categoryName} category.
 
 To create your ${n} QR code, simply fill in the required fields in the form above and the QR image updates in real time. You can then download it as PNG, SVG, PDF, EPS, JPG, WebP, or transparent PNG. Every export is free, instant, and processed locally on your device.
 
@@ -91,7 +91,7 @@ ${n} QR codes are static, meaning the encoded data is fixed at generation time a
 
   const features = [`Free ${n} QR code`, 'No sign-up required', 'No watermark', '100% browser-based', 'Export PNG, SVG, PDF, EPS', 'Works offline (PWA)'];
 
-  const jl = { '@context': 'https://schema.org', '@type': 'WebApplication', name: `${n} QR Code Generator`, description: td.typeDescription, url: u, applicationCategory: 'UtilityApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, creator: { '@type': 'Organization', name: 'QREndlessPro', url: BASE_URL } };
+  const jl = { '@context': 'https://schema.org', '@type': 'WebApplication', name: `${n} QR Code Generator`, description: td.typeDescription, url: u, applicationCategory: 'UtilityApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, creator: { '@type': 'Organization', name: 'QREndless', url: BASE_URL } };
   const fjl = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
   const hjl = { '@context': 'https://schema.org', '@type': 'HowTo', name: `How to Create a ${n} QR Code`, description: `Step-by-step guide.`, totalTime: 'PT2M', step: steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: `Step ${i + 1}`, text: s })) };
 

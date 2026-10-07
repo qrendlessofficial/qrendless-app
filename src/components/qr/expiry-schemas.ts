@@ -52,7 +52,7 @@ export const expiryFaqSchema: JsonLdSchema = {
       name: 'My QR code is dynamic and expired. What do I do?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'If your dynamic QR code has expired, you need to create a new QR code. Use QREndlessPro\'s free QR generator to create a static QR code that will never expire. If the old QR code image is blurry, run it through the QR Enhancer first to sharpen it.',
+        text: 'If your dynamic QR code has expired, you need to create a new QR code. Use QREndless\'s free QR generator to create a static QR code that will never expire. If the old QR code image is blurry, run it through the QR Enhancer first to sharpen it.',
       },
     },
     {
@@ -114,7 +114,7 @@ export const expiryHowToSchema: JsonLdSchema = {
     'Upload any QR code image and instantly find out if it is static (never expires) or dynamic (may expire). Free, browser-based, no sign-up.',
   estimatedCost: { '@type': 'MonetaryAmount', currency: 'USD', value: '0' },
   totalTime: 'PT2S',
-  tool: [{ '@type': 'HowToTool', name: 'QREndlessPro QR Code Expiry Checker' }],
+  tool: [{ '@type': 'HowToTool', name: 'QREndless QR Code Expiry Checker' }],
   step: [
     {
       '@type': 'HowToStep',
@@ -146,7 +146,7 @@ export const expiryHowToSchema: JsonLdSchema = {
 export const expirySoftwareSchema: JsonLdSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'QREndlessPro QR Code Expiry Checker',
+  name: 'QREndless QR Code Expiry Checker',
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'Web',
   url: 'https://qrendless.pro/qr-expiry-checker/',
@@ -161,12 +161,12 @@ export const expirySoftwareSchema: JsonLdSchema = {
   },
   author: {
     '@type': 'Organization',
-    name: 'QREndlessPro',
+    name: 'QREndless',
     url: 'https://qrendless.pro',
   },
   publisher: {
     '@type': 'Organization',
-    name: 'QREndlessPro',
+    name: 'QREndless',
     url: 'https://qrendless.pro',
   },
   description:
@@ -223,7 +223,7 @@ export const expiryWebAppSchema: JsonLdSchema = {
   },
   author: {
     '@type': 'Organization',
-    name: 'QREndlessPro',
+    name: 'QREndless',
     url: 'https://qrendless.pro',
   },
   featureList: [

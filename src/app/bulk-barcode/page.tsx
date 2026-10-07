@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import BulkBarcodeClient from './BulkBarcodeClient';
 
 export const metadata: Metadata = {
-  title: 'Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndlessPro',
+  title: 'Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndless',
   description:
     'Free bulk barcode generator. Paste 100+ barcodes or upload a CSV, pick a type (Code128, EAN-13, UPC-A, Data Matrix, PDF417…), and download them all at once as a ZIP of PNGs or a print-ready grid PDF. 100% browser-based, no signup.',
   keywords: [
@@ -31,8 +31,8 @@ export const metadata: Metadata = {
     'bulk barcode download zip',
     'barcode batch creation tool',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -52,18 +52,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndlessPro',
+    title: 'Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndless',
     description:
       'Paste 100+ barcodes or upload a CSV. Generate Code128, EAN-13, UPC-A, Data Matrix, PDF417 in bulk. Download as ZIP or grid PDF. 100% browser-based, free.',
     url: 'https://qrendless.pro/bulk-barcode/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Bulk Barcode Generator — QREndlessPro' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Bulk Barcode Generator — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndlessPro',
+    title: 'Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndless',
     description: 'Generate 100+ barcodes from a CSV or list. Download as ZIP of PNGs or grid PDF. Free, browser-based.',
     images: ['/og-image.png'],
   },
@@ -134,7 +134,7 @@ const softwareSchema = {
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -157,9 +157,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function BulkBarcodePage() {

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import ZPLGeneratorClient from './ZPLGeneratorClient';
 
 export const metadata: Metadata = {
-  title: 'Free ZPL Generator — Zebra Programming Language Labels | QREndlessPro',
+  title: 'Free ZPL Generator — Zebra Programming Language Labels | QREndless',
   description:
     'Free online ZPL (Zebra Programming Language) II generator. Generate ZPL labels for Zebra, Honeywell, and TSC industrial label printers. 10 barcode types (Code 128, EAN-13, UPC-A, ITF, Code 39, PDF417, Data Matrix, QR Code, GS1 DataBar, EAN-8). Live ZPL text + PNG preview via bwip-js. Copy ZPL or download .zpl file. 100% browser-based, no signup.',
   keywords: [
@@ -37,8 +37,8 @@ export const metadata: Metadata = {
     'zpl barcode code 128 generator',
     'zpl label preview online',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -58,18 +58,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free ZPL Generator — Zebra Programming Language Labels | QREndlessPro',
+    title: 'Free ZPL Generator — Zebra Programming Language Labels | QREndless',
     description:
       'Generate ZPL II labels for Zebra, Honeywell, and TSC industrial label printers. 10 barcode types, live ZPL text + PNG preview, copy or download .zpl file. Free, no signup.',
     url: 'https://qrendless.pro/zpl-generator/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free ZPL Generator — QREndlessPro' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free ZPL Generator — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free ZPL Generator — Zebra Programming Language Labels | QREndlessPro',
+    title: 'Free ZPL Generator — Zebra Programming Language Labels | QREndless',
     description:
       'Generate ZPL II labels for Zebra / Honeywell / TSC printers. 10 barcode types, live preview, copy or download .zpl. Free, no signup.',
     images: ['/og-image.png'],
@@ -157,7 +157,7 @@ const softwareSchema = {
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -180,9 +180,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function ZPLGeneratorPage() {

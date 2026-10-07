@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import BarcodeGeneratorClient from './BarcodeGeneratorClient';
 
 export const metadata: Metadata = {
-  title: 'Free Barcode Generator — 100+ Barcode Types Online | QREndlessPro',
+  title: 'Free Barcode Generator — 100+ Barcode Types Online | QREndless',
   description: 'Free online barcode generator. Create Code128, EAN-13, UPC-A, Data Matrix, PDF417, Aztec and 100+ barcode types. No signup, no watermark. Download as PNG or SVG. 100% browser-based.',
   keywords: [
     'barcode generator',
@@ -42,17 +42,17 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Barcode Generator — 100+ Barcode Types Online | QREndlessPro',
+    title: 'Free Barcode Generator — 100+ Barcode Types Online | QREndless',
     description: 'Free online barcode generator. Create Code128, EAN-13, UPC-A, Data Matrix, PDF417 and 100+ barcode types. No signup. Download PNG or SVG. 100% browser-based.',
     url: 'https://qrendless.pro/barcode-generator/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'QREndlessPro Free Barcode Generator' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'QREndless Free Barcode Generator' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Barcode Generator — 100+ Barcode Types Online | QREndlessPro',
+    title: 'Free Barcode Generator — 100+ Barcode Types Online | QREndless',
     description: 'Free online barcode generator. 100+ types. No signup. Download PNG or SVG.',
     images: ['/og-image.png'],
   },
@@ -75,7 +75,7 @@ const faqSchema = {
     { '@type': 'Question', name: 'Is the barcode generator free?', acceptedAnswer: { '@type': 'Answer', text: 'Yes. No signup, no API key, no watermark. Generate unlimited barcodes in 100+ types. Free forever.' } },
     { '@type': 'Question', name: 'What barcode types are supported?', acceptedAnswer: { '@type': 'Answer', text: 'Code128, Code39, EAN-13, UPC-A, Data Matrix, PDF417, Aztec, GS1 DataBar, postal codes, and 100+ more types. All generated in your browser.' } },
     { '@type': 'Question', name: 'Can I download barcodes as SVG?', acceptedAnswer: { '@type': 'Answer', text: 'Yes. Download as PNG (raster) or SVG (vector, scalable for print). Both formats are free.' } },
-    { '@type': 'Question', name: 'Does it work offline?', acceptedAnswer: { '@type': 'Answer', text: 'The barcode generator runs 100% in your browser. If you install QREndlessPro as a PWA, it works offline after first load.' } },
+    { '@type': 'Question', name: 'Does it work offline?', acceptedAnswer: { '@type': 'Answer', text: 'The barcode generator runs 100% in your browser. If you install QREndless as a PWA, it works offline after first load.' } },
   ],
 };
 
@@ -89,7 +89,7 @@ const softwareSchema = {
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -112,9 +112,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function BarcodeGeneratorPage() {

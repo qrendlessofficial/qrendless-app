@@ -28,11 +28,11 @@ export async function generateMetadata({
   const post = getBlogPost(slug);
 
   if (!post) {
-    return { title: 'Article Not Found | QREndlessPro' };
+    return { title: 'Article Not Found | QREndless' };
   }
 
   return {
-    title: `${post.title} | QREndlessPro Blog`,
+    title: `${post.title} | QREndless Blog`,
     description: post.description,
     robots: { index: true, follow: true },
     keywords: [
@@ -60,10 +60,10 @@ export async function generateMetadata({
       canonical: `https://qrendless.pro/blog/${post.slug}/`,
     },
     openGraph: {
-      title: `${post.title} | QREndlessPro Blog`,
+      title: `${post.title} | QREndless Blog`,
       description: post.description,
       url: `https://qrendless.pro/blog/${post.slug}/`,
-      siteName: 'QREndlessPro',
+      siteName: 'QREndless',
       type: 'article',
       publishedTime: post.publishedAt,
       images: [
@@ -110,12 +110,12 @@ export default async function BlogArticleRoutePage({
     dateModified: post.publishedAt,
     author: {
       '@type': 'Organization',
-      name: 'QREndlessPro',
+      name: 'QREndless',
       url: 'https://qrendless.pro',
     },
     publisher: {
       '@type': 'Organization',
-      name: 'QREndlessPro',
+      name: 'QREndless',
       url: 'https://qrendless.pro',
       logo: {
         '@type': 'ImageObject',
@@ -232,14 +232,14 @@ export default async function BlogArticleRoutePage({
       totalTime: 'PT30S',
       tool: {
         '@type': 'HowToTool',
-        name: 'QREndlessPro Free QR Code Generator',
+        name: 'QREndless Free QR Code Generator',
       },
       step: [
         {
           '@type': 'HowToStep',
           position: 1,
           name: 'Open the QR Code Generator',
-          text: 'Go to the QREndlessPro Free QR Code Generator. The tool runs entirely in your browser — your WiFi password is never sent to any server.',
+          text: 'Go to the QREndless Free QR Code Generator. The tool runs entirely in your browser — your WiFi password is never sent to any server.',
           url: 'https://qrendless.pro/qr-generator/',
         },
         {

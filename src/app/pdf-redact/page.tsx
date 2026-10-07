@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfRedactClient from './PdfRedactClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Redaction Online — Black Out Text in PDF | QREndlessPro',
+  title: 'Free PDF Redaction Online — Black Out Text in PDF | QREndless',
   description:
     'Free online PDF redaction tool. Search any word or phrase in your PDF and black out every match with a solid black rectangle. 100% browser-based using pdf.js and pdf-lib — no signup, no watermark, no server upload. Your PDF never leaves your device.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'pdf redaction online',
     'free pdf redactor',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Redaction Online — Black Out Text in PDF | QREndlessPro',
+    title: 'Free PDF Redaction Online — Black Out Text in PDF | QREndless',
     description:
       'Free online PDF redaction tool. Search a word or phrase and black out every match in your PDF. 100% browser-based — no signup, no server upload.',
     url: 'https://qrendless.pro/pdf-redact/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Redaction — Black Out Text in PDF | QREndlessPro',
+        alt: 'Free PDF Redaction — Black Out Text in PDF | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Redaction Online — Black Out Text in PDF | QREndlessPro',
+    title: 'Free PDF Redaction Online — Black Out Text in PDF | QREndless',
     description:
       'Free online PDF redaction tool. Search a word or phrase and black out every match in your PDF. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Search a word or phrase across the whole PDF',
     'Finds every match on every page',
@@ -186,14 +186,14 @@ const imageSchema = {
   url: 'https://qrendless.pro/og-image.png',
   name: 'Free PDF Redaction — Black Out Text in PDF',
   description:
-    'Preview of the QREndlessPro PDF redaction tool. Upload a PDF, type a keyword, find every match, and black out all of them. 100% browser-based.',
+    'Preview of the QREndless PDF redaction tool. Upload a PDF, type a keyword, find every match, and black out all of them. 100% browser-based.',
   width: '1200',
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfRedactPage() {

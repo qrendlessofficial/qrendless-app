@@ -249,7 +249,7 @@ export default function TextCaseConverterClient() {
   return (
     <GeneratorToolShell
       title="Text Case Converter"
-      seoTitle="Free Text Case Converter Online — UPPER lower Title camelCase | QREndlessPro"
+      seoTitle="Free Text Case Converter Online — UPPER lower Title camelCase | QREndless"
       seoDescription="Convert text between 9 case formats: UPPERCASE, lowercase, Title Case, Sentence case, camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE. Live preview, copy & swap. 100% browser-based, free, no signup."
       features={[
         {

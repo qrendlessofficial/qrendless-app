@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfExtractPagesClient from './PdfExtractPagesClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndlessPro',
+  title: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndless',
   description:
     'Free online PDF page extractor. Pick the pages you want (1, 3, 5-7) and download a new PDF with only those pages. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.',
   keywords: [
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     'save only some pdf pages',
     'copy pdf pages to new pdf',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -46,11 +46,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndlessPro',
+    title: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndless',
     description:
       'Free online PDF page extractor. Pick the pages you want and download a new PDF with only those pages. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-extract-pages/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndlessPro',
+        alt: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndlessPro',
+    title: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndless',
     description:
       'Free online PDF page extractor. Pick the pages you want and download a new PDF with only those pages. 100% browser-based.',
     images: ['/og-image.png'],
@@ -86,7 +86,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
   },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Pick single pages or ranges (e.g. 1, 3, 5-7)',
     'Build one new PDF with only the pages you pick',
@@ -187,14 +187,14 @@ const imageSchema = {
   url: 'https://qrendless.pro/og-image.png',
   name: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF',
   description:
-    'Preview of the QREndlessPro PDF page extractor. Upload a PDF, type the page numbers or ranges you want, and download a new PDF with only those pages. 100% browser-based.',
+    'Preview of the QREndless PDF page extractor. Upload a PDF, type the page numbers or ranges you want, and download a new PDF with only those pages. 100% browser-based.',
   width: '1200',
   height: '630',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function PdfExtractPagesPage() {

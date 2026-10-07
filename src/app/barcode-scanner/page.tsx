@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import BarcodeScannerClient from './BarcodeScannerClient';
 
 export const metadata: Metadata = {
-  title: 'Free Barcode Scanner Online — Camera, Upload, URL | QREndlessPro',
+  title: 'Free Barcode Scanner Online — Camera, Upload, URL | QREndless',
   description: 'Free online barcode scanner. Scan barcodes from camera, upload images, or paste URLs. Decode Code128, EAN-13, UPC-A, Data Matrix, PDF417, QR codes and 13+ formats. Batch scan 100+ images. Export to CSV. 100% browser-based, no signup.',
   keywords: [
     'barcode scanner',
@@ -38,8 +38,8 @@ export const metadata: Metadata = {
     'barcode decoder online',
     'zxing barcode scanner online',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -59,17 +59,17 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Barcode Scanner Online — Camera, Upload, URL | QREndlessPro',
+    title: 'Free Barcode Scanner Online — Camera, Upload, URL | QREndless',
     description: 'Scan barcodes from camera, upload images, or paste URLs. Decode Code128, EAN-13, UPC-A, Data Matrix, PDF417, QR + 13+ formats. Batch scan 100+ images. CSV export. 100% browser-based.',
     url: 'https://qrendless.pro/barcode-scanner/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Scanner — QREndlessPro' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Scanner — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Barcode Scanner Online — Camera, Upload, URL | QREndlessPro',
+    title: 'Free Barcode Scanner Online — Camera, Upload, URL | QREndless',
     description: 'Scan barcodes from camera, upload, or URL. 13+ formats. Batch scan. CSV export. 100% browser-based, free.',
     images: ['/og-image.png'],
   },
@@ -97,7 +97,7 @@ const softwareSchema = {
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-  publisher: { '@type': 'Organization', name: 'QREndlessPro', url: 'https://qrendless.pro' },
+  publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
 };
 
 const breadcrumbSchema = {
@@ -120,9 +120,9 @@ const imageSchema = {
   height: '768',
   license: 'https://qrendless.pro/terms/',
   acquireLicensePage: 'https://qrendless.pro/terms/',
-  creditText: 'QREndlessPro',
-  creator: { '@type': 'Organization', name: 'QREndlessPro' },
-  copyrightNotice: 'QREndlessPro',
+  creditText: 'QREndless',
+  creator: { '@type': 'Organization', name: 'QREndless' },
+  copyrightNotice: 'QREndless',
 };
 
 export default function BarcodeScannerPage() {

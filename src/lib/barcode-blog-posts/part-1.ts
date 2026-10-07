@@ -2,7 +2,7 @@ import { QrCode, ScanLine, Code2 } from 'lucide-react';
 import type { BlogPost } from '../blog-data';
 
 /**
- * QREndlessPro — Barcode Blog Posts (Batch 1)
+ * QREndless — Barcode Blog Posts (Batch 1)
  * ─────────────────────────────────────────────────────────────────────────────
  * Three SEO-optimized blog posts for the barcode tools:
  *   1. Free Barcode Generator Guide

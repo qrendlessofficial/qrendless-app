@@ -37,8 +37,8 @@ export const metadata: Metadata = {
     'bulk vCard QR codes',
     '5000 QR codes',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     description:
       'Free bulk QR code generator online — create 5,000+ codes from CSV. Print-ready Grid PDFs, sequential numbering, ZIP download. No sign-up required.',
     url: 'https://qrendless.pro/bulk-qr/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -70,7 +70,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Bulk QR Code Generator — QREndlessPro',
+        alt: 'Bulk QR Code Generator — QREndless',
       },
     ],
   },

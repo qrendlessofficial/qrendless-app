@@ -572,7 +572,7 @@ export default function BulkDownloadPanel() {
 
     // ─── Step 5: Reset document title on finish ───────────────────────────
     if (typeof document !== 'undefined') {
-      document.title = 'QREndlessPro';
+      document.title = 'QREndless';
     }
 
     // Scannability check: verify each generated QR can be re-created without error
@@ -607,7 +607,7 @@ export default function BulkDownloadPanel() {
       // permanently disabled → user can't download their QR codes.
       setIsGenerating(false);
       if (typeof document !== 'undefined') {
-        document.title = 'QREndlessPro';
+        document.title = 'QREndless';
       }
     }
   }, [batchUpdateRowStatus, setIsGenerating, setGeneratedCount, setGenerationProgress, setGenerationCancelled, setGenerationSpeed, benchmarkDevice, forceGCHint, generationStartTime]);
@@ -728,7 +728,7 @@ export default function BulkDownloadPanel() {
     }
     doc.setFontSize(8);
     doc.setTextColor(150, 150, 150);
-    doc.text(`QR #${index + 1} | QREndlessPro | ${new Date().toLocaleString()}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+    doc.text(`QR #${index + 1} | QREndless | ${new Date().toLocaleString()}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
     return doc.output('blob');
   }
 
@@ -789,7 +789,7 @@ export default function BulkDownloadPanel() {
     // Footer on last page
     doc.setFontSize(7);
     doc.setTextColor(180, 180, 180);
-    doc.text(`QREndlessPro Bulk | ${contents.length} QR Codes | ${new Date().toLocaleDateString()}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+    doc.text(`QREndless Bulk | ${contents.length} QR Codes | ${new Date().toLocaleDateString()}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
 
     return doc.output('blob');
   }
@@ -809,8 +809,8 @@ export default function BulkDownloadPanel() {
     const epsLines: string[] = [];
     epsLines.push('%!PS-Adobe-3.0 EPSF-3.0');
     epsLines.push(`%%BoundingBox: 0 0 ${Math.ceil(sizePt)} ${Math.ceil(sizePt)}`);
-    epsLines.push(`%%Title: QR Code ${index + 1} - QREndlessPro`);
-    epsLines.push(`%%Creator: QREndlessPro`);
+    epsLines.push(`%%Title: QR Code ${index + 1} - QREndless`);
+    epsLines.push(`%%Creator: QREndless`);
     epsLines.push(`%%CreationDate: ${new Date().toISOString()}`);
     epsLines.push('%%EndComments');
     epsLines.push('/rectfill { /h exch def /w exch def /y exch def /x exch def newpath x y moveto w 0 rlineto 0 h rlineto w neg 0 rlineto closepath fill } def');
@@ -1087,7 +1087,7 @@ export default function BulkDownloadPanel() {
       }
       setDownloading(false);
       setDownloadPhase(downloadCancelRef.current ? 'idle' : 'done');
-      if (typeof document !== 'undefined') document.title = 'QREndlessPro';
+      if (typeof document !== 'undefined') document.title = 'QREndless';
       return;
     }
 
@@ -1103,7 +1103,7 @@ export default function BulkDownloadPanel() {
     } finally {
       setDownloading(false);
       setDownloadPhase(downloadCancelRef.current ? 'idle' : 'done');
-      if (typeof document !== 'undefined') document.title = 'QREndlessPro';
+      if (typeof document !== 'undefined') document.title = 'QREndless';
     }
   }, [validRows, downloadFormat, downloadSize, errorCorrectionLevel, foregroundColor, backgroundColor, filename, getFilename, getRowFilename, includeLabel, labelSource, selectedType, qrMargin, pdfLayout, pdfGridSize, includeDate, forceGCHint]);
 
@@ -1349,7 +1349,7 @@ export default function BulkDownloadPanel() {
 
       // ─── Step 5: Reset document title after download ───────────────────────
       if (typeof document !== 'undefined') {
-        document.title = 'QREndlessPro';
+        document.title = 'QREndless';
       }
 
       // PDF grid layout — one multi-page PDF with grid of QR codes
@@ -1938,7 +1938,7 @@ export default function BulkDownloadPanel() {
 
       // ─── Step 5: Reset document title after all-formats download ────────────
       if (typeof document !== 'undefined') {
-        document.title = 'QREndlessPro';
+        document.title = 'QREndless';
       }
 
       // ─── Enterprise: Verification Certificate CSV ────────────────────────

@@ -39,8 +39,8 @@ export const metadata: Metadata = {
     'decode any QR code free',
     'free unlimited QR code reader',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code decoder online — read any QR or barcode from images, export to JSON, Python, SVG & 6 more formats. Unlimited, no sign-up, 100% browser-based.',
     url: 'https://qrendless.pro/qr-decoder/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -72,7 +72,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'QR Code Decoder — QREndlessPro',
+        alt: 'QR Code Decoder — QREndless',
       },
     ],
   },

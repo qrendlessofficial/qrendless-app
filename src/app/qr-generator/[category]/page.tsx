@@ -44,18 +44,18 @@ export async function generateMetadata({
   const seo = getCategorySeoBySlug(category);
 
   if (!seo) {
-    return { title: 'Category Not Found | QREndlessPro' };
+    return { title: 'Category Not Found | QREndless' };
   }
 
-  const fullTitle = `${seo.title} | QREndlessPro`;
+  const fullTitle = `${seo.title} | QREndless`;
   const canonicalUrl = `${BASE_URL}/qr-generator/${category}/`;
 
   return {
     title: fullTitle,
     description: seo.description,
     keywords: seo.keywords,
-    creator: 'QREndlessPro',
-    publisher: 'QREndlessPro',
+    creator: 'QREndless',
+    publisher: 'QREndless',
     robots: {
       index: true,
       follow: true,
@@ -78,7 +78,7 @@ export async function generateMetadata({
       title: fullTitle,
       description: seo.description,
       url: canonicalUrl,
-      siteName: 'QREndlessPro',
+      siteName: 'QREndless',
       type: 'website',
       locale: 'en_US',
       images: [
@@ -86,7 +86,7 @@ export async function generateMetadata({
           url: '/og-image.png',
           width: 1200,
           height: 630,
-          alt: `${seo.name} QR Code Generator — QREndlessPro`,
+          alt: `${seo.name} QR Code Generator — QREndless`,
         },
       ],
     },
@@ -131,7 +131,7 @@ export default async function QRGeneratorCategoryPage({
     },
     creator: {
       '@type': 'Organization',
-      name: 'QREndlessPro',
+      name: 'QREndless',
       url: BASE_URL,
     },
   };

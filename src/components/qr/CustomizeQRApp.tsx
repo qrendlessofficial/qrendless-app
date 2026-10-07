@@ -282,7 +282,7 @@ function Footer() {
             🔒 Zero-knowledge · No server processing · Your data never leaves your device
           </p>
           <p className="text-xs sm:text-xs text-muted-foreground/40">
-            QREndlessPro · Premium QR Customization
+            QREndless · Premium QR Customization
           </p>
         </div>
       </div>

@@ -180,7 +180,7 @@ export default function PassphraseGeneratorClient() {
   return (
     <GeneratorToolShell
       title="Passphrase Generator"
-      seoTitle="Free Passphrase Generator Online — Diceware Word Passphrases | QREndlessPro"
+      seoTitle="Free Passphrase Generator Online — Diceware Word Passphrases | QREndless"
       seoDescription="Generate strong, memorable Diceware-style passphrases online. Choose 3-10 words from a 200-word list, separator, optional number & symbol. 100% browser-based using the Web Crypto API. No signup, no upload, unlimited."
       features={[
         {

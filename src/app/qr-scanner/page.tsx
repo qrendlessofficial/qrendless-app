@@ -35,8 +35,8 @@ export const metadata: Metadata = {
     'QR code scanner no sign up',
     'online barcode reader free',
   ],
-  creator: 'QREndlessPro',
-  publisher: 'QREndlessPro',
+  creator: 'QREndless',
+  publisher: 'QREndless',
   robots: {
     index: true,
     follow: true,
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code scanner online — scan QR & barcodes from camera or image. 13+ formats, bulk scan, CSV export, PII masking. No app, no sign-up, browser-based.',
     url: 'https://qrendless.pro/qr-scanner/',
-    siteName: 'QREndlessPro',
+    siteName: 'QREndless',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'QR Code Scanner — QREndlessPro',
+        alt: 'QR Code Scanner — QREndless',
       },
     ],
   },
