@@ -700,7 +700,7 @@ export default function ImageFlipperClient() {
                 {/* ── LEFT PANE: preview on gradient bg ── */}
                   <div
                     className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
-                    style={{ minHeight: '45vh' }}
+                    style={{ minHeight: '60vh' }}
                   >
                     {/* Decorative blobs */}
                     <div
@@ -713,12 +713,12 @@ export default function ImageFlipperClient() {
                     />
 
                     {/* Preview area */}
-                    <div className="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-5 lg:p-7 relative z-10">
+                    <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
                       {previewUrl ? (
                         <img
                           src={previewUrl}
                           alt="Flipped preview"
-                          className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain"
+                          className="block max-w-full max-h-[60vh] md:max-h-[72vh] object-contain"
                           role="img"
                         />
                       ) : (
@@ -793,7 +793,7 @@ export default function ImageFlipperClient() {
                     </div>
 
                     {/* Scrollable settings area */}
-                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5">
                       {/* ── Flip direction ── */}
                       <div>
                         <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">

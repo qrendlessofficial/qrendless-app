@@ -1466,14 +1466,14 @@ export default function ImageCropperClient() {
             {/* ── LEFT PANE: source image + crop overlay on gradient bg ── */}
             <div
               className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
-              style={{ minHeight: '38vh' }}
+              style={{ minHeight: '60vh' }}
             >
               {/* Decorative blobs */}
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
 
               {/* Preview area — flexes to fill */}
-              <div className="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-5 lg:p-7 relative z-10">
+              <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
                 {imageSrc && imageDims ? (
                   <div className="relative inline-block max-w-full" style={{ lineHeight: 0 }}>
                     <img
@@ -1481,7 +1481,7 @@ export default function ImageCropperClient() {
                       src={imageSrc}
                       alt={imageName || 'Source image to crop — drag to draw crop box'}
                       onLoad={handleImgLoad}
-                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] w-auto h-auto shadow-2xl ring-1 ring-black/10"
+                      className="block max-w-full max-h-[60vh] md:max-h-[72vh] w-auto h-auto shadow-2xl ring-1 ring-black/10"
                       draggable={false}
                     />
                     {/* Pointer overlay — sits on top of the image and captures drags. */}
@@ -1628,7 +1628,7 @@ export default function ImageCropperClient() {
               )}
 
               {/* Scrollable settings area */}
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5">
                 {/* ── Crop Shape toggle (2 buttons row) ── */}
                 <div>
                   <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Shape</Label>

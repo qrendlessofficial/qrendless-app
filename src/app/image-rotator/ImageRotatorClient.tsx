@@ -754,7 +754,7 @@ export default function ImageRotatorClient() {
                   {/* ── LEFT PANE: preview on gradient bg ── */}
                   <div
                     className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
-                    style={{ minHeight: '45vh' }}
+                    style={{ minHeight: '60vh' }}
                   >
                     {/* Decorative blobs */}
                     <div
@@ -767,7 +767,7 @@ export default function ImageRotatorClient() {
                     />
 
                     {/* Preview area */}
-                    <div className="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-5 lg:p-7 relative z-10">
+                    <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
                       {isProcessing && (
                         <div className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-[10px] text-white/85">
                           <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" /> Rotating…
@@ -781,7 +781,7 @@ export default function ImageRotatorClient() {
                       ) : (
                         <canvas
                           ref={previewCanvasRef}
-                          className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain"
+                          className="block max-w-full max-h-[60vh] md:max-h-[72vh] object-contain"
                           style={{ imageRendering: 'auto' }}
                           aria-label={`Preview of ${fileName || 'image'} rotated by ${angle} degrees`}
                           role="img"
@@ -853,7 +853,7 @@ export default function ImageRotatorClient() {
                     </div>
 
                     {/* Scrollable settings area */}
-                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5">
                       {/* ── Quick rotate buttons ── */}
                       <div>
                         <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
