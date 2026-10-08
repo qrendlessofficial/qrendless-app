@@ -183,7 +183,7 @@ export const metadata: Metadata = {
     description:
       "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.",
     url: "https://qrendless.pro/",
-    siteName: "QREndless",
+    siteName: "QREndless — Free Online Tools",
     type: "website",
     locale: "en_US",
     images: [
@@ -269,6 +269,7 @@ export default async function RootLayout({
         {/* ─── OG Image (explicit — ensures social media previews work) ─── */}
         {/* Next.js metadata should generate this, but static export sometimes
             omits it. Adding explicitly as a fallback. */}
+        <meta property="og:site_name" content="QREndless — Free Online Tools" />
         <meta property="og:image" content="https://qrendless.pro/og-image.png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />

@@ -1358,7 +1358,7 @@ function DynamicSEO() {
     setMeta('property', 'og:description', seo.description);
     setMeta('property', 'og:url', canonicalUrl);
     setMeta('property', 'og:type', 'website');
-    setMeta('property', 'og:site_name', 'QREndless');
+    setMeta('property', 'og:site_name', 'QREndless — Free Online Tools');
     setMeta('property', 'og:locale', 'en_US');
     setMeta('property', 'og:image', 'https://qrendless.pro/og-image.png');
 
