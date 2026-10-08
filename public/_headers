@@ -148,6 +148,96 @@
 # any *.html route), duplicating values and defeating the per-route intent.
 # HTML browser-cache behavior is handled by the /* Cache-Control below and
 # the service worker's NetworkFirst strategy for offline access.
+#
+# ─── ACTIVE: no-store for main HTML page routes ──────────────────────────
+# These patterns match ONLY HTML page paths (no static assets exist under them).
+# Static assets are under /_next/static/, /images/, /demo-images/, /js/ —
+# these patterns do NOT match those paths, so no duplication bug.
+# /blog/* is EXCLUDED (has blog images like /blog/*.png — would break image cache).
+# For comprehensive coverage of ALL pages (including /blog/*, /pdf-merger/, etc.),
+# create a Cloudflare Transform Rule: Rules → Transform Rules → Response Header
+# → "If NOT (URI Path starts with /_next/static/ OR contains /images/ OR
+# contains /demo-images/) → Set Cache-Control to no-store, no-cache, must-revalidate"
+/
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/qr-generator/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/qr-customize/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/bulk-qr/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/qr-scanner/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/qr-decoder/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/qr-enhancer/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/qr-expiry-checker/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/barcode-generator/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/barcode-scanner/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/barcode-lookup/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/barcode-validator/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/barcode-verifier/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/barcode-embed/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/barcode-labels/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/barcode/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/bulk-barcode/*
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/about
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/contact
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/privacy
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/terms
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/disclaimer
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/cookies
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/chrome-extension
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/wordpress-plugin
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/api-docs
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/sitemap-page
+  Cache-Control: no-store, no-cache, must-revalidate
 
 # ─── Global Security Headers + CSP ────────────────────────────────────────
 # Applied to ALL routes. Cloudflare applies these at the CDN edge.

@@ -247,9 +247,12 @@ const withPWA = withPWAInit({
         handler: "NetworkFirst",
         options: {
           cacheName: "spa-navigation",
-          // 3-second timeout — gives slow mobile networks time to respond before
-          // falling back to cache. Was 1s (too aggressive — caused false offline).
-          networkTimeoutSeconds: 3,
+          // 1-second timeout (was 3s — caused stale content: users saw OLD
+          // version in new tabs because the SW fell back to cache before the
+          // network responded). 1s is enough for Cloudflare's edge (typically
+          // <500ms response). If the network is truly slow/offline, the SW
+          // falls back to cache after 1s.
+          networkTimeoutSeconds: 1,
           expiration: {
             // v53: 2000 entries (was 200) — covers all 1400+ pages with buffer.
             // The OLD limit of 200 caused LRU eviction: visiting page 201 evicted
