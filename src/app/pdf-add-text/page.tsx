@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF text tool. Add text on any page at any position with custom font size, color, and opacity. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-add-text/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

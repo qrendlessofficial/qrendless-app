@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online HTML to PDF converter. Paste HTML code or enter a URL, click convert, download a PDF. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/html-to-pdf/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

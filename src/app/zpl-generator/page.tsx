@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     description:
       'Generate ZPL II labels for Zebra, Honeywell, and TSC industrial label printers. 10 barcode types, live ZPL text + PNG preview, copy or download .zpl file. Free, no signup.',
     url: 'https://qrendless.pro/zpl-generator/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free ZPL Generator — QREndless' }],

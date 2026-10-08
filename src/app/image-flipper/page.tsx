@@ -73,7 +73,7 @@ export const metadata: Metadata = {
     description:
       'Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-flipper/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

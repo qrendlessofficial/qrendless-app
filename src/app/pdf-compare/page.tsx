@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF compare tool. Upload two PDFs and see the text differences side by side. 100% browser-based — no signup, no server upload.',
     url: 'https://qrendless.pro/pdf-compare/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

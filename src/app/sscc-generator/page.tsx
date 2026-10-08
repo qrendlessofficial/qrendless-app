@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     description:
       'Generate valid Serial Shipping Container Codes for pallets, cartons, and shipping containers. Enter your GS1 Company Prefix + extension + serial + count — get up to 1000 SSCC-18 codes with auto-computed mod-10 check digits. CSV + TXT export, live barcode preview. Free, no signup.',
     url: 'https://qrendless.pro/sscc-generator/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free SSCC-18 Generator — QREndless' }],

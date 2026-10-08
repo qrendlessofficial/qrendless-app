@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Pick colors from image online free. Eyedropper tool, get HEX, RGB, HSL codes. 12-color history. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-color-picker/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

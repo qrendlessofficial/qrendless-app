@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     title: 'Free Barcode Generator — 100+ Barcode Types Online | QREndless',
     description: 'Free online barcode generator. Create Code128, EAN-13, UPC-A, Data Matrix, PDF417 and 100+ barcode types. No signup. Download PNG or SVG. 100% browser-based.',
     url: 'https://qrendless.pro/barcode-generator/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'QREndless Free Barcode Generator' }],

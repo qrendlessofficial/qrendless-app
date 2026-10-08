@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     description:
       'Enter any UPC, EAN, or ISBN barcode to instantly fetch product details — name, brand, category, image, ingredients. 100% browser-based, free.',
     url: 'https://qrendless.pro/barcode-lookup/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Lookup — QREndless' }],

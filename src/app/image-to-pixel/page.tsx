@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Convert image to pixel art online free. 8 styles: Classic, Game Boy, NES, 1-bit, Floyd-Steinberg dither, Bayer, CGA, palette. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-to-pixel/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

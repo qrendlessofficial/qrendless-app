@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     title: 'Contact Us — QREndless Support & Feedback',
     description: 'Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
     url: 'https://qrendless.pro/contact/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
   },
   twitter: {

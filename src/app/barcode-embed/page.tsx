@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     description:
       'Generate clean, copy-ready HTML to embed barcodes on any website. 100+ types, real-time preview via bwip-js, two embed modes (data URI or hosted URL). Free, no signup.',
     url: 'https://qrendless.pro/barcode-embed/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Embed Widget — QREndless' }],

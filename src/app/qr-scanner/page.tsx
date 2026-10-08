@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code scanner online — scan QR & barcodes from camera or image. 13+ formats, bulk scan, CSV export, PII masking. No app, no sign-up, browser-based.',
     url: 'https://qrendless.pro/qr-scanner/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

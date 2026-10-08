@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Convert photo to oil painting online free. 3 styles: Oil (Kuwahara), Watercolor, Impasto with grain. Adjustable brush size. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-to-oil-painting/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

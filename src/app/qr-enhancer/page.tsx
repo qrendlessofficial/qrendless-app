@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code enhancer online — fix blurry QR codes, upscale to 4K, boost error correction & quiet zones. Export PNG, SVG, PDF. No sign-up, browser-based.',
     url: 'https://qrendless.pro/qr-enhancer/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

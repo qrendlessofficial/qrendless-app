@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF page numberer. Add page numbers to any PDF in your browser. Pick position, font size, and format. 100% browser-based with pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-page-numbers/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

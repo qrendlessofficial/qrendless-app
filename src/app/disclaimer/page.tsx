@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     title: 'Disclaimer | QREndless',
     description: 'Disclaimer for QREndless. Important info about QR scannability, third-party services & content responsibility.',
     url: 'https://qrendless.pro/disclaimer/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
   },
   twitter: {

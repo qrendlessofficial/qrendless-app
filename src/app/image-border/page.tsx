@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-border/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     title: 'Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based | QREndless',
     description: 'Free WordPress plugin with 6 QR code tools — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, Gutenberg blocks, shortcodes, GPL v2. No server processing, unlimited use.',
     url: 'https://qrendless.pro/wordpress-plugin/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

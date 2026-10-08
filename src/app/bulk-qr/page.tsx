@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     description:
       'Free bulk QR code generator online — create 5,000+ codes from CSV. Print-ready Grid PDFs, sequential numbering, ZIP download. No sign-up required.',
     url: 'https://qrendless.pro/bulk-qr/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

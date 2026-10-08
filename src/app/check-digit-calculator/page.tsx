@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     description:
       'Compute the check digit (last digit) of any barcode instantly. Supports GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13, ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8. Pure JS mod-10 + mod-11.',
     url: 'https://qrendless.pro/check-digit-calculator/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Check Digit Calculator — QREndless' }],

@@ -63,7 +63,7 @@ export async function generateMetadata({
       title: `${post.title} | QREndless Blog`,
       description: post.description,
       url: `https://qrendless.pro/blog/${post.slug}/`,
-      siteName: 'QREndless',
+      siteName: 'QREndless — Free Online Tools',
       type: 'article',
       publishedTime: post.publishedAt,
       images: [

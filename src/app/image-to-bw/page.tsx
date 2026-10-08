@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Convert image to black and white online free. 4 modes: Grayscale, 1-bit threshold, high-contrast, sepia. Adjustable intensity + contrast. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-to-bw/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

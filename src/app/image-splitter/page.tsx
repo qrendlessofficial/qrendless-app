@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     title: 'Free Image Splitter — Cut Photo into Grid Pieces | QREndless',
     description: 'Split image into grid pieces online free. 2×2 to 5×5 grids, download as ZIP for Instagram 9-grid. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-splitter/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online JPG to PDF converter. Combine JPG, PNG, and WebP images into one PDF. Reorder pages, pick page size, set margins. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/jpg-to-pdf/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

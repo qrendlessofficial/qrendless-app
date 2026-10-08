@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code customizer online — add logo, colors, gradients, frames & 35+ fonts. Design branded QRs, export PNG, SVG, PDF. No sign-up, no watermark.',
     url: 'https://qrendless.pro/qr-customize/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

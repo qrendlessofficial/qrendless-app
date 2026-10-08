@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF watermark. Add text watermark with custom font size, color, opacity, position, and rotation to every page. 100% browser-based with pdf-lib — no signup, no watermark from us.',
     url: 'https://qrendless.pro/pdf-watermark/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

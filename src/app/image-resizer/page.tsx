@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-resizer/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

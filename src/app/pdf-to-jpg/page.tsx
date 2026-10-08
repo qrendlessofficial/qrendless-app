@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF to JPG converter. Render each PDF page as a JPG or PNG image, then download all as a ZIP. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-to-jpg/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     title: 'Free Chrome QR Code Extension — QREndless Toolkit | QREndless',
     description: 'Free Chrome extension for QR codes — generate, scan, customize & share from your browser. 100% offline, no server. Download and install directly.',
     url: 'https://qrendless.pro/chrome-extension/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'QREndless Chrome QR Code Extension' }],

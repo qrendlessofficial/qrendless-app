@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF merger. Combine multiple PDFs into one file in your browser. Reorder, add, or remove files. 100% browser-based — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-merger/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

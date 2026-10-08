@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     description:
       '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark. Works on any device.',
     url: 'https://qrendless.pro/pdf/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
   },
   twitter: {

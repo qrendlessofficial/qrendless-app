@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF password protect tool. Add a password to a PDF in your browser. Set user and owner password. 100% browser-based with pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-protect/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

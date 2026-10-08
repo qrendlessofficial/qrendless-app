@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF page reorder. Drag and drop thumbnails to rearrange pages. Save a new PDF with the new page order. 100% browser-based with pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-page-reorder/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

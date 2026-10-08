@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF rotator. Rotate all pages or specific pages by 90°, 180°, or 270°. See thumbnails first. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-rotator/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

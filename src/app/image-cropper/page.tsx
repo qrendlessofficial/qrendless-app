@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     description:
       'Crop images online free. Rectangle or circle crop, aspect ratio presets (1:1, 16:9, 4:3), 8 drag handles, live preview. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-cropper/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF metadata editor. Edit title, author, subject, keywords, creator, producer, and creation date. 100% browser-based using pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-metadata/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

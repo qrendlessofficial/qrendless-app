@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     description:
       'Validate any GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, or ISSN-8 barcode. Real mod-10 + mod-11 check-digit math, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/barcode-validator/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Validator — QREndless' }],

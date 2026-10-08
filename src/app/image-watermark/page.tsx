@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Add text watermark to image online free. Font, size, color, position, opacity, tile/repeat mode for full-image protection. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-watermark/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

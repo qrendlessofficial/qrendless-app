@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-crop/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

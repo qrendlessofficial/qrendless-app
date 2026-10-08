@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     description:
       'Paste 100+ barcodes or upload a CSV. Generate Code128, EAN-13, UPC-A, Data Matrix, PDF417 in bulk. Download as ZIP or grid PDF. 100% browser-based, free.',
     url: 'https://qrendless.pro/bulk-barcode/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Bulk Barcode Generator — QREndless' }],

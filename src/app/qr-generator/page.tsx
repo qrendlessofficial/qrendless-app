@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,421+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
     url: 'https://qrendless.pro/qr-generator/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

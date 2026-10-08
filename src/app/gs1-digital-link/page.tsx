@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     description:
       'Build GS1 Digital Link URLs that encode GTIN, batch, expiry, serial, and 30+ Application Identifiers. Render as a QR code ready for retail checkout. Sunrise 2027 compliant. Free, no signup.',
     url: 'https://qrendless.pro/gs1-digital-link/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free GS1 Digital Link Generator — QREndless' }],

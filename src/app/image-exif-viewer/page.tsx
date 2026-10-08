@@ -53,7 +53,7 @@ export const metadata: Metadata = {
     description:
       'View EXIF data from photos online free. Camera, lens, aperture, shutter speed, GPS, date taken. Copy as JSON. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-exif-viewer/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

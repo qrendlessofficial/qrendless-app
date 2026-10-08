@@ -96,7 +96,7 @@ export async function generateMetadata({
       title: fullTitle,
       description,
       url: canonicalUrl,
-      siteName: 'QREndless',
+      siteName: 'QREndless — Free Online Tools',
       type: 'website',
       locale: 'en_US',
       images: [

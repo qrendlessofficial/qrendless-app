@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     title: 'About QREndless — Free Online QR Code Tools',
     description: 'QREndless offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
     url: 'https://qrendless.pro/about/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
   },
   twitter: {

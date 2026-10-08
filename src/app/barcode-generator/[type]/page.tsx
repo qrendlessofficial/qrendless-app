@@ -85,7 +85,7 @@ export async function generateMetadata({
       title: fullTitle,
       description,
       url: canonicalUrl,
-      siteName: 'QREndless',
+      siteName: 'QREndless — Free Online Tools',
       type: 'website',
       locale: 'en_US',
       images: [{ url: '/og-image.png', width: 1200, height: 630, alt: `${t.name} Barcode Generator — QREndless` }],

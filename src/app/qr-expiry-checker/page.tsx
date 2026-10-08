@@ -77,7 +77,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.',
     url: 'https://qrendless.pro/qr-expiry-checker/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

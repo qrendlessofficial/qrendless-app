@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     description:
       'Generate print-ready barcode labels on Avery 5160, 5163, 5164, 5167, or 22806 templates. Enter data + barcode type, get a PDF. 100% browser-based, free.',
     url: 'https://qrendless.pro/barcode-labels/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Label Generator — QREndless' }],

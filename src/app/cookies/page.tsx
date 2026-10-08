@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     title: 'Cookie Policy | QREndless',
     description: 'Cookie policy for QREndless. Learn about cookies we use, consent handling & how to control your preferences.',
     url: 'https://qrendless.pro/cookies/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
   },
   twitter: {

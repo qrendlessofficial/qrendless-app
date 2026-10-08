@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     title: 'Terms of Service | QREndless',
     description: 'Terms of service for QREndless free QR code tools. Understand the terms governing use of our tools.',
     url: 'https://qrendless.pro/terms/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
   },
   twitter: {

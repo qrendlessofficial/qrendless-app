@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF page remover. Delete pages from a PDF in your browser. See thumbnails, click the pages to remove. 100% browser-based with pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-page-remover/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

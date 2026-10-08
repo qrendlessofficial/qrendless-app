@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code guides & tutorials. Learn how QR codes work, business strategies, error correction & design best practices.',
     url: 'https://qrendless.pro/blog/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

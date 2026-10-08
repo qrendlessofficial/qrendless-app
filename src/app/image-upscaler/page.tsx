@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-upscaler/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

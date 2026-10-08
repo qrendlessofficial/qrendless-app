@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF organizer. Drag to reorder, rotate, and delete pages with visual thumbnails. 100% browser-based using pdf-lib + pdfjs-dist — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-organizer/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

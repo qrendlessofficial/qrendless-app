@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     description:
       'Resize multiple images at once. Batch resize photos by pixels or percentage, download all as ZIP. No upload, 100% browser-based, no signup, unlimited.',
     url: 'https://qrendless.pro/bulk-image-resizer/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/images/barcode-tools/bulk-image-resizer.png', width: 1344, height: 768, alt: 'Free Bulk Image Resizer — resize multiple images at once and download as ZIP' }],

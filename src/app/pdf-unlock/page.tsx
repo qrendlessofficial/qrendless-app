@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF unlock tool. Remove a password from a PDF in your browser. Type the password once, download the unlocked PDF. 100% browser-based with pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-unlock/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     description:
       'Enter any barcode (EAN-13, UPC-A, ISBN-13, GTIN-14, SSCC-18) to instantly identify the country/region and GS1 Member Organization that issued its prefix. 250+ real GS1 prefix ranges. 100% browser-based, free, no signup.',
     url: 'https://qrendless.pro/gs1-prefix-lookup/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free GS1 Prefix Lookup — QREndless' }],

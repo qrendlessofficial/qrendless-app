@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     title: 'Free Barcode Scanner Online — Camera, Upload, URL | QREndless',
     description: 'Scan barcodes from camera, upload images, or paste URLs. Decode Code128, EAN-13, UPC-A, Data Matrix, PDF417, QR + 13+ formats. Batch scan 100+ images. CSV export. 100% browser-based.',
     url: 'https://qrendless.pro/barcode-scanner/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Scanner — QREndless' }],

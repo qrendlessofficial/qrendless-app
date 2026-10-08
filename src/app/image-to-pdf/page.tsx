@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Convert images to PDF online free. Multi-image, A4/Letter/Fit page size, margins, quality. JPG, PNG, WebP, GIF, BMP. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-to-pdf/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

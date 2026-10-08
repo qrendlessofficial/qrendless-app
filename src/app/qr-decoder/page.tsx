@@ -64,7 +64,7 @@ export const metadata: Metadata = {
     description:
       'Free QR code decoder online — read any QR or barcode from images, export to JSON, Python, SVG & 6 more formats. Unlimited, no sign-up, 100% browser-based.',
     url: 'https://qrendless.pro/qr-decoder/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     description:
       'Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-rotator/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

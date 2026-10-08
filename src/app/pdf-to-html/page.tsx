@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF to HTML converter. Extract text content from each PDF page into clean HTML. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-to-html/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

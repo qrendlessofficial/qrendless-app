@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Make photo collage online free. 2×2, 3×3, 2×3, 3×2 grids, Instagram sizes (1080×1080), contain/cover fit. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-collage/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

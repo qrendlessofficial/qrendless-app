@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     title: 'Privacy Policy | QREndless',
     description: 'Privacy policy for QREndless. Zero server processing, no tracking, no data collection. Your privacy comes first.',
     url: 'https://qrendless.pro/privacy/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
   },
   twitter: {

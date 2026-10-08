@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF page extractor. Pick the pages you want and download a new PDF with only those pages. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-extract-pages/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

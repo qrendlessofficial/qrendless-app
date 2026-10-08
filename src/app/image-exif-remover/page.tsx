@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     title: 'Free Image EXIF Remover — Strip Photo Metadata for Privacy | QREndless',
     description: 'Remove EXIF metadata from photos online free. Strip GPS, camera data, timestamps for privacy. JPG, PNG, WebP. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-exif-remover/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

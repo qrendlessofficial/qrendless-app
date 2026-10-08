@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF splitter. Split by page ranges, individual pages, or every N pages. Download as ZIP. 100% browser-based — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-splitter/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

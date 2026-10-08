@@ -61,7 +61,7 @@ export const metadata: Metadata = {
     title: 'Free QR Code API for Developers — No API Key, CORS-Enabled | QREndless',
     description: 'Free QR code generation API. Generate PNG, SVG, or JSON QR codes via HTTP GET/POST. No API key, CORS-enabled, 60 req/min. URL, WiFi, vCard, UPI, Email, Phone, SMS, Geo QR types supported.',
     url: 'https://qrendless.pro/api-docs/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'QREndless Free QR Code API for Developers' }],

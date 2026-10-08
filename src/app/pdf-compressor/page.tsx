@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF compressor. Reduce PDF file size in your browser. Three compression levels. 100% browser-based with pdf-lib — no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-compressor/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

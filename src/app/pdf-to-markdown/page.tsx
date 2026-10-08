@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF to Markdown converter. Extract text content from each PDF page into clean Markdown with headings, lists, and paragraphs. 100% browser-based, no signup, no watermark.',
     url: 'https://qrendless.pro/pdf-to-markdown/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

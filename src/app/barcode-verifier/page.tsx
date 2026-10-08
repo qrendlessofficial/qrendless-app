@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     description:
       'Upload any barcode image and get a soft A-F ISO-style quality grade with 6-parameter breakdown. Decoded via ZXing, analyzed via Canvas pixel analysis. Soft verification — not ISO 15415/15416 certified. Free, no signup.',
     url: 'https://qrendless.pro/barcode-verifier/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Verifier — QREndless' }],

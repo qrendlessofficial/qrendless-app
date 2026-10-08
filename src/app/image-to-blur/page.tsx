@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Blur image online free. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. JPG, PNG, WebP. No upload, 100% browser-based.',
     url: 'https://qrendless.pro/image-to-blur/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

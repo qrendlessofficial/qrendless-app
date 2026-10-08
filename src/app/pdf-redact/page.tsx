@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     description:
       'Free online PDF redaction tool. Search a word or phrase and black out every match in your PDF. 100% browser-based — no signup, no server upload.',
     url: 'https://qrendless.pro/pdf-redact/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [

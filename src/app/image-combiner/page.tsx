@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description:
       'Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.',
     url: 'https://qrendless.pro/image-combiner/',
-    siteName: 'QREndless',
+    siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
     images: [
