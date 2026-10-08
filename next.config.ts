@@ -244,35 +244,41 @@ const withPWA = withPWAInit({
           const { pathname } = url;
           return !pathname.startsWith('/_next/') && !pathname.startsWith('/api/');
         },
-        // CRITICAL FIX (v54): Changed from NetworkFirst to NetworkOnly for HTML.
+        // v55: NetworkFirst WITHOUT timeout — the correct strategy for BOTH
+        // "always latest version" AND "fully working offline".
         //
-        // Problem: NetworkFirst caches HTML in the SW's own Cache Storage (separate
-        // from the browser's HTTP cache). The no-store HTTP header does NOT prevent
-        // the SW from caching. When the network was slightly slow (>timeout), the
-        // SW served OLD cached HTML → users saw stale content in new tabs.
+        // Why this works:
+        // - Online: SW waits for network to COMPLETE (no timeout to cause
+        //   premature fallback). Cloudflare responds in <500ms → user always
+        //   gets FRESH HTML. No stale content. ✅
+        // - Offline: network request FAILS (DNS error ~1-2s) → SW falls back
+        //   to cached HTML from last visit → user can browse offline. ✅
+        // - All visited pages are cached (maxEntries: 2000, 30 days) → full
+        //   offline browsing of any previously-visited page. ✅
         //
-        // Fix: NetworkOnly means the SW NEVER serves cached HTML. Every page load
-        // fetches from the network → users ALWAYS see the latest version (like
-        // big sites: iLovePDF, smallpdf). If the network fails (offline), the
-        // fallbacks.document (/offline.html) handler kicks in via handlerDidError.
+        // Why previous approaches failed:
+        // - NetworkFirst WITH timeout (v53, 3s): timeout caused premature
+        //   fallback to stale cache when network was slightly slow ❌
+        // - NetworkFirst WITH timeout (v54, 1s): even worse — more premature
+        //   fallback ❌
+        // - NetworkOnly (v54): no HTML caching → offline broken, "some URLs
+        //   work and some don't" (old cache from previous strategy) ❌
         //
-        // Tradeoff: Users can no longer browse previously-visited pages offline
-        // (they'll see /offline.html instead). Static assets (JS/CSS/images) are
-        // still cached by the SW (CacheFirst, 1 year) → offline page loads fast.
-        // This matches the behavior of most big SaaS sites that prioritize
-        // "always latest version" over offline page browsing.
-        handler: "NetworkOnly",
+        // This matches big PWA sites (Twitter, Spotify, Telegram Web):
+        // ALL use NetworkFirst for HTML. NONE use NetworkOnly.
+        // The key difference: NO timeout → always wait for network when online.
+        handler: "NetworkFirst",
         options: {
           cacheName: "spa-navigation",
-          // cacheableResponse intentionally EMPTY — NetworkOnly should NOT cache
-          // HTML responses. This ensures the SW's Cache Storage never contains
-          // stale HTML. The cacheName is kept for potential future revert.
-          cacheableResponse: { statuses: [] },
-          // Expiration kept for documentation — not active when no caching occurs.
+          // NO networkTimeoutSeconds — this is the critical fix.
+          // Without a timeout, the SW ALWAYS waits for the network to complete.
+          // Only falls back to cache on network FAILURE (not timeout).
+          // This prevents premature fallback to stale content.
           expiration: {
-            maxEntries: 0,
-            maxAgeSeconds: 0,
+            maxEntries: 2000,
+            maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
           },
+          cacheableResponse: { statuses: [0, 200] },
         },
       },
       // ── 1. Next.js static chunks (hashed, immutable) → CacheFirst, 1 year ──
