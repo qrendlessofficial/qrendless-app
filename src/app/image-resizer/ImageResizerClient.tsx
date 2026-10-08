@@ -1276,13 +1276,13 @@ export default function ImageResizerClient() {
               ═══════════════════════════════════════════════════════════════════ */
           <section id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row bg-background">
             {/* ── LEFT PANE: preview on gradient bg ── */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: '45vh' }}>
+            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: '60vh' }}>
               {/* Decorative blobs */}
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
 
               {/* Preview area — flexes to fill. In crop mode, shows the ORIGINAL image with crop overlay. */}
-              <div className="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-5 lg:p-7 relative z-10">
+              <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
                 {editMode === 'crop' && originalUrl && originalDims ? (
                   // CROP MODE — show original image + 8-handle crop rectangle overlay (NEW — task 23)
                   <div className="relative inline-block max-w-full max-h-full" style={{ lineHeight: 0 }}>
@@ -1290,7 +1290,7 @@ export default function ImageResizerClient() {
                       ref={cropImgRef}
                       src={originalUrl}
                       alt="Image to crop — drag handles to select crop area"
-                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] w-auto h-auto object-contain shadow-2xl ring-1 ring-black/10"
+                      className="block max-w-full max-h-[60vh] md:max-h-[72vh] w-auto h-auto object-contain shadow-2xl ring-1 ring-black/10"
                       onLoad={() => setCropImgLoaded(true)}
                     />
                     {/* Crop overlay — 4 dimmed divs around crop rect + crop rect border + 8 handles */}
@@ -1318,7 +1318,7 @@ export default function ImageResizerClient() {
                         transform: `scale(${zoom})`,
                         transformOrigin: 'center center',
                       }}
-                      className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain transition-transform duration-150"
+                      className="block max-w-full max-h-[60vh] md:max-h-[72vh] object-contain transition-transform duration-150"
                     />
                   </div>
                 ) : (
@@ -1406,8 +1406,8 @@ export default function ImageResizerClient() {
                 </div>
               )}
 
-              {/* Scrollable settings area */}
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
+              {/* Scrollable settings area — compact on mobile for thumb-zone reachability */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5">
                 {/* ── 3-way edit mode toggle (NEW — task 23) ── */}
                 <div>
                   <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Tool Mode</Label>
