@@ -244,26 +244,35 @@ const withPWA = withPWAInit({
           const { pathname } = url;
           return !pathname.startsWith('/_next/') && !pathname.startsWith('/api/');
         },
-        handler: "NetworkFirst",
+        // CRITICAL FIX (v54): Changed from NetworkFirst to NetworkOnly for HTML.
+        //
+        // Problem: NetworkFirst caches HTML in the SW's own Cache Storage (separate
+        // from the browser's HTTP cache). The no-store HTTP header does NOT prevent
+        // the SW from caching. When the network was slightly slow (>timeout), the
+        // SW served OLD cached HTML → users saw stale content in new tabs.
+        //
+        // Fix: NetworkOnly means the SW NEVER serves cached HTML. Every page load
+        // fetches from the network → users ALWAYS see the latest version (like
+        // big sites: iLovePDF, smallpdf). If the network fails (offline), the
+        // fallbacks.document (/offline.html) handler kicks in via handlerDidError.
+        //
+        // Tradeoff: Users can no longer browse previously-visited pages offline
+        // (they'll see /offline.html instead). Static assets (JS/CSS/images) are
+        // still cached by the SW (CacheFirst, 1 year) → offline page loads fast.
+        // This matches the behavior of most big SaaS sites that prioritize
+        // "always latest version" over offline page browsing.
+        handler: "NetworkOnly",
         options: {
           cacheName: "spa-navigation",
-          // 1-second timeout (was 3s — caused stale content: users saw OLD
-          // version in new tabs because the SW fell back to cache before the
-          // network responded). 1s is enough for Cloudflare's edge (typically
-          // <500ms response). If the network is truly slow/offline, the SW
-          // falls back to cache after 1s.
-          networkTimeoutSeconds: 1,
+          // cacheableResponse intentionally EMPTY — NetworkOnly should NOT cache
+          // HTML responses. This ensures the SW's Cache Storage never contains
+          // stale HTML. The cacheName is kept for potential future revert.
+          cacheableResponse: { statuses: [] },
+          // Expiration kept for documentation — not active when no caching occurs.
           expiration: {
-            // v53: 2000 entries (was 200) — covers all 1400+ pages with buffer.
-            // The OLD limit of 200 caused LRU eviction: visiting page 201 evicted
-            // page 1 from cache → page 1 stopped working offline.
-            maxEntries: 2000,
-            // v53: 30 days (was 1 day) — pages stay cached for a month.
-            // The OLD 1-day limit meant pages visited yesterday disappeared today.
-            // 30 days matches the standard PWA pattern (Twitter, iLovePDF).
-            maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+            maxEntries: 0,
+            maxAgeSeconds: 0,
           },
-          cacheableResponse: { statuses: [0, 200] },
         },
       },
       // ── 1. Next.js static chunks (hashed, immutable) → CacheFirst, 1 year ──

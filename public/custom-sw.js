@@ -69,19 +69,26 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// ─── On activate: preserve runtime caches for offline use ──────────────────
-// CRITICAL: Do NOT delete ALL caches on activate — that destroys the offline
-// capability. Instead, only clean up caches that belong to old SW versions
-// (workbox handles this via cleanupOutdatedCaches). We just claim clients.
+// ─── On activate: clear stale HTML cache + preserve static asset caches ────
+// v54: Now CLEARS the 'spa-navigation' cache on activate. This is the cache
+// that held old HTML pages from the previous NetworkFirst strategy. With
+// NetworkOnly, this cache is no longer used — clearing it ensures:
+//   1. No stale HTML remains in the SW's Cache Storage
+//   2. Even the old SW (if still running during the update race condition)
+//      can't serve stale cached HTML (cache is empty → falls through to network)
+// Other caches (next-static-chunks, static-assets) are PRESERVED for offline.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       try {
-        // Take control of all clients immediately — this is safe and
-        // does NOT delete any caches. Runtime caches (spa-navigation,
-        // next-static-chunks, etc.) are preserved for offline use.
+        // v54: Delete stale HTML cache from the old NetworkFirst strategy
+        const deleted = await caches.delete('spa-navigation');
+        if (deleted) {
+          console.log('[Custom SW] Cleared stale HTML cache (spa-navigation) — users will see latest version');
+        }
+        // Take control of all clients immediately
         await self.clients.claim();
-        console.log('[Custom SW] Activated — runtime caches preserved for offline');
+        console.log('[Custom SW] Activated — static asset caches preserved, HTML cache cleared');
       } catch (e) {
         console.error('[Custom SW] Activate failed:', e);
       }
