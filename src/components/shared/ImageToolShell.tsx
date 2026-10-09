@@ -210,17 +210,17 @@ export default function ImageToolShell({
             </div>
             {/* RIGHT PANE: settings on white bg */}
             <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-t-2xl md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
-              {/* Sticky header */}
-              <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3.5 sm:py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
-                <div className="flex items-center gap-2 min-w-0">
+              {/* Sticky header — compact on mobile for thumb-zone reachability */}
+              <div className="shrink-0 border-b border-border/40 px-3 py-2 sm:px-5 sm:py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm rounded-t-2xl md:rounded-none">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <FileImage className="h-4 w-4 text-primary shrink-0" />
-                  <span className="text-sm font-bold text-foreground truncate">{title}</span>
+                  <span className="text-xs sm:text-sm font-bold text-foreground truncate">{title}</span>
                 </div>
-                <button type="button" onClick={onReset} className="inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline"><ArrowLeft className="h-3.5 w-3.5" /> Back</button>
+                <button type="button" onClick={onReset} className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline shrink-0"><ArrowLeft className="h-3.5 w-3.5" /> Back</button>
               </div>
-              {/* File info badge */}
+              {/* File info badge — hidden on mobile (info is in header, cleaner panel) */}
               {fileName && (
-                <div className="shrink-0 px-4 sm:px-5 py-2 border-b border-border/40 bg-muted/30">
+                <div className="shrink-0 px-4 sm:px-5 py-2 border-b border-border/40 bg-muted/30 hidden md:block">
                   <div className="flex items-center gap-2 text-[10px] sm:text-xs text-muted-foreground min-w-0">
                     <FileImage className="h-3.5 w-3.5 shrink-0 text-primary/80" />
                     <span className="font-semibold text-foreground truncate">{fileName}</span>
@@ -229,8 +229,8 @@ export default function ImageToolShell({
                   </div>
                 </div>
               )}
-              {/* Scrollable settings — mobile-optimized: more padding + spacing for touch */}
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5 text-sm">
+              {/* Scrollable settings — Picsart-style bottom sheet: compact, thumb-friendly, scrollable */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5 text-sm" style={{ WebkitOverflowScrolling: 'touch' }}>
                 {rightPane}
               </div>
             </div>
