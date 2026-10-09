@@ -1325,6 +1325,33 @@ export default function ImageResizerClient() {
                   <Loader2 className="h-8 w-8 animate-spin text-white/80" />
                 )}
               </div>
+              {/* Floating Quick-Transform Bar — Picsart/Stitch-style (mobile only) */}
+              {editMode !== 'crop' && resizedUrl && (
+                <div className="md:hidden shrink-0 relative z-10 px-3 pb-1">
+                  <div className="mx-auto max-w-sm flex items-center justify-center gap-1 rounded-full bg-slate-900/90 backdrop-blur-md px-2 py-1 shadow-lg border border-white/10">
+                    <button type="button" onClick={handleRotateLeft} className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-90 transition-all" aria-label="Rotate 90 left">
+                      <RotateCcw className="h-[17px] w-[17px] text-white" />
+                    </button>
+                    <button type="button" onClick={handleRotateRight} className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-90 transition-all" aria-label="Rotate 90 right">
+                      <RotateCw className="h-[17px] w-[17px] text-white" />
+                    </button>
+                    <button type="button" onClick={handleRotate180} className="px-2 h-7 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center font-bold text-[11px] text-white transition-all" aria-label="Rotate 180">
+                      180&deg;
+                    </button>
+                    <button type="button" onClick={() => setFlipH(!flipH)} className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${flipH ? 'bg-primary/30' : 'hover:bg-white/15'} active:scale-90`} aria-label="Flip horizontal">
+                      <FlipHorizontal className="h-[17px] w-[17px] text-white" />
+                    </button>
+                    <button type="button" onClick={() => setFlipV(!flipV)} className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${flipV ? 'bg-primary/30' : 'hover:bg-white/15'} active:scale-90`} aria-label="Flip vertical">
+                      <FlipVertical className="h-[17px] w-[17px] text-white" />
+                    </button>
+                    <div className="w-px h-5 bg-white/20" />
+                    <button type="button" onClick={() => setZoom(zoom > 1 ? 1 : 2)} className="px-2 h-7 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center gap-0.5 text-[11px] font-bold text-white transition-all" aria-label="Toggle zoom">
+                      <ZoomIn className="h-3 w-3" />
+                      {zoom > 1 ? '1x' : '2x'}
+                    </button>
+                  </div>
+                </div>
+              )}
               {/* Zoom slider — 1x to 10x image zoom (view control, NOT resize). Pannable when zoomed in. */}
               {editMode !== 'crop' && resizedUrl && (
                 <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pt-2 pb-1">
