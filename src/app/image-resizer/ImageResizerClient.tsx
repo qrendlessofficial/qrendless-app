@@ -116,14 +116,14 @@ type CropRect = { x: number; y: number; width: number; height: number };
 
 type CropHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'move';
 
-const CROP_ASPECTS: { key: string; label: string }[] = [
-  { key: 'free', label: 'Free' },
-  { key: '1:1', label: '1:1' },
-  { key: '4:3', label: '4:3' },
-  { key: '16:9', label: '16:9' },
-  { key: '3:2', label: '3:2' },
-  { key: '9:16', label: '9:16' },
-  { key: '2:3', label: '2:3' },
+const CROP_ASPECTS: { key: string; label: string; name: string; desc: string }[] = [
+  { key: 'free', label: 'Free', name: 'Free', desc: 'No aspect lock' },
+  { key: '1:1', label: '1:1', name: 'Square', desc: 'Instagram post, avatar' },
+  { key: '4:3', label: '4:3', name: 'Standard', desc: 'Old TV, slides' },
+  { key: '16:9', label: '16:9', name: 'Widescreen', desc: 'YouTube, HD video' },
+  { key: '3:2', label: '3:2', name: 'Photo', desc: 'DSLR, 35mm film' },
+  { key: '9:16', label: '9:16', name: 'Portrait', desc: 'Stories, TikTok, Reels' },
+  { key: '2:3', label: '2:3', name: 'Tall', desc: 'Portrait photo' },
 ];
 
 function aspectRatioFor(key: string): number | null {
@@ -1719,48 +1719,12 @@ export default function ImageResizerClient() {
                       )}
                     </div>
 
-                    {/* Aspect ratio lock */}
-                    <div>
-                      <Label htmlFor="ir-caspect" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Aspect Ratio Lock</Label>
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {CROP_ASPECTS.map((a) => (
-                          <button
-                            key={a.key}
-                            type="button"
-                            onClick={() => {
-                              setCropAspect(a.key);
-                              // Re-fit the current crop rect to the new aspect ratio
-                              if (originalDims) {
-                                const ratio = aspectRatioFor(a.key);
-                                if (ratio) {
-                                  let newW = crop.width;
-                                  let newH = Math.round(newW / ratio);
-                                  if (newH > originalDims.height) {
-                                    newH = originalDims.height;
-                                    newW = Math.round(newH * ratio);
-                                  }
-                                  if (newW > originalDims.width) {
-                                    newW = originalDims.width;
-                                    newH = Math.round(newW / ratio);
-                                  }
-                                  const newX = Math.min(crop.x, originalDims.width - newW);
-                                  const newY = Math.min(crop.y, originalDims.height - newH);
-                                  setCrop({ x: newX, y: newY, width: newW, height: newH });
-                                }
-                              }
-                            }}
-                            title={a.key === 'free' ? 'Free-form crop — no aspect lock' : `Lock crop to ${a.key} aspect ratio`}
-                            className={`px-2 py-1.5 rounded-lg text-[10px] font-semibold transition-all no-underline ${cropAspect === a.key ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                          >
-                            {a.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                    {/* Aspect ratio lock removed — now in Presets mode ("Crop Aspect Ratios" section).
+                        This avoids duplication. User picks aspect from Presets mode, which switches to Crop mode. */}
 
-                    {/* Hint about dragging */}
+                    {/* Hint about dragging + switching aspects */}
                     <div className="rounded-lg bg-muted/40 border border-border/40 px-3 py-2 text-[11px] text-muted-foreground leading-relaxed">
-                      Drag the handles on the preview to define the crop region. The dark overlay shows what will be removed. Click <span className="font-semibold text-foreground">Apply Crop</span> below to crop the image — the result becomes the new original.
+                      Drag the handles on the preview to define the crop region. The dark overlay shows what will be removed. To change the aspect ratio, go to <span className="font-semibold text-foreground">Presets</span> mode and tap a crop aspect. Click <span className="font-semibold text-foreground">Apply Crop</span> below to crop the image — the result becomes the new original.
                     </div>
 
                     {/* Reset crop button */}
@@ -1961,7 +1925,7 @@ export default function ImageResizerClient() {
                       <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
                         Tap an aspect to start cropping with that ratio.
                       </p>
-                      <div className="grid grid-cols-4 gap-1.5">
+                      <div className="grid grid-cols-2 gap-2">
                         {CROP_ASPECTS.map((a) => {
                           const isActive = cropAspect === a.key && editMode === 'crop';
                           return (
@@ -1976,10 +1940,18 @@ export default function ImageResizerClient() {
                                 }
                                 setEditMode('crop');
                               }}
-                              title={a.key === 'free' ? 'Free-form crop — no aspect lock' : `Crop with ${a.key} aspect ratio`}
-                              className={`px-2 py-2 rounded-lg text-[11px] font-semibold transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                              title={`${a.name} (${a.label}) — ${a.desc}`}
+                              className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
                             >
-                              {a.label}
+                              <div className="flex flex-col min-w-0">
+                                <span className="text-[11px] font-bold leading-tight">{a.name}</span>
+                                <span className={`text-[9px] leading-tight truncate ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                                  {a.desc}
+                                </span>
+                              </div>
+                              <span className={`text-[10px] font-bold tabular-nums shrink-0 ${isActive ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
+                                {a.label}
+                              </span>
                             </button>
                           );
                         })}
