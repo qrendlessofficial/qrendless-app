@@ -38,10 +38,9 @@ import { useState } from 'react';
 import type { ReactNode, RefObject, ComponentType } from 'react';
 import dynamic from 'next/dynamic';
 import {
-  Upload, Star, Shield, Zap, Globe, FileImage,
+  FileImage,
   ArrowLeft, ChevronDown, ChevronUp, Download,
 } from 'lucide-react';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -87,58 +86,76 @@ export default function ImageToolShell({
     <ContentPageShell>
       <div className={hasImage ? 'flex h-full flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
         {!hasImage && (<>
-        {/* HERO */}
-        <ScrollFadeSection className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold"><Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" /> JPG · PNG · WebP · GIF</span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold"><Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> No Watermark</span>
-                </div>
-              </div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">{title}</h1>
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">{_seoDesc}</p>
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                <a href="#tool" className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"><Upload className="h-4 w-4" /> Start Now</a>
-              </div>
+        {/* ═══════════════════════════════════════════════════════════════════
+            PREMIUM UPLOAD SECTION (hero + stats bar removed — same as Image Resizer)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14" id="tool">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
+            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Image Tool</div>
+              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                {title}
+              </h1>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                Drop your image, apply the effect, download. 100% in your browser.
+              </p>
             </div>
-          </div>
-        </ScrollFadeSection>
 
-        {/* STATS BAR */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
-              {[
-                { icon: Zap, label: 'Instant', detail: 'Real-time preview' },
-                { icon: Shield, label: '100% Private', detail: 'No server upload' },
-                { icon: Star, label: 'No Watermark', detail: 'Free forever' },
-                { icon: Globe, label: 'Any Device', detail: 'Mac · Win · Mobile' },
-              ].map((s) => { const Icon = s.icon; return (
-                <div key={s.label} className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/20">
-                  <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0"><Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" /></div>
-                  <div className="min-w-0"><span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{s.label}</span><span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{s.detail}</span></div>
-                </div>
-              ); })}
-            </div>
-          </div>
-        </section>
-
-        {/* TOOL SECTION (pre-upload dropzone) */}
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-3xl mx-auto">
-              <Card className="border-border/40 shadow-sm">
-                <CardContent className="p-4 sm:p-6">
-                  <div onDrop={onDrop} onDragOver={onDragOver} onDragLeave={onDragLeave} onClick={() => fileInputRef.current?.click()} className="relative flex flex-col items-center justify-center min-h-[160px] rounded-lg border-2 border-dashed cursor-pointer transition-colors p-4 text-center border-primary/30 hover:border-primary hover:bg-primary/5 bg-gradient-to-br from-card to-muted/20">
-                    <input ref={fileInputRef} type="file" accept={accept} multiple={multiple} onChange={onFileInput} className="hidden" />
-                    <Upload className="h-10 w-10 text-primary mb-2" />
-                    <p className="text-sm font-bold text-foreground mb-1">{dropzoneLabel}</p>
-                  </div>
-                </CardContent>
-              </Card>
+              <div
+                onDrop={onDrop}
+                onDragOver={onDragOver}
+                onDragLeave={onDragLeave}
+                onClick={() => fileInputRef.current?.click()}
+                className="group relative cursor-pointer rounded-2xl border-2 transition-all p-8 sm:p-14 text-center bg-white dark:bg-background shadow-sm hover:shadow-lg border-border hover:border-primary/50"
+                role="button"
+                tabIndex={0}
+                aria-label="Upload image: click, drag and drop, or paste from clipboard"
+              >
+                <input ref={fileInputRef} type="file" accept={accept} multiple={multiple} onChange={onFileInput} className="hidden" />
+
+                {/* Premium custom image icon (self-contained SVG with blue circle bg) */}
+                <div className="inline-flex items-center justify-center mb-4 transition-transform group-hover:scale-105">
+                  <svg viewBox="0 0 64 64" className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+                    <style>{`.s0{fill:#2c37c9}.s1{opacity:0.2}.s2{fill:#bb3053}.s3{fill:#1faaf4}.s4{fill:#FFFFFF}.s5{fill:#4F5D73}.s6{fill:#F5CF87}`}</style>
+                    <g><circle className="s0" cx="32" cy="32" r="32"/></g>
+                    <g className="s1">
+                      <g><polygon className="s2" points="48,26 48,18 16,18 16,26 16,50 48,50"/></g>
+                      <g><path className="s2" d="M48,14H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V26v-8C52,15.8,50.2,14,48,14z"/></g>
+                    </g>
+                    <g>
+                      <g><path className="s3" d="M16,50c-1.1,0-2-0.9-2-2V16c0-1.1,0.9-2,2-2h32c1.1,0,2,0.9,2,2v32c0,1.1-0.9,2-2,2H16z"/></g>
+                      <g><path className="s4" d="M48,16v8v24H16V24v-8H48 M48,12H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V24v-8C52,13.8,50.2,12,48,12L48,12z"/></g>
+                    </g>
+                    <g><rect x="16" y="44" className="s4" width="32" height="4"/></g>
+                    <g><g><path className="s5" d="M14,44h34.9v-2.9c0,0-1.7-3-3.3-4.8c-1.2-1.4-2.9-1.8-4.5-0.1l-2.8,2.6l-6-7.6c-2.2-2.8-5.9-2.8-8.1,0L14,44z"/></g></g>
+                    <g><circle className="s6" cx="40" cy="24" r="3"/></g>
+                    <g><path className="s4" d="M48,16v8v24H16V24v-8H48 M48,12H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V24v-8C52,13.8,50.2,12,48,12L48,12z"/></g>
+                  </svg>
+                </div>
+
+                <h3 className="text-base sm:text-lg font-bold text-foreground mb-1.5">
+                  {dropzoneLabel}
+                </h3>
+                <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto mb-4 leading-relaxed">
+                  Your image never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac).
+                </p>
+
+                {/* Format badges */}
+                <div className="flex flex-wrap justify-center gap-1.5 mb-4">
+                  {['JPG', 'PNG', 'WebP', 'GIF', 'BMP'].map((fmt) => (
+                    <span key={fmt} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-muted/60 text-muted-foreground border border-border/40">
+                      {fmt}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Browse button (visual only — entire box is clickable) */}
+                <span className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs sm:text-sm font-bold shadow-sm transition-transform group-hover:scale-105">
+                  <FileImage className="h-4 w-4" />
+                  Browse Image
+                </span>
+              </div>
             </div>
           </div>
         </section>
