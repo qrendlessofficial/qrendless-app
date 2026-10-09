@@ -110,7 +110,7 @@ function formatBytes(bytes: number): string {
 
 type OutputFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
 
-type EditMode = 'resize' | 'crop' | 'adjust';
+type EditMode = 'resize' | 'crop' | 'adjust' | 'presets';
 
 type CropRect = { x: number; y: number; width: number; height: number };
 
@@ -1378,8 +1378,8 @@ export default function ImageResizerClient() {
                   </div>
                 </div>
               )}
-              {/* Info bar — original → resized → saved */}
-              <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
+              {/* Info bar — original → resized → saved (desktop only; mobile removed per user request to save vertical space) */}
+              <div className="hidden md:block shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
                 <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
                   {originalDims && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
@@ -1443,15 +1443,15 @@ export default function ImageResizerClient() {
 
               {/* Scrollable settings area — compact on mobile for thumb-zone reachability */}
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5">
-                {/* ── 3-way edit mode toggle (NEW — task 23) ── */}
+                {/* ── 4-way edit mode toggle: Resize / Crop / Adjust / Presets ── */}
                 <div>
-                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Tool Mode</Label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <Label className="hidden md:block text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Tool Mode</Label>
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       onClick={() => setEditMode('resize')}
                       title="Resize — change image dimensions by pixels"
-                      className={`inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-semibold transition-all no-underline ${editMode === 'resize' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                      className={`inline-flex items-center justify-center gap-1 px-1 sm:px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-all no-underline ${editMode === 'resize' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
                     >
                       <ImageIcon className="h-3.5 w-3.5" /> Resize
                     </button>
@@ -1459,7 +1459,7 @@ export default function ImageResizerClient() {
                       type="button"
                       onClick={() => setEditMode('crop')}
                       title="Crop — cut out a rectangular region of the image"
-                      className={`inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-semibold transition-all no-underline ${editMode === 'crop' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                      className={`inline-flex items-center justify-center gap-1 px-1 sm:px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-all no-underline ${editMode === 'crop' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
                     >
                       <Crop className="h-3.5 w-3.5" /> Crop
                     </button>
@@ -1467,9 +1467,17 @@ export default function ImageResizerClient() {
                       type="button"
                       onClick={() => setEditMode('adjust')}
                       title="Adjust — brightness, contrast, saturation"
-                      className={`inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-semibold transition-all no-underline ${editMode === 'adjust' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                      className={`inline-flex items-center justify-center gap-1 px-1 sm:px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-all no-underline ${editMode === 'adjust' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" /> Adjust
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditMode('presets')}
+                      title="Presets — pick a social media or standard size"
+                      className={`inline-flex items-center justify-center gap-1 px-1 sm:px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-all no-underline ${editMode === 'presets' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                    >
+                      <Grid3x3 className="h-3.5 w-3.5" /> Presets
                     </button>
                   </div>
                 </div>
@@ -1546,8 +1554,8 @@ export default function ImageResizerClient() {
                       )}
                     </div>
 
-                    {/* ── Preset size dropdown (replaces 12-button grid — task 24) ── */}
-                    <div className="border-t border-border/40 pt-4">
+                    {/* ── Preset size dropdown (desktop only; mobile removed per user request) ── */}
+                    <div className="hidden md:block border-t border-border/40 pt-4">
                       <Label htmlFor="ir-preset" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Preset size</Label>
                       <Select value={selectedPreset} onValueChange={handlePresetSelect}>
                         <SelectTrigger id="ir-preset" className="w-full h-10 text-sm">
@@ -1772,7 +1780,7 @@ export default function ImageResizerClient() {
                       </div>
                     )}
                   </div>
-                ) : (
+                ) : editMode === 'adjust' ? (
                   /* ═══════════════════════════════════════════════════════════════════
                       ADJUST MODE CONTROLS (NEW — task 23)
                       ═══════════════════════════════════════════════════════════════════ */
@@ -1909,6 +1917,56 @@ export default function ImageResizerClient() {
                       <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                         {error}
                       </div>
+                    )}
+                  </div>
+                ) : (
+                  /* ═══════════════════════════════════════════════════════════════════
+                      PRESETS MODE — grid of preset size buttons (social media, web, etc.)
+                      Tapping a preset applies it and switches back to Resize mode.
+                      ═══════════════════════════════════════════════════════════════════ */
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Preset Sizes</Label>
+                      <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
+                        Tap a preset to apply it. Dimensions update instantly in Resize mode.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {PRESET_SIZES.map((preset) => {
+                          const isActive = selectedPreset === preset.name;
+                          return (
+                            <button
+                              key={preset.name}
+                              type="button"
+                              onClick={() => {
+                                handlePresetSelect(preset.name);
+                                setEditMode('resize');
+                              }}
+                              title={`${preset.name} — ${preset.w}×${preset.h}px`}
+                              className={`flex flex-col items-start gap-0.5 p-2.5 rounded-lg text-left transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                            >
+                              <span className="text-[11px] font-bold leading-tight">{preset.name}</span>
+                              <span className={`text-[10px] tabular-nums ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                                {preset.w}×{preset.h}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    {originalDims && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedPreset('');
+                          setTargetWidth(originalDims.width);
+                          setTargetHeight(originalDims.height);
+                          setMaintainAspect(true);
+                          setEditMode('resize');
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-semibold transition-colors active:scale-95 no-underline"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" /> Reset to Original ({originalDims.width}×{originalDims.height})
+                      </button>
                     )}
                   </div>
                 )}
