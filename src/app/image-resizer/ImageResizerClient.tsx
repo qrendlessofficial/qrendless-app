@@ -1886,15 +1886,15 @@ export default function ImageResizerClient() {
                       </div>
                     </div>
 
-                    {/* ── Crop Aspect Ratios — sets aspect and switches to Crop mode ── */}
+                    {/* ── Crop Aspect Ratios — sets aspect, stays in Presets mode (separated) ── */}
                     <div className="border-t border-border/40 pt-4">
                       <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Aspect Ratios</Label>
                       <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
-                        Tap an aspect to start cropping with that ratio.
+                        Tap an aspect to select it. Then switch to Crop mode to start cropping.
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {CROP_ASPECTS.map((a) => {
-                          const isActive = cropAspect === a.key && editMode === 'crop';
+                          const isActive = cropAspect === a.key;
                           return (
                             <button
                               key={a.key}
@@ -1905,7 +1905,8 @@ export default function ImageResizerClient() {
                                 if (originalDims) {
                                   setCrop(computeDefaultCrop(originalDims, a.key));
                                 }
-                                setEditMode('crop');
+                                // Stay in Presets mode — separated from Crop mode.
+                                // User manually switches to Crop to start cropping.
                               }}
                               title={`${a.name} (${a.label}) — ${a.desc}`}
                               className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
