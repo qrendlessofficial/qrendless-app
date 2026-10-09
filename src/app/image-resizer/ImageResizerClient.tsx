@@ -49,7 +49,6 @@ import {
   ZoomIn,
   Brush,
   FileText,
-  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
@@ -1277,11 +1276,20 @@ export default function ImageResizerClient() {
               ═══════════════════════════════════════════════════════════════════ */
           <section id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row bg-background">
             {/* ── LEFT PANE: preview on gradient bg ── */}
-            {/* Mobile: 65vh min (was 70vh — too tall); Desktop: 60vh (unchanged) */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to min-h-[65vh] md:min-h-[60vh]">
+            {/* Mobile: 55vh min (was 65vh — still too tall); Desktop: 60vh (unchanged) */}
+            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to min-h-[55vh] md:min-h-[60vh]">
               {/* Decorative blobs */}
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
+
+              {/* Floating Back button — top-left of preview, mobile only (desktop uses sidebar header Back) */}
+              <button
+                onClick={handleReset}
+                className="md:hidden absolute top-2 left-2 z-20 inline-flex items-center justify-center w-9 h-9 rounded-full bg-slate-900/70 backdrop-blur-md border border-white/15 text-white shadow-lg active:scale-90 transition-all"
+                aria-label="Pick another image"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
 
               {/* Preview area — flexes to fill. In crop mode, shows the ORIGINAL image with crop overlay. */}
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
@@ -1292,7 +1300,7 @@ export default function ImageResizerClient() {
                       ref={cropImgRef}
                       src={originalUrl}
                       alt="Image to crop — drag handles to select crop area"
-                      className="block max-w-full max-h-[calc(65vh-200px)] md:max-h-[72vh] w-auto h-auto object-contain shadow-2xl ring-1 ring-black/10"
+                      className="block max-w-full max-h-[calc(55vh-200px)] md:max-h-[72vh] w-auto h-auto object-contain shadow-2xl ring-1 ring-black/10"
                       onLoad={() => setCropImgLoaded(true)}
                     />
                     {/* Crop overlay — 4 dimmed divs around crop rect + crop rect border + 8 handles */}
@@ -1320,7 +1328,7 @@ export default function ImageResizerClient() {
                         transform: `scale(${zoom})`,
                         transformOrigin: 'center center',
                       }}
-                      className="block max-w-full max-h-[calc(65vh-200px)] md:max-h-[72vh] object-contain transition-transform duration-150"
+                      className="block max-w-full max-h-[calc(55vh-200px)] md:max-h-[72vh] object-contain transition-transform duration-150"
                     />
                   </div>
                 ) : (
@@ -1400,22 +1408,11 @@ export default function ImageResizerClient() {
                   )}
                 </div>
               </div>
-
-              {/* Full-width Back/Close bar — at the very bottom of preview, mobile only.
-                  Spans left corner to right corner; X sign + "Back" label makes the action obvious. */}
-              <button
-                onClick={handleReset}
-                className="md:hidden shrink-0 relative z-20 w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900/85 backdrop-blur-md border-t border-white/10 text-white font-semibold text-sm active:scale-[0.99] transition-transform no-underline"
-                aria-label="Close editor and pick another image"
-              >
-                <X className="h-4 w-4" />
-                <span>Back</span>
-              </button>
             </div>
 
             {/* ── RIGHT PANE: settings sidebar on white bg ── */}
             <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
-              {/* Sticky header — title + Back (desktop only; mobile uses full-width Back bar at bottom of preview) */}
+              {/* Sticky header — title + Back (desktop only; mobile uses floating Back button at top-left of preview) */}
               <div className="hidden md:flex shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 items-center justify-between bg-background/95 backdrop-blur-sm">
                 <div className="flex items-center gap-2 min-w-0">
                   <ImageIcon className="h-4 w-4 text-primary shrink-0" />
@@ -1505,7 +1502,8 @@ export default function ImageResizerClient() {
                             ))}
                           </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-3">
+                        {/* Desktop: number inputs in 2-column grid (hidden on mobile — mobile uses sliders below) */}
+                        <div className="hidden md:grid grid-cols-2 gap-3">
                           <div>
                             <Label htmlFor="ir-width" className="text-[10px] font-semibold">Width ({unit})</Label>
                             <Input
@@ -1535,6 +1533,51 @@ export default function ImageResizerClient() {
                               }}
                               className="mt-1 text-sm h-10 tabular-nums"
                             />
+                          </div>
+                        </div>
+
+                        {/* Mobile: horizontal sliders for width/height (compact UI — "side slider" pattern).
+                            Slider works in pixels internally; display value adapts to selected unit. */}
+                        <div className="md:hidden space-y-3">
+                          <div>
+                            <div className="flex items-center justify-between mb-1.5">
+                              <Label className="text-[10px] font-semibold text-muted-foreground">Width</Label>
+                              <span className="text-xs font-bold tabular-nums text-foreground">
+                                {unit === 'px' ? `${targetWidth}px` : `${fromPixels(targetWidth, unit).toFixed(1)} ${unit}`}
+                              </span>
+                            </div>
+                            <Slider
+                              value={[targetWidth || 1]}
+                              min={1}
+                              max={Math.max(2000, (originalDims?.width ?? 1000) * 2)}
+                              step={1}
+                              onValueChange={(v) => handleWidthChange(v[0] ?? 1)}
+                              className="touch-none"
+                            />
+                            <div className="flex items-center justify-between text-[9px] text-muted-foreground mt-1">
+                              <span>1px</span>
+                              <span>{Math.max(2000, (originalDims?.width ?? 1000) * 2)}px</span>
+                            </div>
+                          </div>
+                          <div>
+                            <div className="flex items-center justify-between mb-1.5">
+                              <Label className="text-[10px] font-semibold text-muted-foreground">Height</Label>
+                              <span className="text-xs font-bold tabular-nums text-foreground">
+                                {unit === 'px' ? `${targetHeight}px` : `${fromPixels(targetHeight, unit).toFixed(1)} ${unit}`}
+                              </span>
+                            </div>
+                            <Slider
+                              value={[targetHeight || 1]}
+                              min={1}
+                              max={Math.max(2000, (originalDims?.height ?? 1000) * 2)}
+                              step={1}
+                              onValueChange={(v) => handleHeightChange(v[0] ?? 1)}
+                              className="touch-none"
+                            />
+                            <div className="flex items-center justify-between text-[9px] text-muted-foreground mt-1">
+                              <span>1px</span>
+                              <span>{Math.max(2000, (originalDims?.height ?? 1000) * 2)}px</span>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -1923,23 +1966,39 @@ export default function ImageResizerClient() {
                 {editMode !== 'crop' && (
                   <>
                     {/* Format selector — Original first, then PNG, JPG, WebP, PDF, BMP */}
-                    <div>
-                      <div className="grid grid-cols-6 gap-1">
-                        {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => {
-                          const isActive = outputFormat === fmt;
-                          return (
-                            <button
-                              key={fmt}
-                              type="button"
-                              onClick={() => setOutputFormat(fmt)}
-                              title={FORMAT_DESCRIPTIONS[fmt]}
-                              className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                            >
-                              {FORMAT_LABELS[fmt]}
-                            </button>
-                          );
-                        })}
-                      </div>
+                    {/* Desktop: 6-button grid (hidden on mobile) */}
+                    <div className="hidden md:grid grid-cols-6 gap-1">
+                      {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => {
+                        const isActive = outputFormat === fmt;
+                        return (
+                          <button
+                            key={fmt}
+                            type="button"
+                            onClick={() => setOutputFormat(fmt)}
+                            title={FORMAT_DESCRIPTIONS[fmt]}
+                            className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                          >
+                            {FORMAT_LABELS[fmt]}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Mobile: Select dropdown for format (compact, "click to open" pattern) */}
+                    <div className="md:hidden">
+                      <Label htmlFor="ir-format-mobile" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Format</Label>
+                      <Select value={outputFormat} onValueChange={(v) => setOutputFormat(v as OutputFormat)}>
+                        <SelectTrigger id="ir-format-mobile" className="w-full h-10 text-sm">
+                          <SelectValue placeholder="Select format..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => (
+                            <SelectItem key={fmt} value={fmt}>
+                              {FORMAT_LABELS[fmt]} — {FORMAT_DESCRIPTIONS[fmt]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
 
                     {/* Quality slider — only for JPG/WebP (lossless formats like PNG/BMP ignore it) */}
