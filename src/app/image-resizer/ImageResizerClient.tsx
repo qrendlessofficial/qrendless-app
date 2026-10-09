@@ -1924,7 +1924,8 @@ export default function ImageResizerClient() {
                       PRESETS MODE — grid of preset size buttons (social media, web, etc.)
                       Tapping a preset applies it and switches back to Resize mode.
                       ═══════════════════════════════════════════════════════════════════ */
-                  <div className="space-y-3">
+                  <div className="space-y-4">
+                    {/* ── Size Presets — applies dimensions and switches to Resize mode ── */}
                     <div>
                       <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Preset Sizes</Label>
                       <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
@@ -1953,6 +1954,39 @@ export default function ImageResizerClient() {
                         })}
                       </div>
                     </div>
+
+                    {/* ── Crop Aspect Ratios — sets aspect and switches to Crop mode ── */}
+                    <div className="border-t border-border/40 pt-4">
+                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Aspect Ratios</Label>
+                      <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
+                        Tap an aspect to start cropping with that ratio.
+                      </p>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {CROP_ASPECTS.map((a) => {
+                          const isActive = cropAspect === a.key && editMode === 'crop';
+                          return (
+                            <button
+                              key={a.key}
+                              type="button"
+                              onClick={() => {
+                                setCropAspect(a.key);
+                                // Initialize crop rect to default (80% centered) with new aspect
+                                if (originalDims) {
+                                  setCrop(computeDefaultCrop(originalDims, a.key));
+                                }
+                                setEditMode('crop');
+                              }}
+                              title={a.key === 'free' ? 'Free-form crop — no aspect lock' : `Crop with ${a.key} aspect ratio`}
+                              className={`px-2 py-2 rounded-lg text-[11px] font-semibold transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                            >
+                              {a.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* ── Reset to Original ── */}
                     {originalDims && (
                       <button
                         type="button"
