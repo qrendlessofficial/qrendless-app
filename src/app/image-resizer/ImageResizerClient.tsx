@@ -1276,10 +1276,20 @@ export default function ImageResizerClient() {
               ═══════════════════════════════════════════════════════════════════ */
           <section id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row bg-background">
             {/* ── LEFT PANE: preview on gradient bg ── */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: '60vh' }}>
+            {/* Mobile: 70vh min (larger preview, "moved up"); Desktop: 60vh (unchanged) */}
+            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to min-h-[70vh] md:min-h-[60vh]">
               {/* Decorative blobs */}
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
+
+              {/* Floating Back button — top-left of preview, mobile only (desktop uses sidebar header Back) */}
+              <button
+                onClick={handleReset}
+                className="md:hidden absolute top-2 left-2 z-20 inline-flex items-center justify-center w-9 h-9 rounded-full bg-slate-900/70 backdrop-blur-md border border-white/15 text-white shadow-lg active:scale-90 transition-all"
+                aria-label="Pick another image"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
 
               {/* Preview area — flexes to fill. In crop mode, shows the ORIGINAL image with crop overlay. */}
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
@@ -1402,8 +1412,8 @@ export default function ImageResizerClient() {
 
             {/* ── RIGHT PANE: settings sidebar on white bg ── */}
             <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
-              {/* Sticky header — title + Back */}
-              <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
+              {/* Sticky header — title + Back (desktop only; mobile uses floating Back button on preview) */}
+              <div className="hidden md:flex shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 items-center justify-between bg-background/95 backdrop-blur-sm">
                 <div className="flex items-center gap-2 min-w-0">
                   <ImageIcon className="h-4 w-4 text-primary shrink-0" />
                   <span className="text-sm font-bold text-foreground truncate">Image Resizer</span>
@@ -1417,9 +1427,9 @@ export default function ImageResizerClient() {
                 </button>
               </div>
 
-              {/* File info badge (NEW — task 23) — shows filename, original dims, original size */}
+              {/* File info badge — shows filename, original dims, original size (desktop only; mobile hides to free vertical space) */}
               {originalFile && originalDims && (
-                <div className="shrink-0 px-4 sm:px-5 py-2 border-b border-border/40 bg-muted/30">
+                <div className="hidden md:block shrink-0 px-4 sm:px-5 py-2 border-b border-border/40 bg-muted/30">
                   <div className="flex items-center gap-2 text-[10px] sm:text-xs text-muted-foreground min-w-0">
                     <FileImage className="h-3.5 w-3.5 shrink-0 text-primary/80" />
                     <span className="font-semibold text-foreground truncate" title={originalFile.name}>
