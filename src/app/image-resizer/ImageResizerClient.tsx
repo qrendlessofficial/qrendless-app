@@ -527,22 +527,30 @@ export default function ImageResizerClient() {
     setCrop(computeDefaultCrop(originalDims, cropAspect));
   }, [originalDims, cropAspect, computeDefaultCrop]);
 
-  // When entering crop mode, initialize crop rect to default (80% centered)
+  // Show crop overlay when in Crop mode OR Presets mode with a non-free aspect selected
+  const showCropOverlay = editMode === 'crop' || (editMode === 'presets' && cropAspect !== 'free' && crop.width > 0);
+
+  // When entering crop mode or selecting a crop aspect in Presets mode, initialize crop rect
   useEffect(() => {
-    if (editMode !== 'crop') {
+    if (editMode !== 'crop' && editMode !== 'presets') {
       setCropImgLoaded(false);
       setCropImgSize({ w: 0, h: 0 });
       return;
     }
-    if (originalDims) {
+    if (editMode === 'presets' && cropAspect === 'free') {
+      setCropImgLoaded(false);
+      setCropImgSize({ w: 0, h: 0 });
+      return;
+    }
+    if (originalDims && (editMode === 'crop' || cropAspect !== 'free')) {
       setCrop(computeDefaultCrop(originalDims, cropAspect));
     }
-  }, [editMode, originalDims, cropAspect, computeDefaultCrop]);
+  }, [editMode, originalDims, cropAspect, computeDefaultCrop, crop.width]);
 
   // Measure the displayed crop image's clientWidth/Height + track with ResizeObserver
   // so the crop overlay stays aligned when the layout changes
   useEffect(() => {
-    if (editMode !== 'crop' || !cropImgLoaded) return;
+    if (!showCropOverlay || !cropImgLoaded) return;
     const img = cropImgRef.current;
     if (!img) return;
     const measure = () => setCropImgSize({ w: img.clientWidth, h: img.clientHeight });
@@ -555,7 +563,7 @@ export default function ImageResizerClient() {
     const onResize = () => measure();
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, [editMode, cropImgLoaded]);
+  }, [showCropOverlay, cropImgLoaded]);
 
   // Apply crop: render the cropped region to a fresh canvas, then load it as the new original
   const applyCrop = useCallback(() => {
@@ -1282,9 +1290,9 @@ export default function ImageResizerClient() {
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
 
-              {/* Preview area — flexes to fill. In crop mode, shows the ORIGINAL image with crop overlay. */}
+              {/* Preview area — flexes to fill. Shows crop overlay in Crop mode OR Presets mode with aspect selected. */}
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
-                {editMode === 'crop' && originalUrl && originalDims ? (
+                {showCropOverlay && originalUrl && originalDims ? (
                   // CROP MODE — show original image + 8-handle crop rectangle overlay (NEW — task 23)
                   <div className="relative inline-block max-w-full max-h-full" style={{ lineHeight: 0 }}>
                     <img
@@ -1329,7 +1337,7 @@ export default function ImageResizerClient() {
               {/* Floating Quick-Transform Bar — Picsart/Stitch-style (mobile only)
                   Back button integrated as leftmost icon (per user reference image),
                   followed by rotate/flip/zoom controls. Bar sits UNDER the preview. */}
-              {editMode !== 'crop' && resizedUrl && (
+              {editMode !== 'crop' && !showCropOverlay && resizedUrl && (
                 <div className="md:hidden shrink-0 relative z-10 px-3 pb-1">
                   <div className="mx-auto max-w-sm flex items-center justify-center gap-1 rounded-full bg-slate-900/90 backdrop-blur-md px-2 py-1 shadow-lg border border-white/10">
                     {/* Back button — leftmost icon (integrated into toolbar per reference image) */}
@@ -1361,7 +1369,7 @@ export default function ImageResizerClient() {
                 </div>
               )}
               {/* Zoom slider — desktop only (mobile uses floating bar's tap-to-cycle) */}
-              {editMode !== 'crop' && resizedUrl && (
+              {editMode !== 'crop' && !showCropOverlay && resizedUrl && (
                 <div className="hidden md:block shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pt-2 pb-1">
                   <div className="mx-auto max-w-md flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1.5">
                     <ZoomIn className="h-4 w-4 text-white/80 shrink-0" />
