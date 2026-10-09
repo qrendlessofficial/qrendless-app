@@ -39,7 +39,7 @@ import type { ReactNode, RefObject, ComponentType } from 'react';
 import dynamic from 'next/dynamic';
 import {
   Upload, Star, Shield, Zap, Globe, FileImage,
-  ArrowLeft,
+  ArrowLeft, ChevronDown, ChevronUp, Download,
 } from 'lucide-react';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -238,8 +238,23 @@ export default function ImageToolShell({
                 </div>
               )}
               {/* Scrollable settings — Picsart-style bottom sheet: compact, thumb-friendly, scrollable */}
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5 text-sm" style={{ WebkitOverflowScrolling: 'touch' }}>
+              <div ref={(el) => { (window as { __settingsScrollRef?: HTMLDivElement }).__settingsScrollRef = el ?? undefined; }} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5 text-sm" style={{ WebkitOverflowScrolling: 'touch' }}>
                 {rightPane}
+              </div>
+              {/* Bottom dock — iOS/Picsart-style fixed bottom bar (mobile only, thumb zone) */}
+              <div className="md:hidden shrink-0 flex items-center justify-around gap-2 py-2 px-3 border-t border-border/20 bg-background/95 backdrop-blur-sm safe-bottom">
+                <button type="button" onClick={onReset} className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors" aria-label="Back">
+                  <ArrowLeft className="h-4 w-4" />
+                  <span className="text-[9px] font-medium">Back</span>
+                </button>
+                <button type="button" onClick={() => setSettingsExpanded(!settingsExpanded)} className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors" aria-label={settingsExpanded ? 'Collapse' : 'Expand'}>
+                  {settingsExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+                  <span className="text-[9px] font-medium">{settingsExpanded ? 'Less' : 'More'}</span>
+                </button>
+                <button type="button" onClick={() => { const ref = (window as { __settingsScrollRef?: HTMLDivElement }).__settingsScrollRef; if (ref) ref.scrollTo({ top: ref.scrollHeight, behavior: 'smooth' }); }} className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-primary hover:bg-primary/10 transition-colors" aria-label="Go to download">
+                  <Download className="h-4 w-4" />
+                  <span className="text-[9px] font-medium">Export</span>
+                </button>
               </div>
             </div>
           </section>
