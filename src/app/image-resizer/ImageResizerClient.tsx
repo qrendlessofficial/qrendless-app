@@ -844,13 +844,13 @@ export default function ImageResizerClient() {
                   </p>
                 </div>
 
-                <div className="max-w-5xl mx-auto">
+                <div className="max-w-3xl mx-auto">
                   <div
                     onDrop={handleDrop}
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border bg-muted/20'}`}
+                    className={`group relative cursor-pointer rounded-2xl border-2 transition-all p-8 sm:p-14 text-center bg-white dark:bg-background shadow-sm hover:shadow-md ${dragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border/50 hover:border-primary/40'}`}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -868,17 +868,36 @@ export default function ImageResizerClient() {
                       onChange={handleFileInput}
                       className="hidden"
                     />
-                    <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
-                      {isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
+
+                    {/* Premium gradient icon circle */}
+                    <div className={`inline-flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/80 text-white shadow-lg shadow-primary/20 mb-4 transition-transform group-hover:scale-105 ${dragOver ? 'scale-110' : ''}`}>
+                      {isProcessing ? <Loader2 className="h-7 w-7 sm:h-8 sm:w-8 animate-spin" /> : <Upload className="h-7 w-7 sm:h-8 sm:w-8" />}
                     </div>
-                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-1">
-                      {dragOver ? 'Drop your image here' : 'Click, drop, or paste an image'}
+
+                    <h3 className="text-base sm:text-lg font-bold text-foreground mb-1.5">
+                      {dragOver ? 'Drop your image here' : 'Click to upload, or drag & drop'}
                     </h3>
-                    <p className="text-[11px] sm:text-xs text-muted-foreground max-w-md mx-auto">
-                      Supports JPG, PNG, WebP, GIF, and BMP. You can also paste a screenshot with Ctrl+V (Cmd+V on Mac). Your image never leaves your device.
+                    <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto mb-4 leading-relaxed">
+                      Your image never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac).
                     </p>
+
+                    {/* Format badges */}
+                    <div className="flex flex-wrap justify-center gap-1.5 mb-4">
+                      {['JPG', 'PNG', 'WebP', 'GIF', 'BMP'].map((fmt) => (
+                        <span key={fmt} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-muted/60 text-muted-foreground border border-border/40">
+                          {fmt}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Browse button (visual only — entire box is clickable) */}
+                    <span className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs sm:text-sm font-bold shadow-sm transition-transform group-hover:scale-105">
+                      <ImageIcon className="h-4 w-4" />
+                      Browse Image
+                    </span>
+
                     {error && (
-                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                      <div className="mt-4 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
                         {error}
                       </div>
                     )}
