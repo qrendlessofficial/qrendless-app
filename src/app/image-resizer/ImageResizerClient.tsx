@@ -1860,7 +1860,7 @@ export default function ImageResizerClient() {
                     <div>
                       <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Preset Sizes</Label>
                       <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
-                        Tap a preset to apply it. Dimensions update instantly in Resize mode.
+                        Tap a preset to apply it and switch to Resize mode.
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {PRESET_SIZES.map((preset) => {
@@ -1871,7 +1871,7 @@ export default function ImageResizerClient() {
                               type="button"
                               onClick={() => {
                                 handlePresetSelect(preset.name);
-                                // Stay in Presets mode — user can manually switch to Resize to see result
+                                setEditMode('resize');
                               }}
                               title={`${preset.name} — ${preset.w}×${preset.h}px`}
                               className={`flex flex-col items-start gap-0.5 p-2.5 rounded-lg text-left transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
@@ -1886,15 +1886,15 @@ export default function ImageResizerClient() {
                       </div>
                     </div>
 
-                    {/* ── Crop Aspect Ratios — sets aspect (stays in Presets mode) ── */}
+                    {/* ── Crop Aspect Ratios — sets aspect and switches to Crop mode ── */}
                     <div className="border-t border-border/40 pt-4">
                       <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Aspect Ratios</Label>
                       <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
-                        Tap an aspect to select it. Switch to Crop mode to start cropping.
+                        Tap an aspect to start cropping with that ratio.
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {CROP_ASPECTS.map((a) => {
-                          const isActive = cropAspect === a.key;
+                          const isActive = cropAspect === a.key && editMode === 'crop';
                           return (
                             <button
                               key={a.key}
@@ -1905,7 +1905,7 @@ export default function ImageResizerClient() {
                                 if (originalDims) {
                                   setCrop(computeDefaultCrop(originalDims, a.key));
                                 }
-                                // Stay in Presets mode — user can manually switch to Crop
+                                setEditMode('crop');
                               }}
                               title={`${a.name} (${a.label}) — ${a.desc}`}
                               className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
@@ -1934,7 +1934,7 @@ export default function ImageResizerClient() {
                           setTargetWidth(originalDims.width);
                           setTargetHeight(originalDims.height);
                           setMaintainAspect(true);
-                          // Stay in Presets mode
+                          setEditMode('resize');
                         }}
                         className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-semibold transition-colors active:scale-95 no-underline"
                       >
