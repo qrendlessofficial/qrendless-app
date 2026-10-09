@@ -49,7 +49,6 @@ import {
   ZoomIn,
   Brush,
   FileText,
-  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
@@ -1327,10 +1326,17 @@ export default function ImageResizerClient() {
                   <Loader2 className="h-8 w-8 animate-spin text-white/80" />
                 )}
               </div>
-              {/* Floating Quick-Transform Bar — Picsart/Stitch-style (mobile only) */}
+              {/* Floating Quick-Transform Bar — Picsart/Stitch-style (mobile only)
+                  Back button integrated as leftmost icon (per user reference image),
+                  followed by rotate/flip/zoom controls. Bar sits UNDER the preview. */}
               {editMode !== 'crop' && resizedUrl && (
                 <div className="md:hidden shrink-0 relative z-10 px-3 pb-1">
                   <div className="mx-auto max-w-sm flex items-center justify-center gap-1 rounded-full bg-slate-900/90 backdrop-blur-md px-2 py-1 shadow-lg border border-white/10">
+                    {/* Back button — leftmost icon (integrated into toolbar per reference image) */}
+                    <button type="button" onClick={handleReset} className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-90 transition-all" aria-label="Pick another image" title="Back">
+                      <ArrowLeft className="h-[17px] w-[17px] text-white" />
+                    </button>
+                    <div className="w-px h-5 bg-white/20" />
                     <button type="button" onClick={handleRotateLeft} className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-90 transition-all" aria-label="Rotate 90 left">
                       <RotateCcw className="h-[17px] w-[17px] text-white" />
                     </button>
@@ -1400,23 +1406,11 @@ export default function ImageResizerClient() {
                   )}
                 </div>
               </div>
-
-              {/* Full-width Back/Close bar — at the very bottom of preview, mobile only.
-                  Spans left corner to right corner; X sign + "Back" label makes the action obvious.
-                  Desktop uses the sidebar header Back button instead. */}
-              <button
-                onClick={handleReset}
-                className="md:hidden shrink-0 relative z-20 w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900/85 backdrop-blur-md border-t border-white/10 text-white font-semibold text-sm active:scale-[0.99] transition-transform no-underline"
-                aria-label="Close editor and pick another image"
-              >
-                <X className="h-4 w-4" />
-                <span>Back</span>
-              </button>
             </div>
 
             {/* ── RIGHT PANE: settings sidebar on white bg ── */}
             <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
-              {/* Sticky header — title + Back (desktop only; mobile uses full-width Back bar at bottom of preview) */}
+              {/* Sticky header — title + Back (desktop only; mobile uses Back button integrated into floating quick-transform bar under preview) */}
               <div className="hidden md:flex shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 items-center justify-between bg-background/95 backdrop-blur-sm">
                 <div className="flex items-center gap-2 min-w-0">
                   <ImageIcon className="h-4 w-4 text-primary shrink-0" />
@@ -1506,8 +1500,7 @@ export default function ImageResizerClient() {
                             ))}
                           </div>
                         </div>
-                        {/* Desktop: number inputs in 2-column grid (hidden on mobile — mobile uses sliders below) */}
-                        <div className="hidden md:grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-2 gap-3">
                           <div>
                             <Label htmlFor="ir-width" className="text-[10px] font-semibold">Width ({unit})</Label>
                             <Input
@@ -1537,51 +1530,6 @@ export default function ImageResizerClient() {
                               }}
                               className="mt-1 text-sm h-10 tabular-nums"
                             />
-                          </div>
-                        </div>
-
-                        {/* Mobile: horizontal sliders for width/height (compact UI — "side slider" pattern).
-                            Slider works in pixels internally; display value adapts to selected unit. */}
-                        <div className="md:hidden space-y-3">
-                          <div>
-                            <div className="flex items-center justify-between mb-1.5">
-                              <Label className="text-[10px] font-semibold text-muted-foreground">Width</Label>
-                              <span className="text-xs font-bold tabular-nums text-foreground">
-                                {unit === 'px' ? `${targetWidth}px` : `${fromPixels(targetWidth, unit).toFixed(1)} ${unit}`}
-                              </span>
-                            </div>
-                            <Slider
-                              value={[targetWidth || 1]}
-                              min={1}
-                              max={Math.max(2000, (originalDims?.width ?? 1000) * 2)}
-                              step={1}
-                              onValueChange={(v) => handleWidthChange(v[0] ?? 1)}
-                              className="touch-none"
-                            />
-                            <div className="flex items-center justify-between text-[9px] text-muted-foreground mt-1">
-                              <span>1px</span>
-                              <span>{Math.max(2000, (originalDims?.width ?? 1000) * 2)}px</span>
-                            </div>
-                          </div>
-                          <div>
-                            <div className="flex items-center justify-between mb-1.5">
-                              <Label className="text-[10px] font-semibold text-muted-foreground">Height</Label>
-                              <span className="text-xs font-bold tabular-nums text-foreground">
-                                {unit === 'px' ? `${targetHeight}px` : `${fromPixels(targetHeight, unit).toFixed(1)} ${unit}`}
-                              </span>
-                            </div>
-                            <Slider
-                              value={[targetHeight || 1]}
-                              min={1}
-                              max={Math.max(2000, (originalDims?.height ?? 1000) * 2)}
-                              step={1}
-                              onValueChange={(v) => handleHeightChange(v[0] ?? 1)}
-                              className="touch-none"
-                            />
-                            <div className="flex items-center justify-between text-[9px] text-muted-foreground mt-1">
-                              <span>1px</span>
-                              <span>{Math.max(2000, (originalDims?.height ?? 1000) * 2)}px</span>
-                            </div>
                           </div>
                         </div>
                       </div>
@@ -1965,12 +1913,11 @@ export default function ImageResizerClient() {
                   </div>
                 )}
 
-              {/* Format + Quality (scrollable with settings) */}
+              {/* Format + Quality (scrollable with settings) — desktop only on mobile; mobile format is in sticky bottom split */}
               <div className="space-y-2 pt-4 mt-2 border-t border-border/40">
                 {editMode !== 'crop' && (
                   <>
-                    {/* Format selector — Original first, then PNG, JPG, WebP, PDF, BMP */}
-                    {/* Desktop: 6-button grid (hidden on mobile) */}
+                    {/* Format selector — Desktop: 6-button grid (mobile uses split download bottom with format dropdown) */}
                     <div className="hidden md:grid grid-cols-6 gap-1">
                       {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => {
                         const isActive = outputFormat === fmt;
@@ -1986,23 +1933,6 @@ export default function ImageResizerClient() {
                           </button>
                         );
                       })}
-                    </div>
-
-                    {/* Mobile: Select dropdown for format (compact, "click to open" pattern) */}
-                    <div className="md:hidden">
-                      <Label htmlFor="ir-format-mobile" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Format</Label>
-                      <Select value={outputFormat} onValueChange={(v) => setOutputFormat(v as OutputFormat)}>
-                        <SelectTrigger id="ir-format-mobile" className="w-full h-10 text-sm">
-                          <SelectValue placeholder="Select format..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => (
-                            <SelectItem key={fmt} value={fmt}>
-                              {FORMAT_LABELS[fmt]} — {FORMAT_DESCRIPTIONS[fmt]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                     </div>
 
                     {/* Quality slider — only for JPG/WebP (lossless formats like PNG/BMP ignore it) */}
@@ -2030,7 +1960,7 @@ export default function ImageResizerClient() {
               </div>
               </div>
 
-              {/* Sticky bottom — download button only (always visible) */}
+              {/* Sticky bottom — mobile: split into Download (left) + Format (right); desktop: full-width Download */}
               <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm">
                 {editMode === 'crop' ? (
                   <div className="grid grid-cols-3 gap-2">
@@ -2055,12 +1985,37 @@ export default function ImageResizerClient() {
                     </button>
                   </div>
                 ) : (
-                  <button
-                    onClick={handleDownload}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
-                  >
-                    <Download className="h-4 w-4" /> Download {FORMAT_LABELS[outputFormat]}
-                  </button>
+                  <>
+                    {/* Mobile: split layout — left=Download button, right=Format dropdown */}
+                    <div className="md:hidden grid grid-cols-2 gap-2">
+                      <button
+                        onClick={handleDownload}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                      >
+                        <Download className="h-4 w-4" /> Download
+                      </button>
+                      <Select value={outputFormat} onValueChange={(v) => setOutputFormat(v as OutputFormat)}>
+                        <SelectTrigger className="w-full h-auto py-3 text-sm font-semibold rounded-xl border border-border/40 bg-muted/40">
+                          <SelectValue placeholder="Format" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => (
+                            <SelectItem key={fmt} value={fmt}>
+                              {FORMAT_LABELS[fmt]} — {FORMAT_DESCRIPTIONS[fmt]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Desktop: full-width Download button with format label */}
+                    <button
+                      onClick={handleDownload}
+                      className="hidden md:w-full md:inline-flex md:items-center md:justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
+                    >
+                      <Download className="h-4 w-4" /> Download {FORMAT_LABELS[outputFormat]}
+                    </button>
+                  </>
                 )}
               </div>
             </div>
