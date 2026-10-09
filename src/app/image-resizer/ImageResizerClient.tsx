@@ -1345,16 +1345,16 @@ export default function ImageResizerClient() {
                       <FlipVertical className="h-[17px] w-[17px] text-white" />
                     </button>
                     <div className="w-px h-5 bg-white/20" />
-                    <button type="button" onClick={() => setZoom(zoom > 1 ? 1 : 2)} className="px-2 h-7 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center gap-0.5 text-[11px] font-bold text-white transition-all" aria-label="Toggle zoom">
+                    <button type="button" onClick={() => setZoom(zoom >= 10 ? 1 : Math.floor(zoom) + 1)} className="px-2 h-7 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center gap-0.5 text-[11px] font-bold text-white transition-all" aria-label="Cycle zoom 1x to 10x">
                       <ZoomIn className="h-3 w-3" />
-                      {zoom > 1 ? '1x' : '2x'}
+                      {zoom.toFixed(0)}x
                     </button>
                   </div>
                 </div>
               )}
-              {/* Zoom slider — 1x to 10x image zoom (view control, NOT resize). Pannable when zoomed in. */}
+              {/* Zoom slider — desktop only (mobile uses floating bar's tap-to-cycle) */}
               {editMode !== 'crop' && resizedUrl && (
-                <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pt-2 pb-1">
+                <div className="hidden md:block shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pt-2 pb-1">
                   <div className="mx-auto max-w-md flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1.5">
                     <ZoomIn className="h-4 w-4 text-white/80 shrink-0" />
                     <Slider
@@ -1555,8 +1555,8 @@ export default function ImageResizerClient() {
                       </Select>
                     </div>
 
-                    {/* ── Transform: compact rotate + flip (icon-only — task 24) ── */}
-                    <div className="border-t border-border/40 pt-4 space-y-2.5">
+                    {/* ── Transform: compact rotate + flip (icon-only) — desktop only, mobile uses floating bar ── */}
+                    <div className="hidden md:block border-t border-border/40 pt-4 space-y-2.5">
                       <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Transform</Label>
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] font-medium text-muted-foreground w-10 shrink-0">Rotate</span>
