@@ -1554,22 +1554,8 @@ export default function ImageResizerClient() {
                       )}
                     </div>
 
-                    {/* ── Preset size dropdown (desktop only; mobile removed per user request) ── */}
-                    <div className="hidden md:block border-t border-border/40 pt-4">
-                      <Label htmlFor="ir-preset" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Preset size</Label>
-                      <Select value={selectedPreset} onValueChange={handlePresetSelect}>
-                        <SelectTrigger id="ir-preset" className="w-full h-10 text-sm">
-                          <SelectValue placeholder="Select a preset..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {PRESET_SIZES.map((preset) => (
-                            <SelectItem key={preset.name} value={preset.name}>
-                              {preset.name} ({preset.w}×{preset.h})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    {/* Preset size dropdown removed completely — now in Presets mode (4th button).
+                        User taps Presets button to access all size presets + crop aspect ratios. */}
 
                     {/* ── Transform: compact rotate + flip (icon-only) — desktop only, mobile uses floating bar ── */}
                     <div className="hidden md:block border-t border-border/40 pt-4 space-y-2.5">
@@ -1712,30 +1698,11 @@ export default function ImageResizerClient() {
                           />
                         </div>
                       </div>
-                      {originalDims && (
-                        <p className="mt-2 text-[11px] text-muted-foreground">
-                          Image size: <span className="font-semibold text-foreground tabular-nums">{originalDims.width} × {originalDims.height}</span> px. Drag handles on the preview to crop visually, or type exact values.
-                        </p>
-                      )}
+                      {originalDims && null}
                     </div>
 
-                    {/* Aspect ratio lock removed — now in Presets mode ("Crop Aspect Ratios" section).
-                        This avoids duplication. User picks aspect from Presets mode, which switches to Crop mode. */}
-
-                    {/* Hint about dragging + switching aspects */}
-                    <div className="rounded-lg bg-muted/40 border border-border/40 px-3 py-2 text-[11px] text-muted-foreground leading-relaxed">
-                      Drag the handles on the preview to define the crop region. The dark overlay shows what will be removed. To change the aspect ratio, go to <span className="font-semibold text-foreground">Presets</span> mode and tap a crop aspect. Click <span className="font-semibold text-foreground">Apply Crop</span> below to crop the image — the result becomes the new original.
-                    </div>
-
-                    {/* Reset crop button */}
-                    <button
-                      type="button"
-                      onClick={resetCrop}
-                      title="Reset crop to 80% centered"
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-semibold transition-colors active:scale-95"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" /> Reset Crop
-                    </button>
+                    {/* Extra hint texts + Reset Crop button removed per user request.
+                        Aspect ratio is now in Presets mode. */}
 
                     {/* Error display (if any) */}
                     {error && (
@@ -1977,51 +1944,9 @@ export default function ImageResizerClient() {
                   </div>
                 )}
 
-              {/* Format + Quality (scrollable with settings) — desktop only on mobile; mobile format is in sticky bottom split */}
-              <div className="space-y-2 pt-4 mt-2 border-t border-border/40">
-                {editMode !== 'crop' && (
-                  <>
-                    {/* Format selector — Desktop: 6-button grid (mobile uses split download bottom with format dropdown) */}
-                    <div className="hidden md:grid grid-cols-6 gap-1">
-                      {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => {
-                        const isActive = outputFormat === fmt;
-                        return (
-                          <button
-                            key={fmt}
-                            type="button"
-                            onClick={() => setOutputFormat(fmt)}
-                            title={FORMAT_DESCRIPTIONS[fmt]}
-                            className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                          >
-                            {FORMAT_LABELS[fmt]}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Quality slider — only for JPG/WebP (lossless formats like PNG/BMP ignore it) */}
-                    {showQuality && (
-                      <div className="space-y-2 pt-1">
-                        <div className="flex items-center justify-between">
-                          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</label>
-                          <span className="text-xs font-bold tabular-nums">{quality}%</span>
-                        </div>
-                        <Slider
-                          value={[quality]}
-                          min={10}
-                          max={100}
-                          step={1}
-                          onValueChange={(v) => setQuality(v[0] ?? 92)}
-                        />
-                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                          <span>10 (smaller file)</span>
-                          <span>100 (best quality)</span>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
+              {/* Format + Quality section removed from settings — format is now in the sticky bottom
+                  split (Download | Format) on both mobile and desktop. Quality slider shown inline
+                  in sticky bottom when JPG/WebP is selected. */}
               </div>
 
               {/* Sticky bottom — mobile: split into Download (left) + Format (right); desktop: full-width Download */}
@@ -2050,8 +1975,8 @@ export default function ImageResizerClient() {
                   </div>
                 ) : (
                   <>
-                    {/* Mobile: split layout — left=Download button, right=Format dropdown */}
-                    <div className="md:hidden grid grid-cols-2 gap-2">
+                    {/* Split layout — left=Download button, right=Format dropdown (both mobile and desktop) */}
+                    <div className="grid grid-cols-2 gap-2">
                       <button
                         onClick={handleDownload}
                         className="inline-flex items-center justify-center gap-1.5 px-3 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
@@ -2072,13 +1997,26 @@ export default function ImageResizerClient() {
                       </Select>
                     </div>
 
-                    {/* Desktop: full-width Download button with format label */}
-                    <button
-                      onClick={handleDownload}
-                      className="hidden md:w-full md:inline-flex md:items-center md:justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
-                    >
-                      <Download className="h-4 w-4" /> Download {FORMAT_LABELS[outputFormat]}
-                    </button>
+                    {/* Quality slider — only for JPG/WebP (shown inline below the split, both mobile and desktop) */}
+                    {showQuality && (
+                      <div className="mt-2 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</label>
+                          <span className="text-xs font-bold tabular-nums">{quality}%</span>
+                        </div>
+                        <Slider
+                          value={[quality]}
+                          min={10}
+                          max={100}
+                          step={1}
+                          onValueChange={(v) => setQuality(v[0] ?? 92)}
+                        />
+                        <div className="flex items-center justify-between text-[9px] text-muted-foreground">
+                          <span>10 (smaller file)</span>
+                          <span>100 (best quality)</span>
+                        </div>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
