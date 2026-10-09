@@ -116,26 +116,32 @@ type CropRect = { x: number; y: number; width: number; height: number };
 
 type CropHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'move';
 
-const CROP_ASPECTS: { key: string; label: string; name: string; desc: string }[] = [
-  { key: 'free', label: 'Free', name: 'Free', desc: 'No aspect lock' },
-  { key: '1:1', label: '1:1', name: 'Square', desc: 'Instagram post, avatar' },
-  { key: '4:3', label: '4:3', name: 'Standard', desc: 'Old TV, slides' },
-  { key: '16:9', label: '16:9', name: 'Widescreen', desc: 'YouTube, HD video' },
-  { key: '3:2', label: '3:2', name: 'Photo', desc: 'DSLR, 35mm film' },
-  { key: '9:16', label: '9:16', name: 'Portrait', desc: 'Stories, TikTok, Reels' },
-  { key: '2:3', label: '2:3', name: 'Tall', desc: 'Portrait photo' },
+// Unified crop aspects — preset sizes only (no duplicate basic ratios).
+// Basic ratios like 1:1, 16:9, 9:16, 3:2 are covered by the preset sizes below.
+// Only Free, 4:3, and 2:3 are kept (not covered by any preset size).
+const CROP_ASPECTS: { key: string; label: string; name: string; desc: string; ratio: number | null; presetW?: number; presetH?: number }[] = [
+  // ── Basic ratios (not covered by presets) ──
+  { key: 'free', label: 'Free', name: 'Free', desc: 'No aspect lock', ratio: null },
+  { key: '4:3', label: '4:3', name: 'Standard', desc: 'Old TV, slides', ratio: 4 / 3 },
+  { key: '2:3', label: '2:3', name: 'Tall', desc: 'Portrait photo', ratio: 2 / 3 },
+  // ── Social media / web preset sizes (each sets aspect + target dimensions) ──
+  { key: 'ig-post', label: '1:1', name: 'Instagram Post', desc: '1080×1080', ratio: 1, presetW: 1080, presetH: 1080 },
+  { key: 'ig-story', label: '9:16', name: 'Instagram Story', desc: '1080×1920', ratio: 9 / 16, presetW: 1080, presetH: 1920 },
+  { key: 'avatar', label: '1:1', name: 'Avatar', desc: '400×400', ratio: 1, presetW: 400, presetH: 400 },
+  { key: 'fb-post', label: '1.9:1', name: 'Facebook Post', desc: '1200×630', ratio: 1200 / 630, presetW: 1200, presetH: 630 },
+  { key: 'fb-cover', label: '2.6:1', name: 'Facebook Cover', desc: '828×315', ratio: 828 / 315, presetW: 828, presetH: 315 },
+  { key: 'tw-post', label: '16:9', name: 'Twitter Post', desc: '1200×675', ratio: 16 / 9, presetW: 1200, presetH: 675 },
+  { key: 'tw-header', label: '3:1', name: 'Twitter Header', desc: '1500×500', ratio: 1500 / 500, presetW: 1500, presetH: 500 },
+  { key: 'li-post', label: '1.9:1', name: 'LinkedIn Post', desc: '1200×627', ratio: 1200 / 627, presetW: 1200, presetH: 627 },
+  { key: 'li-cover', label: '4:1', name: 'LinkedIn Cover', desc: '1584×396', ratio: 1584 / 396, presetW: 1584, presetH: 396 },
+  { key: 'web-hero', label: '16:9', name: 'Web Hero', desc: '1920×1080', ratio: 16 / 9, presetW: 1920, presetH: 1080 },
+  { key: 'web-thumb', label: '16:9', name: 'Web Thumbnail', desc: '640×360', ratio: 16 / 9, presetW: 640, presetH: 360 },
+  { key: 'email', label: '3:2', name: 'Email', desc: '600×400', ratio: 3 / 2, presetW: 600, presetH: 400 },
 ];
 
 function aspectRatioFor(key: string): number | null {
-  switch (key) {
-    case '1:1': return 1;
-    case '4:3': return 4 / 3;
-    case '16:9': return 16 / 9;
-    case '3:2': return 3 / 2;
-    case '9:16': return 9 / 16;
-    case '2:3': return 2 / 3;
-    default: return null;
-  }
+  const entry = CROP_ASPECTS.find((a) => a.key === key);
+  return entry ? entry.ratio : null;
 }
 
 // ─── Unit conversion (px ↔ cm / mm / inch) — for dimension display ──────────
@@ -181,20 +187,8 @@ const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
   original: 'Keep original format',
 };
 
-const PRESET_SIZES: { name: string; w: number; h: number }[] = [
-  { name: 'Instagram Post', w: 1080, h: 1080 },
-  { name: 'Instagram Story', w: 1080, h: 1920 },
-  { name: 'Facebook Post', w: 1200, h: 630 },
-  { name: 'Facebook Cover', w: 828, h: 315 },
-  { name: 'Twitter Post', w: 1200, h: 675 },
-  { name: 'Twitter Header', w: 1500, h: 500 },
-  { name: 'LinkedIn Post', w: 1200, h: 627 },
-  { name: 'LinkedIn Cover', w: 1584, h: 396 },
-  { name: 'Web Hero', w: 1920, h: 1080 },
-  { name: 'Web Thumbnail', w: 640, h: 360 },
-  { name: 'Email', w: 600, h: 400 },
-  { name: 'Avatar', w: 400, h: 400 },
-];
+// PRESET_SIZES removed — now merged into CROP_ASPECTS (unified list).
+// Each preset size is an entry in CROP_ASPECTS with presetW/presetH fields.
 
 function mimeForFormat(format: OutputFormat, originalMime: string | null): string {
   switch (format) {
@@ -253,7 +247,7 @@ export default function ImageResizerClient() {
   const [resizedDims, setResizedDims] = useState<{ width: number; height: number } | null>(null);
   const [resizedSize, setResizedSize] = useState<number>(0);
   // tool settings
-  const [selectedPreset, setSelectedPreset] = useState<string>('');
+  // selectedPreset removed — preset selection now tracked via cropAspect state
   const [targetWidth, setTargetWidth] = useState<number>(0);
   const [targetHeight, setTargetHeight] = useState<number>(0);
   const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
@@ -367,7 +361,6 @@ export default function ImageResizerClient() {
     setFlipV(false);
     setOutputFormat('original');
     setMaintainAspect(true);
-    setSelectedPreset('');
     setZoom(1);
     // Reset edit mode + adjust + crop state (NEW — task 23)
     setEditMode('resize');
@@ -459,7 +452,6 @@ export default function ImageResizerClient() {
     if (maintainAspect) {
       setTargetHeight(Math.max(1, Math.round((w * originalDims.height) / originalDims.width)));
     }
-    setSelectedPreset('');
   }, [originalDims, maintainAspect]);
 
   const handleHeightChange = useCallback((raw: number) => {
@@ -469,25 +461,11 @@ export default function ImageResizerClient() {
     if (maintainAspect) {
       setTargetWidth(Math.max(1, Math.round((h * originalDims.width) / originalDims.height)));
     }
-    setSelectedPreset('');
   }, [originalDims, maintainAspect]);
 
 
-  const applyPreset = useCallback((w: number, h: number) => {
-    setTargetWidth(w);
-    setTargetHeight(h);
-  }, []);
-
-  // Preset dropdown select (task 24 — replaces 12-button grid)
-  const handlePresetSelect = useCallback((name: string) => {
-    const preset = PRESET_SIZES.find((p) => p.name === name);
-    if (!preset) {
-      setSelectedPreset('');
-      return;
-    }
-    setSelectedPreset(name);
-    applyPreset(preset.w, preset.h);
-  }, [applyPreset]);
+  // applyPreset + handlePresetSelect removed — preset selection now handled inline
+  // in the crop aspects onClick (sets cropAspect + target dimensions directly)
 
   const handleRotateLeft = useCallback(() => {
     setRotation((r) => (r - 90 + 360) % 360);
@@ -836,7 +814,6 @@ export default function ImageResizerClient() {
     setCropAspect('free');
     setCrop({ x: 0, y: 0, width: 0, height: 0 });
     setCropImgLoaded(false);
-    setSelectedPreset('');
     imgRef.current = null;
     originalUrlRef.current = null;
     originalMimeRef.current = null;
@@ -1860,47 +1837,16 @@ export default function ImageResizerClient() {
                   </div>
                 ) : (
                   /* ═══════════════════════════════════════════════════════════════════
-                      PRESETS MODE — totally separated, no auto-switching.
-                      Size presets apply dimensions (stay in Presets mode).
-                      Crop aspects set aspect + init crop rect (stay in Presets mode).
-                      User manually switches to Resize or Crop mode.
+                      PRESETS MODE — single unified list of crop aspects.
+                      Includes basic ratios + social media / web preset sizes.
+                      Each sets crop aspect (+ target dimensions for presets).
+                      No auto-switching — stays in Presets mode.
                       ═══════════════════════════════════════════════════════════════════ */
-                  <div className="space-y-4">
-                    {/* ── Size Presets — applies dimensions and switches to Resize mode ── */}
+                  <div className="space-y-3">
                     <div>
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Preset Sizes</Label>
+                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Aspects & Presets</Label>
                       <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
-                        Tap a preset to select it.
-                      </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        {PRESET_SIZES.map((preset) => {
-                          const isActive = selectedPreset === preset.name;
-                          return (
-                            <button
-                              key={preset.name}
-                              type="button"
-                              onClick={() => {
-                                handlePresetSelect(preset.name);
-                                // Stay in Presets mode — totally separated, no auto-switch
-                              }}
-                              title={`${preset.name} — ${preset.w}×${preset.h}px`}
-                              className={`flex flex-col items-start gap-0.5 p-2.5 rounded-lg text-left transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                            >
-                              <span className="text-[11px] font-bold leading-tight">{preset.name}</span>
-                              <span className={`text-[10px] tabular-nums ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
-                                {preset.w}×{preset.h}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* ── Crop Aspect Ratios — sets aspect, stays in Presets mode (totally separated) ── */}
-                    <div className="border-t border-border/40 pt-4">
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Aspect Ratios</Label>
-                      <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
-                        Tap an aspect to select it.
+                        Tap to select. Crop overlay shows on preview. Switch to Crop mode to adjust.
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {CROP_ASPECTS.map((a) => {
@@ -1915,7 +1861,12 @@ export default function ImageResizerClient() {
                                 if (originalDims) {
                                   setCrop(computeDefaultCrop(originalDims, a.key));
                                 }
-                                // Stay in Presets mode — totally separated, no auto-switch
+                                // For preset sizes (with presetW/presetH), also set target dimensions
+                                if (a.presetW && a.presetH) {
+                                  setTargetWidth(a.presetW);
+                                  setTargetHeight(a.presetH);
+                                }
+                                // Stay in Presets mode — no auto-switch
                               }}
                               title={`${a.name} (${a.label}) — ${a.desc}`}
                               className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
@@ -1940,7 +1891,6 @@ export default function ImageResizerClient() {
                       <button
                         type="button"
                         onClick={() => {
-                          setSelectedPreset('');
                           setTargetWidth(originalDims.width);
                           setTargetHeight(originalDims.height);
                           setMaintainAspect(true);
