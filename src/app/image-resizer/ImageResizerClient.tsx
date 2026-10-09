@@ -11,7 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import {
   Image as ImageIcon,
-  Upload,
   Download,
   Loader2,
   Settings2,
@@ -850,7 +849,7 @@ export default function ImageResizerClient() {
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`group relative cursor-pointer rounded-2xl border-2 transition-all p-8 sm:p-14 text-center bg-white dark:bg-background shadow-sm hover:shadow-md ${dragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border/50 hover:border-primary/40'}`}
+                    className={`group relative cursor-pointer rounded-2xl border-2 transition-all p-8 sm:p-14 text-center bg-white dark:bg-background shadow-sm hover:shadow-lg ${dragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border hover:border-primary/50'}`}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -869,9 +868,48 @@ export default function ImageResizerClient() {
                       className="hidden"
                     />
 
-                    {/* Premium gradient icon circle */}
-                    <div className={`inline-flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/80 text-white shadow-lg shadow-primary/20 mb-4 transition-transform group-hover:scale-105 ${dragOver ? 'scale-110' : ''}`}>
-                      {isProcessing ? <Loader2 className="h-7 w-7 sm:h-8 sm:w-8 animate-spin" /> : <Upload className="h-7 w-7 sm:h-8 sm:w-8" />}
+                    {/* Premium custom image icon (self-contained SVG with blue circle bg) */}
+                    <div className={`inline-flex items-center justify-center mb-4 transition-transform group-hover:scale-105 ${dragOver ? 'scale-110' : ''}`}>
+                      {isProcessing ? (
+                        <Loader2 className="h-12 w-12 sm:h-14 sm:w-14 animate-spin text-primary" />
+                      ) : (
+                        <svg viewBox="0 0 64 64" className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+                          <style>{`.s0{fill:#2c37c9}.s1{opacity:0.2}.s2{fill:#bb3053}.s3{fill:#1faaf4}.s4{fill:#FFFFFF}.s5{fill:#4F5D73}.s6{fill:#F5CF87}`}</style>
+                          <g>
+                            <circle className="s0" cx="32" cy="32" r="32"/>
+                          </g>
+                          <g className="s1">
+                            <g>
+                              <polygon className="s2" points="48,26 48,18 16,18 16,26 16,50 48,50"/>
+                            </g>
+                            <g>
+                              <path className="s2" d="M48,14H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V26v-8C52,15.8,50.2,14,48,14z"/>
+                            </g>
+                          </g>
+                          <g>
+                            <g>
+                              <path className="s3" d="M16,50c-1.1,0-2-0.9-2-2V16c0-1.1,0.9-2,2-2h32c1.1,0,2,0.9,2,2v32c0,1.1-0.9,2-2,2H16z"/>
+                            </g>
+                            <g>
+                              <path className="s4" d="M48,16v8v24H16V24v-8H48 M48,12H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V24v-8C52,13.8,50.2,12,48,12L48,12z"/>
+                            </g>
+                          </g>
+                          <g>
+                            <rect x="16" y="44" className="s4" width="32" height="4"/>
+                          </g>
+                          <g>
+                            <g>
+                              <path className="s5" d="M14,44h34.9v-2.9c0,0-1.7-3-3.3-4.8c-1.2-1.4-2.9-1.8-4.5-0.1l-2.8,2.6l-6-7.6c-2.2-2.8-5.9-2.8-8.1,0L14,44z"/>
+                            </g>
+                          </g>
+                          <g>
+                            <circle className="s6" cx="40" cy="24" r="3"/>
+                          </g>
+                          <g>
+                            <path className="s4" d="M48,16v8v24H16V24v-8H48 M48,12H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V24v-8C52,13.8,50.2,12,48,12L48,12z"/>
+                          </g>
+                        </svg>
+                      )}
                     </div>
 
                     <h3 className="text-base sm:text-lg font-bold text-foreground mb-1.5">
