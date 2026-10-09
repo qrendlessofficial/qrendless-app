@@ -1852,15 +1852,17 @@ export default function ImageResizerClient() {
                   </div>
                 ) : (
                   /* ═══════════════════════════════════════════════════════════════════
-                      PRESETS MODE — grid of preset size buttons (social media, web, etc.)
-                      Tapping a preset applies it and switches back to Resize mode.
+                      PRESETS MODE — totally separated, no auto-switching.
+                      Size presets apply dimensions (stay in Presets mode).
+                      Crop aspects set aspect + init crop rect (stay in Presets mode).
+                      User manually switches to Resize or Crop mode.
                       ═══════════════════════════════════════════════════════════════════ */
                   <div className="space-y-4">
                     {/* ── Size Presets — applies dimensions and switches to Resize mode ── */}
                     <div>
                       <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Preset Sizes</Label>
                       <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
-                        Tap a preset to apply it and switch to Resize mode.
+                        Tap a preset to select it.
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {PRESET_SIZES.map((preset) => {
@@ -1871,7 +1873,7 @@ export default function ImageResizerClient() {
                               type="button"
                               onClick={() => {
                                 handlePresetSelect(preset.name);
-                                setEditMode('resize');
+                                // Stay in Presets mode — totally separated, no auto-switch
                               }}
                               title={`${preset.name} — ${preset.w}×${preset.h}px`}
                               className={`flex flex-col items-start gap-0.5 p-2.5 rounded-lg text-left transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
@@ -1886,11 +1888,11 @@ export default function ImageResizerClient() {
                       </div>
                     </div>
 
-                    {/* ── Crop Aspect Ratios — sets aspect, stays in Presets mode (separated) ── */}
+                    {/* ── Crop Aspect Ratios — sets aspect, stays in Presets mode (totally separated) ── */}
                     <div className="border-t border-border/40 pt-4">
                       <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Aspect Ratios</Label>
                       <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
-                        Tap an aspect to select it. Then switch to Crop mode to start cropping.
+                        Tap an aspect to select it.
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {CROP_ASPECTS.map((a) => {
@@ -1905,8 +1907,7 @@ export default function ImageResizerClient() {
                                 if (originalDims) {
                                   setCrop(computeDefaultCrop(originalDims, a.key));
                                 }
-                                // Stay in Presets mode — separated from Crop mode.
-                                // User manually switches to Crop to start cropping.
+                                // Stay in Presets mode — totally separated, no auto-switch
                               }}
                               title={`${a.name} (${a.label}) — ${a.desc}`}
                               className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
@@ -1935,7 +1936,7 @@ export default function ImageResizerClient() {
                           setTargetWidth(originalDims.width);
                           setTargetHeight(originalDims.height);
                           setMaintainAspect(true);
-                          setEditMode('resize');
+                          // Stay in Presets mode — totally separated, no auto-switch
                         }}
                         className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-semibold transition-colors active:scale-95 no-underline"
                       >
