@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 /**
  * ImageToolShell — shared split-view workspace layout for ALL image tools.
  *
@@ -79,6 +81,8 @@ export default function ImageToolShell({
   seoTitle: _seoTitle, seoDescription: _seoDesc,
   features, faqs, relatedTools,
 }: ImageToolShellProps) {
+  // Picsart-style expandable bottom sheet (mobile only)
+  const [settingsExpanded, setSettingsExpanded] = useState(false);
   return (
     <ContentPageShell>
       <div className={hasImage ? 'flex h-full flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
@@ -183,7 +187,7 @@ export default function ImageToolShell({
         {hasImage && (
           <section className="flex-1 min-h-0 flex flex-col md:flex-row bg-background" id="tool">
             {/* LEFT PANE: preview on gradient bg */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: '65vh' }}>
+            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: settingsExpanded ? '35vh' : '55vh', transition: 'min-height 0.3s ease' }}>
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl hidden md:block" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl hidden md:block" aria-hidden="true" />
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
@@ -210,8 +214,12 @@ export default function ImageToolShell({
             </div>
             {/* RIGHT PANE: settings on white bg */}
             <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-t-2xl md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
+              {/* Drag handle — Picsart-style: tap to expand/collapse settings (mobile only) */}
+              <button type="button" onClick={() => setSettingsExpanded(!settingsExpanded)} className="md:hidden shrink-0 flex items-center justify-center py-1.5 bg-background/95 backdrop-blur-sm rounded-t-2xl w-full" aria-label={settingsExpanded ? 'Collapse settings' : 'Expand settings'}>
+                <div className='w-10 h-1 rounded-full bg-muted-foreground/30' />
+              </button>
               {/* Sticky header — compact on mobile for thumb-zone reachability */}
-              <div className="shrink-0 border-b border-border/40 px-3 py-2 sm:px-5 sm:py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm rounded-t-2xl md:rounded-none">
+              <div className="shrink-0 border-b border-border/40 px-3 py-2 sm:px-5 sm:py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm md:rounded-none">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <FileImage className="h-4 w-4 text-primary shrink-0" />
                   <span className="text-xs sm:text-sm font-bold text-foreground truncate">{title}</span>
