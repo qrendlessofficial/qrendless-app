@@ -183,14 +183,14 @@ export default function ImageToolShell({
         {hasImage && (
           <section className="flex-1 min-h-0 flex flex-col md:flex-row bg-background" id="tool">
             {/* LEFT PANE: preview on gradient bg */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: '60vh' }}>
-              <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
-              <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
+            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-[#0a0a14] md:bg-gradient-to-br md:from-primary-gradient-from md:via-primary-gradient-via md:to-primary-gradient-to dark:md:from-primary-gradient-from dark:md:via-primary-gradient-via dark:md:to-primary-gradient-to" style={{ minHeight: '65vh' }}>
+              <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl hidden md:block" aria-hidden="true" />
+              <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl hidden md:block" aria-hidden="true" />
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
                 {leftPane}
               </div>
-              {/* Info bar */}
-              <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
+              {/* Info bar — hidden on mobile for cleaner canvas (Picsart-style) */}
+              <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5 hidden md:block">
                 <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
                   {originalDims && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
@@ -209,7 +209,7 @@ export default function ImageToolShell({
               </div>
             </div>
             {/* RIGHT PANE: settings on white bg */}
-            <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
+            <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-t-2xl md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
               {/* Sticky header */}
               <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3.5 sm:py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
                 <div className="flex items-center gap-2 min-w-0">
