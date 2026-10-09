@@ -49,6 +49,7 @@ import {
   ZoomIn,
   Brush,
   FileText,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
@@ -1276,20 +1277,11 @@ export default function ImageResizerClient() {
               ═══════════════════════════════════════════════════════════════════ */
           <section id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row bg-background">
             {/* ── LEFT PANE: preview on gradient bg ── */}
-            {/* Mobile: 70vh min (larger preview, "moved up"); Desktop: 60vh (unchanged) */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to min-h-[70vh] md:min-h-[60vh]">
+            {/* Mobile: 65vh min (was 70vh — too tall); Desktop: 60vh (unchanged) */}
+            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to min-h-[65vh] md:min-h-[60vh]">
               {/* Decorative blobs */}
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
-
-              {/* Floating Back button — top-left of preview, mobile only (desktop uses sidebar header Back) */}
-              <button
-                onClick={handleReset}
-                className="md:hidden absolute top-2 left-2 z-20 inline-flex items-center justify-center w-9 h-9 rounded-full bg-slate-900/70 backdrop-blur-md border border-white/15 text-white shadow-lg active:scale-90 transition-all"
-                aria-label="Pick another image"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
 
               {/* Preview area — flexes to fill. In crop mode, shows the ORIGINAL image with crop overlay. */}
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
@@ -1300,7 +1292,7 @@ export default function ImageResizerClient() {
                       ref={cropImgRef}
                       src={originalUrl}
                       alt="Image to crop — drag handles to select crop area"
-                      className="block max-w-full max-h-[60vh] md:max-h-[72vh] w-auto h-auto object-contain shadow-2xl ring-1 ring-black/10"
+                      className="block max-w-full max-h-[calc(65vh-200px)] md:max-h-[72vh] w-auto h-auto object-contain shadow-2xl ring-1 ring-black/10"
                       onLoad={() => setCropImgLoaded(true)}
                     />
                     {/* Crop overlay — 4 dimmed divs around crop rect + crop rect border + 8 handles */}
@@ -1328,7 +1320,7 @@ export default function ImageResizerClient() {
                         transform: `scale(${zoom})`,
                         transformOrigin: 'center center',
                       }}
-                      className="block max-w-full max-h-[60vh] md:max-h-[72vh] object-contain transition-transform duration-150"
+                      className="block max-w-full max-h-[calc(65vh-200px)] md:max-h-[72vh] object-contain transition-transform duration-150"
                     />
                   </div>
                 ) : (
@@ -1408,11 +1400,22 @@ export default function ImageResizerClient() {
                   )}
                 </div>
               </div>
+
+              {/* Full-width Back/Close bar — at the very bottom of preview, mobile only.
+                  Spans left corner to right corner; X sign + "Back" label makes the action obvious. */}
+              <button
+                onClick={handleReset}
+                className="md:hidden shrink-0 relative z-20 w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900/85 backdrop-blur-md border-t border-white/10 text-white font-semibold text-sm active:scale-[0.99] transition-transform no-underline"
+                aria-label="Close editor and pick another image"
+              >
+                <X className="h-4 w-4" />
+                <span>Back</span>
+              </button>
             </div>
 
             {/* ── RIGHT PANE: settings sidebar on white bg ── */}
             <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
-              {/* Sticky header — title + Back (desktop only; mobile uses floating Back button on preview) */}
+              {/* Sticky header — title + Back (desktop only; mobile uses full-width Back bar at bottom of preview) */}
               <div className="hidden md:flex shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 items-center justify-between bg-background/95 backdrop-blur-sm">
                 <div className="flex items-center gap-2 min-w-0">
                   <ImageIcon className="h-4 w-4 text-primary shrink-0" />
