@@ -183,7 +183,7 @@ export default function ImageToolShell({
         {hasImage && (
           <section className="flex-1 min-h-0 flex flex-col md:flex-row bg-background" id="tool">
             {/* LEFT PANE: preview on gradient bg */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-[#0a0a14] md:bg-gradient-to-br md:from-primary-gradient-from md:via-primary-gradient-via md:to-primary-gradient-to dark:md:from-primary-gradient-from dark:md:via-primary-gradient-via dark:md:to-primary-gradient-to" style={{ minHeight: '65vh' }}>
+            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: '65vh' }}>
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl hidden md:block" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl hidden md:block" aria-hidden="true" />
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">

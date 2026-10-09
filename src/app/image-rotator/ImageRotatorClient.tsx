@@ -817,7 +817,7 @@ export default function ImageRotatorClient() {
                   </div>
 
                   {/* ── RIGHT PANE: settings sidebar on white bg ── */}
-                  <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
+                  <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-t-2xl md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
                     {/* Sticky header — title + Back */}
                     <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
                       <div className="flex items-center gap-2 min-w-0">
