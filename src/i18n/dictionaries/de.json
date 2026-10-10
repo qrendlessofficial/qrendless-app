@@ -3,12 +3,12 @@
   "site.tagline": "Kostenlose Online-Werkzeuge",
 
   "upload.label": "Bildwerkzeug",
-  "upload.title": "Größe Ihres Bildes jetzt ändern",
+  "upload.title": "Bildgröße jetzt ändern",
   "upload.subtitle": "Bild ablegen, Größe auswählen, herunterladen. 100% in Ihrem Browser.",
   "upload.clickToUpload": "Zum Hochladen klicken oder Drag & Drop",
   "upload.dropHere": "Bild hier ablegen",
   "upload.privacy": "Ihr Bild verlässt niemals Ihr Gerät. Sie können auch aus der Zwischenablage mit Strg+V (Cmd+V auf Mac) einfügen.",
-  "upload.browse": "Bild durchsuchen",
+  "upload.browse": "Bild auswählen",
   "upload.formats": "JPG",
   "upload.formats2": "PNG",
   "upload.formats3": "WebP",
@@ -54,6 +54,7 @@
 
   "cta.title": "Bereit, {tool} auszuprobieren?",
   "cta.subtitle": "Kostenlos, keine Anmeldung, kein Wasserzeichen. 100% in Ihrem Browser.",
+  "cta.button": "Jetzt starten",
 
   "language.switcher": "Sprache",
   "language.english": "English",
@@ -62,6 +63,5 @@
   "language.japanese": "日本語",
   "language.french": "Français",
   "language.portuguese": "Português",
-  "language.hindi": "हिन्दी",
-  "language.arabic": "العربية"
+  "language.hindi": "हिन्दी"
 }
