@@ -228,34 +228,6 @@ export default function ImageToolShell({
           </div>
         </section>
 
-        {/* FAQ — "Frequently Asked Questions" with SEO heading */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                Frequently Asked Questions
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Everything you need to know about {title.toLowerCase()}.
-              </p>
-            </div>
-            <div className="max-w-3xl mx-auto">
-              <div className="space-y-2">
-                {faqs.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
-                      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* COMPLETE GUIDE — long-form SEO article (optional, per-tool) */}
         {guideContent && (
           <section className="bg-muted/20 scroll-mt-14" aria-label={`Complete guide to ${title.toLowerCase()}`}>
@@ -286,7 +258,36 @@ export default function ImageToolShell({
           </div>
         </section>
 
+        {/* MORE TOOLS (related tools) */}
         {relatedTools}
+
+        {/* FAQ — LAST SECTION (before footer) */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Frequently Asked Questions
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                Everything you need to know about {title.toLowerCase()}.
+              </p>
+            </div>
+            <div className="max-w-3xl mx-auto">
+              <div className="space-y-2">
+                {faqs.map((item, i) => (
+                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
+                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
+                    </summary>
+                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
 
         <PremiumFooter />
         </>)}

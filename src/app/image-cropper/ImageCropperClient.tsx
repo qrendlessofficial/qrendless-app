@@ -58,6 +58,7 @@ import {
   ZoomIn,
   Brush,
   Check,
+  ChevronDown,
   FileText,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -1306,31 +1307,6 @@ export default function ImageCropperClient() {
               </div>
             </section>
 
-            {/* SECTION 7: FAQ */}
-            <section className="bg-background scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-                <div className="max-w-3xl mx-auto">
-                  <div className="text-center mb-5 sm:mb-8">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                    <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                      Common Questions
-                    </h2>
-                  </div>
-                  <div className="space-y-2">
-                    {FAQ_ITEMS.map((item, i) => (
-                      <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                        <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                          <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
-                          <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                        </summary>
-                        <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
-                      </details>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-
             {/* ═══════════════════════════════════════════════════════════════════
                 SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
                 ═══════════════════════════════════════════════════════════════════ */}
@@ -1708,6 +1684,34 @@ export default function ImageCropperClient() {
                   <a href="/image-to-pdf/" className="text-white/80 underline underline-offset-2 hover:text-white">
                     Image to PDF
                   </a>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 7: FAQ (moved to end — now the last section before PremiumFooter) */}
+            <section className="bg-background scroll-mt-14">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+                <div className="max-w-3xl mx-auto">
+                  <div className="text-center mb-5 sm:mb-8">
+                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
+                    <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                      Frequently Asked Questions
+                    </h2>
+                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                      Everything you need to know about the image cropper.
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    {FAQ_ITEMS.map((item, i) => (
+                      <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
+                        <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+                          <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                          <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
+                        </summary>
+                        <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                      </details>
+                    ))}
+                  </div>
                 </div>
               </div>
             </section>
