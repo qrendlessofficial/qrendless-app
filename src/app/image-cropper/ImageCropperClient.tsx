@@ -1331,6 +1331,326 @@ export default function ImageCropperClient() {
               </div>
             </section>
 
+            {/* ═══════════════════════════════════════════════════════════════════
+                SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
+                ═══════════════════════════════════════════════════════════════════ */}
+            <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to image cropping">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+                <div className="max-w-4xl mx-auto">
+                  <div className="text-center mb-5 sm:mb-8">
+                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                      Complete Guide
+                    </div>
+                    <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                      Image Cropper: The Complete A-to-Z Guide
+                    </h2>
+                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                      Everything you need to know about cropping images — aspect ratios, crop shapes, the 8-handle crop box, and how to fit any photo to any platform.
+                    </p>
+                  </div>
+
+                  <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                    <h3>What Is an Image Cropper?</h3>
+                    <p>
+                      An <strong>image cropper</strong> is a tool that lets you cut out a rectangular (or
+                      sometimes circular) region of a photo and discard the rest. Instead of shrinking the
+                      whole image like a resizer does, a cropper keeps every pixel at full resolution but
+                      trims away the borders, the empty space, or the parts you do not want. The result is
+                      a smaller image in <em>dimensions</em>, but the pixels that remain are just as sharp
+                      as the original.
+                    </p>
+                    <p>
+                      Think of it as a pair of scissors for digital photos. You draw a box over the part you
+                      want to keep, click a button, and the tool hands you back a new image containing only
+                      what was inside that box. Nothing is uploaded. Nothing is sent to a server. Everything
+                      happens inside your browser on the HTML5 canvas.
+                    </p>
+
+                    <h3>Why Use Our Free Image Cropper?</h3>
+                    <p>Here are five reasons people pick our tool:</p>
+                    <ul>
+                      <li>
+                        <strong>8-handle crop box.</strong> The crop rectangle has 8 drag handles — 4 corners
+                        plus 4 edges. Grab any handle to resize the crop from any side or any corner. Grab the
+                        middle of the box to drag the whole crop to a new spot. The crop box snaps to the
+                        image edges so you never crop outside the photo.
+                      </li>
+                      <li>
+                        <strong>12 aspect ratio presets.</strong> Pick from Free, 1:1 (Instagram, Etsy,
+                        Amazon), 4:5 (Instagram Portrait), 5:4 (Print), 4:3, 3:2, 16:9 (YouTube), 21:9
+                        (Cinematic), 9:16 (Stories, TikTok, Reels), 3:4, 2:3 (Pinterest), or 5:7 (Blog). The
+                        crop box snaps to the chosen ratio as you drag.
+                      </li>
+                      <li>
+                        <strong>Rectangle or circle crop.</strong> Pick a rectangular crop for normal photos,
+                        or switch to a circle crop for avatars, profile pictures, and round stickers. The
+                        circle crop always uses a 1:1 square box and trims out the inscribed circle, leaving
+                        transparent corners when you save as PNG.
+                      </li>
+                      <li>
+                        <strong>Exact pixel size.</strong> Type the Width and Height in pixels into the crop
+                        size inputs. The crop box resizes to that exact size, anchored at its current
+                        position. Perfect when you need to <strong>crop image to specific size</strong> like
+                        1080×1080 for an Instagram post or 1080×1920 for a Story.
+                      </li>
+                      <li>
+                        <strong>100% browser-based, free, no signup, no watermark.</strong> No software to
+                        install. No account to create. No watermark added to your images. Every crop happens
+                        inside your browser on the HTML5 canvas. The tool is free forever.
+                      </li>
+                    </ul>
+
+                    <h3>How Image Cropping Works: A Simple Explanation</h3>
+                    <p>
+                      Behind the screen, the tool uses the <strong>HTML5 Canvas API</strong>. When you click
+                      Apply Crop, the tool does four things:
+                    </p>
+                    <p>
+                      First, it loads the image into memory and reads its original width and height. Second,
+                      it computes the crop box in pixel space — multiplying your crop fractions (which are
+                      stored as 0-to-1 values) by the natural image dimensions. Third, it draws just the
+                      cropped region onto a fresh canvas at full resolution. Fourth, it converts the canvas
+                      back into an image file (PNG, JPG, or WebP) at the quality you picked. The result is a
+                      new image file containing only the pixels inside your crop box.
+                    </p>
+                    <p>
+                      All of this happens inside your browser. The original photo never leaves your device.
+                      That means your personal photos, client work, or sensitive screenshots stay completely
+                      private — perfect for material you cannot or do not want to upload to a cloud service.
+                    </p>
+
+                    <h3>Step-by-Step: Using the Image Cropper</h3>
+                    <p>Follow these five steps to crop any image:</p>
+                    <ol>
+                      <li>
+                        <strong>Upload your image.</strong> Click the drop zone and pick a file, drag a photo
+                        onto the zone, or paste a screenshot from your clipboard with Ctrl/Cmd + V. The image
+                        appears in the crop area on the left.
+                      </li>
+                      <li>
+                        <strong>Pick rectangle or circle.</strong> Choose Rectangle for normal crops, or
+                        Circle for round profile pictures and avatars. Circle crop always uses a 1:1 square
+                        box and trims out the inscribed circle.
+                      </li>
+                      <li>
+                        <strong>Choose an aspect ratio.</strong> Pick Free to crop to any shape, or pick a
+                        preset like 1:1 for Instagram, 16:9 for YouTube thumbnails, or 9:16 for Stories and
+                        Reels. The crop box snaps to the chosen ratio as you drag any of the 8 handles.
+                      </li>
+                      <li>
+                        <strong>Draw or drag the crop box.</strong> Click and drag on the image to draw a new
+                        crop box. Or grab one of the 8 handles (4 corners plus 4 edges) to resize the
+                        existing box. Grab the middle of the box to move it. Type exact Width and Height in
+                        pixels in the crop size inputs if you need a specific size.
+                      </li>
+                      <li>
+                        <strong>Click Apply Crop, then Download.</strong> The Apply Crop button locks the
+                        overlay so you can confirm the result in the live preview. Then pick PNG (lossless,
+                        transparent), JPG (smallest, best for photos), or WebP (modern, even smaller) and
+                        click Download to save the cropped image to your device.
+                      </li>
+                    </ol>
+
+                    <h3>Real-World Examples of Image Cropping</h3>
+                    <p>Here are three real jobs where an image cropper saves the day:</p>
+                    <ul>
+                      <li>
+                        <strong>Instagram post from a wide landscape photo.</strong> A traveler has a
+                        4000×3000 landscape shot and wants a square 1:1 Instagram post. They upload the
+                        photo, pick the 1:1 aspect ratio preset, drag the 8-handle crop box to frame the
+                        subject, type 1080 in the Width input (the Height auto-fills to 1080 because the
+                        ratio is locked), and click Apply Crop + Download. Result: a perfect 1080×1080
+                        square ready to upload.
+                      </li>
+                      <li>
+                        <strong>YouTube thumbnail from a 16:9 video still.</strong> A creator needs a
+                        1280×720 thumbnail. They upload the still, pick the 16:9 aspect ratio preset, drag
+                        the crop box to capture the most interesting part of the frame, and download as JPG.
+                        The thumbnail fits YouTube exactly with no black bars.
+                      </li>
+                      <li>
+                        <strong>Round profile picture from a portrait photo.</strong> A user wants a circular
+                        avatar for a forum. They upload the portrait, switch to Circle crop (which auto-locks
+                        to 1:1), drag the crop box over their face, and download as PNG. The result is a
+                        square PNG with a round cutout — perfect for any platform that masks avatars into
+                        circles.
+                      </li>
+                    </ul>
+
+                    <h3>Who Uses an Image Cropper? Industries and Roles</h3>
+                    <p>Lots of people need to crop images to a specific shape or size. Here are five common groups:</p>
+                    <ul>
+                      <li>
+                        <strong>Social media — creators and marketers.</strong> Instagram posts need 1:1,
+                        Stories and Reels need 9:16, YouTube thumbnails need 16:9. A cropper with aspect
+                        ratio presets lets a creator <strong>crop photo for Instagram</strong> (or any other
+                        platform) exactly, in one tool, in seconds.
+                      </li>
+                      <li>
+                        <strong>E-commerce — product photos.</strong> Online shops crop product shots to a
+                        clean 1:1 or 4:3 rectangle, removing distracting background and making every product
+                        in the catalog look consistent. Square crops work especially well on Etsy, Amazon,
+                        and Shopify.
+                      </li>
+                      <li>
+                        <strong>Bloggers &amp; webmasters.</strong> Bloggers crop header images to a hero
+                        banner size, side images to a square, and thumbnails to a 16:9. Cropping (not just
+                        resizing) lets them keep the most important part of the photo front and center.
+                      </li>
+                      <li>
+                        <strong>Designers &amp; agencies.</strong> Designers crop source photos down to the
+                        subject before placing them in a layout. Tighter crops mean smaller files, faster
+                        page loads, and a tighter visual hierarchy.
+                      </li>
+                      <li>
+                        <strong>Everyone else.</strong> Cropping a screenshot to the relevant part, trimming
+                        a family photo to the faces, or cutting a pet photo down to a square for a profile
+                        picture — anyone with an image to share can use a cropper.
+                      </li>
+                    </ul>
+
+                    <h3>Image Cropper Glossary: Key Terms Explained</h3>
+                    <p>These seven words show up a lot when people talk about image cropping. Here is what each one means:</p>
+                    <dl>
+                      <div>
+                        <dt><strong>Crop</strong></dt>
+                        <dd>To cut out a region of an image and discard the rest. Cropping keeps the
+                        resolution of the remaining pixels but trims away the borders you do not want.</dd>
+                      </div>
+                      <div>
+                        <dt><strong>Aspect Ratio</strong></dt>
+                        <dd>The ratio of width to height. A 1:1 image is square (equal width and height). A
+                        16:9 image is wide. Locking the aspect ratio while you drag means the crop box keeps
+                        the same shape — never stretches, never squishes.</dd>
+                      </div>
+                      <div>
+                        <dt><strong>Crop Box</strong></dt>
+                        <dd>The rectangle drawn over the image showing what will be kept. Everything inside
+                        the box stays in the final image. Everything outside the box (the dimmed area) gets
+                        cut away.</dd>
+                      </div>
+                      <div>
+                        <dt><strong>Handle</strong></dt>
+                        <dd>One of the 8 small squares on the corners and edges of the crop box. Drag a
+                        corner handle to resize two sides at once. Drag an edge handle to resize one side.
+                        Drag the middle of the box to move the whole crop.</dd>
+                      </div>
+                      <div>
+                        <dt><strong>Crop Shape</strong></dt>
+                        <dd>Rectangle (the default) or Circle. A circle crop uses a 1:1 square box and trims
+                        out the inscribed circle, so the saved image is a square PNG with the corners
+                        transparent.</dd>
+                      </div>
+                      <div>
+                        <dt><strong>Crop Overlay</strong></dt>
+                        <dd>The shaded layer over the image showing the parts that will be cut away. The
+                        dimmed area is discarded; the bright area inside the crop box is kept.</dd>
+                      </div>
+                      <div>
+                        <dt><strong>Canvas API</strong></dt>
+                        <dd>A built-in browser feature that lets JavaScript draw on a rectangle. We use it to
+                        copy just the cropped region of the source image at full resolution, then save the
+                        canvas back as a new image file.</dd>
+                      </div>
+                    </dl>
+
+                    <h3>Tips for Getting the Best Results</h3>
+                    <p>Follow these five tips and your cropped images will look sharp and load fast:</p>
+                    <ul>
+                      <li>
+                        <strong>Lock the aspect ratio for the platform.</strong> If you are cropping for
+                        Instagram, pick 1:1 before you drag. If you are cropping for YouTube, pick 16:9.
+                        Locked ratio means the crop box never stretches your subject out of shape.
+                      </li>
+                      <li>
+                        <strong>Use the rule of thirds.</strong> Place the most important part of the photo
+                        on one of the lines that divide the crop box into thirds (or at one of the four
+                        intersections). The eye finds these compositions more pleasing than centered
+                        subjects.
+                      </li>
+                      <li>
+                        <strong>Type exact pixels when you need a specific size.</strong> The Width and
+                        Height inputs let you hit exact numbers like 1080×1080. When an aspect ratio is
+                        locked, typing one value fills in the other automatically — so 1080 width becomes
+                        1080 height at 1:1.
+                      </li>
+                      <li>
+                        <strong>Pick PNG for circle crops.</strong> Circle crops need a transparent
+                        background in the corners, which only PNG supports. JPG does not support
+                        transparency — saving a circle crop as JPG will fill the corners with white. PNG is
+                        the only correct choice for circles.
+                      </li>
+                      <li>
+                        <strong>Always check the live preview before downloading.</strong> The Apply Crop
+                        button locks the overlay so you can see the exact result in the preview pane. If the
+                        crop looks off, click Undo and adjust the box — much faster than downloading and
+                        re-doing it later.
+                      </li>
+                    </ul>
+
+                    <h3>Common Mistakes to Avoid</h3>
+                    <p>These four mistakes cause most crop problems:</p>
+                    <ul>
+                      <li>
+                        <strong>Cropping without locking the aspect ratio.</strong> If you draw a free crop
+                        for an Instagram post, the box will not be square. The result will get stretched or
+                        letterboxed when uploaded. Always pick the 1:1 (or other platform) preset before
+                        you crop.
+                      </li>
+                      <li>
+                        <strong>Saving a circle crop as JPG.</strong> JPG does not support transparency.
+                        The transparent corners of a circle crop will fill with solid white. Pick PNG
+                        instead — it is the only format that supports the transparent corners a circle crop
+                        needs.
+                      </li>
+                      <li>
+                        <strong>Cropping too tight on the subject.</strong> If the crop box touches the
+                        subject on every side, the result feels cramped. Leave a little breathing room
+                        around faces, products, and text so the eye has space to rest.
+                      </li>
+                      <li>
+                        <strong>Forgetting that cropping cannot add detail.</strong> If you crop a 400×300
+                        region out of a photo, that region is 400×300 — typing 2000 in the Width input
+                        cannot add detail that was not in the original. Crop first, then if you need a
+                        bigger file use a separate upscaler.
+                      </li>
+                    </ul>
+
+                    <h3>Image Cropper vs Other Tools</h3>
+                    <p>
+                      A <strong>resizer</strong> shrinks or grows the whole image to new dimensions. Every
+                      pixel stays in the photo — it just gets smaller or larger. Use a resizer when the whole
+                      photo is good and you only need a smaller file or different dimensions.
+                    </p>
+                    <p>
+                      An <strong>image cropper</strong> cuts out a region and discards the rest. The kept
+                      pixels stay at full resolution — they are not stretched or shrunk. Use a cropper when
+                      the photo has distracting borders, an off-center subject, or you need to fit a specific
+                      aspect ratio for a platform. Most people use both: crop first to frame the subject,
+                      then resize to hit a target file size. The cropper handles framing; the resizer handles
+                      weight.
+                    </p>
+
+                    <h3>Ready to Crop Your Image?</h3>
+                    <p>
+                      You now know what an image cropper is, how it works, who uses it, and what mistakes to
+                      avoid. The next step is to try it yourself. Open the tool above, drop your image onto
+                      the upload zone, pick rectangle or circle, choose an aspect ratio preset (or type exact
+                      pixel dimensions), drag the 8-handle crop box to frame your subject, and click Apply
+                      Crop. Then pick PNG, JPG, or WebP and click Download. In a few seconds you will have a
+                      perfectly cropped image, ready to share. It is free, private, and runs fully inside
+                      your browser.
+                    </p>
+                    <p>
+                      <a href="#tool">Jump back to the image cropper above ↑</a>
+                    </p>
+
+                  </article>
+                </div>
+              </div>
+            </section>
+
             {/* SECTION 8: FINAL CTA */}
             <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
               <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">

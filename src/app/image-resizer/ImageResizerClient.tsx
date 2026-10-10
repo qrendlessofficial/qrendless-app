@@ -1170,6 +1170,314 @@ export default function ImageResizerClient() {
               </div>
             </section>
 
+            {/* ═══════════════════════════════════════════════════════════════════
+                SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
+                ═══════════════════════════════════════════════════════════════════ */}
+            <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to image resizing">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+                <div className="max-w-4xl mx-auto">
+                  <div className="text-center mb-5 sm:mb-8">
+                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                      Complete Guide
+                    </div>
+                    <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                      Image Resizer: The Complete A-to-Z Guide
+                    </h2>
+                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                      Everything you need to know about resizing one image — pixels and units, aspect ratio, output formats, and how to keep quality high without signing up.
+                    </p>
+                  </div>
+
+                  <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                    <h3>What Is an Image Resizer?</h3>
+                    <p>
+                      An <strong>image resizer</strong> is a tool that takes a single image and changes its
+                      width and height so the picture fits a specific target — a square Instagram post,
+                      a wide website hero, an email attachment, or just a smaller file. You give it
+                      your photo, type the new dimensions, and it gives you back a copy at the new size
+                      in the format you picked.
+                    </p>
+                    <p>
+                      Think of it as a digital photocopy machine for one image. You upload the original,
+                      decide the new size in <code>pixels</code>, centimetres, millimetres, or inches,
+                      and the tool redraws the picture at that size. Unlike heavy desktop editors, our
+                      free image resizer online runs fully inside your browser — nothing is installed,
+                      nothing is uploaded, and the resized file saves straight to your device in one click.
+                    </p>
+
+                    <h3>Why Use Our Free Image Resizer?</h3>
+                    <p>Here are six reasons people pick our tool over the alternatives:</p>
+                    <ul>
+                      <li>
+                        <strong>Resize by pixels, cm, mm, or inch.</strong> Type the exact width and
+                        height in pixels for web work, or switch the unit to centimetres, millimetres,
+                        or inches for print. The tool converts the unit behind the scenes so you never
+                        have to open a calculator.
+                      </li>
+                      <li>
+                        <strong>Maintain aspect ratio with one click.</strong> Tick the box and the
+                        second dimension fills in automatically. Your image is never stretched or
+                        squished — faces stay in proportion, text stays readable.
+                      </li>
+                      <li>
+                        <strong>Rotate and flip while you resize.</strong> Turn the image 90° left, 90°
+                        right, or 180°. Mirror it horizontally or vertically. Every transform is
+                        combined with the resize in a single live preview, then saved in one click.
+                      </li>
+                      <li>
+                        <strong>Six output formats.</strong> Download as PNG (lossless, transparent),
+                        JPG (smallest for photos), WebP (modern, even smaller), PDF (single-page
+                        document), BMP (uncompressed), or keep the original format. Or grab all five
+                        formats bundled in a single ZIP file.
+                      </li>
+                      <li>
+                        <strong>Social media presets.</strong> One click sets the exact pixels for
+                        Instagram Post, Instagram Story, Facebook Post, Facebook Cover, Twitter Post,
+                        Twitter Header, LinkedIn Post, LinkedIn Cover, Web Hero, Web Thumbnail, Email,
+                        or Avatar. No need to look up the right size.
+                      </li>
+                      <li>
+                        <strong>100% browser-based, no signup, no watermark.</strong> No account, no
+                        email, no install. The image never leaves your device. Every resize happens on
+                        the HTML5 Canvas inside your browser, and the result saves instantly with no
+                        branding stamped on it.
+                      </li>
+                    </ul>
+
+                    <h3>How Image Resizing Works: A Simple Explanation</h3>
+                    <p>
+                      Behind the screen, the tool relies on one built-in browser feature: the
+                      <strong> HTML5 Canvas API</strong>. When you click Resize, the tool does four
+                      things in order:
+                    </p>
+                    <p>
+                      First, it loads your image into memory and reads the original width and height.
+                      Second, it computes the new dimensions — either the exact pixels (or cm / mm / in
+                      converted to pixels) you typed, or the size from the preset you picked. Third, it
+                      draws the image onto a canvas at the new dimensions, applying any rotation or flip
+                      at the same time. Fourth, it converts the canvas back into an image file in your
+                      chosen format (PNG, JPG, WebP, PDF, BMP, or original) at the quality you selected.
+                    </p>
+                    <p>
+                      All of this happens inside your browser. The original photo never leaves your
+                      device. That means your personal pictures, client work, and sensitive material
+                      stay completely private — perfect for anything you do not want uploaded to a
+                      stranger&apos;s server.
+                    </p>
+
+                    <h3>Step-by-Step: Using the Image Resizer</h3>
+                    <p>Follow these four steps to resize any image:</p>
+                    <ol>
+                      <li>
+                        <strong>Add your image.</strong> Click the drop zone and pick a file, drag a
+                        photo onto the zone, or paste a screenshot with Ctrl/Cmd + V. The original
+                        dimensions and file size show up next to the preview.
+                      </li>
+                      <li>
+                        <strong>Set the new size.</strong> Type the exact width or height in pixels (or
+                        switch the unit to cm, mm, or inch). Tick <code>Maintain aspect ratio</code> so
+                        the other dimension fills in automatically. Or pick a preset to set both
+                        dimensions for Instagram, Facebook, Twitter, LinkedIn, or the web in one click.
+                      </li>
+                      <li>
+                        <strong>Rotate, flip, and pick a format.</strong> Use the rotate buttons for
+                        90° / 180° turns and the flip buttons for horizontal / vertical mirrors. Then
+                        choose PNG, JPG, WebP, PDF, BMP, or Original. Drag the quality slider for JPG
+                        and WebP — 80% is a strong default.
+                      </li>
+                      <li>
+                        <strong>Click Download.</strong> The resized file saves straight to your device
+                        with no watermark. Or click <code>Download All (ZIP)</code> to get PNG, JPG,
+                        WebP, PDF, and BMP versions of the same image in one ZIP archive.
+                      </li>
+                    </ol>
+
+                    <h3>Real-World Examples of Image Resizing</h3>
+                    <p>Here are three real jobs where a single-image resizer saves the day:</p>
+                    <ul>
+                      <li>
+                        <strong>An Instagram post from a 4000px photo.</strong> A creator has a 4000×3000
+                        shot from a DSLR. They drop it in, click the Instagram Post preset (1080×1080),
+                        tick Maintain Aspect Ratio, and save as quality-85 JPG. The result is a sharp
+                        square post under 200 KB — ready to upload with no further editing.
+                      </li>
+                      <li>
+                        <strong>A website hero from a wide landscape.</strong> A developer has a 6000×4000
+                        photo for a homepage hero. They set width 1920 with Maintain Aspect Ratio on,
+                        rotate 90° to reorient the shot, and save as quality-80 WebP. The file lands at
+                        roughly 250 KB — fast to load, sharp on retina screens.
+                      </li>
+                      <li>
+                        <strong>An email attachment that fits the inbox.</strong> A teacher has a 5 MB
+                        photo to email to parents. They set width to 600px, pick JPG at 70% quality, and
+                        the file drops to about 80 KB. The email sends in seconds and the picture still
+                        looks sharp on a phone.
+                      </li>
+                    </ul>
+
+                    <h3>Who Uses an Image Resizer? Industries and Roles</h3>
+                    <p>Lots of people need one image at a specific size. Here are five common groups:</p>
+                    <ul>
+                      <li>
+                        <strong>Social media &amp; content creators.</strong> Influencers and marketers
+                        resize one photo at a time for Instagram, Facebook, Twitter, and LinkedIn. The
+                        preset buttons make every post land at the correct aspect ratio with no manual
+                        math.
+                      </li>
+                      <li>
+                        <strong>Web developers &amp; designers.</strong> Devs resize hero images,
+                        thumbnails, og:images, and favicons to exact pixel widths. Designers save logos
+                        as transparent PNG at the right dimensions for every slot in the layout.
+                      </li>
+                      <li>
+                        <strong>E-commerce &amp; product sellers.</strong> Sellers resize one product
+                        photo to 800×800 or 1000×1000 for a marketplace listing, or change dimensions
+                        to match a specific platform requirement before publishing.
+                      </li>
+                      <li>
+                        <strong>Print &amp; office workers.</strong> Office staff resize a scan to A4
+                        width in inches, rotate a sideways photo 90°, and export as PDF for an email
+                        attachment. No desktop editor needed.
+                      </li>
+                      <li>
+                        <strong>Everyday users.</strong> Anyone with a phone full of huge photos who
+                        needs to shrink one for a profile picture, an avatar, a forum signature, or a
+                        quick message attachment. Our tool makes that a 10-second job.
+                      </li>
+                    </ul>
+
+                    <h3>Image Resizer Glossary: Key Terms Explained</h3>
+                    <p>These six words show up a lot when people talk about image resizing. Here is what each one means:</p>
+                    <dl>
+                      <div>
+                        <dt><strong>Pixels</strong></dt>
+                        <dd>The tiny dots that make up a digital image. An 800×600 image has 800 dots
+                        across and 600 dots down. More pixels means sharper, but a bigger file.</dd>
+                      </div>
+                      <div>
+                        <dt><strong>Aspect Ratio</strong></dt>
+                        <dd>The ratio of width to height. A 4:3 image is 4 units wide for every 3 units
+                        tall. Maintaining aspect ratio means keeping this ratio after resizing so the
+                        image does not stretch or squish.</dd>
+                      </div>
+                      <div>
+                        <dt><strong>Maintain Aspect Ratio</strong></dt>
+                        <dd>A toggle that locks the width-to-height ratio. When you change one
+                        dimension, the other fills in automatically. Turn it off only when you need an
+                        exact stretch to a non-matching size.</dd>
+                      </div>
+                      <div>
+                        <dt><strong>Quality</strong></dt>
+                        <dd>How much compression is applied to JPG and WebP files. Lower quality = smaller
+                        file but more visible artifacts. 70%–90% is a good range for web photos.</dd>
+                      </div>
+                      <div>
+                        <dt><strong>Canvas API</strong></dt>
+                        <dd>A built-in browser feature that lets JavaScript draw on a rectangle. We use
+                        it to redraw your image at the new dimensions, apply rotate and flip, then save
+                        the canvas back as an image file.</dd>
+                      </div>
+                      <div>
+                        <dt><strong>Browser-based</strong></dt>
+                        <dd>Runs entirely in your browser. No software is installed, no image is
+                        uploaded to a server, and nothing is stored remotely. Everything stays on your
+                        device.</dd>
+                      </div>
+                    </dl>
+
+                    <h3>Tips for Getting the Best Results</h3>
+                    <p>Follow these five tips and your resized image will look sharp and load fast:</p>
+                    <ul>
+                      <li>
+                        <strong>Pick the right format for the content.</strong> Photos of people and
+                        places look best as JPG or WebP. Logos, screenshots, and graphics with sharp
+                        edges look best as PNG (especially when transparency is needed). Use PDF for
+                        documents and BMP only when an uncompressed file is required.
+                      </li>
+                      <li>
+                        <strong>Use Maintain Aspect Ratio when you can.</strong> Stretching an image to
+                        exact dimensions distorts it. Lock the aspect ratio, set just the width (or
+                        pick a preset), and the height fills in for you.
+                      </li>
+                      <li>
+                        <strong>Quality 70%–85% is the sweet spot for JPG.</strong> Below 70% you will
+                        see blocky artifacts; above 90% the file size grows with no visible gain. Start
+                        at 80% and adjust from there. For WebP, 80% gives an even smaller file at the same
+                        sharpness.
+                      </li>
+                      <li>
+                        <strong>Use the zoom slider to check details.</strong> Zoom from 1x to 10x in
+                        the preview to confirm the resized image stays sharp where it matters — faces,
+                        text, and edges. Better to catch a problem before download than after.
+                      </li>
+                      <li>
+                        <strong>Download all formats in a ZIP when unsure.</strong> If you do not know
+                        which format fits the destination, click <code>Download All (ZIP)</code>. You
+                        get PNG, JPG, WebP, PDF, and BMP versions of the same resized image in one
+                        archive — pick the right one later.
+                      </li>
+                    </ul>
+
+                    <h3>Common Mistakes to Avoid</h3>
+                    <p>These four mistakes cause most resize problems:</p>
+                    <ul>
+                      <li>
+                        <strong>Forgetting to maintain aspect ratio.</strong> If you set width and height
+                        both to exact numbers with the toggle off, the image gets stretched. People look
+                        too thin or too wide. Always tick Maintain Aspect Ratio for photos.
+                      </li>
+                      <li>
+                        <strong>Picking the wrong output format.</strong> Saving a photo as PNG gives a
+                        huge file with no visible benefit. Saving a logo with sharp edges as JPG adds
+                        blur around the edges. Match the format to the content.
+                      </li>
+                      <li>
+                        <strong>Setting quality too low.</strong> A 50% JPG is much smaller but has
+                        visible blocky artifacts. For anything people will look at, stay above 70%.
+                      </li>
+                      <li>
+                        <strong>Trying to upscale a small image.</strong> If a photo is 400×300 and you
+                        ask for 2000×1500, the result will look blurry. The tool can do it, but you
+                        cannot add detail that was not in the original — for real upscaling, use a
+                        dedicated upscaler tool.
+                      </li>
+                    </ul>
+
+                    <h3>Image Resizer vs Other Tools</h3>
+                    <p>
+                      An <strong>image resizer</strong> is the right tool when you need to change image
+                      dimensions for one photo — set new width and height in pixels, cm, mm, or inches,
+                      apply rotate and flip, and download in a chosen format. It is visual, precise, and
+                      perfect for fitting a single picture to a specific slot.
+                    </p>
+                    <p>
+                      A <strong>bulk image resizer</strong> is the better choice when you have many images
+                      and they all need the same settings. You drop a folder of files in, set the
+                      dimensions once, click once, and get back a single ZIP with every resized image
+                      inside. The trade-off is that you do not see a live preview for each one. An
+                      <strong>image cropper</strong> is the right tool when you want to cut a region out
+                      of a larger picture rather than resize the whole thing. Most users keep all three
+                      nearby and pick whichever fits the job at hand.
+                    </p>
+
+                    <h3>Ready to Resize Your Image?</h3>
+                    <p>
+                      You now know what an image resizer is, how it works, who uses it, and what
+                      mistakes to avoid. The next step is to try it yourself. Open the tool above, drop
+                      your image onto the upload zone, type the new dimensions or pick a preset, then
+                      click Download. In a couple of seconds you will have a resized image in the
+                      format you picked — free, private, no signup, no watermark, 100% browser-based.
+                    </p>
+                    <p>
+                      <a href="#tool">Jump back to the image resizer above ↑</a>
+                    </p>
+
+                  </article>
+                </div>
+              </div>
+            </section>
+
             {/* SECTION 8: FINAL CTA */}
             <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
               <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
