@@ -38,8 +38,10 @@ import { useState } from 'react';
 import type { ReactNode, RefObject, ComponentType } from 'react';
 import dynamic from 'next/dynamic';
 import {
-  FileImage, Settings2,
+  FileImage, Settings2, Globe,
   ArrowLeft, ChevronDown, ChevronUp, Download,
+  Crop, RotateCw, FlipHorizontal, Boxes, Aperture, Grid3x3,
+  Contrast, ZoomIn, Brush, FileText, Layers, Eye, Lock, Shield, Camera,
 } from 'lucide-react';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
@@ -67,6 +69,7 @@ type ImageToolShellProps = {
   seoDescription: string;
   features: { icon: ComponentType<{ className?: string }>; title: string; desc: string }[];
   howItWorks?: { icon: ComponentType<{ className?: string }>; title: string; desc: string }[];
+  useCases?: { icon: ComponentType<{ className?: string }>; name: string; desc: string }[];
   faqs: { q: string; a: string }[];
   guideContent?: ReactNode;
   relatedTools?: ReactNode;
@@ -79,6 +82,37 @@ const DEFAULT_HOW_IT_WORKS = [
   { icon: Download, title: '3. Download Result', desc: 'Click the download button to save the result. Choose PNG, JPG, WebP, or keep the original format. 100% free, no watermark, no signup.' },
 ];
 
+// Default use cases — shown when tool doesn't provide custom use cases
+const DEFAULT_USE_CASES = [
+  { icon: Globe, name: 'Web & Social Media', desc: 'Prepare images for websites, blogs, and social media posts. Get the exact dimensions each platform requires.' },
+  { icon: FileImage, name: 'Email & Messaging', desc: 'Shrink large photos to a friendly size before sending via email or chat. No more oversized attachments.' },
+  { icon: Settings2, name: 'Batch Preparation', desc: 'Prepare multiple images at once for consistent sizing across your project or presentation.' },
+  { icon: Download, name: 'Quick Downloads', desc: 'Process and download instantly. No waiting in a queue, no server round-trip, no upload time.' },
+];
+
+// All image tools — shown in the "More Free Image Tools" section by default
+const DEFAULT_RELATED_TOOLS = [
+  { icon: FileImage, name: 'Image Resizer', desc: 'Resize by pixels', href: '/image-resizer/' },
+  { icon: Crop, name: 'Image Cropper', desc: 'Cut and trim photos', href: '/image-cropper/' },
+  { icon: RotateCw, name: 'Image Rotator', desc: 'Rotate 90°, 180°, 270°', href: '/image-rotator/' },
+  { icon: FlipHorizontal, name: 'Image Flipper', desc: 'Flip H or V', href: '/image-flipper/' },
+  { icon: Boxes, name: 'Bulk Image Resizer', desc: 'Resize many at once', href: '/bulk-image-resizer/' },
+  { icon: Aperture, name: 'Image Blur', desc: 'Soft or heavy blur', href: '/image-to-blur/' },
+  { icon: Grid3x3, name: 'Pixel Art', desc: 'Retro pixelate effect', href: '/image-to-pixel/' },
+  { icon: Contrast, name: 'B&W Converter', desc: 'Grayscale or threshold', href: '/image-to-bw/' },
+  { icon: ZoomIn, name: 'Image Upscaler', desc: 'Enlarge 2x / 3x / 4x', href: '/image-upscaler/' },
+  { icon: Brush, name: 'Oil Painting', desc: 'Artistic paint effect', href: '/image-to-oil-painting/' },
+  { icon: FileText, name: 'Image to PDF', desc: 'Combine into PDF', href: '/image-to-pdf/' },
+  { icon: Layers, name: 'Image Combiner', desc: 'Side by side or stacked', href: '/image-combiner/' },
+  { icon: Eye, name: 'Color Picker', desc: 'Pick HEX, RGB, HSL', href: '/image-color-picker/' },
+  { icon: Grid3x3, name: 'Image Collage', desc: 'Grid layout maker', href: '/image-collage/' },
+  { icon: Lock, name: 'Image Watermark', desc: 'Add text watermark', href: '/image-watermark/' },
+  { icon: Boxes, name: 'Image Border', desc: 'Add frame or border', href: '/image-border/' },
+  { icon: Grid3x3, name: 'Image Splitter', desc: 'Split into grid pieces', href: '/image-splitter/' },
+  { icon: Camera, name: 'EXIF Viewer', desc: 'View photo metadata', href: '/image-exif-viewer/' },
+  { icon: Shield, name: 'EXIF Remover', desc: 'Strip GPS & metadata', href: '/image-exif-remover/' },
+];
+
 export default function ImageToolShell({
   title, hasImage, onReset, fileInputRef,
   onDrop, onDragOver, onDragLeave, onFileInput,
@@ -87,7 +121,7 @@ export default function ImageToolShell({
   originalDims, originalSize, fileName,
   leftPane, rightPane,
   seoTitle: _seoTitle, seoDescription: _seoDesc,
-  features, howItWorks, faqs, guideContent, relatedTools,
+  features, howItWorks, useCases, faqs, guideContent, relatedTools,
 }: ImageToolShellProps) {
   // Picsart-style expandable bottom sheet (mobile only)
   const [settingsExpanded, setSettingsExpanded] = useState(false);
@@ -228,6 +262,37 @@ export default function ImageToolShell({
           </div>
         </section>
 
+        {/* USE CASES — "{title} for Every Job" */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                {title} for Every Job
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                From social media to email, web to print — {title.toLowerCase()} handles every scenario.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 max-w-5xl mx-auto">
+              {(useCases ?? DEFAULT_USE_CASES).map((uc) => {
+                const Icon = uc.icon;
+                return (
+                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all h-full">
+                    <CardContent className="p-4 sm:p-5">
+                      <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
+                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">{uc.name}</h3>
+                      <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{uc.desc}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
         {/* COMPLETE GUIDE — long-form SEO article (optional, per-tool) */}
         {guideContent && (
           <section className="bg-muted/20 scroll-mt-14" aria-label={`Complete guide to ${title.toLowerCase()}`}>
@@ -258,8 +323,38 @@ export default function ImageToolShell({
           </div>
         </section>
 
-        {/* MORE TOOLS (related tools) */}
-        {relatedTools}
+        {/* MORE FREE IMAGE TOOLS — default grid (or custom relatedTools prop) */}
+        {relatedTools ?? (
+          <section className="bg-muted/20 scroll-mt-14">
+            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+              <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related Image Tools</div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  More Free Image Tools
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  All free, all browser-based. Pick the right tool for the job.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
+                {DEFAULT_RELATED_TOOLS.map((t) => {
+                  const Icon = t.icon;
+                  return (
+                    <a key={t.href} href={t.href} className="group no-underline">
+                      <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                        <CardContent className="p-4 text-center">
+                          <Icon className="h-6 w-6 mx-auto text-primary mb-2" />
+                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{t.name}</h3>
+                          <p className="text-[10px] text-muted-foreground mt-1">{t.desc}</p>
+                        </CardContent>
+                      </Card>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* FAQ — LAST SECTION (before footer) */}
         <section className="bg-background scroll-mt-14">

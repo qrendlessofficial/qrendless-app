@@ -1494,8 +1494,38 @@ export default function BulkImageResizerClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 8: RELATED TOOLS + FINAL CTA
+            SECTION 8: FINAL CTA + RELATED TOOLS (swapped — Final CTA first, then Related Tools)
             ═══════════════════════════════════════════════════════════════════ */}
+        <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
+            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Resize in Bulk?</h2>
+            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
+              Free, no signup, no upload. JPG, PNG, WebP output. ZIP download in one click.
+              100% browser-based — your photos never leave your device.
+            </p>
+            <a
+              href="#bulk-tool"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+            >
+              <Zap className="h-4 w-4" /> Start Bulk Resize
+              <ArrowRight className="h-3.5 w-3.5 ml-1" />
+            </a>
+            <div className="mt-4 text-[10px] sm:text-[11px] text-white/50 flex flex-wrap justify-center gap-x-2 gap-y-1">
+              <span className="inline-flex items-center gap-1">
+                <ClipboardPaste className="h-3 w-3" /> Paste from clipboard supported
+              </span>
+              <span className="text-white/30">·</span>
+              <span className="inline-flex items-center gap-1">
+                <Shield className="h-3 w-3" /> 100% private
+              </span>
+              <span className="text-white/30">·</span>
+              <span className="inline-flex items-center gap-1">
+                <Globe className="h-3 w-3" /> Works on any device
+              </span>
+            </div>
+          </div>
+        </section>
+
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-5xl mx-auto">
@@ -1538,36 +1568,6 @@ export default function BulkImageResizerClient() {
                   );
                 })}
               </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Resize in Bulk?</h2>
-            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no upload. JPG, PNG, WebP output. ZIP download in one click.
-              100% browser-based — your photos never leave your device.
-            </p>
-            <a
-              href="#bulk-tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-            >
-              <Zap className="h-4 w-4" /> Start Bulk Resize
-              <ArrowRight className="h-3.5 w-3.5 ml-1" />
-            </a>
-            <div className="mt-4 text-[10px] sm:text-[11px] text-white/50 flex flex-wrap justify-center gap-x-2 gap-y-1">
-              <span className="inline-flex items-center gap-1">
-                <ClipboardPaste className="h-3 w-3" /> Paste from clipboard supported
-              </span>
-              <span className="text-white/30">·</span>
-              <span className="inline-flex items-center gap-1">
-                <Shield className="h-3 w-3" /> 100% private
-              </span>
-              <span className="text-white/30">·</span>
-              <span className="inline-flex items-center gap-1">
-                <Globe className="h-3 w-3" /> Works on any device
-              </span>
             </div>
           </div>
         </section>

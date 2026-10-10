@@ -1200,113 +1200,6 @@ export default function ImageCropperClient() {
               </div>
             </section>
 
-            {/* SECTION 6.5: RELATED IMAGE TOOLS */}
-            <section className="bg-muted/20 scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related Image Tools</div>
-                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                    More Free Image Tools
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    All free, all browser-based. Pick the right tool for the job.
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto">
-                  <a href="/image-resizer/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Resizer</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Resize by pixels or %</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-rotator/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <RefreshCw className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Rotator</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Rotate 90°, 180°, 270°</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-flipper/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Square className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Flipper</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Flip horizontal or vertical</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/bulk-image-resizer/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Bulk Image Resizer</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Resize many at once</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-pixel/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Grid3x3 className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Pixel Art</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Retro pixelate effect</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-bw/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Contrast className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">B&amp;W Converter</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Grayscale or threshold</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-blur/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Aperture className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Blur</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Soft or heavy blur</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-upscaler/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <ZoomIn className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Upscaler</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Enlarge 2x / 3x / 4x</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-oil-painting/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Brush className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Oil Painting</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Artistic paint effect</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-pdf/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <FileText className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image to PDF</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Combine images into PDF</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                </div>
-              </div>
-            </section>
-
             {/* ═══════════════════════════════════════════════════════════════════
                 SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
                 ═══════════════════════════════════════════════════════════════════ */}
@@ -1687,6 +1580,114 @@ export default function ImageCropperClient() {
                 </div>
               </div>
             </section>
+
+            {/* SECTION 8.5: RELATED IMAGE TOOLS (moved from after Use Cases to after Final CTA, before FAQ) */}
+            <section className="bg-muted/20 scroll-mt-14">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related Image Tools</div>
+                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                    More Free Image Tools
+                  </h2>
+                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                    All free, all browser-based. Pick the right tool for the job.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto">
+                  <a href="/image-resizer/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Resizer</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Resize by pixels or %</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-rotator/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <RefreshCw className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Rotator</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Rotate 90°, 180°, 270°</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-flipper/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Square className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Flipper</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Flip horizontal or vertical</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/bulk-image-resizer/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Bulk Image Resizer</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Resize many at once</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-to-pixel/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Grid3x3 className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Pixel Art</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Retro pixelate effect</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-to-bw/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Contrast className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">B&amp;W Converter</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Grayscale or threshold</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-to-blur/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Aperture className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Blur</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Soft or heavy blur</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-upscaler/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <ZoomIn className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Upscaler</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Enlarge 2x / 3x / 4x</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-to-oil-painting/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Brush className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Oil Painting</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Artistic paint effect</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-to-pdf/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <FileText className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image to PDF</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Combine images into PDF</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                </div>
+              </div>
+            </section>
+
 
             {/* SECTION 7: FAQ (moved to end — now the last section before PremiumFooter) */}
             <section className="bg-background scroll-mt-14">
