@@ -1,0 +1,67 @@
+{
+  "site.name": "QREndless",
+  "site.tagline": "Herramientas Online Gratuitas",
+
+  "upload.label": "Herramienta de Imagen",
+  "upload.title": "Cambie el Tamaño de Su Imagen Ahora",
+  "upload.subtitle": "Suelte su imagen, elija un tamaño, descargue. 100% en su navegador.",
+  "upload.clickToUpload": "Haga clic para subir, o arrastrar y soltar",
+  "upload.dropHere": "Suelte su imagen aquí",
+  "upload.privacy": "Su imagen nunca sale de su dispositivo. También puede pegar desde el portapapeles con Ctrl+V (Cmd+V en Mac).",
+  "upload.browse": "Seleccionar Imagen",
+  "upload.formats": "JPG",
+  "upload.formats2": "PNG",
+  "upload.formats3": "WebP",
+  "upload.formats4": "GIF",
+  "upload.formats5": "BMP",
+
+  "features.eyebrow": "Por Qué Elegirnos",
+  "features.title": "El Mejor {tool} Gratuito",
+  "features.subtitle": "100% basado en navegador, sin registro, sin marca de agua. Sus imágenes nunca salen de su dispositivo. Gratis para siempre — edite y descargue imágenes ilimitadas.",
+
+  "howItWorks.eyebrow": "Cómo Funciona",
+  "howItWorks.title": "{tool} en 3 Pasos Sencillos",
+  "howItWorks.subtitle": "Subir, ajustar, descargar. Sin instalar software — funciona en cualquier dispositivo, cualquier navegador.",
+  "howItWorks.step1.title": "1. Suba Su Imagen",
+  "howItWorks.step1.desc": "Haga clic en la zona de arrastre, arrastre y suelte un archivo, o pegue desde el portapapeles. JPG, PNG, WebP, GIF y BMP son todos compatibles. Su imagen permanece en su dispositivo.",
+  "howItWorks.step2.title": "2. Ajuste la Configuración",
+  "howItWorks.step2.desc": "Use los controles para aplicar el efecto deseado. La vista previa en vivo se actualiza en tiempo real. Cada cambio es visible al instante — sin esperar, sin recargar la página.",
+  "howItWorks.step3.title": "3. Descargue el Resultado",
+  "howItWorks.step3.desc": "Haga clic en el botón de descarga para guardar el resultado. Elija PNG, JPG, WebP, o mantenga el formato original. 100% gratis, sin marca de agua, sin registro.",
+
+  "useCases.eyebrow": "Casos de Uso",
+  "useCases.title": "{tool} para Cada Tarea",
+  "useCases.subtitle": "De redes sociales a correo electrónico, de web a impresión — {toolLower} maneja cada escenario.",
+  "useCases.case1.name": "Web y Redes Sociales",
+  "useCases.case1.desc": "Prepare imágenes para sitios web, blogs y publicaciones de redes sociales. Obtenga las dimensiones exactas que cada plataforma requiere.",
+  "useCases.case2.name": "Correo y Mensajería",
+  "useCases.case2.desc": "Reduzca fotos grandes a un tamaño adecuado antes de enviarlas por correo o chat. Sin archivos adjuntos demasiado grandes.",
+  "useCases.case3.name": "Procesamiento por Lotes",
+  "useCases.case3.desc": "Prepare múltiples imágenes a la vez para tamaños consistentes en su proyecto o presentación.",
+  "useCases.case4.name": "Descargas Rápidas",
+  "useCases.case4.desc": "Procese y descargue al instante. Sin esperar en cola, sin ida y vuelta al servidor, sin tiempo de carga.",
+
+  "guide.eyebrow": "Guía Completa",
+  "guide.title": "{tool}: La Guía Completa de la A a la Z",
+
+  "moreTools.eyebrow": "Herramientas de Imagen Relacionadas",
+  "moreTools.title": "Más Herramientas de Imagen Gratuitas",
+  "moreTools.subtitle": "Todas gratuitas, todas basadas en navegador. Elija la herramienta adecuada para la tarea.",
+
+  "faq.eyebrow": "FAQ",
+  "faq.title": "Preguntas Frecuentes",
+  "faq.subtitle": "Todo lo que necesita saber sobre {toolLower}.",
+
+  "cta.title": "¿Listo para probar {tool}?",
+  "cta.subtitle": "Gratis, sin registro, sin marca de agua. 100% en su navegador.",
+  "cta.button": "Comenzar Ahora",
+
+  "language.switcher": "Idioma",
+  "language.english": "English",
+  "language.german": "Deutsch",
+  "language.spanish": "Español",
+  "language.japanese": "日本語",
+  "language.french": "Français",
+  "language.portuguese": "Português",
+  "language.hindi": "हिन्दी"
+}
