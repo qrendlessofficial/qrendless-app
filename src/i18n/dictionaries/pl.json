@@ -1,0 +1,67 @@
+{
+  "site.name": "QREndless",
+  "site.tagline": "Darmowe Narzędzia Online",
+
+  "upload.label": "Narzędzie Graficzne",
+  "upload.title": "Zmień Rozmiar Swojego Obrazu Teraz",
+  "upload.subtitle": "Upuść swój obraz, wybierz rozmiar, pobierz. 100% w Twojej przeglądarce.",
+  "upload.clickToUpload": "Kliknij, aby przesłać, lub przeciągnij i upuść",
+  "upload.dropHere": "Upuść swój obraz tutaj",
+  "upload.privacy": "Twój obraz nigdy nie opuszcza Twojego urządzenia. Możesz również wkleić ze schowka używając Ctrl+V (Cmd+V na Macu).",
+  "upload.browse": "Wybierz Obraz",
+  "upload.formats": "JPG",
+  "upload.formats2": "PNG",
+  "upload.formats3": "WebP",
+  "upload.formats4": "GIF",
+  "upload.formats5": "BMP",
+
+  "features.eyebrow": "Dlaczego Warto Nas Wybrać",
+  "features.title": "Najlepszy Darmowy {tool}",
+  "features.subtitle": "100% oparty na przeglądarce, bez rejestracji, bez znaku wodnego. Twoje obrazy nigdy nie opuszczają Twojego urządzenia. Na zawsze darmowe — zmieniaj rozmiar, edytuj i pobieraj nielimitowane obrazy.",
+
+  "howItWorks.eyebrow": "Jak To Działa",
+  "howItWorks.title": "{tool} w 3 Prostych Krokach",
+  "howItWorks.subtitle": "Prześlij, dostosuj, pobierz. Bez instalacji oprogramowania — działa na każdym urządzeniu, w każdej przeglądarce.",
+  "howItWorks.step1.title": "1. Prześlij Swój Obraz",
+  "howItWorks.step1.desc": "Kliknij strefę upuszczania, przeciągnij i upuść plik lub wklej ze schowka. Formaty JPG, PNG, WebP, GIF i BMP są obsługiwane. Twój obraz pozostaje na Twoim urządzeniu.",
+  "howItWorks.step2.title": "2. Dostosuj Ustawienia",
+  "howItWorks.step2.desc": "Użyj kontrolek, aby zastosować pożądany efekt. Podgląd na żywo aktualizuje się w czasie rzeczywistym. Każda zmiana jest widoczna natychmiast — bez czekania, bez przeładowania strony.",
+  "howItWorks.step3.title": "3. Pobierz Wynik",
+  "howItWorks.step3.desc": "Kliknij przycisk pobierania, aby zapisać wynik. Wybierz PNG, JPG, WebP lub zachowaj format oryginalny. 100% za darmo, bez znaku wodnego, bez rejestracji.",
+
+  "useCases.eyebrow": "Przypadki Zastosowania",
+  "useCases.title": "{tool} do Każdego Zadania",
+  "useCases.subtitle": "Od mediów społecznościowych po e-mail, od webu po druk — {toolLower} poradzi sobie z każdym scenariuszem.",
+  "useCases.case1.name": "Web i Media Społecznościowe",
+  "useCases.case1.desc": "Przygotuj obrazy dla stron internetowych, blogów i postów w mediach społecznościowych. Uzyskaj dokładne wymiary wymagane przez każdą platformę.",
+  "useCases.case2.name": "E-mail i Komunikatory",
+  "useCases.case2.desc": "Pomniejsz duże zdjęcia do przyjaznego rozmiaru przed wysłaniem przez e-mail lub czat. Koniec z zbyt dużymi załącznikami.",
+  "useCases.case3.name": "Przetwarzanie Wsadowe",
+  "useCases.case3.desc": "Przygotuj wiele obrazów naraz w celu uzyskania jednolitych rozmiarów w całym projekcie lub prezentacji.",
+  "useCases.case4.name": "Szybkie Pobieranie",
+  "useCases.case4.desc": "Przetwarzaj i pobieraj natychmiast. Bez czekania w kolejce, bez podróży w obie strony do serwera, bez czasu przesyłania.",
+
+  "guide.eyebrow": "Kompletny Przewodnik",
+  "guide.title": "{tool}: Kompletny Przewodnik od A do Z",
+
+  "moreTools.eyebrow": "Powiązane Narzędzia Graficzne",
+  "moreTools.title": "Więcej Darmowych Narzędzi Graficznych",
+  "moreTools.subtitle": "Wszystkie darmowe, wszystkie oparte na przeglądarce. Wybierz odpowiednie narzędzie do zadania.",
+
+  "faq.eyebrow": "FAQ",
+  "faq.title": "Najczęściej Zadawane Pytania",
+  "faq.subtitle": "Wszystko, co musisz wiedzieć o {toolLower}.",
+
+  "cta.title": "Gotowy, aby wypróbować {tool}?",
+  "cta.subtitle": "Za darmo, bez rejestracji, bez znaku wodnego. 100% w Twojej przeglądarce.",
+  "cta.button": "Zacznij Teraz",
+
+  "language.switcher": "Język",
+  "language.english": "English",
+  "language.german": "Deutsch",
+  "language.spanish": "Español",
+  "language.japanese": "日本語",
+  "language.french": "Français",
+  "language.portuguese": "Português",
+  "language.hindi": "हिन्दी"
+}

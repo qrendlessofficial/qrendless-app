@@ -1,0 +1,67 @@
+{
+  "site.name": "QREndless",
+  "site.tagline": "免费在线工具",
+
+  "upload.label": "图像工具",
+  "upload.title": "立即调整您的图像大小",
+  "upload.subtitle": "拖入图像，选择尺寸，即可下载。100% 在浏览器中完成。",
+  "upload.clickToUpload": "点击上传，或拖放文件",
+  "upload.dropHere": "将图像拖放到此处",
+  "upload.privacy": "您的图像永远不会离开您的设备。您也可以使用 Ctrl+V（Mac 上为 Cmd+V）从剪贴板粘贴。",
+  "upload.browse": "选择图像",
+  "upload.formats": "JPG",
+  "upload.formats2": "PNG",
+  "upload.formats3": "WebP",
+  "upload.formats4": "GIF",
+  "upload.formats5": "BMP",
+
+  "features.eyebrow": "为什么选择我们",
+  "features.title": "最佳免费{tool}",
+  "features.subtitle": "100% 基于浏览器，无需注册，无水印。您的图像永远不会离开您的设备。永久免费 — 无限编辑和下载图像。",
+
+  "howItWorks.eyebrow": "工作原理",
+  "howItWorks.title": "{tool} 三步轻松完成",
+  "howItWorks.subtitle": "上传、调整、下载。无需安装任何软件 — 适用于任何设备、任何浏览器。",
+  "howItWorks.step1.title": "1. 上传您的图像",
+  "howItWorks.step1.desc": "点击拖放区，拖放文件，或从剪贴板粘贴。支持 JPG、PNG、WebP、GIF 和 BMP。您的图像始终保留在您的设备上。",
+  "howItWorks.step2.title": "2. 调整设置",
+  "howItWorks.step2.desc": "使用控件应用所需的效果。实时预览会即时更新。每项更改都立即可见 — 无需等待，无需刷新页面。",
+  "howItWorks.step3.title": "3. 下载结果",
+  "howItWorks.step3.desc": "点击下载按钮保存结果。可选择 PNG、JPG、WebP，或保留原始格式。100% 免费，无水印，无需注册。",
+
+  "useCases.eyebrow": "使用场景",
+  "useCases.title": "适用于各种任务的{tool}",
+  "useCases.subtitle": "从社交媒体到电子邮件，从网页到印刷 — {toolLower} 能够处理各种场景。",
+  "useCases.case1.name": "网页与社交媒体",
+  "useCases.case1.desc": "为网站、博客和社交媒体帖子准备图像。获取每个平台所需的确切尺寸。",
+  "useCases.case2.name": "电子邮件与即时通讯",
+  "useCases.case2.desc": "在通过电子邮件或聊天发送之前，将大照片缩小到合适的大小。不再有超大的附件。",
+  "useCases.case3.name": "批量处理",
+  "useCases.case3.desc": "一次处理多张图像，确保项目或演示文稿中的尺寸一致。",
+  "useCases.case4.name": "快速下载",
+  "useCases.case4.desc": "即时处理并下载。无需排队等待，无需服务器往返，无需上传时间。",
+
+  "guide.eyebrow": "完整指南",
+  "guide.title": "{tool}：从 A 到 Z 的完整指南",
+
+  "moreTools.eyebrow": "相关图像工具",
+  "moreTools.title": "更多免费图像工具",
+  "moreTools.subtitle": "全部免费，全部基于浏览器。为您的任务选择合适的工具。",
+
+  "faq.eyebrow": "FAQ",
+  "faq.title": "常见问题解答",
+  "faq.subtitle": "关于 {toolLower} 您需要了解的一切。",
+
+  "cta.title": "准备好尝试 {tool} 了吗？",
+  "cta.subtitle": "免费，无需注册，无水印。100% 在浏览器中完成。",
+  "cta.button": "立即开始",
+
+  "language.switcher": "语言",
+  "language.english": "English",
+  "language.german": "Deutsch",
+  "language.spanish": "Español",
+  "language.japanese": "日本語",
+  "language.french": "Français",
+  "language.portuguese": "Português",
+  "language.hindi": "हिन्दी"
+}

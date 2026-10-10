@@ -1,0 +1,67 @@
+{
+  "site.name": "QREndless",
+  "site.tagline": "Alat Online Gratis",
+
+  "upload.label": "Alat Gambar",
+  "upload.title": "Ubah Ukuran Gambar Anda Sekarang",
+  "upload.subtitle": "Jatuhkan gambar Anda, pilih ukuran, unduh. 100% di browser Anda.",
+  "upload.clickToUpload": "Klik untuk mengunggah, atau seret & lepas",
+  "upload.dropHere": "Jatuhkan gambar Anda di sini",
+  "upload.privacy": "Gambar Anda tidak pernah meninggalkan perangkat Anda. Anda juga bisa menempel dari papan klip dengan Ctrl+V (Cmd+V di Mac).",
+  "upload.browse": "Pilih Gambar",
+  "upload.formats": "JPG",
+  "upload.formats2": "PNG",
+  "upload.formats3": "WebP",
+  "upload.formats4": "GIF",
+  "upload.formats5": "BMP",
+
+  "features.eyebrow": "Mengapa Memilih Kami",
+  "features.title": "{tool} Gratis Terbaik",
+  "features.subtitle": "100% berbasis browser, tanpa pendaftaran, tanpa watermark. Gambar Anda tidak pernah meninggalkan perangkat Anda. Gratis selamanya — ubah ukuran, edit, dan unduh gambar tanpa batas.",
+
+  "howItWorks.eyebrow": "Cara Kerjanya",
+  "howItWorks.title": "{tool} dalam 3 Langkah Mudah",
+  "howItWorks.subtitle": "Unggah, atur, unduh. Tidak perlu memasang perangkat lunak — berjalan di perangkat apa pun, browser apa pun.",
+  "howItWorks.step1.title": "1. Unggah Gambar Anda",
+  "howItWorks.step1.desc": "Klik area drop, seret dan lepas file, atau tempel dari papan klip. JPG, PNG, WebP, GIF, dan BMP semuanya didukung. Gambar Anda tetap di perangkat Anda.",
+  "howItWorks.step2.title": "2. Atur Pengaturan",
+  "howItWorks.step2.desc": "Gunakan kontrol untuk menerapkan efek yang diinginkan. Pratinjau langsung diperbarui secara real-time. Setiap perubahan langsung terlihat — tanpa menunggu, tanpa memuat ulang halaman.",
+  "howItWorks.step3.title": "3. Unduh Hasil",
+  "howItWorks.step3.desc": "Klik tombol unduh untuk menyimpan hasilnya. Pilih PNG, JPG, WebP, atau pertahankan format asli. 100% gratis, tanpa watermark, tanpa pendaftaran.",
+
+  "useCases.eyebrow": "Kasus Penggunaan",
+  "useCases.title": "{tool} untuk Setiap Pekerjaan",
+  "useCases.subtitle": "Dari media sosial hingga email, dari web hingga cetak — {toolLower} menangani setiap skenario.",
+  "useCases.case1.name": "Web & Media Sosial",
+  "useCases.case1.desc": "Siapkan gambar untuk situs web, blog, dan postingan media sosial. Dapatkan dimensi persis yang dibutuhkan setiap platform.",
+  "useCases.case2.name": "Email & Pesan",
+  "useCases.case2.desc": "Perkecil foto berukuran besar ke ukuran yang sesuai sebelum dikirim via email atau chat. Tidak ada lagi lampiran yang kebesaran.",
+  "useCases.case3.name": "Persiapan Massal",
+  "useCases.case3.desc": "Siapkan beberapa gambar sekaligus untuk ukuran yang konsisten di seluruh proyek atau presentasi Anda.",
+  "useCases.case4.name": "Unduh Cepat",
+  "useCases.case4.desc": "Proses dan unduh seketika. Tanpa antrean, tanpa bolak-balik server, tanpa waktu unggah.",
+
+  "guide.eyebrow": "Panduan Lengkap",
+  "guide.title": "{tool}: Panduan Lengkap dari A sampai Z",
+
+  "moreTools.eyebrow": "Alat Gambar Terkait",
+  "moreTools.title": "Alat Gambar Gratis Lainnya",
+  "moreTools.subtitle": "Semua gratis, semuanya berbasis browser. Pilih alat yang tepat untuk tugas Anda.",
+
+  "faq.eyebrow": "FAQ",
+  "faq.title": "Pertanyaan yang Sering Diajukan",
+  "faq.subtitle": "Semua yang perlu Anda ketahui tentang {toolLower}.",
+
+  "cta.title": "Siap mencoba {tool}?",
+  "cta.subtitle": "Gratis, tanpa pendaftaran, tanpa watermark. 100% di browser Anda.",
+  "cta.button": "Mulai Sekarang",
+
+  "language.switcher": "Bahasa",
+  "language.english": "English",
+  "language.german": "Deutsch",
+  "language.spanish": "Español",
+  "language.japanese": "日本語",
+  "language.french": "Français",
+  "language.portuguese": "Português",
+  "language.hindi": "हिन्दी"
+}

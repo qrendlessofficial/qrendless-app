@@ -1,0 +1,67 @@
+{
+  "site.name": "QREndless",
+  "site.tagline": "免費線上工具",
+
+  "upload.label": "圖片工具",
+  "upload.title": "立即調整您的圖片尺寸",
+  "upload.subtitle": "拖曳您的圖片,選擇尺寸,即可下載。100% 在您的瀏覽器中完成。",
+  "upload.clickToUpload": "點擊上傳,或拖曳放下",
+  "upload.dropHere": "將圖片拖曳至此",
+  "upload.privacy": "您的圖片永遠不會離開您的裝置。您也可以使用 Ctrl+V(Mac 上為 Cmd+V)從剪貼簿貼上。",
+  "upload.browse": "瀏覽圖片",
+  "upload.formats": "JPG",
+  "upload.formats2": "PNG",
+  "upload.formats3": "WebP",
+  "upload.formats4": "GIF",
+  "upload.formats5": "BMP",
+
+  "features.eyebrow": "為何選擇我們",
+  "features.title": "最棒的免費 {tool}",
+  "features.subtitle": "100% 基於瀏覽器,無需註冊,無浮水印。您的圖片永遠不會離開您的裝置。永久免費 — 盡情調整、編輯和下載無限圖片。",
+
+  "howItWorks.eyebrow": "運作方式",
+  "howItWorks.title": "{tool} 只需 3 個簡單步驟",
+  "howItWorks.subtitle": "上傳、調整、下載。無需安裝任何軟體 — 適用於任何裝置、任何瀏覽器。",
+  "howItWorks.step1.title": "1. 上傳您的圖片",
+  "howItWorks.step1.desc": "點擊拖曳區域、拖曳放下檔案,或從剪貼簿貼上。支援 JPG、PNG、WebP、GIF 與 BMP 等所有格式。您的圖片會保留在您的裝置上。",
+  "howItWorks.step2.title": "2. 調整設定",
+  "howItWorks.step2.desc": "使用控制項套用您想要的效果。即時預覽會即時更新。每個變更都能立即看見 — 無需等待、無需重新載入頁面。",
+  "howItWorks.step3.title": "3. 下載結果",
+  "howItWorks.step3.desc": "點擊下載按鈕儲存結果。選擇 PNG、JPG、WebP,或保留原始格式。100% 免費、無浮水印、無需註冊。",
+
+  "useCases.eyebrow": "使用情境",
+  "useCases.title": "{tool} 適用於每項任務",
+  "useCases.subtitle": "從社群媒體到電子郵件、從網頁到列印 — {toolLower} 能處理每種情境。",
+  "useCases.case1.name": "網頁與社群媒體",
+  "useCases.case1.desc": "為網站、部落格和社群媒體貼文準備圖片。取得每個平台所需的精確尺寸。",
+  "useCases.case2.name": "電子郵件與即時通訊",
+  "useCases.case2.desc": "在透過電子郵件或聊天傳送前,先將大尺寸照片縮小為合適的大小。不再有過大的附件。",
+  "useCases.case3.name": "批次處理",
+  "useCases.case3.desc": "一次處理多張圖片,為您的專案或簡報保持一致的尺寸。",
+  "useCases.case4.name": "快速下載",
+  "useCases.case4.desc": "即時處理並下載。無需排隊等待、無需伺服器往返、無需上傳時間。",
+
+  "guide.eyebrow": "完整指南",
+  "guide.title": "{tool}:完整的 A 到 Z 指南",
+
+  "moreTools.eyebrow": "相關圖片工具",
+  "moreTools.title": "更多免費圖片工具",
+  "moreTools.subtitle": "全部免費、全部基於瀏覽器。為任務選擇合適的工具。",
+
+  "faq.eyebrow": "FAQ",
+  "faq.title": "常見問題",
+  "faq.subtitle": "關於 {toolLower} 您需要知道的一切。",
+
+  "cta.title": "準備好試用 {tool} 了嗎?",
+  "cta.subtitle": "免費、無需註冊、無浮水印。100% 在您的瀏覽器中完成。",
+  "cta.button": "立即開始",
+
+  "language.switcher": "語言",
+  "language.english": "English",
+  "language.german": "Deutsch",
+  "language.spanish": "Español",
+  "language.japanese": "日本語",
+  "language.french": "Français",
+  "language.portuguese": "Português",
+  "language.hindi": "हिन्दी"
+}

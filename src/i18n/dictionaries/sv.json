@@ -1,0 +1,67 @@
+{
+  "site.name": "QREndless",
+  "site.tagline": "Gratis Onlineverktyg",
+
+  "upload.label": "Bildverktyg",
+  "upload.title": "Ändra Storlek på Din Bild Nu",
+  "upload.subtitle": "Släpp din bild, välj en storlek, ladda ner. 100% i din webbläsare.",
+  "upload.clickToUpload": "Klicka för att ladda upp, eller dra och släpp",
+  "upload.dropHere": "Släpp din bild här",
+  "upload.privacy": "Din bild lämnar aldrig din enhet. Du kan också klistra in från urklipp med Ctrl+V (Cmd+V på Mac).",
+  "upload.browse": "Bläddra Bild",
+  "upload.formats": "JPG",
+  "upload.formats2": "PNG",
+  "upload.formats3": "WebP",
+  "upload.formats4": "GIF",
+  "upload.formats5": "BMP",
+
+  "features.eyebrow": "Varför Välja Oss",
+  "features.title": "Den Bästa Gratis {tool}",
+  "features.subtitle": "100% webbläsarbaserad, ingen registrering, ingen vattenstämpel. Dina bilder lämnar aldrig din enhet. Gratis för alltid — ändra storlek, redigera och ladda ner obegränsat med bilder.",
+
+  "howItWorks.eyebrow": "Hur Det Fungerar",
+  "howItWorks.title": "{tool} i 3 Enkla Steg",
+  "howItWorks.subtitle": "Ladda upp, justera, ladda ner. Ingen mjukvara att installera — fungerar på alla enheter, alla webbläsare.",
+  "howItWorks.step1.title": "1. Ladda Upp Din Bild",
+  "howItWorks.step1.desc": "Klicka på släppzonen, dra och släpp en fil, eller klistra in från urklipp. JPG, PNG, WebP, GIF och BMP stöds alla. Din bild stannar på din enhet.",
+  "howItWorks.step2.title": "2. Justera Inställningar",
+  "howItWorks.step2.desc": "Använd kontrollerna för att tillämpa önskad effekt. Live-förhandsgranskningen uppdateras i realtid. Varje ändring syns omedelbart — ingen väntan, ingen omladdning av sidan.",
+  "howItWorks.step3.title": "3. Ladda Ner Resultatet",
+  "howItWorks.step3.desc": "Klicka på nedladdningsknappen för att spara resultatet. Välj PNG, JPG, WebP, eller behåll originalformatet. 100% gratis, ingen vattenstämpel, ingen registrering.",
+
+  "useCases.eyebrow": "Användningsområden",
+  "useCases.title": "{tool} för Varje Uppgift",
+  "useCases.subtitle": "Från sociala medier till e-post, från webb till tryck — {toolLower} hanterar alla scenarier.",
+  "useCases.case1.name": "Webb & Sociala Medier",
+  "useCases.case1.desc": "Förbered bilder för webbplatser, bloggar och inlägg i sociala medier. Få exakt de dimensioner som varje plattform kräver.",
+  "useCases.case2.name": "E-post & Meddelanden",
+  "useCases.case2.desc": "Krymp stora foton till en vänlig storlek innan du skickar via e-post eller chatt. Inga överdrivet stora bilagor längre.",
+  "useCases.case3.name": "Batch-förberedelse",
+  "useCases.case3.desc": "Förbered flera bilder på en gång för konsekvent storlek över hela ditt projekt eller presentation.",
+  "useCases.case4.name": "Snabba Nedladdningar",
+  "useCases.case4.desc": "Bearbeta och ladda ner direkt. Ingen kö, inga server-resor, ingen uppladdningstid.",
+
+  "guide.eyebrow": "Komplett Guide",
+  "guide.title": "{tool}: Den Kompletta Guiden från A till Ö",
+
+  "moreTools.eyebrow": "Relaterade Bildverktyg",
+  "moreTools.title": "Fler Gratis Bildverktyg",
+  "moreTools.subtitle": "Alla gratis, alla webbläsarbaserade. Välj rätt verktyg för uppgiften.",
+
+  "faq.eyebrow": "FAQ",
+  "faq.title": "Vanliga Frågor",
+  "faq.subtitle": "Allt du behöver veta om {toolLower}.",
+
+  "cta.title": "Redo att prova {tool}?",
+  "cta.subtitle": "Gratis, ingen registrering, ingen vattenstämpel. 100% i din webbläsare.",
+  "cta.button": "Börja Nu",
+
+  "language.switcher": "Språk",
+  "language.english": "English",
+  "language.german": "Deutsch",
+  "language.spanish": "Español",
+  "language.japanese": "日本語",
+  "language.french": "Français",
+  "language.portuguese": "Português",
+  "language.hindi": "हिन्दी"
+}

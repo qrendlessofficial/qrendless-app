@@ -1,0 +1,67 @@
+{
+  "site.name": "QREndless",
+  "site.tagline": "Gratis Online Tools",
+
+  "upload.label": "Afbeeldingshulpmiddel",
+  "upload.title": "Pas Nu de Grootte van Uw Afbeelding Aan",
+  "upload.subtitle": "Sleep uw afbeelding, kies een formaat, download. 100% in uw browser.",
+  "upload.clickToUpload": "Klik om te uploaden, of sleep en laat los",
+  "upload.dropHere": "Sleep uw afbeelding hierheen",
+  "upload.privacy": "Uw afbeelding verlaat nooit uw apparaat. U kunt ook plakken vanaf het klembord met Ctrl+V (Cmd+V op Mac).",
+  "upload.browse": "Afbeelding Kiezen",
+  "upload.formats": "JPG",
+  "upload.formats2": "PNG",
+  "upload.formats3": "WebP",
+  "upload.formats4": "GIF",
+  "upload.formats5": "BMP",
+
+  "features.eyebrow": "Waarom Voor Ons Kiezen",
+  "features.title": "De Beste Gratis {tool}",
+  "features.subtitle": "100% browsergebaseerd, geen registratie, geen watermerk. Uw afbeeldingen verlaten nooit uw apparaat. Voor altijd gratis — bewerk en download onbeperkt afbeeldingen.",
+
+  "howItWorks.eyebrow": "Hoe Het Werkt",
+  "howItWorks.title": "{tool} in 3 Eenvoudige Stappen",
+  "howItWorks.subtitle": "Uploaden, aanpassen, downloaden. Geen software om te installeren — werkt op elk apparaat, elke browser.",
+  "howItWorks.step1.title": "1. Upload Uw Afbeelding",
+  "howItWorks.step1.desc": "Klik op de sleepzone, sleep en laat een bestand los, of plak vanaf uw klembord. JPG, PNG, WebP, GIF en BMP worden allemaal ondersteund. Uw afbeelding blijft op uw apparaat.",
+  "howItWorks.step2.title": "2. Instellingen Aanpassen",
+  "howItWorks.step2.desc": "Gebruik de bedieningselementen om het gewenste effect toe te passen. De live voorbeeld werkt in realtime. Elke wijziging is direct zichtbaar — geen wachten, geen pagina-herladen.",
+  "howItWorks.step3.title": "3. Resultaat Downloaden",
+  "howItWorks.step3.desc": "Klik op de downloadknop om het resultaat op te slaan. Kies PNG, JPG, WebP, of behoud het originele formaat. 100% gratis, geen watermerk, geen registratie.",
+
+  "useCases.eyebrow": "Toepassingen",
+  "useCases.title": "{tool} voor Elke Taak",
+  "useCases.subtitle": "Van sociale media tot e-mail, van web tot print — {toolLower} verwerkt elk scenario.",
+  "useCases.case1.name": "Web & Sociale Media",
+  "useCases.case1.desc": "Bereid afbeeldingen voor voor websites, blogs en berichten op sociale media. Krijg de exacte afmetingen die elk platform vereist.",
+  "useCases.case2.name": "E-mail & Berichten",
+  "useCases.case2.desc": "Verklein grote foto's tot een handzaam formaat voordat u ze verstuurt via e-mail of chat. Geen te grote bijlagen meer.",
+  "useCases.case3.name": "Batchvoorbereiding",
+  "useCases.case3.desc": "Bereid meerdere afbeeldingen tegelijk voor voor consistente formaten in uw project of presentatie.",
+  "useCases.case4.name": "Snelle Downloads",
+  "useCases.case4.desc": "Verwerk en download direct. Geen wachtrij, geen serverretouren, geen uploadtijd.",
+
+  "guide.eyebrow": "Volledige Gids",
+  "guide.title": "{tool}: De Complete Gids van A tot Z",
+
+  "moreTools.eyebrow": "Gerelateerde Afbeeldingstools",
+  "moreTools.title": "Meer Gratis Afbeeldingstools",
+  "moreTools.subtitle": "Allemaal gratis, allemaal browsergebaseerd. Kies de juiste tool voor de taak.",
+
+  "faq.eyebrow": "FAQ",
+  "faq.title": "Veelgestelde Vragen",
+  "faq.subtitle": "Alles wat u moet weten over {toolLower}.",
+
+  "cta.title": "Klaar om {tool} uit te proberen?",
+  "cta.subtitle": "Gratis, geen registratie, geen watermerk. 100% in uw browser.",
+  "cta.button": "Nu Beginnen",
+
+  "language.switcher": "Taal",
+  "language.english": "English",
+  "language.german": "Deutsch",
+  "language.spanish": "Español",
+  "language.japanese": "日本語",
+  "language.french": "Français",
+  "language.portuguese": "Português",
+  "language.hindi": "हिन्दी"
+}

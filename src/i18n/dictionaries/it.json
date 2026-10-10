@@ -1,0 +1,67 @@
+{
+  "site.name": "QREndless",
+  "site.tagline": "Strumenti Online Gratuiti",
+
+  "upload.label": "Strumento per Immagini",
+  "upload.title": "Ridimensiona la Tua Immagine Ora",
+  "upload.subtitle": "Trascina la tua immagine, scegli la dimensione, scarica. 100% nel tuo browser.",
+  "upload.clickToUpload": "Clicca per caricare, o trascina e rilascia",
+  "upload.dropHere": "Trascina qui la tua immagine",
+  "upload.privacy": "La tua immagine non lascia mai il tuo dispositivo. Puoi anche incollare dagli appunti con Ctrl+V (Cmd+V su Mac).",
+  "upload.browse": "Scegli Immagine",
+  "upload.formats": "JPG",
+  "upload.formats2": "PNG",
+  "upload.formats3": "WebP",
+  "upload.formats4": "GIF",
+  "upload.formats5": "BMP",
+
+  "features.eyebrow": "Perché Sceglierci",
+  "features.title": "Il Miglior {tool} Gratuito",
+  "features.subtitle": "100% basato su browser, senza registrazione, senza filigrana. Le tue immagini non lasciano mai il tuo dispositivo. Gratuito per sempre — modifica e scarica immagini illimitate.",
+
+  "howItWorks.eyebrow": "Come Funziona",
+  "howItWorks.title": "{tool} in 3 Semplici Passaggi",
+  "howItWorks.subtitle": "Carica, regola, scarica. Nessun software da installare — funziona su qualsiasi dispositivo, qualsiasi browser.",
+  "howItWorks.step1.title": "1. Carica la Tua Immagine",
+  "howItWorks.step1.desc": "Clicca sull'area di rilascio, trascina e rilascia un file, o incolla dagli appunti. JPG, PNG, WebP, GIF e BMP sono tutti supportati. La tua immagine resta sul tuo dispositivo.",
+  "howItWorks.step2.title": "2. Regola le Impostazioni",
+  "howItWorks.step2.desc": "Usa i controlli per applicare l'effetto desiderato. L'anteprima in diretta si aggiorna in tempo reale. Ogni modifica è visibile istantaneamente — senza attese, senza ricaricare la pagina.",
+  "howItWorks.step3.title": "3. Scarica il Risultato",
+  "howItWorks.step3.desc": "Clicca sul pulsante di download per salvare il risultato. Scegli PNG, JPG, WebP, o mantieni il formato originale. 100% gratuito, senza filigrana, senza registrazione.",
+
+  "useCases.eyebrow": "Casi d'Uso",
+  "useCases.title": "{tool} per Ogni Esigenza",
+  "useCases.subtitle": "Dai social media all'email, dal web alla stampa — {toolLower} gestisce ogni scenario.",
+  "useCases.case1.name": "Web e Social Media",
+  "useCases.case1.desc": "Prepara immagini per siti web, blog e post sui social media. Ottieni le dimensioni esatte richieste da ogni piattaforma.",
+  "useCases.case2.name": "Email e Messaggistica",
+  "useCases.case2.desc": "Riduci le foto grandi a una dimensione gestibile prima di inviarle via email o chat. Niente più allegati troppo pesanti.",
+  "useCases.case3.name": "Elaborazione Batch",
+  "useCases.case3.desc": "Prepara più immagini contemporaneamente per dimensioni coerenti nel tuo progetto o presentazione.",
+  "useCases.case4.name": "Download Rapidi",
+  "useCases.case4.desc": "Elabora e scarica istantaneamente. Senza attese in coda, senza andata e ritorno dal server, senza tempi di caricamento.",
+
+  "guide.eyebrow": "Guida Completa",
+  "guide.title": "{tool}: La Guida Completa dalla A alla Z",
+
+  "moreTools.eyebrow": "Strumenti per Immagini Correlati",
+  "moreTools.title": "Altri Strumenti per Immagini Gratuiti",
+  "moreTools.subtitle": "Tutti gratuiti, tutti basati su browser. Scegli lo strumento giusto per il lavoro.",
+
+  "faq.eyebrow": "FAQ",
+  "faq.title": "Domande Frequenti",
+  "faq.subtitle": "Tutto ciò che devi sapere su {toolLower}.",
+
+  "cta.title": "Pronto a provare {tool}?",
+  "cta.subtitle": "Gratuito, senza registrazione, senza filigrana. 100% nel tuo browser.",
+  "cta.button": "Inizia Ora",
+
+  "language.switcher": "Lingua",
+  "language.english": "English",
+  "language.german": "Deutsch",
+  "language.spanish": "Español",
+  "language.japanese": "日本語",
+  "language.french": "Français",
+  "language.portuguese": "Português",
+  "language.hindi": "हिन्दी"
+}

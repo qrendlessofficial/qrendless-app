@@ -1,0 +1,67 @@
+{
+  "site.name": "QREndless",
+  "site.tagline": "Ücretsiz Çevrimiçi Araçlar",
+
+  "upload.label": "Görsel Aracı",
+  "upload.title": "Görselinizi Şimdi Yeniden Boyutlandırın",
+  "upload.subtitle": "Görselinizi bırakın, bir boyut seçin, indirin. %100 tarayıcınızda.",
+  "upload.clickToUpload": "Yüklemek için tıklayın veya sürükleyip bırakın",
+  "upload.dropHere": "Görselinizi buraya bırakın",
+  "upload.privacy": "Görseliniz cihazınızdan asay ayrılmaz. Ayrıca Ctrl+V (Mac'te Cmd+V) ile panodan yapıştırabilirsiniz.",
+  "upload.browse": "Görsel Seç",
+  "upload.formats": "JPG",
+  "upload.formats2": "PNG",
+  "upload.formats3": "WebP",
+  "upload.formats4": "GIF",
+  "upload.formats5": "BMP",
+
+  "features.eyebrow": "Neden Bizi Seçmelisiniz",
+  "features.title": "En İyi Ücretsiz {tool}",
+  "features.subtitle": "%100 tarayıcı tabanlı, kayıt gerektirmez, filigran yok. Görselleriniz cihazınızdan asla ayrılmaz. Sonsuza dek ücretsiz — sınırsız görseli yeniden boyutlandırın, düzenleyin ve indirin.",
+
+  "howItWorks.eyebrow": "Nasıl Çalışır",
+  "howItWorks.title": "{tool} 3 Kolay Adımda",
+  "howItWorks.subtitle": "Yükle, ayarla, indir. Yazılım yüklemeye gerek yok — her cihazda, her tarayıcıda çalışır.",
+  "howItWorks.step1.title": "1. Görselinizi Yükleyin",
+  "howItWorks.step1.desc": "Bırakma bölgesine tıklayın, dosyayı sürükleyip bırakın veya panodan yapıştırın. JPG, PNG, WebP, GIF ve BMP formatlarının tamamı desteklenir. Görseliniz cihazınızda kalır.",
+  "howItWorks.step2.title": "2. Ayarları Düzenleyin",
+  "howItWorks.step2.desc": "İstediğiniz efekti uygulamak için kontrolleri kullanın. Canlı önizleme anlık olarak güncellenir. Her değişiklik anında görünür — bekleme yok, sayfa yeniden yüklenmesi yok.",
+  "howItWorks.step3.title": "3. Sonucu İndirin",
+  "howItWorks.step3.desc": "Sonucu kaydetmek için indirme düğmesine tıklayın. PNG, JPG, WebP seçin veya orijinal formatı koruyun. %100 ücretsiz, filigran yok, kayıt yok.",
+
+  "useCases.eyebrow": "Kullanım Alanları",
+  "useCases.title": "Her İş İçin {tool}",
+  "useCases.subtitle": "Sosyal medyadan e-postaya, web'den baskıya — {toolLower} her senaryoyu yönetir.",
+  "useCases.case1.name": "Web ve Sosyal Medya",
+  "useCases.case1.desc": "Web siteleri, bloglar ve sosyal medya gönderileri için görselleri hazırlayın. Her platformun gerektirdiği tam boyutları elde edin.",
+  "useCases.case2.name": "E-posta ve Mesajlaşma",
+  "useCases.case2.desc": "E-posta veya sohbet yoluyla göndermeden önce büyük fotoğrafları uygun bir boyuta küçültün. Artık aşırı büyük ekler yok.",
+  "useCases.case3.name": "Toplu Hazırlık",
+  "useCases.case3.desc": "Projeniz veya sunumunuz genelinde tutarlı boyutlar için birden fazla görseli aynı anda hazırlayın.",
+  "useCases.case4.name": "Hızlı İndirmeler",
+  "useCases.case4.desc": "Anında işleyin ve indirin. Sırada bekleme yok, sunucu gidiş-dönüşü yok, yükleme süresi yok.",
+
+  "guide.eyebrow": "Eksiksiz Kılavuz",
+  "guide.title": "{tool}: A'dan Z'ye Eksiksiz Kılavuz",
+
+  "moreTools.eyebrow": "İlgili Görsel Araçları",
+  "moreTools.title": "Daha Fazla Ücretsiz Görsel Aracı",
+  "moreTools.subtitle": "Hepsi ücretsiz, hepsi tarayıcı tabanlı. İş için doğru aracı seçin.",
+
+  "faq.eyebrow": "FAQ",
+  "faq.title": "Sıkça Sorulan Sorular",
+  "faq.subtitle": "{toolLower} hakkında bilmeniz gereken her şey.",
+
+  "cta.title": "{tool} denemeye hazır mısınız?",
+  "cta.subtitle": "Ücretsiz, kayıt yok, filigran yok. %100 tarayıcınızda.",
+  "cta.button": "Şimdi Başla",
+
+  "language.switcher": "Dil",
+  "language.english": "English",
+  "language.german": "Deutsch",
+  "language.spanish": "Español",
+  "language.japanese": "日本語",
+  "language.french": "Français",
+  "language.portuguese": "Português",
+  "language.hindi": "हिन्दी"
+}
