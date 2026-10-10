@@ -1,0 +1,67 @@
+{
+  "site.name": "QREndless",
+  "site.tagline": "Kostenlose Online-Werkzeuge",
+
+  "upload.label": "Bildwerkzeug",
+  "upload.title": "Größe Ihres Bildes jetzt ändern",
+  "upload.subtitle": "Bild ablegen, Größe auswählen, herunterladen. 100% in Ihrem Browser.",
+  "upload.clickToUpload": "Zum Hochladen klicken oder Drag & Drop",
+  "upload.dropHere": "Bild hier ablegen",
+  "upload.privacy": "Ihr Bild verlässt niemals Ihr Gerät. Sie können auch aus der Zwischenablage mit Strg+V (Cmd+V auf Mac) einfügen.",
+  "upload.browse": "Bild durchsuchen",
+  "upload.formats": "JPG",
+  "upload.formats2": "PNG",
+  "upload.formats3": "WebP",
+  "upload.formats4": "GIF",
+  "upload.formats5": "BMP",
+
+  "features.eyebrow": "Warum uns wählen",
+  "features.title": "Der beste kostenlose {tool}",
+  "features.subtitle": "100% browserbasiert, keine Anmeldung, kein Wasserzeichen. Ihre Bilder verlassen niemals Ihr Gerät. Für immer kostenlos — unbegrenzt Bilder bearbeiten und herunterladen.",
+
+  "howItWorks.eyebrow": "So funktioniert es",
+  "howItWorks.title": "{tool} in 3 einfachen Schritten",
+  "howItWorks.subtitle": "Hochladen, anpassen, herunterladen. Keine Software zu installieren — funktioniert auf jedem Gerät, jedem Browser.",
+  "howItWorks.step1.title": "1. Bild hochladen",
+  "howItWorks.step1.desc": "Auf die Ablagezone klicken, Datei per Drag & Drop ablegen oder aus der Zwischenablage einfügen. JPG, PNG, WebP, GIF und BMP werden alle unterstützt. Ihr Bild bleibt auf Ihrem Gerät.",
+  "howItWorks.step2.title": "2. Einstellungen anpassen",
+  "howItWorks.step2.desc": "Verwenden Sie die Steuerelemente, um den gewünschten Effekt anzuwenden. Die Live-Vorschau aktualisiert sich in Echtzeit. Jede Änderung ist sofort sichtbar — kein Warten, kein Neuladen der Seite.",
+  "howItWorks.step3.title": "3. Ergebnis herunterladen",
+  "howItWorks.step3.desc": "Auf die Schaltfläche „Herunterladen\" klicken, um das Ergebnis zu speichern. Wählen Sie PNG, JPG, WebP oder behalten Sie das Originalformat. 100% kostenlos, kein Wasserzeichen, keine Anmeldung.",
+
+  "useCases.eyebrow": "Anwendungsfälle",
+  "useCases.title": "{tool} für jede Aufgabe",
+  "useCases.subtitle": "Von Social Media bis E-Mail, vom Web bis zum Druck — {toolLower} bewältigt jedes Szenario.",
+  "useCases.case1.name": "Web & Social Media",
+  "useCases.case1.desc": "Bilder für Websites, Blogs und Social-Media-Beiträge vorbereiten. Erhalten Sie die genauen Abmessungen, die jede Plattform benötigt.",
+  "useCases.case2.name": "E-Mail & Messaging",
+  "useCases.case2.desc": "Große Fotos auf eine freundliche Größe verkleinern, bevor Sie sie per E-Mail oder Chat senden. Keine übergroßen Anhänge mehr.",
+  "useCases.case3.name": "Stapelverarbeitung",
+  "useCases.case3.desc": "Mehrere Bilder gleichzeitig für einheitliche Größen in Ihrem Projekt oder Ihrer Präsentation vorbereiten.",
+  "useCases.case4.name": "Schnelle Downloads",
+  "useCases.case4.desc": "Sofort verarbeiten und herunterladen. Kein Warten in einer Warteschlange, kein Server-Roundtrip, keine Upload-Zeit.",
+
+  "guide.eyebrow": "Vollständiger Leitfaden",
+  "guide.title": "{tool}: Der vollständige A-bis-Z-Leitfaden",
+
+  "moreTools.eyebrow": "Verwandte Bildwerkzeuge",
+  "moreTools.title": "Weitere kostenlose Bildwerkzeuge",
+  "moreTools.subtitle": "Alle kostenlos, alle browserbasiert. Wählen Sie das richtige Werkzeug für die Aufgabe.",
+
+  "faq.eyebrow": "FAQ",
+  "faq.title": "Häufig gestellte Fragen",
+  "faq.subtitle": "Alles, was Sie über {toolLower} wissen müssen.",
+
+  "cta.title": "Bereit, {tool} auszuprobieren?",
+  "cta.subtitle": "Kostenlos, keine Anmeldung, kein Wasserzeichen. 100% in Ihrem Browser.",
+
+  "language.switcher": "Sprache",
+  "language.english": "English",
+  "language.german": "Deutsch",
+  "language.spanish": "Español",
+  "language.japanese": "日本語",
+  "language.french": "Français",
+  "language.portuguese": "Português",
+  "language.hindi": "हिन्दी",
+  "language.arabic": "العربية"
+}

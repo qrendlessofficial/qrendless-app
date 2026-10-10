@@ -1,0 +1,68 @@
+{
+  "site.name": "QREndless",
+  "site.tagline": "Free Online Tools",
+
+  "upload.label": "Image Tool",
+  "upload.title": "Resize Your Image Now",
+  "upload.subtitle": "Drop your image, pick a size, download. 100% in your browser.",
+  "upload.clickToUpload": "Click to upload, or drag & drop",
+  "upload.dropHere": "Drop your image here",
+  "upload.privacy": "Your image never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac).",
+  "upload.browse": "Browse Image",
+  "upload.formats": "JPG",
+  "upload.formats2": "PNG",
+  "upload.formats3": "WebP",
+  "upload.formats4": "GIF",
+  "upload.formats5": "BMP",
+
+  "features.eyebrow": "Why Choose Us",
+  "features.title": "The Best Free {tool}",
+  "features.subtitle": "100% browser-based, no signup, no watermark. Your images never leave your device. Free forever — resize, edit, and download unlimited images.",
+
+  "howItWorks.eyebrow": "How It Works",
+  "howItWorks.title": "{tool} in 3 Easy Steps",
+  "howItWorks.subtitle": "Upload, adjust, download. No software to install — works on any device, any browser.",
+  "howItWorks.step1.title": "1. Upload Your Image",
+  "howItWorks.step1.desc": "Click the drop zone, drag and drop a file, or paste from your clipboard. JPG, PNG, WebP, GIF, and BMP all work. Your image stays on your device.",
+  "howItWorks.step2.title": "2. Adjust Settings",
+  "howItWorks.step2.desc": "Use the controls to apply your desired effect. Live preview updates in real time. Every change is visible instantly — no waiting, no page reload.",
+  "howItWorks.step3.title": "3. Download Result",
+  "howItWorks.step3.desc": "Click the download button to save the result. Choose PNG, JPG, WebP, or keep the original format. 100% free, no watermark, no signup.",
+
+  "useCases.eyebrow": "Use Cases",
+  "useCases.title": "{tool} for Every Job",
+  "useCases.subtitle": "From social media to email, web to print — {toolLower} handles every scenario.",
+  "useCases.case1.name": "Web & Social Media",
+  "useCases.case1.desc": "Prepare images for websites, blogs, and social media posts. Get the exact dimensions each platform requires.",
+  "useCases.case2.name": "Email & Messaging",
+  "useCases.case2.desc": "Shrink large photos to a friendly size before sending via email or chat. No more oversized attachments.",
+  "useCases.case3.name": "Batch Preparation",
+  "useCases.case3.desc": "Prepare multiple images at once for consistent sizing across your project or presentation.",
+  "useCases.case4.name": "Quick Downloads",
+  "useCases.case4.desc": "Process and download instantly. No waiting in a queue, no server round-trip, no upload time.",
+
+  "guide.eyebrow": "Complete Guide",
+  "guide.title": "{tool}: The Complete A-to-Z Guide",
+
+  "moreTools.eyebrow": "Related Image Tools",
+  "moreTools.title": "More Free Image Tools",
+  "moreTools.subtitle": "All free, all browser-based. Pick the right tool for the job.",
+
+  "faq.eyebrow": "FAQ",
+  "faq.title": "Frequently Asked Questions",
+  "faq.subtitle": "Everything you need to know about {toolLower}.",
+
+  "cta.title": "Ready to try {tool}?",
+  "cta.subtitle": "Free, no signup, no watermark. 100% in your browser.",
+  "cta.button": "Start Now",
+
+  "language.switcher": "Language",
+  "language.english": "English",
+  "language.german": "Deutsch",
+  "language.spanish": "Español",
+  "language.japanese": "日本語",
+  "language.french": "Français",
+  "language.portuguese": "Português",
+  "language.hindi": "हिन्दी",
+  "language.arabic": "العربية"
+}
