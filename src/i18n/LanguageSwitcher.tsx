@@ -3,7 +3,7 @@
  *
  * HOW IT WORKS:
  * - Shows current language with flag
- * - Dropdown lists all 8 languages
+ * - Dropdown lists all 25 languages
  * - On select: navigate to the same page in the new language
  * - English → root URL (no prefix): /image-resizer/
  * - Non-English → /{lang}/image-resizer/
@@ -12,14 +12,21 @@
  * - Does NOT modify existing English pages
  * - Does NOT redirect or change URLs automatically
  * - Only acts when user explicitly selects a language
+ *
+ * 25 LANGUAGES (Arabic removed — all LTR):
  */
 
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { LOCALES, type Locale } from '@/i18n/config';
+import { LOCALES, NON_EN_LOCALES, type Locale } from '@/i18n/config';
 import { ChevronDown, Globe } from 'lucide-react';
+
+// Build regex for non-English locale detection
+// Matches: /de/, /es/, /zh-TW/, /pt/, /hi/, etc.
+const langCodes = NON_EN_LOCALES.map(l => l.code.replace('-', '\\-'));
+const langRegex = new RegExp(`^\\/(${langCodes.join('|')})\\/`);
 
 export function LanguageSwitcher({ currentLang }: { currentLang?: Locale }) {
   const [open, setOpen] = useState(false);
@@ -41,7 +48,7 @@ export function LanguageSwitcher({ currentLang }: { currentLang?: Locale }) {
   // Get current language from pathname or prop
   function detectLang(): Locale {
     if (currentLang) return currentLang;
-    const match = pathname?.match(/^\/(de|es|ja|fr|pt|hi|ar)\//);
+    const match = pathname?.match(langRegex);
     return (match?.[1] as Locale) || 'en';
   }
 
@@ -55,7 +62,7 @@ export function LanguageSwitcher({ currentLang }: { currentLang?: Locale }) {
 
     // Remove existing language prefix from pathname
     let path = pathname || '/';
-    path = path.replace(/^\/(de|es|ja|fr|pt|hi|ar)(\/|$)/, '/');
+    path = path.replace(langRegex, '/');
 
     if (lang === 'en') {
       // English → root (no prefix)
@@ -82,7 +89,7 @@ export function LanguageSwitcher({ currentLang }: { currentLang?: Locale }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-48 rounded-xl border border-border/40 bg-card shadow-lg overflow-hidden z-50">
+        <div className="absolute right-0 mt-2 w-56 max-h-80 overflow-y-auto rounded-xl border border-border/40 bg-card shadow-lg overflow-hidden z-50">
           {LOCALES.map(locale => (
             <button
               key={locale.code}
@@ -94,9 +101,9 @@ export function LanguageSwitcher({ currentLang }: { currentLang?: Locale }) {
               }`}
             >
               <span className="text-base">{locale.flag}</span>
-              <span>{locale.nativeName}</span>
+              <span className="flex-1 truncate">{locale.nativeName}</span>
               {locale.code === current && (
-                <span className="ml-auto text-xs text-primary">●</span>
+                <span className="text-xs text-primary">●</span>
               )}
             </button>
           ))}

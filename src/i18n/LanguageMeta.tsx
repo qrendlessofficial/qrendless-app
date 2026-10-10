@@ -8,6 +8,10 @@
  * - This component runs on mount and updates the DOM attributes
  * - Google still sees the correct lang in the pre-rendered HTML
  *   (set via generateMetadata on each page)
+ *
+ * ALL 25 LANGUAGES ARE LTR (Arabic removed):
+ * - No RTL handling needed
+ * - dir="ltr" for all languages
  */
 
 'use client';
@@ -21,7 +25,7 @@ export function LanguageMeta({ lang }: { lang: Locale }) {
     const config = getLocaleConfig(lang);
     if (config) {
       document.documentElement.lang = config.htmlLang;
-      document.documentElement.dir = config.dir;
+      document.documentElement.dir = config.dir; // Always 'ltr' (Arabic removed)
     }
   }, [lang]);
 
