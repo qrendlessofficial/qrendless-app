@@ -361,6 +361,291 @@ export default function ImageColorPickerClient() {
         { q: 'How is the click position calculated when the image is scaled?', a: 'The displayed image element\'s bounding rect is read with getBoundingClientRect. The click position relative to that rect is scaled by (naturalWidth / rect.width) and (naturalHeight / rect.height) to get the natural pixel coordinates. Because the <img> element preserves aspect ratio under max-w-full and max-h constraints (no explicit width/height attributes), the bounding rect maps directly to the displayed image area — no letterboxing to account for.' },
         { q: 'Does my image leave my device?', a: 'No. All processing happens in your browser using the HTML5 Canvas API. Your image is never uploaded to any server. There is also no download — this is a picker, not an editor. The only output is the color values you copy.' },
       ]}
+      guideContent={<>
+        <h3>What Is an Image Color Picker?</h3>
+        <p>
+          An <strong>image color picker</strong> is a tool that lets you click any pixel on an
+          uploaded image and read out its exact color. Behind the scenes it works like the
+          eyedropper tool in Photoshop — but inside your browser. You upload an image, click a
+          pixel, and the tool returns the color in three formats: HEX, RGB, and HSL. Then you
+          copy any format to your clipboard with one tap.
+        </p>
+        <p>
+          Think of it as a digital paint-store scanner. You hold it up to any photo, logo, or
+          screenshot, click the exact spot, and the tool hands you back a color code you can
+          paste straight into Figma, CSS, Word, or a paint brand&apos;s color-match tool.
+          Nothing is uploaded. Nothing is sent to a server. Every pick happens inside your
+          browser using the HTML5 Canvas API.
+        </p>
+
+        <h3>Why Use Our Free Image Color Picker?</h3>
+        <p>Here are five reasons people pick our tool:</p>
+        <ul>
+          <li>
+            <strong>Pixel-perfect eyedropper.</strong> Click any pixel on your image to capture
+            its exact color. The image is drawn to an offscreen canvas at its full natural
+            resolution (capped at 8192 px per side for mobile safety), and
+            <code>ctx.getImageData(x, y, 1, 1)</code> reads the exact RGBA at the pixel you
+            clicked — not an averaged, blurred, or interpolated value.
+          </li>
+          <li>
+            <strong>Three color formats.</strong> Every pick is shown as HEX (#RRGGBB,
+            uppercase — perfect for CSS and HTML), RGB (r, g, b — 0–255 per channel), and HSL
+            (h, s%, l% — hue 0–360, saturation and lightness 0–100). One-click copy any
+            format with the copy button.
+          </li>
+          <li>
+            <strong>12-color history.</strong> Your last 12 picks are kept in a history list,
+            deduped by HEX so you never get repeats, most-recent first. Click any swatch to
+            re-select it, or use the per-swatch copy button to copy that color again.
+          </li>
+          <li>
+            <strong>100% browser-based.</strong> No software to install. No sign-up. No image is
+            ever uploaded to a server. All color picking happens inside your browser using the
+            Canvas API — perfect for client work, brand assets, or anything confidential.
+          </li>
+          <li>
+            <strong>Free and unlimited.</strong> Pick as many colors as you want from as many
+            images as you want. No watermark, no signup, no daily limit. The tool is free
+            forever for everyone.
+          </li>
+        </ul>
+
+        <h3>How the Eyedropper Works: A Simple Explanation</h3>
+        <p>
+          Behind the screen, the tool uses one core browser feature — the <strong>HTML5 Canvas
+          API</strong>. When you upload an image and click a pixel, the tool does four things:
+        </p>
+        <p>
+          First, when the image loads, it is drawn to an offscreen canvas at its full natural
+          resolution (capped at 8192 px per side for mobile safety). Second, when you click a
+          pixel on the displayed image, the click position is read from the displayed image&apos;s
+          bounding rect with <code>getBoundingClientRect</code>. Third, the displayed position
+          is scaled by <code>(naturalWidth / rect.width)</code> and
+          <code>(naturalHeight / rect.height)</code> to get the natural pixel coordinates —
+          because the <code>&lt;img&gt;</code> element preserves aspect ratio under max-w/max-h
+          constraints, the bounding rect maps directly to the displayed image area, no
+          letterboxing to account for. Fourth, <code>ctx.getImageData(x, y, 1, 1).data</code>
+          returns the exact RGBA at that pixel.
+        </p>
+        <p>
+          All of this happens inside your browser. The original image never leaves your device.
+          That means your client logos, brand assets, or anything confidential stays completely
+          private — perfect for matching brand colors, extracting palettes from product photos,
+          or replicating colors you see on screen.
+        </p>
+
+        <h3>Step-by-Step: Using the Image Color Picker</h3>
+        <p>Follow these four steps to pick a color from any image:</p>
+        <ol>
+          <li>
+            <strong>Upload your image.</strong> Click the drop zone and pick a file, drag an
+            image onto the zone, or paste a screenshot from your clipboard with Ctrl/Cmd + V.
+            The image appears on the left pane with a crosshair cursor.
+          </li>
+          <li>
+            <strong>Click any pixel.</strong> Hover over the image — the crosshair cursor helps
+            you aim precisely. Click the exact pixel whose color you want. The picked color
+            instantly appears in the right pane as a large swatch.
+          </li>
+          <li>
+            <strong>Read HEX, RGB, HSL.</strong> The current color card shows all three formats
+            side by side. HEX for CSS and HTML, RGB for graphic software, HSL for fine color
+            tuning — every format you might need, ready to copy.
+          </li>
+          <li>
+            <strong>Copy the format you need.</strong> Tap the HEX, RGB, or HSL copy button. The
+            button shows a &quot;Copied!&quot; state for 1.8 seconds, then you can paste the color
+            anywhere. Each pick is also saved in the 12-color history below.
+          </li>
+        </ol>
+
+        <h3>Real-World Examples of Color Picking</h3>
+        <p>Here are three real jobs where an image color picker saves hours:</p>
+        <ul>
+          <li>
+            <strong>Matching a brand color from a logo.</strong> A new designer inherits a brand
+            with no style guide. They drop the company logo into the tool, click the brand-blue
+            wordmark, copy the HEX (#1E5AA8), and now have the exact brand color for every future
+            mockup, slide deck, and email signature.
+          </li>
+          <li>
+            <strong>Building a palette from a photo.</strong> A web designer finds a beautiful
+            travel photo and wants to use its colors. They upload the photo, click 5 different
+            pixels (sky, sand, foliage, water, shadow), and copy each HEX code. The 12-color
+            history preserves all five — ready to paste into a Figma palette.
+          </li>
+          <li>
+            <strong>Replicating a UI color from a screenshot.</strong> A developer sees a button
+            color they like on a competitor&apos;s site. They screenshot it, paste into the tool,
+            click the button, and copy the RGB value straight into their CSS variable. The match
+            is pixel-exact because the picker reads the actual rendered pixel.
+          </li>
+        </ul>
+
+        <h3>Who Uses an Image Color Picker? Industries and Roles</h3>
+        <p>Lots of people need exact color codes from images. Here are five common groups:</p>
+        <ul>
+          <li>
+            <strong>Web &amp; UI designers.</strong> Designers extract brand colors, button
+            colors, and palette swatches from reference screenshots and inspiration images.
+            Pasting HEX straight into Figma or CSS variables saves hours of guessing.
+          </li>
+          <li>
+            <strong>Brand &amp; identity designers.</strong> Designers reverse-engineer brand
+            colors from logos, packaging, and ads when no style guide is available. The picker
+            gives them an exact starting point for new mockups that match the existing brand.
+          </li>
+          <li>
+            <strong>Front-end developers.</strong> Developers grab exact colors from design
+            comps and competitor screenshots. They paste RGB and HEX straight into CSS, theme
+            tokens, or Tailwind config files with no guessing.
+          </li>
+          <li>
+            <strong>Photographers &amp; retouchers.</strong> Photographers sample skin tones,
+            sky colors, and shadow values from a reference photo so they can replicate the look
+            in their own edits. HSL values are especially useful for color-grading sliders.
+          </li>
+          <li>
+            <strong>Hobbyists &amp; DIY makers.</strong> Crafters match paint, fabric, or yarn
+            colors to a photo. The HEX code can be matched at most paint brands or printed on a
+            color card to take shopping.
+          </li>
+        </ul>
+
+        <h3>Image Color Picker Glossary: Key Terms Explained</h3>
+        <p>These six words show up a lot when people talk about picking colors. Here is what each one means:</p>
+        <dl>
+          <div>
+            <dt><strong>HEX</strong></dt>
+            <dd>A base-16 color code in the form #RRGGBB, where RR, GG, and BB are the red,
+            green, and blue channels from 00 to FF (0 to 255). HEX is the standard format for CSS
+            and HTML — <code>#FF8A00</code> is bright orange.</dd>
+          </div>
+          <div>
+            <dt><strong>RGB</strong></dt>
+            <dd>Red, Green, Blue — the three additive primary colors. Each channel ranges from
+            0 to 255. <code>rgb(255, 138, 0)</code> is the same orange as the HEX above, just
+            written as three numbers instead of one hex string.</dd>
+          </div>
+          <div>
+            <dt><strong>HSL</strong></dt>
+            <dd>Hue, Saturation, Lightness. Hue is a 0–360° angle around the color wheel (0 =
+            red, 120 = green, 240 = blue). Saturation and Lightness are 0–100%. HSL is the most
+            intuitive format for tweaking colors — change H to shift hue, S for intensity, L
+            for brightness.</dd>
+          </div>
+          <div>
+            <dt><strong>RGBA</strong></dt>
+            <dd>RGB plus an Alpha (transparency) channel. The picker reads RGBA from the canvas
+            but only shows RGB in the output — transparency is collapsed because most color
+            codes (HEX, RGB, HSL in CSS) are for solid colors.</dd>
+          </div>
+          <div>
+            <dt><strong>Canvas API</strong></dt>
+            <dd>A built-in browser feature that lets JavaScript draw on a rectangle. We use it
+            to render your image at full resolution and call <code>getImageData</code> to read
+            the exact pixel color at the position you clicked.</dd>
+          </div>
+          <div>
+            <dt><strong>Eyedropper</strong></dt>
+            <dd>The classic tool name from Photoshop — you &quot;suck up&quot; a color from
+            anywhere on the canvas. Our browser version does the same thing: click any pixel,
+            get the exact color back. The cursor turns into a crosshair to help you aim.</dd>
+          </div>
+        </dl>
+
+        <h3>Tips for Getting the Best Results</h3>
+        <p>Follow these five tips and your picked colors will be exact and reproducible:</p>
+        <ul>
+          <li>
+            <strong>Zoom in for precision.</strong> The crosshair cursor is precise, but a single
+            pixel can still be ambiguous at low zoom. If your browser lets you zoom the page
+            (Ctrl/Cmd +), the click position maps back to the exact natural pixel — so zoom in
+            for hairline or single-pixel picks.
+          </li>
+          <li>
+            <strong>Pick from the original, not a re-encoded copy.</strong> Some platforms
+            re-encode images (Instagram, Slack) and shift colors slightly. Pick from the
+            original file or screenshot for the truest colors. Screenshots preserve exact
+            pixel colors.
+          </li>
+          <li>
+            <strong>Use HSL when matching by eye.</strong> HEX and RGB are precise but not
+            intuitive. HSL lets you say &quot;I want this hue, less saturated, slightly
+            darker&quot; — copy the HSL, tweak the values, paste into your CSS, and the result
+            matches what you described.
+          </li>
+          <li>
+            <strong>Build a palette from history.</strong> Click 5–10 colors across your image.
+            They are all saved in the 12-color history — copy them all into a Figma swatch
+            group or CSS variables for an instant palette from any reference image.
+          </li>
+          <li>
+            <strong>Stay within the 50 MB upload limit.</strong> The tool accepts images up to
+            50 MB and caps the offscreen canvas to 8192 px per side for mobile safety. Most
+            photos are well under both limits, but very large TIFFs or stitched panoramas may
+            be downsampled before picking.
+          </li>
+        </ul>
+
+        <h3>Common Mistakes to Avoid</h3>
+        <p>These four mistakes cause most color-picking problems:</p>
+        <ul>
+          <li>
+            <strong>Picking from a re-encoded copy.</strong> JPEG re-encoding, screenshot
+            scaling, and color-managed display all shift colors by 1–2 RGB values. For
+            brand-critical picks, use the original file or a lossless PNG screenshot.
+          </li>
+          <li>
+            <strong>Assuming HEX matches across screens.</strong> The same HEX looks different
+            on different screens due to color profiles, brightness, and panel type. A picked
+            color is exact for the pixel — but the rendered result depends on the display.
+          </li>
+          <li>
+            <strong>Forgetting to copy before picking again.</strong> Each new pick moves the
+            old pick into history. If you need to copy the current color, do it before clicking
+            another pixel — the previous pick is still in history but no longer the
+            &quot;current&quot; color card.
+          </li>
+          <li>
+            <strong>Picking from a downscaled preview.</strong> The displayed image is scaled by
+            CSS, but the picker reads from the full-resolution offscreen canvas — so the result
+            is exact regardless of preview size. Just make sure you actually clicked on the
+            image, not the empty padding around it.
+          </li>
+        </ul>
+
+        <h3>Image Color Picker vs Other Color Tools</h3>
+        <p>
+          A <strong>native OS color picker</strong> like macOS DigitalColor Meter or Windows
+          PowerToys Color Picker reads any pixel on your screen — including PDFs, videos, and
+          other apps. The trade-off is software to install and limited output formats. Our
+          browser tool reads any pixel from any uploaded image with no install, three output
+          formats (HEX, RGB, HSL), and a 12-color history.
+        </p>
+        <p>
+          A <strong>Photoshop eyedropper</strong> reads from any open document with sample size
+          averaging and color-profile awareness. The trade-off is a paid Creative Cloud
+          subscription and a heavy install. Our tool reads the exact single pixel — no
+          averaging, no profile conversion — and is free with no signup. Use Photoshop when
+          you need profile-aware sampling or sample averaging; use our tool when you want a
+          fast, free, exact pixel read with HEX, RGB, and HSL outputs.
+        </p>
+
+        <h3>Ready to Pick Colors From Your Image?</h3>
+        <p>
+          You now know what an image color picker is, how the Canvas API reads exact pixels
+          inside your browser, who uses it, and what mistakes to avoid. The next step is to
+          try it yourself. Open the tool above, drop your image onto the upload zone, hover
+          with the crosshair cursor, and click any pixel. The HEX, RGB, and HSL codes appear
+          instantly — tap any copy button to put them on your clipboard. Free, private, and
+          100% inside your browser.
+        </p>
+        <p>
+          <a href="#tool">Jump back to the image color picker above ↑</a>
+        </p>
+      </>}
     />
   );
 }

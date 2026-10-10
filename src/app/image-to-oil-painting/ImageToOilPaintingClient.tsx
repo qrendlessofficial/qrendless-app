@@ -367,6 +367,282 @@ export default function ImageToOilPaintingClient() {
         { q: 'Does my image leave my device?', a: 'No. All processing happens in your browser using the Canvas API. Your image is never uploaded to a server.' },
         { q: 'Why is the preview capped at 800–1200px?', a: 'The Kuwahara filter is O(width × height × radius²), so for Oil and Impasto the working canvas is capped at 800px on the long side. Watercolor uses a fast separable box blur, so it gets a larger 1200px cap. After processing, the small canvas is upscaled back to your original resolution (capped at 4096px) with high-quality smoothing.' },
       ]}
+      guideContent={<>
+        <h3>What Is an Image to Oil Painting Converter?</h3>
+        <p>
+          An <strong>image to oil painting converter</strong> is a tool that takes a regular
+          photograph and re-renders it to look like a hand-painted oil canvas. Instead of the
+          sharp, pixel-perfect detail of a photo, every region becomes a smooth block of color
+          with preserved edges — exactly the way a painter lays down brush strokes. You upload
+          a photo, pick a style, drag a brush-size slider, and download a PNG, JPG, or WebP that
+          looks like art, not a snapshot.
+        </p>
+        <p>
+          Think of it as a digital easel. You hand the tool a photo, choose how heavy the
+          brush should be, and the algorithm sweeps through every pixel averaging nearby
+          colors into painterly blocks. Nothing is uploaded. Nothing is sent to a server.
+          Every stroke is computed inside your browser using the HTML5 Canvas API.
+        </p>
+
+        <h3>Why Use Our Free Image to Oil Painting Tool?</h3>
+        <p>Here are five reasons people pick our converter:</p>
+        <ul>
+          <li>
+            <strong>Three real painting styles.</strong> Choose Oil (Kuwahara filter — smooth
+            color blocks with preserved edges), Watercolor (soft box blur with reduced
+            saturation for a washy look), or Impasto (the same Kuwahara plus a subtle canvas
+            grain overlay). Each one is a different algorithm, not just a different label.
+          </li>
+          <li>
+            <strong>Adjustable brush size.</strong> Drag the brush-size slider from 2 to 20 px.
+            For Oil and Impasto it sets the Kuwahara neighborhood radius — larger values produce
+            more abstract, blockier strokes. For Watercolor it sets the box-blur radius. A live
+            preview redraws with a 300 ms debounce so you can dial in the exact look.
+          </li>
+          <li>
+            <strong>Three output formats.</strong> Save the painting as PNG (lossless, supports
+            transparency), JPG (smallest, best for sharing), or WebP (modern, even smaller).
+            No watermark, no signup, free forever.
+          </li>
+          <li>
+            <strong>100% browser-based.</strong> No software to install. No sign-up. Your photo
+            never leaves your device. Every brush stroke is computed on the HTML5 Canvas inside
+            your browser — perfect for sensitive or personal photos.
+          </li>
+          <li>
+            <strong>Free and unlimited.</strong> Convert as many photos as you want. No daily
+            limits, no hidden fees, no paywall. The tool is free forever for everyone.
+          </li>
+        </ul>
+
+        <h3>How the Oil Painting Effect Works: A Simple Explanation</h3>
+        <p>
+          Behind the screen, the tool uses one core browser feature — the <strong>HTML5 Canvas
+          API</strong> — and a classic image-processing algorithm called the <strong>Kuwahara
+          filter</strong>. When you click Convert, the tool does four things:
+        </p>
+        <p>
+          First, it loads your image into memory and reads its width and height. Second, it
+          scales the image down to a working canvas (capped at 800 px for Oil and Impasto
+          because Kuwahara is O(width × height × radius²), or 1200 px for Watercolor because
+          the box blur is fast). Third, it runs the chosen algorithm — for Oil it scans each
+          pixel&apos;s (2·radius+1)² neighborhood, buckets neighbors by brightness into 8 bins,
+          and averages the bucket closest to the center pixel&apos;s luminance. Fourth, it
+          redraws the small painted canvas back up to your original resolution (capped at 4096
+          px) with high-quality smoothing and hands you the result as a data URL.
+        </p>
+        <p>
+          All of this happens inside your browser. The original photo never leaves your device.
+          That means your personal photos, client work, or anything sensitive stays completely
+          private — perfect for portraits, family pictures, or commercial projects.
+        </p>
+
+        <h3>Step-by-Step: Using the Image to Oil Painting Converter</h3>
+        <p>Follow these four steps to turn any photo into a painting:</p>
+        <ol>
+          <li>
+            <strong>Upload your image.</strong> Click the drop zone and pick a file, drag a
+            photo onto the zone, or paste a screenshot from your clipboard. The image appears
+            on the left pane inside a gradient preview, with its original dimensions and file
+            size shown in the info bar.
+          </li>
+          <li>
+            <strong>Pick a painting style.</strong> Tap Oil for smooth color blocks with crisp
+            edges, Watercolor for a soft, washy, desaturated look, or Impasto for the heaviest,
+            most textured result (canvas grain overlay). The preview redraws within 300 ms of
+            every change.
+          </li>
+          <li>
+            <strong>Set the brush size.</strong> Drag the slider from 2 to 20 px. Smaller
+            values keep more photo detail; larger values produce more abstract, blockier
+            strokes. Start at the default 8 px and adjust to taste.
+          </li>
+          <li>
+            <strong>Choose format and download.</strong> Pick PNG (lossless), JPG (smallest),
+            or WebP (modern). Click Download and the painting is saved with a filename like
+            <code>my-photo-oil-painting.png</code>. No watermark, no signup, no fee.
+          </li>
+        </ol>
+
+        <h3>Real-World Examples of the Oil Painting Effect</h3>
+        <p>Here are three real jobs where the oil painting converter shines:</p>
+        <ul>
+          <li>
+            <strong>Portrait turned into a canvas print.</strong> A family uploads a photo of
+            their child, picks Oil with brush size 12, downloads as PNG at high resolution,
+            and orders a 24×36 inch canvas print online. The result looks hand-painted rather
+            than photographic.
+          </li>
+          <li>
+            <strong>Real-estate listing as a watercolor.</strong> An agent photographs a house,
+            runs it through Watercolor with brush size 10 to soften the harsh midday shadows,
+            and posts the softened version alongside the real photo on Instagram. The softer
+            image gets more engagement.
+          </li>
+          <li>
+            <strong>Product photo with impasto texture.</strong> A small shop wants a hand-made
+            look for its hero banner. They run the product shot through Impasto at brush size
+            14, which adds canvas grain and heavy brushwork — the photo now reads as a painting
+            on the homepage.
+          </li>
+        </ul>
+
+        <h3>Who Uses an Image to Oil Painting Converter? Industries and Roles</h3>
+        <p>Lots of people want a painted look without picking up a brush. Here are five common groups:</p>
+        <ul>
+          <li>
+            <strong>Artists &amp; illustrators.</strong> Digital painters use the converter as
+            a starting point — they take a reference photo, run it through Oil, and trace or
+            paint over the resulting blocks to fast-forward the underpainting stage.
+          </li>
+          <li>
+            <strong>Photographers &amp; retouchers.</strong> Photographers offer painted
+            portraits as a premium product. They run a portrait through Oil or Impasto,
+            print it on canvas, and sell it as wall art without spending hours in Photoshop.
+          </li>
+          <li>
+            <strong>Marketers &amp; social media managers.</strong> Marketers need thumb-stopping
+            visuals for Instagram and Facebook. A painted photo stands out in a feed full of
+            identical snapshots and reads as more premium.
+          </li>
+          <li>
+            <strong>Interior designers &amp; home stagers.</strong> Designers use painted versions
+            of family photos, wedding pictures, or travel shots as statement wall pieces —
+            they look hand-commissioned at a fraction of the cost.
+          </li>
+          <li>
+            <strong>Hobbyists &amp; gift makers.</strong> Everyday users turn a pet photo, a
+            vacation shot, or a picture of a loved one into a painted keepsake, then print it
+            at home or at a print shop for a birthday or anniversary gift.
+          </li>
+        </ul>
+
+        <h3>Image to Oil Painting Glossary: Key Terms Explained</h3>
+        <p>These six words show up a lot when people talk about painterly effects. Here is what each one means:</p>
+        <dl>
+          <div>
+            <dt><strong>Kuwahara Filter</strong></dt>
+            <dd>An edge-preserving smoothing filter that buckets nearby pixels by brightness
+            and averages the dominant bucket. The result looks like smooth color blocks with
+            preserved edges — exactly the look of an oil painting.</dd>
+          </div>
+          <div>
+            <dt><strong>Brush Size</strong></dt>
+            <dd>The radius of the neighborhood each pixel looks at. Bigger brush = more abstract,
+            blockier strokes. Smaller brush = more photo detail retained. Range is 2–20 px;
+            default is 8.</dd>
+          </div>
+          <div>
+            <dt><strong>Impasto</strong></dt>
+            <dd>A thick-paint technique where brush strokes leave visible texture on the canvas.
+            Our Impasto style runs the same Kuwahara as Oil and then adds a subtle canvas grain
+            overlay (per-pixel random noise ±15 per channel).</dd>
+          </div>
+          <div>
+            <dt><strong>Watercolor</strong></dt>
+            <dd>A soft, washy look produced by a separable box blur plus a saturation reduction
+            to 70%. Edges soften and colors mute — like pigment bleeding into wet paper.</dd>
+          </div>
+          <div>
+            <dt><strong>Canvas API</strong></dt>
+            <dd>A built-in browser feature that lets JavaScript draw on a rectangle. We use it
+            to redraw your photo at the working resolution, run the filter, and scale the result
+            back up with high-quality smoothing.</dd>
+          </div>
+          <div>
+            <dt><strong>Saturation</strong></dt>
+            <dd>How intense a color is. The Watercolor style reduces saturation to 70% by lerping
+            each pixel toward its own luminance — producing muted, washy tones.</dd>
+          </div>
+        </dl>
+
+        <h3>Tips for Getting the Best Results</h3>
+        <p>Follow these five tips and your oil paintings will look hand-crafted:</p>
+        <ul>
+          <li>
+            <strong>Start with a well-lit photo.</strong> The Kuwahara filter groups pixels by
+            brightness. If your photo has flat, even lighting, every region buckets cleanly and
+            the painting looks crisp. Harsh shadows or blown-out highlights make the buckets muddy.
+          </li>
+          <li>
+            <strong>Pick the right style for the subject.</strong> Portraits and landscapes love
+            Oil — smooth skin and sky become painterly blocks. Watercolor is best for soft
+            subjects like flowers and morning light. Impasto is for when you want maximum texture
+            and a hand-made feel.
+          </li>
+          <li>
+            <strong>Match brush size to image detail.</strong> Small detailed photos (like a
+            tight portrait) want brush size 4–8. Wide landscapes or architecture can take 12–16
+            without losing the subject. Always preview at the largest size before downloading.
+          </li>
+          <li>
+            <strong>Save as PNG for prints, JPG/WebP for web.</strong> PNG is lossless and the
+            best choice for canvas prints or framed gifts. JPG at 90%+ is fine for social media.
+            WebP is the smallest at the same quality — use it when the platform supports it.
+          </li>
+          <li>
+            <strong>Cap very large photos.</strong> The working canvas is capped at 800 px (Oil
+            and Impasto) or 1200 px (Watercolor) for speed, but the output is upscaled back to
+            your original resolution up to 4096 px. For photos larger than 4096 px, downscale
+            first for the best quality-to-speed trade-off.
+          </li>
+        </ul>
+
+        <h3>Common Mistakes to Avoid</h3>
+        <p>These four mistakes cause most painterly-effect problems:</p>
+        <ul>
+          <li>
+            <strong>Using a low-resolution photo.</strong> If your source is 400×300, the working
+            canvas shrinks below 800 px and the result looks blocky rather than painterly. Start
+            with at least 1024 px on the long side for the best effect.
+          </li>
+          <li>
+            <strong>Cranking the brush size to 20.</strong> Maximum brush produces extreme
+            abstraction — faces become unrecognizable. Stay in the 4–12 range for most subjects
+            and only go higher for abstract or architectural shots.
+          </li>
+          <li>
+            <strong>Picking the wrong style for the subject.</strong> Running Watercolor on a
+            sharp product photo flattens the product into mush. Running Impasto on a soft pet
+            portrait adds unwanted grain. Match the style to the subject.
+          </li>
+          <li>
+            <strong>Saving as JPG at low quality.</strong> JPG at 50% introduces blocky artifacts
+            that look like accident, not art. For painted output stay at 85%+ for JPG, or just
+            use PNG — the file size is fine for a single painting.
+          </li>
+        </ul>
+
+        <h3>Image to Oil Painting vs Other Painterly Tools</h3>
+        <p>
+          A <strong>desktop painting app</strong> like Corel Painter or Adobe Fresco gives you
+          full control over every brush, palette, and texture. The trade-off is hours of work
+          per image and a steep learning curve. Our browser tool trades that fine control for
+          speed and privacy — one slider, one click, one painting in seconds, with no install
+          and no upload.
+        </p>
+        <p>
+          A <strong>server-based AI art generator</strong> like a diffusion model can produce
+          stunning painterly results, but every image is uploaded to a third-party server, you
+          may wait in a queue, and the output may be watermarked or rate-limited. Our tool
+          runs the classic Kuwahara algorithm locally in your browser — instant, private, and
+          free. Use AI art generators when you want to invent a scene from scratch; use our
+          tool when you want to keep your photo and just give it a painted look.
+        </p>
+
+        <h3>Ready to Turn Your Photo Into an Oil Painting?</h3>
+        <p>
+          You now know what an image to oil painting converter is, how the Kuwahara filter
+          works, who uses it, and what mistakes to avoid. The next step is to try it yourself.
+          Open the tool above, drop your photo onto the upload zone, pick a style, drag the
+          brush-size slider, and click Download. In a couple of seconds you will have a
+          painted PNG, JPG, or WebP that looks like art — free, private, and 100% inside your
+          browser.
+        </p>
+        <p>
+          <a href="#tool">Jump back to the oil painting converter above ↑</a>
+        </p>
+      </>}
     />
   );
 }

@@ -379,6 +379,181 @@ export default function ImageToBlurClient() {
         { q: 'Does my image leave my device?', a: 'No. All processing happens in your browser using the HTML5 Canvas API. Your image is never uploaded to any server.' },
         { q: 'Why is the output capped at 4096px?', a: 'To keep the tool fast and crash-free on phones and tablets. Images larger than 4096px on the longest side are scaled down proportionally before blur processing — the blur result is fully preserved. Canvas processing is wrapped in try/catch so any error is silently ignored.' },
       ]}
+      guideContent={(
+        <>
+          <h3>What Is an Image to Blur Converter?</h3>
+          <p>
+            An <strong>image to blur converter</strong> is a tool that takes any photo and softens it by mixing neighboring pixels together. Instead of opening a heavy photo editor, applying a blur filter, and re-saving, you drop your image onto the tool, pick a blur style, drag a slider, and download the blurred result. The whole process takes a few seconds.
+          </p>
+          <p>
+            Blur is one of the oldest image effects in photography. It hides sensitive details like faces, license plates, and account numbers. It creates a depth-of-field look where the background fades softly behind a sharp subject. It also produces the dreamy, glowing look popular in modern web design. With four different blur algorithms — Gaussian, Box, Motion, and Radial — this tool covers every common blur style in one place.
+          </p>
+
+          <h3>Why Use Our Free Image to Blur Tool?</h3>
+          <p>Here are five reasons people choose this blur tool over a desktop editor:</p>
+          <ul>
+            <li>
+              <strong>Four distinct blur types.</strong> Gaussian gives you the smooth, natural blur most photos need. Box delivers a uniform, blocky softening. Motion adds a horizontal streak that simulates movement. Radial creates a zoom-out, explode-from-center effect. Pick a type and watch the preview update live.
+            </li>
+            <li>
+              <strong>Adjustable radius from 1 to 50.</strong> Drag the radius slider to control blur strength. A small radius (3 to 6px) gives a subtle soft focus; a large radius (30 to 50px) hides faces and text completely. For Radial blur, the slider controls the zoom strength instead of the pixel size.
+            </li>
+            <li>
+              <strong>Live preview, no waiting.</strong> Every slider drag and every type switch redraws the preview immediately. You see exactly what the final image will look like before you click Download.
+            </li>
+            <li>
+              <strong>100% browser-based and private.</strong> Your image never leaves your device. All blur processing happens in your browser through the HTML5 Canvas API. No upload, no signup, no server-side storage — perfect for blurring private or sensitive material.
+            </li>
+            <li>
+              <strong>Six output formats.</strong> Save as PNG (lossless), JPG (smallest), WebP (modern), PDF (document), BMP (uncompressed), or Original (keep the source format). Pick the format that fits your workflow.
+            </li>
+          </ul>
+
+          <h3>How Image Blurring Works: A Simple Explanation</h3>
+          <p>
+            Every blur algorithm mixes the color of each pixel with the colors of its neighbors. The bigger the neighborhood, the stronger the blur. The four blur types in this tool use different mixing patterns, all running through the HTML5 Canvas API on your device.
+          </p>
+          <p>
+            <strong>Gaussian</strong> uses the native Canvas filter (<code>ctx.filter = "blur(Npx)"</code>) — a fast, hardware-accelerated smooth blur. <strong>Box</strong> runs a two-pass separable average: it scans horizontally averaging each pixel with its left-right neighbors, then scans vertically doing the same top-to-bottom. <strong>Motion</strong> averages pixels in only one direction (left-to-right), which produces the streak that suggests fast horizontal movement. <strong>Radial</strong> samples pixels along a line that runs from the image center through the current pixel, at increasing zoom factors — producing the zoom-out or explode effect you see in action movie posters.
+          </p>
+          <p>
+            All of this runs in plain JavaScript inside your browser. No data is uploaded. The original image stays on your device the whole time, so even faces and license plates you want to blur stay private.
+          </p>
+
+          <h3>Step-by-Step: Using the Image to Blur Tool</h3>
+          <p>Follow these four steps to blur any image:</p>
+          <ol>
+            <li>
+              <strong>Add your image.</strong> Click the drop zone to browse, drag and drop a file from your desktop, or paste from your clipboard with Ctrl/Cmd + V. JPG, PNG, WebP, GIF, and BMP all work. The original filename and dimensions appear in the info bar.
+            </li>
+            <li>
+              <strong>Pick a blur type.</strong> Tap Gaussian for the classic smooth photo blur, Box for a uniform softening, Motion for a horizontal speed streak, or Radial for a zoom-out explode effect. The preview updates the moment you switch.
+            </li>
+            <li>
+              <strong>Drag the radius slider.</strong> Slide from 1 to 50 to set blur strength. The label shows the value in pixels (or % zoom for Radial). Watch the preview change in real time until you find the look you want.
+            </li>
+            <li>
+              <strong>Pick a format and download.</strong> Choose PNG (lossless), JPG (small), WebP (modern), PDF, BMP, or Original. Click Download and the blurred image saves to your device with a descriptive filename like <code>myphoto-blur-gaussian-12px.png</code>.
+            </li>
+          </ol>
+
+          <h3>Real-World Examples of Blurring Images</h3>
+          <p>Here are three real jobs where a blur tool is the right pick:</p>
+          <ul>
+            <li>
+              <strong>Privacy blur on a street photo.</strong> A blogger shot a busy market scene and wants to publish it, but five stranger faces are clearly visible. They drop the photo in, choose Gaussian, set the radius to 35px, and use the preview to confirm every face is unrecognizable. One download and the photo is safe to publish.
+            </li>
+            <li>
+              <strong>Motion blur on a car photo.</strong> A used-car dealer has a clean studio shot of a vehicle but wants it to look like it was shot driving down the road. They drop it in, pick Motion blur, set the radius to 20px, and the static photo gains a horizontal speed streak. The result looks like an action shot.
+            </li>
+            <li>
+              <strong>Radial blur on a poster background.</strong> A graphic designer needs a dramatic background for a movie-style event poster. They drop in a city skyline, pick Radial blur, push the zoom slider up to 80%, and the static skyline explodes outward from the center. Add some text on top and the poster is done.
+            </li>
+          </ul>
+
+          <h3>Who Uses an Image to Blur Converter? Industries and Roles</h3>
+          <p>Blur is one of the most-used image effects across many jobs. Here are five groups that reach for a blur tool regularly:</p>
+          <ul>
+            <li>
+              <strong>Journalists and bloggers.</strong> Privacy blur for faces, license plates, and identifying details in crowd photos, protest shots, or street scenes where subjects did not give consent.
+            </li>
+            <li>
+              <strong>Web and UI designers.</strong> Blurred background images behind text blocks, hero sections, and modal overlays. The blur keeps text legible while still showing the image as ambient decoration.
+            </li>
+            <li>
+              <strong>E-commerce and product sellers.</strong> Soft-focus backgrounds behind product cutouts, or radial zoom effects to make a featured product pop in a hero banner.
+            </li>
+            <li>
+              <strong>Social media marketers.</strong> Dreamy Gaussian blur on lifestyle photos, motion streaks on sports or automotive content, and radial zoom on event recaps.
+            </li>
+            <li>
+              <strong>Teachers, researchers, and lawyers.</strong> Redact sensitive information from screenshots and documents before sharing — blur a student name, a witness face, or a medical chart.
+            </li>
+          </ul>
+
+          <h3>Image to Blur Glossary: Key Terms Explained</h3>
+          <p>These six words show up a lot when people talk about image blur. Here is what each one means:</p>
+          <dl>
+            <div>
+              <dt><strong>Gaussian Blur</strong></dt>
+              <dd>A smooth, natural blur based on a Gaussian (bell-curve) weight distribution. Pixels near the center of the neighborhood count more than pixels at the edge. The result is the soft, photographic blur most people picture when they hear the word blur.</dd>
+            </div>
+            <div>
+              <dt><strong>Box Blur</strong></dt>
+              <dd>A blur that averages every pixel in the neighborhood equally. Two passes (horizontal then vertical) produce a uniform softening that is slightly less smooth than Gaussian but faster to compute.</dd>
+            </div>
+            <div>
+              <dt><strong>Motion Blur</strong></dt>
+              <dd>A directional blur that simulates movement. Averaging pixels along a single line (left-to-right in this tool) produces a horizontal streak that mimics a fast pan shot or a moving subject.</dd>
+            </div>
+            <div>
+              <dt><strong>Radial (Zoom) Blur</strong></dt>
+              <dd>A blur that samples pixels along a line from the image center outward at increasing zoom factors. The result is an explode-from-center or zoom-out effect, often seen in action movie posters.</dd>
+            </div>
+            <div>
+              <dt><strong>Radius</strong></dt>
+              <dd>The size of the neighborhood each blur algorithm looks at. A radius of 1 barely softens; a radius of 50 hides most detail. For Radial blur, the slider controls zoom strength (1 to 100%) instead of pixel size.</dd>
+            </div>
+            <div>
+              <dt><strong>Canvas API</strong></dt>
+              <dd>A built-in browser feature that lets JavaScript read and modify image pixels on a rectangle. Our tool uses it to load your image, run the blur math, and render the result — all on your device.</dd>
+            </div>
+          </dl>
+
+          <h3>Tips for Getting the Best Results</h3>
+          <p>Follow these five tips and your blurred images will look exactly the way you want:</p>
+          <ul>
+            <li>
+              <strong>Match the blur type to the goal.</strong> Use Gaussian for natural photo softening and privacy blur. Use Box for a uniform softening that is slightly faster. Use Motion for a speed-streak effect. Use Radial for an explode-from-center zoom. Picking the right type beats cranking the radius on the wrong one.
+            </li>
+            <li>
+              <strong>Start with a small radius and grow it.</strong> Begin at 5 to 10px and watch the preview. Push the radius up only until the detail you want to hide is gone. Anything more flattens the image and looks heavy-handed.
+            </li>
+            <li>
+              <strong>For privacy, verify with the preview.</strong> When blurring faces or text, zoom into the preview and look closely. A radius of 25 to 35px usually does the job, but always confirm visually before downloading.
+            </li>
+            <li>
+              <strong>Pick the right format.</strong> PNG keeps the most detail and supports transparency — best for logos and graphics. JPG is smallest and best for photos. WebP is even smaller and works in all modern browsers. For Radial blurs used as backgrounds, JPG or WebP at 90% quality is usually plenty.
+            </li>
+            <li>
+              <strong>Watch out for very large images.</strong> The output canvas is capped at 4096px on the longest side to keep the tool from crashing on phones. If your source is bigger, it will be scaled down proportionally before blurring — the blur result is fully preserved at the smaller size.
+            </li>
+          </ul>
+
+          <h3>Common Mistakes to Avoid</h3>
+          <p>These four mistakes cause most blur-tool problems:</p>
+          <ul>
+            <li>
+              <strong>Using a too-large radius for backgrounds.</strong> A 50px Gaussian blur on a background image can look like a flat wash of color. Drop the radius to 15 to 25px for backgrounds behind text — you want just enough blur to keep text readable, not so much that the image looks like a single color.
+            </li>
+            <li>
+              <strong>Picking the wrong blur type.</strong> Reach for Radial when you want a zoom effect, not when you want privacy blur. Motion blur looks weird on portraits. Gaussian is the safe default for almost anything.
+            </li>
+            <li>
+              <strong>Saving a soft photo as PNG.</strong> PNG is lossless, which is great for sharp graphics but produces huge files for soft photo content. JPG or WebP at 90% quality looks identical and downloads in a fraction of the time.
+            </li>
+            <li>
+              <strong>Forgetting that JPG has no transparency.</strong> If your image has transparent areas and you save as JPG, the transparent parts become solid white. The tool handles this for you by filling a white background, but the result is no longer transparent. Use PNG or WebP to keep transparency.
+            </li>
+          </ul>
+
+          <h3>Image to Blur vs Other Blur Tools</h3>
+          <p>
+            A <strong>desktop photo editor</strong> like Photoshop or GIMP gives you precise control with layer masks, brush-based blur, and tilt-shift effects. The trade-off is the cost, the install, and the learning curve. Most users do not need that power for a single quick blur — they need to drop an image in, blur it, save it, and move on.
+          </p>
+          <p>
+            A <strong>browser-based image to blur tool</strong> is the right choice when you have one photo to blur and you want it done in seconds. You add the file, pick a blur type, drag the radius, and download — all without installing anything or signing up. The trade-off is that you do not get advanced tools like brush masks or tilt-shift; for that you would need a full editor. For 90% of blur jobs — privacy blur, soft-focus backgrounds, motion streaks, and radial zoom — this tool covers everything in one place.
+          </p>
+
+          <h3>Ready to Blur Your Images?</h3>
+          <p>
+            You now know what an image to blur converter is, how each of the four blur algorithms works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your image onto the upload zone, pick a blur type, drag the radius, and click Download. In a few seconds you will have a blurred image ready to use. It is free, private, and runs entirely inside your browser.
+          </p>
+          <p>
+            <a href="#tool">Jump back to the blur tool above ↑</a>
+          </p>
+        </>
+      )}
     />
   );
 }

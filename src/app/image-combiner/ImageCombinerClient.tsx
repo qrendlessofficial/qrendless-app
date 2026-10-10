@@ -705,6 +705,287 @@ export default function ImageCombinerClient() {
           a: 'To keep the tool fast and crash-free on phones and tablets. If the combined output exceeds 4096px on its longest side, the entire composition is scaled down proportionally — the stitch result is fully preserved. Canvas processing is wrapped in try/catch so any error is silently ignored.',
         },
       ]}
+      guideContent={<>
+        <h3>What Is an Image Combiner?</h3>
+        <p>
+          An <strong>image combiner</strong> is a tool that takes two or more images and stitches
+          them into a single picture. You can lay them out side by side in a single horizontal
+          row, or stack them vertically into one column. Instead of pasting each image into
+          Photoshop by hand, you drop them all in here, pick the layout, drag a gap slider, and
+          download one combined PNG, JPG, or WebP.
+        </p>
+        <p>
+          Think of it as glue for images. You give the tool a pile of photos, choose how they
+          should line up, and it builds one new image with a gap, background color, and
+          alignment you control. Nothing is uploaded. Nothing is sent to a server. Every stitch
+          is computed inside your browser using the HTML5 Canvas API.
+        </p>
+
+        <h3>Why Use Our Free Image Combiner?</h3>
+        <p>Here are five reasons people pick our tool:</p>
+        <ul>
+          <li>
+            <strong>Two clean layouts.</strong> Pick Horizontal to stitch images side by side in
+            a single row, or Vertical to stack them into one column. The output width (horizontal)
+            or height (vertical) is the sum of every image dimension plus the gaps between them.
+          </li>
+          <li>
+            <strong>Gap, color, and alignment.</strong> Drag the gap slider from 0 to 50 px to
+            add space between images. Pick a background color that fills the gap and sits behind
+            transparent PNGs. Align images on the cross-axis (start / center / end) so they line
+            up evenly even when sizes differ.
+          </li>
+          <li>
+            <strong>Normalize heights or widths.</strong> Turn on Normalize to scale every image
+            (preserving its aspect ratio) to match the height (horizontal) or width (vertical) of
+            the first image. The result is a perfectly even row or column with no jagged edges.
+          </li>
+          <li>
+            <strong>100% browser-based.</strong> No software to install. No sign-up. No image is
+            ever uploaded to a server. Every stitch happens inside your browser using the HTML5
+            Canvas API — perfect for sensitive or private photos.
+          </li>
+          <li>
+            <strong>Free and unlimited.</strong> Combine as many images as you want. No watermarks.
+            No daily limits. No hidden fees. The tool is free forever for everyone.
+          </li>
+        </ul>
+
+        <h3>How Image Stitching Works: A Simple Explanation</h3>
+        <p>
+          Behind the screen, the tool uses one core browser feature — the <strong>HTML5 Canvas
+          API</strong>. When you drop images in and pick a layout, the tool does four things:
+        </p>
+        <p>
+          First, it loads every image into memory and reads each one&apos;s width and height.
+          Second, it computes the output canvas dimensions: for horizontal layout, width = sum of
+          image widths + gap·(n−1), height = max image height (or the height of the first image
+          if Normalize is on, with every image scaled to that height preserving aspect ratio).
+          For vertical layout it swaps width and height. Third, it creates the output canvas,
+          fills it with your chosen background color, and draws each image at its computed
+          position with the alignment offset on the cross-axis. Fourth, it caps the canvas to
+          4096 px on its longest side for mobile safety — if the combined result is larger, the
+          whole thing is scaled down proportionally.
+        </p>
+        <p>
+          All of this happens inside your browser. The original images never leave your device.
+          That means your family photos, client work, or anything sensitive stays completely
+          private — perfect for before/after comparisons, contact sheets, and creative collages.
+        </p>
+
+        <h3>Step-by-Step: Using the Image Combiner</h3>
+        <p>Follow these five steps to stitch multiple images into one:</p>
+        <ol>
+          <li>
+            <strong>Add your images.</strong> Click the drop zone and pick many files, drag a
+            folder of images onto the zone, or multi-select in the file picker. Thumbnails,
+            filenames, and the image order appear in the thumbnail grid below.
+          </li>
+          <li>
+            <strong>Reorder and prune.</strong> The order in the grid is the order in the stitch.
+            Use the × button on any thumbnail to remove an image. Use the &quot;Add more&quot;
+            button to append additional images after the initial selection.
+          </li>
+          <li>
+            <strong>Pick a layout.</strong> Choose Horizontal (side by side) or Vertical
+            (stacked). The output preview on the left updates with a 200 ms debounce so you can
+            switch back and forth to compare.
+          </li>
+          <li>
+            <strong>Set gap, color, alignment, normalize.</strong> Drag the gap slider from 0 to
+            50 px. Pick a background color (defaults to white) that fills the gap and sits behind
+            transparent PNGs. Pick Top / Middle / Bottom alignment for horizontal, or Left /
+            Center / Right for vertical. Toggle Normalize on for an evenly matched row or column.
+          </li>
+          <li>
+            <strong>Choose format and download.</strong> Pick PNG (lossless, transparency), JPG
+            (smallest), or WebP (modern). Click Download and the combined image is saved with a
+            filename like <code>combined.png</code>. No watermark, no signup, no fee.
+          </li>
+        </ol>
+
+        <h3>Real-World Examples of Combining Images</h3>
+        <p>Here are three real jobs where an image combiner saves hours:</p>
+        <ul>
+          <li>
+            <strong>Before/after comparison for a contractor.</strong> A remodeler photographs a
+            kitchen before and after the work. They drop both photos into the tool, pick
+            Horizontal, set gap to 10 px with white background, and download as PNG. The result
+            is one image showing both kitchens side by side — perfect for the project portfolio.
+          </li>
+          <li>
+            <strong>Four-panel comic strip.</strong> A hobbyist illustrator has four PNG panels.
+            They drop all four into the tool, pick Vertical with gap 4 px, turn on Normalize so
+            every panel matches the first panel&apos;s width, and download as WebP. The result is
+            a clean stacked comic ready to post on social media.
+          </li>
+          <li>
+            <strong>Product photo grid for an e-commerce listing.</strong> A small seller has
+            5 product photos at slightly different sizes. They drop all five in, pick Horizontal,
+            turn on Normalize so every photo matches the first photo&apos;s height, set gap to
+            20 px, and download as JPG. The result is a single banner image for the marketplace
+            listing.
+          </li>
+        </ul>
+
+        <h3>Who Uses an Image Combiner? Industries and Roles</h3>
+        <p>Lots of people need to stitch images into one. Here are five common groups:</p>
+        <ul>
+          <li>
+            <strong>Photographers &amp; retouchers.</strong> Photographers build before/after
+            comparisons for client galleries, before-and-after sliders, and Instagram carousels.
+            Side-by-side stitches are the standard format for portfolio pieces.
+          </li>
+          <li>
+            <strong>E-commerce &amp; product photographers.</strong> Sellers stitch multiple
+            product angles into a single banner image for marketplace listings where layout
+            space is limited. Normalize heights keeps every shot even.
+          </li>
+          <li>
+            <strong>Designers &amp; illustrators.</strong> Designers build mood boards, contact
+            sheets, and storyboard panels. Vertical stacks of concept frames or color variations
+            are easy to share with clients and pin to design walls.
+          </li>
+          <li>
+            <strong>Marketers &amp; social media managers.</strong> Marketers build multi-image
+            headers for blog posts, side-by-side competitor comparisons, and stacked product
+            feature shots for Facebook link previews. One image is easier to share than many.
+          </li>
+          <li>
+            <strong>Students &amp; teachers.</strong> Students stitch screenshots of a process
+            into one image for assignments. Teachers combine diagrams side by side for handouts.
+            One combined image beats attaching five separate files.
+          </li>
+        </ul>
+
+        <h3>Image Combiner Glossary: Key Terms Explained</h3>
+        <p>These six words show up a lot when people talk about stitching images. Here is what each one means:</p>
+        <dl>
+          <div>
+            <dt><strong>Horizontal Layout</strong></dt>
+            <dd>Stitching images side by side in a single row. Output width = sum of all image
+            widths plus gaps. Output height = tallest image (or the first image&apos;s height if
+            Normalize is on).</dd>
+          </div>
+          <div>
+            <dt><strong>Vertical Layout</strong></dt>
+            <dd>Stacking images into a single column. Output height = sum of all image heights
+            plus gaps. Output width = widest image (or the first image&apos;s width if Normalize
+            is on).</dd>
+          </div>
+          <div>
+            <dt><strong>Gap</strong></dt>
+            <dd>The space between images, measured in pixels (0–50). The gap is filled with the
+            background color. Zero gap means images touch edge-to-edge with no separation.</dd>
+          </div>
+          <div>
+            <dt><strong>Background Color</strong></dt>
+            <dd>The color that fills the entire output canvas — it appears in the gap between
+            images and behind transparent regions of PNGs. Default is white (#ffffff) so
+            transparent PNGs render cleanly instead of as black.</dd>
+          </div>
+          <div>
+            <dt><strong>Normalize</strong></dt>
+            <dd>When on, every image is scaled (preserving its aspect ratio) to match the height
+            (horizontal layout) or width (vertical layout) of the first image. Produces an evenly
+            aligned row or column with no jagged edges.</dd>
+          </div>
+          <div>
+            <dt><strong>Alignment</strong></dt>
+            <dd>The cross-axis position of each image within the combined frame. For horizontal
+            layout this is the vertical position (Top / Middle / Bottom). For vertical layout
+            this is the horizontal position (Left / Center / Right).</dd>
+          </div>
+        </dl>
+
+        <h3>Tips for Getting the Best Results</h3>
+        <p>Follow these five tips and your combined images will look clean and load fast:</p>
+        <ul>
+          <li>
+            <strong>Use Normalize when sizes differ.</strong> Different photo heights (or
+            widths) make a row look ragged. Turning on Normalize scales every image to match the
+            first one, producing an evenly aligned row or column with no jagged edges.
+          </li>
+          <li>
+            <strong>Pick a background color that fits.</strong> White is the default and works
+            for almost everything. For dark product shots or moody photography, try a black
+            background to make the images pop. For social graphics, pick a brand color.
+          </li>
+          <li>
+            <strong>Set the gap to match the format.</strong> 0 px gap looks like one continuous
+            image (great for panoramas). 4–10 px is a clean separation for comic panels. 20–40 px
+            looks like a magazine grid layout. Choose based on the look you want.
+          </li>
+          <li>
+            <strong>Save as PNG for screenshots, JPG for photos.</strong> PNG preserves sharp
+            edges in screenshots and UI mockups. JPG is much smaller for photos and is the
+            safest choice when you do not need transparency. WebP is even smaller and works on
+            all modern browsers.
+          </li>
+          <li>
+            <strong>Keep total output under 4096 px.</strong> The output canvas is capped at 4096
+            px on its longest side for mobile safety. If you stitch 10 wide images side by side,
+            the result will be scaled down. Plan your stitch so the final image stays within
+            that cap for the crispest result.
+          </li>
+        </ul>
+
+        <h3>Common Mistakes to Avoid</h3>
+        <p>These four mistakes cause most image-combining problems:</p>
+        <ul>
+          <li>
+            <strong>Forgetting to normalize mismatched sizes.</strong> If your images are all
+            different heights in a horizontal row, the result looks jagged and unprofessional.
+            Always turn on Normalize when sizes vary — it produces an even row or column.
+          </li>
+          <li>
+            <strong>Leaving transparent PNGs on default.</strong> Transparent regions of PNGs
+            would render as black on a transparent canvas. Our tool fills the background with
+            your chosen color first, but if you actually want a specific background, set it
+            explicitly before downloading.
+          </li>
+          <li>
+            <strong>Setting the gap too large.</strong> A 50 px gap on small thumbnails looks
+            overwhelming and eats the output dimensions. Match the gap to the image size — small
+            thumbnails want 2–8 px, large photos can take 20–40 px comfortably.
+          </li>
+          <li>
+            <strong>Not checking the output dimensions.</strong> Side-by-side stitching grows
+            the output width fast. Ten 1200 px images side by side = 12,000 px — which the tool
+            will scale down to 4096 px. Plan your stitch so the final result fits the cap.
+          </li>
+        </ul>
+
+        <h3>Image Combiner vs Other Stitching Tools</h3>
+        <p>
+          A <strong>desktop image editor</strong> like Photoshop or GIMP gives you full control
+          over every layer, mask, and effect. The trade-off is a paid install, a learning curve,
+          and tedious manual placement of each image. Our browser tool trades that control for
+          speed and privacy — drop images, pick a layout, download the stitch in seconds with no
+          install and no upload.
+        </p>
+        <p>
+          A <strong>collage maker</strong> app like Canva or PicMonkey offers templates with
+          decorative frames, stickers, and text. The trade-off is account signup, watermarks on
+          the free tier, and limited free exports. Our tool runs the Canvas API locally in your
+          browser — instant, private, and free with no daily limit. Use collage makers when you
+          need decorated layouts with text and frames; use our tool when you want a clean,
+          no-frills stitch of images with full control over gap, alignment, and background.
+        </p>
+
+        <h3>Ready to Combine Your Images?</h3>
+        <p>
+          You now know what an image combiner is, how the Canvas API stitches images inside your
+          browser, who uses it, and what mistakes to avoid. The next step is to try it yourself.
+          Open the tool above, drop your images onto the upload zone, pick horizontal or
+          vertical layout, set the gap and background, and click Download. In a few seconds you
+          will have a single combined PNG, JPG, or WebP that looks exactly the way you want.
+          Free, private, and 100% inside your browser.
+        </p>
+        <p>
+          <a href="#tool">Jump back to the image combiner above ↑</a>
+        </p>
+      </>}
     />
   );
 }

@@ -689,6 +689,335 @@ export default function ImageExifRemoverClient() {
           a: 'Re-encoding with a different format or quality setting can produce a larger file (e.g. converting a heavily-compressed JPG to lossless PNG). The metadata itself is tiny (usually under 64KB), so any size change comes from the re-encode, not the metadata removal. The size comparison shown in the UI reflects the real cleaned blob size.',
         },
       ]}
+      guideContent={
+        <>
+          <h3>What Is an Image EXIF Remover?</h3>
+          <p>
+            An <strong>image EXIF remover</strong> is a tool that wipes hidden
+            metadata out of your photo files. Every photo taken by a modern
+            phone or camera carries an invisible bundle of data called
+            <strong> EXIF</strong> (Exchangeable Image File Format). That
+            bundle can include the camera make and model, the exact date and
+            time you pressed the shutter, exposure settings like aperture and
+            ISO, the software you used to edit the shot, and — most
+            importantly for privacy — the GPS coordinates showing exactly
+            where the photo was taken.
+          </p>
+          <p>
+            The remover re-encodes the image pixel-by-pixel and drops that
+            whole metadata block. The pixels stay identical to the eye. The
+            camera information, timestamp, and location data disappear. What
+            you are left with is a clean photo you can post anywhere — to
+            social media, a blog, a marketplace listing, or an email — without
+            leaking where you live, what device you own, or when the picture
+            was taken.
+          </p>
+
+          <h3>Why Use Our Free Image EXIF Remover?</h3>
+          <p>Here are five reasons people pick our tool:</p>
+          <ul>
+            <li>
+              <strong>Strips every metadata block.</strong> The tool removes
+              EXIF, GPS coordinates, camera make and model, timestamps,
+              software info, IPTC, and XMP — everything that reveals when,
+              where, and how a photo was taken. The image is re-encoded
+              through the HTML5 Canvas API, so no metadata block from the
+              source survives in the output.
+            </li>
+            <li>
+              <strong>100% private — no upload.</strong> Your photos never
+              leave your device. All EXIF stripping happens locally in your
+              browser. No server upload, no signup, no log of what you clean.
+              Even your most sensitive photos stay on your phone or laptop.
+            </li>
+            <li>
+              <strong>Shows what is being stripped.</strong> Before you
+              download, the tool surfaces the common EXIF fields it detected in
+              the original — camera make, model, date taken, software, and a
+              GPS badge when location data is present. You can see exactly
+              what is being wiped.
+            </li>
+            <li>
+              <strong>Six output formats.</strong> Pick PNG, JPG, WebP, PDF,
+              BMP, or keep the original format. PNG and WebP never carry EXIF
+              by design; JPG re-encode strips EXIF naturally because the
+              Canvas JPG encoder writes a minimal JFIF header with no APP1
+              segment.
+            </li>
+            <li>
+              <strong>Free, no watermark, no daily limit.</strong> Clean as
+              many photos as you want. The tool is free forever, runs in your
+              browser, and never stamps a watermark on your output.
+            </li>
+          </ul>
+
+          <h3>How EXIF Stripping Works: A Simple Explanation</h3>
+          <p>
+            Behind the screen, the tool uses one built-in browser feature: the
+            <strong> HTML5 Canvas API</strong>. When you drop an image and pick
+            a format, the tool does four things:
+          </p>
+          <p>
+            First, it loads the image into memory and reads the original
+            width and height (capped at 4096px on the longest side for mobile
+            safety). Second, it draws the image onto an offscreen canvas at
+            those exact dimensions. Third, it calls
+            <code>canvas.toBlob()</code> to re-encode the pixel data in the
+            format you picked. Fourth, it hands you the cleaned blob to
+            download.
+          </p>
+          <p>
+            The key insight is that the Canvas API stores <strong>only pixel
+            data</strong>. When the browser re-encodes the canvas into a PNG,
+            JPG, or WebP, it writes a brand-new file with a fresh header and
+            no metadata block copied from the source. PNG and WebP never
+            carry EXIF by design. JPG re-encode strips EXIF naturally because
+            the canvas encoder writes a minimal JFIF header with no APP1
+            segment. The result is a clean photo, guaranteed metadata-free.
+          </p>
+
+          <h3>Step-by-Step: Using the Image EXIF Remover</h3>
+          <p>Follow these four steps to clean a photo:</p>
+          <ol>
+            <li>
+              <strong>Add your image.</strong> Click the drop zone and pick a
+              file, drag a photo onto the zone, or paste a screenshot from
+              your clipboard with Ctrl/Cmd + V. The detected metadata fields
+              appear in a list below — camera make, model, date taken,
+              software, and a GPS badge if the photo carries location data.
+            </li>
+            <li>
+              <strong>Review what will be stripped.</strong> Read through the
+              detected-fields list. A count of total EXIF tags is shown so
+              you know how much hidden data is in the file. If you see a GPS
+              badge, you know the photo would have leaked your location
+              without this step.
+            </li>
+            <li>
+              <strong>Pick your output format.</strong> Choose JPG for the
+              smallest photo file (best for sharing), PNG for screenshots or
+              images with transparency (lossless), WebP for the best
+              size-to-quality ratio, or keep the original format. PDF and BMP
+              are also available for special use cases.
+            </li>
+            <li>
+              <strong>Download the cleaned photo.</strong> Click the Download
+              button. The tool re-encodes the image through the Canvas API,
+              drops every metadata block, and saves the clean file to your
+              device. The size comparison (original vs cleaned) is shown so
+              you can see the real cleaned blob size.
+            </li>
+          </ol>
+
+          <h3>Real-World Examples of EXIF Removal</h3>
+          <p>Here are four real situations where stripping EXIF protects you:</p>
+          <ul>
+            <li>
+              <strong>Vacation photos on social media.</strong> You snap a
+              beautiful beach photo on your phone. The EXIF block carries the
+              exact GPS coordinates of your hotel. Stripping EXIF before
+              posting means strangers cannot pull the location out of the
+              file and find out where you (and your family) stayed.
+            </li>
+            <li>
+              <strong>Photos of your kids or home.</strong> Family photos
+              taken on a phone carry the date, time, and often the GPS of
+              your home. Sharing them online without cleaning hands that data
+              to anyone who downloads the file. Strip first, share second.
+            </li>
+            <li>
+              <strong>Whistleblower or journalist photo.</strong> A reporter
+              documents something sensitive. The photo carries the camera
+              serial number, timestamp, and GPS. Cleaning the file before
+              sending it to a newsroom protects the source and the location.
+            </li>
+            <li>
+              <strong>Items for sale online.</strong> You list a guitar on a
+              marketplace. The product photo was taken in your living room.
+              Without EXIF stripping, the buyer can pull the GPS of where the
+              photo was taken — your home address. Strip first, then upload.
+            </li>
+          </ul>
+
+          <h3>Who Uses an Image EXIF Remover? Roles and Reasons</h3>
+          <p>Many people need to wipe metadata before sharing. Here are five common groups:</p>
+          <ul>
+            <li>
+              <strong>Photographers and creators.</strong> Pros clean files
+              before posting proofs or stock photos online. They do not want
+              buyers or followers to know which camera body, lens, or software
+              they used.
+            </li>
+            <li>
+              <strong>Journalists and activists.</strong> Reporters, sources,
+              and protesters documenting events strip every photo before
+              sending it to a newsroom or posting it. The wrong EXIF field
+              can out a source or expose a meeting place.
+            </li>
+            <li>
+              <strong>Parents and families.</strong> Anyone sharing photos
+              of kids, their home, or their daily life strips EXIF to keep
+              home address and device info out of the public file.
+            </li>
+            <li>
+              <strong>Real estate agents and sellers.</strong> Listing photos
+              are taken inside the property. Without stripping, the EXIF
+              carries the timestamp and often the GPS of the home for sale.
+              Strip before upload.
+            </li>
+            <li>
+              <strong>Privacy-conscious users.</strong> Anyone who simply
+              does not want their device info, timestamps, and location data
+              leaking through every photo they post uses an EXIF remover as a
+              habit before sharing.
+            </li>
+          </ul>
+
+          <h3>Image EXIF Remover Glossary: Key Terms Explained</h3>
+          <p>These six words show up a lot when people talk about photo metadata. Here is what each one means:</p>
+          <dl>
+            <div>
+              <dt><strong>EXIF</strong></dt>
+              <dd>Exchangeable Image File Format. The metadata standard
+              embedded in JPEG and TIFF files by cameras and phones. Stores
+              camera make, model, date, exposure settings, and GPS
+              coordinates.</dd>
+            </div>
+            <div>
+              <dt><strong>GPS IFD</strong></dt>
+              <dd>The Image File Directory inside the EXIF block that stores
+              GPS coordinates. When your phone tags a photo with location,
+              the latitude and longitude land here. Stripping EXIF drops the
+              entire block, including the GPS IFD.</dd>
+            </div>
+            <div>
+              <dt><strong>APP1 Segment</strong></dt>
+              <dd>The part of a JPEG file where EXIF metadata lives. The
+              Canvas JPG encoder writes a minimal JFIF header with no APP1
+              segment, so re-encode strips EXIF naturally — no manual
+              surgery required.</dd>
+            </div>
+            <div>
+              <dt><strong>IPTC</strong></dt>
+              <dd>A second metadata standard used by newsrooms and photo
+              agencies to store captions, credits, and keywords. The canvas
+              re-encode drops IPTC alongside EXIF.</dd>
+            </div>
+            <div>
+              <dt><strong>XMP</strong></dt>
+              <dd>Adobe XML-based metadata format, often added by Lightroom
+              or Photoshop. Stored in a separate block from EXIF, and also
+              wiped by the canvas re-encode.</dd>
+            </div>
+            <div>
+              <dt><strong>Canvas API</strong></dt>
+              <dd>A built-in browser feature that lets JavaScript draw on a
+              rectangle. The tool draws your image onto a canvas, then
+              exports the canvas back as an image. The canvas stores only
+              pixel data — no metadata — so the output is clean.</dd>
+            </div>
+          </dl>
+
+          <h3>Tips for Getting the Best Results</h3>
+          <p>Follow these five tips and your cleaned photos will be both private and high quality:</p>
+          <ul>
+            <li>
+              <strong>Pick JPG for photos, PNG for screenshots.</strong> JPG
+              gives the smallest file with no metadata. PNG keeps lossless
+              pixels and transparency — best for screenshots and graphics.
+              WebP gives the best size-to-quality ratio on modern browsers.
+            </li>
+            <li>
+              <strong>Check the GPS badge before downloading.</strong> If you
+              see a GPS Location badge in the detected-fields list, you know
+              the photo would have leaked your location. The badge confirms
+              the data is being stripped along with the rest of the EXIF
+              block.
+            </li>
+            <li>
+              <strong>Inspect the total EXIF tag count.</strong> The tool
+              reports how many EXIF tags it found in the original. A count of
+              zero means the photo was already clean (or came from a platform
+              that strips metadata on upload). A count of 30 or more means
+              you are removing a lot.
+            </li>
+            <li>
+              <strong>Clean before you share, not after.</strong> If you post
+              the original photo and then clean a copy, the original may
+              already be cached or downloaded by the platform. Always clean
+              first, then upload the cleaned version.
+            </li>
+            <li>
+              <strong>Re-clean if you re-edit.</strong> If you open the
+              cleaned photo in Photoshop or Lightroom and re-save, the editor
+              may write fresh EXIF, IPTC, or XMP back into the file. Run it
+              through the remover again before sharing the re-edited version.
+            </li>
+          </ul>
+
+          <h3>Common Mistakes to Avoid</h3>
+          <p>These four mistakes cause most EXIF-leak problems:</p>
+          <ul>
+            <li>
+              <strong>Trusting the platform to strip EXIF.</strong> Some
+              social networks strip EXIF on upload, some do not, and policies
+              change. Do not bet your home address on a platform policy.
+              Strip locally before you upload, every time.
+            </li>
+            <li>
+              <strong>Sending the original alongside the cleaned copy.</strong>
+              If you attach both the original and the cleaned photo to an
+              email, the recipient gets the GPS coordinates anyway. Always
+              send only the cleaned version. Delete the original from the
+              message after you attach the clean copy.
+            </li>
+            <li>
+              <strong>Picking a format that re-adds metadata.</strong> Some
+              editors write XMP or IPTC back into the file when you save. If
+              you re-open a cleaned file in such an editor and re-save, the
+              metadata returns. Run the remover again before sharing.
+            </li>
+            <li>
+              <strong>Forgetting screenshots can carry EXIF too.</strong>
+              Screenshots from phones can carry timestamps and device info.
+              If you share a screenshot of a map or a private message, run it
+              through the remover first — the same rules apply.
+            </li>
+          </ul>
+
+          <h3>Image EXIF Remover vs Other Tools</h3>
+          <p>
+            An <strong>online metadata stripper</strong> runs in a browser
+            tab but sends your photo to a server. That is the opposite of what
+            an EXIF remover should do — the whole point is privacy. If the
+            photo leaves your device to be cleaned, the server has a copy of
+            the original, with all the metadata, forever. Our tool never
+            uploads.
+          </p>
+          <p>
+            A <strong>desktop editor like Photoshop</strong> can strip EXIF
+            via File &gt; Export &gt; Save for Web, but you have to install
+            the software, open the file, click through menus, and save a
+            copy. Our tool does the same job in one click, in any browser, on
+            any device, with no install. For most people who just want one
+            clean photo, that is a much better workflow.
+          </p>
+
+          <h3>Ready to Strip EXIF From Your Photos?</h3>
+          <p>
+            You now know what an image EXIF remover is, how it works, who
+            uses it, and what mistakes to avoid. The next step is to try it
+            yourself. Open the tool above, drop your photo onto the upload
+            zone, review the detected metadata fields, pick your output
+            format, and click Download. In a second you will have a clean,
+            metadata-free photo ready to share anywhere. It is free, private,
+            and runs fully inside your browser.
+          </p>
+          <p>
+            <a href="#tool">Jump back to the EXIF remover above ↑</a>
+          </p>
+        </>
+      }
     />
   );
 }

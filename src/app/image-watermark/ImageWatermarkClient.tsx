@@ -566,6 +566,322 @@ export default function ImageWatermarkClient() {
         { q: 'Does my image leave my device?', a: 'No. All text rendering happens in your browser using the HTML5 Canvas API. Your image is never uploaded to any server. Everything is computed locally on your device.' },
         { q: 'Why is the output capped at 4096px?', a: 'To keep the tool fast and crash-free on phones and tablets. Images larger than 4096px on the longest side are scaled down proportionally before text rendering — the text overlay is fully preserved. Canvas processing is wrapped in try/catch so any error (tainted canvas, OOM, etc.) is silently ignored.' },
       ]}
+      guideContent={
+        <>
+          <h3>What Is an Image Watermark Tool?</h3>
+          <p>
+            An <strong>image watermark tool</strong> is a tool that overlays text on a photo so that the
+            photo can be credited, branded, or protected from unauthorized reuse. Instead of opening
+            Photoshop, creating a text layer, picking a font, sizing it, placing it, exporting — you
+            drop an image into the tool, type your text, pick a font and color, drag a slider for
+            opacity, and click one button. Out comes a single image with your text rendered onto it
+            cleanly, ready to post, print, or share.
+          </p>
+          <p>
+            Think of a watermark as a signature on a painting. It tells anyone who sees the image who
+            made it, where it came from, or that it is a draft. A photographer signs every photo with
+            their name in the corner; a stock-photo site stamps a diagonal pattern of "PREVIEW" across
+            every unlicensed download; a designer sends a proof to a client with "DRAFT — DO NOT
+            PUBLISH" tiled across it. Our tool does all three styles in seconds, in your browser,
+            with no upload and no signup.
+          </p>
+
+          <h3>Why Use Our Free Image Watermark Tool?</h3>
+          <p>Here are five reasons people pick our watermark tool:</p>
+          <ul>
+            <li>
+              <strong>Full typography control.</strong> Pick from 4 font families (Sans, Serif, Mono,
+              Cursive), set size 16–120 px, choose any color, toggle Bold and Italic. Multi-line text
+              is supported — press Enter in the text box for a new line. Every font button renders in
+              its own font so you can preview the look before applying.
+            </li>
+            <li>
+              <strong>9-point positioning + live preview.</strong> Place your text anywhere with a 3×3
+              grid (top / middle / bottom × left / center / right). Adjustable opacity from 0% to 100%.
+              The preview updates in 150 ms as you drag any slider or change any setting — what you
+              see is exactly what you get.
+            </li>
+            <li>
+              <strong>Tile / repeat watermark mode.</strong> Enable "Tile / Repeat Watermark" to
+              repeat your text in a diagonal pattern across the whole image — perfect for protecting
+              stock photos, design proofs, or any image you want to credit. Adjust the tile angle
+              (0–90°) for the perfect coverage. Tile alpha is auto-capped lower (~30–60%) so the
+              watermark never overpowers the underlying image.
+            </li>
+            <li>
+              <strong>100% private and browser-based.</strong> Your image never leaves your device.
+              All rendering uses the HTML5 Canvas API inside your browser. No upload, no signup, no
+              telemetry, no watermark on output (ironic, right? — we add your watermark, not ours).
+              Perfect for sensitive client work or personal photos.
+            </li>
+            <li>
+              <strong>Free, unlimited, multiple formats.</strong> Watermark as many images as you
+              want. No watermarks of our own, no daily limits, no hidden fees. Download as PNG
+              (lossless, transparency), JPG (small), or WebP (modern, even smaller) — your choice.
+            </li>
+          </ul>
+
+          <h3>How Image Watermark Rendering Works: A Simple Explanation</h3>
+          <p>
+            Behind the screen, the tool uses two built-in browser features: the <strong>HTML5 Canvas
+            API</strong> for drawing and the <strong>File API</strong> for loading the source image.
+            When you drop a photo and change any setting, the tool does four things:
+          </p>
+          <p>
+            First, it loads the image into memory and reads its original width and height. If the
+            longest side is over 4096 px, the image is scaled down proportionally before rendering —
+            the text overlay is fully preserved at the new dimensions. This cap keeps the tool fast
+            and crash-free on phones and tablets. Second, it creates a canvas at the (possibly scaled)
+            image dimensions and draws the image onto it as the background layer.
+          </p>
+          <p>
+            Third, it sets the canvas 2D context <code>font</code>, <code>fillStyle</code>, and
+            <code>globalAlpha</code> properties from your chosen font family, size, color, bold,
+            italic, and opacity. Fourth, it draws the text — either once at the position you picked on
+            the 3×3 grid, or in a tiled grid pattern rotated by the tile angle around the image
+            center (in Tile mode). The whole pipeline is wrapped in try/catch, so a tainted canvas
+            (cross-origin image), an out-of-memory condition, or a decode error is silently ignored —
+            no crash, no broken page. The original image never leaves your device.
+          </p>
+
+          <h3>Step-by-Step: Using the Image Watermark Tool</h3>
+          <p>Follow these six steps to watermark any image:</p>
+          <ol>
+            <li>
+              <strong>Drop your image.</strong> Click the drop zone and pick a file, drag an image
+              onto the zone, or paste from your clipboard with Ctrl/Cmd + V. JPG, PNG, WebP, GIF, and
+              BMP all work. The image preview appears on the left with no watermark yet.
+            </li>
+            <li>
+              <strong>Type your text.</strong> Enter your watermark text in the Text Content box.
+              Press Enter for a new line — multi-line watermarks are rendered as a single block at
+              your chosen position, so the whole block stays correctly centered, top-aligned, or
+              bottom-aligned.
+            </li>
+            <li>
+              <strong>Pick font, size, and color.</strong> Choose Sans, Serif, Mono, or Cursive —
+              each button renders in its own font so you can preview. Drag the Font Size slider from
+              16 px to 120 px. Pick a Text Color with the color picker or type a hex code. Toggle
+              Bold and Italic as needed.
+            </li>
+            <li>
+              <strong>Pick position and opacity.</strong> Click any of the 9 cells in the Position
+              grid (top / middle / bottom × left / center / right). Drag the Opacity slider from 0%
+              (invisible) to 100% (solid). A 30%–50% white watermark is the classic photographer's
+              corner signature; a 20% black watermark tiles nicely across a stock photo.
+            </li>
+            <li>
+              <strong>Optional: enable Tile / Repeat.</strong> Tick "Tile / Repeat Watermark" to
+              repeat your text in a diagonal pattern across the whole image — perfect for protecting
+              stock photos and design proofs. Drag the Tile Angle slider (0–90°) to control the
+              diagonal. Tile alpha is auto-capped lower so the watermark does not overpower the
+              underlying image.
+            </li>
+            <li>
+              <strong>Click Download.</strong> Pick PNG (lossless, transparency), JPG (smallest, best
+              for photos), or WebP (modern, even smaller). The output is one watermarked image,
+              ready to post, print, or share. Everything happened inside your browser — the original
+              image was never uploaded to any server.
+            </li>
+          </ol>
+
+          <h3>Real-World Examples of Watermarked Images</h3>
+          <p>Here are three real jobs where a watermark tool saves the day:</p>
+          <ul>
+            <li>
+              <strong>Photographer's corner signature.</strong> A pro wedding photographer wants
+              every gallery preview to carry their name. They drop the image, type "Jane Doe
+              Photography", pick Serif 48 px, white, opacity 60%, position Bottom-Right. Download as
+              quality-90 JPG — clean, professional, on-brand.
+            </li>
+            <li>
+              <strong>Stock photo preview protection.</strong> A stock site owner wants unlicensed
+              downloads to carry a clear "PREVIEW" stamp. They drop the image, type "PREVIEW", pick
+              Sans 64 px, white, opacity 30%, enable Tile mode, tile angle 30°. The text repeats in a
+              diagonal pattern across the whole image — impossible to crop out without destroying the
+              photo.
+            </li>
+            <li>
+              <strong>Designer proof for client review.</strong> A graphic designer sends a logo
+              proof to a client and wants to prevent the unapproved file from being used. They drop
+              the proof, type "DRAFT — DO NOT PUBLISH", pick Mono 36 px, red, opacity 40%, enable
+              Tile mode, tile angle 45°. The client sees a clear diagonal warning across the proof
+              and knows it is not the final version.
+            </li>
+          </ul>
+
+          <h3>Who Uses an Image Watermark Tool? Industries and Roles</h3>
+          <p>Lots of people need to brand or protect images. Here are five common groups:</p>
+          <ul>
+            <li>
+              <strong>Photographers — credit and brand.</strong> Pros add their name, studio, or
+              logo to every gallery preview and social post so clients know who shot it and prospects
+              can find them. A subtle corner signature is the classic look.
+            </li>
+            <li>
+              <strong>Stock photo sites — preview protection.</strong> Stock sites stamp a diagonal
+              "PREVIEW" or "SAMPLE" across every unlicensed download so the image is unusable until
+              the license is paid. The Tile mode in our tool replicates that pattern in seconds.
+            </li>
+            <li>
+              <strong>Designers &amp; agencies — proof protection.</strong> Designers watermark
+              client proofs with "DRAFT — DO NOT PUBLISH" so the unapproved file cannot be used in
+              production. The Tile mode with a 45° angle is the industry-standard pattern.
+            </li>
+            <li>
+              <strong>E-commerce &amp; brands — brand stamping.</strong> Sellers stamp their shop
+              name or logo on product photos so scammers cannot copy the image and resell it on a
+              fake site. A semi-transparent corner watermark is enough to identify the original
+              source.
+            </li>
+            <li>
+              <strong>Content creators &amp; influencers — credit on reposts.</strong> Bloggers and
+              creators watermark their photos before sharing so reposters carry the credit forward.
+              A clean corner signature in the brand font keeps the credit visible without
+              overpowering the image.
+            </li>
+          </ul>
+
+          <h3>Image Watermark Tool Glossary: Key Terms Explained</h3>
+          <p>These six words show up a lot when people talk about watermarking. Here is what each means:</p>
+          <dl>
+            <div>
+              <dt><strong>Watermark</strong></dt>
+              <dd>A text or logo overlay on an image used to brand, credit, or protect it from
+              unauthorized reuse. Watermarks can be subtle (a corner signature) or aggressive (a
+              tiled pattern across the whole image).</dd>
+            </div>
+            <div>
+              <dt><strong>Opacity</strong></dt>
+              <dd>How transparent the watermark is, from 0% (invisible) to 100% (solid). A 30%–50%
+              watermark is visible but does not overpower the underlying image. A 100% solid
+              watermark is for stamps that must be impossible to miss.</dd>
+            </div>
+            <div>
+              <dt><strong>Tile / Repeat mode</strong></dt>
+              <dd>A mode where the watermark text is drawn in a grid pattern across the entire image,
+              then the whole grid is rotated by the tile angle (0–90°) around the image center. The
+              text repeats at ~200 px spacing (scaled with font size) so it covers the whole image
+              — perfect for protecting stock photos and design proofs.</dd>
+            </div>
+            <div>
+              <dt><strong>Tile angle</strong></dt>
+              <dd>The rotation (in degrees, 0–90°) applied to the tiled watermark grid. A 0° tile
+              makes straight horizontal-and-vertical lines; a 30° or 45° tile makes a diagonal
+              pattern that is harder to crop out without destroying the image.</dd>
+            </div>
+            <div>
+              <dt><strong>9-point position grid</strong></dt>
+              <dd>A 3×3 grid (top / middle / bottom × left / center / right) for placing a single
+              watermark. The classic photographer's signature is Bottom-Right; a centered credit is
+              Middle-Center. Pick any of the 9 cells with one click.</dd>
+            </div>
+            <div>
+              <dt><strong>Font family</strong></dt>
+              <dd>The typeface of the watermark text. Sans (clean, modern), Serif (classic,
+              editorial), Mono (technical, code-like), or Cursive (handwritten feel). Each button in
+              the tool renders in its own font so you can preview before applying.</dd>
+            </div>
+          </dl>
+
+          <h3>Tips for Getting the Best Results</h3>
+          <p>Follow these five tips and your watermark will look pro and protect effectively:</p>
+          <ul>
+            <li>
+              <strong>Match the watermark color to the image.</strong> White watermarks with 30%–50%
+              opacity work on most photos. For dark images, use a light watermark; for bright
+              images, use a dark one. Pick a contrast that makes the text readable without
+              overpowering the photo.
+            </li>
+            <li>
+              <strong>Use Tile mode for true protection.</strong> A single corner watermark is easy
+              to crop out. A tiled diagonal pattern covers the whole image and is impossible to
+              remove without destroying the photo — perfect for stock previews and design proofs. Use
+              a 30°–45° angle for the most coverage.
+            </li>
+            <li>
+              <strong>Keep opacity below 60% in Tile mode.</strong> The tool auto-caps tile alpha
+              lower (~30%–60%) so the watermark does not overpower the underlying image. Trust the
+              cap — anything higher than 60% in Tile mode turns the photo into a wall of text, which
+              defeats the point of showing the image.
+            </li>
+            <li>
+              <strong>Match the font to the brand.</strong> Serif for editorial and wedding work,
+              Sans for modern brands and tech, Mono for code and technical content, Cursive for
+              personal and lifestyle. Each font button in the tool renders in its own typeface, so
+              click through them to preview before applying.
+            </li>
+            <li>
+              <strong>Test on a small image first.</strong> Drop a 500 px image, set your watermark,
+              and click Download. Check that the text is readable, the opacity is right, and the
+              position works. Then run the same settings on your full-resolution photo — the text
+              scales proportionally so the look is consistent.
+            </li>
+          </ul>
+
+          <h3>Common Mistakes to Avoid</h3>
+          <p>These four mistakes cause most watermark problems:</p>
+          <ul>
+            <li>
+              <strong>Making the watermark too subtle.</strong> A 10% opacity corner signature is
+              invisible on most photos — anyone can crop it out or claim the image as their own. For
+              credit, stay above 30%. For protection, use Tile mode at 30%–50%.
+            </li>
+            <li>
+              <strong>Making the watermark too aggressive.</strong> A 100% opacity, 120 px tiled
+              watermark in red turns the photo into a wall of text. No one will buy the licensed
+              version because they cannot see the preview. Stay below 60% in Tile mode and let the
+              photo breathe.
+            </li>
+            <li>
+              <strong>Forgetting that JPG does not support transparency.</strong> If your source
+              image has transparency and you download as JPG, the transparent areas become solid
+              white (or black). Use PNG or WebP to preserve transparency — JPG is for solid photos
+              only.
+            </li>
+            <li>
+              <strong>Watermarking the only copy.</strong> Always keep an un-watermarked master copy
+              of every photo. The watermarked version is for sharing, posting, and proofing — the
+              master is for licensing, printing, and archiving. The tool runs in your browser, so
+              the original file you dropped is never modified — but if you save the watermarked
+              version over the original filename, you lose the master. Always use a different
+              filename for the watermarked export.
+            </li>
+          </ul>
+
+          <h3>Image Watermark Tool vs Other Branding Tools</h3>
+          <p>
+            A <strong>desktop photo editor</strong> (Photoshop, GIMP, Affinity Photo) gives you
+            pixel-perfect control over every aspect of a watermark — text on a path, layer effects,
+            blend modes, vector logos, gradient overlays. It is the right tool for a hero banner or
+            a magazine cover. The downside is the workflow: open the file, create a text layer, pick
+            a font, size it, place it, set opacity, export. Five minutes per image, and you have to
+            repeat every step for each new photo.
+          </p>
+          <p>
+            A <strong>browser-based watermark tool like ours</strong> is the right choice when you
+            want a clean text watermark fast and you do not need vector logos or blend modes. You
+            drop the image, type the text, pick a font, drag a couple of sliders, and click Download
+            — one watermarked image in seconds. The trade-off is that you are limited to text
+            watermarks (no logos), 4 font families, and a 9-point position grid. Most people use this
+            tool for everyday credit signatures and stock-preview protection, and reach for a desktop
+            editor only for client hero images and brand-critical deliverables.
+          </p>
+
+          <h3>Ready to Watermark Your Images?</h3>
+          <p>
+            You now know what an image watermark tool is, how it works, who uses it, and what
+            mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your
+            image onto the upload zone, type your watermark text, pick a font and color, drag the
+            opacity slider, choose a position (or enable Tile mode for full-image protection), and
+            click Download. In a few seconds you will have a single watermarked image ready to post,
+            print, or share. It is free, private, and runs fully inside your browser.
+          </p>
+          <p>
+            <a href="#tool">Jump back to the watermark tool above ↑</a>
+          </p>
+        </>
+      }
     />
   );
 }

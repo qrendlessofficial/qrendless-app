@@ -68,6 +68,7 @@ type ImageToolShellProps = {
   features: { icon: ComponentType<{ className?: string }>; title: string; desc: string }[];
   howItWorks?: { icon: ComponentType<{ className?: string }>; title: string; desc: string }[];
   faqs: { q: string; a: string }[];
+  guideContent?: ReactNode;
   relatedTools?: ReactNode;
 };
 
@@ -86,7 +87,7 @@ export default function ImageToolShell({
   originalDims, originalSize, fileName,
   leftPane, rightPane,
   seoTitle: _seoTitle, seoDescription: _seoDesc,
-  features, howItWorks, faqs, relatedTools,
+  features, howItWorks, faqs, guideContent, relatedTools,
 }: ImageToolShellProps) {
   // Picsart-style expandable bottom sheet (mobile only)
   const [settingsExpanded, setSettingsExpanded] = useState(false);
@@ -254,6 +255,25 @@ export default function ImageToolShell({
             </div>
           </div>
         </section>
+
+        {/* COMPLETE GUIDE — long-form SEO article (optional, per-tool) */}
+        {guideContent && (
+          <section className="bg-muted/20 scroll-mt-14" aria-label={`Complete guide to ${title.toLowerCase()}`}>
+            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+              <div className="max-w-4xl mx-auto">
+                <div className="text-center mb-5 sm:mb-8">
+                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                    {title}: The Complete A-to-Z Guide
+                  </h2>
+                </div>
+                <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+                  {guideContent}
+                </article>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* FINAL CTA */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

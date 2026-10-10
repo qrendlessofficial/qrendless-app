@@ -527,6 +527,283 @@ export default function ImageToPdfClient() {
           a: 'The slider (30–100%) controls the quality of the JPEG image embedded into the PDF. Lower quality = smaller PDF file size, higher = sharper image. Default 85% is a good balance. Each image is also capped to 2048px on its longest side to keep PDFs small and prevent crashes on mobile devices.',
         },
       ]}
+      guideContent={<>
+        <h3>What Is an Image to PDF Converter?</h3>
+        <p>
+          An <strong>image to PDF converter</strong> is a tool that takes one or many image files
+          and bundles them into a single PDF document. Each image becomes its own page. Instead of
+          attaching 20 separate JPGs to an email — which is awkward for the recipient and can hit
+          attachment limits — you hand the tool the images, click one button, and get back one PDF
+          file that opens cleanly on any phone, tablet, or computer.
+        </p>
+        <p>
+          Think of it as a stapler for images. You give it a pile of photos, scans, or screenshots,
+          tell it the page size and orientation, and it staples them together in the order you
+          picked. Nothing is uploaded. Nothing is sent to a server. Every page is generated inside
+          your browser with the open-source jsPDF library.
+        </p>
+
+        <h3>Why Use Our Free Image to PDF Converter?</h3>
+        <p>Here are five reasons people pick our tool:</p>
+        <ul>
+          <li>
+            <strong>Multi-image into one PDF.</strong> Drop 1, 5, or 50 images in one go. Each
+            image becomes one page, in the order shown. Remove (×) any thumbnail to drop it, or
+            use the &quot;Add more&quot; button to append images after the initial selection.
+          </li>
+          <li>
+            <strong>Three page sizes.</strong> Pick Fit (each page is exactly the image size),
+            A4 (210×297 mm, standard outside the US), or Letter (8.5×11 in, standard in the US).
+            Choose portrait or landscape for A4 and Letter.
+          </li>
+          <li>
+            <strong>Margin and quality control.</strong> Add margins (None, Small, Medium, or
+            Large) so images are not flush to the page edge. Tune JPEG quality from 30% to 100%
+            to balance PDF file size against image sharpness.
+          </li>
+          <li>
+            <strong>100% browser-based.</strong> No software to install. No sign-up. No image is
+            ever uploaded to a server. Every page is generated inside your browser with jsPDF —
+            perfect for contracts, IDs, and other sensitive documents.
+          </li>
+          <li>
+            <strong>Free and unlimited.</strong> Convert as many images as you want. No watermarks.
+            No daily limits. No hidden fees. The tool is free forever for everyone.
+          </li>
+        </ul>
+
+        <h3>How Image to PDF Conversion Works: A Simple Explanation</h3>
+        <p>
+          Behind the screen, the tool uses two built-in browser features: the <strong>HTML5
+          Canvas API</strong> and the open-source <strong>jsPDF</strong> JavaScript library. When
+          you click Download, the tool does four things for every image:
+        </p>
+        <p>
+          First, it loads the image into memory and reads its dimensions. Second, it scales the
+          image down to 2048 px on its longest side (capped) to keep the PDF small and prevent
+          mobile crashes. Third, it draws the image onto a canvas with a white background — so
+          transparent PNGs render on white instead of going black inside the PDF — and exports
+          the canvas as a JPEG at your chosen quality. Fourth, jsPDF creates a page of the
+          selected size (Fit, A4, or Letter), letterboxes the image inside the margin area while
+          preserving its aspect ratio, and embeds the JPEG onto the page.
+        </p>
+        <p>
+          All of this happens inside your browser. The original images never leave your device.
+          That means your scanned IDs, signed contracts, or family photos stay completely
+          private — perfect for sensitive paperwork you do not want to send through a cloud
+          converter.
+        </p>
+
+        <h3>Step-by-Step: Using the Image to PDF Converter</h3>
+        <p>Follow these five steps to bundle your images into a single PDF:</p>
+        <ol>
+          <li>
+            <strong>Add your images.</strong> Click the drop zone and pick many files, drag a
+            folder of images onto the zone, or multi-select in the file picker. Thumbnails,
+            filenames, and the page order appear in the thumbnail grid below.
+          </li>
+          <li>
+            <strong>Reorder and prune.</strong> The order in the grid is the page order in the
+            PDF. Use the × button on any thumbnail to drop an image. Use the &quot;Add more&quot;
+            button to append more images after the initial selection.
+          </li>
+          <li>
+            <strong>Pick a page size.</strong> Choose Fit (each page is exactly the image size —
+            best for screenshots and scanned documents), A4 (210×297 mm), or Letter (8.5×11 in).
+            For A4 and Letter, also pick portrait or landscape.
+          </li>
+          <li>
+            <strong>Set margin and quality.</strong> Pick None, Small, Medium, or Large margins
+            so images are not flush to the edge. Drag the JPEG quality slider — 85% is a great
+            default; lower it to 70% for smaller files or raise it to 100% for archival scans.
+          </li>
+          <li>
+            <strong>Click Download PDF.</strong> Watch the spinner (Generating PDF…) and the
+            download starts as soon as the file is ready. The filename is
+            <code>images.pdf</code> for multi-image, or the original filename with a
+            <code>.pdf</code> extension for a single image.
+          </li>
+        </ol>
+
+        <h3>Real-World Examples of Image to PDF</h3>
+        <p>Here are three real jobs where an image-to-PDF converter saves hours:</p>
+        <ul>
+          <li>
+            <strong>Scanned receipts for an expense claim.</strong> An employee photographs 12
+            receipts with their phone. They drop all 12 JPGs into the tool, pick Letter portrait
+            with small margins, and click Download. The result is one 12-page PDF that attaches
+            cleanly to the expense claim.
+          </li>
+          <li>
+            <strong>Contract package for a client.</strong> A freelancer needs to send a signed
+            contract, an ID scan, and a W-9 form. Each is a separate photo. They drop all three
+            into the tool, choose A4 portrait with medium margins, and click Download — one
+            3-page PDF instead of three separate image files.
+          </li>
+          <li>
+            <strong>Storybook pages for a self-published author.</strong> A children&apos;s book
+            illustrator has 24 full-page illustrations as PNGs. They drop all 24 in, pick Fit
+            page size so each page matches its image, set quality to 95%, and click Download.
+            The result is a 24-page PDF ready to upload to KDP or send to a printer.
+          </li>
+        </ul>
+
+        <h3>Who Uses an Image to PDF Converter? Industries and Roles</h3>
+        <p>Lots of people need to bundle images into a single document. Here are five common groups:</p>
+        <ul>
+          <li>
+            <strong>Office workers &amp; HR.</strong> Employees scan receipts, signed forms, or ID
+            documents with their phone and combine them into one PDF for expense claims, new-hire
+            paperwork, or compliance audits. One file is easier to file and forward than many.
+          </li>
+          <li>
+            <strong>Freelancers &amp; consultants.</strong> Independent contractors send signed
+            contracts, ID scans, and tax forms as a single PDF package to clients. The client
+            gets a clean, professional document instead of a pile of attachments.
+          </li>
+          <li>
+            <strong>Students &amp; teachers.</strong> Students photograph homework pages, combine
+            them into a single PDF, and upload to a learning management system. Teachers do the
+            same with printed handouts or worksheet scans for distribution.
+          </li>
+          <li>
+            <strong>Real estate &amp; legal.</strong> Agents bundle listing photos, inspection
+            reports, and disclosures into one PDF for a buyer. Lawyers combine evidence photos,
+            exhibits, and signed affidavits into a single case file.
+          </li>
+          <li>
+            <strong>Self-published authors &amp; designers.</strong> Authors assemble illustration
+            pages into a book PDF for KDP or IngramSpark. Designers combine mood-board images into
+            a single client-ready PDF brief.
+          </li>
+        </ul>
+
+        <h3>Image to PDF Glossary: Key Terms Explained</h3>
+        <p>These six words show up a lot when people talk about converting images to PDF. Here is what each one means:</p>
+        <dl>
+          <div>
+            <dt><strong>PDF</strong></dt>
+            <dd>Portable Document Format. A file format from Adobe that preserves layout, fonts,
+            and images across any device. PDF is the standard for shared documents because it
+            looks the same on every phone, tablet, and computer.</dd>
+          </div>
+          <div>
+            <dt><strong>A4</strong></dt>
+            <dd>The standard paper size outside the US — 210×297 mm or 595×842 pt. Used in
+            Europe, Asia, Africa, and most of the world. Our tool computes A4 pages in points
+            (1 pt = 1/72 inch) for accurate jsPDF output.</dd>
+          </div>
+          <div>
+            <dt><strong>Letter</strong></dt>
+            <dd>The standard paper size in the US and Canada — 8.5×11 in or 612×792 pt. Our tool
+            computes Letter pages in points so the output prints perfectly on a US Letter sheet.</dd>
+          </div>
+          <div>
+            <dt><strong>Fit Page Size</strong></dt>
+            <dd>A page size that matches each image exactly — one page size per image. Best for
+            screenshots, scans, or full-bleed art where you do not want any white border. For Fit,
+            orientation is auto-detected from each image&apos;s aspect ratio.</dd>
+          </div>
+          <div>
+            <dt><strong>Margin</strong></dt>
+            <dd>The white space between the image and the page edge. None = 0 pt, Small = 10 pt,
+            Medium = 24 pt, Large = 48 pt. The image is centered on the page and its aspect
+            ratio is preserved (letterboxed, never stretched). Margins are ignored for Fit.</dd>
+          </div>
+          <div>
+            <dt><strong>jsPDF</strong></dt>
+            <dd>An open-source JavaScript library that writes PDF files in the browser. We use it
+            to create each page, embed the JPEG-encoded image, and trigger the download — all
+            without sending your images to any server.</dd>
+          </div>
+        </dl>
+
+        <h3>Tips for Getting the Best Results</h3>
+        <p>Follow these five tips and your PDFs will look clean and load fast:</p>
+        <ul>
+          <li>
+            <strong>Match page size to your region.</strong> Use A4 if the recipient is outside
+            the US, Letter if they are in the US or Canada. If you do not know, Fit is the safest
+            choice — it produces a page that matches each image exactly with no borders.
+          </li>
+          <li>
+            <strong>Use small or medium margins for documents.</strong> A 10–24 pt margin looks
+            professional on A4 and Letter pages, gives the image breathing room, and avoids
+            printing edge-clipping issues. None is best for full-bleed art or screenshots.
+          </li>
+          <li>
+            <strong>Quality 80–90% is the sweet spot.</strong> Below 70% scans look blocky and
+            text becomes hard to read. Above 95% the file size grows with no visible improvement.
+            85% is the default and works for almost every document.
+          </li>
+          <li>
+            <strong>Clean your images first.</strong> Crop, rotate, and brighten phone scans in
+            your phone&apos;s photo app before converting. The PDF embeds what you give it —
+            fixing each image first means a much cleaner final document.
+          </li>
+          <li>
+            <strong>Keep batches under 50 images.</strong> Each image is capped to 2048 px on its
+            longest side anyway, but very large batches still take time and memory to process.
+            Run multiple PDFs of 20–40 pages each instead of one giant 200-page document.
+          </li>
+        </ul>
+
+        <h3>Common Mistakes to Avoid</h3>
+        <p>These four mistakes cause most image-to-PDF problems:</p>
+        <ul>
+          <li>
+            <strong>Picking the wrong page size.</strong> If your recipient is in the US and
+            you send A4, the PDF will print on Letter paper with awkward scaling. The reverse is
+            also true. When in doubt, use Fit so each page matches its image with no border
+            issues.
+          </li>
+          <li>
+            <strong>Setting JPEG quality too low.</strong> A 50% quality setting produces a
+            smaller PDF but text in scans becomes blocky and unreadable. For anything with
+            words, stay at 80% or higher.
+          </li>
+          <li>
+            <strong>Forgetting to reorder.</strong> The thumbnail grid order is the page order
+            in the PDF. If you drop images in the wrong sequence, the resulting PDF reads out of
+            order. Always check the thumbnails before clicking Download.
+          </li>
+          <li>
+            <strong>Leaving transparent PNGs on default.</strong> Transparent regions of PNGs
+            would render as black inside a PDF. Our tool automatically fills the page with white
+            first, but if you actually want a colored background, set the image background before
+            uploading.
+          </li>
+        </ul>
+
+        <h3>Image to PDF vs Other Conversion Tools</h3>
+        <p>
+          A <strong>desktop PDF editor</strong> like Adobe Acrobat Pro gives you full control over
+          pages, bookmarks, forms, and metadata. The trade-off is a paid subscription, a heavy
+          install, and uploaded documents. Our browser tool trades that power for speed and
+          privacy — combine images into a PDF in seconds with no install and no upload.
+        </p>
+        <p>
+          A <strong>cloud converter</strong> like Smallpdf or iLovePDF offers image-to-PDF as one
+          feature, but every image is uploaded to a third-party server, free tiers are limited,
+          and queues are common during peak hours. Our tool runs jsPDF locally in your browser —
+          instant, private, and free with no daily limit. Use cloud converters when you need
+          advanced features like OCR, form filling, or PDF editing; use our tool when you want
+          a fast, private way to staple images into one PDF.
+        </p>
+
+        <h3>Ready to Convert Your Images to PDF?</h3>
+        <p>
+          You now know what an image to PDF converter is, how jsPDF works inside your browser,
+          who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the
+          tool above, drop your images onto the upload zone, pick a page size, set the margin
+          and quality, and click Download PDF. In a few seconds you will have a single PDF file
+          with every image as its own page. It is free, private, and runs fully inside your
+          browser.
+        </p>
+        <p>
+          <a href="#tool">Jump back to the image to PDF converter above ↑</a>
+        </p>
+      </>}
     />
   );
 }

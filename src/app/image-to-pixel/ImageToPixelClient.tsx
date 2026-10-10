@@ -445,6 +445,181 @@ export default function ImageToPixelClient() {
         { q: 'What format can I download?', a: 'PNG (lossless, best for pixel art), JPG (smallest), or WebP (modern). The output keeps the original image dimensions (capped at 4096px on the longest side for very large images to prevent mobile crashes).' },
         { q: 'Why is the output capped at 4096px?', a: 'To keep the tool fast and crash-free on phones and tablets. Images larger than 4096px on the longest side are scaled down proportionally — the pixel art look is fully preserved.' },
       ]}
+      guideContent={(
+        <>
+          <h3>What Is an Image to Pixel Art Converter?</h3>
+          <p>
+            An <strong>image to pixel art converter</strong> is a tool that takes any photo or graphic and rebuilds it from chunky, blocky pixels — the signature look of vintage video games. Instead of manually redrawing every pixel in a sprite editor, you drop your image in, pick an art style, drag a slider, and download a fully pixelated version.
+          </p>
+          <p>
+            Pixel art carries decades of nostalgia. The 4-shade green LCD of the original Game Boy. The 16-color palette of the NES. The 4-color CGA graphics of early PCs. The 1-bit threshold and dithered halftones of early printers and screens. With eight different pixel styles — Classic, Game Boy, NES, 1-bit threshold, Floyd-Steinberg dither, Bayer ordered dither, CGA, and palette quantize — this tool covers every classic pixel art look in one place.
+          </p>
+
+          <h3>Why Use Our Free Image to Pixel Art Converter?</h3>
+          <p>Here are five reasons people choose this pixel art tool:</p>
+          <ul>
+            <li>
+              <strong>Eight authentic pixel styles.</strong> Classic blocky pixels, Game Boy 4-green DMG LCD, NES 16-color, 1-bit threshold (pure black and white), Floyd-Steinberg error-diffusion dither, Bayer 4×4 ordered dither, CGA 4-color retro, and palette quantize (4/8/16/32 colors). Tap a style and watch the preview update live.
+            </li>
+            <li>
+              <strong>Adjustable block size from 2 to 32px.</strong> Drag the pixel size slider to set how big each pixel block is. A 2px block keeps lots of detail; a 32px block gives you the chunky retro look. The block count updates live so you know exactly how many pixels wide and tall your art will be.
+            </li>
+            <li>
+              <strong>Tunable threshold and color count.</strong> For 1-bit threshold and Floyd-Steinberg styles, slide the B&W threshold from 0 to 255 to pick where dark meets light. For palette quantize, choose 4, 8, 16, or 32 colors to control how much detail survives.
+            </li>
+            <li>
+              <strong>100% browser-based and private.</strong> Your image never leaves your device. All pixelation happens in your browser through the HTML5 Canvas API. No upload, no signup, no server-side processing — your photos stay private.
+            </li>
+            <li>
+              <strong>Six output formats.</strong> Save as PNG (lossless — best for pixel art), JPG (smallest), WebP (modern), PDF (document), BMP (uncompressed), or Original (keep source format). Pixel art looks best as PNG because the lossless compression preserves sharp edges.
+            </li>
+          </ul>
+
+          <h3>How Pixel Art Conversion Works: A Simple Explanation</h3>
+          <p>
+            The tool takes your source image and shrinks it down to a small block grid — typically tens or hundreds of pixels wide — then redraws that grid back up to full size with no smoothing. The shrinking step decides the color of each block; the redraw step makes each block a crisp square of one solid color.
+          </p>
+          <p>
+            The shrinking step uses the Canvas API to average the source pixels into a small grid of <code>cols × rows</code> pixels (where <code>cols = imageWidth / pixelSize</code>). Then each style applies its own color transformation per block: <strong>Classic</strong> keeps the averaged color as-is. <strong>Game Boy</strong> maps the block brightness to one of four DMG-green LCD shades. <strong>NES</strong> finds the nearest of 16 NES palette colors. <strong>1-bit threshold</strong> forces each block to pure black or pure white based on a cutoff. <strong>Floyd-Steinberg</strong> does the same 1-bit conversion but spreads each pixel error to its neighbors, producing the classic dotted halftone look. <strong>Bayer</strong> applies a 4×4 ordered dither matrix. <strong>CGA</strong> maps to four iconic PC colors (black, cyan, magenta, white). <strong>Palette quantize</strong> reduces each RGB channel to N evenly spaced levels.
+          </p>
+          <p>
+            The final step redraws the small block grid up to the original dimensions using nearest-neighbor interpolation (<code>imageSmoothingEnabled = false</code>) — that is what gives each block its sharp, blocky edge. The whole pipeline runs in plain JavaScript inside your browser.
+          </p>
+
+          <h3>Step-by-Step: Using the Image to Pixel Art Tool</h3>
+          <p>Follow these four steps to pixelate any image:</p>
+          <ol>
+            <li>
+              <strong>Add your image.</strong> Click the drop zone to browse, drag and drop a file, or paste from your clipboard with Ctrl/Cmd + V. JPG, PNG, WebP, GIF, and BMP all work. The original filename and dimensions appear in the info bar.
+            </li>
+            <li>
+              <strong>Pick a pixel style.</strong> Tap Classic for plain blocky pixels, Game Boy for the 4-green LCD look, NES for 16 retro colors, 1-bit for pure black and white, Floyd-Steinberg for dotted dithering, Bayer for ordered halftone, CGA for 4-color retro PC, or Palette for color quantization. The preview updates instantly.
+            </li>
+            <li>
+              <strong>Set the block size and any extra controls.</strong> Drag the pixel size slider from 2 to 32px. For 1-bit and Floyd styles, drag the B&W threshold slider 0 to 255. For palette style, pick 4, 8, 16, or 32 colors. Watch the live preview until you like the look.
+            </li>
+            <li>
+              <strong>Pick a format and download.</strong> Choose PNG (best for pixel art), JPG, WebP, PDF, BMP, or Original. Click Download and the pixel art saves to your device with a name like <code>myphoto-pixel-gameboy-8px.png</code>.
+            </li>
+          </ol>
+
+          <h3>Real-World Examples of Pixel Art Conversion</h3>
+          <p>Here are three real jobs where a pixel art converter saves serious time:</p>
+          <ul>
+            <li>
+              <strong>Profile picture for a retro gaming account.</strong> A streamer who plays classic games wants their face to match the vibe. They upload a headshot, pick Game Boy, set pixel size to 8px, and get a 4-green DMG-style portrait that looks like it came straight off a 1989 handheld.
+            </li>
+            <li>
+              <strong>Game asset from a stock photo.</strong> An indie developer needs a pixel-art forest background. They upload a stock photo of a forest, pick NES, set pixel size to 12px, and the photo collapses into 16 NES colors at a chunky grid. With a bit of touch-up in a sprite editor, it becomes a usable game background.
+            </li>
+            <li>
+              <strong>Print-ready black-and-white logo.</strong> A small business wants a halftoned version of their logo for one-color screen printing. They upload the logo, pick Bayer dither, set pixel size to 4px, and get a clean 1-bit halftone ready for the printer.
+            </li>
+          </ul>
+
+          <h3>Who Uses an Image to Pixel Art Converter? Industries and Roles</h3>
+          <p>Lots of people reach for a pixel art converter. Here are five common groups:</p>
+          <ul>
+            <li>
+              <strong>Indie game developers.</strong> Convert stock photos or concept art into usable pixel-art game assets — backgrounds, textures, and character placeholders in a retro style.
+            </li>
+            <li>
+              <strong>Streamers and content creators.</strong> Retro-style avatars, profile pictures, and channel banners that match a classic-gaming aesthetic.
+            </li>
+            <li>
+              <strong>Designers and illustrators.</strong> Concept exploration: see how a photo or graphic looks in a pixel-art style before redrawing it by hand. The pixelated version is often a strong starting point.
+            </li>
+            <li>
+              <strong>Print and apparel makers.</strong> One-color screen prints, T-shirt graphics, and stickers that need a halftone or dithered look (Bayer and Floyd-Steinberg are perfect for this).
+            </li>
+            <li>
+              <strong>Educators and hobbyists.</strong> Teach pixel art concepts, dithering algorithms, and color quantization with real examples on real images. The eight styles cover almost every classic technique.
+            </li>
+          </ul>
+
+          <h3>Image to Pixel Art Glossary: Key Terms Explained</h3>
+          <p>These six words show up a lot when people talk about pixel art. Here is what each one means:</p>
+          <dl>
+            <div>
+              <dt><strong>Pixel Size (Block Size)</strong></dt>
+              <dd>The width and height in pixels of each chunky block in the output. A pixel size of 8 means every block is an 8×8 square of the original image averaged down to one color. Smaller blocks keep more detail; bigger blocks look chunkier.</dd>
+            </div>
+            <div>
+              <dt><strong>Dithering</strong></dt>
+              <dd>A technique for simulating more colors or shades than the palette actually has by scattering pixels of different colors next to each other. Floyd-Steinberg and Bayer are two classic dithering algorithms; both turn grayscale photos into believable black-and-white halftones.</dd>
+            </div>
+            <div>
+              <dt><strong>Floyd-Steinberg Dither</strong></dt>
+              <dd>An error-diffusion dithering algorithm that pushes each pixel quantization error to its right, bottom-left, bottom, and bottom-right neighbors (in a 7/16, 3/16, 5/16, 1/16 split). Produces an organic, scattered dot pattern.</dd>
+            </div>
+            <div>
+              <dt><strong>Bayer Ordered Dither</strong></dt>
+              <dd>A dithering algorithm that uses a fixed 4×4 threshold matrix. Each pixel is forced black or white based on its brightness compared to the matrix value at its position. Produces a regular, crosshatch-style halftone pattern.</dd>
+            </div>
+            <div>
+              <dt><strong>Palette</strong></dt>
+              <dd>The fixed list of colors a pixel style can use. Game Boy has 4 greens, NES has 16, CGA has 4, and Palette mode lets you choose 4, 8, 16, or 32 evenly spaced colors.</dd>
+            </div>
+            <div>
+              <dt><strong>Nearest-Neighbor Upscale</strong></dt>
+              <dd>The final step where the small block grid is redrawn at full size with no smoothing. Each block becomes a crisp square of one solid color, giving pixel art its signature blocky look.</dd>
+            </div>
+          </dl>
+
+          <h3>Tips for Getting the Best Results</h3>
+          <p>Follow these five tips and your pixel art will look authentic and intentional:</p>
+          <ul>
+            <li>
+              <strong>Match the style to the era.</strong> Going for a 1989 Game Boy vibe? Use Game Boy. A 1985 NES look? Use NES. An early-80s PC feel? Use CGA. A print-ready halftone? Use Bayer. Picking the right style does 80% of the work.
+            </li>
+            <li>
+              <strong>Pick the right block size.</strong> For portraits and detailed photos, 4 to 8px blocks preserve recognizable detail. For chunky retro game art, 12 to 16px feels right. For extreme minimalism, try 20 to 32px.
+            </li>
+            <li>
+              <strong>Tune the threshold for 1-bit styles.</strong> With threshold and Floyd-Steinberg, the B&W cutoff slider decides what becomes black and what becomes white. Start at 128 (the midpoint) and nudge up if the image is too bright, down if too dark.
+            </li>
+            <li>
+              <strong>Use PNG for pixel art.</strong> PNG is lossless and keeps the sharp block edges crisp. JPG compression adds artifacts around block boundaries that ruin the look. WebP works too, but PNG is the safe default.
+            </li>
+            <li>
+              <strong>Start with high-contrast source images.</strong> Pixel art thrives on clear shapes and bold colors. If your source photo is muddy or busy, the pixelated result will be too. Pick images with strong subject separation for the cleanest pixel art.
+            </li>
+          </ul>
+
+          <h3>Common Mistakes to Avoid</h3>
+          <p>These four mistakes cause most pixel art problems:</p>
+          <ul>
+            <li>
+              <strong>Using too small a block size.</strong> A 2px block barely pixelates — the result looks like a slightly soft photo, not pixel art. If you want the chunky retro look, push the slider to at least 6 to 8px.
+            </li>
+            <li>
+              <strong>Picking the wrong style for the source.</strong> CGA 4 harsh colors (black, cyan, magenta, white) look terrible on a soft portrait — use Game Boy or NES instead. Threshold and Floyd styles only make sense when you want pure black and white.
+            </li>
+            <li>
+              <strong>Saving pixel art as JPG.</strong> JPG compression blurs the sharp edges between blocks, which destroys the pixel art look. Always save pixel art as PNG (or WebP at high quality).
+            </li>
+            <li>
+              <strong>Forgetting that 1-bit threshold is harsh.</strong> Pure black and white with no dithering (the threshold style) is very high-contrast and loses most detail. If your photo looks too stark, switch to Floyd-Steinberg — the dithering brings back the illusion of grayscale.
+            </li>
+          </ul>
+
+          <h3>Image to Pixel Art vs Other Retro Effects</h3>
+          <p>
+            A <strong>black and white converter</strong> turns images into grayscale or 1-bit threshold output — but it does not rebuild the image from chunky blocks. The result is a softened photo, not pixel art. Pixel art is a stronger, more stylized look that references the limited displays of vintage hardware.
+          </p>
+          <p>
+            A <strong>manual sprite editor</strong> like Aseprite gives you total pixel-by-pixel control with layers, palettes, and animation tools. The trade-off is that you draw everything by hand — which is slow if you just want to see what a photo looks like as Game Boy pixel art. Use a sprite editor when you want to draw or refine pixel art from scratch; use this converter when you want to pixelate an existing image in seconds. Most pixel artists use both: the converter to generate a starting point, then the sprite editor to clean it up.
+          </p>
+
+          <h3>Ready to Pixelate Your Images?</h3>
+          <p>
+            You now know what an image to pixel art converter is, how each of the eight styles works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your image onto the upload zone, pick a pixel style, drag the size slider, and click Download. In a few seconds you will have a fully pixelated image ready to use. It is free, private, and runs entirely inside your browser.
+          </p>
+          <p>
+            <a href="#tool">Jump back to the pixel art tool above ↑</a>
+          </p>
+        </>
+      )}
     />
   );
 }

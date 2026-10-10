@@ -680,6 +680,314 @@ export default function ImageCollageClient() {
           a: 'No. All compositing happens in your browser using the HTML5 Canvas API. Your images are never uploaded to any server. Object URLs are revoked when you remove a thumbnail or reset the tool.',
         },
       ]}
+      guideContent={
+        <>
+          <h3>What Is an Image Collage Maker?</h3>
+          <p>
+            An <strong>image collage maker</strong> is a tool that takes several photos and arranges them
+            into a single grid image. Instead of opening Photoshop, creating a canvas, placing each photo
+            by hand, resizing, exporting, you drop a handful of photos into the tool, pick a grid layout
+            (2×2, 3×3, 2×3, or 3×2), drag a few sliders for gap and background color, and click one
+            button — out comes a single composite image with every photo placed neatly in its cell.
+          </p>
+          <p>
+            Think of it as a digital photo frame with multiple windows. You give the tool a stack of
+            photos and a frame design (the grid), and it gives you back one image with every photo
+            slotted into the right window. Nothing is uploaded. Nothing is sent to a server. Every
+            pixel of every photo stays inside your browser — perfect for personal photos, client work,
+            or sensitive event images.
+          </p>
+
+          <h3>Why Use Our Free Image Collage Maker?</h3>
+          <p>Here are five reasons people pick our collage tool:</p>
+          <ul>
+            <li>
+              <strong>Four clean grid layouts.</strong> Pick 2×2 (4 cells), 3×3 (9 cells), 2×3 (2 cols
+              × 3 rows = 6 cells), or 3×2 (3 cols × 2 rows = 6 cells). Drop as many images as you want —
+              the first N fill the grid in order. Remove (×) any thumbnail to drop it, or use "Add more"
+              to append new photos without resetting.
+            </li>
+            <li>
+              <strong>Live preview, debounced.</strong> Drag the gap slider (0–20 px), pick a background
+              color for gaps and letterbox bars, switch between Contain (letterbox, no crop) and Cover
+              (fill cell, crop overflow). The collage redraws live, debounced 200 ms after every change
+              — smooth and instant.
+            </li>
+            <li>
+              <strong>Three canvas sizes for social.</strong> Square 1080×1080 (Instagram post),
+              Portrait 1080×1350 (Instagram portrait), Landscape 1080×608 (Facebook link thumbnail and
+              banner-style images). All three are capped to a 2048 px max side internally to prevent
+              out-of-memory errors when compositing many large source images.
+            </li>
+            <li>
+              <strong>100% browser-based and private.</strong> No software to install. No sign up. No
+              image is ever uploaded to any server. Every compositing step uses the HTML5 Canvas API
+              inside your browser. Object URLs are revoked the moment you remove a thumbnail or reset
+              the tool, so memory stays clean.
+            </li>
+            <li>
+              <strong>Free, unlimited, no watermark.</strong> Make as many collages as you want. No
+              watermarks on output, no daily limits, no signup, no hidden fees. The tool is free
+              forever — and you can download as PNG, JPG, WebP, PDF, or BMP.
+            </li>
+          </ul>
+
+          <h3>How Image Collage Compositing Works: A Simple Explanation</h3>
+          <p>
+            Behind the screen, the tool uses two built-in browser features: the <strong>HTML5 Canvas
+            API</strong> for drawing and the <strong>File API</strong> for loading images. When you
+            click Add or change any setting, the tool does four things:
+          </p>
+          <p>
+            First, it computes the cell dimensions from the canvas size, grid layout, and gap. Each
+            cell width is <code>(canvasWidth - gap × (cols - 1)) / cols</code>, and each cell height
+            is <code>(canvasHeight - gap × (rows - 1)) / rows</code>. Second, it fills the whole
+            canvas with the background color so the gaps and any letterbox bars are the right shade.
+            Third, for each photo, it computes the draw rectangle inside the cell — Contain mode
+            letterboxes the image inside the cell (whole image visible, centered, with bars),
+            Cover mode scales the image to fill the cell and crops the overflow (centered).
+          </p>
+          <p>
+            Fourth, the tool draws every image into its computed rectangle on the canvas using the
+            canvas 2D drawing API. The whole pipeline is wrapped in try/catch, so a tainted canvas
+            (cross-origin image), a decode error, or an out-of-memory condition is silently ignored —
+            no crash, no broken page. The redraw is debounced 200 ms after every settings change so
+            dragging a slider never spams dozens of redraws per second. All of this happens inside
+            your browser; the original photos never leave your device.
+          </p>
+
+          <h3>Step-by-Step: Using the Image Collage Maker</h3>
+          <p>Follow these five steps to build a clean grid collage:</p>
+          <ol>
+            <li>
+              <strong>Add your images.</strong> Click the drop zone and pick many files, drag a folder
+              of images onto the zone, or use the "Add more" button on the right to append more photos
+              without resetting. Thumbnails, filenames, and the running total appear in the list. Each
+              thumbnail has a numbered badge (1, 2, 3 …) so you can see the placement order at a
+              glance.
+            </li>
+            <li>
+              <strong>Pick your grid layout.</strong> Choose 2×2 (4 cells), 3×3 (9 cells), 2×3 (6
+              cells), or 3×2 (6 cells). Only the first N photos (where N = cols × rows) are placed in
+              the grid — extras stay in the list but are skipped. Click the (×) on any thumbnail to
+              remove it from the collage; click and re-add if you want to reorder.
+            </li>
+            <li>
+              <strong>Set gap and background.</strong> Drag the Gap slider from 0 px (touching) to 20
+              px (clean white bars). Pick a Background Color with the color picker or type a hex code.
+              The gap color is the background color, so a 0 px gap hides the background entirely and a
+              10 px gap with white background looks like a polaroid strip.
+            </li>
+            <li>
+              <strong>Choose Contain or Cover, and canvas size.</strong> Contain letterboxes each
+              image inside its cell — whole photo visible, bars filling the empty space. Cover fills
+              the entire cell with the image — overflow cropped (centered). Pick Square 1080×1080 for
+              Instagram posts, Portrait 1080×1350 for Instagram portrait, or Landscape 1080×608 for
+              Facebook link thumbnails and banners.
+            </li>
+            <li>
+              <strong>Click Download.</strong> Pick PNG (lossless, transparency), JPG (smallest, best
+              for photos), WebP (modern, even smaller), PDF (print), BMP (legacy), or Original
+              (matches the first source). The output is one composite image, ready to post, print, or
+              share. The footer shows the live output dimensions, grid, and total source size.
+            </li>
+          </ol>
+
+          <h3>Real-World Examples of Image Collages</h3>
+          <p>Here are three real jobs where a collage maker saves hours of work:</p>
+          <ul>
+            <li>
+              <strong>Instagram "best of 9" post.</strong> A travel blogger picks their 9 best sunset
+              photos, drops them into the tool, picks 3×3 grid, gap 4 px, background white, Contain
+              mode, Square 1080×1080. They download as quality-90 JPG and post to Instagram — one
+              image, 9 photos, looks like a curated gallery wall.
+            </li>
+            <li>
+              <strong>Real estate "4 room" listing card.</strong> An agent has 4 listing photos
+              (kitchen, bedroom, bathroom, exterior), drops them in, picks 2×2 grid, gap 8 px,
+              background white, Cover mode, Landscape 1080×608. They download as PNG and use the
+              composite as a Facebook link thumbnail — one image, 4 rooms, click bait that works.
+            </li>
+            <li>
+              <strong>Wedding "6 moments" thank-you card.</strong> A couple picks 6 of their favorite
+              wedding photos, drops them in, picks 2×3 grid, gap 6 px, background black, Contain mode,
+              Portrait 1080×1350. They download as JPG and send it as a thank-you card to guests —
+              elegant, free, and ready in under a minute.
+            </li>
+          </ul>
+
+          <h3>Who Uses an Image Collage Maker? Industries and Roles</h3>
+          <p>Lots of people need to combine many photos into one. Here are five common groups:</p>
+          <ul>
+            <li>
+              <strong>Social media &amp; influencers.</strong> Instagrammers, TikTokers, and
+              Pinterest creators use collages for "before/after", "top 9", "outfit of the week", and
+              "lookbook" posts. A 3×3 grid of products or moments makes one scroll-stopping image.
+            </li>
+            <li>
+              <strong>E-commerce &amp; marketplaces.</strong> Sellers on Etsy, eBay, and Shopify use
+              collages for product group shots — "buy the set", "color options", "what's in the box".
+              A 2×2 grid of four angles sells better than four separate photos.
+            </li>
+            <li>
+              <strong>Real estate &amp; rentals.</strong> Agents and Airbnb hosts use 2×2 collages
+              for Facebook link thumbnails (Landscape 1080×608 is the perfect size) — one image shows
+              kitchen, bedroom, bathroom, and exterior, which doubles click-through.
+            </li>
+            <li>
+              <strong>Wedding &amp; event photographers.</strong> Pros use collages for thank-you
+              cards, album cover pages, and "highlight reel" prints. A 2×3 or 3×2 grid of 6 moments
+              is a classic layout that prints cleanly on 4×6 or 5×7 photo paper.
+            </li>
+            <li>
+              <strong>Education &amp; design students.</strong> Teachers use collages for student
+              work showcases; design students use them for mood boards and contact sheets. The
+              Contain/Cover switch lets you keep every pixel of every photo, or crop for a uniform
+              tile look — both have their place.
+            </li>
+          </ul>
+
+          <h3>Image Collage Maker Glossary: Key Terms Explained</h3>
+          <p>These six words show up a lot when people talk about photo collages. Here is what each means:</p>
+          <dl>
+            <div>
+              <dt><strong>Collage</strong></dt>
+              <dd>A single image composed of multiple source photos arranged in a grid. The classic
+              form is a 2×2 or 3×3 grid, but collages can use any layout — fixed grids are easier to
+              read and faster to build than free-form arrangements.</dd>
+            </div>
+            <div>
+              <dt><strong>Grid layout</strong></dt>
+              <dd>The number of columns × rows of cells. 2×2 = 4 cells, 3×3 = 9 cells, 2×3 = 6 cells
+              (2 cols, 3 rows), 3×2 = 6 cells (3 cols, 2 rows). The tool places the first N source
+              images into the grid in order, where N = cols × rows.</dd>
+            </div>
+            <div>
+              <dt><strong>Gap</strong></dt>
+              <dd>The empty space (in pixels) between adjacent cells. A 0 px gap means the cells touch
+              and the background color is hidden. A 10 px gap with white background looks like a
+              polaroid strip with clean white borders between photos.</dd>
+            </div>
+            <div>
+              <dt><strong>Contain vs Cover</strong></dt>
+              <dd>Two ways to fit an image into its cell. Contain letterboxes — the whole image is
+              visible, centered, with background-colored bars filling any empty space. Cover fills
+              the entire cell with the image, scaling until the shorter side matches the cell, then
+              cropping the overflow (centered). Use Contain to never lose pixels; Cover for a uniform
+              tile look.</dd>
+            </div>
+            <div>
+              <dt><strong>Canvas size</strong></dt>
+              <dd>The output dimensions of the final composite image. Square 1080×1080 is Instagram
+              post format, Portrait 1080×1350 is Instagram portrait, Landscape 1080×608 is Facebook
+              link thumbnail and banner format. All three are capped to 2048 px max side internally
+              to prevent out-of-memory errors when compositing many large source images.</dd>
+            </div>
+            <div>
+              <dt><strong>Letterbox</strong></dt>
+              <dd>The colored bars that appear when an image is letterboxed inside a cell in Contain
+              mode. The bars are the background color, so a 0 px gap with white background and Contain
+              mode produces a polaroid-style white border around each photo. The bars fill the empty
+              space so the cell stays rectangular.</dd>
+            </div>
+          </dl>
+
+          <h3>Tips for Getting the Best Results</h3>
+          <p>Follow these five tips and your collage will look sharp and post-ready:</p>
+          <ul>
+            <li>
+              <strong>Pick the right grid for the photo count.</strong> If you have 4 photos, use 2×2.
+              If you have 9, use 3×3. If you have 6, pick 2×3 (portrait) or 3×2 (landscape) based on
+              the canvas shape you want. A 2×2 with 3 photos leaves one empty cell — switch to a
+              1×3 horizontal strip only if your tool supports it; here, use 2×2 and accept one empty
+              cell or add a fourth photo.
+            </li>
+            <li>
+              <strong>Use Cover mode for uniform tiles.</strong> Cover gives every cell the same shape
+              and a fully-filled look — perfect for product catalogs, mood boards, and Instagram "best
+              of" posts where every tile should look the same. Use Contain when every pixel of every
+              photo must be visible (legal documents, screenshots, QR codes).
+            </li>
+            <li>
+              <strong>Match the background color to the platform.</strong> White (or transparent
+              PNG) for Instagram, black for wedding and event work, light gray for product shots.
+              The gap and letterbox bars all use the background color, so pick once and every bar
+              matches.
+            </li>
+            <li>
+              <strong>Keep source photos under 2048 px each.</strong> The tool caps the canvas at 2048
+              px max side to prevent out-of-memory errors. If you drop 9 photos each at 4000 px, the
+              composite still works because each is scaled to fit its cell — but large sources slow
+              down compositing. Pre-resize to ~1500 px per side for faster redraws.
+            </li>
+            <li>
+              <strong>Use PNG for text-heavy collages, JPG for photos.</strong> If your collage has
+              sharp text overlays (numbers, captions, logos), PNG preserves every edge cleanly. For
+              pure photo collages, quality-85 JPG is 3×–5× smaller with no visible loss — perfect
+              for posting to social media where file size matters.
+            </li>
+          </ul>
+
+          <h3>Common Mistakes to Avoid</h3>
+          <p>These four mistakes cause most collage problems:</p>
+          <ul>
+            <li>
+              <strong>Forgetting to reorder before exporting.</strong> The grid fills cells in the
+              order shown in the thumbnail list (1, 2, 3 …). If you want a specific photo in the
+              top-left cell, remove and re-add it first — or click × on the photos you do not want
+              and use "Add more" to put the right photo in first.
+            </li>
+            <li>
+              <strong>Using too many photos for the grid.</strong> A 3×3 grid holds 9 photos. If you
+              drop 15, only the first 9 appear — the rest are silently skipped. Either switch to a
+              larger mental layout (two 3×3 collages), or trim the list to 9 before exporting.
+            </li>
+            <li>
+              <strong>Picking the wrong canvas size for the platform.</strong> A Square 1080×1080
+              collage posted to Facebook link preview gets cropped to landscape. A Landscape
+              1080×608 posted to Instagram gets cropped to square. Always pick the canvas size that
+              matches the destination platform — Instagram = Square or Portrait, Facebook link =
+              Landscape.
+            </li>
+            <li>
+              <strong>Forgetting that Cover crops.</strong> Cover mode fills every cell — which means
+              it crops the overflow. If your photo has important detail near an edge (a face, a
+              price tag, a horizon), Cover will chop it. Use Contain for those photos, or pre-crop
+              them in your camera roll before adding to the collage.
+            </li>
+          </ul>
+
+          <h3>Image Collage Maker vs Other Layout Tools</h3>
+          <p>
+            A <strong>desktop photo editor</strong> (Photoshop, GIMP, Affinity Photo) can build any
+            collage you can imagine — but you have to create the canvas, place each photo by hand,
+            resize, add borders, and export. It is precise and flexible, but slow: 20 minutes for a
+            3×3 grid that this tool finishes in 20 seconds.
+          </p>
+          <p>
+            A <strong>browser-based collage maker like ours</strong> is the right choice when you want
+            a clean grid fast and you do not need pixel-perfect manual placement. You drop the photos,
+            pick a layout, drag a couple of sliders, and click Download — one composite image in
+            seconds. The trade-off is that you are limited to the four built-in grid layouts (2×2,
+            3×3, 2×3, 3×2) and you cannot move photos around freely inside a cell. Most people use
+            this tool for everyday social media and listing collages, and reach for a desktop editor
+            only for hero banners, magazine spreads, and client deliverables that need pixel-perfect
+            placement.
+          </p>
+
+          <h3>Ready to Build Your Image Collage?</h3>
+          <p>
+            You now know what an image collage maker is, how it works, who uses it, and what mistakes
+            to avoid. The next step is to try it yourself. Open the tool above, drop your photos onto
+            the upload zone, pick a grid layout, set gap and background, choose Contain or Cover, and
+            click Download. In a few seconds you will have a single composite image ready to post,
+            print, or share. It is free, private, and runs fully inside your browser.
+          </p>
+          <p>
+            <a href="#tool">Jump back to the collage maker above ↑</a>
+          </p>
+        </>
+      }
     />
   );
 }

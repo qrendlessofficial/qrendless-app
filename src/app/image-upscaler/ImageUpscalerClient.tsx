@@ -428,6 +428,181 @@ export default function ImageUpscalerClient() {
         { q: 'What is the max upscale factor and size?', a: '4x. To protect the browser from running out of memory, the output is capped at 8192px on the longest side — e.g. a 3000×3000 image at 4x (which would be 12000×12000 ≈ 576MB) is automatically scaled down to 8192×8192. The real output dimensions are always shown to you before you download.' },
         { q: 'Does my image leave my device?', a: 'No. All processing happens in your browser using the Canvas API. Your image is never uploaded to any server — not even for the Lanczos method, which runs entirely in JavaScript.' },
       ]}
+      guideContent={(
+        <>
+          <h3>What Is an Image Upscaler?</h3>
+          <p>
+            An <strong>image upscaler</strong> is a tool that takes a small image and produces a larger version of it — 2×, 3×, or 4× the original dimensions. Instead of settling for a tiny thumbnail or a pixelated stretch, you get a bigger image that holds up at full size on a website, a print layout, or a slide deck.
+          </p>
+          <p>
+            Upscaling cannot add detail that was not in the original — but it can interpolate the existing detail smoothly, sharpen the edges, and avoid the blocky look of a raw pixel resize. With three upscale methods — Smooth (bicubic), Sharp (nearest-neighbor), and Lanczos (3-lobe high-quality resampling) — plus an optional Edge Enhance unsharp mask, this tool covers every common upscale need in one place.
+          </p>
+
+          <h3>Why Use Our Free Image Upscaler?</h3>
+          <p>Here are five reasons people pick this upscaler over a desktop editor:</p>
+          <ul>
+            <li>
+              <strong>Three upscale methods.</strong> Smooth uses bicubic interpolation for soft, natural results — great for photos. Sharp uses nearest-neighbor for blocky, pixel-perfect edges — great for pixel art. Lanczos implements 3-lobe Lanczos resampling (<code>sinc(x)·sinc(x/3)</code>) manually on ImageData for the sharpest, most detailed photo upscale available.
+            </li>
+            <li>
+              <strong>2×, 3×, or 4× scale factors.</strong> Pick the multiplier that fits your target use. A 4× upscale on a 1024×1024 source gives you 4096×4096 — large enough for a 4K wallpaper or a print-ready poster.
+            </li>
+            <li>
+              <strong>Edge Enhance unsharp mask.</strong> Toggle on an unsharp mask after upscaling — it boosts edges and fine detail for crisper results. The formula is <code>sharpened = original + 0.6 × (original − blurred)</code>, where the blurred image is a 3×3 box blur of the upscaled pixels. Off by default.
+            </li>
+            <li>
+              <strong>100% browser-based and private.</strong> Your image never leaves your device. All upscaling happens in your browser through the Canvas API — including the Lanczos method, which runs entirely in JavaScript. No upload, no signup, no server-side processing.
+            </li>
+            <li>
+              <strong>Six output formats.</strong> Save as PNG (lossless), JPG (smallest), WebP (modern), PDF (document), BMP (uncompressed), or Original (keep source). The output is capped at 8192px on the longest side to prevent browser crashes.
+            </li>
+          </ul>
+
+          <h3>How Image Upscaling Works: A Simple Explanation</h3>
+          <p>
+            When you make an image bigger, every source pixel has to cover more destination pixels. The question is: what color does each new destination pixel get? The three methods answer that question differently — and the answer is what gives each method its character.
+          </p>
+          <p>
+            <strong>Smooth (bicubic)</strong> uses the Canvas API built-in high-quality smoothing (<code>imageSmoothingEnabled = true, imageSmoothingQuality = "high"</code>). For each destination pixel, the browser looks at a 4×4 neighborhood of source pixels and weights them by a smooth cubic curve. The result is a soft, natural upscale that works well on photos. <strong>Sharp (nearest-neighbor)</strong> turns smoothing off (<code>imageSmoothingEnabled = false</code>) — each destination pixel just takes the color of the nearest source pixel. The result is blocky, pixel-perfect, and preserves hard edges. Use this for pixel art and retro graphics. <strong>Lanczos</strong> implements the 3-lobe Lanczos kernel (<code>L(x) = sinc(x) · sinc(x/3)</code>) on ImageData, with 6 taps per output pixel (3 each side). The kernel uses a sinc function, which preserves high-frequency detail better than bicubic — the result is the sharpest, most detailed upscale, ideal for photos where you want maximum detail.
+          </p>
+          <p>
+            The optional <strong>Edge Enhance</strong> step runs an unsharp mask after the upscale. It blurs the upscaled image with a 3×3 box blur, then adds 60% of the difference between the original and blurred versions back to the original. This boosts edges and fine detail — useful when an upscaled photo looks a touch too soft. All of this runs in plain JavaScript inside your browser.
+          </p>
+
+          <h3>Step-by-Step: Using the Image Upscaler</h3>
+          <p>Follow these four steps to upscale any image:</p>
+          <ol>
+            <li>
+              <strong>Add your image.</strong> Click the drop zone to browse, drag and drop a file, or paste from your clipboard with Ctrl/Cmd + V. JPG, PNG, WebP, GIF, and BMP all work. The original filename and dimensions appear in the info bar.
+            </li>
+            <li>
+              <strong>Pick an upscale method.</strong> Tap Smooth for soft natural results on photos, Sharp for blocky pixel-perfect edges on pixel art, or Lanczos for the sharpest, most detailed photo upscale. The preview updates the moment you switch.
+            </li>
+            <li>
+              <strong>Set the scale factor and edge enhance.</strong> Tap 2×, 3×, or 4×. The actual output dimensions appear below the buttons — including any capping at 8192px. Toggle Edge Enhance on if the upscaled image looks too soft.
+            </li>
+            <li>
+              <strong>Pick a format and download.</strong> Choose PNG (lossless, best for sharp results), JPG (smallest), WebP (modern), PDF (document), BMP (uncompressed), or Original. Click Download and the upscaled image saves to your device with a name like <code>myphoto-2x-lanczos.png</code>.
+            </li>
+          </ol>
+
+          <h3>Real-World Examples of Image Upscaling</h3>
+          <p>Here are three real jobs where an upscaler is the right pick:</p>
+          <ul>
+            <li>
+              <strong>Small product photo to large hero banner.</strong> A seller has a 800×800 product shot but needs a 2400×2400 hero image for the storefront. They upload it, pick Lanczos, set 3× upscale, toggle Edge Enhance on, and get a 2400×2400 image that holds up at full-screen size.
+            </li>
+            <li>
+              <strong>Old low-res photo to printable size.</strong> A family historian has a 600×400 scan of a 1980s photo. They upload it, pick Smooth, set 4× upscale, and get a 2400×1600 image — large enough for an 8×5-inch print at 300 DPI. The result is softer than a modern photo but far better than the original.
+            </li>
+            <li>
+              <strong>Pixel art to large poster.</strong> An indie developer has a 256×256 pixel-art character and needs a 1024×1024 version for marketing. They upload it, pick Sharp (nearest-neighbor), set 4× upscale, and get a 1024×1024 image with perfectly crisp block edges — exactly what pixel art needs.
+            </li>
+          </ul>
+
+          <h3>Who Uses an Image Upscaler? Industries and Roles</h3>
+          <p>Lots of people need bigger versions of small images. Here are five common groups:</p>
+          <ul>
+            <li>
+              <strong>E-commerce and product sellers.</strong> Take small supplier or stock photos up to the larger hero sizes required by Shopify, Etsy, Amazon, and other marketplaces — without re-shooting the product.
+            </li>
+            <li>
+              <strong>Web and graphic designers.</strong> Upscale client-supplied images that came in too small for a hero banner, full-bleed background, or print layout.
+            </li>
+            <li>
+              <strong>Indie game developers.</strong> Scale pixel art and 2D game assets up to higher-resolution marketing material and poster sizes — using Sharp mode to keep block edges crisp.
+            </li>
+            <li>
+              <strong>Family historians and archivists.</strong> Restore and reprint old low-resolution family photos at sizes large enough for framing and sharing.
+            </li>
+            <li>
+              <strong>Marketers and content creators.</strong> Turn small logos, icons, and product images into large versions for slide decks, social media headers, and printed collateral.
+            </li>
+          </ul>
+
+          <h3>Image Upscaler Glossary: Key Terms Explained</h3>
+          <p>These six words show up a lot when people talk about image upscaling. Here is what each one means:</p>
+          <dl>
+            <div>
+              <dt><strong>Bicubic Interpolation</strong></dt>
+              <dd>A smooth upscaling method that looks at a 4×4 neighborhood of source pixels and weights them by a cubic curve. The result is a soft, natural-looking upscale that works well on photos. The Smooth mode in this tool uses the browser built-in bicubic smoothing.</dd>
+            </div>
+            <div>
+              <dt><strong>Nearest-Neighbor</strong></dt>
+              <dd>The simplest upscaling method: each destination pixel takes the color of the nearest source pixel. No smoothing, no averaging. The result is blocky, pixel-perfect, and preserves hard edges — perfect for pixel art and retro graphics. The Sharp mode uses this.</dd>
+            </div>
+            <div>
+              <dt><strong>Lanczos Resampling</strong></dt>
+              <dd>A high-quality upscaling method based on the Lanczos kernel: <code>L(x) = sinc(x) · sinc(x/3)</code>. Uses 6 taps per output pixel (3 on each side). Preserves high-frequency detail better than bicubic, producing the sharpest, most detailed photo upscale.</dd>
+            </div>
+            <div>
+              <dt><strong>Unsharp Mask</strong></dt>
+              <dd>An image sharpening technique: <code>sharpened = original + amount × (original − blurred)</code>. The blurred image is typically a small box or Gaussian blur of the original. The Edge Enhance toggle applies an unsharp mask with amount = 0.6 and a 3×3 box blur.</dd>
+            </div>
+            <div>
+              <dt><strong>Scale Factor</strong></dt>
+              <dd>The multiplier applied to both width and height of the source. 2× doubles each dimension (and quadruples the pixel count); 4× quadruples each dimension (and multiplies the pixel count by 16). Pick the multiplier that fits your target use.</dd>
+            </div>
+            <div>
+              <dt><strong>Output Cap (8192px)</strong></dt>
+              <dd>A safety limit on the longest side of the output. Browsers cannot reliably allocate huge image buffers; the tool caps the longest side at 8192px to prevent crashes. The actual output dimensions are always shown to you before you download.</dd>
+            </div>
+          </dl>
+
+          <h3>Tips for Getting the Best Results</h3>
+          <p>Follow these five tips and your upscaled images will look as sharp and natural as possible:</p>
+          <ul>
+            <li>
+              <strong>Match the method to the source.</strong> Smooth (bicubic) for natural photos. Sharp (nearest-neighbor) for pixel art, logos, and graphics with hard edges. Lanczos for photos where you want maximum sharpness and detail. Picking the right method beats cranking the scale on the wrong one.
+            </li>
+            <li>
+              <strong>Start with 2× and grow it.</strong> 2× is usually plenty for most web uses. Jump to 3× or 4× only when you actually need the bigger dimensions — bigger output means bigger file size and slower processing.
+            </li>
+            <li>
+              <strong>Use Edge Enhance when results look soft.</strong> Lanczos with Edge Enhance is the sharpest combo for photo upscaling. Toggle it on if the upscaled photo looks slightly fuzzy — the unsharp mask will bring back edge definition.
+            </li>
+            <li>
+              <strong>Pick the right format.</strong> PNG keeps the most detail and supports transparency — best for logos and graphics. JPG is smallest and best for photos. WebP is even smaller and works in all modern browsers. For Sharp mode pixel art, always use PNG — JPG compression blurs block edges.
+            </li>
+            <li>
+              <strong>Be realistic about upscaling small images.</strong> A 100×100 image upscaled 4× to 400×400 will not look like a real 400×400 photo — there is no detail to recover. Upscaling works best when the source already has reasonable resolution (at least 500×500 or so).
+            </li>
+          </ul>
+
+          <h3>Common Mistakes to Avoid</h3>
+          <p>These four mistakes cause most upscale problems:</p>
+          <ul>
+            <li>
+              <strong>Using Smooth on pixel art.</strong> Bicubic smoothing blurs the hard block edges that make pixel art look right. Always use Sharp (nearest-neighbor) for pixel art, logos, and graphics with crisp lines.
+            </li>
+            <li>
+              <strong>Using Sharp on photos.</strong> Nearest-neighbor on a photo produces a blocky, chunky result that looks low-quality. For photos, always use Smooth or Lanczos.
+            </li>
+            <li>
+              <strong>Over-using Edge Enhance.</strong> The unsharp mask boosts edges, but too much of it (combined with Lanczos) can produce harsh, over-sharpened halos around subjects. Toggle it off if the result looks crunchy.
+            </li>
+            <li>
+              <strong>Trying to upscale beyond the 8192px cap.</strong> The tool automatically caps the longest side at 8192px to prevent crashes. If your source is 4000×4000 and you ask for 4×, you will not get 16000×16000 — you will get 8192×8192. Plan around this cap, or run multiple smaller upscales if you really need bigger.
+            </li>
+          </ul>
+
+          <h3>Image Upscaler vs Other Image Size Tools</h3>
+          <p>
+            A <strong>bulk image resizer</strong> is for changing many images at once to a target size — usually smaller. It is fast and uniform, but it does not add detail. An <strong>image upscaler</strong> is the opposite: it takes one small image and produces a bigger version, with smart interpolation to keep the result sharp. Pick a bulk resizer when you have a folder of photos that need to shrink to the same size; pick an upscaler when you have one small image that needs to get bigger.
+          </p>
+          <p>
+            An <strong>AI image upscaler</strong> uses machine learning to hallucinate new detail into the upscaled image — sometimes with stunning results, but always with a server upload (your image leaves your device) and often with usage limits or fees. A <strong>browser-based algorithmic upscaler</strong> like this one runs entirely on your device, has no upload, and has no usage limit. The trade-off is that it cannot invent detail that was not in the source — only interpolate, sharpen, and smooth. For 90% of upscale jobs (product photos, hero banners, reprints of old photos), the algorithmic methods here are more than enough.
+          </p>
+
+          <h3>Ready to Upscale Your Images?</h3>
+          <p>
+            You now know what an image upscaler is, how each of the three methods works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your image onto the upload zone, pick a method, set the scale factor, and click Download. In a few seconds you will have a larger, sharper image ready to use. It is free, private, and runs entirely inside your browser.
+          </p>
+          <p>
+            <a href="#tool">Jump back to the upscaler above ↑</a>
+          </p>
+        </>
+      )}
     />
   );
 }

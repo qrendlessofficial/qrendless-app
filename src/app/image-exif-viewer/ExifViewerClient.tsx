@@ -819,6 +819,314 @@ export default function ExifViewerClient() {
           a: 'No. Everything — file read, EXIF parsing, GPS-to-Google-Maps link, clipboard copy — happens in your browser using the File API and a pure-JS EXIF parser. The image bytes are never uploaded to any server.',
         },
       ]}
+      guideContent={
+        <>
+          <h3>What Is an Image EXIF Viewer?</h3>
+          <p>
+            An <strong>image EXIF viewer</strong> is a tool that reads the hidden metadata block embedded
+            inside JPEG photos and displays it in a clean, readable list. When you snap a photo with a
+            digital camera or a smartphone, the device does not just save the pixels — it also writes a
+            block of text data into the file that records the camera make and model, the lens, the focal
+            length, the aperture, the shutter speed, the ISO, the flash mode, the orientation sensor
+            reading, the exact date and time the photo was taken, and (if your camera has GPS) the
+            latitude and longitude of where you were standing. That block is called EXIF, short for
+            Exchangeable Image File Format.
+          </p>
+          <p>
+            Think of EXIF as a tiny sticky note attached to the back of every JPEG. An EXIF viewer is the
+            tool that flips the photo over and reads that note for you. Instead of staring at a photo and
+            wondering "what camera was this taken with?" or "where exactly was this shot?", you drop the
+            file into the viewer and get back a tidy list of every piece of metadata the camera recorded —
+            nothing is uploaded to any server, everything is parsed locally inside your browser.
+          </p>
+
+          <h3>Why Use Our Free Image EXIF Viewer?</h3>
+          <p>Here are five reasons people pick our EXIF reader:</p>
+          <ul>
+            <li>
+              <strong>Full EXIF decode, no library.</strong> A pure-JavaScript parser walks the JPEG APP1
+              segment, descends into the TIFF header (both little-endian "II" and big-endian "MM"
+              byte orders), and follows the IFD chain into the Exif sub-IFD and the GPS sub-IFD. You get
+              camera make/model, lens, focal length, aperture, shutter speed, ISO, flash, orientation,
+              date taken, GPS coordinates, software and more — all decoded on your device.
+            </li>
+            <li>
+              <strong>GPS to Google Maps in one click.</strong> When the photo has a GPS sub-IFD, the
+              tool converts the DMS rationals plus N/S/E/W reference tags into clean decimal degrees and
+              builds a link that opens the exact capture spot in Google Maps. No more guessing where a
+              photo was taken — click and see the pin on the map.
+            </li>
+            <li>
+              <strong>Copy as JSON.</strong> One button copies the full parsed EXIF tree (main IFD +
+              Exif sub-IFD + GPS sub-IFD) as a clean JSON object with hex tag IDs. Perfect for
+              developers, archivists, photo forensics, or piping into another tool. No copy-paste
+              gymnastics — one click and the whole tree is on your clipboard.
+            </li>
+            <li>
+              <strong>100% private and browser-based.</strong> Your photo is read as an ArrayBuffer and
+              parsed entirely in your browser using the File API. No file is ever uploaded to any server.
+              No sign up. No telemetry. The bytes never leave your device — perfect for sensitive
+              personal photos, client work, or confidential press images.
+            </li>
+            <li>
+              <strong>Free and unlimited.</strong> View EXIF on as many photos as you want. No
+              watermarks, no daily limits, no signup, no hidden fees. The tool is free forever.
+            </li>
+          </ul>
+
+          <h3>How EXIF Metadata Works: A Simple Explanation</h3>
+          <p>
+            Behind the screen, the tool uses three built-in browser features: the <strong>File API</strong>
+            to read the photo as an ArrayBuffer, a <strong>pure-JS EXIF parser</strong> (~150 lines of
+            code, no npm library) that walks the JPEG marker stream, and the <strong>Clipboard API</strong>
+            for one-click JSON copy. When you drop a photo into the tool, the parser does five things:
+          </p>
+          <p>
+            First, it scans the JPEG byte stream for the APP1 marker (0xFFE1) that carries the
+            "Exif\0\0" magic header. Second, it reads the TIFF header that follows — picking up the byte
+            order ("II" for little-endian or "MM" for big-endian) and the 0x002A magic number that proves
+            this is a real TIFF block. Third, it walks the first Image File Directory (IFD0), where every
+            entry is exactly 12 bytes long: tag ID (2 bytes) + data type (2 bytes) + count (4 bytes) +
+            value or offset (4 bytes). If the value fits in 4 bytes it is stored inline; otherwise the
+            4-byte field is a pointer to the real data.
+          </p>
+          <p>
+            Fourth, the parser follows two important pointers — the Exif sub-IFD pointer (tag 0x8769)
+            that holds lens, focal length, aperture, and exposure data, and the GPS sub-IFD pointer (tag
+            0x8825) that holds latitude, longitude, altitude, and a timestamp. Fifth, it formats every
+            decoded value into a human-readable string (DMS to decimal degrees for GPS, rationals to
+            fractions for aperture, milliseconds to "1/250 s" for shutter speed). The whole pipeline is
+            wrapped in try/catch, so a corrupt EXIF segment never crashes the page — you just see a
+            friendly "Could not parse EXIF" message.
+          </p>
+
+          <h3>Step-by-Step: Using the Image EXIF Viewer</h3>
+          <p>Follow these four steps to read the EXIF from any JPEG:</p>
+          <ol>
+            <li>
+              <strong>Drop your JPEG.</strong> Click the upload zone and pick a JPEG photo, drag a file
+              onto the zone, or paste a screenshot from your clipboard with Ctrl/Cmd + V. The image
+              preview appears on the left. JPG files work best — PNG and WebP usually do not carry EXIF.
+            </li>
+            <li>
+              <strong>Wait for the parse.</strong> The file is read as an ArrayBuffer and the parser
+              walks the APP1 marker, TIFF header, IFD0, Exif sub-IFD, and GPS sub-IFD in a few
+              milliseconds. The decoded rows appear on the right with a small icon next to each one
+              (camera, lens, aperture, clock, map pin, etc.) so you can scan them at a glance.
+            </li>
+            <li>
+              <strong>Read and explore.</strong> Scroll the list to see camera make and model, lens,
+              focal length, aperture (f-number), shutter speed, ISO speed, flash mode, orientation, date
+              taken, software, and (if present) GPS coordinates with a one-click Google Maps link. Each
+              row is a single line so you can read top-to-bottom in seconds.
+            </li>
+            <li>
+              <strong>Copy as JSON.</strong> Click <strong>Copy EXIF as JSON</strong> to copy the full
+              parsed tree to your clipboard — main IFD + Exif sub-IFD + GPS sub-IFD, with hex tag IDs as
+              keys. Paste into a text editor, a developer console, or another tool. The button turns
+              green and shows "Copied" for a moment so you know it worked.
+            </li>
+          </ol>
+
+          <h3>Real-World Examples of Using EXIF Data</h3>
+          <p>Here are three real jobs where an EXIF viewer saves the day:</p>
+          <ul>
+            <li>
+              <strong>Recovering a forgotten photo location.</strong> A photographer took a sunset shot
+              on vacation two years ago and cannot remember the beach. They drop the JPEG into the EXIF
+              viewer, see the GPS coordinates in the list, click the Google Maps link, and the exact spot
+              pops up — ready to be added to a travel blog or shared with friends.
+            </li>
+            <li>
+              <strong>Proving a photo is genuine.</strong> A journalist needs to verify that a photo
+              from a source was actually taken with the claimed camera on the claimed date. They drop
+              the JPEG into the viewer and check the make/model, the date taken, the software field
+              (Photoshop, Lightroom, or none), and the orientation. If the software field names an
+              editor, or the date does not match the story, they know the image was tampered with.
+            </li>
+            <li>
+              <strong>Reverse-engineering a hero shot.</strong> A hobbyist sees a stunning wildlife
+              photo online and wants to know what lens was used. They save the JPEG (with EXIF still
+              intact), drop it into the viewer, and read the focal length, aperture, shutter speed, ISO,
+              and lens model. They now know the photo was shot at 400mm, f/4, 1/2000s, ISO 800 — and can
+              plan their own gear purchase with that knowledge.
+            </li>
+          </ul>
+
+          <h3>Who Uses an Image EXIF Viewer? Industries and Roles</h3>
+          <p>Lots of people need to read photo metadata. Here are five common groups:</p>
+          <ul>
+            <li>
+              <strong>Photographers — workflow and recall.</strong> Pros check the EXIF of their own
+              shots to remember the lens, focal length, and exposure they used for a keeper, so they can
+              repeat the setup. They also use it to sort photos by camera body or by date taken when
+              organizing a big shoot.
+            </li>
+            <li>
+              <strong>Journalists &amp; investigators — verifying authenticity.</strong> Reporters and
+              OSINT analysts inspect EXIF to confirm when, where, and with what device a photo was
+              taken. The software field is a giveaway for retouched images, and GPS coordinates can
+              place a photo at a real-world location.
+            </li>
+            <li>
+              <strong>Stock photo buyers — checking license tags.</strong> Buyers and art directors
+              drop a downloaded stock image into the viewer to read the embedded copyright, creator,
+              and software fields before publishing. The EXIF often carries the photographer's name and
+              contact info.
+            </li>
+            <li>
+              <strong>Real estate &amp; insurance — date and location proof.</strong> Agents and
+              adjusters use the date taken and GPS coordinates to prove a property photo was captured
+              on a specific day at a specific place. Useful for before/after claim photos and listing
+              audits.
+            </li>
+            <li>
+              <strong>Developers &amp; archivists — JSON pipelines.</strong> Engineers building photo
+              apps and digital archivists preserving old JPEGs use the Copy as JSON button to dump the
+              EXIF tree into a script, a database, or a preservation log. The hex tag IDs make it easy
+              to script against any field.
+            </li>
+          </ul>
+
+          <h3>Image EXIF Viewer Glossary: Key Terms Explained</h3>
+          <p>These six words show up a lot when people talk about EXIF. Here is what each one means:</p>
+          <dl>
+            <div>
+              <dt><strong>EXIF</strong></dt>
+              <dd>Exchangeable Image File Format. The metadata block embedded in JPEG photos by digital
+              cameras and phones. Records camera make/model, lens, focal length, aperture, shutter
+              speed, ISO, flash, orientation, date taken, and GPS coordinates (when available).</dd>
+            </div>
+            <div>
+              <dt><strong>APP1 marker</strong></dt>
+              <dd>The JPEG byte-stream marker (0xFFE1) that carries the EXIF block. The parser scans the
+              byte stream for this marker, then reads the "Exif\0\0" magic and the TIFF header that
+              follow it.</dd>
+            </div>
+            <div>
+              <dt><strong>IFD (Image File Directory)</strong></dt>
+              <dd>A list of metadata entries inside the TIFF block. Each entry is exactly 12 bytes: a
+              tag ID, a data type, a count, and a value or pointer. The parser walks three IFDs: IFD0
+              (main tags), the Exif sub-IFD (lens and exposure tags), and the GPS sub-IFD (lat/long
+              and altitude).</dd>
+            </div>
+            <div>
+              <dt><strong>Focal length</strong></dt>
+              <dd>The distance from the lens to the sensor, in millimeters. A 50mm lens is "normal", a
+              400mm is a long telephoto, and a 16mm is an ultra-wide. EXIF stores focal length as a
+              rational (e.g., 400/1) and the tool shows it as a clean "400 mm".</dd>
+            </div>
+            <div>
+              <dt><strong>Aperture (f-number)</strong></dt>
+              <dd>The size of the lens opening, written as f/1.4, f/2.8, f/4, f/8, f/16, etc. Smaller
+              numbers mean a larger opening, more light, and a blurrier background. EXIF stores it as a
+              rational like 28/10 (f/2.8) and the tool formats it as "f/2.8".</dd>
+            </div>
+            <div>
+              <dt><strong>GPS sub-IFD</strong></dt>
+              <dd>A sub-directory of EXIF tags that holds the latitude, longitude, altitude, and a
+              timestamp for where the photo was shot. The tool converts the DMS rationals (degrees,
+              minutes, seconds) plus the N/S/E/W reference into clean decimal degrees and a Google
+              Maps link.</dd>
+            </div>
+          </dl>
+
+          <h3>Tips for Getting the Best Results</h3>
+          <p>Follow these five tips and you will get clean, complete EXIF reads every time:</p>
+          <ul>
+            <li>
+              <strong>Use a JPEG straight from the camera or phone.</strong> The original file in your
+              camera roll or SD card has the richest EXIF. Avoid screenshots, re-saved JPEGs, or images
+              that have passed through social media — those are routinely stripped for privacy.
+            </li>
+            <li>
+              <strong>Avoid PNG and WebP for EXIF reads.</strong> PNG stores metadata in its own chunks
+              (tEXt, iTXt), not in a JPEG APP1 segment, so this parser will report "No EXIF metadata
+              found". WebP uses XMP and EXIF XMP-like containers. For metadata reading, JPEG is the
+              gold standard.
+            </li>
+            <li>
+              <strong>Check the software field for retouching.</strong> If the Software tag names
+              Photoshop, Lightroom, Snapseed, or GIMP, the photo was edited after capture. A clean
+              "Software: X-T3 Ver4.00" (or similar camera firmware string) means the JPEG is straight
+              from the camera.
+            </li>
+            <li>
+              <strong>Use the GPS link to confirm location.</strong> When the GPS sub-IFD is present,
+              always click the Google Maps link to verify the pin. Older phones sometimes cache a stale
+              GPS fix, so the pin may be a few hundred meters off — but it will get you to the right
+              block.
+            </li>
+            <li>
+              <strong>Use Copy as JSON for bulk processing.</strong> If you need to script against EXIF
+              (e.g., building a photo index), use Copy as JSON to get the full tree with hex tag IDs.
+              Paste into a .json file, run jq or a Node script against it, and you have a structured
+              metadata record for every photo.
+            </li>
+          </ul>
+
+          <h3>Common Mistakes to Avoid</h3>
+          <p>These four mistakes cause most EXIF-reading confusion:</p>
+          <ul>
+            <li>
+              <strong>Expecting EXIF on every image.</strong> PNG, WebP, GIF, and most stripped JPEGs
+              (from Facebook, WhatsApp, Instagram, or compressed email attachments) carry no EXIF. The
+              tool will show "No EXIF metadata found in this image." — that is correct, not a bug. Use a
+              JPEG straight from the camera or phone gallery.
+            </li>
+            <li>
+              <strong>Confusing date taken with date modified.</strong> EXIF DateTimeOriginal is when
+              the shutter was pressed. The file's filesystem modified date is when you last saved,
+              copied, or moved the file. They are usually different — and only the EXIF one reflects
+              when the photo was actually captured.
+            </li>
+            <li>
+              <strong>Assuming GPS is always accurate.</strong> A phone's GPS can take a few seconds to
+              lock on, and indoor shots often inherit the last known fix. Treat GPS coordinates as a
+              strong hint, not a survey-grade truth. Always click the map link to sanity-check the pin.
+            </li>
+            <li>
+              <strong>Forgetting that EXIF can be stripped for privacy.</strong> When you share a JPEG
+              online, the platform (Twitter, Facebook, Instagram, WhatsApp) usually strips EXIF before
+              serving the public copy. So the image your friends download will not have your camera
+              info or your GPS — but the original on your phone still does. Run anything you intend to
+              share through this viewer first to see what you are leaking.
+            </li>
+          </ul>
+
+          <h3>Image EXIF Viewer vs Other Metadata Tools</h3>
+          <p>
+            An <strong>OS-level file info panel</strong> (right-click → Properties on Windows, Get Info
+            on macOS) shows only a tiny subset of EXIF: dimensions, file size, and sometimes the date
+            taken. It does not show the lens, focal length, aperture, shutter speed, ISO, flash, or GPS.
+            It is fine for a quick sanity check, but useless for any real photo work.
+          </p>
+          <p>
+            A <strong>dedicated EXIF viewer like ours</strong> decodes the entire EXIF tree — IFD0, Exif
+            sub-IFD, and GPS sub-IFD — into a clean, icon-tagged list, with a one-click Google Maps link
+            for GPS coordinates and a one-click JSON copy for developers. The trade-off is that it only
+            works on one file at a time, but most jobs (verifying a photo, checking your own gear,
+            reading GPS) only need one file. For batch metadata inspection of an entire folder, you
+            would want a bulk EXIF dumper — but for everyday use, a single-file viewer is faster,
+            cleaner, and 100% private.
+          </p>
+
+          <h3>Ready to View Your Photo&apos;s Hidden Data?</h3>
+          <p>
+            You now know what EXIF is, how the parser works, who uses it, and what mistakes to avoid.
+            The next step is to try it yourself. Open the tool above, drop a JPEG straight from your
+            camera or phone gallery onto the upload zone, and in a few milliseconds you will see the
+            full decoded metadata list — camera make/model, lens, focal length, aperture, shutter
+            speed, ISO, flash, orientation, date taken, and GPS coordinates with a one-click Google
+            Maps link. Click <strong>Copy EXIF as JSON</strong> to dump the full tree to your
+            clipboard for scripting or archiving. It is free, private, and runs fully inside your
+            browser.
+          </p>
+          <p>
+            <a href="#tool">Jump back to the EXIF viewer above ↑</a>
+          </p>
+        </>
+      }
     />
   );
 }
