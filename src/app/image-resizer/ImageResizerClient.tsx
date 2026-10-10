@@ -1050,7 +1050,7 @@ export default function ImageResizerClient() {
                     All free, all browser-based. Pick the right tool for the job.
                   </p>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
                   <a href="/image-cropper/" className="group no-underline">
                     <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
                       <CardContent className="p-4 text-center">
@@ -1138,6 +1138,78 @@ export default function ImageResizerClient() {
                         <FileText className="h-6 w-6 mx-auto text-primary mb-2" />
                         <h3 className="text-xs sm:text-sm font-bold text-foreground">Image to PDF</h3>
                         <p className="text-[10px] text-muted-foreground mt-1">Combine images into PDF</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-combiner/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Combiner</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Side by side or stacked</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-color-picker/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Eye className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Color Picker</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Pick HEX, RGB, HSL</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-collage/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Grid3x3 className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Collage</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Grid layout maker</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-watermark/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Lock className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Watermark</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Add text watermark</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-border/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Boxes className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Border</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Add frame or border</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-splitter/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Grid3x3 className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Splitter</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Split into grid pieces</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-exif-viewer/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Camera className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">EXIF Viewer</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">View photo metadata</p>
+                      </CardContent>
+                    </Card>
+                  </a>
+                  <a href="/image-exif-remover/" className="group no-underline">
+                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
+                      <CardContent className="p-4 text-center">
+                        <Shield className="h-6 w-6 mx-auto text-primary mb-2" />
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground">EXIF Remover</h3>
+                        <p className="text-[10px] text-muted-foreground mt-1">Strip GPS and metadata</p>
                       </CardContent>
                     </Card>
                   </a>
