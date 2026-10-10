@@ -38,7 +38,7 @@ import { useState } from 'react';
 import type { ReactNode, RefObject, ComponentType } from 'react';
 import dynamic from 'next/dynamic';
 import {
-  FileImage,
+  FileImage, Settings2,
   ArrowLeft, ChevronDown, ChevronUp, Download,
 } from 'lucide-react';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -66,9 +66,17 @@ type ImageToolShellProps = {
   seoTitle: string;
   seoDescription: string;
   features: { icon: ComponentType<{ className?: string }>; title: string; desc: string }[];
+  howItWorks?: { icon: ComponentType<{ className?: string }>; title: string; desc: string }[];
   faqs: { q: string; a: string }[];
   relatedTools?: ReactNode;
 };
+
+// Default 3-step "How It Works" — used when tool doesn't provide custom steps
+const DEFAULT_HOW_IT_WORKS = [
+  { icon: FileImage, title: '1. Upload Your Image', desc: 'Click the drop zone, drag and drop a file, or paste from your clipboard. JPG, PNG, WebP, GIF, and BMP all work. Your image stays on your device.' },
+  { icon: Settings2, title: '2. Adjust Settings', desc: 'Use the controls to apply your desired effect. Live preview updates in real time. Every change is visible instantly — no waiting, no page reload.' },
+  { icon: Download, title: '3. Download Result', desc: 'Click the download button to save the result. Choose PNG, JPG, WebP, or keep the original format. 100% free, no watermark, no signup.' },
+];
 
 export default function ImageToolShell({
   title, hasImage, onReset, fileInputRef,
@@ -78,7 +86,7 @@ export default function ImageToolShell({
   originalDims, originalSize, fileName,
   leftPane, rightPane,
   seoTitle: _seoTitle, seoDescription: _seoDesc,
-  features, faqs, relatedTools,
+  features, howItWorks, faqs, relatedTools,
 }: ImageToolShellProps) {
   // Picsart-style expandable bottom sheet (mobile only)
   const [settingsExpanded, setSettingsExpanded] = useState(false);
@@ -160,25 +168,85 @@ export default function ImageToolShell({
           </div>
         </section>
 
-        {/* FEATURES */}
+        {/* FEATURES — "Why Choose Us" with SEO heading */}
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                The Best Free {title}
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                100% browser-based, no signup, no watermark. Your images never leave your device. Free forever — resize, edit, and download unlimited images.
+              </p>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
               {features.map((f) => { const Icon = f.icon; return (
-                <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all h-full"><CardContent className="p-4 sm:p-5"><div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3"><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></div><h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">{f.title}</h3><p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{f.desc}</p></CardContent></Card>
+                <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all h-full">
+                  <CardContent className="p-4 sm:p-5">
+                    <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
+                      <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">{f.title}</h3>
+                    <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
+                  </CardContent>
+                </Card>
               ); })}
             </div>
           </div>
         </section>
 
-        {/* FAQ */}
+        {/* HOW IT WORKS — 3-step guide */}
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                {title} in 3 Easy Steps
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                Upload, adjust, download. No software to install — works on any device, any browser.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-5xl mx-auto">
+              {(howItWorks ?? DEFAULT_HOW_IT_WORKS).map((step, i) => {
+                const Icon = step.icon;
+                return (
+                  <Card key={i} className="border-border/40">
+                    <CardContent className="p-4 sm:p-5">
+                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ — "Frequently Asked Questions" with SEO heading */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Frequently Asked Questions
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                Everything you need to know about {title.toLowerCase()}.
+              </p>
+            </div>
             <div className="max-w-3xl mx-auto">
               <div className="space-y-2">
                 {faqs.map((item, i) => (
                   <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3"><span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span></summary>
+                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
+                    </summary>
                     <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
                   </details>
                 ))}
@@ -190,8 +258,11 @@ export default function ImageToolShell({
         {/* FINAL CTA */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-4">Ready to try {title}?</h2>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline"><FileImage className="h-4 w-4" /> Start Now</a>
+            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to try {title}?</h2>
+            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-md mx-auto">Free, no signup, no watermark. 100% in your browser.</p>
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">
+              <FileImage className="h-4 w-4" /> Start Now
+            </a>
           </div>
         </section>
 
