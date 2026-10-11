@@ -1041,6 +1041,206 @@ export default function PdfWatermarkClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: COMPLETE A-TO-Z GUIDE
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to adding text watermarks to PDF pages">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  PDF Watermark: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about adding a text watermark to PDF pages — positions, opacity, rotation, font size, and how to make the mark permanent.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a PDF Watermark?</h3>
+                <p>
+                  A <strong>PDF watermark</strong> is a tool that adds a text label across every page of a PDF. Instead of opening the PDF in an editor, drawing the text by hand on each page, and re-exporting, you drop the file onto the tool, type your text, pick a position, opacity, rotation, and font size, click one button, and get back a new PDF with the watermark stamped on every page.
+                </p>
+                <p>
+                  Think of it as a rubber stamp for digital documents. You tell the tool what to print (DRAFT, CONFIDENTIAL, your name, a date, a brand) and how it should look (where on the page, how solid, what angle, how big). The tool writes the text onto every page using the Helvetica Bold font, which is built into every PDF viewer. The change is permanent — the watermark opens the same way in any reader. Nothing is uploaded. Nothing is sent to a server. Everything happens inside your browser.
+                </p>
+
+                <h3>Why Use Our Free PDF Watermark?</h3>
+                <p>Here are five reasons people pick our tool:</p>
+                <ul>
+                  <li>
+                    <strong>Nine positions.</strong> Pick Center, Top-left, Top-right, Bottom-left, Bottom-right, Top-center, Bottom-center, Left-center, or Right-center. The tool calculates the right x and y for each page based on the page size.
+                  </li>
+                  <li>
+                    <strong>Adjustable opacity.</strong> The opacity slider runs from 10 percent to 100 percent. Lower opacity makes a faint, see-through watermark behind the text. Higher opacity makes a solid, bold watermark on top.
+                  </li>
+                  <li>
+                    <strong>Adjustable rotation.</strong> Pick any rotation from negative 180 to positive 180 degrees. Common choices are 0 degrees (straight), 45 degrees (diagonal), and negative 45 degrees (the other diagonal). A diagonal watermark across the center is the classic draft stamp look.
+                  </li>
+                  <li>
+                    <strong>Adjustable font size.</strong> Type any size in points. Bigger sizes are more visible but can crowd the page. Smaller sizes are subtle but may be missed. The tool uses the Helvetica Bold standard PDF font, so your watermark looks the same on every device.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> No software to install. No sign up. No PDF is ever uploaded to a server. The whole job runs inside your browser using the pdf-lib JavaScript library.
+                  </li>
+                </ul>
+
+                <h3>How PDF Watermarking Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool uses the <strong>pdf-lib</strong> JavaScript library. When you click Watermark &amp; Download, the tool does four things:
+                </p>
+                <p>
+                  First, it loads your PDF into memory and reads the page count and size. Second, it reads your settings — the text, position, opacity, rotation, font size, and color. Third, it loops through every page and calls page.drawText() with your text and the calculated x and y coordinates. Fourth, it saves the new PDF and offers it for download.
+                </p>
+                <p>
+                  All of this happens inside your browser. The original PDF never leaves your device. That means your contracts, client work, or internal documents stay completely private — perfect for sensitive material you cannot risk uploading to a random website.
+                </p>
+
+                <h3>Step-by-Step: Using the PDF Watermark</h3>
+                <p>Follow these five steps to watermark a PDF:</p>
+                <ol>
+                  <li>
+                    <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, page count, and size appear in the panel below.
+                  </li>
+                  <li>
+                    <strong>Type your watermark text.</strong> Type the words you want stamped on every page. Common choices are DRAFT, CONFIDENTIAL, INTERNAL ONLY, your name, a date, or a brand. Keep it short — long text wraps oddly.
+                  </li>
+                  <li>
+                    <strong>Pick a position.</strong> Choose one of nine positions. Center is the classic draft stamp look. Top-right or Bottom-right are good for small brand marks. Top-center and Bottom-center work for headers and footers.
+                  </li>
+                  <li>
+                    <strong>Set opacity, rotation, and font size.</strong> Drag the opacity slider (10 to 100 percent). Pick a rotation (0 straight, 45 diagonal). Type a font size in points (24 is small, 72 is large). Adjust until the preview looks right.
+                  </li>
+                  <li>
+                    <strong>Click Watermark &amp; Download.</strong> The tool writes the text onto every page in your browser, saves the new PDF, and offers it for download. Open it in any PDF viewer to confirm the result.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of PDF Watermarking</h3>
+                <p>Here are three real jobs where a PDF watermark is exactly the right tool:</p>
+                <ul>
+                  <li>
+                    <strong>DRAFT stamp on contracts.</strong> A lawyer has a 30-page contract to send to opposing counsel for review. They drop it in, type DRAFT, pick Center, set opacity to 30 percent, pick rotation 45 degrees, set font size 72, click Watermark &amp; Download. Every page now reads DRAFT across the middle.
+                  </li>
+                  <li>
+                    <strong>CONFIDENTIAL on internal docs.</strong> An HR coordinator has a 15-page policy document to send to managers. They drop it in, type CONFIDENTIAL, pick Top-center, set opacity to 80 percent, pick rotation 0, set font size 24, click Watermark &amp; Download. The word CONFIDENTIAL sits on top of every page.
+                  </li>
+                  <li>
+                    <strong>Brand name on marketing PDFs.</strong> A marketing manager has a 40-page product catalog to email to dealers. They drop it in, type the brand name, pick Bottom-right, set opacity to 100 percent, pick rotation 0, set font size 18, click Watermark &amp; Download. The brand mark sits in the corner of every page.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a PDF Watermark? Industries and Roles</h3>
+                <p>Many people need to stamp a label across every page. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Legal — drafts and confidential.</strong> Lawyers stamp DRAFT on contracts in negotiation, CONFIDENTIAL on internal memoranda, and PRIVILEGED on attorney work product before sharing.
+                  </li>
+                  <li>
+                    <strong>Designers and marketing — brand marks.</strong> Designers stamp their brand, client name, or project code on mockups, presentations, and proofs before sending for review so the source is clear.
+                  </li>
+                  <li>
+                    <strong>Sales — proposals and quotes.</strong> Sales teams stamp PROPOSAL, VALID 30 DAYS, or the customer name on quotes and proposals so the document is clearly tied to a deal and a date.
+                  </li>
+                  <li>
+                    <strong>Authors — manuscript drafts.</strong> Authors stamp DRAFT v1.2 or their name on manuscript PDFs sent to editors and beta readers so the version is clear and the source is credited.
+                  </li>
+                  <li>
+                    <strong>HR — internal policies.</strong> HR coordinators stamp INTERNAL ONLY or CONFIDENTIAL on policy documents, salary guides, and org charts before distribution to managers and staff.
+                  </li>
+                </ul>
+
+                <h3>PDF Watermark Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about watermarking PDFs. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Watermark</strong></dt>
+                    <dd>A text label written on top of (or behind) the content of every page. Watermarks identify a document as a draft, confidential, branded, or versioned without changing the underlying text.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Opacity</strong></dt>
+                    <dd>How solid the watermark looks. 100 percent means fully solid (the watermark sits on top of everything). 10 percent means almost see-through. Most draft stamps use 20 to 40 percent opacity.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Position</strong></dt>
+                    <dd>Where on the page the watermark sits. The tool offers nine positions (Center, four corners, four edges) and calculates the right x and y for each page size.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Rotation</strong></dt>
+                    <dd>The angle of the watermark text. 0 degrees is straight, 45 degrees is diagonal (the classic draft stamp look), negative 45 degrees is the other diagonal. Any value from negative 180 to positive 180 works.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Helvetica Bold</strong></dt>
+                    <dd>The standard PDF font built into every PDF viewer. The tool uses this font so your watermark looks the same on every device without bloating the file with an embedded font.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>pdf-lib</strong></dt>
+                    <dd>A JavaScript library that can read, modify, and write PDF files in the browser. We use it to load your PDF, call page.drawText() on every page with your settings, and save the watermarked copy.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your watermarked PDFs will look clean and professional:</p>
+                <ul>
+                  <li>
+                    <strong>Use a 45-degree diagonal for draft stamps.</strong> A diagonal DRAFT or CONFIDENTIAL across the center is the classic look readers expect. Set opacity to 25 to 35 percent so the text shows through clearly without hiding content.
+                  </li>
+                  <li>
+                    <strong>Lower opacity for subtle branding.</strong> For brand marks and version labels, set opacity to 50 to 70 percent so the watermark is visible but does not fight with the page content. Place in a corner (Bottom-right is classic).
+                  </li>
+                  <li>
+                    <strong>Higher opacity for clear notices.</strong> For INTERNAL ONLY or DO NOT DISTRIBUTE notices that readers must see, set opacity to 100 percent and place at Top-center. The watermark sits solid on top of the page.
+                  </li>
+                  <li>
+                    <strong>Test on one page first.</strong> Drop the PDF, set everything, click Watermark &amp; Download, and check the result on page 1. If the size or opacity is wrong, tweak the settings and run again — the original is untouched.
+                  </li>
+                  <li>
+                    <strong>Keep the original PDF.</strong> The tool builds a new watermarked copy — your source file stays untouched on your device. Keep both so you can re-watermark with different text or settings if the first version was wrong.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most watermark problems:</p>
+                <ul>
+                  <li>
+                    <strong>Too high opacity that hides text.</strong> A 100-percent watermark on top of body text can make the page unreadable. For draft and confidential stamps, stick to 20 to 40 percent opacity.
+                  </li>
+                  <li>
+                    <strong>Wrong position for the content.</strong> A Bottom-center watermark may overlap page numbers or footers. A Center watermark may overlap charts. Check the result on a busy page and pick a position that fits.
+                  </li>
+                  <li>
+                    <strong>Too small font size.</strong> A font size of 12 is hard to see. For draft stamps across the page, start at 48 to 72 points. For corner brand marks, 18 to 24 points is fine.
+                  </li>
+                  <li>
+                    <strong>Forgetting to set rotation.</strong> A straight (0-degree) watermark is fine for headers and footers but looks odd as a draft stamp. For the classic draft look, pick 45 degrees diagonal across the center.
+                  </li>
+                </ul>
+
+                <h3>PDF Watermark vs Other PDF Tools</h3>
+                <p>
+                  A <strong>PDF watermark</strong> is the right tool when you need to stamp a label on every page — draft, confidential, brand, version, or owner. It only writes new text, so the underlying content stays identical. The trade-off is that the file size grows slightly because the watermark text is added to every page.
+                </p>
+                <p>
+                  A <strong>PDF merger</strong> bundles many small PDFs into one — useful when the watermark is the last step before sharing. A <strong>PDF compressor</strong> shrinks file size without changing what readers see. Most users keep several tools around: the watermark for stamping, the merger for combining, and the compressor for slimming. A common workflow is merge, watermark, compress — in that order.
+                </p>
+
+                <h3>Ready to Watermark Your PDF?</h3>
+                <p>
+                  You now know what a PDF watermark is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, type your watermark text, pick a position, opacity, rotation, and font size, and click Watermark &amp; Download. In a few seconds you will have a new PDF with your text stamped on every page. It is free, private, and runs fully inside your browser.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the PDF watermark above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

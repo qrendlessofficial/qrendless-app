@@ -832,6 +832,312 @@ export default function PdfExtractPagesClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to extracting pages from a PDF">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  PDF Extract Pages: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about extracting specific pages from a PDF — page range syntax, document order, small file sizes, and how to share only the pages you need.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a PDF Extract Pages Tool?</h3>
+                <p>
+                  A <strong>PDF Extract Pages tool</strong> lets you type a list of page numbers
+                  and ranges, and the tool builds a new PDF that contains only those pages from
+                  your source file. You type something like "1, 3, 5-7" and the output is a new
+                  PDF with pages 1, 3, 5, 6, and 7 in that order. Pages you did not list are
+                  dropped from the result.
+                </p>
+                <p>
+                  Think of it as picking specific cards from a deck. You see the full deck, call
+                  out the cards you want by number, and the tool hands you a smaller deck with
+                  only those cards, in the order you called them. The original deck stays
+                  untouched on the table.
+                </p>
+                <p>
+                  This is different from a PDF Splitter (which breaks a PDF into many separate
+                  files) and a PDF Page Remover (which drops pages from one PDF and gives back
+                  one PDF). The Extractor takes one PDF, picks the pages you list, and gives
+                  back one PDF with only those pages. Use it to share a section, email a single
+                  page, or print only the pages you need.
+                </p>
+
+                <h3>Why Use Our Free PDF Extract Pages Tool?</h3>
+                <p>Here are five reasons people pick our tool:</p>
+                <ul>
+                  <li>
+                    <strong>Flexible page syntax.</strong> Type "1, 3, 5-7" for pages 1, 3, 5,
+                    6, and 7. Commas for single pages, dashes for ranges. Whitespace is
+                    ignored. Out-of-range pages are skipped silently.
+                  </li>
+                  <li>
+                    <strong>Custom output order.</strong> The new PDF has the pages in the order
+                    you type them. For example, "3, 1, 5" produces a PDF with page 3 first,
+                    then page 1, then page 5. A fast way to reorder pages too.
+                  </li>
+                  <li>
+                    <strong>One new PDF.</strong> The output is one PDF with only the pages you
+                    picked, in document order or your custom order. Different from a splitter
+                    that creates many files.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> The pdf-lib library copies the page
+                    objects into a new PDF inside your browser. No upload, no signup, no
+                    server. Your file stays on your device.
+                  </li>
+                  <li>
+                    <strong>Free and unlimited.</strong> Extract pages from one PDF or a
+                    hundred. No watermarks, no daily limits, no hidden fees. The tool is free
+                    forever.
+                  </li>
+                </ul>
+
+                <h3>How Page Extraction Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool relies on the <strong>pdf-lib</strong> JavaScript
+                  library, which can read a PDF, copy page objects, and save a new file. When
+                  you click Extract Pages, the tool follows a simple three-step process.
+                </p>
+                <p>
+                  First, it parses your page list (like "1, 3, 5-7") and turns it into an
+                  ordered array of page indices, expanding ranges and skipping out-of-range
+                  pages. Second, it creates a new empty PDFDocument in memory. Third, for each
+                  page index in your list, it calls <code>copyPages()</code> on the source PDF,
+                  which clones the page object — preserving all text, fonts, images, and links —
+                  and adds it to the new PDF in that position.
+                </p>
+                <p>
+                  After every page is copied, the tool saves the new PDFDocument as a fresh
+                  file you can download. The original PDF on your device is never modified.
+                  The new file is a separate, smaller copy with only the pages you picked.
+                </p>
+
+                <h3>Step-by-Step: Using the PDF Extract Pages Tool</h3>
+                <p>Follow these four steps to extract pages from any PDF:</p>
+                <ol>
+                  <li>
+                    <strong>Upload your PDF.</strong> Click the drop zone, drag a file onto it,
+                    or paste from your clipboard. The tool reads the file with pdf-lib and
+                    shows the total page count. Your file stays on your device.
+                  </li>
+                  <li>
+                    <strong>Type the pages you want.</strong> Enter page numbers or ranges in
+                    the box. For example, "1, 3, 5-7" gives you pages 1, 3, 5, 6, and 7. Use
+                    commas to separate single pages and dashes for ranges. Whitespace is
+                    ignored.
+                  </li>
+                  <li>
+                    <strong>Review the page list.</strong> The tool shows you which pages will
+                    be extracted, in the order they will appear in the new PDF. Make sure the
+                    list is right before you click Extract Pages.
+                  </li>
+                  <li>
+                    <strong>Click Extract Pages.</strong> The tool builds a new PDF with only
+                    the pages you picked, in the order you typed. Click Download to save the new
+                    PDF. The original on your device stays untouched.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of Extracting PDF Pages</h3>
+                <p>Here are three real jobs where an Extractor saves the day:</p>
+                <ul>
+                  <li>
+                    <strong>Share one page from a long report.</strong> A user has a 50-page
+                    report but only needs to send page 12 to a colleague. They upload the PDF,
+                    type "12" in the box, click Extract Pages, and download a 1-page PDF. They
+                    attach the small file to an email and send it.
+                  </li>
+                  <li>
+                    <strong>Pull a section out of a contract.</strong> A lawyer needs to share
+                    pages 5 through 10 of a 30-page contract with opposing counsel. They upload
+                    the PDF, type "5-10" in the box, click Extract Pages, and download a 6-page
+                    PDF. The section travels as one focused file.
+                  </li>
+                  <li>
+                    <strong>Print only specific pages.</strong> A user has a 20-page PDF but
+                    only wants to print pages 1, 3, and 7 on paper. They upload the PDF, type
+                    "1, 3, 7" in the box, click Extract Pages, and download a 3-page PDF. They
+                    open the small file and print it — saving paper and ink.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a PDF Extract Pages Tool? Industries and Roles</h3>
+                <p>Lots of people need to pull only specific pages from a PDF. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Legal — exhibits and filings.</strong> Lawyers pull a specific
+                    exhibit out of a long contract or court filing to share with opposing
+                    counsel. The Extractor builds a focused PDF with only the right pages.
+                  </li>
+                  <li>
+                    <strong>Business — reports and proposals.</strong> Consultants pull the
+                    executive summary or a specific section out of a 100-page proposal. The
+                    client gets a focused PDF they can read in five minutes.
+                  </li>
+                  <li>
+                    <strong>Accounting — invoices and statements.</strong> Accountants pull
+                    one invoice out of a multi-invoice PDF statement. The single page goes to
+                    the matching vendor or customer.
+                  </li>
+                  <li>
+                    <strong>Education — worksheets and slides.</strong> Teachers pull one
+                    worksheet or one slide out of a big packet to share with a student who
+                    missed a class. One focused PDF instead of the whole deck.
+                  </li>
+                  <li>
+                    <strong>Personal — email and print.</strong> Anyone with a big PDF who
+                    needs to share or print only a few pages can pull those pages out. The
+                    small file fits under email size limits and saves paper at the printer.
+                  </li>
+                </ul>
+
+                <h3>PDF Extract Pages Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about extracting pages from a PDF. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Extract</strong></dt>
+                    <dd>Pull specific pages out of a source PDF and combine them into a new
+                    PDF. The source file is never modified — only the new PDF contains the
+                    pages you picked.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Page Range</strong></dt>
+                    <dd>A span of pages written as start-end, like 5-10. The tool expands
+                    ranges into individual page numbers (5, 6, 7, 8, 9, 10) before it copies
+                    the pages.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Comma Syntax</strong></dt>
+                    <dd>Separating single pages or ranges with commas. For example, "1, 3,
+                    5-7" means page 1, page 3, and pages 5 through 7. Whitespace is ignored.
+                  </dd>
+                  </div>
+                  <div>
+                    <dt><strong>Document Order</strong></dt>
+                    <dd>The order in which pages appear in the new PDF. By default, the tool
+                    uses the order you type. Type "3, 1, 5" and the new PDF starts with page
+                    3, then page 1, then page 5.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>copyPages()</strong></dt>
+                    <dd>A method in pdf-lib that clones a page object from the source PDF into
+                    the new PDF, keeping all text, fonts, images, and links intact. The
+                    Extractor uses it to copy each page you listed.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Out-of-Range</strong></dt>
+                    <dd>A page number that does not exist in the source PDF. For example, page
+                    99 in a 10-page PDF. The tool skips out-of-range pages silently so your
+                    extraction does not fail on a typo.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your extracted PDF will be exactly what you want:</p>
+                <ul>
+                  <li>
+                    <strong>Use ranges for consecutive pages.</strong> Instead of typing
+                    "5, 6, 7, 8, 9, 10", type "5-10". Same result, less typing, less chance
+                    of a typo skipping a page.
+                  </li>
+                  <li>
+                    <strong>Check the page count first.</strong> Look at the total page count
+                    the tool shows after upload. Make sure the page numbers you type fall inside
+                    that count. Out-of-range pages are skipped silently.
+                  </li>
+                  <li>
+                    <strong>Type pages in the order you want them.</strong> The new PDF has
+                    the pages in the order you type. Type "3, 1, 5" for a 3-page PDF starting
+                    with page 3, then page 1, then page 5. Useful for reordering too.
+                  </li>
+                  <li>
+                    <strong>Test on a small range first.</strong> Run the tool on a 3-page
+                    range, open the result, and confirm the right pages were extracted. Then
+                    run it on the full list. Faster than redoing a 20-page extraction.
+                  </li>
+                  <li>
+                    <strong>Use Extract before you send.</strong> If you only need a few pages
+                    of a big PDF for an email, extract those pages first. The smaller file fits
+                    under email size limits and the recipient sees only what you want to share.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most extraction problems:</p>
+                <ul>
+                  <li>
+                    <strong>Using the wrong range syntax.</strong> Use a dash for ranges, not a
+                    hyphen with spaces. "5-10" works, "5 - 10" works (whitespace is ignored),
+                    but "5 to 10" does not. Stick to "5-10".
+                  </li>
+                  <li>
+                    <strong>Confusing extract with split.</strong> The Extractor takes one PDF
+                    and gives back one PDF with only the pages you list. The Splitter takes
+                    one PDF and breaks it into many separate files. Pick the right tool.
+                  </li>
+                  <li>
+                    <strong>Forgetting to download.</strong> The page list you see is a preview.
+                    The new PDF is only created when you click Extract Pages. Always click the
+                    button and download before you close the tab.
+                  </li>
+                  <li>
+                    <strong>Typing page numbers out of order.</strong> If you type "5, 1, 3" the
+                    new PDF will be in that order — page 5, then page 1, then page 3. If you
+                    want document order, type "1, 3, 5" instead.
+                  </li>
+                </ul>
+
+                <h3>PDF Extract Pages vs Other PDF Tools</h3>
+                <p>
+                  A <strong>PDF Page Remover</strong> takes one PDF and gives back one PDF with
+                  the pages you marked dropped. It is the inverse of the Extractor — Remover
+                  drops what you mark, Extractor keeps what you list. Use Extractor when you
+                  know exactly which pages you want, Remover when you know which pages you do
+                  not want.
+                </p>
+                <p>
+                  A <strong>PDF Splitter</strong> breaks one PDF into many separate PDF files,
+                  one per page or one per range. Use it when you want many small files, not one
+                  focused PDF. The Extractor always returns one PDF.
+                </p>
+                <p>
+                  The <strong>PDF Extract Pages</strong> tool is the right pick when you have
+                  one PDF, you know which pages you want, and you want one new PDF with only
+                  those pages. Most users keep Extract, Remove, and Split bookmarked and pick
+                  the one that matches the job. For full drag-and-drop reordering, use the PDF
+                  Page Reorder tool.
+                </p>
+
+                <h3>Ready to Extract Pages From Your PDF?</h3>
+                <p>
+                  You now know what a PDF Extract Pages tool is, how it works, who uses it, and
+                  what mistakes to avoid. The next step is to try it yourself. Open the tool
+                  above, upload your PDF, type the page numbers or ranges you want (like "1, 3,
+                  5-7"), and click Extract Pages. In a few seconds you will have a new PDF with
+                  only the pages you picked, in the order you typed. It is free, private, and
+                  runs fully inside your browser.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the PDF Extract Pages tool above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

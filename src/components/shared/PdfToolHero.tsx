@@ -31,14 +31,11 @@ type PdfToolHeroProps = {
   tagline: string;
 };
 
-export default function PdfToolHero({ icon, title, tagline }: PdfToolHeroProps) {
+export default function PdfToolHero({ icon: _icon, title, tagline }: PdfToolHeroProps) {
   return (
     <section className="bg-background">
       <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
         <div className="text-center max-w-2xl mx-auto">
-          <div className="inline-flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-primary/10 text-primary mb-2 sm:mb-3">
-            {icon}
-          </div>
           <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground leading-[1.1] mb-1.5 sm:mb-2">
             {title}
           </h1>

@@ -83,7 +83,7 @@ export default function PdfUploadDropzone({
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onClick={() => fileInputRef.current?.click()}
-      className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center relative overflow-hidden ${dragOver ? 'border-primary bg-primary/5 scale-[1.02]' : 'border-primary/30 hover:border-primary hover:bg-primary/5 bg-gradient-to-br from-card to-muted/20'}`}
+      className={`group cursor-pointer rounded-2xl border-2 transition-all p-8 sm:p-14 text-center bg-white dark:bg-background shadow-sm hover:shadow-lg ${dragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border hover:border-primary/50'}`}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
