@@ -135,7 +135,6 @@ export default function ImageToolShell({
         <section className="bg-background scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
             <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Image Tool</div>
               <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
                 {title}
               </h1>

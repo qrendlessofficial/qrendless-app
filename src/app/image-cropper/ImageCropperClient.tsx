@@ -996,7 +996,6 @@ export default function ImageCropperClient() {
             <section id="tool" className="bg-background scroll-mt-14">
               <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
                 <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Image Cropper Tool</div>
                   <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
                     Crop Your Image Now
                   </h1>
@@ -1576,6 +1575,38 @@ export default function ImageCropperClient() {
                   {' · '}
                   <a href="/image-to-pdf/" className="text-white/80 underline underline-offset-2 hover:text-white">
                     Image to PDF
+                  </a>
+                  {' · '}
+                  <a href="/image-combiner/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Combiner
+                  </a>
+                  {' · '}
+                  <a href="/image-color-picker/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Color Picker
+                  </a>
+                  {' · '}
+                  <a href="/image-collage/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Collage
+                  </a>
+                  {' · '}
+                  <a href="/image-watermark/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Watermark
+                  </a>
+                  {' · '}
+                  <a href="/image-border/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Border
+                  </a>
+                  {' · '}
+                  <a href="/image-splitter/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Splitter
+                  </a>
+                  {' · '}
+                  <a href="/image-exif-viewer/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    EXIF Viewer
+                  </a>
+                  {' · '}
+                  <a href="/image-exif-remover/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    EXIF Remover
                   </a>
                 </div>
               </div>

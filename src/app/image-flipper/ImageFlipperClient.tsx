@@ -31,7 +31,6 @@ import {
   Shield,
   Zap,
   Globe,
-  Layers,
   Trash2,
   ArrowLeft,
   FileImage,
@@ -508,9 +507,6 @@ export default function ImageFlipperClient() {
         <section className="bg-background scroll-mt-14" id="flip-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
             <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Flip Tool
-              </div>
               <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
                 Flip Your Image Now
               </h1>
@@ -1141,69 +1137,27 @@ export default function ImageFlipperClient() {
             {/* Internal links to related image tools */}
             <div className="mt-6">
               <div className="text-[10px] sm:text-[11px] font-semibold text-white/60 uppercase tracking-wider mb-2">
-                Related Image Tools
+                More Free Image Tools
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-[10px] sm:text-[11px]">
-                <a
-                  href="/image-resizer/"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
-                >
-                  <Layers className="h-3 w-3" /> Image Resizer
-                </a>
-                <a
-                  href="/image-cropper/"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
-                >
-                  <Palette className="h-3 w-3" /> Image Cropper
-                </a>
-                <a
-                  href="/image-rotator/"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
-                >
-                  <RotateCw className="h-3 w-3" /> Image Rotator
-                </a>
-                <a
-                  href="/bulk-image-resizer/"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
-                >
-                  <Layers className="h-3 w-3" /> Bulk Image Resizer
-                </a>
-                <a
-                  href="/image-to-pixel/"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
-                >
-                  <Layers className="h-3 w-3" /> Pixel Art
-                </a>
-                <a
-                  href="/image-to-bw/"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
-                >
-                  <Palette className="h-3 w-3" /> B&amp;W Converter
-                </a>
-                <a
-                  href="/image-to-blur/"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
-                >
-                  <Layers className="h-3 w-3" /> Image Blur
-                </a>
-                <a
-                  href="/image-upscaler/"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
-                >
-                  <Layers className="h-3 w-3" /> Image Upscaler
-                </a>
-                <a
-                  href="/image-to-oil-painting/"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
-                >
-                  <Palette className="h-3 w-3" /> Oil Painting
-                </a>
-                <a
-                  href="/image-to-pdf/"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 font-semibold no-underline transition-colors"
-                >
-                  <Layers className="h-3 w-3" /> Image to PDF
-                </a>
+              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px] sm:text-[11px]">
+                <a href="/image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Resizer</a>{' · '}
+                <a href="/image-cropper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Cropper</a>{' · '}
+                <a href="/image-rotator/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Rotator</a>{' · '}
+                <a href="/bulk-image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">Bulk Image Resizer</a>{' · '}
+                <a href="/image-to-pixel/" className="text-white/80 underline underline-offset-2 hover:text-white">Pixel Art</a>{' · '}
+                <a href="/image-to-bw/" className="text-white/80 underline underline-offset-2 hover:text-white">B&amp;W Converter</a>{' · '}
+                <a href="/image-to-blur/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Blur</a>{' · '}
+                <a href="/image-upscaler/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Upscaler</a>{' · '}
+                <a href="/image-to-oil-painting/" className="text-white/80 underline underline-offset-2 hover:text-white">Oil Painting</a>{' · '}
+                <a href="/image-to-pdf/" className="text-white/80 underline underline-offset-2 hover:text-white">Image to PDF</a>{' · '}
+                <a href="/image-combiner/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Combiner</a>{' · '}
+                <a href="/image-color-picker/" className="text-white/80 underline underline-offset-2 hover:text-white">Color Picker</a>{' · '}
+                <a href="/image-collage/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Collage</a>{' · '}
+                <a href="/image-watermark/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Watermark</a>{' · '}
+                <a href="/image-border/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Border</a>{' · '}
+                <a href="/image-splitter/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Splitter</a>{' · '}
+                <a href="/image-exif-viewer/" className="text-white/80 underline underline-offset-2 hover:text-white">EXIF Viewer</a>{' · '}
+                <a href="/image-exif-remover/" className="text-white/80 underline underline-offset-2 hover:text-white">EXIF Remover</a>
               </div>
             </div>
           </div>
