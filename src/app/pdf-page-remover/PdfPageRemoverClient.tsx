@@ -750,6 +750,313 @@ export default function PdfPageRemoverClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to removing pages from a PDF">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  PDF Page Remover: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about removing pages from a PDF — picking pages by thumbnail, dropping blanks, trimming covers, and downloading a smaller file.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a PDF Page Remover?</h3>
+                <p>
+                  A <strong>PDF Page Remover</strong> is a tool that lets you pick the pages you
+                  want gone from a PDF and download a fresh file with only the pages you kept.
+                  You see every page as a thumbnail, click the ones you want to drop, click
+                  Remove Pages, and the tool saves a new PDF without those pages. The order of
+                  the remaining pages stays the same.
+                </p>
+                <p>
+                  Think of it as a pair of scissors for PDF pages. You see every page as a small
+                  preview, click the ones you do not need, and the tool snips them out. The new
+                  PDF you download is shorter and cleaner, with only the pages you decided to
+                  keep. The original file on your device is never modified.
+                </p>
+                <p>
+                  This is different from a PDF Splitter (which breaks a PDF into many files) and
+                  a PDF Extractor (which pulls only the pages you pick into a new file). The
+                  Page Remover does the opposite — it takes one PDF and gives back one PDF with
+                  the pages you marked removed. Use it for trimming blanks, dropping covers, and
+                  cutting the dead weight from a file.
+                </p>
+
+                <h3>Why Use Our Free PDF Page Remover?</h3>
+                <p>Here are five reasons people pick our tool:</p>
+                <ul>
+                  <li>
+                    <strong>Visual thumbnails.</strong> Every page renders as a thumbnail so
+                    you can see exactly what you are removing. No more deleting page 7 by
+                    accident because you confused the page number with the file size.
+                  </li>
+                  <li>
+                    <strong>Click to mark.</strong> Tap each thumbnail you want to drop. A red
+                    badge shows how many pages you marked. Mark one, two, or twenty — the tool
+                    handles them all in one pass.
+                  </li>
+                  <li>
+                    <strong>Keeps order intact.</strong> The pages you keep stay in their
+                    original order. No reordering, no reshuffling — just a shorter PDF with the
+                    same sequence as the source file.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> The pdf.js library renders the
+                    thumbnails and pdf-lib rebuilds the new PDF. No upload, no signup, no
+                    server. Your file stays on your device.
+                  </li>
+                  <li>
+                    <strong>Free and unlimited.</strong> Remove pages from one PDF or a
+                    hundred. No watermarks, no daily limits, no hidden fees. The tool is free
+                    forever.
+                  </li>
+                </ul>
+
+                <h3>How Removing Pages Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool relies on two open-source JavaScript libraries.
+                  The <strong>pdf.js</strong> library reads your PDF and draws every page onto a
+                  small canvas, which becomes the thumbnail you see. The <strong>pdf-lib</strong>
+                  library rebuilds the new PDF without the pages you marked.
+                </p>
+                <p>
+                  When you click Remove Pages, pdf-lib loads your source PDF into memory. It
+                  walks through the page list and skips any page index you marked. For each kept
+                  page, it calls <code>copyPages()</code> to clone the page object into the new
+                  PDF, preserving all text, fonts, images, and links. The result is saved as a
+                  fresh file you can download.
+                </p>
+                <p>
+                  All of this happens inside your browser. The original PDF on your device is
+                  never touched. The new file you download is a separate copy that simply omits
+                  the pages you marked. If you want a page back, re-upload the original and pick
+                  a different set.
+                </p>
+
+                <h3>Step-by-Step: Using the PDF Page Remover</h3>
+                <p>Follow these four steps to remove pages from any PDF:</p>
+                <ol>
+                  <li>
+                    <strong>Upload your PDF.</strong> Click the drop zone, drag a file onto it,
+                    or paste from your clipboard. The tool reads the PDF with pdf.js and renders
+                    a thumbnail for every page. You see the whole document as a grid.
+                  </li>
+                  <li>
+                    <strong>Click pages to mark.</strong> Tap each thumbnail you want to
+                    remove. A red badge on the thumbnail shows it is marked. A counter at the
+                    top shows the total number of pages marked. Mark as many or as few as you
+                    need.
+                  </li>
+                  <li>
+                    <strong>Keep at least one page.</strong> A PDF must have at least one page.
+                    If you mark every page, the tool warns you and stops. Pick at least one
+                    page to keep, then click Remove Pages.
+                  </li>
+                  <li>
+                    <strong>Click Remove Pages and download.</strong> The tool calls pdf-lib to
+                    build a new PDF without the pages you marked. Click Download to save the
+                    trimmed PDF. The original on your device stays untouched.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of Removing PDF Pages</h3>
+                <p>Here are three real jobs where a Page Remover saves the day:</p>
+                <ul>
+                  <li>
+                    <strong>Drop blank pages from a scan.</strong> A 30-page scan has 12 blank
+                    back-sides because the document was single-sided. The user uploads the PDF,
+                    clicks each blank thumbnail, hits Remove Pages, and downloads an 18-page
+                    clean PDF. Smaller file, no blanks to skip past.
+                  </li>
+                  <li>
+                    <strong>Trim a cover and back page.</strong> A user has a 50-page report
+                    with a heavy cover page and a back-page ad they do not need. They upload the
+                    PDF, click the cover and the back page, hit Remove Pages, and download a
+                    48-page focused PDF. Less to scroll through.
+                  </li>
+                  <li>
+                    <strong>Clean a phone scan for email.</strong> A PDF from a phone has 5
+                    pages of ads and disclaimers tacked on the end. The user uploads, clicks the
+                    5 ad pages, hits Remove Pages, and downloads a smaller PDF that fits under
+                    the email size limit. No software install needed.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a PDF Page Remover? Industries and Roles</h3>
+                <p>Lots of people need to drop pages from a PDF. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Legal — filings and briefs.</strong> Lawyers drop the cover page,
+                    blank signature pages, and duplicate exhibits from a 100-page filing before
+                    they send it to opposing counsel. The new PDF is shorter and focused.
+                  </li>
+                  <li>
+                    <strong>Real estate — listing packets.</strong> Agents drop the cover, the
+                    agent bio, and the back-page disclaimers from a listing packet before they
+                    send it to a buyer. The buyer sees only the property photos and disclosures.
+                  </li>
+                  <li>
+                    <strong>Education — worksheets and answer keys.</strong> Teachers drop the
+                    answer key page from a worksheet before they hand the PDF to students. The
+                    answer key stays on the original file for the teacher to reference.
+                  </li>
+                  <li>
+                    <strong>Accounting — receipts and statements.</strong> Accountants drop
+                    blank pages and ad pages from a multi-month statement PDF before they file
+                    it. The new PDF is smaller, easier to search, and free of clutter.
+                  </li>
+                  <li>
+                    <strong>Personal — phone scans.</strong> Anyone with a phone-scanned PDF
+                    can drop blank back-sides and ad pages before they share the file. The Page
+                    Remover runs in the browser — no app to install, no signup.
+                  </li>
+                </ul>
+
+                <h3>PDF Page Remover Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about removing pages from a PDF. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Thumbnail</strong></dt>
+                    <dd>A small preview image of a page. The Remover shows one thumbnail per
+                    page so you can see exactly what each page looks like before you mark it
+                    for removal.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Mark</strong></dt>
+                    <dd>Click a thumbnail to mark it for removal. A red badge shows the page is
+                    marked. Click again to unmark. You can mark as many pages as you want.
+                  </dd>
+                  </div>
+                  <div>
+                    <dt><strong>Remove</strong></dt>
+                    <dd>Drop a marked page from the final PDF. The page is not deleted from the
+                    original file — only the new PDF you download skips the pages you marked.
+                  </dd>
+                  </div>
+                  <div>
+                    <dt><strong>Keep</strong></dt>
+                    <dd>Any page you did not mark stays in the new PDF, in its original
+                    position. The order of kept pages never changes. Only the marked pages
+                    drop out.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>copyPages()</strong></dt>
+                    <dd>A method in pdf-lib that clones a page object from the source PDF into
+                    the new PDF, keeping all text, fonts, images, and links intact. The Remover
+                    uses it to rebuild the file with only the kept pages.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>pdf.js</strong></dt>
+                    <dd>The Mozilla PDF.js library. It reads PDF files and draws pages onto a
+                    canvas, which the Remover uses to render thumbnails for the visual grid.
+                  </dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your trimmed PDF will be clean and small:</p>
+                <ul>
+                  <li>
+                    <strong>Review every thumbnail before you start.</strong> Scroll through
+                    the whole grid first. Note which pages are blank, ad pages, or extras. Then
+                    start marking. Saves you from removing a page you wanted to keep.
+                  </li>
+                  <li>
+                    <strong>Mark blanks in batches.</strong> If the scan has 10 blank
+                    back-sides, mark all 10 before you click Remove Pages. One pass is faster
+                    than 10 small runs.
+                  </li>
+                  <li>
+                    <strong>Keep at least one page.</strong> A PDF must have at least one page.
+                    If you mark every page, the tool warns you. Keep at least one page so the
+                    file is valid.
+                  </li>
+                  <li>
+                    <strong>Check the file size after.</strong> Open the downloaded PDF in your
+                    reader. Confirm the marked pages are gone, the order of kept pages is right,
+                    and the file size is smaller. If anything looks off, re-upload the original
+                    and try again.
+                  </li>
+                  <li>
+                    <strong>Use Remove before Reorder.</strong> If you need to remove pages and
+                    reorder what stays, remove first. Fewer pages means less dragging in the
+                    Reorder tool. Chain the two tools for a full cleanup pass.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most page-removal problems:</p>
+                <ul>
+                  <li>
+                    <strong>Marking the wrong page.</strong> Thumbnail order matches the file
+                    order, but page numbers may differ if the cover is unnumbered. Always look
+                    at the thumbnail content, not the page number, before you mark.
+                  </li>
+                  <li>
+                    <strong>Forgetting to keep at least one page.</strong> If you mark every
+                    page, the tool stops and warns you. Pick at least one page to keep so the
+                    new PDF is valid.
+                  </li>
+                  <li>
+                    <strong>Confusing remove with extract.</strong> The Page Remover drops
+                    pages from one PDF and gives back one PDF. The PDF Extractor pulls only the
+                    pages you pick into one new PDF. Same effect, different starting point —
+                    remove what you do not need vs. keep what you want.
+                  </li>
+                  <li>
+                    <strong>Expecting Remove to reorder.</strong> The Remover only drops pages.
+                    The order of kept pages stays exactly as in the source. To reorder, use the
+                    PDF Page Reorder tool or the PDF Organizer after you remove.
+                  </li>
+                </ul>
+
+                <h3>PDF Page Remover vs Other PDF Tools</h3>
+                <p>
+                  A <strong>PDF Page Extractor</strong> pulls only the pages you pick into one
+                  new PDF. It is the inverse of the Remover — Extractor keeps what you list,
+                  Remover drops what you mark. Both produce one PDF. Use Extractor when you know
+                  exactly which pages you want, and Remover when you know which pages you do not
+                  want.
+                </p>
+                <p>
+                  A <strong>PDF Splitter</strong> breaks one PDF into many separate PDF files,
+                  one per page or one per range. Use it when you want many small files, not one
+                  shorter file. The Remover always returns one PDF.
+                </p>
+                <p>
+                  The <strong>PDF Page Remover</strong> is the right tool when you have one PDF
+                  with extra pages and want one shorter PDF. Most users keep Remove, Extract,
+                  and Split bookmarked and pick the one that matches the job. For a combined
+                  reorder and trim, use the PDF Organizer which does both.
+                </p>
+
+                <h3>Ready to Remove Pages From Your PDF?</h3>
+                <p>
+                  You now know what a PDF Page Remover is, how it works, who uses it, and what
+                  mistakes to avoid. The next step is to try it yourself. Open the tool above,
+                  upload your PDF, click each thumbnail you want to drop, and click Remove
+                  Pages. In a few seconds you will have a smaller PDF with only the pages you
+                  kept. It is free, private, and runs fully inside your browser.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the PDF Page Remover above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

@@ -736,6 +736,309 @@ export default function PdfPageReorderClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to reordering pages in a PDF">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  PDF Page Reorder: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about rearranging PDF pages — drag-and-drop on desktop, up and down arrows on mobile, one-click reverse, and how to rebuild the file.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a PDF Page Reorder Tool?</h3>
+                <p>
+                  A <strong>PDF Page Reorder tool</strong> lets you change the order of pages in
+                  a PDF without deleting or rotating anything. You see every page as a
+                  thumbnail, drag the thumbnails into the order you want, click Reorder Pages,
+                  and the tool builds a fresh PDF with the pages in your chosen sequence.
+                </p>
+                <p>
+                  Think of it as shuffling a deck of cards. You see every card on the table,
+                  pick them up in any order you want, and put them back as a new deck. The
+                  cards themselves are unchanged — only their order. The new PDF reads in the
+                  order you picked, from start to finish.
+                </p>
+                <p>
+                  A Reorder tool is the right pick when the page content is fine but the
+                  sequence is off. Use it after a Word export that scrambled the chapter order,
+                  after a phone scan that landed pages out of order, or any time a PDF needs
+                  its pages moved around but nothing removed.
+                </p>
+
+                <h3>Why Use Our Free PDF Page Reorder Tool?</h3>
+                <p>Here are five reasons people pick our tool:</p>
+                <ul>
+                  <li>
+                    <strong>Drag-and-drop on desktop.</strong> Use your mouse to drag any
+                    thumbnail up or down the list. Release when the page is where you want it.
+                    Fast and visual — no typing page numbers.
+                  </li>
+                  <li>
+                    <strong>Up and down arrows on mobile.</strong> Small screens make
+                    drag-and-drop awkward. Every thumbnail has up and down arrow buttons. Tap to
+                    move a page earlier or later with precision.
+                  </li>
+                  <li>
+                    <strong>One-click reverse.</strong> Want the whole document backwards? Click
+                    Reverse and the list flips end-to-end in one tap. Great for slide decks,
+                    comic-style reads, or reversing an accidental inverted export.
+                  </li>
+                  <li>
+                    <strong>Live page numbers.</strong> The page number on each thumbnail
+                    updates as you drag. You always know which physical page ends up where,
+                    before you click Reorder Pages.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> The pdf.js library renders the
+                    thumbnails and pdf-lib rebuilds the new PDF. No upload, no signup, no
+                    server. Your file stays on your device.
+                  </li>
+                </ul>
+
+                <h3>How Page Reordering Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool relies on two open-source JavaScript libraries.
+                  The <strong>pdf.js</strong> library reads your PDF and draws every page onto a
+                  small canvas, which becomes the thumbnail you see. The <strong>pdf-lib</strong>
+                  library rebuilds the new PDF in the order you picked.
+                </p>
+                <p>
+                  When you click Reorder Pages, pdf-lib loads your source PDF into memory. It
+                  walks through your ordered list of page numbers. For each entry, it calls
+                  <code>copyPages()</code> to clone that page object from the source PDF and
+                  adds it to the new PDF in that position. Pages that appear twice in your list
+                  would appear twice in the output, but the tool prevents duplicates by default.
+                </p>
+                <p>
+                  After every page is added in your chosen order, the tool saves the PDFDocument
+                  as a fresh file you can download. Your original PDF on your device is never
+                  modified. The new file is a separate copy with the same pages in a different
+                  sequence.
+                </p>
+
+                <h3>Step-by-Step: Using the PDF Page Reorder Tool</h3>
+                <p>Follow these four steps to reorder pages in any PDF:</p>
+                <ol>
+                  <li>
+                    <strong>Upload your PDF.</strong> Click the drop zone, drag a file onto it,
+                    or paste from your clipboard. The tool reads the PDF with pdf.js and renders
+                    a thumbnail for every page. You see the whole document as a vertical list.
+                  </li>
+                  <li>
+                    <strong>Reorder the thumbnails.</strong> On a desktop, drag any thumbnail up
+                    or down the list to a new spot. On a phone, tap the up or down arrow on each
+                    thumbnail to move it one position at a time. Page numbers update as you go.
+                  </li>
+                  <li>
+                    <strong>Use Reverse for a full flip.</strong> If you want the whole document
+                    backwards, click the Reverse button. The list flips end-to-end in one tap.
+                    Use this when an export came out inverted.
+                  </li>
+                  <li>
+                    <strong>Click Reorder Pages.</strong> The tool calls pdf-lib to build a new
+                    PDF with the pages in your chosen order. Click Download to save the
+                    reordered PDF. The original on your device stays untouched.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of Reordering a PDF</h3>
+                <p>Here are three real jobs where a Page Reorder tool saves the day:</p>
+                <ul>
+                  <li>
+                    <strong>Fix a scrambled Word export.</strong> A user exports a 25-page Word
+                    document to PDF and pages 4, 5, and 6 ended up between pages 18 and 19. They
+                    upload the PDF, drag pages 4, 5, and 6 back to their right spots, click
+                    Reorder Pages, and download. The new PDF reads in the right order.
+                  </li>
+                  <li>
+                    <strong>Reverse an inverted slide deck.</strong> A teacher exports 30
+                    slides and the deck came out last-slide-first. They upload the PDF, click
+                    the Reverse button, and click Reorder Pages. The new PDF starts at slide 1
+                    and ends at slide 30, as expected.
+                  </li>
+                  <li>
+                    <strong>Move the cover to the front.</strong> A user has a 12-page PDF where
+                    the cover page ended up in position 7. They upload the PDF, drag the cover
+                    to position 1, click Reorder Pages, and download. The cover now leads the
+                    document as it should.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a PDF Page Reorder Tool? Industries and Roles</h3>
+                <p>Lots of people need to fix the order of pages in a PDF. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Education — worksheets and slides.</strong> Teachers export slides
+                    or worksheets to PDF and the page order comes out wrong. They reorder the
+                    PDF so students see the pages in the right sequence.
+                  </li>
+                  <li>
+                    <strong>Legal — contracts and briefs.</strong> Lawyers receive contracts
+                    where the signature page ended up in the middle. They reorder the PDF so
+                    the signature page is last, where it belongs.
+                  </li>
+                  <li>
+                    <strong>Real estate — listing packets.</strong> Agents combine photos,
+                    disclosures, and forms into one PDF and the cover ended up at the back. They
+                    reorder so the cover leads and the photos follow in order.
+                  </li>
+                  <li>
+                    <strong>Personal — phone scans.</strong> Anyone with a phone scan where the
+                    pages landed in a messy order can drag them into the right sequence before
+                    they share the PDF. No app install, no signup.
+                  </li>
+                  <li>
+                    <strong>Self-publishing — manuscripts.</strong> Authors move the dedication
+                    page, the table of contents, and the first chapter into the right order in a
+                    manuscript PDF before they send it to beta readers.
+                  </li>
+                </ul>
+
+                <h3>PDF Page Reorder Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about reordering a PDF. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Thumbnail</strong></dt>
+                    <dd>A small preview image of a page. The Reorder tool shows one thumbnail
+                    per page in a vertical list so you can see and move each page.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Reorder</strong></dt>
+                    <dd>Changing the position of a page in the document. You drag a thumbnail
+                    up or down (or tap arrows on mobile) to move a page earlier or later in
+                    the final PDF.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Reverse</strong></dt>
+                    <dd>Flipping the whole page list end-to-end in one click. The first page
+                    becomes last, the last becomes first, and so on. Useful for inverted
+                    exports and comic-style reads.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Order</strong></dt>
+                    <dd>The sequence of page numbers in your new PDF. You set the order by
+                    dragging thumbnails. The new PDF has the same pages as the source, just in
+                    your chosen order.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>copyPages()</strong></dt>
+                    <dd>A method in pdf-lib that clones a page object from the source PDF into
+                    the new PDF. The Reorder tool walks through your ordered list and calls
+                    this method for each entry.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Drag and Drop</strong></dt>
+                    <dd>A user interface pattern where you click a thumbnail, hold the mouse,
+                    move it to a new spot, and release to drop it there. The Reorder tool uses
+                    drag-and-drop on desktop and up and down arrows on mobile.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your reordered PDF will read in the right order:</p>
+                <ul>
+                  <li>
+                    <strong>Review every thumbnail before you start.</strong> Scroll through
+                    the whole list first. Note which pages are out of place. Then start
+                    dragging. Saves you from missing a page later.
+                  </li>
+                  <li>
+                    <strong>Use Reverse for full inversions.</strong> If the whole document is
+                    backwards, click Reverse once instead of dragging every page. One tap
+                    flips the entire list end-to-end.
+                  </li>
+                  <li>
+                    <strong>Use up and down arrows on mobile.</strong> Drag-and-drop is awkward
+                    on small touch screens. Tap the up arrow to move a page earlier, tap the
+                    down arrow to move it later. Precise and reliable.
+                  </li>
+                  <li>
+                    <strong>Keep batches under 30 pages.</strong> Browsers have memory limits
+                    and each thumbnail is a canvas. If your PDF has 200 pages, reorder the first
+                    30, download, then reorder the next 30 of the result.
+                  </li>
+                  <li>
+                    <strong>Test the download before you close the tab.</strong> Open the new
+                    PDF in your reader and confirm the order is right. If anything looks off,
+                    re-upload the original and try again — the original file is never changed.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most reorder problems:</p>
+                <ul>
+                  <li>
+                    <strong>Confusing source and target positions.</strong> When you drag a
+                    page, it lands where you drop it — not before or after. Watch the page
+                    numbers update as you drag so you know exactly where the page will end up.
+                  </li>
+                  <li>
+                    <strong>Expecting Reorder to delete or rotate.</strong> The Reorder tool
+                    only changes page order. To delete pages, use the PDF Page Remover. To
+                    rotate, use the PDF Rotator. To do all three in one view, use the PDF
+                    Organizer.
+                  </li>
+                  <li>
+                    <strong>Forgetting to download.</strong> The list you see is just a
+                    preview. The new PDF is only created when you click Reorder Pages. Always
+                    click the button and download before you close the tab.
+                  </li>
+                  <li>
+                    <strong>Trying to duplicate a page.</strong> The Reorder tool moves pages,
+                    it does not duplicate them. Each source page appears once in the new PDF.
+                    To duplicate a page, you would need a different tool.
+                  </li>
+                </ul>
+
+                <h3>PDF Page Reorder vs Other PDF Tools</h3>
+                <p>
+                  A <strong>PDF Organizer</strong> also lets you reorder pages, but adds
+                  rotate and delete in the same view. Use the Organizer when you need more than
+                  just reordering. Use the Reorder tool when reordering is the only fix you
+                  need — the interface is simpler and the focus is tighter.
+                </p>
+                <p>
+                  A <strong>PDF Extractor</strong> pulls only the pages you list into a new
+                  PDF, in the order you list them. It is similar to Reorder in that you can
+                  type a new order, but Extractor also drops the pages you did not list. Use
+                  Reorder to keep all pages and just move them, Extractor to keep only some.
+                </p>
+                <p>
+                  The <strong>PDF Page Reorder</strong> tool is the right pick when the page
+                  content is fine and only the sequence needs to change. Most users keep
+                  Reorder, Organizer, and Extractor bookmarked and pick the one that matches
+                  the job. For a combined reorder, rotate, and delete, use the Organizer.
+                </p>
+
+                <h3>Ready to Reorder Your PDF Pages?</h3>
+                <p>
+                  You now know what a PDF Page Reorder tool is, how it works, who uses it, and
+                  what mistakes to avoid. The next step is to try it yourself. Open the tool
+                  above, upload your PDF, drag the thumbnails into the order you want (or use
+                  the up and down arrows on mobile), and click Reorder Pages. In a few seconds
+                  you will have a new PDF with the pages in your chosen order. It is free,
+                  private, and runs fully inside your browser.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the PDF Page Reorder tool above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

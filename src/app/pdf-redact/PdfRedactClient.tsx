@@ -979,6 +979,321 @@ export default function PdfRedactClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to redacting sensitive text in a PDF">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  PDF Redact: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about redacting a PDF — finding text by keyword, drawing black boxes, match options, and how to hide sensitive info before sharing.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a PDF Redact Tool?</h3>
+                <p>
+                  A <strong>PDF Redact tool</strong> lets you type a keyword or phrase, and the
+                  tool searches every page of your PDF for matches and draws a solid black
+                  rectangle over every match. The text is hidden behind a black box on every
+                  page. You download the new PDF and the matches are no longer visible to
+                  anyone who opens the file.
+                </p>
+                <p>
+                  Think of it as a black marker pen for digital text. You tell the tool which
+                  word or phrase to hide, and it covers every occurrence with a black box. The
+                  page content stays in place — only the matching text is covered. Perfect for
+                  hiding names, phone numbers, account numbers, or any sensitive info before
+                  you share the file.
+                </p>
+                <p>
+                  This tool covers text visually. The text itself is still inside the PDF
+                  file, but it is hidden behind a black rectangle. Anyone with a PDF editor
+                  could move or delete the boxes and the text would show again. For true
+                  redaction that removes the text data from the file, use Adobe Acrobat. This
+                  tool is the easy, free way to visually hide text in a PDF for everyday
+                  sharing.
+                </p>
+
+                <h3>Why Use Our Free PDF Redact Tool?</h3>
+                <p>Here are five reasons people pick our tool:</p>
+                <ul>
+                  <li>
+                    <strong>Find every match.</strong> Type a word or phrase. The tool
+                    searches every page of the PDF and finds every match. See the total count
+                    before you redact so you know exactly how many boxes will be drawn.
+                  </li>
+                  <li>
+                    <strong>Solid black boxes.</strong> Every match is covered with a solid
+                    black rectangle that fully hides the text. No see-through gaps, no faint
+                    outlines, no leaking of the underlying characters.
+                  </li>
+                  <li>
+                    <strong>Case-sensitive and whole-word.</strong> Turn on case-sensitive to
+                    match exact case. Turn on whole-word to match only full words. Combine
+                    both for precise redaction that does not over-cover or miss variants.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> The pdf.js library finds the text,
+                    and pdf-lib draws the boxes. No upload, no signup, no server. Your file
+                    stays on your device.
+                  </li>
+                  <li>
+                    <strong>Free and unlimited.</strong> Redact one PDF or a hundred. No
+                    watermarks, no daily limits, no hidden fees. The tool is free forever.
+                  </li>
+                </ul>
+
+                <h3>How PDF Redaction Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool uses two open-source JavaScript libraries. The
+                  <strong>pdf.js</strong> library reads the text on every page of your PDF
+                  and finds every match for your keyword, with the exact position and size of
+                  each text item. The <strong>pdf-lib</strong> library then loads the same PDF
+                  and draws a solid black rectangle on top of every match.
+                </p>
+                <p>
+                  When you click Find and Redact, pdf.js walks through every page, extracts
+                  the text items, and matches your keyword with the case and word options you
+                  picked. For each match, it records the page index and the X, Y, width, and
+                  height of the text. Then pdf-lib loads the PDF, walks through the matches,
+                  and calls <code>page.drawRectangle()</code> for each one with a solid black
+                  fill color and a small padding around the text to make sure it is fully
+                  covered.
+                </p>
+                <p>
+                  After every box is drawn, the tool saves the PDFDocument as a fresh file
+                  you can download. The original PDF on your device is never modified. The new
+                  file is a separate copy with the matching text covered by solid black
+                  rectangles on every page.
+                </p>
+
+                <h3>Step-by-Step: Using the PDF Redact Tool</h3>
+                <p>Follow these four steps to redact text in any PDF:</p>
+                <ol>
+                  <li>
+                    <strong>Upload your PDF.</strong> Click the drop zone, drag a file onto
+                    it, or paste from your clipboard. The tool reads the file with pdf.js.
+                    Your file stays on your device. Scanned PDFs need OCR first.
+                  </li>
+                  <li>
+                    <strong>Type the keyword.</strong> Type the word or phrase you want to
+                    redact. Turn on case-sensitive if you need exact case. Turn on
+                    whole-word if you need only full words. See the total match count before
+                    you commit.
+                  </li>
+                  <li>
+                    <strong>Review the match count.</strong> The tool shows how many matches
+                    were found on every page. Make sure the count is right. If it is zero,
+                    check your spelling, toggle case-sensitive, or confirm the PDF has a text
+                    layer.
+                  </li>
+                  <li>
+                    <strong>Click Find and Redact.</strong> The tool draws a solid black
+                    rectangle over every match. Click Download to save the redacted PDF. The
+                    original on your device stays untouched.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of Redacting a PDF</h3>
+                <p>Here are three real jobs where a Redact tool saves the day:</p>
+                <ul>
+                  <li>
+                    <strong>Hide names in a contract.</strong> A lawyer needs to share a
+                    10-page contract with a third party but wants to hide the names of the
+                    parties. They upload the PDF, type each name in turn, click Find and
+                    Redact, and download. Every occurrence of each name is covered by a black
+                    box.
+                  </li>
+                  <li>
+                    <strong>Redact account numbers in a statement.</strong> An accountant
+                    needs to share a bank statement PDF with a vendor but wants to hide the
+                    account number. They upload the PDF, type the account number, click Find
+                    and Redact, and download. Every occurrence of the account number is
+                    covered.
+                  </li>
+                  <li>
+                    <strong>Hide pricing in a report.</strong> A consultant shares a
+                    competitor analysis report with a client but wants to hide the price
+                    figures. They upload the PDF, type the dollar amounts in turn, click Find
+                    and Redact, and download. The pricing is hidden throughout the document.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a PDF Redact Tool? Industries and Roles</h3>
+                <p>Lots of people need to hide sensitive info in a PDF before they share it. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Legal — contracts and briefs.</strong> Lawyers hide party names,
+                    settlement amounts, and privileged info in contracts and briefs before
+                    they file or share the PDF with opposing counsel or third parties.
+                  </li>
+                  <li>
+                    <strong>Healthcare — medical records.</strong> Doctors and clinics hide
+                    patient names, dates of birth, and IDs in medical records before they
+                    share the PDF with researchers or external partners.
+                  </li>
+                  <li>
+                    <strong>Finance — statements and invoices.</strong> Accountants hide
+                    account numbers, salary figures, and pricing in financial statements and
+                    invoices before they share the PDF with vendors or auditors.
+                  </li>
+                  <li>
+                    <strong>HR — resumes and reviews.</strong> HR teams hide candidate names
+                    and personal info in resumes, and hide employee names in performance
+                    reviews before they share the PDF with external reviewers.
+                  </li>
+                  <li>
+                    <strong>Business — reports and proposals.</strong> Consultants hide
+                    pricing, vendor names, and internal notes in reports and proposals before
+                    they share the PDF with clients or partners. Easy privacy cleanup.
+                  </li>
+                </ul>
+
+                <h3>PDF Redact Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about redacting a PDF. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Redact</strong></dt>
+                    <dd>Hide text in a document by covering it with a solid black rectangle.
+                    The text is still inside the file but is no longer visible to anyone who
+                    opens the PDF.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Keyword</strong></dt>
+                    <dd>The word or phrase the tool searches for on every page. Every match
+                    gets a black box drawn on top. Type a single word, a name, or a longer
+                    phrase.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Case-Sensitive</strong></dt>
+                    <dd>A match option that requires exact case. Without it, the tool is
+                    case-insensitive and finds John, JOHN, and john. With it, only the
+                    exact case you typed is matched.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Whole-Word</strong></dt>
+                    <dd>A match option that requires the keyword to be a full word, not part
+                    of a larger word. Without it, john matches Johnson. With it, john only
+                    matches the standalone word john.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Text Layer</strong></dt>
+                    <dd>The searchable text inside a real PDF, as opposed to a scanned PDF
+                    which is just photos of pages. The Redact tool needs a text layer to find
+                    matches. Run OCR first if your PDF is scanned.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Visual Redaction</strong></dt>
+                    <dd>Covering text with a black rectangle without removing the text data
+                    from the file. Different from true redaction, which removes the text
+                    data entirely. This tool does visual redaction.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your redacted PDF will hide every match cleanly:</p>
+                <ul>
+                  <li>
+                    <strong>Use whole-word for names.</strong> If you redact John, turn on
+                    whole-word so you do not accidentally cover Johnson or Johnny too. The
+                    box only lands on the exact name you typed.
+                  </li>
+                  <li>
+                    <strong>Use case-sensitive for precise matches.</strong> If your keyword
+                    is a common word that could appear in many contexts, turn on
+                    case-sensitive to match only the exact case you want hidden.
+                  </li>
+                  <li>
+                    <strong>Redact one keyword at a time.</strong> Run the tool once for each
+                    keyword. Each run adds more black boxes. The result is the cumulative
+                    redaction across all keywords.
+                  </li>
+                  <li>
+                    <strong>Run OCR on scanned PDFs first.</strong> If your PDF is just photos
+                    of pages, the Redact tool finds no matches. Run an OCR tool first to add a
+                    text layer, then redact the result.
+                  </li>
+                  <li>
+                    <strong>Test on a small keyword first.</strong> Run the tool on a single
+                    keyword, check the match count and the result, then run it on more
+                    keywords. Faster than redoing a 10-keyword redaction.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most redaction problems:</p>
+                <ul>
+                  <li>
+                    <strong>Expecting true data removal.</strong> This tool covers text
+                    visually. The text data is still inside the PDF file. Anyone with a PDF
+                    editor can move or delete the black boxes and the text shows again. Use
+                    Adobe Acrobat for true data-removal redaction.
+                  </li>
+                  <li>
+                    <strong>Forgetting to use whole-word.</strong> If you redact John
+                    without whole-word, you also cover Johnson, Johnny, and any other word
+                    containing john. Always turn on whole-word for names.
+                  </li>
+                  <li>
+                    <strong>Redacting a scanned PDF.</strong> Scanned PDFs are photos, not
+                    text. The tool finds no matches. Run an OCR tool first to add a text
+                    layer, then redact the result.
+                  </li>
+                  <li>
+                    <strong>Forgetting to download.</strong> The match count you see is a
+                    preview. The black boxes are only drawn when you click Find and Redact.
+                    Always click the button and download before you close the tab.
+                  </li>
+                </ul>
+
+                <h3>PDF Redact vs Other PDF Tools</h3>
+                <p>
+                  A <strong>PDF Watermark tool</strong> stamps one big piece of text on every
+                  page. It does not search for or hide existing text. Use Watermark to add
+                  DRAFT or CONFIDENTIAL stamps. Use Redact to hide existing sensitive text on
+                  the page.
+                </p>
+                <p>
+                  A <strong>PDF Metadata Viewer</strong> edits the file info panel — title,
+                  author, subject, keywords. It does not touch page content. Use the
+                  Metadata Viewer to clean file info, and use Redact to hide text on the
+                  pages. Most privacy cleanups use both tools together.
+                </p>
+                <p>
+                  The <strong>PDF Redact</strong> tool is the right pick when you need to
+                  hide specific words or phrases in the page content of a PDF. Most users
+                  keep Redact, Watermark, and the Metadata Viewer bookmarked and pick the
+                  one that matches the job. For maximum privacy, run all three on the same
+                  PDF before you share it.
+                </p>
+
+                <h3>Ready to Redact Your PDF?</h3>
+                <p>
+                  You now know what a PDF Redact tool is, how it works, who uses it, and what
+                  mistakes to avoid. The next step is to try it yourself. Open the tool above,
+                  upload your PDF, type the keyword you want to hide, pick case-sensitive or
+                  whole-word if you need them, and click Find and Redact. In a few seconds
+                  you will have a new PDF with every match covered by a solid black box. It
+                  is free, private, and runs fully inside your browser.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the PDF Redact tool above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

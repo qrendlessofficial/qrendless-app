@@ -1002,6 +1002,317 @@ export default function PdfPageNumbersClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to adding page numbers to a PDF">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  PDF Page Numbers: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about adding page numbers to a PDF — positions, formats, fonts, sizes, and how to start numbering from any page.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a PDF Page Numbers Tool?</h3>
+                <p>
+                  A <strong>PDF Page Numbers tool</strong> stamps a small number on every page of
+                  a PDF file. You pick the position (top or bottom, left, center, or right), the
+                  format (plain number, Page 1, 1 of N, or 1/N), the font, the size, and the
+                  starting page. The tool loops through every page and draws the right number on
+                  top.
+                </p>
+                <p>
+                  Think of it as a printed book page number, but added to a PDF after the fact.
+                  Once you click Add Page Numbers, every page shows its number in the position
+                  you picked, with the format you picked. Anyone who opens the PDF can see the
+                  numbers and use them to navigate or reference the file.
+                </p>
+                <p>
+                  This is different from a digital bookmark or thumbnail — the numbers are drawn
+                  directly on the page, just like text. They show up in print, in any PDF reader,
+                  and stay in the file forever. Use Page Numbers for reports, contracts, essays,
+                  scans, and any document people will reference by page.
+                </p>
+
+                <h3>Why Use Our Free PDF Page Numbers Tool?</h3>
+                <p>Here are five reasons people pick our tool:</p>
+                <ul>
+                  <li>
+                    <strong>Six positions.</strong> Pick top-left, top-center, top-right,
+                    bottom-left, bottom-center, or bottom-right. Bottom-center is the most common
+                    choice and matches the look of printed books.
+                  </li>
+                  <li>
+                    <strong>Four formats.</strong> Pick plain number (1, 2, 3), Page 1, 1 of N
+                    (where N is the total page count), or 1/N. Choose the format that matches the
+                    way your readers will cite the file.
+                  </li>
+                  <li>
+                    <strong>Three fonts, six sizes.</strong> Pick Helvetica for clean sans-serif,
+                    Times for classic serif, or Courier for typewriter look. Pick a size from 8
+                    to 24 points. Match the look of any document.
+                  </li>
+                  <li>
+                    <strong>Start from any page.</strong> Skip the cover by starting on page 2,
+                    or start the visible numbering at 1 on the third physical page. The tool
+                    handles start page and number start independently so you stay in control.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> The pdf-lib library loops through every
+                    page and draws the number on top. No upload, no signup, no server. Your file
+                    stays on your device.
+                  </li>
+                </ul>
+
+                <h3>How Adding Page Numbers Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool uses the <strong>pdf-lib</strong> JavaScript
+                  library, which can read a PDF, draw text on a page, and save the result. When
+                  you click Add Page Numbers, the tool follows a simple loop.
+                </p>
+                <p>
+                  For every page in the document, the tool computes the page number from the
+                  starting number you picked and the current page index. It formats the string
+                  (for example, "Page 3" or "3 of 10") using the format you chose. It then
+                  computes the X and Y coordinates from the position you picked (top or bottom,
+                  left, center, or right) and the page size. Finally, it calls
+                  <code>page.drawText()</code> to drop the number on the page in the font and
+                  size you picked.
+                </p>
+                <p>
+                  After every page is processed, the tool saves the PDFDocument as a fresh file
+                  and gives you a download link. The original text, images, and layout of your
+                  PDF stay exactly as they were. Only a small text string is added to each page.
+                </p>
+
+                <h3>Step-by-Step: Using the PDF Page Numbers Tool</h3>
+                <p>Follow these four steps to add page numbers to any PDF:</p>
+                <ol>
+                  <li>
+                    <strong>Upload your PDF.</strong> Click the drop zone, drag a file onto it,
+                    or paste from your clipboard. The tool reads the file with pdf-lib and shows
+                    the page count. Your file stays on your device.
+                  </li>
+                  <li>
+                    <strong>Pick position and format.</strong> Choose where the number goes
+                    (top or bottom, left, center, or right). Pick a format like plain number,
+                    Page 1, 1 of N, or 1/N. Pick the font and a size from 8 to 24 points.
+                  </li>
+                  <li>
+                    <strong>Set start options.</strong> Pick which physical page should start
+                    showing a number (use 2 to skip a cover). Pick what number to show on the
+                    first numbered page (use 1 to start fresh, or 4 to continue from a previous
+                    section).
+                  </li>
+                  <li>
+                    <strong>Click Add Page Numbers.</strong> The tool loops through every page
+                    and draws the right number. The result is built as a fresh PDF. Click
+                    Download to save the numbered PDF to your device.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of Numbering a PDF</h3>
+                <p>Here are three real jobs where a Page Numbers tool saves time:</p>
+                <ul>
+                  <li>
+                    <strong>Number a school essay.</strong> A student writes a 12-page essay in
+                    Google Docs, exports to PDF, and notices the page numbers are missing. They
+                    upload the PDF, pick bottom-center, plain number, size 12, start from page 1,
+                    and click Add Page Numbers. Every page is now numbered for the teacher to
+                    reference.
+                  </li>
+                  <li>
+                    <strong>Number a contract with a cover.</strong> A lawyer has a 20-page
+                    contract with a 1-page cover and wants the cover to stay clean. They upload
+                    the PDF, pick bottom-right, "Page 1" format, size 10, start on physical page
+                    2, start number at 1. The cover stays blank and pages 2 through 20 show
+                    Page 1 through Page 19.
+                  </li>
+                  <li>
+                    <strong>Number a slide deck for a Q&amp;A.</strong> A speaker exports 40
+                    slides to PDF and wants the audience to be able to call out slide numbers
+                    during the talk. They upload the deck, pick bottom-center, 1 of N format,
+                    size 10, start from page 1. Every slide is numbered and the audience can
+                    say slide 27 when they have a question.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a PDF Page Numbers Tool? Industries and Roles</h3>
+                <p>Lots of people need to add page numbers to a PDF. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Students and teachers.</strong> Students number essays and reports
+                    so teachers can cite page 3 or page 7. Teachers number worksheets and slide
+                    decks so students can follow along and reference the right page.
+                  </li>
+                  <li>
+                    <strong>Legal — contracts and briefs.</strong> Lawyers number contracts and
+                    court filings so both sides can reference page 4 of 12 during negotiations
+                    or arguments. Page numbers are required on most court filings.
+                  </li>
+                  <li>
+                    <strong>Business — reports and proposals.</strong> Consultants number every
+                    page of a proposal so the client can reference specific sections. Page
+                    numbers turn a long PDF into a navigable document.
+                  </li>
+                  <li>
+                    <strong>Accounting — statements and invoices.</strong> Accountants number
+                    multi-page financial statements so reviewers can cite page 7 of the
+                    balance sheet. Numbers make audit and review easier.
+                  </li>
+                  <li>
+                    <strong>Authors and self-publishers.</strong> Authors add page numbers to
+                    manuscript drafts so beta readers can leave feedback like fix typo on page
+                    47. Numbers make collaboration on long documents possible.
+                  </li>
+                </ul>
+
+                <h3>PDF Page Numbers Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about page numbering a PDF. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Position</strong></dt>
+                    <dd>Where on the page the number lands. Six options: top-left, top-center,
+                    top-right, bottom-left, bottom-center, and bottom-right. Bottom-center is
+                    the most common choice for printed books.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Format</strong></dt>
+                    <dd>How the page number looks as a string. Plain number shows just "3". Page
+                    shows "Page 3". Of-N shows "3 of 10". Slash-N shows "3/10". Pick the format
+                    your readers expect.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Start Page</strong></dt>
+                    <dd>The first physical page that should show a number. Set to 2 to skip a
+                    cover page. Pages before the start page stay clean with no number on them.
+                  </dd>
+                  </div>
+                  <div>
+                    <dt><strong>Start Number</strong></dt>
+                    <dd>The number to show on the first numbered page. Usually 1, but if you are
+                    continuing from a previous section you can start at 4 or 12 so the reader
+                    sees a continuous sequence.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Points</strong></dt>
+                    <dd>The unit PDF libraries use for text size. One point is 1/72 of an inch.
+                    Page numbers are typically 10 to 12 points — small enough to be unobtrusive
+                    but readable on print and screen.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Margin</strong></dt>
+                    <dd>The distance from the page edge to the page number text. The tool adds
+                    a small margin so the number does not get cut off in print. Default is
+                    small; pick medium or large for more breathing room.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your page numbers will look clean and stay readable:</p>
+                <ul>
+                  <li>
+                    <strong>Pick bottom-center for printed documents.</strong> That is where
+                    readers expect page numbers. Top-center is fine for slide decks. Bottom-right
+                    works for contracts where the page number should be easy to flip to.
+                  </li>
+                  <li>
+                    <strong>Use 1 of N for reference documents.</strong> Contracts, briefs, and
+                    reports benefit from the total page count next to each number. Readers can
+                    see at a glance they are on page 4 of 20.
+                  </li>
+                  <li>
+                    <strong>Match the font to the document.</strong> Helvetica for clean modern
+                    look. Times for academic and legal. Courier for code listings or technical
+                    documents. The number font should match the body font when possible.
+                  </li>
+                  <li>
+                    <strong>Skip the cover with start page 2.</strong> Cover pages look cleaner
+                    without a number. Set start page to 2 and start number to 1 so the cover is
+                    blank and page 2 shows "1" (or "Page 1", or "1 of N").
+                  </li>
+                  <li>
+                    <strong>Test on a 3-page PDF first.</strong> Run the tool on a short PDF,
+                    open the result, and confirm the position, format, and font look right. Then
+                    run it on the full document. Faster than redoing a 200-page PDF.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most page-numbering problems:</p>
+                <ul>
+                  <li>
+                    <strong>Forgetting to skip the cover.</strong> If you leave start page at 1,
+                    your cover shows "1" or "Page 1" right on the artwork. Always set start page
+                    to 2 (or higher) when you have a cover, title, or contents page.
+                  </li>
+                  <li>
+                    <strong>Using a font size that is too small.</strong> An 8-point number is
+                    hard to read on a print-out and invisible on a phone screen. Stick to 10 or
+                    12 points for most documents.
+                  </li>
+                  <li>
+                    <strong>Picking a position that overlaps content.</strong> If your PDF has
+                    page footers already, the bottom-center position may overlap. Check the
+                    preview or open the downloaded PDF and make sure the number does not cover
+                    existing text.
+                  </li>
+                  <li>
+                    <strong>Re-numbering an already-numbered PDF.</strong> If your PDF already
+                    has page numbers, running this tool adds a second set on top. Strip the old
+                    numbers first (or use a different position so they do not overlap).
+                  </li>
+                </ul>
+
+                <h3>PDF Page Numbers vs Other PDF Tools</h3>
+                <p>
+                  A <strong>PDF Watermark tool</strong> stamps one big centered piece of text on
+                  every page. You could type "Page 1" as a watermark, but the size and position
+                  are preset for a big centered look. Page Numbers gives you small numbers in
+                  the corner — the standard look readers expect.
+                </p>
+                <p>
+                  A <strong>PDF Add Text tool</strong> lets you place any text at any X and Y on
+                  one page or every page. You could manually add a number to every page with
+                  Add Text, but you would have to compute and type each number yourself. Page
+                  Numbers automates the loop — you set the format once, the tool fills in the
+                  right number on every page.
+                </p>
+                <p>
+                  Use <strong>Page Numbers</strong> when you want small numbered labels in the
+                  corner of every page. Use Watermark when you want a big stamp across every
+                  page. Use Add Text when you want to place a specific string at a specific spot
+                  on one page. Most users keep all three tools around and pick the right one for
+                  the job.
+                </p>
+
+                <h3>Ready to Number Your PDF?</h3>
+                <p>
+                  You now know what a PDF Page Numbers tool is, how it works, who uses it, and
+                  what mistakes to avoid. The next step is to try it yourself. Open the tool
+                  above, upload your PDF, pick a position, format, font, and size, set the start
+                  page and start number, and click Add Page Numbers. In a few seconds you will
+                  have a numbered PDF ready to share or print. It is free, private, and runs
+                  fully inside your browser.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the PDF Page Numbers tool above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

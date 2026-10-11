@@ -729,6 +729,203 @@ export default function PdfUnlockClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: COMPLETE A-TO-Z GUIDE
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to unlocking PDF files and removing passwords">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  PDF Unlock: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about removing a password from a PDF — owner vs user passwords, what this tool can and cannot do, and when to use a desktop tool for full decryption.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a PDF Unlock Tool?</h3>
+                <p>
+                  A <strong>PDF unlock tool</strong> is a tool that removes the password or permission flags from a PDF you own or have the right to unlock. The PDF format supports two kinds of password: an <strong>owner password</strong> (a permissions password) that stops readers from printing, copying, or editing, and a <strong>user password</strong> (an open password) that stops readers from opening the file at all.
+                </p>
+                <p>
+                  Our tool handles owner-password PDFs smoothly — no password needed, the tool re-saves the file without the /Encrypt dictionary and you get a clean unlocked PDF. For user-password PDFs (where you need a password to open), the tool can re-save the file using the password you type, but the result may have garbled text if the streams inside are still encrypted. For user-password PDFs with strong 256-bit AES encryption, you need a desktop tool like Adobe Acrobat, qpdf, or PDFtk. Nothing is uploaded. Nothing is sent to a server. Everything happens inside your browser.
+                </p>
+
+                <h3>Why Use Our Free PDF Unlock?</h3>
+                <p>Here are five reasons people pick our tool, with the honest limits noted:</p>
+                <ul>
+                  <li>
+                    <strong>Works on owner-password PDFs.</strong> If your PDF opens fine but you cannot print, copy, or edit it, the tool re-saves without the /Encrypt dictionary. No password needed. The result opens with no restrictions.
+                  </li>
+                  <li>
+                    <strong>Optional password for user-password PDFs.</strong> If your PDF asks for a password to open, type it in the field. The tool will try to load the file using the password and re-save it. Some PDFs may still fail if they use strong 256-bit AES encryption.
+                  </li>
+                  <li>
+                    <strong>Honest reporting.</strong> The tool tries to load and re-save. If it succeeds, you get an unlocked PDF. If it fails (strong encryption, garbled streams), the tool tells you and suggests a desktop tool.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> No software to install. No sign up. No PDF or password is ever uploaded to a server. The whole job runs inside your browser using the pdf-lib JavaScript library with the ignoreEncryption option.
+                  </li>
+                  <li>
+                    <strong>Free and unlimited.</strong> Unlock as many PDFs as you want. No watermarks, no daily limits, no hidden fees. The tool is free forever.
+                  </li>
+                </ul>
+
+                <h3>How PDF Unlocking Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool uses the <strong>pdf-lib</strong> JavaScript library with the <strong>ignoreEncryption</strong> option turned on. When you click Unlock &amp; Download, the tool does four things:
+                </p>
+                <p>
+                  First, it loads your PDF into memory, skipping the encryption check. Second, it tries to read the page count and structure. Third, it calls the pdf-lib save method without the /Encrypt dictionary, which writes a clean unlocked PDF. Fourth, it offers the file for download. For user-password PDFs, the tool tries to use the password you typed to decrypt the streams — but pdf-lib in the browser cannot do full AES decryption, so the result may have garbled text.
+                </p>
+                <p>
+                  All of this happens inside your browser. The original PDF and your password never leave your device. That means your contracts, financial statements, or client work stay completely private — perfect for sensitive material you cannot risk uploading to a random website. For strong 256-bit AES encryption, use a desktop tool like Adobe Acrobat or qpdf with the password.
+                </p>
+
+                <h3>Step-by-Step: Using the PDF Unlock Tool</h3>
+                <p>Follow these four steps to unlock a PDF:</p>
+                <ol>
+                  <li>
+                    <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, page count, and size appear in the panel below.
+                  </li>
+                  <li>
+                    <strong>Type the password (if needed).</strong> If your PDF opens without a password (it just restricts printing, copying, or editing), leave the password blank. If your PDF asks for a password to open, type it here.
+                  </li>
+                  <li>
+                    <strong>Click Unlock &amp; Download.</strong> The tool loads the PDF in your browser with the ignoreEncryption option, tries to use your password if provided, and re-saves without the /Encrypt dictionary. A progress indicator shows the work happening.
+                  </li>
+                  <li>
+                    <strong>Review and download.</strong> Open the unlocked PDF in any viewer. Confirm you can now print, copy, and edit. If the result has garbled text (a sign of a user-password PDF the tool could not fully decrypt), use a desktop tool like qpdf with the password.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of PDF Unlocking</h3>
+                <p>Here are three real jobs where a PDF unlock tool is exactly the right tool:</p>
+                <ul>
+                  <li>
+                    <strong>Unlock a bought PDF to use on more devices.</strong> A reader bought an ebook that came with an owner password stopping them from copying text or printing pages. They drop the PDF in, leave the password blank, click Unlock &amp; Download. The result has no restrictions and they can copy and print freely.
+                  </li>
+                  <li>
+                    <strong>Remove edit restrictions from your own file.</strong> A small business owner protected an internal policy PDF with an owner password and forgot it. They drop the PDF in, leave the password blank, click Unlock &amp; Download. The result opens with no editing or printing restrictions.
+                  </li>
+                  <li>
+                    <strong>Unlock a forgotten-password PDF (if you remember it).</strong> A consultant forgot the user password on a draft proposal but remembers it was their dog name and birth year. They drop the PDF in, type the password, click Unlock &amp; Download. If the encryption is weak (RC4 or 128-bit AES), the result may open fine. For strong 256-bit AES, use a desktop tool like qpdf with the password.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a PDF Unlock Tool? Industries and Roles</h3>
+                <p>Many people need to remove a password from a PDF they own. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Office workers — internal documents.</strong> Knowledge workers unlock internal policy PDFs, salary guides, and templates that were protected with an owner password so they can edit or print for their own use.
+                  </li>
+                  <li>
+                    <strong>Legal — case files and drafts.</strong> Lawyers unlock case files, settlements, and drafts they created or received (with the right to remove the password) so they can copy text for citations or print for court filings.
+                  </li>
+                  <li>
+                    <strong>Authors and researchers — ebooks and papers.</strong> Authors and researchers unlock bought ebooks and journal PDFs (where the license allows) so they can copy quotes, print pages for notes, or read on more devices.
+                  </li>
+                  <li>
+                    <strong>Small business — proposals and contracts.</strong> Owners unlock proposals, contracts, and price lists they created (and forgot the password for) so they can edit the source and reuse the content for a new client.
+                  </li>
+                  <li>
+                    <strong>HR and finance — policy and statement archives.</strong> HR and finance teams unlock archived policy documents, statements, and audit reports when the original password owner has left the team and the team needs to access the file.
+                  </li>
+                </ul>
+
+                <h3>PDF Unlock Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about unlocking PDFs. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Owner Password</strong></dt>
+                    <dd>Also called a permissions password. Stops readers from printing, copying, or editing the PDF, but the file can still be opened. Our tool removes this kind of password with no password needed.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>User Password</strong></dt>
+                    <dd>Also called an open password. Stops readers from opening the PDF at all. Our tool can try to remove this kind of password if you type it, but strong 256-bit AES may fail in the browser.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>/Encrypt Dictionary</strong></dt>
+                    <dd>The PDF structure that holds the encryption settings. Our tool removes this dictionary from the saved file, which clears the password and permission flags.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>ignoreEncryption</strong></dt>
+                    <dd>A pdf-lib option that tells the library to skip the encryption check when loading a PDF. Our tool uses it so it can read an encrypted PDF and re-save it without the /Encrypt dictionary.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>AES-256</strong></dt>
+                    <dd>The Advanced Encryption Standard with a 256-bit key, the strongest encryption the PDF format supports. Our browser tool cannot fully decrypt user-password PDFs that use AES-256. Use a desktop tool like Adobe Acrobat, qpdf, or PDFtk with the password.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>pdf-lib</strong></dt>
+                    <dd>A JavaScript library that can read, modify, and write PDF files in the browser. We use it with the ignoreEncryption option to load encrypted PDFs and re-save them without the /Encrypt dictionary.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your unlocked PDFs will open cleanly:</p>
+                <ul>
+                  <li>
+                    <strong>Try without a password first.</strong> If your PDF opens fine but you cannot print, copy, or edit, it has an owner password. Drop it in, leave the password blank, click Unlock &amp; Download. The result opens with no restrictions.
+                  </li>
+                  <li>
+                    <strong>Type the password for user-password PDFs.</strong> If your PDF asks for a password to open, type it in the field. The tool will try to load and re-save the file. Some PDFs may still fail if they use strong 256-bit AES encryption.
+                  </li>
+                  <li>
+                    <strong>Use a desktop tool for strong AES.</strong> For 256-bit AES user-password PDFs, the browser tool may produce garbled text. Use a desktop tool like Adobe Acrobat, qpdf, or PDFtk with the password to fully decrypt the streams.
+                  </li>
+                  <li>
+                    <strong>Keep the original PDF.</strong> The tool builds a new unlocked copy — your source file stays untouched on your device. Keep both so you can fall back if the unlock step produced garbled text.
+                  </li>
+                  <li>
+                    <strong>Verify the result opens correctly.</strong> Open the unlocked PDF in any viewer. Confirm the text is readable, the pages render, and you can print, copy, and edit. If anything looks wrong, fall back to a desktop tool with the password.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most unlock problems:</p>
+                <ul>
+                  <li>
+                    <strong>Expecting it to work on user-password PDFs.</strong> If your PDF needs a password to open, the browser tool may re-save the structure but cannot decrypt the streams. The result may have garbled text. Use a desktop tool with the password for these files.
+                  </li>
+                  <li>
+                    <strong>Not testing the result.</strong> Open the unlocked PDF in any viewer before you delete the original. If the text is garbled or pages are missing, fall back to a desktop tool — you still have the source.
+                  </li>
+                  <li>
+                    <strong>Forgetting you need the password for opening.</strong> For user-password PDFs, you must know the password. The tool cannot guess it. If you forgot the password, you will need a password recovery tool, not an unlock tool.
+                  </li>
+                  <li>
+                    <strong>Not having the right to unlock.</strong> Unlocking a PDF you do not own or have the right to unlock may be illegal. Only unlock PDFs you created, bought, or have explicit permission to modify. Respect copyright and licensing terms.
+                  </li>
+                </ul>
+
+                <h3>PDF Unlock vs Other PDF Tools</h3>
+                <p>
+                  A <strong>PDF unlock tool</strong> is the right starting point when you need to remove a password or permission flags from a PDF you own or have the right to unlock. Our browser version handles owner-password PDFs cleanly and tries user-password PDFs with the password. The trade-off is that strong 256-bit AES encryption may not fully decrypt in the browser.
+                </p>
+                <p>
+                  A <strong>PDF protect tool</strong> does the opposite — it adds a password and permission flags to a PDF. A <strong>PDF compressor</strong> shrinks file size without changing the protection. Most users keep several tools around: the protect tool to add a password, the unlock tool to remove one, and the compressor to slim the result. For strong encryption and decryption, pair the browser tools with a desktop tool like qpdf.
+                </p>
+
+                <h3>Ready to Unlock Your PDF?</h3>
+                <p>
+                  You now know what a PDF unlock tool is, how it works, who uses it, and what mistakes to avoid — including the honest limit that strong 256-bit AES encryption may not fully decrypt in the browser. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, type the password if your PDF needs one to open, and click Unlock &amp; Download. In a few seconds you will have an unlocked PDF you can print, copy, and edit. It is free, private, and runs fully inside your browser.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the PDF unlock tool above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

@@ -781,6 +781,203 @@ export default function PdfMergerClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: COMPLETE A-TO-Z GUIDE
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to merging PDF files">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  PDF Merger: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about combining multiple PDFs into one — drag-to-reorder, no quality loss, and how to plan the merge order.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a PDF Merger?</h3>
+                <p>
+                  A <strong>PDF merger</strong> is a tool that takes many separate PDF files and produces one combined PDF. Instead of opening each file in a viewer, screenshotting pages, or attaching five PDFs to one email, you drop all of them onto the tool, drag them into the right order, click one button, and get back a single PDF that contains every page from every file in the order you set.
+                </p>
+                <p>
+                  Think of it as a digital stapler. You give the tool a stack of contracts, a cover page, and an appendix, tell it which goes first, and it staples them into one tidy document. Nothing is uploaded. Nothing is sent to a server. Everything happens inside your browser.
+                </p>
+
+                <h3>Why Use Our Free PDF Merger?</h3>
+                <p>Here are five reasons people pick our tool:</p>
+                <ul>
+                  <li>
+                    <strong>Drag-to-reorder.</strong> Each file in the list has a drag handle on the left. Grab it and pull the file up or down to change the order. The merged PDF will combine the files in the order shown on screen, top to bottom.
+                  </li>
+                  <li>
+                    <strong>Many files at once.</strong> Drop 2, 10, or 50 PDFs in one go. The tool reads each one, copies every page into a fresh combined PDF, and saves the result as a single file you can download.
+                  </li>
+                  <li>
+                    <strong>No quality loss.</strong> The tool copies pages as-is. The text, fonts, and images in each PDF stay exactly the same in the merged file. There is no recompression, no re-render, no quality drop.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> No software to install. No sign up. No PDF is ever uploaded to a server. The whole job runs inside your browser using the pdf-lib JavaScript library.
+                  </li>
+                  <li>
+                    <strong>Free and unlimited.</strong> Merge as many PDFs as you want. No watermarks, no daily limits, no hidden fees. The tool is free forever.
+                  </li>
+                </ul>
+
+                <h3>How PDF Merging Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool uses the <strong>pdf-lib</strong> JavaScript library. When you click Merge, the tool does four things:
+                </p>
+                <p>
+                  First, it creates a brand new empty PDF document in memory. Second, it loops through every file in your list in the order you set on screen. Third, for each file, it loads the PDF, walks through every page, and copies that page into the new combined PDF. Fourth, it saves the combined PDF as a single file and offers it for download.
+                </p>
+                <p>
+                  All of this happens inside your browser. The original PDFs never leave your device. That means your contracts, financial statements, medical records, or client work stay completely private — perfect for sensitive material you cannot risk uploading to a random website.
+                </p>
+
+                <h3>Step-by-Step: Using the PDF Merger</h3>
+                <p>Follow these four steps to merge many PDFs into one:</p>
+                <ol>
+                  <li>
+                    <strong>Add your PDFs.</strong> Click the drop zone and pick many files, drag a folder of PDFs onto the zone, or paste from clipboard with Ctrl/Cmd + V. Thumbnails, filenames, and page counts appear in the list below.
+                  </li>
+                  <li>
+                    <strong>Drag to reorder.</strong> Grab the handle on the left of any file in the list and pull it up or down. The merged PDF will combine the files in the order shown on screen, top to bottom. Take ten seconds to verify the order before you click Merge.
+                  </li>
+                  <li>
+                    <strong>Click Merge.</strong> The tool reads each file in your browser, copies every page into a fresh combined PDF, and saves the result. A progress indicator shows the work happening.
+                  </li>
+                  <li>
+                    <strong>Review and download.</strong> See the merged file size and page count on the result card. Click Download to save the new PDF to your device, or Start over to merge a different set of files.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of PDF Merging</h3>
+                <p>Here are three real jobs where a PDF merger saves time:</p>
+                <ul>
+                  <li>
+                    <strong>Quarterly business report.</strong> A manager has four PDFs — a summary, a finance section, a sales section, and an operations section. Drop all four in, drag the summary to the top, click Merge, get one 60-page PDF to send to the board.
+                  </li>
+                  <li>
+                    <strong>Contract bundle for a client.</strong> A lawyer needs to send a cover letter, the main agreement, two exhibits, and a signature page as one tidy file. Drop all five in, drag the cover letter to the top and the signature page to the bottom, click Merge, send one PDF.
+                  </li>
+                  <li>
+                    <strong>Onboarding packet for a new hire.</strong> An HR coordinator has six PDFs — offer letter, benefits summary, tax forms, policy handbook, direct deposit form, and an emergency contact sheet. Drop all six in, drag to match the welcome flow, click Merge, email one link.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a PDF Merger? Industries and Roles</h3>
+                <p>Lots of people need to combine PDFs. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Legal — case bundles.</strong> Law firms merge pleadings, exhibits, motions, and cover letters into one tidy case file before filing or sending to opposing counsel.
+                  </li>
+                  <li>
+                    <strong>HR — onboarding packets.</strong> HR teams merge offer letters, policy acknowledgments, tax forms, and benefits summaries into one new-hire packet that ships in a single email.
+                  </li>
+                  <li>
+                    <strong>Finance — quarterly reports.</strong> Accounting teams merge the executive summary, financial statements, and notes into one quarterly PDF for the board, auditors, or investors.
+                  </li>
+                  <li>
+                    <strong>Real estate — closing packets.</strong> Agents and title companies merge the purchase agreement, disclosures, title report, and closing statement into one bundle for buyers and sellers.
+                  </li>
+                  <li>
+                    <strong>Education — course materials.</strong> Teachers and professors merge syllabus, schedule, readings list, and rubric into one PDF students can download at the start of the term.
+                  </li>
+                </ul>
+
+                <h3>PDF Merger Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about merging PDFs. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Merge</strong></dt>
+                    <dd>Combining two or more PDFs into one. The merged file contains every page from every source file in the order you set on screen.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Drag Handle</strong></dt>
+                    <dd>The grip icon on the left of each file in the list. Grab it to drag a file up or down and change its position in the merged output.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Page Order</strong></dt>
+                    <dd>The sequence of pages in the merged PDF. The tool follows the order of files in your list, top to bottom, copying every page of each file before moving to the next.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>pdf-lib</strong></dt>
+                    <dd>A JavaScript library that can read, modify, and write PDF files in the browser. We use it to load each file, copy its pages into a new PDF, and save the combined result.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Quality Loss</strong></dt>
+                    <dd>A drop in visible quality (blurry text, fuzzy images) after a PDF is re-saved. Our merger has zero quality loss because it copies pages as-is — no re-render.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Browser-Based</strong></dt>
+                    <dd>The whole job runs inside your web browser using JavaScript. No file is uploaded to a server. No software is installed. Everything stays on your device.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your merged PDFs will look clean and load fast:</p>
+                <ul>
+                  <li>
+                    <strong>Check the order twice before you click Merge.</strong> A 5-second review saves you from redoing a 50-page merge. Confirm the cover page is on top and the signature page is at the bottom.
+                  </li>
+                  <li>
+                    <strong>Use clear filenames before you drop them in.</strong> Name files like 01-Cover.pdf, 02-Summary.pdf, 03-Body.pdf. The tool will list them in numeric order, and you can spot a missing number at a glance.
+                  </li>
+                  <li>
+                    <strong>Test with three files first.</strong> Drop three small PDFs, run the merge, and check the result. Confirm the order is right and the page count matches before you merge a 50-file batch.
+                  </li>
+                  <li>
+                    <strong>Keep the original files.</strong> The tool builds a new merged copy — your source files stay untouched on your device. Keep both so you can fall back or re-merge later if you spot a problem.
+                  </li>
+                  <li>
+                    <strong>Combine merger with compressor for big bundles.</strong> If your merged file is too big to email, run it through our PDF Compressor after merging. You will often shave 30 to 60 percent off the size with no visible change.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most merge problems:</p>
+                <ul>
+                  <li>
+                    <strong>Forgetting to reorder before merging.</strong> Files drop into the list in the order you add them, which is often not the order you want. Always drag to reorder and verify before you click Merge.
+                  </li>
+                  <li>
+                    <strong>Mixing landscape and portrait pages.</strong> If one source PDF is landscape (a wide spreadsheet) and another is portrait (a letter), the merged file will switch orientation page by page. Some viewers handle this fine, others do not.
+                  </li>
+                  <li>
+                    <strong>Merging already-merged files.</strong> If you re-merge a PDF that was the output of a previous merge, the file grows but the page order can get tangled. Always merge from the original source files.
+                  </li>
+                  <li>
+                    <strong>Forgetting to remove cover pages from each file.</strong> If each source PDF has its own title page, the merged file will have five title pages in a row. Strip cover pages from each source before you merge.
+                  </li>
+                </ul>
+
+                <h3>PDF Merger vs Other PDF Tools</h3>
+                <p>
+                  A <strong>PDF merger</strong> is the right tool when you have many separate PDFs that belong together. It bundles them into one tidy file with no quality loss. The trade-off is that the merged file is the sum of its parts — bigger, not smaller.
+                </p>
+                <p>
+                  A <strong>PDF splitter</strong> does the opposite — it takes one big PDF and breaks it into many smaller ones, useful when a 200-page contract needs to become 10 chapter PDFs. A <strong>PDF compressor</strong> is different again — it shrinks the file size of one PDF without changing the page count. Most users keep all three around: the merger to combine, the splitter to break apart, and the compressor to slim the result. Together they cover almost every size and shape problem a PDF can have.
+                </p>
+
+                <h3>Ready to Combine Your PDFs?</h3>
+                <p>
+                  You now know what a PDF merger is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDFs onto the upload zone, drag them into the right order, and click Merge. In a few seconds you will have a single combined PDF ready to send, share, or archive. It is free, private, and runs fully inside your browser.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the PDF merger above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
