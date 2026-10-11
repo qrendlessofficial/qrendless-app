@@ -18,8 +18,6 @@ import {
   Zap,
   Shield,
   Globe,
-  Star,
-  Layers,
   ArrowRight,
   ArrowLeft,
   Users,
@@ -33,7 +31,6 @@ import {
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 
 // ─── Barcode type catalog (100+ types matching TEC-IT, sourced from bwip-js) ───
 import {
@@ -45,10 +42,7 @@ import {
 } from '@/lib/barcode-catalog';
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
-const MARKETING_STATS = [
-  { icon: Layers, label: `${TOTAL_BARCODE_TYPES}+ Barcode Types`, detail: 'Linear, 2D, Postal, GS1' },
-  { icon: Zap, label: 'PNG + SVG Download', detail: 'Vector & raster, print-ready' },
-];
+// MARKETING_STATS removed — hero + stats bar sections removed per user request.
 
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Instant Generation', desc: 'Barcodes appear instantly as you type. No waiting, no page reload. Pure JavaScript rendering in your browser.', color: 'from-primary-gradient-from to-primary-gradient-to' },
@@ -176,17 +170,6 @@ export default function BarcodeGeneratorClient({
       const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
       if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'smooth' });
     });
-  }, []);
-
-  // Scroll the inner scroll container to a specific element (used by #types link)
-  const scrollContainerToElement = useCallback((el: HTMLElement | null) => {
-    if (!el) return;
-    const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
-    if (scrollable) {
-      (scrollable as HTMLElement).scrollTo({ top: el.offsetTop - 56, behavior: 'smooth' });
-    } else {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
   }, []);
 
   // Enter the dedicated generator view (state-only — no URL hash, clean URLs)
@@ -360,93 +343,9 @@ export default function BarcodeGeneratorClient({
       {view === 'marketing' ? (
         <>
           {/* ═══════════════════════════════════════════════════════════════════
-              SECTION 1: HERO (marketing landing)
+              SECTION 1+2: HERO + STATS BAR removed per user request —
+              hero image section below now leads the marketing view.
               ═══════════════════════════════════════════════════════════════════ */}
-          <ScrollFadeSection
-            className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
-          >
-            <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
-              <div className="text-center max-w-3xl mx-auto">
-                {/* Social proof */}
-                <div className="flex justify-center mb-2 sm:mb-3">
-                  <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                    <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                      <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-400" />
-                      {TOTAL_BARCODE_TYPES}+ Types
-                    </span>
-                  </div>
-                </div>
-
-                {/* Headline */}
-                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
-                  Free Barcode Generator
-                </h1>
-
-                {/* Subtitle */}
-                <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                  Generate Code128, EAN-13, UPC-A, Data Matrix, PDF417, Aztec, and {TOTAL_BARCODE_TYPES}+ barcode types. Download PNG or SVG.
-                </p>
-
-                {/* CTA buttons */}
-                <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-                  <button
-                    onClick={() => enterTool()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
-                  >
-                    <Barcode className="h-4 w-4" /> Start Generating
-                    <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollContainerToElement(document.getElementById('types'))}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-2.5 bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-all"
-                  >
-                    <Layers className="h-4 w-4" /> Browse Types
-                  </button>
-                </div>
-
-                {/* Stats row */}
-                <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-3 gap-4 w-full max-w-xs mx-auto">
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-lg font-bold text-white tabular-nums">{TOTAL_BARCODE_TYPES}+</span>
-                    <span className="text-[10px] text-white/60">Barcode Types</span>
-                  </div>
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-lg font-bold text-white tabular-nums">2</span>
-                    <span className="text-[10px] text-white/60">Formats (PNG+SVG)</span>
-                  </div>
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                    <span className="text-[10px] text-white/60">Cost Forever</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </ScrollFadeSection>
-
-          {/* ═══════════════════════════════════════════════════════════════════
-              SECTION 2: STATS BAR
-              ═══════════════════════════════════════════════════════════════════ */}
-          <section className="bg-background">
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
-                {MARKETING_STATS.map((stat) => {
-                  const Icon = stat.icon;
-                  return (
-                    <div key={stat.label} className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/20">
-                      <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
-                        <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{stat.label}</span>
-                        <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{stat.detail}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2.5: HERO IMAGE (Google Discover friendly)
@@ -889,7 +788,7 @@ export default function BarcodeGeneratorClient({
                 <div className="text-center mb-5 sm:mb-8">
                   <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
                   <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                    Common Questions
+                    Frequently Asked Questions
                   </h2>
                 </div>
                 <div className="space-y-2">
@@ -915,6 +814,9 @@ export default function BarcodeGeneratorClient({
               <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">
                 Ready to Generate Barcodes?
               </h2>
+              <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
+                Free, no signup, no watermark. 100% in your browser.
+              </p>
 
               <button
                 onClick={() => enterTool()}
@@ -925,6 +827,28 @@ export default function BarcodeGeneratorClient({
               </button>
               <div className="mt-4 text-[10px] sm:text-[11px] text-white/50">
                 Browse all {TOTAL_BARCODE_TYPES}+ barcode types — <a href="/barcode-generator/" className="text-white/80 underline underline-offset-2 hover:text-white">Open the full generator</a>
+              </div>
+              <div className="mt-3 text-[10px] sm:text-[11px] text-white/50">
+                More free image tools —{' '}
+                <a href="/image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Resizer</a>{' · '}
+                <a href="/image-cropper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Cropper</a>{' · '}
+                <a href="/image-rotator/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Rotator</a>{' · '}
+                <a href="/image-flipper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Flipper</a>{' · '}
+                <a href="/bulk-image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">Bulk Image Resizer</a>{' · '}
+                <a href="/image-to-pixel/" className="text-white/80 underline underline-offset-2 hover:text-white">Pixel Art</a>{' · '}
+                <a href="/image-to-bw/" className="text-white/80 underline underline-offset-2 hover:text-white">B&amp;W Converter</a>{' · '}
+                <a href="/image-to-blur/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Blur</a>{' · '}
+                <a href="/image-upscaler/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Upscaler</a>{' · '}
+                <a href="/image-to-oil-painting/" className="text-white/80 underline underline-offset-2 hover:text-white">Oil Painting</a>{' · '}
+                <a href="/image-to-pdf/" className="text-white/80 underline underline-offset-2 hover:text-white">Image to PDF</a>{' · '}
+                <a href="/image-combiner/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Combiner</a>{' · '}
+                <a href="/image-color-picker/" className="text-white/80 underline underline-offset-2 hover:text-white">Color Picker</a>{' · '}
+                <a href="/image-collage/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Collage</a>{' · '}
+                <a href="/image-watermark/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Watermark</a>{' · '}
+                <a href="/image-border/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Border</a>{' · '}
+                <a href="/image-splitter/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Splitter</a>{' · '}
+                <a href="/image-exif-viewer/" className="text-white/80 underline underline-offset-2 hover:text-white">EXIF Viewer</a>{' · '}
+                <a href="/image-exif-remover/" className="text-white/80 underline underline-offset-2 hover:text-white">EXIF Remover</a>
               </div>
             </div>
           </section>
