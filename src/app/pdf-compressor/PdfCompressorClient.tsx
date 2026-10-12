@@ -1055,6 +1055,203 @@ export default function PdfCompressorClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: COMPLETE A-TO-Z GUIDE
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to compressing PDF files">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  PDF Compressor: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about shrinking PDF file size — compression levels, what gets reduced, and how to keep documents readable.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a PDF Compressor?</h3>
+                <p>
+                  A <strong>PDF compressor</strong> is a tool that takes one PDF file and produces a new copy with a smaller file size. Instead of opening the PDF in an editor and removing pages or stripping images by hand, you drop the file onto the tool, pick a compression level, click one button, and get back a leaner PDF that opens faster, uploads quicker, and uses less storage.
+                </p>
+                <p>
+                  Think of it as a tidy-up pass for a PDF. The tool does not change what the document looks like to a reader — the text, fonts, and images stay exactly where they were. Instead, it re-saves the file using a more compact internal structure, removes redundant objects, and produces a smaller version that any PDF viewer can open without a problem.
+                </p>
+
+                <h3>Why Use Our Free PDF Compressor?</h3>
+                <p>Here are five reasons people pick our tool:</p>
+                <ul>
+                  <li>
+                    <strong>Three compression levels.</strong> Pick Extreme for the smallest file (strips extra metadata), Recommended for a clean balance, or Less for the safest re-save. You see exactly how much each level shaves off before you download.
+                  </li>
+                  <li>
+                    <strong>Before and after size shown.</strong> The result card shows the original size, the compressed size, and the percentage saved. You always know the trade-off before you commit.
+                  </li>
+                  <li>
+                    <strong>No quality loss.</strong> The tool re-saves the PDF structure without recompressing images or rewriting text. The visible content stays identical to the original — only the file size shrinks.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> No software to install. No sign up. No PDF is ever uploaded to a server. The whole job runs inside your browser using the pdf-lib JavaScript library.
+                  </li>
+                  <li>
+                    <strong>Free and unlimited.</strong> Compress as many PDFs as you want. No watermarks, no daily limits, no hidden fees. The tool is free forever.
+                  </li>
+                </ul>
+
+                <h3>How PDF Compression Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool uses the <strong>pdf-lib</strong> JavaScript library. When you click Compress, the tool does four things to your PDF:
+                </p>
+                <p>
+                  First, it loads the PDF into memory and reads the structure — every object, every cross-reference, every metadata field. Second, it picks a compression level (Extreme, Recommended, or Less). Third, it re-saves the PDF using compressed object streams and a compact cross-reference table, removing redundant objects and shrinking the internal index. Fourth, it shows you the new file size next to the original so you can confirm the result before downloading.
+                </p>
+                <p>
+                  All of this happens inside your browser. The original PDF never leaves your device. That means your contracts, bank statements, medical records, or client work stay completely private — perfect for sensitive documents you cannot send to a random website.
+                </p>
+
+                <h3>Step-by-Step: Using the PDF Compressor</h3>
+                <p>Follow these four steps to compress a PDF:</p>
+                <ol>
+                  <li>
+                    <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name and original size appear in the panel below.
+                  </li>
+                  <li>
+                    <strong>Pick a compression level.</strong> Choose Extreme (smallest, strips metadata), Recommended (balanced, keeps metadata), or Less (safest, no object streams). For most PDFs, Recommended is the right default.
+                  </li>
+                  <li>
+                    <strong>Click Compress.</strong> The tool runs through the PDF in your browser and re-saves it with the chosen level. A progress indicator shows the work happening.
+                  </li>
+                  <li>
+                    <strong>Review and download.</strong> See the original size, the compressed size, and the percentage saved. Click Download to save the new PDF to your device, or Start over to try a different level on the same file.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of PDF Compression</h3>
+                <p>Here are three real jobs where a PDF compressor saves the day:</p>
+                <ul>
+                  <li>
+                    <strong>Email attachment over the 25 MB limit.</strong> A scanned contract is 38 MB and the mail server rejects it. Drop it in the tool, pick Extreme, get back a 9 MB PDF that opens the same way. Send it without the bounce-back.
+                  </li>
+                  <li>
+                    <strong>Course pack of 200 pages.</strong> A teacher has a 45 MB PDF of lecture notes for the semester. Pick Recommended, get back an 18 MB version. Upload to the learning portal in seconds and save storage on the school server.
+                  </li>
+                  <li>
+                    <strong>Yearly invoice bundle.</strong> A freelancer keeps 60 PDF invoices at 1.5 MB each. Run each one through Extreme, average drops to 350 KB. The whole year now fits in 21 MB instead of 90 MB.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a PDF Compressor? Industries and Roles</h3>
+                <p>Many people need a smaller PDF. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Office workers — email and storage.</strong> Knowledge workers shrink 30 MB reports before sending them as attachments, or trim old archives to free up cloud storage. A compressor is a daily tool.
+                  </li>
+                  <li>
+                    <strong>Legal — court filings.</strong> Law firms compress case bundles, exhibits, and motions before uploading to court portals that cap file size. The text must stay readable — Recommended level is the safe default.
+                  </li>
+                  <li>
+                    <strong>Education — handouts and packets.</strong> Teachers and professors compress scanned chapters and lecture notes before uploading to Canvas, Blackboard, or Google Classroom so students on slow connections can download them.
+                  </li>
+                  <li>
+                    <strong>Healthcare — patient records.</strong> Clinics compress discharge summaries, lab reports, and imaging PDFs before emailing to patients or uploading to a portal. Smaller files move faster over hospital Wi-Fi.
+                  </li>
+                  <li>
+                    <strong>Freelancers and small business — invoices.</strong> Solo operators compress invoices, proposals, and contracts before sending. Smaller files look more professional and load instantly on phones.
+                  </li>
+                </ul>
+
+                <h3>PDF Compressor Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about compressing PDFs. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Object Streams</strong></dt>
+                    <dd>A way to pack many small PDF objects into one compressed block. Re-saving with object streams can shrink the file by 30 to 60 percent on PDFs that were saved the old way.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Cross-Reference Table</strong></dt>
+                    <dd>The index at the end of a PDF that tells the viewer where each object lives. A compact version saves space and lets the viewer open the file faster.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Metadata</strong></dt>
+                    <dd>Hidden fields like Producer, Creator, and Trapped that describe how the PDF was made. Extreme level strips these for a slightly smaller file.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Recompression</strong></dt>
+                    <dd>Re-encoding the images inside a PDF to make them smaller. Our tool does not recompress images, which means visible quality stays identical to the original.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>pdf-lib</strong></dt>
+                    <dd>A JavaScript library that can read, modify, and write PDF files in the browser. We use it to load your PDF, re-save the structure, and produce the compressed copy.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Compression Level</strong></dt>
+                    <dd>The three options: Extreme (smallest, strips metadata), Recommended (balanced, keeps metadata), Less (safest, no object streams). Pick the one that fits your file.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your compressed PDFs will be small and load fast:</p>
+                <ul>
+                  <li>
+                    <strong>Start with Recommended for everyday PDFs.</strong> It keeps metadata, uses object streams, and gives a solid size reduction without risk. Switch to Extreme only if you need the smallest possible file.
+                  </li>
+                  <li>
+                    <strong>Try Extreme for scanned documents.</strong> Scanner software often saves PDFs without object streams, so Extreme can shrink them by half or more. Always check that the result opens correctly.
+                  </li>
+                  <li>
+                    <strong>Check the saved percentage before you download.</strong> If Extreme only saves 2 percent more than Recommended, stick with Recommended — the metadata is not worth losing for so little.
+                  </li>
+                  <li>
+                    <strong>Compress before you attach, not after.</strong> Compressing a 40 MB PDF down to 8 MB takes a few seconds in the browser. Doing it before you email means faster uploads and no bounce-back.
+                  </li>
+                  <li>
+                    <strong>Keep your original somewhere safe.</strong> The tool builds a new compressed copy — your source file stays untouched on your device. Keep both so you can fall back if you need to.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most compression problems:</p>
+                <ul>
+                  <li>
+                    <strong>Expecting image-heavy PDFs to shrink dramatically.</strong> This tool re-saves the structure but does not recompress images. A 50 MB PDF full of high-resolution photos may only drop to 48 MB. For image-heavy PDFs, recompress the source images first.
+                  </li>
+                  <li>
+                    <strong>Stripping metadata you actually need.</strong> Extreme removes Producer, Creator, and Trapped. If your workflow relies on those fields (for audit, version tracking, or sign-off), pick Recommended instead.
+                  </li>
+                  <li>
+                    <strong>Picking Less when you want a smaller file.</strong> Less re-saves without object streams — it is the safest but gives the smallest reduction. Use it only when Recommended produces a file that does not open in an old viewer.
+                  </li>
+                  <li>
+                    <strong>Trying to compress an already-compressed PDF.</strong> If the file was saved with object streams already on, even Extreme may only shave a few percent. That is normal — the structure is already efficient.
+                  </li>
+                </ul>
+
+                <h3>PDF Compressor vs Other PDF Tools</h3>
+                <p>
+                  A <strong>PDF compressor</strong> is the right tool when the file is too big to email or upload but the content itself is fine. It only rewrites the structure, so the file gets smaller and nothing else changes. The trade-off is that the reduction is modest if the PDF already uses object streams.
+                </p>
+                <p>
+                  A <strong>PDF splitter</strong> is the better choice when a single PDF contains many sections and you only need one or two. Splitting a 200-page course pack into a 12-page chapter gives you a much smaller file because you are removing pages, not just re-saving structure. A <strong>PDF merger</strong> does the opposite — it bundles many small PDFs into one. Most users keep all three tools around: the compressor for shaving bytes off a finished file, the splitter for pulling out a section, and the merger for combining many files. Together they cover almost every size and shape problem a PDF can have.
+                </p>
+
+                <h3>Ready to Compress Your PDF?</h3>
+                <p>
+                  You now know what a PDF compressor is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, pick a compression level, and click Compress. In a few seconds you will see the original size, the compressed size, and the percentage saved — and you can download the leaner copy. It is free, private, and runs fully inside your browser.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the PDF compressor above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

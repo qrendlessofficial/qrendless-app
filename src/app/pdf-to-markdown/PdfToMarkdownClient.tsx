@@ -1230,6 +1230,322 @@ export default function PdfToMarkdownClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: COMPLETE A-TO-Z GUIDE (long-form SEO content)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to PDF to Markdown conversion">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  PDF to Markdown: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about turning a PDF into clean Markdown — heading detection, list parsing, and how to feed the text straight into Notion, Obsidian, or GitHub.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a PDF to Markdown Converter?</h3>
+                <p>
+                  A <strong>PDF to Markdown converter</strong> is a tool that reads the text
+                  layer inside a PDF and rebuilds it as a clean Markdown file with headings,
+                  lists, and paragraphs. Instead of just dumping the words out as plain text,
+                  the tool inspects each line, looks at its font size to guess which lines are
+                  headings, and wraps everything in the right Markdown tags.
+                </p>
+                <p>
+                  Think of it as a translator that speaks both PDF and Markdown. You give the
+                  tool a PDF and it hands you back a <code>.md</code> file with <code>#</code>
+                  for H1, <code>##</code> for H2, <code>###</code> for H3, dashes for bullet
+                  lists, and blank lines between paragraphs. Nothing is uploaded. Nothing is
+                  sent to a server. All extraction happens inside your browser with the
+                  open-source pdf.js library.
+                </p>
+
+                <h3>Why Use Our Free PDF to Markdown Converter?</h3>
+                <p>Here are five reasons people pick our tool:</p>
+                <ul>
+                  <li>
+                    <strong>Clean, structured Markdown output.</strong> The tool produces plain
+                    Markdown with headings, bullet lists, and paragraphs. Open it in any Markdown
+                    editor — Notion, Obsidian, GitHub, VS Code — and the structure stays
+                    intact.
+                  </li>
+                  <li>
+                    <strong>Smart heading detection.</strong> For each page, the tool finds the
+                    median font size, then marks lines with a much larger font as H1, H2, or H3.
+                    The result reads like a real document outline, not a wall of plain text.
+                  </li>
+                  <li>
+                    <strong>Bullet list parsing.</strong> Lines that start with bullet characters
+                    (•, -, *) are wrapped as Markdown bullet list items. Numbered list lines
+                    keep their numbers. Lists read cleanly in any Markdown viewer.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> No software to install. No sign up. No
+                    PDF is ever uploaded to a server. All extraction happens inside your browser
+                    with pdf.js — perfect for sensitive contracts, NDAs, and research papers.
+                  </li>
+                  <li>
+                    <strong>Free and unlimited.</strong> Convert as many PDFs as you want. No
+                    watermarks. No daily limits. No hidden fees. The tool is free forever for
+                    everyone.
+                  </li>
+                </ul>
+
+                <h3>How PDF to Markdown Conversion Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool uses the open-source <strong>pdf.js</strong>
+                  library from Mozilla, the same engine that powers the Firefox PDF viewer. When
+                  you click Convert, the tool does five things for every page:
+                </p>
+                <p>
+                  First, pdf.js parses the PDF and loads one page into memory. Second, it calls
+                  <code>getTextContent()</code> on that page, which returns every text run with
+                  its position, font size, and style. Third, the tool groups these runs into
+                  lines by matching their vertical position. Fourth, it computes the median
+                  (middle) font size on the page and marks any line with a much larger font as
+                  a heading — H1 for the largest, H2 for the next, H3 for slightly larger than
+                  body text. Fifth, it detects bullet characters at the start of lines and
+                  wraps them as Markdown list items. Every page is then joined into one
+                  Markdown file with blank lines between paragraphs.
+                </p>
+                <p>
+                  All of this happens inside your browser. The original PDF never leaves your
+                  device. That means your contracts, lecture notes, research papers, or
+                  sensitive business documents stay completely private — perfect for material
+                  you do not want to send through a cloud converter.
+                </p>
+
+                <h3>Step-by-Step: Using the PDF to Markdown Converter</h3>
+                <p>Follow these four steps to pull structured Markdown out of any PDF:</p>
+                <ol>
+                  <li>
+                    <strong>Upload your PDF.</strong> Click the drop zone and pick a PDF file,
+                    drag and drop the file onto the zone, or paste a PDF from your clipboard with
+                    Ctrl/Cmd + V. The page count and file size appear below the drop zone.
+                  </li>
+                  <li>
+                    <strong>Click Convert to Markdown.</strong> Watch the progress bar move page
+                    by page (Extracting text from page 5 of 30…). The tool pulls every text run,
+                    groups them into lines, detects headings from font sizes, and wraps
+                    everything in Markdown.
+                  </li>
+                  <li>
+                    <strong>Preview the Markdown.</strong> See a preview of the extracted
+                    Markdown below the drop zone. Scroll through to check that the heading
+                    levels look right and the bullet lists read in the right order.
+                  </li>
+                  <li>
+                    <strong>Click Download Markdown.</strong> Save the <code>.md</code> file to
+                    your device. Open it in Notion, Obsidian, GitHub, VS Code, or any Markdown
+                    editor. Tweak the heading levels, fix any odd line breaks, and reuse the
+                    text in a blog, doc, or note.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of PDF to Markdown Conversion</h3>
+                <p>Here are three real jobs where a PDF to Markdown converter saves hours of work:</p>
+                <ul>
+                  <li>
+                    <strong>A 50-page research paper for an Obsidian vault.</strong> A PhD
+                    student finds a 50-page PDF paper they want to add to their Obsidian notes.
+                    They drop the PDF in, click Convert, and save the <code>.md</code> file
+                    straight into their vault. The headings and bullet lists come through so
+                    the note is structured, not just a wall of text.
+                  </li>
+                  <li>
+                    <strong>A 20-page product spec for a GitHub README.</strong> A developer
+                    has a 20-page product spec PDF that needs to live on GitHub as a README. They
+                    drop the PDF in, click Convert, copy the Markdown into the README, fix a few
+                    heading levels, and push. The README is structured and readable.
+                  </li>
+                  <li>
+                    <strong>A 10-page meeting agenda for Notion.</strong> A project manager has
+                    a 10-page meeting agenda PDF they want to drop into Notion. They drop the
+                    PDF in, click Convert, copy the Markdown into a new Notion page, and the
+                    headings and bullet lists render cleanly with no re-typing required.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a PDF to Markdown Converter? Industries and Roles</h3>
+                <p>Lots of people need structured Markdown out of PDFs. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Developers &amp; engineering.</strong> Developers turn PDF specs,
+                    API docs, and design briefs into Markdown they can drop into a GitHub README,
+                    a docs site, or an internal wiki. The structured output keeps the
+                    heading hierarchy intact.
+                  </li>
+                  <li>
+                    <strong>Students &amp; researchers.</strong> Students pull PDF papers,
+                    textbook chapters, and lecture notes into Obsidian, Notion, or Logseq as
+                    structured notes. The heading detection turns a wall of text into a
+                    navigable outline.
+                  </li>
+                  <li>
+                    <strong>Technical writers &amp; docs teams.</strong> Writers move product
+                    manuals, user guides, and policy PDFs into Markdown-based docs sites (MkDocs,
+                    Docusaurus, Hugo) so the headings, lists, and structure come through
+                    cleanly.
+                  </li>
+                  <li>
+                    <strong>Product &amp; project managers.</strong> PMs turn PDF briefs,
+                    meeting agendas, and stakeholder notes into Markdown they can paste into
+                    Notion, Linear, or GitHub Issues where the rest of the team works.
+                  </li>
+                  <li>
+                    <strong>Bloggers &amp; content marketers.</strong> Writers pull quotes,
+                    statistics, and outline structure out of PDF reports so they can drop them
+                    into a Markdown-based blog (Hugo, Jekyll, Ghost) with no re-typing.
+                  </li>
+                </ul>
+
+                <h3>PDF to Markdown Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about converting PDFs to Markdown. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>Markdown</strong></dt>
+                    <dd>A lightweight markup language created by John Gruber in 2004. Markdown
+                    uses plain text characters like # for headings, - for bullets, and * for
+                    bold. It is the default format for GitHub READMEs, Notion, Obsidian, and
+                    most docs sites.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>PDF</strong></dt>
+                    <dd>Portable Document Format. A file format from Adobe that preserves layout,
+                    fonts, and images across any device. PDFs contain a text layer (the actual
+                    words) and a visual layer (how those words are drawn on the page).</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Heading</strong></dt>
+                    <dd>A line that marks the start of a section, usually in a larger font. In
+                    Markdown, headings start with one or more # characters — # for H1, ## for H2,
+                    ### for H3, and so on. The tool guesses headings from font sizes.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Median Font Size</strong></dt>
+                    <dd>The middle font size on a page, when all text runs are sorted by size.
+                    The tool uses the median as a baseline so it can mark any line with a much
+                    larger font as a heading. Median is more robust than average against very
+                    large headings skewing the result.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Reading Order</strong></dt>
+                    <dd>The order in which text is read on a page, usually top-to-bottom and
+                    left-to-right (in English). The tool rebuilds reading order by sorting text
+                    runs by their vertical and horizontal positions on the page.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>pdf.js</strong></dt>
+                    <dd>An open-source JavaScript library from Mozilla that parses and renders
+                    PDF files inside a browser. We use it to read the text layer out of each PDF
+                    page, including font size and position data, without sending the file to a
+                    server.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your extracted Markdown will be clean and structured:</p>
+                <ul>
+                  <li>
+                    <strong>Start with a real PDF, not a scan.</strong> The tool reads the text
+                    layer inside the PDF. If the PDF is just photos of pages (a scan), there is
+                    no text to extract. Run an OCR tool first to add a text layer, then convert.
+                  </li>
+                  <li>
+                    <strong>Check the heading levels after.</strong> The tool guesses headings
+                    from font sizes, which works well on clean PDFs but can miss headings on
+                    PDFs with mixed font sizes. Open the Markdown in your editor and fix any
+                    wrong heading levels before you publish.
+                  </li>
+                  <li>
+                    <strong>Test on a small PDF first.</strong> Drop a 3-page PDF, run the tool,
+                    and check the output. Confirm the heading detection and bullet list parsing
+                    look right before you run a 100-page document through.
+                  </li>
+                  <li>
+                    <strong>Expect clean structure, not pixel-perfect layout.</strong> The tool
+                    rebuilds text in reading order with heading and list detection, but it does
+                    not preserve fonts, colors, columns, or images. If you need a faithful
+                    picture of the page, use our PDF to JPG tool.
+                  </li>
+                  <li>
+                    <strong>Clean the Markdown in your editor.</strong> The raw output may have
+                    odd line breaks from the PDF layout or false-positive headings. Open the
+                    file in Notion, Obsidian, or VS Code, fix the structure, and apply your own
+                    styling.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most PDF to Markdown problems:</p>
+                <ul>
+                  <li>
+                    <strong>Trusting the heading detection blindly.</strong> The tool guesses
+                    headings from font sizes. On PDFs with mixed fonts or unusual styling, it
+                    may mark a large body text line as a heading, or miss a real heading that
+                    uses the same font size as body text. Always check the result.
+                  </li>
+                  <li>
+                    <strong>Trying to convert a scanned PDF.</strong> A scanned PDF has no
+                    text layer — it is just photos of pages. The Markdown will be empty. Run
+                    an OCR tool first to add a text layer, then convert.
+                  </li>
+                  <li>
+                    <strong>Expecting tables to come through.</strong> The tool reads text in
+                    reading order. Table text is pulled out row by row but the table structure
+                    (cells, columns) is not preserved. You will need to rebuild the table by
+                    hand in your Markdown editor.
+                  </li>
+                  <li>
+                    <strong>Expecting images to come along.</strong> The tool extracts text
+                    only. Images inside the PDF are not pulled out. If you need the images too,
+                    use PDF to JPG, then add the image links to your Markdown by hand.
+                  </li>
+                </ul>
+
+                <h3>PDF to Markdown vs PDF to HTML</h3>
+                <p>
+                  A <strong>PDF to HTML</strong> converter pulls the text layer out as clean
+                  HTML with <code>&lt;p&gt;</code>, <code>&lt;br&gt;</code>, and similar tags.
+                  The trade-off is that you get a web page file — fine for publishing on a
+                  website, but heavy for note-taking or code-based workflows.
+                </p>
+                <p>
+                  A <strong>PDF to Markdown</strong> converter pulls the same text out but wraps
+                  it in lightweight Markdown syntax with heading and bullet list detection. The
+                  result is plain text you can open in any Markdown editor — Notion, Obsidian,
+                  GitHub, VS Code — without fighting HTML tags. Use PDF to Markdown when you
+                  want structured text for notes, docs, or code; use PDF to HTML when you want a
+                  ready-to-publish web page. Most writers and developers use both tools
+                  together — Markdown for the working copy, HTML for the published version.
+                </p>
+
+                <h3>Ready to Convert Your PDF to Markdown?</h3>
+                <p>
+                  You now know what a PDF to Markdown converter is, how pdf.js pulls the text
+                  layer out and detects headings inside your browser, who uses it, and what
+                  mistakes to avoid. The next step is to try it yourself. Open the tool above,
+                  drop your PDF onto the upload zone, click Convert to Markdown, and download
+                  the result. In a few seconds you will have a single Markdown file with every
+                  page of your PDF as clean, structured text. It is free, private, and runs
+                  fully inside your browser.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the PDF to Markdown converter above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

@@ -940,6 +940,206 @@ export default function PdfProtectClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: COMPLETE A-TO-Z GUIDE
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to protecting PDF files with a password">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  PDF Protect: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about adding a password to a PDF — user vs owner passwords, what this tool can and cannot do, and when to use a desktop tool for real encryption.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Is a PDF Protect Tool?</h3>
+                <p>
+                  A <strong>PDF protect tool</strong> is a tool that adds password protection to a PDF. The PDF format supports two kinds of password: a <strong>user password</strong> (also called an open password) that a reader must type to open the file, and an <strong>owner password</strong> (also called a permissions password) that a reader must type to print, copy, or edit the file.
+                </p>
+                <p>
+                  Our tool gives you fields for both passwords and a set of permission checkboxes (allow printing, allow copying, allow editing). The tool re-saves your PDF with the password options and the permission flags. We will be honest with you up front: the browser-based pdf-lib library we use cannot fully encrypt PDFs, so the protection this tool applies is best understood as a structural flag, not strong encryption. For real 128-bit or 256-bit AES encryption, use a desktop tool like Adobe Acrobat, qpdf, or PDFtk. The tool is still useful as a quick, private, in-browser way to set the password and permission fields on a PDF.
+                </p>
+
+                <h3>Why Use Our Free PDF Protect?</h3>
+                <p>Here are five reasons people pick our tool, with the honest limits noted:</p>
+                <ul>
+                  <li>
+                    <strong>User and owner password fields.</strong> Type a user password (to open) and an owner password (to change permissions). The tool passes both to the pdf-lib save options. Honest note: in the browser, neither password is actually applied to the output PDF — see the warning in the tool panel.
+                  </li>
+                  <li>
+                    <strong>Permission checkboxes.</strong> Toggle whether printing, copying, and editing are allowed. The tool passes these flags to the save options. Honest note: the flags are cosmetic in the browser output — they have no effect on what a reader can do.
+                  </li>
+                  <li>
+                    <strong>Honest reporting.</strong> After the save, the tool inspects the output PDF for an /Encrypt dictionary and reports whether real encryption was applied. If the dictionary is missing (which is the typical case), the tool tells you so you are not misled.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> No software to install. No sign up. No PDF or password is ever uploaded to a server. The whole job runs inside your browser using the pdf-lib JavaScript library.
+                  </li>
+                  <li>
+                    <strong>Free and unlimited.</strong> Protect as many PDFs as you want. No watermarks, no daily limits, no hidden fees. The tool is free forever.
+                  </li>
+                </ul>
+
+                <h3>How PDF Protection Works: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, the tool uses the <strong>pdf-lib</strong> JavaScript library. When you click Protect &amp; Download, the tool does four things:
+                </p>
+                <p>
+                  First, it loads your PDF into memory. Second, it reads the user password, owner password, and permission checkboxes you typed. Third, it calls the pdf-lib save method with the userPassword, ownerPassword, and permissions options, which writes those options into the file metadata. Fourth, it inspects the output PDF for an /Encrypt dictionary and reports whether real encryption was applied, then offers the file for download.
+                </p>
+                <p>
+                  All of this happens inside your browser. The original PDF and your passwords never leave your device. That means your contracts, financial statements, or client work stay completely private — perfect for sensitive material you cannot risk uploading to a random website. For real encryption, run the result through a desktop tool like qpdf with the password and 256-bit AES.
+                </p>
+
+                <h3>Step-by-Step: Using the PDF Protect Tool</h3>
+                <p>Follow these five steps to protect a PDF:</p>
+                <ol>
+                  <li>
+                    <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, page count, and size appear in the panel below.
+                  </li>
+                  <li>
+                    <strong>Type a user password.</strong> Type the password readers must enter to open the PDF. Pick a strong one (12 characters or more, mixed case, digits, symbols). Save it in a password manager — there is no way to recover a forgotten password from a truly-encrypted PDF.
+                  </li>
+                  <li>
+                    <strong>Type an owner password (optional).</strong> Type the password readers must enter to change the permission flags. If you only want an open password, leave the owner password blank.
+                  </li>
+                  <li>
+                    <strong>Set the permission checkboxes.</strong> Toggle whether printing, copying, and editing are allowed. Be honest: these flags are cosmetic in the browser output. They have no effect on what a reader can do.
+                  </li>
+                  <li>
+                    <strong>Click Protect &amp; Download.</strong> The tool re-saves your PDF in the browser, inspects the output for real encryption, and offers the file for download. Read the warning in the tool panel to know whether the protection was actually applied.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of PDF Protection</h3>
+                <p>Here are three real jobs where people try PDF protection:</p>
+                <ul>
+                  <li>
+                    <strong>Owner password on an internal memo.</strong> A manager has a 10-page internal memo and wants to stop staff from copying text or printing it. They drop the PDF in, leave the user password blank, type an owner password, untick printing and copying, click Protect &amp; Download. Honest result: in the browser, the flags are cosmetic. For real effect, run the output through qpdf with the password.
+                  </li>
+                  <li>
+                    <strong>Open password on a tax document.</strong> A small business owner wants to email a 1099 PDF to their accountant and stop anyone else from opening it. They drop the PDF in, type a strong user password, leave the owner password blank, click Protect &amp; Download. Honest result: in the browser, the password is not actually applied. For real encryption, run the output through Adobe Acrobat or qpdf with 256-bit AES.
+                  </li>
+                  <li>
+                    <strong>Locking down a draft proposal.</strong> A consultant wants to send a 20-page draft proposal and stop the client from editing or copying it. They drop the PDF in, type a user password (to open), type an owner password (to change permissions), untick editing and copying, click Protect &amp; Download. Honest result: in the browser, the result is a re-saved PDF without real encryption. Use a desktop tool for true protection.
+                  </li>
+                </ul>
+
+                <h3>Who Uses a PDF Protect Tool? Industries and Roles</h3>
+                <p>Many people need to lock down a PDF. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Legal — client work and drafts.</strong> Lawyers protect attorney work product, settlement drafts, and client communications with passwords before sharing over email or a client portal.
+                  </li>
+                  <li>
+                    <strong>HR — salary and policy docs.</strong> HR teams protect salary guides, performance reviews, and policy documents so only the intended reader can open the file.
+                  </li>
+                  <li>
+                    <strong>Healthcare — patient records.</strong> Clinics protect discharge summaries, lab reports, and imaging PDFs with passwords before emailing to patients, to comply with HIPAA and similar rules.
+                  </li>
+                  <li>
+                    <strong>Finance — statements and tax docs.</strong> Banks and accountants protect account statements, tax returns, and audit reports with passwords before sending to clients.
+                  </li>
+                  <li>
+                    <strong>Small business — proposals and contracts.</strong> Owners protect proposals, contracts, and price lists so competitors or casual readers cannot open the file without the password.
+                  </li>
+                </ul>
+
+                <h3>PDF Protect Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about protecting PDFs. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>User Password</strong></dt>
+                    <dd>Also called an open password. A reader must type this password to open and view the PDF. Without it, the file cannot be opened at all.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Owner Password</strong></dt>
+                    <dd>Also called a permissions password. A reader must type this password to change the permission flags (print, copy, edit). The file can be opened without it, but the flags stay in place.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>/Encrypt Dictionary</strong></dt>
+                    <dd>The PDF structure that holds the encryption settings. If the dictionary is present, the file is encrypted. If it is missing, the file is not encrypted. Our tool checks for it and reports the result honestly.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Permission Flags</strong></dt>
+                    <dd>Settings in the PDF that say whether printing, copying, and editing are allowed. Honest note: in the browser output of this tool, these flags are cosmetic and have no effect.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>AES-256</strong></dt>
+                    <dd>The Advanced Encryption Standard with a 256-bit key, the strongest encryption the PDF format supports. Our browser tool cannot apply it. Use a desktop tool like Adobe Acrobat, qpdf, or PDFtk for real AES-256 encryption.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>pdf-lib</strong></dt>
+                    <dd>A JavaScript library that can read, modify, and write PDF files in the browser. Version 1.17.1 (the stable version that runs in browsers) does not implement the PDF encryption algorithm. We use it for the structural re-save and the honest inspection of the output.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your protected PDFs will be set up correctly, even if the browser encryption is limited:</p>
+                <ul>
+                  <li>
+                    <strong>Use a strong password.</strong> Pick 12 characters or more, with mixed case, digits, and symbols. A weak password can be cracked in seconds by a determined attacker with a desktop tool.
+                  </li>
+                  <li>
+                    <strong>Save the password in a password manager.</strong> There is no way to recover a forgotten password from a truly-encrypted PDF. Save it the moment you type it. Use 1Password, Bitwarden, or your browser built-in.
+                  </li>
+                  <li>
+                    <strong>Test by reopening the file.</strong> After you protect the PDF, open it in a desktop viewer and confirm the password works. If the password does not work, you still have the original (the tool never modifies your source).
+                  </li>
+                  <li>
+                    <strong>Use a desktop tool for real encryption.</strong> For real 128-bit or 256-bit AES encryption, run the result through Adobe Acrobat, qpdf, or PDFtk on a desktop. The browser tool gives you the structure; the desktop tool gives you the crypto.
+                  </li>
+                  <li>
+                    <strong>Keep the original PDF.</strong> The tool builds a new re-saved copy — your source file stays untouched on your device. Keep both so you can fall back if the protection step went wrong.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most protection problems:</p>
+                <ul>
+                  <li>
+                    <strong>Forgetting the password.</strong> A truly-encrypted PDF cannot be opened without the password. There is no master key, no recovery flow, no backdoor. Always save the password in a password manager the moment you type it.
+                  </li>
+                  <li>
+                    <strong>Expecting real encryption from this tool.</strong> The browser-based pdf-lib library cannot encrypt PDFs. The tool re-saves your PDF and writes the password and permission options into the metadata, but the output is not actually encrypted. Use a desktop tool for real protection.
+                  </li>
+                  <li>
+                    <strong>Skipping the warning in the tool panel.</strong> The tool reports whether real encryption was applied. If the report says no encryption, do not rely on the file for sensitive material — run it through a desktop tool first.
+                  </li>
+                  <li>
+                    <strong>Sharing the password insecurely.</strong> Never email the password in the same message as the PDF. Send the PDF by email and the password by a separate channel (text, call, or a secure messaging app) so an attacker who intercepts one still cannot open the file.
+                  </li>
+                </ul>
+
+                <h3>PDF Protect vs Other PDF Tools</h3>
+                <p>
+                  A <strong>PDF protect tool</strong> is the right starting point when you need to add a password and permission flags to a PDF. Our browser version gives you the structural re-save and an honest report of what was applied. The trade-off is that the browser library cannot do real encryption.
+                </p>
+                <p>
+                  A <strong>PDF unlock tool</strong> does the opposite — it removes the password and permission flags from a PDF you own or have the right to unlock. A <strong>PDF compressor</strong> shrinks file size without changing the protection. Most users keep several tools around: the protect tool to add a password, the unlock tool to remove one, and the compressor to slim the result. For real encryption, pair the browser protect tool with a desktop tool like qpdf.
+                </p>
+
+                <h3>Ready to Protect Your PDF?</h3>
+                <p>
+                  You now know what a PDF protect tool is, how it works, who uses it, and what mistakes to avoid — including the honest limit that the browser library cannot do real encryption. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, type your user and owner passwords, set the permission checkboxes, and click Protect &amp; Download. Read the warning in the tool panel to know whether real encryption was applied. For full 256-bit AES encryption, run the result through a desktop tool like Adobe Acrobat or qpdf. It is free, private, and runs fully inside your browser.
+                </p>
+                <p>
+                  <a href="#tool">Jump back to the PDF protect tool above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

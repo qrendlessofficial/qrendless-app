@@ -1073,6 +1073,319 @@ export default function PdfHomePageClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: COMPLETE A-TO-Z GUIDE (long-form SEO content)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to free online PDF tools">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Free PDF Tools: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about browser-based PDF tools — what they are, how they work, who uses them, and how to pick the right one for your task.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+                <h3>What Are Browser-Based PDF Tools?</h3>
+                <p>
+                  <strong>Browser-based PDF tools</strong> are web apps that read, write, and
+                  edit PDF files entirely inside your web browser, with no software install
+                  and no server upload. Instead of downloading Adobe Acrobat or paying for
+                  Smallpdf, you open a web page, drop your PDF onto the page, click a button,
+                  and get back the result — a compressed PDF, a split file, a merged document,
+                  or a converted image, all generated on your device.
+                </p>
+                <p>
+                  Think of them as a free workshop for PDF files. You bring the file, the
+                  browser does the work, and you walk away with the result. Nothing is
+                  uploaded. Nothing is tracked. Every operation runs locally with open-source
+                  JavaScript libraries like pdf-lib, pdf.js, and jsPDF.
+                </p>
+
+                <h3>Why Use Our Free PDF Tools?</h3>
+                <p>Here are five reasons people pick our tools:</p>
+                <ul>
+                  <li>
+                    <strong>22 tools in one place.</strong> Compress, merge, split, rotate,
+                    crop, watermark, redact, add text, add image, number pages, OCR, and
+                    convert to and from JPG, HTML, Markdown, and more. One site, one bookmark,
+                    every PDF task covered.
+                  </li>
+                  <li>
+                    <strong>100% browser-based.</strong> No software to install. No sign up.
+                    No PDF is ever uploaded to a server. Every operation runs inside your
+                    browser with pdf-lib, pdf.js, and jsPDF — perfect for contracts, IDs, and
+                    other sensitive documents.
+                  </li>
+                  <li>
+                    <strong>Free and unlimited.</strong> Use any tool as many times as you
+                    want. No watermarks. No daily limits. No hidden fees. No free-tier
+                    paywall like the cloud converters. The tools are free forever for everyone.
+                  </li>
+                  <li>
+                    <strong>Works on any device.</strong> Desktop, laptop, tablet, mobile.
+                    Mac, Windows, Linux, ChromeOS, iOS, Android. Any modern browser. No
+                    install, no plugin, no extension. Open the page and the tool is ready.
+                  </li>
+                  <li>
+                    <strong>Works offline after load.</strong> After the page loads, the tools
+                    run offline because all processing happens locally in your browser. You
+                    need an internet connection only to load the page the first time.
+                  </li>
+                </ul>
+
+                <h3>How Browser-Based PDF Tools Work: A Simple Explanation</h3>
+                <p>
+                  Behind the screen, our tools use three open-source JavaScript libraries:
+                  <strong>pdf-lib</strong> for writing and editing PDFs, <strong>pdf.js</strong>
+                  for reading PDF content, and <strong>jsPDF</strong> for generating PDFs from
+                  scratch. Each library runs entirely inside your browser, with no server
+                  calls.
+                </p>
+                <p>
+                  When you drop a PDF onto a tool, the browser reads the file from your disk
+                  into memory (called an ArrayBuffer). The relevant library then parses the
+                  PDF structure — pages, fonts, images, metadata — and applies the operation
+                  you requested. For a compress, pdf-lib re-encodes images at lower quality.
+                  For a split, pdf-lib writes selected pages to a new file. For a merge,
+                  pdf-lib concatenates pages from multiple files. For a conversion, pdf.js
+                  reads the text or renders each page to a canvas, and a second library like
+                  jsPDF or JSZip writes the result.
+                </p>
+                <p>
+                  All of this happens inside your browser. The original PDF never leaves your
+                  device. That means your contracts, bank statements, tax forms, medical
+                  records, or client documents stay completely private — perfect for sensitive
+                  material you do not want to send through a cloud converter.
+                </p>
+
+                <h3>Step-by-Step: Using Any PDF Tool</h3>
+                <p>Follow these four steps to use any tool on the site:</p>
+                <ol>
+                  <li>
+                    <strong>Pick your tool.</strong> Scroll up to the categories grid and
+                    click the tool that matches your task — Compress to shrink, Merge to
+                    combine, Split to break apart, and so on. Each tool has its own page with
+                    a drop zone and controls.
+                  </li>
+                  <li>
+                    <strong>Upload your PDF.</strong> Click the drop zone and pick a PDF file,
+                    drag and drop the file onto the zone, or paste from your clipboard with
+                    Ctrl/Cmd + V. Most tools also accept multiple files for batch operations.
+                  </li>
+                  <li>
+                    <strong>Set your options.</strong> Pick page size, orientation, margins,
+                    quality, or any other options the tool exposes. Each tool shows only the
+                    controls relevant to its task — no clutter.
+                  </li>
+                  <li>
+                    <strong>Click the action button.</strong> Watch the progress bar move
+                    (Processing…). When done, the result file downloads to your device. Most
+                    tools finish in a few seconds even on a phone.
+                  </li>
+                </ol>
+
+                <h3>Real-World Examples of PDF Tools in Action</h3>
+                <p>Here are three real jobs where the right PDF tool saves hours of work:</p>
+                <ul>
+                  <li>
+                    <strong>A 50 MB contract package shrunk to 5 MB.</strong> A lawyer has a
+                    50 MB PDF contract package full of high-resolution scans that is too big
+                    to email. They drop it into the PDF Compressor, pick medium quality, and
+                    click Compress. The result is a 5 MB PDF that attaches cleanly to any
+                    email — same content, one-tenth the size.
+                  </li>
+                  <li>
+                    <strong>10 PDF reports merged into one quarterly review.</strong> A
+                    consultant has 10 separate PDF reports from each business unit and needs
+                    one combined quarterly review for the client. They drop all 10 into the
+                    PDF Merger, click Merge, and get back one 100-page PDF in the right order —
+                    no copy-paste, no re-typing.
+                  </li>
+                  <li>
+                    <strong>A 200-page PDF split into 5 chapter files.</strong> A teacher has
+                    a 200-page textbook PDF and wants to share only chapter 3 (pages 51 to 90)
+                    with their class. They drop the PDF into the PDF Splitter, pick pages 51
+                    to 90, click Split, and get back a clean 40-page PDF for the class.
+                  </li>
+                </ul>
+
+                <h3>Who Uses PDF Tools? Industries and Roles</h3>
+                <p>Lots of people need to work with PDFs every day. Here are five common groups:</p>
+                <ul>
+                  <li>
+                    <strong>Legal &amp; contracts.</strong> Lawyers compress, merge, split,
+                    watermark, and redact contracts, briefs, and filings. They also compare
+                    revised contracts to spot changes a counterparty made before signing.
+                  </li>
+                  <li>
+                    <strong>HR &amp; compliance.</strong> HR leads merge signed offer letters,
+                    split employee handbooks into chapter files, redact sensitive data from
+                    compliance docs, and compare revised policy PDFs to brief the team.
+                  </li>
+                  <li>
+                    <strong>Office workers &amp; admins.</strong> Office workers merge scanned
+                    receipts into expense reports, compress large PDFs for email, split big
+                    files for the file-size limit, and rotate sideways pages for printing.
+                  </li>
+                  <li>
+                    <strong>Students &amp; teachers.</strong> Students merge lecture notes,
+                    split textbook chapters, add page numbers, and convert PDFs to images for
+                    slide decks. Teachers do the same with handouts and worksheets.
+                  </li>
+                  <li>
+                    <strong>Designers &amp; marketers.</strong> Designers compress portfolio
+                    PDFs, watermark pitch decks, and add images to brand books. Marketers
+                    convert PDFs to images for social posts and to HTML for blog content.
+                  </li>
+                </ul>
+
+                <h3>PDF Tools Glossary: Key Terms Explained</h3>
+                <p>These six words show up a lot when people talk about PDF tools. Here is what each one means:</p>
+                <dl>
+                  <div>
+                    <dt><strong>PDF</strong></dt>
+                    <dd>Portable Document Format. A file format from Adobe that preserves layout,
+                    fonts, and images across any device. PDF is the standard for shared
+                    documents because it looks the same on every phone, tablet, and computer.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Browser-Based</strong></dt>
+                    <dd>A tool that runs entirely inside your web browser, with no software
+                    install and no server upload. All processing happens locally with
+                    JavaScript libraries. The opposite is a cloud converter that uploads your
+                    file to a server.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>pdf-lib</strong></dt>
+                    <dd>An open-source JavaScript library that creates and edits PDF files in
+                    the browser. We use it for compress, merge, split, rotate, crop,
+                    watermark, redact, and add-text operations — all on your device.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>pdf.js</strong></dt>
+                    <dd>An open-source JavaScript library from Mozilla that parses and reads
+                    PDF files inside a browser. We use it for text extraction (PDF to HTML,
+                    PDF to Markdown, PDF Compare) and for rendering pages to images (PDF to
+                    JPG).</dd>
+                  </div>
+                  <div>
+                    <dt><strong>jsPDF</strong></dt>
+                    <dd>An open-source JavaScript library that writes PDF files from scratch
+                    in the browser. We use it for generating PDFs from images (JPG to PDF,
+                    Image to PDF) and from HTML or text content (HTML to PDF).</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Lossless vs Lossy</strong></dt>
+                    <dd>Two ways to compress data. Lossless keeps every detail exactly (PNG
+                    images, PDF text). Lossy throws away some detail to make smaller files
+                    (JPG images, compressed PDFs with image quality reduction). Most PDF
+                    compress tools use lossy compression on embedded images.</dd>
+                  </div>
+                </dl>
+
+                <h3>Tips for Getting the Best Results</h3>
+                <p>Follow these five tips and your PDF work will be fast and painless:</p>
+                <ul>
+                  <li>
+                    <strong>Pick the right tool for the task.</strong> Compress to shrink file
+                    size, Merge to combine files, Split to break them apart, Rotate to fix
+                    sideways pages, Watermark to brand, Redact to hide sensitive data. Pick
+                    the tool that matches your goal.
+                  </li>
+                  <li>
+                    <strong>Test on a small file first.</strong> Drop a 3-page PDF, run the
+                    tool, and check the output. Confirm the result looks right before you run
+                    a 200-page document through.
+                  </li>
+                  <li>
+                    <strong>Use the right page size for your region.</strong> A4 outside the
+                    US, Letter in the US and Canada. When in doubt, ask the recipient — the
+                    wrong page size will print with awkward scaling.
+                  </li>
+                  <li>
+                    <strong>Compress before you email.</strong> Email attachment limits are
+                    usually 10 MB to 25 MB. Run large PDFs through the Compressor first so
+                    they fit comfortably under the limit.
+                  </li>
+                  <li>
+                    <strong>Keep originals safe.</strong> Most tools produce a new file rather
+                    than editing the original. Keep your original PDF safe in case you need
+                    to undo or rerun the operation with different settings.
+                  </li>
+                </ul>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <p>These four mistakes cause most PDF problems:</p>
+                <ul>
+                  <li>
+                    <strong>Uploading sensitive PDFs to cloud converters.</strong> Cloud
+                    converters like Smallpdf and iLovePDF upload your file to a third-party
+                    server. For sensitive contracts, IDs, or medical records, use a
+                    browser-based tool instead so your file never leaves your device.
+                  </li>
+                  <li>
+                    <strong>Picking the wrong tool for the task.</strong> Split when you
+                    should Merge, Compress when you should Redact, or Rotate when you should
+                    Crop. Read the tool name and description carefully before you click.
+                  </li>
+                  <li>
+                    <strong>Forgetting to check the result.</strong> Always open the output
+                    PDF after the tool runs to confirm the result looks right. Catch missing
+                    pages, wrong orientation, or oversized files before you share.
+                  </li>
+                  <li>
+                    <strong>Expecting scanned PDFs to have a text layer.</strong> A scanned
+                    PDF is just photos of pages with no text inside. Tools that read text (PDF
+                    to HTML, PDF to Markdown, PDF Compare) will return empty results on
+                    scans. Run an OCR tool first to add a text layer.
+                  </li>
+                </ul>
+
+                <h3>Browser-Based PDF Tools vs Cloud Converters</h3>
+                <p>
+                  <strong>Cloud converters</strong> like Smallpdf, iLovePDF, and Adobe online
+                  offer many of the same operations. The trade-off is that every file is
+                  uploaded to a third-party server, free tiers are limited (often 2 tasks per
+                  day), watermarks are common, and queues happen during peak hours. They
+                  also require an account after a few uses.
+                </p>
+                <p>
+                  <strong>Browser-based PDF tools</strong> like ours run every operation
+                  locally inside your browser. The trade-off is that very large files (over
+                  a few hundred MB) can strain your device memory. The upside is instant,
+                  private, free, and unlimited — no uploads, no account, no watermark, no
+                  daily limit. Use a cloud converter when you need advanced features like OCR
+                  on scanned PDFs or server-side rendering; use our browser-based tools for
+                  everything else.
+                </p>
+
+                <h3>Ready to Get Started with Our PDF Tools?</h3>
+                <p>
+                  You now know what browser-based PDF tools are, how pdf-lib, pdf.js, and
+                  jsPDF work together inside your browser, who uses them, and what mistakes
+                  to avoid. The next step is to try one yourself. Scroll up to the categories
+                  grid, pick the tool that matches your task, drop your PDF onto the upload
+                  zone, and click the action button. In a few seconds you will have the
+                  result file on your device. Every tool is free, private, and runs fully
+                  inside your browser.
+                </p>
+                <p>
+                  <a href="#categories">Jump back to the PDF tools grid above ↑</a>
+                </p>
+
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to overflow-hidden">
