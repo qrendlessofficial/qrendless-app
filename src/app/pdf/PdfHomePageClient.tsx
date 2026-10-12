@@ -760,33 +760,6 @@ export default function PdfHomePageClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7: FAQ (8 questions matching JSON-LD FAQPage schema)
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-6 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-                  Common questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-xl border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to free online PDF tools">
@@ -1132,6 +1105,33 @@ export default function PdfHomePageClient() {
               >
                 Browse all 22 tools
               </a>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7: FAQ (8 questions matching JSON-LD FAQPage schema)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14">
+            <div className="max-w-3xl mx-auto">
+              <div className="text-center mb-6 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+                  Common questions
+                </h2>
+              </div>
+              <div className="space-y-2">
+                {FAQ_ITEMS.map((item, i) => (
+                  <details key={i} className="group rounded-xl border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
+                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
+                    </summary>
+                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                  </details>
+                ))}
+              </div>
             </div>
           </div>
         </section>
