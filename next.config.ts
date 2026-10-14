@@ -353,16 +353,31 @@ const withPWA = withPWAInit({
     // we keep this transform as a safety net in case the file gets added
     // by another path (e.g. additionalManifestEntries, globImports).
     // Also filters /_redirects and /_routes.json (other Cloudflare config).
+    //
+    // v56: ALSO rewrites the offline fallback precache entry from
+    // /offline/index.html → /offline/. next-pwa's fallbacks.document option
+    // resolves the fallback URL to the FILE PATH (/offline/index.html) when
+    // adding it to the precache manifest. But Cloudflare Pages "Pretty URLs"
+    // 308-redirects ANY *.html URL (including /offline/index.html) to its
+    // clean form (/offline/). So at SW install time, Workbox's precache fetch
+    // of /offline/index.html hit a 308 → the new SW never installed cleanly
+    // → users frozen on old build ("doesn't update" bug).
+    // This transform rewrites the entry's url field to /offline/ (the stable
+    // 200 directory-index URL). Now Workbox fetches /offline/ → 200 → clean
+    // install → updates land. self.fallback() in custom-sw.js matches
+    // /offline/ too → offline fallback serves the cached page correctly.
     manifestTransforms: [
-      (manifest: { url: string }[]) => ({
-        manifest: manifest.filter(
-          (entry) =>
-            ![
-              "/_headers",
-              "/_redirects",
-              "/_routes.json",
-            ].includes(entry.url)
-        ),
+      (manifest: { url: string; revision?: string }[]) => ({
+        manifest: manifest
+          .filter(
+            (entry) =>
+              !["/_headers", "/_redirects", "/_routes.json"].includes(entry.url)
+          )
+          .map((entry) =>
+            entry.url === "/offline/index.html"
+              ? { ...entry, url: "/offline/" }
+              : entry
+          ),
         warnings: [],
       }),
     ],
