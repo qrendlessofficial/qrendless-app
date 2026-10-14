@@ -36,6 +36,8 @@ type PdfUploadDropzoneProps = {
   accept?: string;
   multiple?: boolean;
   buttonLabel?: string;
+  subtitle?: string;
+  formatBadges?: string[];
 };
 
 export default function PdfUploadDropzone({
@@ -51,6 +53,8 @@ export default function PdfUploadDropzone({
   accept = 'application/pdf,.pdf',
   multiple = true,
   buttonLabel = 'Select PDF',
+  subtitle = 'Your PDF never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac).',
+  formatBadges = ['PDF'],
 }: PdfUploadDropzoneProps) {
   return (
     <div className="max-w-3xl mx-auto">
@@ -111,14 +115,16 @@ export default function PdfUploadDropzone({
 
         {/* Subtitle — matches image resizer (max-w-md, mx-auto, mb-4, leading-relaxed) */}
         <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto mb-4 leading-relaxed">
-          Your PDF never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac).
+          {subtitle}
         </p>
 
         {/* Format badge — PDF pill (matches image resizer badge style) */}
         <div className="flex flex-wrap justify-center gap-1.5 mb-4">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-muted/60 text-muted-foreground border border-border/40">
-            PDF
-          </span>
+          {formatBadges.map((badge) => (
+            <span key={badge} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-muted/60 text-muted-foreground border border-border/40">
+              {badge}
+            </span>
+          ))}
         </div>
 
         {/* Browse button — matches image resizer (span with bg-primary) */}

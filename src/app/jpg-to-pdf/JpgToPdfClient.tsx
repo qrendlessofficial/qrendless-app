@@ -12,6 +12,7 @@ import {
 } from '@/components/shared/PdfToolWorkspace';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import {
   FileImage,
   UploadCloud,
@@ -396,56 +397,23 @@ export default function JpgToPdfClient() {
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
                 <div className="max-w-2xl mx-auto">
-                  {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
-                  <div
+                  {/* ── UPLOAD DROPZONE (standardized — matches all other PDF tools) ── */}
+                  <PdfUploadDropzone
+                    fileInputRef={fileInputRef}
                     onDrop={handleDrop}
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`cursor-pointer rounded-xl border-2 border-dashed transition-all p-8 sm:p-12 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-primary/60 bg-card'}`}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        fileInputRef.current?.click();
-                      }
-                    }}
-                    aria-label="Upload images: click, drag and drop, or paste from clipboard"
-                  >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                      multiple
-                      onChange={handleFileInput}
-                      className="hidden"
-                    />
-                    <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
-                      {isProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <UploadCloud className="h-7 w-7" />}
-                    </div>
-                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-3">
-                      {dragOver ? 'Drop your images here' : 'Drop JPG files here'}
-                    </h3>
-                    <Button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        fileInputRef.current?.click();
-                      }}
-                      className="rounded-full px-6 py-2.5 h-auto"
-                    >
-                      <UploadCloud className="h-4 w-4" /> Select JPG files
-                    </Button>
-                    <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground">
-                      100% browser-based · No upload to server
-                    </p>
-                    {error && (
-                      <div className="mt-3 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
-                        {error}
-                      </div>
-                    )}
-                  </div>
+                    onFileInput={handleFileInput}
+                    dragOver={dragOver}
+                    isProcessing={isProcessing}
+                    error={error}
+                    ariaLabel="Upload images: click, drag and drop, or paste from clipboard"
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                    multiple
+                    buttonLabel="Select images"
+                    subtitle="Your images never leave your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac)."
+                    formatBadges={["JPG", "PNG", "WebP"]}
+                  />
                 </div>
               ) : hasResult ? (
                 /* ── RESULT CARD (green emerald success card) ── */
