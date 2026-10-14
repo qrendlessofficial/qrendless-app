@@ -1,13 +1,24 @@
 'use client';
 
 /**
- * PdfToolNavRail — shared left navigation rail for ALL PDF tools.
- * Lists all 22 PDF tools for easy 1-click access.
- * The active tool (current page) is highlighted.
+ * PdfToolNavRail — modern collapsible AI-style sidebar for ALL PDF tools.
  *
- * Usage: <PdfToolNavRail activeHref="/pdf-compressor/" />
+ * Features:
+ *   • Floating toggle tab on the left edge (always visible)
+ *   • Click tab to open / close the sidebar
+ *   • Desktop: inline collapsible rail (pushes workspace when open)
+ *   • Mobile (<md): overlay drawer with backdrop
+ *   • Full safety: Escape to close, click backdrop to close, body scroll lock
+ *     on mobile, ARIA attributes, focus management, localStorage persistence
+ *   • Next.js <Link> for instant client-side navigation (no full page reload)
+ *   • Sets dashboard mode flag on link click (new tool shows sidebar + upload area)
  */
 
+import { useState, useEffect, useCallback, useRef } from 'react';
+import Link from 'next/link';
+import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { useScrollLockOn } from '@/lib/scroll';
+import { setPdfDashboard } from '@/lib/pdf-dashboard';
 import {
   Minimize2, Combine, Scissors, Image as ImageIcon, FileText, RotateCw,
   Code2, Crop, Trash2, ArrowUpDown, Stamp, Hash, Lock, Unlock, Info,
@@ -39,33 +50,158 @@ const ALL_TOOLS = [
   { href: '/pdf-add-text/', label: 'Add Text', icon: Type },
 ];
 
+const STORAGE_KEY = 'pdf-nav-rail-open';
+
 export default function PdfToolNavRail({ activeHref }: { activeHref: string }) {
+  const [isOpen, setIsOpen] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  // Detect mobile vs desktop
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const update = () => {
+      const mobile = mq.matches;
+      setIsMobile(mobile);
+      if (mobile) setIsOpen(false);
+      else {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved !== null) setIsOpen(saved === 'true');
+      }
+    };
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  // Persist open state (desktop only)
+  useEffect(() => {
+    if (!isMobile) localStorage.setItem(STORAGE_KEY, String(isOpen));
+  }, [isOpen, isMobile]);
+
+  // Escape key to close
+  useEffect(() => {
+    if (!isOpen) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setIsOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [isOpen]);
+
+  // Body scroll lock on mobile
+  useScrollLockOn(isOpen && isMobile);
+
+  const toggle = useCallback(() => {
+    setIsOpen((o) => {
+      const next = !o;
+      if (!next) setPdfDashboard(false);
+      return next;
+    });
+  }, []);
+  const close = useCallback(() => {
+    setIsOpen(false);
+    setPdfDashboard(false);
+  }, []);
+
   return (
-    <nav
-      className="w-16 sm:w-20 bg-indigo-950 dark:bg-indigo-950 flex flex-col items-center py-2 shrink-0 overflow-y-auto"
-      style={{ scrollbarWidth: 'none' }}
-    >
-      {ALL_TOOLS.map((tool) => {
-        const Icon = tool.icon;
-        const isActive = tool.href === activeHref;
-        return (
-          <a
-            key={tool.href}
-            href={tool.href}
-            className={`flex flex-col items-center gap-1 w-full py-2 px-1 border-l-2 transition-colors ${
-              isActive
-                ? 'bg-primary/30 border-primary text-white'
-                : 'border-transparent text-white/60 hover:text-white hover:bg-white/10'
-            }`}
-            title={tool.label}
+    <>
+      {/* Floating toggle tab */}
+      <button
+        ref={toggleRef}
+        type="button"
+        onClick={toggle}
+        aria-label={isOpen ? 'Close PDF tools sidebar' : 'Open PDF tools sidebar'}
+        aria-expanded={isOpen}
+        aria-controls="pdf-tool-nav-rail"
+        className={[
+          'fixed top-1/2 -translate-y-1/2 z-[60] flex flex-col items-center justify-center gap-0.5',
+          'w-7 h-16 bg-indigo-950 dark:bg-indigo-950 text-white rounded-r-xl shadow-lg',
+          'hover:bg-indigo-900 active:scale-95 transition-all duration-300 no-underline',
+          isOpen ? 'left-16 sm:left-20' : 'left-0',
+        ].join(' ')}
+        style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }}
+      >
+        {isOpen ? (
+          <PanelLeftClose className="h-4 w-4" strokeWidth={2.5} />
+        ) : (
+          <PanelLeftOpen className="h-4 w-4" strokeWidth={2.5} />
+        )}
+        <span className="text-[7px] font-bold uppercase tracking-wider leading-none">
+          {isOpen ? 'Close' : 'Tools'}
+        </span>
+      </button>
+
+      {/* Backdrop (mobile only) */}
+      {isOpen && isMobile && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 backdrop-blur-sm animate-in fade-in-0 duration-200"
+          onClick={close}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Nav rail / drawer */}
+      <nav
+        ref={navRef}
+        id="pdf-tool-nav-rail"
+        aria-label="PDF tools navigation"
+        className={[
+          'bg-indigo-950 dark:bg-indigo-950 flex flex-col items-center py-2 overflow-y-auto overflow-x-hidden shrink-0',
+          'transition-all duration-300 ease-in-out',
+          isMobile
+            ? [
+                'fixed top-0 left-0 z-50 h-full',
+                'w-16',
+                isOpen ? 'translate-x-0' : '-translate-x-full',
+              ].join(' ')
+            : [
+                'relative z-auto',
+                isOpen ? 'w-16 sm:w-20 opacity-100' : 'w-0 opacity-0',
+              ].join(' '),
+        ].join(' ')}
+        style={{ scrollbarWidth: 'none' }}
+      >
+        {/* Mobile close button */}
+        {isMobile && (
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Close sidebar"
+            className="absolute top-1 right-1 z-10 flex items-center justify-center w-6 h-6 bg-white/10 text-white/70 hover:text-white hover:bg-white/20 rounded-lg transition-colors"
           >
-            <Icon className="h-4 w-4" />
-            <span className="text-[8px] sm:text-[9px] font-semibold text-center leading-tight">
-              {tool.label}
-            </span>
-          </a>
-        );
-      })}
-    </nav>
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+
+        {ALL_TOOLS.map((tool) => {
+          const Icon = tool.icon;
+          const isActive = tool.href === activeHref;
+          return (
+            <Link
+              key={tool.href}
+              href={tool.href}
+              onClick={() => { if (isMobile) close(); setPdfDashboard(true); }}
+              className={`flex flex-col items-center gap-1 w-full py-2 px-1 border-l-2 transition-colors whitespace-nowrap ${
+                isActive
+                  ? 'bg-primary/30 border-primary text-white'
+                  : 'border-transparent text-white/60 hover:text-white hover:bg-white/10'
+              }`}
+              title={tool.label}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="text-[8px] sm:text-[9px] font-semibold text-center leading-tight">
+                {tool.label}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+    </>
   );
 }
