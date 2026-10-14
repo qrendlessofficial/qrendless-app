@@ -43,6 +43,42 @@ export const PDF_FONTS: FontDef[] = [
     preview: 'Aa Bb 123',
   },
   {
+    id: 'roboto',
+    name: 'Roboto',
+    category: 'sans',
+    categoryLabel: 'Sans',
+    cssFamily: '"Roboto", sans-serif',
+    source: 'custom',
+    ttfFile: 'Roboto.ttf',
+    supportsBold: false,
+    supportsItalic: false,
+    preview: 'Aa Bb 123',
+  },
+  {
+    id: 'inter',
+    name: 'Inter',
+    category: 'sans',
+    categoryLabel: 'Sans',
+    cssFamily: '"Inter", sans-serif',
+    source: 'custom',
+    ttfFile: 'Inter.ttf',
+    supportsBold: false,
+    supportsItalic: false,
+    preview: 'Aa Bb 123',
+  },
+  {
+    id: 'poppins',
+    name: 'Poppins',
+    category: 'sans',
+    categoryLabel: 'Sans',
+    cssFamily: '"Poppins", sans-serif',
+    source: 'custom',
+    ttfFile: 'Poppins.ttf',
+    supportsBold: false,
+    supportsItalic: false,
+    preview: 'Aa Bb 123',
+  },
+  {
     id: 'montserrat',
     name: 'Montserrat',
     category: 'sans',
@@ -127,6 +163,30 @@ export const PDF_FONTS: FontDef[] = [
     preview: 'Aa Bb 123',
   },
   {
+    id: 'satisfy',
+    name: 'Satisfy',
+    category: 'script',
+    categoryLabel: 'Signature',
+    cssFamily: '"Satisfy", cursive',
+    source: 'custom',
+    ttfFile: 'Satisfy.ttf',
+    supportsBold: false,
+    supportsItalic: false,
+    preview: 'Aa Bb 123',
+  },
+  {
+    id: 'lobster',
+    name: 'Lobster',
+    category: 'script',
+    categoryLabel: 'Signature',
+    cssFamily: '"Lobster", cursive',
+    source: 'custom',
+    ttfFile: 'Lobster.ttf',
+    supportsBold: false,
+    supportsItalic: false,
+    preview: 'Aa Bb 123',
+  },
+  {
     id: 'bebas',
     name: 'Bebas Neue',
     category: 'display',
@@ -146,6 +206,18 @@ export const PDF_FONTS: FontDef[] = [
     cssFamily: '"Anton", sans-serif',
     source: 'custom',
     ttfFile: 'Anton.ttf',
+    supportsBold: false,
+    supportsItalic: false,
+    preview: 'Aa Bb 123',
+  },
+  {
+    id: 'oswald',
+    name: 'Oswald',
+    category: 'display',
+    categoryLabel: 'Display',
+    cssFamily: '"Oswald", sans-serif',
+    source: 'custom',
+    ttfFile: 'Oswald.ttf',
     supportsBold: false,
     supportsItalic: false,
     preview: 'Aa Bb 123',
@@ -231,12 +303,18 @@ export function getPreviewFontCss(fontDef: FontDef, bold: boolean, italic: boole
 // render them without an external request). Injected into the page via a
 // <style> tag.
 export const FONT_FACE_CSS = `
+@font-face { font-family: 'Roboto'; src: url('/fonts/Roboto.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('/fonts/Inter.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Poppins'; src: url('/fonts/Poppins.ttf') format('truetype'); font-display: swap; }
 @font-face { font-family: 'Montserrat'; src: url('/fonts/Montserrat.ttf') format('truetype'); font-display: swap; }
 @font-face { font-family: 'Playfair Display'; src: url('/fonts/PlayfairDisplay.ttf') format('truetype'); font-display: swap; }
 @font-face { font-family: 'Dancing Script'; src: url('/fonts/DancingScript.ttf') format('truetype'); font-display: swap; }
 @font-face { font-family: 'Great Vibes'; src: url('/fonts/GreatVibes.ttf') format('truetype'); font-display: swap; }
 @font-face { font-family: 'Pacifico'; src: url('/fonts/Pacifico.ttf') format('truetype'); font-display: swap; }
 @font-face { font-family: 'Sacramento'; src: url('/fonts/Sacramento.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Satisfy'; src: url('/fonts/Satisfy.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Lobster'; src: url('/fonts/Lobster.ttf') format('truetype'); font-display: swap; }
 @font-face { font-family: 'Bebas Neue'; src: url('/fonts/BebasNeue.ttf') format('truetype'); font-display: swap; }
 @font-face { font-family: 'Anton'; src: url('/fonts/Anton.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Oswald'; src: url('/fonts/Oswald.ttf') format('truetype'); font-display: swap; }
 `;

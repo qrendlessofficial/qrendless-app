@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
@@ -106,6 +106,82 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
 }
 
 type ApplyMode = 'specific' | 'all';
+type TextAlignment = 'left' | 'center' | 'right';
+
+// ─── Quick presets (one-click text + style combos for the most common use cases) ───
+interface Preset {
+  id: string;
+  label: string;
+  apply: () => Partial<{
+    text: string; fontId: string; bold: boolean; italic: boolean; underline: boolean;
+    fontSize: number; color: string; opacity: number; rotation: number;
+    bgEnabled: boolean; bgColor: string;
+  }>;
+}
+function buildPresets(): Preset[] {
+  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  return [
+    {
+      id: 'draft',
+      label: 'DRAFT',
+      apply: () => ({ text: 'DRAFT', fontId: 'helvetica', bold: true, italic: false, underline: false, fontSize: 48, color: '#DC2626', opacity: 30, rotation: 30, bgEnabled: false }),
+    },
+    {
+      id: 'confidential',
+      label: 'CONFIDENTIAL',
+      apply: () => ({ text: 'CONFIDENTIAL', fontId: 'helvetica', bold: true, italic: false, underline: false, fontSize: 36, color: '#DC2626', opacity: 30, rotation: 30, bgEnabled: false }),
+    },
+    {
+      id: 'approved',
+      label: 'APPROVED',
+      apply: () => ({ text: 'APPROVED', fontId: 'helvetica', bold: true, italic: false, underline: false, fontSize: 36, color: '#16A34A', opacity: 100, rotation: 0, bgEnabled: true, bgColor: '#DCFCE7' }),
+    },
+    {
+      id: 'paid',
+      label: 'PAID',
+      apply: () => ({ text: 'PAID', fontId: 'helvetica', bold: true, italic: false, underline: false, fontSize: 48, color: '#16A34A', opacity: 100, rotation: -15, bgEnabled: true, bgColor: '#DCFCE7' }),
+    },
+    {
+      id: 'date',
+      label: 'Date',
+      apply: () => ({ text: today, fontId: 'helvetica', bold: false, italic: false, underline: false, fontSize: 14, color: '#000000', opacity: 100, rotation: 0, bgEnabled: false }),
+    },
+    {
+      id: 'signature',
+      label: 'Signature',
+      apply: () => ({ text: 'John Doe', fontId: 'satisfy', bold: false, italic: false, underline: true, fontSize: 32, color: '#1E3A8A', opacity: 100, rotation: -5, bgEnabled: false }),
+    },
+    {
+      id: 'pageof',
+      label: 'Page X of Y',
+      apply: () => ({ text: 'Page 1 of 1', fontId: 'helvetica', bold: false, italic: false, underline: false, fontSize: 12, color: '#525252', opacity: 100, rotation: 0, bgEnabled: false }),
+    },
+  ];
+}
+
+// ─── Quick symbol picker (common legal/marketing characters) ───
+const QUICK_SYMBOLS: { label: string; char: string }[] = [
+  { label: 'Copyright', char: '©' },
+  { label: 'Registered', char: '®' },
+  { label: 'Trademark', char: '™' },
+  { label: 'Euro', char: '€' },
+  { label: 'Pound', char: '£' },
+  { label: 'Yen', char: '¥' },
+  { label: 'Rupee', char: '₹' },
+  { label: 'Degree', char: '°' },
+  { label: 'Section', char: '§' },
+  { label: 'Bullet', char: '•' },
+  { label: 'Em-dash', char: '—' },
+  { label: 'En-dash', char: '–' },
+  { label: 'Quote L', char: '“' },
+  { label: 'Quote R', char: '”' },
+  { label: 'Apostrophe', char: '’' },
+  { label: 'Arrow R', char: '→' },
+  { label: 'Arrow L', char: '←' },
+  { label: 'Star', char: '★' },
+  { label: 'Check', char: '✓' },
+  { label: 'Cross', char: '✗' },
+];
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfAddTextClient() {
@@ -129,6 +205,16 @@ export default function PdfAddTextClient() {
   const [bgEnabled, setBgEnabled] = useState<boolean>(false);
   const [bgColor, setBgColor] = useState<string>('#FFFFFF');
   const [bgPadding, setBgPadding] = useState<number>(4);
+  // Text border state — outline around the text box, drawn using
+  // page.drawRectangle with borderColor + borderWidth.
+  const [borderEnabled, setBorderEnabled] = useState<boolean>(false);
+  const [borderColor, setBorderColor] = useState<string>('#000000');
+  const [borderWidth, setBorderWidth] = useState<number>(1);
+  // Text alignment (left / center / right) — affects multi-line text and
+  // how posX is interpreted (left edge / center / right edge of text).
+  const [alignment, setAlignment] = useState<TextAlignment>('left');
+  // Letter spacing (tracking) — pdf-lib charSpacing option in PDF points.
+  const [letterSpacing, setLetterSpacing] = useState<number>(0);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [isRenderingPreview, setIsRenderingPreview] = useState<boolean>(false);
@@ -281,6 +367,36 @@ export default function PdfAddTextClient() {
   const onBgEnabledChange = useCallback((v: boolean) => { setBgEnabled(v); clearResult(); }, [clearResult]);
   const onBgColorChange = useCallback((v: string) => { setBgColor(v); clearResult(); }, [clearResult]);
   const onBgPaddingChange = useCallback((v: number) => { setBgPadding(v); clearResult(); }, [clearResult]);
+  const onBorderEnabledChange = useCallback((v: boolean) => { setBorderEnabled(v); clearResult(); }, [clearResult]);
+  const onBorderColorChange = useCallback((v: string) => { setBorderColor(v); clearResult(); }, [clearResult]);
+  const onBorderWidthChange = useCallback((v: number) => { setBorderWidth(v); clearResult(); }, [clearResult]);
+  const onAlignmentChange = useCallback((v: TextAlignment) => { setAlignment(v); clearResult(); }, [clearResult]);
+  const onLetterSpacingChange = useCallback((v: number) => { setLetterSpacing(v); clearResult(); }, [clearResult]);
+
+  // ─── Apply a preset (DRAFT, CONFIDENTIAL, PAID, etc.) ───
+  const applyPreset = useCallback((preset: Preset) => {
+    const changes = preset.apply();
+    if (changes.text !== undefined) setText(changes.text);
+    if (changes.fontId !== undefined) setFontId(changes.fontId);
+    if (changes.bold !== undefined) setBold(changes.bold);
+    if (changes.italic !== undefined) setItalic(changes.italic);
+    if (changes.underline !== undefined) setUnderline(changes.underline);
+    if (changes.fontSize !== undefined) setFontSize(changes.fontSize);
+    if (changes.color !== undefined) setColor(changes.color);
+    if (changes.opacity !== undefined) setOpacity(changes.opacity);
+    if (changes.rotation !== undefined) setRotation(changes.rotation);
+    if (changes.bgEnabled !== undefined) setBgEnabled(changes.bgEnabled);
+    if (changes.bgColor !== undefined) setBgColor(changes.bgColor);
+    clearResult();
+  }, [clearResult]);
+
+  // ─── Insert a symbol at the end of the text ───
+  const insertSymbol = useCallback((char: string) => {
+    setText((prev) => (prev + char).slice(0, 200));
+    clearResult();
+  }, [clearResult]);
+
+  const PRESETS = useMemo(() => buildPresets(), []);
 
   const onPrevPage = useCallback(() => {
     setSelectedPage((p) => {
@@ -488,16 +604,32 @@ export default function PdfAddTextClient() {
       const { r, g, b } = hexToRgb(color);
       const textColor = rgb(r, g, b);
       const safeText = text.slice(0, 200);
-      // Measure text width once for background + underline math
-      let textWidth = 0;
-      try {
-        textWidth = fontObj.widthOfText(safeText, { size: fontSize });
-      } catch {
-        textWidth = safeText.length * fontSize * 0.5; // fallback estimate
-      }
-      // Background color (rgba) — drawn behind text if enabled
+      // Split into lines for multi-line support (each line gets its own
+      // alignment offset and the background box covers all lines).
+      const lines = safeText.split('\n');
+      const lineHeight = fontSize * 1.2;
+      // Measure each line and find the max width (used for background,
+      // border, and underline math).
+      const lineWidths = lines.map((line) => {
+        try { return fontObj.widthOfText(line, { size: fontSize }); }
+        catch { return line.length * fontSize * 0.5; }
+      });
+      const textWidth = lineWidths.reduce((m, w) => Math.max(m, w), 0);
+
+      // Colors for bg + border
       const bgRgb = hexToRgb(bgColor);
       const bgRgbColor = rgb(bgRgb.r, bgRgb.g, bgRgb.b);
+      const borderRgb = hexToRgb(borderColor);
+      const borderRgbColor = rgb(borderRgb.r, borderRgb.g, borderRgb.b);
+
+      // Alignment offset helper: returns the x for a line of given width
+      // such that posX is the left edge (left), center (center), or right
+      // edge (right) of the text box.
+      const alignOffset = (lineWidth: number): number => {
+        if (alignment === 'center') return -lineWidth / 2;
+        if (alignment === 'right') return -lineWidth;
+        return 0;
+      };
 
       let targetPages: typeof pages;
       if (applyMode === 'all') {
@@ -509,57 +641,68 @@ export default function PdfAddTextClient() {
       for (let i = 0; i < targetPages.length; i++) {
         const page = targetPages[i];
 
-        // ─── 1. Background rectangle (BEFORE text so text appears on top) ───
-        // posY is the baseline. Text height ≈ fontSize, with the ascender
-        // above baseline and descender below. We draw the rect so it covers
-        // the full text box + padding on all sides.
-        if (bgEnabled) {
+        // ─── 1. Background rectangle + Border (BEFORE text so text appears on top) ───
+        // posY is the baseline of the FIRST line. Subsequent lines go DOWN
+        // (lower Y) by lineHeight each. The rect covers the full text box.
+        if (bgEnabled || borderEnabled) {
           const pad = Math.max(0, bgPadding);
-          // Approx text box: top of ascender ≈ posY + fontSize*0.75,
-          // bottom of descender ≈ posY - fontSize*0.25.
           const ascenderH = fontSize * 0.85;
           const descenderH = fontSize * 0.20;
-          const rectX = posX - pad;
-          const rectY = posY - descenderH - pad;
+          // Top of first line's ascender ≈ posY + ascenderH
+          // Bottom of last line's descender ≈ posY - (lines.length-1)*lineHeight - descenderH
+          const lastLineBottomOffset = (lines.length - 1) * lineHeight;
+          const rectX = posX + alignOffset(textWidth) - pad;
+          const rectY = posY - lastLineBottomOffset - descenderH - pad;
           const rectW = textWidth + pad * 2;
-          const rectH = ascenderH + descenderH + pad * 2;
+          const rectH = lastLineBottomOffset + ascenderH + descenderH + pad * 2;
           page.drawRectangle({
             x: rectX,
             y: rectY,
             width: rectW,
             height: rectH,
-            color: bgRgbColor,
-            opacity: op,
+            color: bgEnabled ? bgRgbColor : undefined,
+            opacity: bgEnabled ? op : 0,
+            borderColor: borderEnabled ? borderRgbColor : undefined,
+            borderWidth: borderEnabled ? Math.max(0.5, borderWidth) : 0,
+            borderOpacity: borderEnabled ? op : 0,
             rotate: degrees(rotation),
-            xSkew: degrees(0),
-            ySkew: degrees(0),
           });
         }
 
-        // ─── 2. Text ───
-        page.drawText(safeText, {
-          x: posX,
-          y: posY,
-          size: fontSize,
-          font: fontObj,
-          color: textColor,
-          opacity: op,
-          rotate: degrees(rotation),
+        // ─── 2. Text (drawn line-by-line for alignment support) ───
+        lines.forEach((line, lineIdx) => {
+          const lw = lineWidths[lineIdx];
+          const lineX = posX + alignOffset(lw);
+          const lineY = posY - lineIdx * lineHeight;
+          page.drawText(line, {
+            x: lineX,
+            y: lineY,
+            size: fontSize,
+            font: fontObj,
+            color: textColor,
+            opacity: op,
+            rotate: degrees(rotation),
+            charSpacing: letterSpacing,
+          });
         });
 
         // ─── 3. Underline (AFTER text so it appears on top of bg + below glyphs visually) ───
-        // Drawn as a thin line just below the baseline. We use the same
-        // color + opacity as the text. Length = text width. Thickness
-        // scales with font size.
+        // Drawn as a thin line below the baseline of EACH line. Length matches
+        // each line's actual width (so right-aligned lines get a shorter
+        // underline that ends at posX).
         if (underline) {
           const lineThickness = Math.max(0.5, fontSize / 18);
-          const lineY = posY - fontSize * 0.18;
-          page.drawLine({
-            start: { x: posX, y: lineY },
-            end: { x: posX + textWidth, y: lineY },
-            thickness: lineThickness,
-            color: textColor,
-            opacity: op,
+          lines.forEach((line, lineIdx) => {
+            const lw = lineWidths[lineIdx];
+            const lineX = posX + alignOffset(lw);
+            const lineY = posY - lineIdx * lineHeight - fontSize * 0.18;
+            page.drawLine({
+              start: { x: lineX, y: lineY },
+              end: { x: lineX + lw, y: lineY },
+              thickness: lineThickness,
+              color: textColor,
+              opacity: op,
+            });
           });
         }
 
@@ -588,7 +731,7 @@ export default function PdfAddTextClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, numPages, text, fontDef, bold, italic, underline, fontSize, color, opacity, rotation, posX, posY, applyMode, selectedPage, bgEnabled, bgColor, bgPadding]);
+  }, [originalFile, numPages, text, fontDef, bold, italic, underline, fontSize, color, opacity, rotation, posX, posY, applyMode, selectedPage, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, alignment, letterSpacing]);
 
   // ─── Download the new PDF ───
   const handleDownload = useCallback(() => {
@@ -622,6 +765,11 @@ export default function PdfAddTextClient() {
     setBgEnabled(false);
     setBgColor('#FFFFFF');
     setBgPadding(4);
+    setBorderEnabled(false);
+    setBorderColor('#000000');
+    setBorderWidth(1);
+    setAlignment('left');
+    setLetterSpacing(0);
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
@@ -828,6 +976,25 @@ export default function PdfAddTextClient() {
                               const previewCss = getPreviewFontCss(fontDef, bold, italic);
                               // Background padding in display px (matches PDF padding ratio)
                               const padDispPx = bgPadding * (disp.height / vp.height);
+                              // Border width in display px
+                              const borderDispPx = borderWidth * (disp.height / vp.height);
+                              // Letter spacing in display px (PDF points × scale)
+                              const lsDispPx = letterSpacing * (disp.height / vp.height);
+                              // Alignment: HTML overlay's left edge maps to posX.
+                              // - left: overlay starts at posX (no transform)
+                              // - center: overlay centered at posX (translateX(-50%))
+                              // - right: overlay ends at posX (translateX(-100%))
+                              // These transforms apply on top of the baseline
+                              // vertical alignment.
+                              const alignXform =
+                                alignment === 'center' ? 'translateX(-50%)' :
+                                alignment === 'right' ? 'translateX(-100%)' : 'translateX(0)';
+                              // Vertical alignment: the PDF draws text with the
+                              // baseline at posY. The HTML overlay's baseline is
+                              // at ~80% from the top of the line box, so we shift
+                              // the overlay up by ~80% of its height to align the
+                              // baseline to dispY (matching what the PDF renders).
+                              const baselineYform = 'translateY(-78%)';
                               return (
                                 <div
                                   ref={textOverlayRef}
@@ -842,8 +1009,8 @@ export default function PdfAddTextClient() {
                                     position: 'absolute',
                                     left: `${dispX}px`,
                                     top: `${dispY}px`,
-                                    transform: `translate(0, -50%) rotate(${-rotation}deg)`,
-                                    transformOrigin: 'left center',
+                                    transform: `${alignXform} ${baselineYform} rotate(${-rotation}deg)`,
+                                    transformOrigin: alignment === 'left' ? 'left center' : 'center center',
                                     fontFamily: previewCss.fontFamily,
                                     fontWeight: previewCss.fontWeight,
                                     fontStyle: previewCss.fontStyle,
@@ -854,6 +1021,7 @@ export default function PdfAddTextClient() {
                                     userSelect: 'none',
                                     whiteSpace: 'pre',
                                     lineHeight: 1.2,
+                                    letterSpacing: `${lsDispPx}px`,
                                     // Background color + padding when enabled; otherwise
                                     // a faint semi-transparent box so the overlay is
                                     // still visible during drag.
@@ -862,6 +1030,10 @@ export default function PdfAddTextClient() {
                                     textDecoration: underline ? 'underline' : 'none',
                                     textDecorationThickness: `${Math.max(1, fontPx / 18)}px`,
                                     textUnderlineOffset: `${fontPx * 0.08}px`,
+                                    // Border around text box (only when explicitly enabled)
+                                    outline: borderEnabled ? `${borderDispPx}px solid ${borderColor}` : undefined,
+                                    outlineOffset: 0,
+                                    // Drag selection ring on top
                                     border: isDraggingText
                                       ? '1.5px solid rgba(220,38,38,0.85)'
                                       : '1px dashed rgba(220,38,38,0.55)',
@@ -923,6 +1095,48 @@ export default function PdfAddTextClient() {
                             maxLength={200}
                             autoComplete="off"
                           />
+                          {/* Quick symbol picker — appends the symbol at cursor end */}
+                          <div className="mt-2">
+                            <div className="text-[10px] text-muted-foreground mb-1">Insert symbol:</div>
+                            <div className="flex flex-wrap gap-1 max-h-16 overflow-y-auto">
+                              {QUICK_SYMBOLS.map((sym) => (
+                                <button
+                                  key={sym.label}
+                                  type="button"
+                                  onClick={() => insertSymbol(sym.char)}
+                                  className="h-6 min-w-6 px-1 text-xs leading-none border border-border/60 hover:bg-primary/10 hover:border-primary/60 transition-colors"
+                                  title={sym.label}
+                                  aria-label={`Insert ${sym.label} symbol`}
+                                >
+                                  {sym.char}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                        {/* ─── QUICK PRESETS ───
+                            One-click text+style combos for the most common
+                            use cases: DRAFT, CONFIDENTIAL, PAID, APPROVED,
+                            Date, Signature, Page X of Y. Lets users skip the
+                            manual styling for the most popular cases. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <Zap className="h-3 w-3 text-primary" />
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Quick presets</span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {PRESETS.map((p) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => applyPreset(p)}
+                                className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider border border-border/60 hover:bg-primary/10 hover:border-primary/60 transition-colors"
+                                title={`Apply ${p.label} preset`}
+                              >
+                                {p.label}
+                              </button>
+                            ))}
+                          </div>
                         </div>
                         {/* ─── PREMIUM FONT PICKER ───
                             Categorized grid: Sans / Serif / Signature / Display / Mono.
@@ -931,7 +1145,7 @@ export default function PdfAddTextClient() {
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <div className="flex items-center gap-1.5 mb-2">
                             <Sparkles className="h-3 w-3 text-primary" />
-                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font · 11 premium choices</span>
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font · 17 premium choices</span>
                           </div>
                           <div className="max-h-64 overflow-y-auto -mr-1 pr-1 space-y-3">
                             {getFontsByCategory().map((group) => (
@@ -969,11 +1183,13 @@ export default function PdfAddTextClient() {
                             ))}
                           </div>
                         </div>
-                        {/* ─── STYLE TOOLBAR: Bold / Italic / Underline ───
+                        {/* ─── STYLE TOOLBAR: Bold / Italic / Underline + Alignment ───
                             B/I only work for built-in fonts (Helvetica/Times/Courier)
                             since they have multiple weights in pdf-lib's StandardFonts.
                             Custom premium fonts only have one weight bundled, so B/I
-                            are disabled but U (underline) is always available. */}
+                            are disabled but U (underline) is always available.
+                            Alignment (left/center/right) affects how posX is
+                            interpreted (left edge / center / right edge of text). */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Style</span>
                           <div className="flex items-center gap-1.5">
@@ -1006,10 +1222,44 @@ export default function PdfAddTextClient() {
                             >
                               <Underline className="h-4 w-4" />
                             </button>
-                            {!fontDef.supportsBold && !fontDef.supportsItalic && (
-                              <span className="ml-1 text-[10px] text-muted-foreground leading-tight">B/I not supported for {fontDef.name} (single weight)</span>
-                            )}
+                            {/* Vertical divider between B/I/U and alignment */}
+                            <span className="inline-block w-px h-7 bg-border/60 mx-0.5" aria-hidden />
+                            <button
+                              type="button"
+                              onClick={() => onAlignmentChange('left')}
+                              className={`inline-flex items-center justify-center h-9 w-9 text-sm border transition-all ${alignment === 'left' ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} cursor-pointer`}
+                              aria-pressed={alignment === 'left'}
+                              title="Align left"
+                              aria-label="Align text left"
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onAlignmentChange('center')}
+                              className={`inline-flex items-center justify-center h-9 w-9 text-sm border transition-all ${alignment === 'center' ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} cursor-pointer`}
+                              aria-pressed={alignment === 'center'}
+                              title="Align center"
+                              aria-label="Align text center"
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="5" y1="18" x2="19" y2="18"/></svg>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onAlignmentChange('right')}
+                              className={`inline-flex items-center justify-center h-9 w-9 text-sm border transition-all ${alignment === 'right' ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} cursor-pointer`}
+                              aria-pressed={alignment === 'right'}
+                              title="Align right"
+                              aria-label="Align text right"
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>
+                            </button>
                           </div>
+                          {(!fontDef.supportsBold || !fontDef.supportsItalic) && (
+                            <p className="mt-1.5 text-[10px] text-muted-foreground leading-tight">
+                              B/I not supported for {fontDef.name} (single weight bundled).
+                            </p>
+                          )}
                         </div>
                         {/* ─── BACKGROUND SECTION (text background color + padding) ─── */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
@@ -1072,6 +1322,74 @@ export default function PdfAddTextClient() {
                                     className="keep-rounded h-6 w-6 border border-border/60 hover:scale-110 transition-transform"
                                     style={{ background: c }}
                                     aria-label={`Background color ${c}`}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        {/* ─── BORDER SECTION (outline around the text box) ─── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                              <Square className="h-3 w-3" /> Border
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onBorderEnabledChange(!borderEnabled)}
+                              className={`keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${borderEnabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                              aria-pressed={borderEnabled}
+                              aria-label={borderEnabled ? 'Disable text border' : 'Enable text border'}
+                            >
+                              <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${borderEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
+                            </button>
+                          </div>
+                          {borderEnabled && (
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="color"
+                                  value={borderColor}
+                                  onChange={(e) => onBorderColorChange(e.target.value)}
+                                  className="h-9 w-12 cursor-pointer bg-background p-0.5 border border-border/60"
+                                  aria-label="Pick border color"
+                                />
+                                <input
+                                  type="text"
+                                  value={borderColor}
+                                  onChange={(e) => onBorderColorChange(e.target.value)}
+                                  className="h-9 flex-1 px-2 bg-background text-xs font-mono text-foreground border border-border/60"
+                                  maxLength={7}
+                                  spellCheck={false}
+                                  aria-label="Type hex border color"
+                                />
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] text-muted-foreground">Width</span>
+                                <Input
+                                  type="number"
+                                  min={0.5}
+                                  max={10}
+                                  step={0.5}
+                                  value={borderWidth}
+                                  onChange={(e) => {
+                                    const n = parseFloat(e.target.value);
+                                    if (!isNaN(n) && n >= 0.5 && n <= 10) onBorderWidthChange(n);
+                                  }}
+                                  className="w-20 text-sm h-8"
+                                  aria-label="Border width in points"
+                                />
+                              </div>
+                              {/* Quick border color swatches */}
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {['#000000', '#525252', '#DC2626', '#16A34A', '#2563EB', '#CA8A04', '#7C3AED', '#FFFFFF'].map((c) => (
+                                  <button
+                                    key={c}
+                                    type="button"
+                                    onClick={() => onBorderColorChange(c)}
+                                    className={`keep-rounded h-6 w-6 border ${c === '#FFFFFF' ? 'border-border' : 'border-border/60'} hover:scale-110 transition-transform`}
+                                    style={{ background: c }}
+                                    aria-label={`Border color ${c}`}
                                   />
                                 ))}
                               </div>
@@ -1201,6 +1519,26 @@ export default function PdfAddTextClient() {
                           <div className="mt-2 flex items-center justify-between text-xs">
                             <span className="text-muted-foreground">8pt</span>
                             <span className="text-muted-foreground">72pt</span>
+                          </div>
+                        </div>
+                        {/* Letter spacing slider (tracking) */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs font-bold uppercase tracking-wide text-foreground">Letter spacing</span>
+                            <span className="text-xs font-bold text-primary">{letterSpacing > 0 ? '+' : ''}{letterSpacing}pt</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={-3}
+                            max={15}
+                            step={0.5}
+                            value={letterSpacing}
+                            onChange={(e) => onLetterSpacingChange(Number(e.target.value))}
+                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
+                          />
+                          <div className="mt-2 flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">-3pt (tight)</span>
+                            <span className="text-muted-foreground">15pt (loose)</span>
                           </div>
                         </div>
                         {/* Opacity slider (raw input range) */}
