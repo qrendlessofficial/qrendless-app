@@ -2869,7 +2869,7 @@ export default function PremiumHomePage() {
               Extension, Web App, Plugin, API &amp; Tool Updates
             </h2>
             <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-              Latest improvements — free Chrome extension, installable PWA, WordPress plugin, public Developer API, and new PDF &amp; transparent-PNG support in our QR tools. All on-device, zero tracking, zero harm.
+              Latest improvements — free Chrome extension, installable PWA, WordPress plugin, and new PDF &amp; transparent-PNG support in our QR tools. All on-device, zero tracking, zero harm.
             </p>
           </div>
 
