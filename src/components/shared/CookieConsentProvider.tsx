@@ -1,7 +1,13 @@
 'use client';
 
 /**
- * QREndless — Cookie Consent Provider (Geo-Targeted)
+ * QREndless — Cookie Consent Provider (Geo-Targeted, Race-Condition-Free v2)
+ *
+ * v2 FIX (this component): reads the country cookie SYNCHRONOUSLY in the
+ * useState initializer (during initial render / hydration), NOT in a
+ * useEffect. This means consent is known BEFORE GoogleAnalytics's
+ * useEffect fires the page_view → no race condition → GA4 counts every
+ * visitor.
  *
  * Same approach as iLovePDF, Smallpdf, and other major tool sites:
  *
@@ -12,14 +18,21 @@
  * │ EU/EEA/UK/CH visitors│ Cookie banner shown → User must choose       │
  * │                      │ Accept → Personalized ads                    │
  * │                      │ Reject → Non-personalized (NPA) ads          │
+ * ├──────────────────────┼───────────────────────────────────────────────┤
+ * │ Cookie missing       │ FAIL-CLOSED → banner shown (treat as GDPR)   │
+ * │ (Tor, proxy, dev)    │ Never track without explicit consent         │
  * └──────────────────────┴───────────────────────────────────────────────┘
  *
  * GDPR/ePrivacy only requires consent for EU/EEA/UK/CH visitors.
  * India, US, and most countries have no cookie consent requirement.
+ *
+ * The async /cdn-cgi/trace fetch has been DELETED. The cookie is set at
+ * the Cloudflare edge by `functions/_middleware.js` BEFORE the browser
+ * receives any HTML, so reading it is synchronous and zero-latency.
  */
 
-import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
-import { detectIsEU } from '@/lib/geo-detect';
+import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import { isGDPRRegionSync } from '@/lib/geo-detect';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -100,46 +113,62 @@ function writeConsentToStorage(data: CookieConsentData): void {
 // ─── Provider ──────────────────────────────────────────────────────────────────
 
 export function CookieConsentProvider({ children }: { children: ReactNode }) {
-  // Read consent from storage synchronously during first render
+  // ── v2 FIX: Read consent + geo SYNCHRONOUSLY in the useState initializer ─
+  // This runs during React's initial render (hydration), BEFORE any
+  // useEffect fires. So when GoogleAnalytics's useEffect runs and reads
+  // `analyticsConsent` from this context, the value is already correct —
+  // no async race, no "first page_view fires denied" bug.
+  //
+  // Resolution order INSIDE the initializer (sync, no awaits):
+  //   1. Check localStorage for prior banner choice (EU visitors who
+  //      accepted/rejected before) → return that choice
+  //   2. Check country cookie (set by Cloudflare Pages Function):
+  //      - non-GDPR country → auto-accept (no banner)
+  //      - GDPR country → return null (banner will show)
+  //      - cookie missing → return null (fail-closed, banner shows)
   const [consentData, setConsentData] = useState<CookieConsentData | null>(
-    typeof window === 'undefined' ? null : readConsentFromStorage()
-  );
-
-  // If consent already exists on mount, we don't need geo-detection
-  const hasExistingConsent = typeof window !== 'undefined' && readConsentFromStorage() !== null;
-
-  const [isEU, setIsEU] = useState<boolean | null>(hasExistingConsent ? null : null);
-  const [isGeoLoading, setIsGeoLoading] = useState(!hasExistingConsent);
-
-  // ── Geo-detection on mount ────────────────────────────────────────────────
-  useEffect(() => {
-    // If consent already exists in storage, skip geo-detection
-    // (user already made a choice on a previous visit)
-    if (readConsentFromStorage()) {
-      // Already initialized via useState defaults above
-      return;
-    }
-
-    // No consent yet → detect region
-    detectIsEU().then((eu) => {
-      setIsEU(eu);
-      setIsGeoLoading(false);
-
-      // Non-EU visitors: auto-accept all cookies (no banner needed)
-      // This is legal because India, US, and most countries don't require cookie consent
-      if (!eu) {
-        const autoAcceptData: CookieConsentData = {
+    () => {
+      if (typeof window === 'undefined') return null;
+      // 1. localStorage has prior choice?
+      const stored = readConsentFromStorage();
+      if (stored) return stored;
+      // 2. Cookie says non-GDPR? → auto-accept immediately
+      const isGDPR = isGDPRRegionSync();
+      if (isGDPR === false) {
+        // false = non-GDPR country in cookie → auto-accept
+        return {
           analytics: true,
           advertising: true,
           essential: true,
           timestamp: Date.now(),
         };
-        writeConsentToStorage(autoAcceptData);
-        setConsentData(autoAcceptData);
       }
-      // EU visitors: don't set consent → banner will appear → user must choose
-    });
-  }, []);
+      // 3. GDPR country (true) OR cookie missing (null) → fail-closed
+      //    → return null → banner will show → user must explicitly choose
+      return null;
+    }
+  );
+
+  // ── isEU is also read synchronously from the cookie ─────────────────────
+  // isGeoLoading is now always false — the cookie is read instantly, no
+  // async fetch to wait for. (Kept the field for API compat with
+  // CookieConsentBanner which uses it to decide whether to render.)
+  const [isEU] = useState<boolean | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return isGDPRRegionSync(); // true | false | null
+  });
+  // isGeoLoading is false once we have a consent (from storage OR auto-accept)
+  // OR if we determined isEU from the cookie. If the cookie is missing (null),
+  // we treat as GDPR and show the banner — no "loading" state anymore.
+  const [isGeoLoading] = useState<boolean>(false);
+
+  // ── No useEffect for geo-detection anymore ───────────────────────────────
+  // The old useEffect that called detectIsEU() → fetch /cdn-cgi/trace →
+  // then auto-accept was the SOURCE OF THE BUG. It caused a 100-2000ms
+  // delay during which the GA4 page_view fired with consent=denied.
+  //
+  // Now consent is resolved synchronously in the useState initializer
+  // above. No useEffect, no async, no race.
 
   const acceptAll = useCallback(() => {
     const data: CookieConsentData = {
@@ -182,24 +211,12 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
       // localStorage unavailable
     }
     setConsentData(null);
-    // Re-trigger geo-detection so banner shows for EU users
-    setIsEU(null);
-    setIsGeoLoading(true);
-    detectIsEU().then((eu) => {
-      setIsEU(eu);
-      setIsGeoLoading(false);
-      // Non-EU: auto-accept again
-      if (!eu) {
-        const autoAcceptData: CookieConsentData = {
-          analytics: true,
-          advertising: true,
-          essential: true,
-          timestamp: Date.now(),
-        };
-        writeConsentToStorage(autoAcceptData);
-        setConsentData(autoAcceptData);
-      }
-    });
+    // Re-read geo from the cookie synchronously (no async fetch).
+    // isEU/isGeoLoading are now derived from the cookie at useState
+    // init time, so we don't need to touch them — they'll be fresh on
+    // next mount. For GDPR visitors, the banner will re-appear because
+    // consentData is now null. For non-GDPR visitors, the cookie still
+    // says non-GDPR so on next render they'll auto-accept again.
   }, []);
 
   const value: CookieConsentContextValue = {

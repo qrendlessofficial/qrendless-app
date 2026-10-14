@@ -16,13 +16,21 @@ export default function CookieConsentBanner() {
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
   const [advertisingEnabled, setAdvertisingEnabled] = useState(false);
 
-  // Don't show banner if:
-  // 1. Geo-detection still loading (avoid flash)
-  // 2. User already gave consent (accepted or rejected)
-  // 3. User is NOT in EU/EEA/UK/CH (auto-accepted, no banner needed)
+  // Banner render logic (v2 — race-condition-free + fail-closed):
+  //
+  // 1. isGeoLoading — never true in v2 (cookie is read sync), but kept for
+  //    API compat. If somehow true, hide to avoid flash.
+  // 2. hasConsent — user already chose (accept/reject). Don't re-show.
+  // 3. isEU === false — non-GDPR country in cookie. Auto-accepted, no banner.
+  //
+  // In all OTHER cases, SHOW the banner:
+  //  - isEU === true  → GDPR country → must show banner (legal requirement)
+  //  - isEU === null  → cookie missing (Tor/proxy/local dev) → FAIL-CLOSED
+  //                     → show banner → never track without explicit consent
   if (isGeoLoading || hasConsent || isEU === false) return null;
-  // Only show banner if user is in EU AND hasn't given consent yet
-  if (!isEU) return null;
+  // Note: when isEU === null, we DO show the banner (fail-closed).
+  // The previous line already returned for isEU === false, so reaching
+  // here means isEU is true OR null — both should show the banner.
 
   const handleAcceptAll = () => {
     acceptAll();
