@@ -12,6 +12,14 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import {
+  getFontsByCategory,
+  getFontById,
+  getStandardFontEnum,
+  getPreviewFontCss,
+  FONT_FACE_CSS,
+  type FontDef,
+} from '@/lib/pdf-fonts';
+import {
   Type,
   Download,
   Loader2,
@@ -31,6 +39,11 @@ import {
   Move,
   Palette,
   CheckCircle2,
+  Bold,
+  Italic,
+  Underline,
+  Square,
+  Sparkles,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -93,7 +106,6 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
 }
 
 type ApplyMode = 'specific' | 'all';
-type FontName = 'Helvetica' | 'Times' | 'Courier';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfAddTextClient() {
@@ -102,13 +114,21 @@ export default function PdfAddTextClient() {
   const [selectedPage, setSelectedPage] = useState<number>(1);
   const [applyMode, setApplyMode] = useState<ApplyMode>('specific');
   const [text, setText] = useState<string>('Hello PDF');
-  const [font, setFont] = useState<FontName>('Helvetica');
+  const [fontId, setFontId] = useState<string>('helvetica');
+  const [bold, setBold] = useState<boolean>(false);
+  const [italic, setItalic] = useState<boolean>(false);
+  const [underline, setUnderline] = useState<boolean>(false);
   const [fontSize, setFontSize] = useState<number>(24);
   const [color, setColor] = useState<string>('#FF0000');
   const [opacity, setOpacity] = useState<number>(100);
   const [rotation, setRotation] = useState<number>(0);
   const [posX, setPosX] = useState<number>(72);
   const [posY, setPosY] = useState<number>(72);
+  // Text background state — when bgEnabled is true, a colored rectangle is
+  // drawn behind the text in the PDF and the live preview overlay.
+  const [bgEnabled, setBgEnabled] = useState<boolean>(false);
+  const [bgColor, setBgColor] = useState<string>('#FFFFFF');
+  const [bgPadding, setBgPadding] = useState<number>(4);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [isRenderingPreview, setIsRenderingPreview] = useState<boolean>(false);
@@ -129,6 +149,12 @@ export default function PdfAddTextClient() {
   const renderScaleRef = useRef<number>(1);
   const pageVpRef = useRef<{ width: number; height: number }>({ width: 595, height: 842 });
   const dragStateRef = useRef<{ startX: number; startY: number; startPdfX: number; startPdfY: number } | null>(null);
+  // Cache for fetched custom-font TTF ArrayBuffers — keyed by font id.
+  // The actual PDFFont objects can't be cached (they're tied to a specific
+  // PDFDocument), but the raw bytes can be reused across operations.
+  const fontBytesCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
+
+  const fontDef: FontDef = getFontById(fontId);
 
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
@@ -240,7 +266,10 @@ export default function PdfAddTextClient() {
   }, []);
 
   const onTextChange = useCallback((v: string) => { setText(v); clearResult(); }, [clearResult]);
-  const onFontChange = useCallback((v: FontName) => { setFont(v); clearResult(); }, [clearResult]);
+  const onFontChange = useCallback((v: string) => { setFontId(v); clearResult(); }, [clearResult]);
+  const onBoldChange = useCallback((v: boolean) => { setBold(v); clearResult(); }, [clearResult]);
+  const onItalicChange = useCallback((v: boolean) => { setItalic(v); clearResult(); }, [clearResult]);
+  const onUnderlineChange = useCallback((v: boolean) => { setUnderline(v); clearResult(); }, [clearResult]);
   const onFontSizeChange = useCallback((v: number) => { setFontSize(v); clearResult(); }, [clearResult]);
   const onColorChange = useCallback((v: string) => { setColor(v); clearResult(); }, [clearResult]);
   const onOpacityChange = useCallback((v: number) => { setOpacity(v); clearResult(); }, [clearResult]);
@@ -249,6 +278,9 @@ export default function PdfAddTextClient() {
   const onPosYChange = useCallback((v: number) => { setPosY(v); clearResult(); }, [clearResult]);
   const onApplyModeChange = useCallback((v: ApplyMode) => { setApplyMode(v); clearResult(); }, [clearResult]);
   const onPageChange = useCallback((v: number) => { setSelectedPage(v); clearResult(); }, [clearResult]);
+  const onBgEnabledChange = useCallback((v: boolean) => { setBgEnabled(v); clearResult(); }, [clearResult]);
+  const onBgColorChange = useCallback((v: string) => { setBgColor(v); clearResult(); }, [clearResult]);
+  const onBgPaddingChange = useCallback((v: number) => { setBgPadding(v); clearResult(); }, [clearResult]);
 
   const onPrevPage = useCallback(() => {
     setSelectedPage((p) => {
@@ -411,16 +443,44 @@ export default function PdfAddTextClient() {
     setHasResult(false);
     try {
       const { PDFDocument, StandardFonts, rgb, degrees } = await import('pdf-lib');
+      // @pdf-lib/fontkit is required to embed custom TTF fonts (Dancing Script,
+      // Great Vibes, etc). Standard pdf-lib fonts (Helvetica/Times/Courier)
+      // don't need it, but registering it eagerly is harmless and means custom
+      // fonts Just Work when picked.
+      const fontkit = (await import('@pdf-lib/fontkit')).default;
       setProgressLabel('Reading file...');
       setProgress(20);
       const bytes = await originalFile.arrayBuffer();
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      const fontObj =
-        font === 'Times'
-          ? await pdfDoc.embedFont(StandardFonts.TimesRoman)
-          : font === 'Courier'
-            ? await pdfDoc.embedFont(StandardFonts.Courier)
-            : await pdfDoc.embedFont(StandardFonts.Helvetica);
+      pdfDoc.registerFontkit(fontkit);
+
+      // ─── Embed the chosen font ───
+      // Standard fonts (Helvetica/Times/Courier) use pdf-lib's built-in
+      // StandardFonts enum, which also supports Bold/Italic variants at no
+      // extra bytes cost. Custom premium fonts are fetched as TTF ArrayBuffers
+      // (cached per font id) and embedded via embedFont(bytes).
+      let fontObj;
+      const standardEnum = getStandardFontEnum(fontDef, bold, italic);
+      if (standardEnum) {
+        // Standard font with optional B/I variant
+        fontObj = await pdfDoc.embedFont(StandardFonts[standardEnum]);
+      } else if (fontDef.source === 'custom' && fontDef.ttfFile) {
+        // Custom premium font — fetch TTF (cached) then embed
+        setProgressLabel('Loading premium font...');
+        setProgress(35);
+        let ttfBytes = fontBytesCacheRef.current.get(fontDef.id);
+        if (!ttfBytes) {
+          const res = await fetch(`/fonts/${fontDef.ttfFile}`);
+          if (!res.ok) throw new Error(`Could not load font "${fontDef.name}".`);
+          ttfBytes = await res.arrayBuffer();
+          fontBytesCacheRef.current.set(fontDef.id, ttfBytes);
+        }
+        fontObj = await pdfDoc.embedFont(ttfBytes, { subset: true });
+      } else {
+        // Fallback to Helvetica
+        fontObj = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      }
+
       setProgressLabel('Drawing text...');
       setProgress(50);
       const pages = pdfDoc.getPages();
@@ -428,6 +488,17 @@ export default function PdfAddTextClient() {
       const { r, g, b } = hexToRgb(color);
       const textColor = rgb(r, g, b);
       const safeText = text.slice(0, 200);
+      // Measure text width once for background + underline math
+      let textWidth = 0;
+      try {
+        textWidth = fontObj.widthOfText(safeText, { size: fontSize });
+      } catch {
+        textWidth = safeText.length * fontSize * 0.5; // fallback estimate
+      }
+      // Background color (rgba) — drawn behind text if enabled
+      const bgRgb = hexToRgb(bgColor);
+      const bgRgbColor = rgb(bgRgb.r, bgRgb.g, bgRgb.b);
+
       let targetPages: typeof pages;
       if (applyMode === 'all') {
         targetPages = pages;
@@ -437,6 +508,35 @@ export default function PdfAddTextClient() {
       }
       for (let i = 0; i < targetPages.length; i++) {
         const page = targetPages[i];
+
+        // ─── 1. Background rectangle (BEFORE text so text appears on top) ───
+        // posY is the baseline. Text height ≈ fontSize, with the ascender
+        // above baseline and descender below. We draw the rect so it covers
+        // the full text box + padding on all sides.
+        if (bgEnabled) {
+          const pad = Math.max(0, bgPadding);
+          // Approx text box: top of ascender ≈ posY + fontSize*0.75,
+          // bottom of descender ≈ posY - fontSize*0.25.
+          const ascenderH = fontSize * 0.85;
+          const descenderH = fontSize * 0.20;
+          const rectX = posX - pad;
+          const rectY = posY - descenderH - pad;
+          const rectW = textWidth + pad * 2;
+          const rectH = ascenderH + descenderH + pad * 2;
+          page.drawRectangle({
+            x: rectX,
+            y: rectY,
+            width: rectW,
+            height: rectH,
+            color: bgRgbColor,
+            opacity: op,
+            rotate: degrees(rotation),
+            xSkew: degrees(0),
+            ySkew: degrees(0),
+          });
+        }
+
+        // ─── 2. Text ───
         page.drawText(safeText, {
           x: posX,
           y: posY,
@@ -446,6 +546,23 @@ export default function PdfAddTextClient() {
           opacity: op,
           rotate: degrees(rotation),
         });
+
+        // ─── 3. Underline (AFTER text so it appears on top of bg + below glyphs visually) ───
+        // Drawn as a thin line just below the baseline. We use the same
+        // color + opacity as the text. Length = text width. Thickness
+        // scales with font size.
+        if (underline) {
+          const lineThickness = Math.max(0.5, fontSize / 18);
+          const lineY = posY - fontSize * 0.18;
+          page.drawLine({
+            start: { x: posX, y: lineY },
+            end: { x: posX + textWidth, y: lineY },
+            thickness: lineThickness,
+            color: textColor,
+            opacity: op,
+          });
+        }
+
         if (i % 5 === 0 && i > 0) {
           setProgress(50 + Math.round((i / targetPages.length) * 30));
         }
@@ -471,7 +588,7 @@ export default function PdfAddTextClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, numPages, text, font, fontSize, color, opacity, rotation, posX, posY, applyMode, selectedPage]);
+  }, [originalFile, numPages, text, fontDef, bold, italic, underline, fontSize, color, opacity, rotation, posX, posY, applyMode, selectedPage, bgEnabled, bgColor, bgPadding]);
 
   // ─── Download the new PDF ───
   const handleDownload = useCallback(() => {
@@ -492,13 +609,19 @@ export default function PdfAddTextClient() {
     setSelectedPage(1);
     setApplyMode('specific');
     setText('Hello PDF');
-    setFont('Helvetica');
+    setFontId('helvetica');
+    setBold(false);
+    setItalic(false);
+    setUnderline(false);
     setFontSize(24);
     setColor('#FF0000');
     setOpacity(100);
     setRotation(0);
     setPosX(72);
     setPosY(72);
+    setBgEnabled(false);
+    setBgColor('#FFFFFF');
+    setBgPadding(4);
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
@@ -610,9 +733,18 @@ export default function PdfAddTextClient() {
                   <PdfToolNavRail activeHref="/pdf-add-text/" />
                   {/* WORKSPACE — existing split-view */}
                   <div className="flex-1 min-w-0 compressor-workspace">
+                  {/* @font-face declarations for premium fonts (Dancing Script,
+                      Great Vibes, Pacifico, Sacramento, Bebas Neue, Anton,
+                      Montserrat, Playfair Display) — loads TTFs from /fonts/
+                      on demand for the live preview only. The same TTFs are
+                      fetched + embedded by pdf-lib when the user clicks
+                      "Add Text" to draw text into the actual PDF. */}
+                  <style dangerouslySetInnerHTML={{ __html: FONT_FACE_CSS }} />
                   {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
+                    /* Keep the background toggle switch + color swatches rounded — they look wrong when flat */
+                    .compressor-workspace .keep-rounded, .compressor-workspace .keep-rounded * { border-radius: 9999px !important; }
                     .compressor-workspace { overflow: hidden !important; }
                     .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
                     .compressor-workspace aside { overflow-y: auto !important; }
@@ -692,12 +824,10 @@ export default function PdfAddTextClient() {
                               // Scale font size: PDF points → display pixels.
                               // fontSize (pt) * (displayHeight / pageHeightInPoints) = px
                               const fontPx = fontSize * (disp.height / vp.height);
-                              const fontMap: Record<string, string> = {
-                                Helvetica: 'sans-serif, Helvetica, Arial',
-                                Times: 'serif, "Times New Roman", Times',
-                                Courier: 'monospace, "Courier New", Courier',
-                              };
-                              const fontFamily = fontMap[font] || fontMap.Helvetica;
+                              // Premium font + B/I (built-in fonts only) via registry
+                              const previewCss = getPreviewFontCss(fontDef, bold, italic);
+                              // Background padding in display px (matches PDF padding ratio)
+                              const padDispPx = bgPadding * (disp.height / vp.height);
                               return (
                                 <div
                                   ref={textOverlayRef}
@@ -714,7 +844,9 @@ export default function PdfAddTextClient() {
                                     top: `${dispY}px`,
                                     transform: `translate(0, -50%) rotate(${-rotation}deg)`,
                                     transformOrigin: 'left center',
-                                    fontFamily,
+                                    fontFamily: previewCss.fontFamily,
+                                    fontWeight: previewCss.fontWeight,
+                                    fontStyle: previewCss.fontStyle,
                                     fontSize: `${fontPx}px`,
                                     color,
                                     opacity: Math.max(0, Math.min(1, opacity / 100)),
@@ -722,13 +854,17 @@ export default function PdfAddTextClient() {
                                     userSelect: 'none',
                                     whiteSpace: 'pre',
                                     lineHeight: 1.2,
-                                    padding: '2px 6px',
+                                    // Background color + padding when enabled; otherwise
+                                    // a faint semi-transparent box so the overlay is
+                                    // still visible during drag.
+                                    background: bgEnabled ? bgColor : 'rgba(255,255,255,0.35)',
+                                    padding: `${padDispPx}px ${bgEnabled ? padDispPx : 6}px`,
+                                    textDecoration: underline ? 'underline' : 'none',
+                                    textDecorationThickness: `${Math.max(1, fontPx / 18)}px`,
+                                    textUnderlineOffset: `${fontPx * 0.08}px`,
                                     border: isDraggingText
                                       ? '1.5px solid rgba(220,38,38,0.85)'
                                       : '1px dashed rgba(220,38,38,0.55)',
-                                    background: isDraggingText
-                                      ? 'rgba(220,38,38,0.08)'
-                                      : 'rgba(255,255,255,0.35)',
                                     boxShadow: isDraggingText
                                       ? '0 0 0 3px rgba(220,38,38,0.18)'
                                       : 'none',
@@ -788,33 +924,160 @@ export default function PdfAddTextClient() {
                             autoComplete="off"
                           />
                         </div>
-                        {/* Font button rows */}
-                        {([
-                          { value: 'Helvetica' as const, title: 'Helvetica', subtitle: 'Clean sans-serif (default)' },
-                          { value: 'Times' as const, title: 'Times', subtitle: 'Classic serif' },
-                          { value: 'Courier' as const, title: 'Courier', subtitle: 'Monospace typewriter' },
-                        ]).map((opt) => {
-                          const active = font === opt.value;
-                          return (
+                        {/* ─── PREMIUM FONT PICKER ───
+                            Categorized grid: Sans / Serif / Signature / Display / Mono.
+                            Each font button is rendered in its own typeface so users
+                            see exactly what they're picking — like Canva / Word. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <Sparkles className="h-3 w-3 text-primary" />
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font · 11 premium choices</span>
+                          </div>
+                          <div className="max-h-64 overflow-y-auto -mr-1 pr-1 space-y-3">
+                            {getFontsByCategory().map((group) => (
+                              <div key={group.label}>
+                                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 mb-1.5 px-0.5">{group.label}</div>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                  {group.fonts.map((f) => {
+                                    const active = fontId === f.id;
+                                    return (
+                                      <button
+                                        key={f.id}
+                                        type="button"
+                                        onClick={() => onFontChange(f.id)}
+                                        className={`group relative flex flex-col items-start justify-center px-2.5 py-2 text-left border transition-all ${active
+                                          ? 'border-primary bg-primary/5 ring-1 ring-primary/40'
+                                          : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
+                                        aria-pressed={active}
+                                        title={f.name}
+                                      >
+                                        <span
+                                          className="block text-foreground truncate w-full"
+                                          style={{ fontFamily: f.cssFamily, fontSize: '18px', lineHeight: 1.1, fontWeight: 400 }}
+                                        >
+                                          {f.preview}
+                                        </span>
+                                        <span className="block text-[9px] text-muted-foreground uppercase tracking-wider mt-0.5 truncate w-full">{f.name}</span>
+                                        {active && (
+                                          <svg className="absolute top-1 right-1 h-3 w-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        {/* ─── STYLE TOOLBAR: Bold / Italic / Underline ───
+                            B/I only work for built-in fonts (Helvetica/Times/Courier)
+                            since they have multiple weights in pdf-lib's StandardFonts.
+                            Custom premium fonts only have one weight bundled, so B/I
+                            are disabled but U (underline) is always available. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Style</span>
+                          <div className="flex items-center gap-1.5">
                             <button
-                              key={opt.value}
                               type="button"
-                              onClick={() => onFontChange(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
-                              aria-pressed={active}
+                              onClick={() => onBoldChange(!bold)}
+                              disabled={!fontDef.supportsBold}
+                              className={`inline-flex items-center justify-center h-9 w-9 text-sm font-bold border transition-all ${bold && fontDef.supportsBold ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} ${!fontDef.supportsBold ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                              aria-pressed={bold}
+                              title={fontDef.supportsBold ? 'Bold (Ctrl+B)' : `Bold not available for ${fontDef.name}`}
                             >
-                              <div className="min-w-0 flex-1">
-                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.title}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
-                              </div>
-                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
-                                {active ? (
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                ) : null}
-                              </div>
+                              <Bold className="h-4 w-4" />
                             </button>
-                          );
-                        })}
+                            <button
+                              type="button"
+                              onClick={() => onItalicChange(!italic)}
+                              disabled={!fontDef.supportsItalic}
+                              className={`inline-flex items-center justify-center h-9 w-9 text-sm italic border transition-all ${italic && fontDef.supportsItalic ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} ${!fontDef.supportsItalic ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                              aria-pressed={italic}
+                              title={fontDef.supportsItalic ? 'Italic (Ctrl+I)' : `Italic not available for ${fontDef.name}`}
+                            >
+                              <Italic className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onUnderlineChange(!underline)}
+                              className={`inline-flex items-center justify-center h-9 w-9 text-sm underline border transition-all ${underline ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} cursor-pointer`}
+                              aria-pressed={underline}
+                              title="Underline (Ctrl+U)"
+                            >
+                              <Underline className="h-4 w-4" />
+                            </button>
+                            {!fontDef.supportsBold && !fontDef.supportsItalic && (
+                              <span className="ml-1 text-[10px] text-muted-foreground leading-tight">B/I not supported for {fontDef.name} (single weight)</span>
+                            )}
+                          </div>
+                        </div>
+                        {/* ─── BACKGROUND SECTION (text background color + padding) ─── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                              <Square className="h-3 w-3" /> Background
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onBgEnabledChange(!bgEnabled)}
+                              className={`keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${bgEnabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                              aria-pressed={bgEnabled}
+                              aria-label={bgEnabled ? 'Disable text background' : 'Enable text background'}
+                            >
+                              <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${bgEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
+                            </button>
+                          </div>
+                          {bgEnabled && (
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="color"
+                                  value={bgColor}
+                                  onChange={(e) => onBgColorChange(e.target.value)}
+                                  className="h-9 w-12 cursor-pointer bg-background p-0.5 border border-border/60"
+                                  aria-label="Pick background color"
+                                />
+                                <input
+                                  type="text"
+                                  value={bgColor}
+                                  onChange={(e) => onBgColorChange(e.target.value)}
+                                  className="h-9 flex-1 px-2 bg-background text-xs font-mono text-foreground border border-border/60"
+                                  maxLength={7}
+                                  spellCheck={false}
+                                  aria-label="Type hex background color"
+                                />
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] text-muted-foreground">Padding</span>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={40}
+                                  value={bgPadding}
+                                  onChange={(e) => {
+                                    const n = parseInt(e.target.value, 10);
+                                    if (!isNaN(n) && n >= 0 && n <= 40) onBgPaddingChange(n);
+                                  }}
+                                  className="w-20 text-sm h-8"
+                                  aria-label="Background padding in points"
+                                />
+                              </div>
+                              {/* Quick swatches */}
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {['#FFFFFF', '#000000', '#FFD600', '#FFEB3B', '#4CAF50', '#2196F3', '#FF9800', '#F44336'].map((c) => (
+                                  <button
+                                    key={c}
+                                    type="button"
+                                    onClick={() => onBgColorChange(c)}
+                                    className="keep-rounded h-6 w-6 border border-border/60 hover:scale-110 transition-transform"
+                                    style={{ background: c }}
+                                    aria-label={`Background color ${c}`}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
                         {/* Apply mode button rows */}
                         <div className="pt-2" />
                         {([
@@ -929,7 +1192,7 @@ export default function PdfAddTextClient() {
                           <input
                             type="range"
                             min={8}
-                            max={48}
+                            max={72}
                             step={1}
                             value={fontSize}
                             onChange={(e) => onFontSizeChange(Number(e.target.value))}
@@ -937,7 +1200,7 @@ export default function PdfAddTextClient() {
                           />
                           <div className="mt-2 flex items-center justify-between text-xs">
                             <span className="text-muted-foreground">8pt</span>
-                            <span className="text-muted-foreground">48pt</span>
+                            <span className="text-muted-foreground">72pt</span>
                           </div>
                         </div>
                         {/* Opacity slider (raw input range) */}
