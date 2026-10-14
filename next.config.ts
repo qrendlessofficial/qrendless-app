@@ -354,30 +354,23 @@ const withPWA = withPWAInit({
     // by another path (e.g. additionalManifestEntries, globImports).
     // Also filters /_redirects and /_routes.json (other Cloudflare config).
     //
-    // v56: ALSO rewrites the offline fallback precache entry from
-    // /offline/index.html → /offline/. next-pwa's fallbacks.document option
-    // resolves the fallback URL to the FILE PATH (/offline/index.html) when
-    // adding it to the precache manifest. But Cloudflare Pages "Pretty URLs"
-    // 308-redirects ANY *.html URL (including /offline/index.html) to its
-    // clean form (/offline/). So at SW install time, Workbox's precache fetch
-    // of /offline/index.html hit a 308 → the new SW never installed cleanly
-    // → users frozen on old build ("doesn't update" bug).
-    // This transform rewrites the entry's url field to /offline/ (the stable
-    // 200 directory-index URL). Now Workbox fetches /offline/ → 200 → clean
-    // install → updates land. self.fallback() in custom-sw.js matches
-    // /offline/ too → offline fallback serves the cached page correctly.
+    // v56 NOTE: The offline fallback precache entry (/offline/index.html,
+    // added by next-pwa's fallbacks.document) is NOT rewritten here because
+    // next-pwa injects the fallback entry AFTER manifestTransforms run, so
+    // this transform never sees it. The /offline/index.html → /offline/
+    // rewrite is done instead as a post-build string replace in
+    // scripts/inject-html-precache.mjs (which edits sw.js after next-pwa
+    // generates it). See that file for the rationale (CF Pages 308 trap).
     manifestTransforms: [
-      (manifest: { url: string; revision?: string }[]) => ({
-        manifest: manifest
-          .filter(
-            (entry) =>
-              !["/_headers", "/_redirects", "/_routes.json"].includes(entry.url)
-          )
-          .map((entry) =>
-            entry.url === "/offline/index.html"
-              ? { ...entry, url: "/offline/" }
-              : entry
-          ),
+      (manifest: { url: string }[]) => ({
+        manifest: manifest.filter(
+          (entry) =>
+            ![
+              "/_headers",
+              "/_redirects",
+              "/_routes.json",
+            ].includes(entry.url)
+        ),
         warnings: [],
       }),
     ],

@@ -153,6 +153,27 @@ for (const swPath of SW_PATHS) {
   }
 
   let swContent = readFileSync(swPath, 'utf-8');
+  const originalContent = swContent;
+
+  // v56: Rewrite the offline fallback precache entry from
+  // /offline/index.html → /offline/ (the stable 200 directory-index URL on
+  // Cloudflare Pages). next-pwa's fallbacks.document option resolves the
+  // fallback URL to the file path /offline/index.html when adding it to the
+  // precache manifest. But Cloudflare Pages "Pretty URLs" 308-redirects ANY
+  // *.html URL (including /offline/index.html) to its clean form. So at SW
+  // install time, Workbox's precache fetch of /offline/index.html hit a 308
+  // → the new SW never installed cleanly → PWA users frozen on the old
+  // build ("doesn't update" bug). This rewrite makes Workbox fetch
+  // /offline/ (200) instead → clean install → updates land for every user.
+  // self.fallback() in public/custom-sw.js matches /offline/ too.
+  // Done here (post-build string replace) rather than in next.config.ts
+  // manifestTransforms because next-pwa injects the fallback entry AFTER
+  // manifestTransforms run, so the transform never sees it. This script
+  // runs AFTER next-pwa generates sw.js, so it sees the final manifest.
+  if (swContent.includes('url:"/offline/index.html"')) {
+    swContent = swContent.replaceAll('url:"/offline/index.html"', 'url:"/offline/"');
+    console.log(`   🔧 rewrote offline precache entry: /offline/index.html → /offline/`);
+  }
 
   // Collect existing URLs from the manifest
   const existingInManifest = new Set();
@@ -165,8 +186,8 @@ for (const swPath of SW_PATHS) {
   // Filter out entries that already exist
   const entriesToAdd = newEntries.filter(e => !existingInManifest.has(e.url));
 
-  if (entriesToAdd.length === 0) {
-    console.log(`✅ ${swPath} — critical pages already in precache`);
+  if (entriesToAdd.length === 0 && swContent === originalContent) {
+    console.log(`✅ ${swPath} — critical pages already in precache, offline entry already rewritten`);
     continue;
   }
 
@@ -191,10 +212,17 @@ for (const swPath of SW_PATHS) {
   const insertPos = firstEntryStart;
   const insertStr = entryStrings.join(',') + ',';
 
-  swContent = swContent.slice(0, insertPos) + insertStr + swContent.slice(insertPos);
+  // Only insert when there are entries to add (a rewrite-only change has
+  // entriesToAdd.length === 0 → skip insert to avoid a stray comma).
+  if (entriesToAdd.length > 0) {
+    swContent = swContent.slice(0, insertPos) + insertStr + swContent.slice(insertPos);
+  }
 
   writeFileSync(swPath, swContent, 'utf-8');
-  console.log(`✅ ${swPath} — injected ${entriesToAdd.length} critical page(s) into precache`);
+  const summary = entriesToAdd.length > 0
+    ? `injected ${entriesToAdd.length} critical page(s) into precache`
+    : `rewrote offline precache entry (/offline/index.html → /offline/)`;
+  console.log(`✅ ${swPath} — ${summary}`);
 }
 
 // ── Summary ────────────────────────────────────────────────────────────────
