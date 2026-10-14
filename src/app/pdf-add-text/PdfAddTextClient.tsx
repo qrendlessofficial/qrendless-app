@@ -119,12 +119,16 @@ export default function PdfAddTextClient() {
   const [hasResult, setHasResult] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
+  const [isDraggingText, setIsDraggingText] = useState<boolean>(false);
+  const [canvasDisplaySize, setCanvasDisplaySize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasWrapperRef = useRef<HTMLDivElement>(null);
+  const textOverlayRef = useRef<HTMLDivElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const renderScaleRef = useRef<number>(1);
   const pageVpRef = useRef<{ width: number; height: number }>({ width: 595, height: 842 });
-  const pageImageDataRef = useRef<ImageData | null>(null);
+  const dragStateRef = useRef<{ startX: number; startY: number; startPdfX: number; startPdfY: number } | null>(null);
 
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
@@ -290,8 +294,9 @@ export default function PdfAddTextClient() {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
-        // Save the clean page image for live text overlay
-        try { pageImageDataRef.current = ctx.getImageData(0, 0, canvas.width, canvas.height); } catch { /* CORS or security */ }
+        // Note: we no longer save page ImageData — the live text overlay is
+        // now an HTML element positioned on top of the canvas, not drawn into
+        // it. This avoids the canvas being wiped/reset during re-renders.
         try { await page.cleanup(); await pdf.cleanup(); } catch { /* ignore */ }
       } catch {
         // Preview errors are non-fatal — the user can still type X/Y manually.
@@ -302,56 +307,92 @@ export default function PdfAddTextClient() {
     return () => { cancelled = true; };
   }, [originalFile, selectedPage]);
 
-  // ─── Live text overlay: draw text on canvas whenever settings change ───
+  // ─── Track the canvas's display size so the draggable text overlay can be
+  // positioned accurately even when max-w-full / maxHeight shrink the canvas.
+  // We use a ResizeObserver on the canvas element + window resize as a backup.
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !pageImageDataRef.current) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    // Restore clean page
-    ctx.putImageData(pageImageDataRef.current, 0, 0);
-    if (!text.trim()) return;
-    // Draw text on top
-    const scale = renderScaleRef.current || 1;
-    const { width: vpW, height: vpH } = pageVpRef.current;
-    const fontPx = fontSize * scale;
-    const fontMap: Record<string, string> = { Helvetica: 'sans-serif', 'Times-Roman': 'serif', Courier: 'monospace' };
-    const fontFamily = fontMap[font] || 'sans-serif';
-    ctx.font = `${fontPx}px ${fontFamily}`;
-    ctx.globalAlpha = Math.max(0, Math.min(1, opacity / 100));
-    ctx.fillStyle = color;
-    ctx.textBaseline = 'alphabetic';
-    // Convert PDF coords (bottom-left origin) to canvas coords (top-left)
-    const cx = posX * scale;
-    const cy = (vpH - posY) * scale;
-    ctx.save();
-    ctx.translate(cx, cy);
-    if (rotation !== 0) ctx.rotate((-rotation * Math.PI) / 180);
-    // Draw multi-line text
-    const lines = text.split('\n');
-    const lineHeight = fontPx * 1.2;
-    lines.forEach((line, i) => {
-      ctx.fillText(line, 0, -i * lineHeight);
-    });
-    ctx.restore();
-    ctx.globalAlpha = 1;
-  }, [text, fontSize, color, opacity, rotation, posX, posY, font, isRenderingPreview]);
-
-  // ─── Click on preview to place text ───
-  const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
     if (!canvas) return;
+    const measure = () => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setCanvasDisplaySize((prev) =>
+          Math.abs(prev.width - rect.width) < 0.5 && Math.abs(prev.height - rect.height) < 0.5
+            ? prev
+            : { width: rect.width, height: rect.height }
+        );
+      }
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(canvas);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [originalFile]);
+
+  // ─── Convert a mouse/touch client coordinate → PDF (X,Y in points) ───
+  const clientToPdf = useCallback((clientX: number, clientY: number): { x: number; y: number } | null => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
-    const px = e.clientX - rect.left;
-    const py = e.clientY - rect.top;
-    const scale = renderScaleRef.current || 1;
     const { width: vpW, height: vpH } = pageVpRef.current;
-    const pdfX = Math.max(0, Math.min(vpW, px / scale));
-    const pdfY = Math.max(0, Math.min(vpH, vpH - py / scale));
-    setPosX(Math.round(pdfX));
-    setPosY(Math.round(pdfY));
+    if (rect.width <= 0 || rect.height <= 0 || vpW <= 0 || vpH <= 0) return null;
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const pdfX = Math.max(0, Math.min(vpW, (px / rect.width) * vpW));
+    const pdfY = Math.max(0, Math.min(vpH, vpH - (py / rect.height) * vpH));
+    return { x: pdfX, y: pdfY };
+  }, []);
+
+  // ─── Click on preview to JUMP the text to that spot (fast placement) ───
+  // Dragging the text overlay itself is the primary way to fine-tune the
+  // position; click-to-jump is a shortcut for big moves.
+  const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (isDraggingText) return; // ignore clicks that end a drag
+    const pt = clientToPdf(e.clientX, e.clientY);
+    if (!pt) return;
+    setPosX(Math.round(pt.x));
+    setPosY(Math.round(pt.y));
     clearResult();
-  }, [clearResult]);
+  }, [clearResult, clientToPdf, isDraggingText]);
+
+  // ─── Drag the text overlay: mousedown/touchstart starts a drag ───
+  const handleTextDragStart = useCallback((e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>) => {
+    if (!text.trim()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const clientX = 'touches' in e ? e.touches[0]?.clientX ?? 0 : e.clientX;
+    const clientY = 'touches' in e ? e.touches[0]?.clientY ?? 0 : e.clientY;
+    dragStateRef.current = { startX: clientX, startY: clientY, startPdfX: posX, startPdfY: posY };
+    setIsDraggingText(true);
+
+    const onMove = (ev: MouseEvent | TouchEvent) => {
+      const mx = 'touches' in ev ? ev.touches[0]?.clientX ?? 0 : (ev as MouseEvent).clientX;
+      const my = 'touches' in ev ? ev.touches[0]?.clientY ?? 0 : (ev as MouseEvent).clientY;
+      const pt = clientToPdf(mx, my);
+      if (!pt) return;
+      setPosX(Math.round(pt.x));
+      setPosY(Math.round(pt.y));
+    };
+    const onUp = () => {
+      setIsDraggingText(false);
+      dragStateRef.current = null;
+      clearResult();
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('touchmove', onMove);
+      document.removeEventListener('touchend', onUp);
+      document.removeEventListener('touchcancel', onUp);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onUp);
+    document.addEventListener('touchcancel', onUp);
+  }, [text, posX, posY, clientToPdf, clearResult]);
 
   // ─── Add text using pdf-lib drawText ───
   const handleAddText = useCallback(async () => {
@@ -617,48 +658,90 @@ export default function PdfAddTextClient() {
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-3">
-                        {/* Canvas + marker overlay */}
+                        {/* Canvas + draggable text overlay */}
                         <div className="relative flex justify-center bg-muted/20 p-3 flex-1 flex items-center min-h-[280px]">
-                          {/* Position marker — 12px red dot + white ring */}
-                          {(() => {
-                            const vp = pageVpRef.current;
-                            const scale = renderScaleRef.current || 1;
-                            if (!vp || vp.width <= 0 || vp.height <= 0 || isRenderingPreview) return null;
-                            const sx = posX * scale;
-                            const sy = (vp.height - posY) * scale;
-                            return (
-                              <div
-                                aria-hidden
-                                style={{
-                                  position: 'absolute',
-                                  left: '50%',
-                                  top: '50%',
-                                  marginLeft: `${sx - (vp.width * scale) / 2}px`,
-                                  marginTop: `${sy - (vp.height * scale) / 2 - 12}px`,
-                                  transform: 'translate(-50%, -50%)',
-                                  width: '12px',
-                                  height: '12px',
-                                  borderRadius: '9999px',
-                                  background: '#dc2626',
-                                  boxShadow: '0 0 0 2px rgba(255,255,255,0.95), 0 0 0 5px rgba(220,38,38,0.55)',
-                                  pointerEvents: 'none',
-                                  zIndex: 5,
-                                }}
-                              />
-                            );
-                          })()}
                           {isRenderingPreview && (
                             <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
                               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                             </div>
                           )}
-                          <canvas
-                            ref={canvasRef}
-                            onClick={handleCanvasClick}
-                            className="max-w-full h-auto shadow-sm cursor-crosshair bg-white"
-                            style={{ maxHeight: '460px', objectFit: 'contain' }}
-                            aria-label="PDF page preview — click to place the text"
-                          />
+                          {/* Inline wrapper around the canvas so the text
+                              overlay can be absolutely positioned relative to
+                              the canvas itself (not the wider centered
+                              container). The wrapper shrinks to the canvas
+                              display size via inline-block. */}
+                          <div ref={canvasWrapperRef} className="relative inline-block max-w-full">
+                            <canvas
+                              ref={canvasRef}
+                              onClick={handleCanvasClick}
+                              className="max-w-full h-auto shadow-sm cursor-crosshair bg-white block"
+                              style={{ maxHeight: '460px', objectFit: 'contain' }}
+                              aria-label="PDF page preview — click to jump the text there, or drag the text overlay"
+                            />
+                            {/* Draggable live text overlay (HTML element so it
+                                can be grabbed with mouse/touch and moved
+                                freely around the page) */}
+                            {(() => {
+                              if (!text.trim() || isRenderingPreview) return null;
+                              const vp = pageVpRef.current;
+                              const disp = canvasDisplaySize;
+                              if (vp.width <= 0 || vp.height <= 0 || disp.width <= 0 || disp.height <= 0) return null;
+                              // Display pixel position (top-left origin)
+                              const dispX = (posX / vp.width) * disp.width;
+                              const dispY = disp.height - (posY / vp.height) * disp.height;
+                              // Scale font size: PDF points → display pixels.
+                              // fontSize (pt) * (displayHeight / pageHeightInPoints) = px
+                              const fontPx = fontSize * (disp.height / vp.height);
+                              const fontMap: Record<string, string> = {
+                                Helvetica: 'sans-serif, Helvetica, Arial',
+                                Times: 'serif, "Times New Roman", Times',
+                                Courier: 'monospace, "Courier New", Courier',
+                              };
+                              const fontFamily = fontMap[font] || fontMap.Helvetica;
+                              return (
+                                <div
+                                  ref={textOverlayRef}
+                                  onMouseDown={handleTextDragStart}
+                                  onTouchStart={handleTextDragStart}
+                                  role="slider"
+                                  aria-label="Drag to move the text on the page"
+                                  aria-valuemin={0}
+                                  aria-valuemax={Math.round(vp.width)}
+                                  aria-valuenow={posX}
+                                  style={{
+                                    position: 'absolute',
+                                    left: `${dispX}px`,
+                                    top: `${dispY}px`,
+                                    transform: `translate(0, -50%) rotate(${-rotation}deg)`,
+                                    transformOrigin: 'left center',
+                                    fontFamily,
+                                    fontSize: `${fontPx}px`,
+                                    color,
+                                    opacity: Math.max(0, Math.min(1, opacity / 100)),
+                                    cursor: isDraggingText ? 'grabbing' : 'grab',
+                                    userSelect: 'none',
+                                    whiteSpace: 'pre',
+                                    lineHeight: 1.2,
+                                    padding: '2px 6px',
+                                    border: isDraggingText
+                                      ? '1.5px solid rgba(220,38,38,0.85)'
+                                      : '1px dashed rgba(220,38,38,0.55)',
+                                    background: isDraggingText
+                                      ? 'rgba(220,38,38,0.08)'
+                                      : 'rgba(255,255,255,0.35)',
+                                    boxShadow: isDraggingText
+                                      ? '0 0 0 3px rgba(220,38,38,0.18)'
+                                      : 'none',
+                                    zIndex: 6,
+                                    touchAction: 'none',
+                                    maxWidth: `${disp.width - dispX > 0 ? disp.width - dispX : disp.width}px`,
+                                  }}
+                                >
+                                  {text}
+                                </div>
+                              );
+                            })()}
+                          </div>
                         </div>
                         {/* Page navigator */}
                         <div className="flex items-center justify-between gap-2 px-3 py-2">
@@ -685,7 +768,7 @@ export default function PdfAddTextClient() {
                           </button>
                         </div>
                         <p className="text-[11px] text-muted-foreground text-center leading-snug">
-                          Click on the page to place the text marker. 1 point = 1/72 inch.
+                          Drag the text to any spot, or click anywhere on the page to jump it there. 1 point = 1/72 inch.
                         </p>
                       </div>
                     }
