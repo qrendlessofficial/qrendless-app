@@ -124,6 +124,7 @@ export default function PdfAddTextClient() {
   const resultBlobUrlRef = useRef<string | null>(null);
   const renderScaleRef = useRef<number>(1);
   const pageVpRef = useRef<{ width: number; height: number }>({ width: 595, height: 842 });
+  const pageImageDataRef = useRef<ImageData | null>(null);
 
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
@@ -289,6 +290,8 @@ export default function PdfAddTextClient() {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
+        // Save the clean page image for live text overlay
+        try { pageImageDataRef.current = ctx.getImageData(0, 0, canvas.width, canvas.height); } catch { /* CORS or security */ }
         try { await page.cleanup(); await pdf.cleanup(); } catch { /* ignore */ }
       } catch {
         // Preview errors are non-fatal — the user can still type X/Y manually.
@@ -298,6 +301,41 @@ export default function PdfAddTextClient() {
     })();
     return () => { cancelled = true; };
   }, [originalFile, selectedPage]);
+
+  // ─── Live text overlay: draw text on canvas whenever settings change ───
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !pageImageDataRef.current) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    // Restore clean page
+    ctx.putImageData(pageImageDataRef.current, 0, 0);
+    if (!text.trim()) return;
+    // Draw text on top
+    const scale = renderScaleRef.current || 1;
+    const { width: vpW, height: vpH } = pageVpRef.current;
+    const fontPx = fontSize * scale;
+    const fontMap: Record<string, string> = { Helvetica: 'sans-serif', 'Times-Roman': 'serif', Courier: 'monospace' };
+    const fontFamily = fontMap[font] || 'sans-serif';
+    ctx.font = `${fontPx}px ${fontFamily}`;
+    ctx.globalAlpha = Math.max(0, Math.min(1, opacity / 100));
+    ctx.fillStyle = color;
+    ctx.textBaseline = 'alphabetic';
+    // Convert PDF coords (bottom-left origin) to canvas coords (top-left)
+    const cx = posX * scale;
+    const cy = (vpH - posY) * scale;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (rotation !== 0) ctx.rotate((-rotation * Math.PI) / 180);
+    // Draw multi-line text
+    const lines = text.split('\n');
+    const lineHeight = fontPx * 1.2;
+    lines.forEach((line, i) => {
+      ctx.fillText(line, 0, -i * lineHeight);
+    });
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }, [text, fontSize, color, opacity, rotation, posX, posY, font, isRenderingPreview]);
 
   // ─── Click on preview to place text ───
   const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -617,7 +655,7 @@ export default function PdfAddTextClient() {
                           <canvas
                             ref={canvasRef}
                             onClick={handleCanvasClick}
-                            className="max-w-full h-auto shadow-sm cursor-crosshair"
+                            className="max-w-full h-auto shadow-sm cursor-crosshair bg-white"
                             style={{ maxHeight: '460px', objectFit: 'contain' }}
                             aria-label="PDF page preview — click to place the text"
                           />
