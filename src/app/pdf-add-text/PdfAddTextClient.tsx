@@ -990,6 +990,16 @@ export default function PdfAddTextClient() {
                       .compressor-workspace > div > div:first-child,
                       .compressor-workspace > div > div:first-child > div { overflow: visible !important; max-height: none !important; }
                       .compressor-workspace aside, .compressor-workspace aside > div:first-child { overflow: visible !important; }
+                      /* MOBILE (<lg): flip pane order — settings sidebar (aside)
+                         on TOP, preview (div) on BOTTOM. Opposite side of the
+                         desktop layout (preview-left/options-right) so the
+                         controls are immediately thumb-reachable without scrolling
+                         past the preview first. Desktop (lg+) is UNTOUCHED — the
+                         order rule is scoped to max-width:1023px only, and CSS
+                         order on a 1-col grid reorders rows without affecting
+                         the lg 2-col grid placement (DOM order prevails there). */
+                      .pdf-add-text-mobile-options-first > div { order: 2; }
+                      .pdf-add-text-mobile-options-first > aside { order: 1; }
                     }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Replace PDF" works post-upload */}
@@ -1016,7 +1026,7 @@ export default function PdfAddTextClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0 pdf-add-text-mobile-options-first"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-3">
                         {/* Canvas + draggable text overlay.
