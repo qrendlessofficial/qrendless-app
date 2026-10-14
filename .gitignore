@@ -102,8 +102,12 @@ LIVE_PROJECT/
 # v86: Conflicts with wrangler.jsonc (Pages config). Causes 'Failed to publish assets'
 wrangler.toml
 
-# v87: Empty _routes.json breaks Cloudflare Pages deploy. Next.js generates it during build.
-public/_routes.json
+# v88: public/_routes.json is now TRACKED (hand-written, well-formed).
+# The v87 ignore was for an empty/auto-generated _routes.json that broke
+# deploy. This project uses output:'export' (Pages static) — Next.js does
+# NOT auto-generate _routes.json here, so a hand-written one in public/ is
+# the correct mechanism to exclude static paths from the geo-cookie
+# middleware (functions/_middleware.js). See public/_routes.json.
 
 # v87: Deep cleanup — prevent cache/backup/artifacts from being tracked
 __pycache__/
