@@ -43,7 +43,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Extraction', desc: 'Type your page list, click Extract Pages, get a new PDF with only those pages in seconds. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no server copy.', color: 'from-emerald-600 to-emerald-500' },
+  { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no server copy.', color: 'from-primary to-primary' },
   { icon: Settings2, title: 'Flexible Syntax', desc: 'Type "1, 3, 5-7" for pages 1, 3, 5, 6, 7. Commas for single pages, dashes for ranges. Whitespace is ignored.', color: 'from-amber-600 to-amber-500' },
   { icon: Scissors, title: 'One New PDF', desc: 'The output is one PDF with only the pages you picked, in document order. Different from a splitter that creates many PDFs.', color: 'from-teal-600 to-teal-500' },
 ];
@@ -428,10 +428,10 @@ export default function PdfExtractPagesClient() {
               ) : resultBlobUrl ? (
                 /* ── RESULT CARD ── (post-process success per ilovepdf spec) */
                 <div className="max-w-2xl mx-auto">
-                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <Card className="border-primary/40 bg-primary/5 dark:bg-primary/10">
                     <CardContent className="p-3 sm:p-5 space-y-4">
                       <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-primary/50/15 text-primary shrink-0">
                           <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -442,12 +442,12 @@ export default function PdfExtractPagesClient() {
                         </div>
                         <Button
                           onClick={handleDownload}
-                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                          className="rounded-full px-6 py-2.5 h-auto bg-primary hover:bg-primary/90 text-primary-foreground"
                         >
                           <Download className="h-4 w-4" /> Download
                         </Button>
                       </div>
-                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                         <Button
                           variant="outline"
                           onClick={handleReset}

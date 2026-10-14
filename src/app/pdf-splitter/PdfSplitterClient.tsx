@@ -55,7 +55,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Splitting', desc: 'Break a PDF into many smaller PDFs in seconds. No waiting, no queue. The splits are ready as soon as you click.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and JSZip do all the work inside your browser. No uploads. No tracking.', color: 'from-emerald-600 to-emerald-500' },
+  { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and JSZip do all the work inside your browser. No uploads. No tracking.', color: 'from-primary to-primary' },
   { icon: Settings2, title: 'Four Split Modes', desc: 'Pick page ranges like 1-3, 5-7. Split into one PDF per page. Or split every N pages into chunks. Or split by target size in KB. Whatever you need.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Split PDFs on the go.', color: 'from-teal-600 to-teal-500' },
 ];
@@ -584,10 +584,10 @@ export default function PdfSplitterClient() {
                 />
               ) : hasResult ? (
                 /* ── RESULT CARD (post-process — unchanged from prior audit) ── */
-                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                <Card className="border-primary/40 bg-primary/5 dark:bg-primary/10">
                   <CardContent className="p-3 sm:p-5">
                     <div className="flex items-center gap-2 mb-3">
-                      <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
+                      <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/50 text-white">
                         <Check className="h-4 w-4" />
                       </div>
                       <span className="text-xs sm:text-sm font-bold text-foreground">
@@ -629,7 +629,7 @@ export default function PdfSplitterClient() {
                       <Button
                         type="button"
                         onClick={handleDownload}
-                        className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="rounded-full px-6 py-2.5 h-auto bg-primary text-white hover:bg-primary/90"
                       >
                         <Download className="h-4 w-4" /> Download ZIP ({splitResults.length} file{splitResults.length === 1 ? '' : 's'})
                       </Button>

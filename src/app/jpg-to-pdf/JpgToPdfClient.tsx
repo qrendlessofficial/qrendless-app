@@ -46,7 +46,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Combine Many Images', desc: 'Add as many images as you want. Each image becomes one page in your PDF. Reorder them, remove some, then build the file. One PDF with all your pictures.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: Shield, title: '100% Private', desc: 'Your images never leave your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies saved anywhere.', color: 'from-emerald-600 to-emerald-500' },
+  { icon: Shield, title: '100% Private', desc: 'Your images never leave your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies saved anywhere.', color: 'from-primary to-primary' },
   { icon: FileImage, title: 'Three Image Types', desc: 'JPG, PNG, and WebP all work. Mix them in the same PDF. WebP is auto-converted so every page stays sharp and clear.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Full Page Control', desc: 'Pick A4, Letter, or fit-to-image page size. Choose auto, portrait, or landscape. Set margins to none, small, or big. Total control.', color: 'from-teal-600 to-teal-500' },
 ];
@@ -416,12 +416,12 @@ export default function JpgToPdfClient() {
                   />
                 </div>
               ) : hasResult ? (
-                /* ── RESULT CARD (green emerald success card) ── */
+                /* ── RESULT CARD (success card) ── */
                 <div className="max-w-2xl mx-auto">
-                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <Card className="border-primary/40 bg-primary/5 dark:bg-primary/10">
                     <CardContent className="p-3 sm:p-5 space-y-4">
                       <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-primary/50/15 text-primary shrink-0">
                           <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -432,7 +432,7 @@ export default function JpgToPdfClient() {
                         </div>
                         <Button
                           onClick={handleDownload}
-                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                          className="rounded-full px-6 py-2.5 h-auto bg-primary hover:bg-primary/90 text-primary-foreground"
                         >
                           <Download className="h-4 w-4" /> Download PDF
                         </Button>
@@ -446,12 +446,12 @@ export default function JpgToPdfClient() {
                           <div className="text-[10px] text-muted-foreground mb-0.5">Input size</div>
                           <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
                         </div>
-                        <div className="text-center p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40">
-                          <div className="text-[10px] text-emerald-700 dark:text-emerald-300 mb-0.5">PDF size</div>
-                          <div className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">{formatBytes(pdfSize)}</div>
+                        <div className="text-center p-2 sm:p-3 rounded-lg bg-primary/10 border border-primary/40">
+                          <div className="text-[10px] text-primary mb-0.5">PDF size</div>
+                          <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(pdfSize)}</div>
                         </div>
                       </div>
-                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                         <Button
                           variant="outline"
                           onClick={handleReset}

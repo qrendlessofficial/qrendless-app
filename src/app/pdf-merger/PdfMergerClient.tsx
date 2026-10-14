@@ -49,7 +49,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Merging', desc: 'Combine 2 or 20 PDFs in seconds. No waiting, no queue. The merged PDF is ready as soon as you click.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: Shield, title: '100% Private', desc: 'Your PDFs never leave your device. The pdf-lib library does all the work inside your browser. No uploads. No tracking.', color: 'from-emerald-600 to-emerald-500' },
+  { icon: Shield, title: '100% Private', desc: 'Your PDFs never leave your device. The pdf-lib library does all the work inside your browser. No uploads. No tracking.', color: 'from-primary to-primary' },
   { icon: Settings2, title: 'Reorder Files', desc: 'Drag the handle on each file to change the order. Remove any file with the X button. Add more files anytime.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Merge PDFs on the go.', color: 'from-teal-600 to-teal-500' },
 ];
@@ -593,10 +593,10 @@ export default function PdfMergerClient() {
 
               {/* Result card */}
               {hasResult && (
-                <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                <Card className="border-primary/40 bg-primary/5 dark:bg-primary/10">
                   <CardContent className="p-3 sm:p-5">
                     <div className="flex items-center gap-2 mb-3">
-                      <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
+                      <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/50 text-white">
                         <Check className="h-4 w-4" />
                       </div>
                       <span className="text-xs sm:text-sm font-bold text-foreground">Your merged PDF is ready!</span>
@@ -615,7 +615,7 @@ export default function PdfMergerClient() {
                       <Button
                         type="button"
                         onClick={handleDownload}
-                        className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="rounded-full px-6 py-2.5 h-auto bg-primary text-white hover:bg-primary/90"
                       >
                         <Download className="h-4 w-4" /> Download
                       </Button>

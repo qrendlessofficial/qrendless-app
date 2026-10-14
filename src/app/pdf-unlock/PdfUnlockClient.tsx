@@ -44,7 +44,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Unlock', desc: 'Click "Unlock PDF" and the tool re-saves your file without the /Encrypt dictionary in seconds. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: Shield, title: '100% Private', desc: 'Your PDF and your password never leave your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-emerald-600 to-emerald-500' },
+  { icon: Shield, title: '100% Private', desc: 'Your PDF and your password never leave your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
   { icon: Unlock, title: 'Remove Restrictions', desc: 'Clear the print, copy, and edit blocks on an owner-password PDF. The re-saved file opens with no restrictions in any PDF viewer.', color: 'from-amber-600 to-amber-500' },
   { icon: Key, title: 'Type the Password', desc: 'For user-password PDFs, type the password so pdf-lib can load the file. The tool re-saves without the password prompt on open.', color: 'from-teal-600 to-teal-500' },
 ];
@@ -389,10 +389,10 @@ export default function PdfUnlockClient() {
               ) : hasResult ? (
                 /* ── RESULT CARD (compressor pattern: icon+title+Download row, stats grid, footer) ── */
                 <div className="max-w-2xl mx-auto">
-                  <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10">
+                  <Card className="border-primary/40 bg-primary/5 dark:bg-primary/10">
                     <CardContent className="p-3 sm:p-5 space-y-4">
                       <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-primary/50/15 text-primary shrink-0">
                           <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -403,7 +403,7 @@ export default function PdfUnlockClient() {
                         </div>
                         <Button
                           onClick={handleDownload}
-                          className="rounded-full px-6 py-2.5 h-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                          className="rounded-full px-6 py-2.5 h-auto bg-primary hover:bg-primary/90 text-primary-foreground"
                         >
                           <Download className="h-4 w-4" /> Download
                         </Button>
@@ -424,7 +424,7 @@ export default function PdfUnlockClient() {
                           <p className="text-[10px] sm:text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">{notice}</p>
                         </div>
                       )}
-                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-emerald-500/20">
+                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                         <Button
                           variant="outline"
                           onClick={handleReset}
@@ -509,7 +509,7 @@ export default function PdfUnlockClient() {
                                 <Lock className="h-3 w-3" /> Encrypted
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-primary/50/15 text-primary border border-primary/30 px-2 py-0.5 text-[10px] font-bold">
                                 <Check className="h-3 w-3" /> Not encrypted
                               </span>
                             )}
@@ -566,9 +566,9 @@ export default function PdfUnlockClient() {
                         </div>
                       ) : (
                         <div className="py-4 px-3 -mx-1">
-                          <div className="flex items-start gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 px-3 py-2">
-                            <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                            <p className="text-[11px] text-emerald-800 dark:text-emerald-200 leading-snug">
+                          <div className="flex items-start gap-2 rounded-lg bg-primary/5 dark:bg-primary/30 border border-primary/20 dark:border-primary/20 px-3 py-2">
+                            <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                            <p className="text-[11px] text-primary dark:text-primary-foreground leading-snug">
                               This PDF is not encrypted. Click "Unlock PDF" to re-save it cleanly without any encryption flag.
                             </p>
                           </div>
