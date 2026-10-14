@@ -226,10 +226,18 @@ export default function PdfAddTextClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [isDraggingText, setIsDraggingText] = useState<boolean>(false);
-  const [canvasDisplaySize, setCanvasDisplaySize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
+  // Measured size of the preview AREA (the box the canvas must fit inside).
+  // The canvas display size is then COMPUTED from this + the page aspect
+  // ratio, so any page size/orientation fits exactly and the page navigator
+  // below the canvas is always visible (never pushed below the fold).
+  const [fitSize, setFitSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
+  const fitBoxRef = useRef<HTMLDivElement>(null);
+  // In-flight pdf.js render task — cancelled when the user flips pages fast
+  // so overlapping renders can never tear or stale the canvas.
+  const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
   const textOverlayRef = useRef<HTMLDivElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const renderScaleRef = useRef<number>(1);
@@ -244,6 +252,20 @@ export default function PdfAddTextClient() {
 
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
+
+  // ─── Computed canvas display size (fit-to-box, aspect-preserving) ───
+  // Works for ANY page dimensions — A4, Letter, Legal, landscape, scanned
+  // images, mixed sizes — because it derives purely from the measured
+  // preview area and the page's viewport aspect ratio.
+  const vpDims = pageVpRef.current;
+  const pageAspect = vpDims.height > 0 ? vpDims.width / vpDims.height : 595 / 842;
+  const dispW = fitSize.width > 0 && fitSize.height > 0
+    ? Math.max(0, Math.min(fitSize.width, fitSize.height * pageAspect))
+    : 0;
+  const dispH = dispW > 0 ? dispW / pageAspect : 0;
+  // Quantized preview-area width bucket — drives render resolution without
+  // re-rendering the PDF on every single pixel of a window resize.
+  const renderBucket = Math.round(fitSize.width / 140);
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
   useEffect(() => {
@@ -412,10 +434,17 @@ export default function PdfAddTextClient() {
   }, [clearResult, numPages]);
 
   // ─── Render page preview using pdfjs-dist (always preview selectedPage) ───
+  // · DPR-aware resolution derived from the measured preview area → crisp
+  //   previews for both text PDFs and scanned/image PDFs on any screen.
+  // · In-flight render tasks are cancelled when the user flips pages fast,
+  //   so rapid Prev/Next clicks can never leave a torn or stale canvas.
+  // · Re-renders on quantized size buckets (not every resize pixel).
   useEffect(() => {
     if (!originalFile) return;
     let cancelled = false;
     (async () => {
+      try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
+      renderTaskRef.current = null;
       setIsRenderingPreview(true);
       try {
         const pdfjsLib = await import('pdfjs-dist');
@@ -423,49 +452,59 @@ export default function PdfAddTextClient() {
           pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
         }
         const buf = await originalFile.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true }).promise;
-        const pageToRender = selectedPage;
-        if (pageToRender < 1 || pageToRender > pdf.numPages) return;
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
+        const pdf = await loadingTask.promise;
+        if (cancelled) { try { await loadingTask.destroy(); } catch { /* ignore */ } return; }
+        const pageToRender = Math.max(1, Math.min(selectedPage, pdf.numPages));
         const page = await pdf.getPage(pageToRender);
         const vp1 = page.getViewport({ scale: 1 });
         pageVpRef.current = { width: vp1.width, height: vp1.height };
-        const targetW = 480;
-        const scale = Math.min(2, Math.max(0.5, targetW / Math.max(1, vp1.width)));
+        const dpr = Math.min(2.5, Math.max(1, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1));
+        const targetW = Math.max(640, Math.min(1600, renderBucket * 140 * dpr));
+        const scale = Math.min(3, Math.max(0.5, targetW / Math.max(1, vp1.width)));
         renderScaleRef.current = scale;
         const vp = page.getViewport({ scale });
         const canvas = canvasRef.current;
-        if (!canvas || cancelled) return;
+        if (!canvas || cancelled) { try { await loadingTask.destroy(); } catch { /* ignore */ } return; }
         canvas.width = Math.max(1, Math.floor(vp.width));
         canvas.height = Math.max(1, Math.floor(vp.height));
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) { try { await loadingTask.destroy(); } catch { /* ignore */ } return; }
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
+        const task = page.render({ canvasContext: ctx, viewport: vp, canvas });
+        renderTaskRef.current = task;
+        await task.promise;
+        renderTaskRef.current = null;
         // Note: we no longer save page ImageData — the live text overlay is
         // now an HTML element positioned on top of the canvas, not drawn into
         // it. This avoids the canvas being wiped/reset during re-renders.
-        try { await page.cleanup(); await pdf.cleanup(); } catch { /* ignore */ }
+        try { await page.cleanup(); await pdf.cleanup(); await loadingTask.destroy(); } catch { /* ignore */ }
       } catch {
-        // Preview errors are non-fatal — the user can still type X/Y manually.
+        // Preview errors (including intentional render cancellation) are
+        // non-fatal — the user can still type X/Y manually.
       } finally {
         if (!cancelled) setIsRenderingPreview(false);
       }
     })();
-    return () => { cancelled = true; };
-  }, [originalFile, selectedPage]);
+    return () => {
+      cancelled = true;
+      try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
+    };
+  }, [originalFile, selectedPage, renderBucket]);
 
-  // ─── Track the canvas's display size so the draggable text overlay can be
-  // positioned accurately even when max-w-full / maxHeight shrink the canvas.
-  // We use a ResizeObserver on the canvas element + window resize as a backup.
+  // ─── Track the preview AREA size so the canvas display size can be
+  // computed to fit it exactly (width AND height, aspect preserved) for any
+  // page dimensions. This guarantees the page navigator below the canvas is
+  // always visible without scrolling, on every viewport.
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const box = fitBoxRef.current;
+    if (!box || !originalFile) return;
     const measure = () => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        setCanvasDisplaySize((prev) =>
-          Math.abs(prev.width - rect.width) < 0.5 && Math.abs(prev.height - rect.height) < 0.5
+      const rect = box.getBoundingClientRect();
+      if (rect.width > 4 && rect.height > 4) {
+        setFitSize((prev) =>
+          Math.abs(prev.width - rect.width) < 1 && Math.abs(prev.height - rect.height) < 1
             ? prev
             : { width: rect.width, height: rect.height }
         );
@@ -473,7 +512,7 @@ export default function PdfAddTextClient() {
     };
     measure();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    ro?.observe(canvas);
+    ro?.observe(box);
     window.addEventListener('resize', measure);
     return () => {
       ro?.disconnect();
@@ -638,8 +677,34 @@ export default function PdfAddTextClient() {
         const idx = Math.max(0, Math.min(pages.length - 1, selectedPage - 1));
         targetPages = [pages[idx]];
       }
+
+      // ─── Page-rotation compensation (/Rotate 90/180/270) ───
+      // Scanned PDFs and rotated exports commonly carry a /Rotate entry.
+      // pdf-lib draws in the page's UNROTATED coordinate space, while the
+      // live preview (pdf.js) shows the ROTATED view the user sees and drags
+      // on. Without compensation, text lands in the wrong spot and appears
+      // sideways on rotated pages. We convert every anchor from VIEW space
+      // (x from left edge, y up from bottom edge of the DISPLAYED page —
+      // exactly what posX/posY mean in the preview) to unrotated PDF space,
+      // and add the page rotation to the text rotation so glyphs render
+      // upright, exactly where the user placed them.
+      const norm360 = (a: number) => ((Math.round(a || 0) % 360) + 360) % 360;
+      const viewToPage = (vx: number, vy: number, rot: number, W: number, H: number) => {
+        switch (rot) {
+          case 90: return { x: W - vy, y: vx };
+          case 180: return { x: W - vx, y: H - vy };
+          case 270: return { x: vy, y: H - vx };
+          default: return { x: vx, y: vy };
+        }
+      };
+
       for (let i = 0; i < targetPages.length; i++) {
         const page = targetPages[i];
+        const { width: pgW, height: pgH } = page.getSize();
+        const rot = norm360(page.getRotation()?.angle ?? 0);
+        // Text rotation in unrotated space = user rotation + page rotation
+        // (pdf-lib rotates CCW; the viewer applies /Rotate on top of that).
+        const drawRot = rotation + rot;
 
         // ─── 1. Background rectangle + Border (BEFORE text so text appears on top) ───
         // posY is the baseline of the FIRST line. Subsequent lines go DOWN
@@ -651,13 +716,14 @@ export default function PdfAddTextClient() {
           // Top of first line's ascender ≈ posY + ascenderH
           // Bottom of last line's descender ≈ posY - (lines.length-1)*lineHeight - descenderH
           const lastLineBottomOffset = (lines.length - 1) * lineHeight;
-          const rectX = posX + alignOffset(textWidth) - pad;
-          const rectY = posY - lastLineBottomOffset - descenderH - pad;
+          const rectVX = posX + alignOffset(textWidth) - pad;
+          const rectVY = posY - lastLineBottomOffset - descenderH - pad;
           const rectW = textWidth + pad * 2;
           const rectH = lastLineBottomOffset + ascenderH + descenderH + pad * 2;
+          const rc = viewToPage(rectVX, rectVY, rot, pgW, pgH);
           page.drawRectangle({
-            x: rectX,
-            y: rectY,
+            x: rc.x,
+            y: rc.y,
             width: rectW,
             height: rectH,
             color: bgEnabled ? bgRgbColor : undefined,
@@ -665,23 +731,24 @@ export default function PdfAddTextClient() {
             borderColor: borderEnabled ? borderRgbColor : undefined,
             borderWidth: borderEnabled ? Math.max(0.5, borderWidth) : 0,
             borderOpacity: borderEnabled ? op : 0,
-            rotate: degrees(rotation),
+            rotate: degrees(drawRot),
           });
         }
 
         // ─── 2. Text (drawn line-by-line for alignment support) ───
         lines.forEach((line, lineIdx) => {
           const lw = lineWidths[lineIdx];
-          const lineX = posX + alignOffset(lw);
-          const lineY = posY - lineIdx * lineHeight;
+          const lineVX = posX + alignOffset(lw);
+          const lineVY = posY - lineIdx * lineHeight;
+          const lp = viewToPage(lineVX, lineVY, rot, pgW, pgH);
           page.drawText(line, {
-            x: lineX,
-            y: lineY,
+            x: lp.x,
+            y: lp.y,
             size: fontSize,
             font: fontObj,
             color: textColor,
             opacity: op,
-            rotate: degrees(rotation),
+            rotate: degrees(drawRot),
             charSpacing: letterSpacing,
           });
         });
@@ -689,16 +756,19 @@ export default function PdfAddTextClient() {
         // ─── 3. Underline (AFTER text so it appears on top of bg + below glyphs visually) ───
         // Drawn as a thin line below the baseline of EACH line. Length matches
         // each line's actual width (so right-aligned lines get a shorter
-        // underline that ends at posX).
+        // underline that ends at posX). Both endpoints are converted through
+        // the same view→page mapping so rotated pages underline correctly.
         if (underline) {
           const lineThickness = Math.max(0.5, fontSize / 18);
           lines.forEach((line, lineIdx) => {
             const lw = lineWidths[lineIdx];
-            const lineX = posX + alignOffset(lw);
-            const lineY = posY - lineIdx * lineHeight - fontSize * 0.18;
+            const lineVX = posX + alignOffset(lw);
+            const lineVY = posY - lineIdx * lineHeight - fontSize * 0.18;
+            const sp = viewToPage(lineVX, lineVY, rot, pgW, pgH);
+            const ep = viewToPage(lineVX + lw, lineVY, rot, pgW, pgH);
             page.drawLine({
-              start: { x: lineX, y: lineY },
-              end: { x: lineX + lw, y: lineY },
+              start: { x: sp.x, y: sp.y },
+              end: { x: ep.x, y: ep.y },
               thickness: lineThickness,
               color: textColor,
               opacity: op,
@@ -910,6 +980,17 @@ export default function PdfAddTextClient() {
                     *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
                     /* Left pane uses full page scroll (whole area scrolls, no bar) */
                     .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                    /* MOBILE (<lg): the split-view is desktop-only. Below lg the
+                    grid stacks, so unlock page scroll — otherwise the options
+                    panel + sticky action button are clipped and unreachable. */
+                    @media (max-width: 1023px) {
+                      html, body, main, [data-scroll-root] { overflow: auto !important; height: auto !important; max-height: none !important; }
+                      .compressor-workspace { overflow: visible !important; }
+                      .compressor-workspace > div { height: auto !important; max-height: none !important; overflow: visible !important; }
+                      .compressor-workspace > div > div:first-child,
+                      .compressor-workspace > div > div:first-child > div { overflow: visible !important; max-height: none !important; }
+                      .compressor-workspace aside, .compressor-workspace aside > div:first-child { overflow: visible !important; }
+                    }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Replace PDF" works post-upload */}
                   <input
@@ -938,33 +1019,44 @@ export default function PdfAddTextClient() {
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-3">
-                        {/* Canvas + draggable text overlay */}
-                        <div className="relative flex justify-center bg-muted/20 p-3 flex-1 flex items-center min-h-[280px]">
+                        {/* Canvas + draggable text overlay.
+                            The canvas display size is COMPUTED to fit the
+                            available area (width AND height, aspect preserved)
+                            for any page size/orientation — so the page
+                            navigator below is ALWAYS visible, never pushed
+                            below the fold or clipped. */}
+                        <div className="relative flex justify-center bg-muted/20 p-3 items-stretch min-h-0 h-[52vh] lg:h-auto lg:flex-1 w-full">
                           {isRenderingPreview && (
                             <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
                               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                             </div>
                           )}
-                          {/* Inline wrapper around the canvas so the text
-                              overlay can be absolutely positioned relative to
-                              the canvas itself (not the wider centered
-                              container). The wrapper shrinks to the canvas
-                              display size via inline-block. */}
-                          <div ref={canvasWrapperRef} className="relative inline-block max-w-full">
-                            <canvas
-                              ref={canvasRef}
-                              onClick={handleCanvasClick}
-                              className="max-w-full h-auto shadow-sm cursor-crosshair bg-white block"
-                              style={{ maxHeight: '460px', objectFit: 'contain' }}
-                              aria-label="PDF page preview — click to jump the text there, or drag the text overlay"
-                            />
+                          {/* Fit box — measured via ResizeObserver; the wrapper
+                              inside is sized to fit it exactly. */}
+                          <div ref={fitBoxRef} className="relative flex-1 min-w-0 flex items-center justify-center">
+                            {/* Inline wrapper around the canvas so the text
+                                overlay can be absolutely positioned relative to
+                                the canvas itself (not the wider centered
+                                container). */}
+                            <div
+                              ref={canvasWrapperRef}
+                              className="relative shadow-sm"
+                              style={dispW > 0 ? { width: `${dispW}px`, height: `${dispH}px` } : { maxWidth: '100%', maxHeight: '100%' }}
+                            >
+                              <canvas
+                                ref={canvasRef}
+                                onClick={handleCanvasClick}
+                                className="bg-white block cursor-crosshair"
+                                style={dispW > 0 ? { width: '100%', height: '100%' } : { maxWidth: '100%', maxHeight: '100%' }}
+                                aria-label="PDF page preview — click to jump the text there, or drag the text overlay"
+                              />
                             {/* Draggable live text overlay (HTML element so it
                                 can be grabbed with mouse/touch and moved
                                 freely around the page) */}
                             {(() => {
                               if (!text.trim() || isRenderingPreview) return null;
                               const vp = pageVpRef.current;
-                              const disp = canvasDisplaySize;
+                              const disp = { width: dispW, height: dispH };
                               if (vp.width <= 0 || vp.height <= 0 || disp.width <= 0 || disp.height <= 0) return null;
                               // Display pixel position (top-left origin)
                               const dispX = (posX / vp.width) * disp.width;
@@ -1049,33 +1141,49 @@ export default function PdfAddTextClient() {
                                 </div>
                               );
                             })()}
+                            </div>
                           </div>
                         </div>
-                        {/* Page navigator */}
-                        <div className="flex items-center justify-between gap-2 px-3 py-2">
-                          <button
-                            type="button"
-                            onClick={onPrevPage}
-                            disabled={!numPages || selectedPage <= 1}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                            aria-label="Previous page"
-                          >
-                            <ArrowLeft className="h-3.5 w-3.5" /> Prev
-                          </button>
-                          <span className="text-[11px] text-muted-foreground tabular-nums">
-                            Page {selectedPage} of {numPages ?? '?'} · {Math.round(pageVpRef.current.width)}×{Math.round(pageVpRef.current.height)} pt
-                          </span>
-                          <button
-                            type="button"
-                            onClick={onNextPage}
-                            disabled={!numPages || selectedPage >= (numPages ?? 1)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                            aria-label="Next page"
-                          >
-                            Next <ArrowRight className="h-3.5 w-3.5" />
-                          </button>
+                        {/* Page navigator — floating LIGHT pill bar so it stays
+                            perfectly readable on the brand gradient background
+                            (previously dark-on-blue text = invisible). Prev/Next
+                            work in BOTH modes so the user can flip through every
+                            page and check exactly where the text will land. */}
+                        <div className="flex flex-wrap items-center justify-center gap-2 px-2 py-1.5">
+                          <div className="inline-flex items-center gap-0.5 sm:gap-1 bg-background/95 dark:bg-card/95 border border-border/60 shadow-md px-1.5 py-1">
+                            <button
+                              type="button"
+                              onClick={onPrevPage}
+                              disabled={!numPages || selectedPage <= 1}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                              aria-label="Previous page"
+                            >
+                              <ArrowLeft className="h-3.5 w-3.5" /> Prev
+                            </button>
+                            <span className="text-[11px] text-muted-foreground tabular-nums px-1.5 whitespace-nowrap">
+                              Page {selectedPage} of {numPages ?? '?'} · {Math.round(pageVpRef.current.width)}×{Math.round(pageVpRef.current.height)} pt
+                            </span>
+                            <button
+                              type="button"
+                              onClick={onNextPage}
+                              disabled={!numPages || selectedPage >= (numPages ?? 1)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                              aria-label="Next page"
+                            >
+                              Next <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          {/* All-pages indicator — always shows what the text
+                              will be applied to while flipping through pages,
+                              so "All Pages" mode is never confusing. */}
+                          {applyMode === 'all' && numPages ? (
+                            <span className="inline-flex items-center gap-1.5 bg-background text-primary border border-primary/50 shadow-md px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
+                              <Boxes className="h-3 w-3" />
+                              Applied to all {numPages} page{numPages === 1 ? '' : 's'}
+                            </span>
+                          ) : null}
                         </div>
-                        <p className="text-[11px] text-muted-foreground text-center leading-snug">
+                        <p className="text-[11px] text-primary-foreground/90 text-center leading-snug px-2 [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">
                           Drag the text to any spot, or click anywhere on the page to jump it there. 1 point = 1/72 inch.
                         </p>
                       </div>
