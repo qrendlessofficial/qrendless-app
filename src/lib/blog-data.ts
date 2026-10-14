@@ -9428,8 +9428,6 @@ Yes. The API is a single file written in TypeScript. It runs as a Cloudflare Pag
 <pre><code>https://qrendless.pro/api/qr/?data=https://qrendless.pro&format=png&size=256</code></pre>
 <p>You will see a QR code image. Scan it with your phone and it will open the QREndless website. That is the whole API. No signup, no API key, no payment.</p>
 
-<p>For the full documentation — including a live try-it widget, code samples in five languages, all parameters with descriptions, security details, and a comparison table — visit the <a href="/api-docs/">API Documentation page</a>.</p>
-
 <p>Want to generate QR codes in your browser without any code? Try the <a href="/qr-generator/">QR Code Generator</a> — it supports all 1,421+ QR types with live preview and instant download.</p>`,
   },
 

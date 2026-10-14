@@ -327,15 +327,6 @@ export default function PremiumFooter() {
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
                   <a
-                    href="/api-docs/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Developer API
-                  </a>
-                </li>
-                <li>
-                  <a
                     href="/wordpress-plugin/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
                   >

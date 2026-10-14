@@ -6,9 +6,8 @@
  * Catches unhandled errors including the common:
  *   SyntaxError: Unexpected token 'd', "data: {"da"... is not valid JSON
  *
- * This error happens when the z-ai SDK returns SSE streaming format
- * instead of JSON. The fix is in /api/qr-vlm-decode/route.ts, but this
- * error boundary ensures the app NEVER gets blocked by it.
+ * This error boundary ensures the app NEVER gets blocked by SSE streaming
+ * format errors from third-party SDKs.
  */
 
 import { useEffect } from 'react';

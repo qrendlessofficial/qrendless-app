@@ -1597,16 +1597,6 @@ const WHATS_NEW_CARDS = [
     mode: '' as const,
     accent: 'from-rose-600 to-rose-500',
   },
-  {
-    icon: Code2,
-    badge: 'v1.0 · Free',
-    title: 'Developer API',
-    body: 'Generate QR codes programmatically via HTTP. PNG, SVG, or JSON response. No API key, CORS-enabled, 60 req/min. Server-side via qrcode npm. Perfect for websites & apps.',
-    cta: 'View API docs',
-    href: '/api-docs/',
-    mode: '' as const,
-    accent: 'from-cyan-600 to-cyan-500',
-  },
 ] as const;
 
 // ─── Safety Badges — zero-harm guarantee strip ───────────────────────────────
