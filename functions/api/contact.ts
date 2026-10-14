@@ -200,8 +200,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
     // ─── Send Email Notification via Email Worker ──────────────────────────
     // The email worker (cloudflare/email-worker/) has the send_email binding.
-    // It sends FROM hello@qrendless.pro TO qrendless.official@gmail.com.
-    // Gmail is never exposed to the user — they only see hello@qrendless.pro.
+    // It sends FROM hello@qrendless.pro TO the admin email (env.ADMIN_EMAIL).
+    // Admin email is never exposed in source code or to the user.
     //
     // REPLY MECHANISM:
     // The notification email includes a "Reply to [user]" button (mailto: link).

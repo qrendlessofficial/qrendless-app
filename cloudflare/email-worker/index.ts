@@ -1,19 +1,17 @@
 /**
- * Cloudflare Worker — Email Notification & Reply Service
+ * Cloudflare Worker — Email Notification & Reply Service (v4.0)
  * ─────────────────────────────────────────────────────────────────────────────
- * Handles two types of emails:
- *   1. Notification (type=notify) — New contact form → sends to admin Gmail
- *      Uses: send_email binding (Cloudflare Email Routing)
- *   2. Reply (type=reply) — Admin replies to user → sends from support@qrendless.pro
- *      Uses: MailChannels API (free Cloudflare partner integration)
- *
- * 100% Cloudflare free. No third-party services.
- * MailChannels is a Cloudflare partner — built into Workers ecosystem.
+ * Security (v4.0):
+ * - EMAIL_SECRET is MANDATORY (returns 503 if unset, 401 if wrong)
+ * - Constant-time comparison (no timing attack)
+ * - Admin email via env.ADMIN_EMAIL (not hardcoded in source)
+ * - Generic error messages (no info leak)
  */
 
 interface Env {
   SEND_EMAIL: SendEmail;
   EMAIL_SECRET?: string;
+  ADMIN_EMAIL?: string;
 }
 
 interface SendEmail {
@@ -86,15 +84,32 @@ export default {
       });
     }
 
-    // Optional: Verify secret to prevent abuse
-    if (env.EMAIL_SECRET) {
-      const authHeader = request.headers.get('X-Email-Secret');
-      if (authHeader !== env.EMAIL_SECRET) {
-        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-          status: 401,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
+    // ─── MANDATORY auth check ──────────────────────────────────────────
+    // EMAIL_SECRET must be set AND the request must include the correct
+    // X-Email-Secret header. Uses constant-time comparison.
+    if (!env.EMAIL_SECRET) {
+      return new Response(JSON.stringify({ error: 'Server not configured' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    const authHeader = request.headers.get('X-Email-Secret');
+    if (!authHeader || authHeader.length !== env.EMAIL_SECRET.length) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    // Constant-time comparison (avoids timing attack)
+    let secretMatch = true;
+    for (let i = 0; i < env.EMAIL_SECRET.length; i++) {
+      if (authHeader[i] !== env.EMAIL_SECRET[i]) secretMatch = false;
+    }
+    if (!secretMatch) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
     try {
@@ -194,7 +209,7 @@ export default {
           try {
             await env.SEND_EMAIL.send({
               from: 'hello@qrendless.pro',
-              to: 'qrendless.official@gmail.com',
+              to: env.ADMIN_EMAIL || 'admin@qrendless.pro',
               subject: `Reply ready for ${cleanToName} — click to send`,
               text: `You have a reply ready for ${cleanToName} (${cleanTo}).\n\nYour reply:\n${cleanReply}\n\n---\nOriginal message:\n${cleanOriginal}\n\n---\nClick to send reply:\n${cleanMailtoLink}\n\nOr manually compose to: ${cleanTo}`,
             });
@@ -234,7 +249,7 @@ export default {
 
         await env.SEND_EMAIL.send({
           from: 'hello@qrendless.pro',
-          to: 'qrendless.official@gmail.com',
+          to: env.ADMIN_EMAIL || 'admin@qrendless.pro',
           subject: `New Contact Message from ${cleanName}`,
           text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}\n\n---\nReply: ${replyLink || 'mailto:' + cleanEmail}`,
         });
@@ -246,8 +261,7 @@ export default {
       }
     } catch (err: unknown) {
       console.error('[email-worker] Failed:', err);
-      const msg = err instanceof Error ? err.message : String(err);
-      return new Response(JSON.stringify({ error: 'Failed: ' + msg }), {
+      return new Response(JSON.stringify({ error: 'Internal server error' }), {
         status: 500,
         headers: { 'Content-Type': 'application/json' },
       });
@@ -256,6 +270,9 @@ export default {
 
   // Required by Email Service binding — forwards incoming emails
   async email(message: ForwardableEmailMessage, env: Env, ctx: ExecutionContext) {
-    await message.forward('qrendless.official@gmail.com');
+    // Forward to admin address (env var, not hardcoded in source)
+    if (env.ADMIN_EMAIL) {
+      await message.forward(env.ADMIN_EMAIL);
+    }
   },
 };
