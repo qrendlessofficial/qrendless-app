@@ -60,3 +60,9 @@
 /qr-generator/pdf-documents/pdf-contract-qr        /qr-generator/pdf-documents/     301
 /qr-generator/pdf-documents/pdf-contract-qr/       /qr-generator/pdf-documents/     301
 
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Removed pages — redirect to homepage (preserves SEO, no 404)
+# ═══════════════════════════════════════════════════════════════════════════
+/api-docs       /  301
+/api-docs/      /  301
