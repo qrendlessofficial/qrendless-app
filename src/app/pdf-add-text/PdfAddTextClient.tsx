@@ -609,19 +609,18 @@ export default function PdfAddTextClient() {
                               />
                             );
                           })()}
-                          {isRenderingPreview ? (
-                            <div className="flex items-center justify-center h-64 w-full">
+                          {isRenderingPreview && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
                               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                             </div>
-                          ) : (
-                            <canvas
-                              ref={canvasRef}
-                              onClick={handleCanvasClick}
-                              className="max-w-full h-auto shadow-sm cursor-crosshair"
-                              style={{ maxHeight: '460px', objectFit: 'contain' }}
-                              aria-label="PDF page preview — click to place the text"
-                            />
                           )}
+                          <canvas
+                            ref={canvasRef}
+                            onClick={handleCanvasClick}
+                            className="max-w-full h-auto shadow-sm cursor-crosshair"
+                            style={{ maxHeight: '460px', objectFit: 'contain' }}
+                            aria-label="PDF page preview — click to place the text"
+                          />
                         </div>
                         {/* Page navigator */}
                         <div className="flex items-center justify-between gap-2 px-3 py-2">
