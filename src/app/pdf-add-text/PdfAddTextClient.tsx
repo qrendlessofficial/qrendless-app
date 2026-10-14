@@ -226,6 +226,11 @@ export default function PdfAddTextClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [isDraggingText, setIsDraggingText] = useState<boolean>(false);
+  // Mobile-only (<lg): settings drawer open state. On mobile the options
+  // panel becomes a tap-to-open slide-out drawer (floating Settings button
+  // → opens; backdrop tap → closes). Desktop (lg+) keeps the split-view and
+  // ignores this state entirely.
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
   // Measured size of the preview AREA (the box the canvas must fit inside).
   // The canvas display size is then COMPUTED from this + the page aspect
   // ratio, so any page size/orientation fits exactly and the page navigator
@@ -990,16 +995,38 @@ export default function PdfAddTextClient() {
                       .compressor-workspace > div > div:first-child,
                       .compressor-workspace > div > div:first-child > div { overflow: visible !important; max-height: none !important; }
                       .compressor-workspace aside, .compressor-workspace aside > div:first-child { overflow: visible !important; }
-                      /* MOBILE (<lg): flip pane order — settings sidebar (aside)
-                         on TOP, preview (div) on BOTTOM. Opposite side of the
-                         desktop layout (preview-left/options-right) so the
-                         controls are immediately thumb-reachable without scrolling
-                         past the preview first. Desktop (lg+) is UNTOUCHED — the
-                         order rule is scoped to max-width:1023px only, and CSS
-                         order on a 1-col grid reorders rows without affecting
-                         the lg 2-col grid placement (DOM order prevails there). */
-                      .pdf-add-text-mobile-options-first > div { order: 2; }
-                      .pdf-add-text-mobile-options-first > aside { order: 1; }
+                      /* MOBILE (<lg): settings = tap-to-open slide-out DRAWER
+                         from the right. Preview (div) stays as the full-width
+                         main view; the aside is taken out of flow (position:
+                         fixed) and slides in when .drawer-open is toggled on
+                         the grid (by the floating Settings button below).
+                         Desktop (lg+) is UNTOUCHED — these rules are scoped to
+                         max-width:1023px only; on lg the aside stays in the
+                         grid as the right column (DOM order prevails). */
+                      .pdf-add-text-mobile-options-first > aside {
+                        position: fixed !important;
+                        top: 0 !important; right: 0 !important; bottom: 0 !important;
+                        width: min(360px, 88vw) !important;
+                        max-width: 88vw !important;
+                        height: 100dvh !important; max-height: 100dvh !important;
+                        z-index: 60 !important;
+                        transform: translateX(100%);
+                        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                        box-shadow: -12px 0 40px rgba(0,0,0,0.25);
+                        border-top: 0 !important;
+                        border-left: 1px solid rgba(0,0,0,0.1) !important;
+                      }
+                      .pdf-add-text-mobile-options-first.drawer-open > aside {
+                        transform: translateX(0);
+                      }
+                      /* Restore internal scroll for the drawer (override the
+                         overflow:visible rule above for the drawer case so
+                         the options panel scrolls inside the drawer). */
+                      .pdf-add-text-mobile-options-first > aside,
+                      .pdf-add-text-mobile-options-first > aside > div:first-child {
+                        overflow-y: auto !important;
+                        overflow-x: hidden !important;
+                      }
                     }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Replace PDF" works post-upload */}
@@ -1026,7 +1053,7 @@ export default function PdfAddTextClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0 pdf-add-text-mobile-options-first"
+                    className={`bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0 pdf-add-text-mobile-options-first${mobileDrawerOpen ? ' drawer-open' : ''}`}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-3">
                         {/* Canvas + draggable text overlay.
@@ -1708,6 +1735,30 @@ export default function PdfAddTextClient() {
                     actionDisabled={!numPages || !text.trim()}
                     actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
                   />
+                  {/* MOBILE (<lg): floating Settings button + drawer backdrop.
+                      Tap the button → opens the options drawer (slide-out from
+                      right). Tap the backdrop → closes it. Desktop (lg+) hides
+                      both via lg:hidden — the split-view stays intact. */}
+                  {originalFile && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setMobileDrawerOpen(true)}
+                        aria-label="Open settings"
+                        className="lg:hidden fixed bottom-5 right-5 z-[55] h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-xl shadow-primary/40 flex items-center justify-center active:scale-95 transition-transform touch-manipulation"
+                        style={{ bottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+                      >
+                        <Settings2 className="h-6 w-6" />
+                      </button>
+                      {mobileDrawerOpen && (
+                        <div
+                          onClick={() => setMobileDrawerOpen(false)}
+                          aria-hidden="true"
+                          className="lg:hidden fixed inset-0 z-[55] bg-black/50 backdrop-blur-sm"
+                        />
+                      )}
+                    </>
+                  )}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
