@@ -114,58 +114,37 @@ export function SWCustomRegister() {
       });
     }
 
-    // ─── v53: Auto-warmup cache from SW precache list (no hardcoded URLs) ────
-    // After SW activates, ask the SW for its precache manifest and silently
-    // fetch each page in the background so they're in the browser HTTP cache
-    // + SW precache. This ensures offline works even if the user hasn't
-    // visited each page.
+    // ─── v57: Cache warmup REMOVED — matches big-site App Shell model ────────
+    // (Twitter / Instagram / Spotify / iLovePDF pattern)
     //
-    // PREVIOUS BUG: This list was HARDCODED to 15 URLs. When new tools were
-    // added, they weren't in this list → not warmed up → first offline visit
-    // to a new tool failed.
+    // WHAT WAS HERE (v53): after the SW activated, this block fetched ALL
+    // precache entries in the background (incl. ~112 blog images) so offline
+    // worked even for unvisited pages. This ran once per browser (gated by
+    // localStorage 'qrendless-cache-warmup-v53').
     //
-    // FIX (v53): Read the precache list directly from the SW. New tools
-    // automatically get warmed up because they're in the SW precache
-    // (injected by scripts/inject-html-precache.mjs at build time).
+    // WHY REMOVED:
+    //   1. It caused a ~200-request one-time burst per new user → at scale
+    //      this alone hit the Cloudflare Pages free 100k/day limit at ~500
+    //      new visitors/day.
+    //   2. Big PWA sites (Twitter/Instagram/Spotify/iLovePDF) do NOT warm
+    //      up content — they precache the app shell at SW install, then let
+    //      runtime caching (NetworkFirst for HTML, CacheFirst for images)
+    //      populate everything else ON-DEMAND as the user actually visits.
+    //      Their per-new-user cost is ~30 requests (shell only), so they
+    //      never burst at any traffic level.
+    //   3. The warmup was largely REDUNDANT: the app-shell HTML pages are
+    //      ALREADY in the SW precache (injected by scripts/inject-html-
+    //      precache.mjs), so they work offline instantly without warming.
+    //      Only the blog images were "extra" — and warming 112 blog images
+    //      nobody asked for is exactly the non-standard aggressive behavior.
     //
-    // Only runs once per SW version (tracked in localStorage) to avoid
-    // re-warming the same pages on every visit.
-    if (navigator.serviceWorker.controller) {
-      const CACHE_WARMUP_KEY = 'qrendless-cache-warmup-v53';
-      if (!localStorage.getItem(CACHE_WARMUP_KEY)) {
-        localStorage.setItem(CACHE_WARMUP_KEY, '1');
-        // Wrapped in IIFE because useEffect is not async
-        (async () => {
-          try {
-            // Read ALL precached URLs from the SW's precache cache.
-            // The SW stores precached entries in a cache named 'workbox-precache-v2-{...}'.
-            // We open each cache and collect all navigation-eligible URLs.
-            const cacheNames = await caches.keys();
-            const precacheNames = cacheNames.filter(n => n.includes('precache'));
-            const warmedUp = new Set<string>();
-            for (const name of precacheNames) {
-              const cache = await caches.open(name);
-              const requests = await cache.keys();
-              for (const req of requests) {
-                const url = new URL(req.url);
-                // Only warmup same-origin HTML navigation URLs (skip JS/CSS/fonts)
-                if (url.origin !== location.origin) continue;
-                if (url.pathname.startsWith('/_next/')) continue;
-                if (url.pathname.startsWith('/api/')) continue;
-                const path = url.pathname;
-                if (warmedUp.has(path)) continue;
-                warmedUp.add(path);
-                // Silently fetch in background (SW will serve from precache)
-                fetch(path, { cache: 'force-cache' }).catch(() => {});
-              }
-            }
-            console.log(`[SWCustomRegister] Cache warmup: ${warmedUp.size} precached pages fetched in background`);
-          } catch (e) {
-            console.warn('[SWCustomRegister] Cache warmup failed:', e);
-          }
-        })();
-      }
-    }
+    // RESULT: offline now follows the standard PWA contract — the app shell
+    // (~24 pages + all JS/CSS/fonts/images in precache) works offline
+    // instantly after install; every other page (blog, tools the user
+    // visits) is cached at runtime on first visit and available offline
+    // thereafter. This is the same model every major PWA uses. Per-new-user
+    // install cost drops from ~200 → ~30 requests (app shell precache at
+    // SW install, which is unavoidable and standard).
 
     // v40o: Also check for updates on every navigation (page load)
     const checkUpdate = () => {
