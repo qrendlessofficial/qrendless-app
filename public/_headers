@@ -126,7 +126,9 @@
   Cache-Control: public, max-age=86400
 
 # ─── Offline Page ─────────────────────────────────────────────────────────
-/offline.html
+# v56: offline page moved from public/offline.html → public/offline/index.html
+# (served at /offline/ — directory index, stable 200, no CF "Pretty URL" 308).
+/offline/*
   Cache-Control: public, max-age=3600
 
 # ─── HTML Pages (NEVER cache in browser — always fetch fresh) ─────────────

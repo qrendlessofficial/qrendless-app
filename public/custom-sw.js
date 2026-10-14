@@ -9,28 +9,28 @@
 //
 // Also defines self.fallback() — the handlerDidError callback used by all
 // runtime caching routes. When a request fails AND there's no cache match,
-// this serves /offline.html for navigation requests (so users see a proper
+// this serves /offline/ for navigation requests (so users see a proper
 // "You're offline" page instead of the browser's "This site can't be reached").
 
 // ─── Define self.fallback for handlerDidError ───────────────────────────────
 // Used by all Workbox runtime routes when both network and cache fail.
-// For navigation requests: serve the cached /offline.html fallback page.
+// For navigation requests: serve the cached /offline/ fallback page.
 // For other requests: return a Response.error() (browser handles gracefully).
 self.fallback = async (request) => {
   try {
-    // Only serve offline.html for navigation (HTML page) requests
+    // Only serve /offline/ for navigation (HTML page) requests
     if (request.mode === 'navigate' || request.destination === 'document') {
       const cache = await caches.open('offline-fallback');
-      let cachedResponse = await cache.match('/offline.html');
+      let cachedResponse = await cache.match('/offline/');
       if (!cachedResponse) {
-        // Try to cache /offline.html on first failure (if it's in precache)
+        // Try to cache /offline/ on first failure (if it's in precache)
         const precache = await caches.keys();
         for (const name of precache) {
           if (name.includes('precache')) {
             const pc = await caches.open(name);
-            cachedResponse = await pc.match('/offline.html');
+            cachedResponse = await pc.match('/offline/');
             if (cachedResponse) {
-              await cache.put('/offline.html', cachedResponse.clone());
+              await cache.put('/offline/', cachedResponse.clone());
               break;
             }
           }

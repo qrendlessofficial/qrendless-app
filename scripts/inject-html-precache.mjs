@@ -99,8 +99,18 @@ function discoverBlogPosts() {
   return posts;
 }
 
-// Add all auto-discovered blog posts to the critical pages list
-CRITICAL_PAGES.push(...discoverBlogPosts());
+// v56: Blog posts NO LONGER injected into precache.
+// PREVIOUS BEHAVIOR: discoverBlogPosts() added ALL ~163 blog posts to the SW
+// precache → sw.js bloated → 163 extra fetches during SW install on mobile →
+// slow + fragile installs → new SW often failed to settle cleanly → users
+// stuck on old build ("doesn't update" bug).
+// NEW BEHAVIOR: Blog posts are served by the spa-navigation runtime cache
+// (NetworkFirst, maxEntries: 2000, 30 days). Any post a user has visited is
+// available offline; unvisited posts fetch on next online visit. This is the
+// standard big-PWA pattern (Twitter/Instagram). Keeps sw.js small → reliable
+// SW installs/updates on mobile.
+// discoverBlogPosts() is kept below for future opt-in (e.g. "top N posts").
+// CRITICAL_PAGES.push(...discoverBlogPosts());
 
 function md5(content) {
   return createHash('md5').update(content).digest('hex');

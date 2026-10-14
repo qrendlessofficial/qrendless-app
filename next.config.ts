@@ -136,10 +136,19 @@ const withPWA = withPWAInit({
   // Was: false → precached start URL → stale HTML after deploy → old version.
   dynamicStartUrl: true,
   // Offline fallback: when a navigation request fails AND there's no cached
-  // page, serve /offline.html instead of the browser's default error page.
+  // page, serve /offline/ instead of the browser's default error page.
+  // v56: Use /offline/ (directory route, served as 200 by Cloudflare Pages)
+  // NOT /offline.html. Cloudflare Pages "Pretty URLs" feature 308-redirects
+  // any *.html URL to its extension-less form. When the SW precached
+  // /offline.html, the install-time fetch hit a 308 → Workbox precache was
+  // never clean → the new SW never activated → PWA users were frozen on
+  // the old build forever ("doesn't update" bug).
+  // /offline/ is a real static file at public/offline/index.html → CF Pages
+  // serves it as a stable 200 with no redirect → clean precache → updates
+  // land for every user, permanently, with zero CF-dashboard dependency.
   // The fallbacks.document option generates a fallback-*.js helper that
   // self.fallback() can use when handlerDidError fires on a matched route.
-  fallbacks: { document: "/offline.html" },
+  fallbacks: { document: "/offline/" },
   // ── publicExcludes: prevent Cloudflare config files from being precached ──
   // Cloudflare Pages config files (_headers, _routes.json, _redirects) should
   // NOT be precached by the SW:
@@ -190,7 +199,7 @@ const withPWA = withPWAInit({
     //      scripts/inject-html-precache.mjs (post-build script). This means
     //      Workbox's precacheAndRoute() serves them instantly from cache.
     //   2. Runtime fallback: The SPA Navigation route (below) uses NetworkFirst
-    //      with handlerDidError → self.fallback() → /offline.html for any
+    //      with handlerDidError → self.fallback() → /offline/ for any
     //      navigation that's NOT in precache (e.g. dynamic blog routes).
 
     // Runtime caching (CacheFirst with 365-day expiry) covers ALL current and
@@ -234,7 +243,7 @@ const withPWA = withPWAInit({
       //
       // When online: fetches from network, caches the response, serves it.
       // When offline: serves from cache (the last known good HTML).
-      // When network fails AND cache miss: handlerDidError → /offline.html.
+      // When network fails AND cache miss: handlerDidError → /offline/.
       {
         urlPattern: ({ url, sameOrigin, request }: { url: URL; sameOrigin: boolean; request: Request }) => {
           if (!sameOrigin) return false;
