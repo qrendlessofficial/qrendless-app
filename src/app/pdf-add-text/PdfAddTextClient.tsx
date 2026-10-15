@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect, useMemo, type ElementType } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo, type ElementType, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
@@ -263,6 +263,29 @@ export default function PdfAddTextClient() {
   // ONE setting section at a time via a horizontal tab bar at the bottom
   // (editing-app style). Desktop (lg+) shows all sections vertically.
   const [activeMobileTab, setActiveMobileTab] = useState<string>('text');
+  // Detect the CookieConsentBanner height (mobile — the banner is fixed
+  // bottom-0 z-40, same zone as the fixed tab bar z-50). When the banner is
+  // visible (no consent yet), offset the tab bar + settings padding-bottom UP
+  // by the banner height so the banner is fully visible + dismissable (its
+  // buttons aren't covered by the tab bar). When dismissed, offset → 0.
+  const [cookieBannerH, setCookieBannerH] = useState<number>(0);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const measure = () => {
+      const banner = Array.from(document.querySelectorAll<HTMLElement>('div')).find((e) => {
+        try {
+          const cs: string = e.className;
+          const r = e.getBoundingClientRect();
+          return cs && cs.indexOf('fixed') >= 0 && cs.indexOf('bottom-0') >= 0
+            && cs.indexOf('z-40') >= 0 && r.height > 30;
+        } catch { return false; }
+      });
+      setCookieBannerH(banner ? banner.getBoundingClientRect().height : 0);
+    };
+    measure();
+    const iv = setInterval(measure, 1000);
+    return () => clearInterval(iv);
+  }, []);
   // Measured size of the preview AREA (the box the canvas must fit inside).
   // The canvas display size is then COMPUTED from this + the page aspect
   // ratio, so any page size/orientation fits exactly and the page navigator
@@ -987,7 +1010,7 @@ export default function PdfAddTextClient() {
                   {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
                   <PdfToolNavRail activeHref="/pdf-add-text/" />
                   {/* WORKSPACE — existing split-view */}
-                  <div className="flex-1 min-w-0 compressor-workspace">
+                  <div className="flex-1 min-w-0 compressor-workspace" style={{ '--cookie-banner-h': `${cookieBannerH}px` } as CSSProperties}>
                   {/* @font-face declarations for premium fonts (Dancing Script,
                       Great Vibes, Pacifico, Sacramento, Bebas Neue, Anton,
                       Montserrat, Playfair Display) — loads TTFs from /fonts/
@@ -1100,7 +1123,7 @@ export default function PdfAddTextClient() {
                       /* Tab bar is position:fixed at the viewport bottom —
                          reserve space below the settings content so the
                          last setting is not hidden behind the fixed bar. */
-                      .pdf-add-text-mobile-options-first [data-active-tab] { padding-bottom: 88px !important; }
+                      .pdf-add-text-mobile-options-first [data-active-tab] { padding-bottom: calc(88px + var(--cookie-banner-h, 0px)) !important; }
                       /* Hide the separate sticky "Add Text to PDF" action bar
                          on mobile — the apply action lives in the last tab
                          (id="apply") of the horizontal tab bar instead, so
@@ -1876,7 +1899,7 @@ export default function PdfAddTextClient() {
                             show only that setting (editing-app style). Desktop
                             (lg+) hides this via lg:hidden — all sections show. */}
                         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex gap-1.5 overflow-x-auto bg-background/95 backdrop-blur border-t border-border p-2"
-                          style={{ WebkitOverflowScrolling: 'touch', paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+                          style={{ WebkitOverflowScrolling: 'touch', paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))', bottom: cookieBannerH + 'px' }}
                         >
                           {MOBILE_TABS.map((t) => {
                             const Icon = t.icon;
