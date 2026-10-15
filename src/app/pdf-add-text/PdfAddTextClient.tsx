@@ -47,6 +47,7 @@ import {
   AlignLeft,
   CircleDot,
   Hash,
+  FileUp,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -1155,6 +1156,17 @@ export default function PdfAddTextClient() {
                             navigator below is ALWAYS visible, never pushed
                             below the fold or clipped. */}
                         <div className="relative flex justify-center bg-muted/20 p-3 items-stretch min-h-0 h-[52vh] lg:h-auto lg:flex-1 w-full">
+                          {/* Replace PDF — floating button top-left of the
+                              preview. Lets the user upload a different PDF
+                              without the Back button (the header with Back is
+                              hidden on mobile + desktop). Triggers the hidden
+                              file input → handleFileInput → addFiles replaces. */}
+                          <button type="button" onClick={() => fileInputRef.current?.click()}
+                            className="absolute top-2 left-2 z-20 flex items-center gap-1 bg-background/95 backdrop-blur border border-border/60 shadow-md rounded-full px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors"
+                            aria-label="Replace PDF (upload a different file)"
+                          >
+                            <FileUp className="h-3.5 w-3.5" /> Replace
+                          </button>
                           {/* Mobile page Prev/Next — small floating pill on the
                               preview (always visible, even when the tab bar is
                               collapsed). Replaces the Prev/Next that was in the
